@@ -53,7 +53,7 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
   if (files.entries.length === 0) {
     return (
       <>
-        {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyPdf(files.skipped.join(", "))}</InlineAlert> : null}
+        {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyNotes(files.skipped.join(", "))}</InlineAlert> : null}
         <DropZone onFiles={addFiles} />
       </>
     );
@@ -69,7 +69,7 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
         onPayer={files.choosePayerAll}
         onVisitType={setVisitType}
       />
-      {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyPdf(files.skipped.join(", "))}</InlineAlert> : null}
+      {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyNotes(files.skipped.join(", "))}</InlineAlert> : null}
       {files.previewError ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.previewFailed}</InlineAlert> : null}
       <FileTable
         entries={files.entries}

@@ -19,10 +19,19 @@ interface ClaimBarProps {
   onAsk: () => void;
   onFlag: () => void;
   onKeep: () => void;
-  onReturn: () => void;
 }
 
-function ComplianceButtons({ detail, actions, onKeep, onReturn }: Pick<ClaimBarProps, "detail" | "actions" | "onKeep" | "onReturn">) {
+function AskButton({ permissions, questionCount, onAsk, primary }: Pick<ClaimBarProps, "permissions" | "questionCount" | "onAsk"> & { primary: boolean }) {
+  if (!permissions.ask || questionCount === 0) return null;
+  return (
+    <Button variant={primary ? "primary" : "secondary"} onClick={onAsk}>
+      {REVIEW_TEXT.actions.askForAddendum} <KeyHint shortcut="askProvider" onPrimary={primary} />
+    </Button>
+  );
+}
+
+function ComplianceButtons(props: Omit<ClaimBarProps, "onFlag">) {
+  const { detail, actions, onKeep } = props;
   const words = REVIEW_TEXT.actions;
   const em = detail.findings.find((finding) => finding.kind === "em");
   const billed = em?.code_before ?? null;
@@ -32,9 +41,7 @@ function ComplianceButtons({ detail, actions, onKeep, onReturn }: Pick<ClaimBarP
       <Button variant="plain" className="text-secondary" onClick={onKeep} disabled={actions.pending}>
         {billed ? words.keepBilled(billed) : words.keepPlain}
       </Button>
-      <Button onClick={onReturn} disabled={actions.pending}>
-        {words.returnToCoder}
-      </Button>
+      <AskButton {...props} primary={false} />
       <Button variant="primary" onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
         {supported ? words.confirm(supported) : words.confirmPlain}
       </Button>
@@ -42,7 +49,8 @@ function ComplianceButtons({ detail, actions, onKeep, onReturn }: Pick<ClaimBarP
   );
 }
 
-function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Omit<ClaimBarProps, "onFlag" | "onKeep" | "onReturn">) {
+function CoderButtons(props: Omit<ClaimBarProps, "onFlag" | "onKeep">) {
+  const { permissions, actions, questionCount } = props;
   const words = REVIEW_TEXT.actions;
   const asking = permissions.ask && questionCount > 0;
   return (
@@ -57,11 +65,7 @@ function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Om
           {asking ? words.approveWithoutAsking : words.approve} <KeyHint shortcut="approve" onPrimary={!asking} />
         </Button>
       ) : null}
-      {asking ? (
-        <Button variant="primary" onClick={onAsk}>
-          {words.askProvider(detail.note.provider.name, questionCount)} <KeyHint shortcut="askProvider" onPrimary />
-        </Button>
-      ) : null}
+      <AskButton {...props} primary={asking} />
     </>
   );
 }

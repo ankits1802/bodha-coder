@@ -13,6 +13,7 @@ from typing import Any
 
 from app.core.errors import Invalid
 from app.services.email_domains import domain_of, is_public_domain, normal_domain
+from app.services.note_files import is_note_file
 
 __all__ = [
     "ADDRESS_KIND",
@@ -46,8 +47,6 @@ MESSAGE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 ADDRESS = re.compile(r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[^@\s]{4,253}$")
 PROBE_PREFIX = "Bodha intake test"
 PROBE_SUBJECT = re.compile(rf"{PROBE_PREFIX} ([0-9a-f-]{{36}})\.([0-9a-f]{{32}})")
-PDF_TYPE = "application/pdf"
-PDF_SUFFIX = ".pdf"
 ADDRESS_KIND = "address"
 DOMAIN_KIND = "domain"
 NOT_A_SENDER = "enter an email address such as scans@example.com or a domain such as example.com"
@@ -83,8 +82,8 @@ class Attachment:
     data: bytes
 
     @property
-    def is_pdf(self) -> bool:
-        return self.content_type == PDF_TYPE or self.name.lower().endswith(PDF_SUFFIX)
+    def is_note(self) -> bool:
+        return is_note_file(self.name, self.content_type)
 
 
 @dataclass(frozen=True)
@@ -164,7 +163,7 @@ def _attachments(message: EmailMessage) -> list[Attachment]:
             continue
         name = part.get_filename() or ""
         attached = part.get_content_disposition() == "attachment"
-        if not attached and part.get_content_type() != PDF_TYPE and not name.lower().endswith(PDF_SUFFIX):
+        if not attached and not is_note_file(name, part.get_content_type()):
             continue
         data = part.get_payload(decode=True)
         if isinstance(data, bytes):

@@ -18,6 +18,7 @@ from app.codes.clinical_notes import (
     POS_SYSTEM,
 )
 from app.codes.npi import is_valid_npi
+from app.services.note_files import DOCX_TYPE, PDF_TYPE
 
 __all__ = [
     "Attachment",
@@ -39,10 +40,11 @@ __all__ = [
     "service_day",
 ]
 
-PDF = "application/pdf"
+PDF = PDF_TYPE
+DOCX = DOCX_TYPE
 HTML = "text/html"
 PLAIN = "text/plain"
-READABLE_TYPES = (PDF, HTML, PLAIN)
+READABLE_TYPES = (PDF, DOCX, HTML, PLAIN)
 FHIR_ID = re.compile(r"^[A-Za-z0-9\-.]{1,64}$")
 REFERENCE = re.compile(
     r"^(?:https://[^\s#?]+/)?(?P<type>[A-Za-z]+)/(?P<id>[A-Za-z0-9\-.]{1,64})(?:/_history/[^/\s]+)?$"

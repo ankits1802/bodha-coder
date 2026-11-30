@@ -14,7 +14,8 @@ __all__ = [
     "Outcomes",
     "PersonProductivity",
     "ProviderEstimate",
-    "ProviderOutcome",
+    "ProviderMonth",
+    "ProviderMonthRow",
     "ProviderQueryMetrics",
     "QueryMetrics",
     "QueryMetricsReport",
@@ -33,10 +34,21 @@ class Outcomes(View):
     diagnosis_changes: int
 
 
-class ProviderOutcome(View):
+class ProviderMonthRow(View):
+    provider_id: str
     provider_name: str
     notes: int
     matched: int
+    billed_too_high: int
+    billed_too_low: int
+    asked: int
+    flagged: int
+    straight_to_billing: int
+
+
+class ProviderMonth(View):
+    month: str
+    providers: list[ProviderMonthRow]
 
 
 class ProviderEstimate(View):
@@ -65,7 +77,6 @@ class Insights(View):
     approved: int
     approved_on_time: int
     outcomes: Outcomes
-    providers: list[ProviderOutcome]
     estimates: InsightEstimates
     people: list[PersonProductivity]
 

@@ -4840,6 +4840,206 @@
         "modifiers": {},
         "billing": "Billed correctly."
       }
+    },
+    {
+      "id": "GS-49",
+      "title": "Stable hypertension and diabetes with continue current medications, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-09-29",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 82
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Routine follow-up of blood pressure and diabetes."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "82-year-old long-term resident of Bramblecrest Care Center seen for routine follow-up of hypertension and type 2 diabetes. Nursing reports no falls, no dizziness and no change in appetite. He has no complaints today."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for chest pain, shortness of breath, dizziness, increased thirst and urinary symptoms."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "132/78",
+                "72",
+                "16",
+                "97.8 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert, pleasant, in no distress. Heart regular, no murmur. Lungs clear. No leg edema."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Facility labs from last week: basic metabolic panel within normal limits; hemoglobin A1c 6.9%."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Hypertension, stable. 2. Type 2 diabetes, stable. Continue current medications. Follow up next month."
+        }
+      ],
+      "billed": [
+        "99309",
+        "I10",
+        "E11.9"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "I10",
+          "E11.9"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "E11.9",
+            "I10"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Low",
+        "risk": "Low"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: two stable chronic illnesses (moderate). Data: limited (review of the metabolic panel and the A1c results). Risk: low: the plan says continue current medications and names no drug, so there is no prescription drug management. Data and risk are low: 99308.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "I10": "Essential (primary) hypertension, documented as stable.",
+          "E11.9": "Type 2 diabetes mellitus without complications: no complication is documented."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 (moderate MDM) on prescription drug management that the note does not document: continue current medications names no drug. One level too high."
+      }
+    },
+    {
+      "id": "GS-50",
+      "title": "Hypertension above goal with an amlodipine increase, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-09-30",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 79
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Blood pressure above goal."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "79-year-old long-term resident of Bramblecrest Care Center with hypertension and type 2 diabetes. The facility blood pressure log for the past week shows readings of 150 to 162 systolic on amlodipine 5 mg daily. Takes metformin 500 mg twice daily without stomach upset. No headache, chest pain or dizziness."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for headache, chest pain, shortness of breath, dizziness and nausea."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "158/94",
+                "76",
+                "16",
+                "97.8 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and at baseline. Heart regular, no murmur. Lungs clear. Trace ankle edema, unchanged."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Facility labs from last week: basic metabolic panel with creatinine 0.9 and potassium 4.2; hemoglobin A1c 7.2%."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Hypertension, above goal on amlodipine 5 mg: increase amlodipine to 10 mg daily and recheck blood pressure in one week. 2. Type 2 diabetes, A1c 7.2% at goal for her: continue metformin 500 mg twice daily, tolerating it without stomach upset."
+        }
+      ],
+      "billed": [
+        "99309",
+        "I10",
+        "E11.9",
+        "Z79.84"
+      ],
+      "expected": {
+        "claim": [
+          "99309",
+          "I10",
+          "E11.9",
+          "Z79.84"
+        ],
+        "scored": {
+          "em": "99309",
+          "icd": [
+            "E11.9",
+            "I10",
+            "Z79.84"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Low",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM moderate. Problems: a chronic illness with progression (blood pressure above goal) and a stable chronic illness. Data: limited (review of the metabolic panel and the A1c results). Risk: moderate: prescription drug management, amlodipine increased from 5 mg to 10 mg and metformin continued with its tolerance assessed, each drug named. Problems and risk are moderate: 99309.",
+        "codes": {
+          "99309": "Subsequent nursing facility care, moderate MDM.",
+          "I10": "Essential (primary) hypertension, above goal and treated.",
+          "E11.9": "Type 2 diabetes mellitus without complications: no complication is documented.",
+          "Z79.84": "Long term (current) use of oral hypoglycemic drugs: metformin continued."
+        },
+        "modifiers": {},
+        "billing": "Billed correctly."
+      }
     }
   ]
 }

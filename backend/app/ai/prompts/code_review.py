@@ -30,6 +30,11 @@ elements or by documented total time); "" when no E/M code is billed.
 Rules:
 - Judge an E/M code with the AMA and CMS E/M guidelines: MDM (2 of the 3 elements) or the documented total time on
   the date of service. When in doubt, the lower level.
+- Prescription drug management supports moderate risk only when the note names each drug and the decision made
+  about it at this encounter (started, stopped, dose changed, or continued with its effect assessed). "Continue
+  current medications" or a plan that names no drug is low risk at most.
+- The billed code is what you are checking, never evidence for itself: a billed E/M level the note does not reach
+  is "lower", even when the note is close to it.
 - Judge an ICD-10-CM code with the ICD-10-CM Official Guidelines: MEAT at this encounter, the highest documented
   specificity, and no coding of uncertain diagnoses (probable, suspected, rule out) for provider services.
 - "raise" needs documentation that ALREADY supports the higher code: never suggest raising on documentation that

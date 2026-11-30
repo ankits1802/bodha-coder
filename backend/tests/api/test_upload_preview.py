@@ -70,7 +70,7 @@ async def test_a_preview_refuses_a_file_that_is_not_a_pdf(harness):
     refused = await harness.client.post(
         "/api/uploads/preview", headers=practice.admin, files=[pdf_part("notes.txt", b"plain text")]
     )
-    assert (refused.status_code, refused.json()["message"]) == (422, "notes.txt is not a PDF")
+    assert (refused.status_code, refused.json()["message"]) == (422, "notes.txt is not a PDF or a Word (.docx) file")
 
 
 def detail(provider_id: str, day: str, place: str, billed: str) -> dict:

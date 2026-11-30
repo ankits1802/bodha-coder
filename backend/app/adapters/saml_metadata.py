@@ -11,7 +11,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from lxml import etree
 
-from app.adapters.saml_xml import DS, MD, SAMLP, UnsafeXml, parse_xml, tag, text_of
+from app.adapters.safe_xml import UnsafeXml, parse_xml, tag
+from app.adapters.saml_xml import DS, MAX_XML_BYTES, MD, SAMLP, text_of
 from app.core.errors import Invalid
 
 __all__ = [
@@ -66,7 +67,7 @@ class ServiceProvider:
 
 def read_idp_metadata(data: bytes, *, now: datetime) -> IdpMetadata:
     try:
-        root = parse_xml(data)
+        root = parse_xml(data, max_bytes=MAX_XML_BYTES)
     except UnsafeXml as error:
         raise Invalid(f"the metadata is not accepted: {error}") from error
     entity = _idp_entity(root)

@@ -19,6 +19,7 @@ interface ProviderDay {
 const ATTESTATION = "This is clinically accurate";
 const MATCHES_HEADLINE = "Matches the note";
 const CODE = new RegExp("\\b(\\d{6})\\b");
+const SHORT_SCREEN = { width: 390, height: 520 };
 
 test("the coder asks the provider, who signs an addendum that the note is read again with", async ({ page, browser }) => {
   const day = await seed<ProviderDay>("provider-day");
@@ -27,11 +28,16 @@ test("the coder asks the provider, who signs an addendum that the note is read a
 
   await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions`);
   await expect(heading(page, day.note.patient)).toBeVisible();
+  const screen = page.viewportSize();
+  await page.setViewportSize(SHORT_SCREEN);
   await page.keyboard.press("q");
   const ask = page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(day.provider.name) });
   await expect(ask).toBeVisible();
+  const send = ask.getByRole("button", { name: REVIEW_TEXT.askDialog.send(1) });
+  await expect(send).toBeInViewport();
+  if (screen) await page.setViewportSize(screen);
   await expectAccessible(page);
-  await ask.getByRole("button", { name: REVIEW_TEXT.askDialog.send(1) }).click();
+  await send.click();
   await expect(ask).toBeHidden();
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
 

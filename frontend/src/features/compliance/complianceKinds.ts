@@ -1,3 +1,4 @@
+import { askableQuestions } from "@/components/shared/noteQuestions";
 import type { ComplianceRow, LaneReason, NoteDetail } from "@/lib/api/types";
 
 export type ComplianceKind = "all" | "too_high" | "risk" | "flagged";
@@ -37,6 +38,7 @@ export interface CaseFacts {
   flagReason: string | null;
   flaggedBy: string | null;
   risks: { severity: string | null; title: string }[];
+  questions: number;
 }
 
 function mdmReasons(detail: Record<string, unknown>): string[] {
@@ -60,5 +62,6 @@ export function caseFacts(note: NoteDetail, row: ComplianceRow): CaseFacts {
     risks: note.findings
       .filter((finding) => finding.kind === "audit_risk")
       .map((finding) => ({ severity: finding.severity, title: finding.title })),
+    questions: askableQuestions(note.findings, note.requests).length,
   };
 }

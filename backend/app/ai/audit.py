@@ -10,6 +10,8 @@ from app.ai.item_ids import stamp_ids
 from app.ai.replacement_target import ReplacementTarget
 
 __all__ = [
+    "MEDICAL_NECESSITY",
+    "NO_MEDICAL_NECESSITY",
     "RISK_AREA_ID_PREFIX",
     "AuditChecklistOutput",
     "AuditFinding",
@@ -18,11 +20,16 @@ __all__ = [
     "RequiredElement",
     "RiskArea",
     "stamp_audit_ids",
+    "with_medical_necessity_risk",
 ]
 
 RISK_AREA_ID_PREFIX = "risk-"
 RISK_AREA_DEFAULT_SECTION = "plan"
 DEFAULT_FINDING_SEVERITY = "Medium"
+MEDICAL_NECESSITY = "medical necessity"
+NO_MEDICAL_NECESSITY = "No medical necessity"
+NO_MEDICAL_NECESSITY_ADVICE = "Document medical necessity clearly or do not bill the service"
+NO_MEDICAL_NECESSITY_SEVERITY = "Critical"
 
 _STATUSES = ("Pass", "Fail", "Warning")
 _SEVERITIES = ("Critical", "High", "Medium", "Low")
@@ -91,7 +98,24 @@ class AuditChecklistOutput(BaseModel):
     findings: list[AuditFinding] = Field(default_factory=list)
 
 
+def with_medical_necessity_risk(audit: AuditChecklistOutput) -> AuditChecklistOutput:
+    failed = any(
+        MEDICAL_NECESSITY in item.standard.casefold() and not item.compliant for item in audit.cmsCDICompliance
+    )
+    reported = any(MEDICAL_NECESSITY in risk.risk.casefold() for risk in audit.riskAreas)
+    if not failed or reported:
+        return audit
+    risk = RiskArea(
+        risk=NO_MEDICAL_NECESSITY,
+        severity=NO_MEDICAL_NECESSITY_SEVERITY,
+        recommendation=NO_MEDICAL_NECESSITY_ADVICE,
+        targetSection="assessment",
+    )
+    return audit.model_copy(update={"riskAreas": [*audit.riskAreas, risk]})
+
+
 def stamp_audit_ids(audit: AuditChecklistOutput) -> AuditChecklistOutput:
+    audit = with_medical_necessity_risk(audit)
     findings = stamp_ids(audit.findings, identity=lambda finding: finding.title)
     risks = stamp_ids(
         audit.riskAreas,

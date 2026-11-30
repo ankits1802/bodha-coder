@@ -17,7 +17,7 @@ import { EstimateTable } from "./components/EstimateTable";
 import { InsightStats } from "./components/InsightStats";
 import { OutcomeBar } from "./components/OutcomeBar";
 import { PeopleTable } from "./components/PeopleTable";
-import { ProviderTable } from "./components/ProviderTable";
+import { ProviderMonthPanel } from "./components/ProviderMonthPanel";
 import { DEFAULT_DAYS, dailyBars, isQuiet, rangeStart } from "./insightMath";
 import { INSIGHTS_TEXT } from "./strings";
 import { EmMixPanel } from "@/components/shared/em-mix/EmMixPanel";
@@ -39,7 +39,6 @@ function InsightsBody({ insights, days, start, today }: InsightsBodyProps) {
       <InsightStats insights={insights} />
       <DailyBars bars={dailyBars(insights.per_day, start, today)} />
       <OutcomeBar outcomes={insights.outcomes} />
-      <ProviderTable providers={insights.providers} />
       <EstimateTable estimates={insights.estimates} />
       <PeopleTable people={insights.people} />
       <EmMixPanel days={days} />
@@ -72,6 +71,7 @@ function InsightsContent() {
       <RemoteView state={insights.state} text={REMOTE_TEXT} isEmpty={isQuiet} onRetry={insights.reload}>
         {(data) => <InsightsBody insights={data} days={days} start={start} today={today} />}
       </RemoteView>
+      <ProviderMonthPanel today={today} />
     </>
   );
 }

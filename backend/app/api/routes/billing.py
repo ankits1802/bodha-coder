@@ -8,18 +8,20 @@ from fastapi.responses import Response
 from app.api.bodies import ExportBody
 from app.api.responses.base import ExactRoute, attachment, file_download
 from app.api.responses.billing import BillingList
-from app.api.responses.insights import Insights
+from app.api.responses.insights import Insights, ProviderMonth
 from app.api.responses.review_records import ExportPage
 from app.api.wiring import Store
+from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import BILLERS, INSIGHT_READERS
-from app.services import billing, claim_exports, claim_ready, insights
+from app.services import billing, claim_exports, claim_ready, insights, provider_month
 from app.services.audit_log import record_access
 
 router = APIRouter(tags=["billing"], route_class=ExactRoute)
 INSIGHT_PERIODS = (7, 14, 30, 90)
 Biller = Annotated[Actor, Depends(require(*BILLERS))]
+InsightReader = Annotated[Actor, Depends(require(*INSIGHT_READERS))]
 
 
 @router.get("/billing", response_model=BillingList)
@@ -63,9 +65,13 @@ async def export_file(export_id: str, db: Db, store: Store, actor: Biller) -> Re
 
 
 @router.get("/insights", response_model=Insights)
-async def insight(
-    db: Db, actor: Annotated[Actor, Depends(require(*INSIGHT_READERS))], days: int = 14
-) -> dict[str, Any]:
+async def insight(db: Db, actor: InsightReader, days: int = 14) -> dict[str, Any]:
     if days not in INSIGHT_PERIODS:
         raise Invalid(f"days must be one of {', '.join(str(period) for period in INSIGHT_PERIODS)}")
     return await insights.insights(db, actor.practice_id, days=days, time_zone=actor.zone.key)
+
+
+@router.get("/insights/providers", response_model=ProviderMonth)
+async def providers_by_month(db: Db, actor: InsightReader, month: str | None = None) -> dict[str, Any]:
+    chosen = month or month_of(today_in(actor.zone))
+    return await provider_month.provider_month(db, actor.practice_id, chosen)

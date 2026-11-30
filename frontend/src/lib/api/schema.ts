@@ -1407,6 +1407,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["providers_by_month_api_insights_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/insights/queries": {
         parameters: {
             query?: never;
@@ -5225,7 +5241,6 @@ export interface components {
             outcomes: components["schemas"]["Outcomes"];
             people: components["schemas"]["PersonProductivity"][];
             per_day: components["schemas"]["DayCount"][];
-            providers: components["schemas"]["ProviderOutcome"][];
         };
         IntakeBody: {
             enabled: boolean;
@@ -6025,10 +6040,20 @@ export interface components {
             notes: number;
             provider_name: string;
         };
-        ProviderOutcome: {
+        ProviderMonth: {
+            month: string;
+            providers: components["schemas"]["ProviderMonthRow"][];
+        };
+        ProviderMonthRow: {
+            asked: number;
+            billed_too_high: number;
+            billed_too_low: number;
+            flagged: number;
             matched: number;
             notes: number;
+            provider_id: string;
             provider_name: string;
+            straight_to_billing: number;
         };
         ProviderQueryMetrics: {
             agree_rate: number | null;
@@ -11538,6 +11563,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmMix"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    providers_by_month_api_insights_providers_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderMonth"];
                 };
             };
             401: {

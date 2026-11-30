@@ -13,22 +13,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
 from app.codes.billing_codes import parse_note_filename
-from app.core.errors import AppError
+from app.core.errors import AppError, Invalid
 from app.models import Note, Practice
 from app.services.intake import ALREADY_UPLOADED, arrival_name
 from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
+from app.services.note_files import ONLY_NOTE_FILES
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file
 from app.services.upload_preview import active_places, active_providers, first_page_text
-from app.services.uploads import PlannedBatch, UploadFile, UploadPlan, file_problem, stage_intake_upload
+from app.services.uploads import (
+    PlannedBatch,
+    UploadFile,
+    UploadPlan,
+    file_problem,
+    received_file,
+    stage_intake_upload,
+)
 
 __all__ = [
     "ACCEPTED",
     "NO_PLACE",
     "NO_PROVIDER",
     "NO_SERVICE_DATE",
-    "ONLY_PDF",
     "REFUSED",
     "FileOutcome",
     "deliver_attachments",
@@ -37,7 +44,6 @@ __all__ = [
 
 ACCEPTED = "accepted"
 REFUSED = "refused"
-ONLY_PDF = "only PDF files are read"
 NO_PROVIDER = "page 1 does not name an active provider clearly enough"
 NO_SERVICE_DATE = "page 1 does not show the date of service clearly enough"
 NO_PLACE = "page 1 shows no place of service and intake has none set"
@@ -113,9 +119,13 @@ def plan_for(match: FileMatch, config: IntakeConfig) -> tuple[UploadPlan | None,
 
 
 async def _place(attachment: Attachment, directory: Directory) -> PlacedFile:
-    file = UploadFile(arrival_name(attachment.name or UNNAMED, attachment.data), attachment.data, None, None)
-    if not attachment.is_pdf:
-        return PlacedFile(file, None, ONLY_PDF)
+    sent = UploadFile(arrival_name(attachment.name or UNNAMED, attachment.data), attachment.data, None, None)
+    if not attachment.is_note:
+        return PlacedFile(sent, None, ONLY_NOTE_FILES)
+    try:
+        file = await received_file(sent)
+    except Invalid as error:
+        return PlacedFile(sent, None, error.message)
     problem = file_problem(file)
     if problem is not None:
         return PlacedFile(file, None, problem)
@@ -143,10 +153,12 @@ async def _note_ids(db: AsyncSession, practice_id: str, batch_ids: Sequence[str]
 
 
 def _outcome(item: PlacedFile, refusal: str | None, notes: Mapping[str, str]) -> FileOutcome:
-    sha256 = hashlib.sha256(item.file.data).hexdigest()
+    sent = item.file.as_sent
+    sha256 = hashlib.sha256(sent).hexdigest()
     reason = refusal or item.reason
     if reason is not None:
-        return FileOutcome(sha256, len(item.file.data), REFUSED, reason)
-    if sha256 not in notes:
+        return FileOutcome(sha256, len(sent), REFUSED, reason)
+    stored = hashlib.sha256(item.file.data).hexdigest()
+    if stored not in notes:
         raise RuntimeError("an accepted intake attachment has no note in its batch")
-    return FileOutcome(sha256, len(item.file.data), ACCEPTED, None, notes[sha256])
+    return FileOutcome(sha256, len(sent), ACCEPTED, None, notes[stored])

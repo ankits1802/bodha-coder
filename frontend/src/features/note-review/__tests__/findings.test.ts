@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { highlightTone, marksFor, openQuestions } from "../findings";
+import { openQuestions } from "@/components/shared/noteQuestions";
+import { highlightTone, marksFor } from "../findings";
 import { finding } from "./fixtures";
 
 describe("highlightTone", () => {

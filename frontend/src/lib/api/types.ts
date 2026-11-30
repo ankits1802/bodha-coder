@@ -176,6 +176,8 @@ export type ChargeList = Schemas["ChargeList"];
 
 export type Outcomes = Schemas["Outcomes"];
 export type Insights = Schemas["Insights"];
+export type ProviderMonth = Schemas["ProviderMonth"];
+export type ProviderMonthRow = Schemas["ProviderMonthRow"];
 export type UsageFigures = Schemas["UsageFigures"];
 export type HqUsageFigures = Schemas["HqUsageFigures"];
 export type UsageTaskFigures = Schemas["UsageTaskFigures"];

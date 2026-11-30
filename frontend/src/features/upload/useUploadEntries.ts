@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import { useAction } from "@/hooks/useAction";
 import { previewFiles } from "@/lib/api/uploads";
+import { isNoteFile } from "@/lib/noteFiles";
 import {
   applyPreview,
-  isPdf,
   newEntry,
   placed,
   withDuplicates,
@@ -39,15 +39,15 @@ export function useUploadEntries(references: References): UploadEntries {
   const preview = useAction(previewFiles);
 
   async function addFiles(files: File[]): Promise<void> {
-    const pdfs = files.filter(isPdf);
-    setSkipped(files.filter((file) => !isPdf(file)).map((file) => file.name));
-    if (pdfs.length === 0) return;
-    const added = pdfs.map((file) => {
+    const notes = files.filter(isNoteFile);
+    setSkipped(files.filter((file) => !isNoteFile(file)).map((file) => file.name));
+    if (notes.length === 0) return;
+    const added = notes.map((file) => {
       sequence.current += 1;
       return newEntry(file, `file-${sequence.current}`);
     });
     setEntries((current) => withDuplicates([...current, ...added]));
-    const outcome = await preview.run(pdfs);
+    const outcome = await preview.run(notes);
     if (!outcome.ok) return;
     const ids = added.map((entry) => entry.id);
     setEntries((current) => applyPreview(current, ids, outcome.value, references));

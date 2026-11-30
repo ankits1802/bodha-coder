@@ -13,6 +13,21 @@ Scan the clinical note for:
 1. Specificity gaps: vague or unspecified language that should be more specific
 2. Code linking opportunities: clinical findings not explicitly connected to the diagnoses they support
 3. Query recommendations: compliant questions to ask the provider for clarification
+
+# THE BILLED CODES
+billedCodes in the ENCOUNTER CONTEXT are the codes the provider already chose for this visit. Review the note as a
+CDI specialist reviews a provider's claim before it is billed: read the note together with those codes and look
+first for the documentation each billed code rests on. Do not code the note from scratch.
+- A billed ICD-10-CM code less specific than the note documents, or than the provider could document from work
+  already done, is a specificity gap; its replacesIcdCode is that billed code.
+- When the support for a billed code (its level, a diagnosis, an add-on, a modifier) is ambiguous, conflicting or
+  incomplete in a way only the provider can resolve, recommend a query about the DOCUMENTATION. Examples: a plan
+  that says "continue current medications" without naming them; a problem listed without its status at this
+  encounter; a time statement without a total; a diagnosis without its stage, type, acuity or laterality.
+- The query itself never names the billed code, its level, or what the answer would change: the billed code is for
+  the coder only.
+- Give every gap and query that bears on a billed code that code in billedCode, exactly as billedCodes lists it;
+  leave billedCode empty for an item about no billed code.
 """
 
 _GAPS = """
@@ -52,7 +67,8 @@ For each gap:
   "replacesIcdCode": "E03.9" | omit,
   "suggestedIcdCode": "E06.3" | omit,
   "suggestedDiagnosis": "[The diagnosis NAME for that code]" | omit,
-  "suggestedText": "[Chart-ready wording, or empty]"
+  "suggestedText": "[Chart-ready wording, or empty]",
+  "billedCode": "[The billed code this gap bears on, or empty]"
 }
 
 finding must be stable: two scans of the same unchanged note must name the same gap in the same words, because a
@@ -108,7 +124,8 @@ For each query:
   "reason": "[Why this clarification matters for accurate coding, for the coder only]",
   "options": ["[clinically reasonable answer]", "[another]", "Other", "Clinically undetermined"],
   "evidence": ["[Verbatim quote from the note: a clinical indicator the query presents]"],
-  "targetSection": "[Which note section the answer belongs in]"
+  "targetSection": "[Which note section the answer belongs in]",
+  "billedCode": "[The billed code this query bears on, or empty]"
 }
 
 options holds 2 to 4 short answers the provider can tap: the clinically reasonable answers the indicators
@@ -123,6 +140,10 @@ Examples:
   query: "COPD is documented; the patient reports increased dyspnea and sputum, and prednisone was started.
   Please clarify the status of the COPD." options: ["COPD with acute exacerbation", "COPD without exacerbation",
   "Other", "Clinically undetermined"]
+- The plan for hypertension and diabetes reads "continue current medications" and names no drug:
+  query: "The plan for hypertension and type 2 diabetes states continue current medications. Please clarify which
+  medications were managed at this visit and the decision made about each." options: ["Continued without change,
+  named in the comment", "Changed, named in the comment", "Other", "Clinically undetermined"]
 
 query must be stable across two scans of the same unchanged note, for the same reason finding must be.
 """
@@ -154,7 +175,7 @@ acuity. Stronger linkage between clinical findings and assessment diagnoses will
 
 # OUTPUT
 Return specificityGaps, codeLinkingOpportunities and queryRecommendations arrays, overallCDIScore and
-summaryGuidance.
+summaryGuidance. Each specificityGaps and queryRecommendations entry carries billedCode.
 """
 )
 

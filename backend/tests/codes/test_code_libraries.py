@@ -67,6 +67,12 @@ def test_filenames_give_date_patient_and_visit_code():
     assert facts.cpt == "99215"
 
 
+def test_a_word_note_name_and_its_checksum_name_keep_the_visit_code():
+    assert parse_note_filename("2026-11-25 - REYES MARISOL - 99215 - Progress.docx").cpt == "99215"
+    assert parse_note_filename(f"{'a' * 64} - 99214.DOCX").cpt == "99214"
+    assert parse_note_filename(f"{'a' * 64} - 99214.doc").cpt is None
+
+
 def test_filenames_without_the_pattern_give_nothing():
     facts = parse_note_filename("scan_0042.pdf")
     assert (facts.service_date, facts.patient_name, facts.cpt) == (None, None, None)

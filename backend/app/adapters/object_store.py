@@ -9,6 +9,9 @@ from botocore.exceptions import ClientError
 
 from app.core.config import Settings
 
+DOCUMENT_SUFFIX = ".pdf"
+WORD_SUFFIX = ".docx"
+
 
 class ObjectStore(Protocol):
     async def put(self, key: str, data: bytes, *, content_type: str) -> None: ...
@@ -42,6 +45,12 @@ def note_document_key(practice_id: str, note_id: str) -> str:
 
 def note_document_revision_key(practice_id: str, note_id: str, revision: int) -> str:
     return f"practices/{practice_id}/notes/{note_id}/document-r{revision}.pdf"
+
+
+def word_original_key(document_key: str) -> str:
+    if not document_key.endswith(DOCUMENT_SUFFIX):
+        raise ValueError(f"not a note document key: {document_key!r}")
+    return f"{document_key.removesuffix(DOCUMENT_SUFFIX)}{WORD_SUFFIX}"
 
 
 def analysis_response_key(practice_id: str, note_id: str, revision: int) -> str:

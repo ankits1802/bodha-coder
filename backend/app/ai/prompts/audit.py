@@ -35,7 +35,8 @@ CPT and E/M checks:
 - E/M level support: when an E/M code is billed, verify that MDM or documented time supports its level. For
   example 99214 (moderate MDM) needs 2 of 3: moderate problems (1 chronic illness with exacerbation, 2 or more
   stable chronic illnesses, or 1 undiagnosed new problem with uncertain prognosis), moderate data, moderate risk
-  (for example prescription drug management). Pass if supported, Fail if under-documented.
+  (for example prescription drug management, which needs each drug named with the decision made about it: "continue
+  current medications" or a plan naming no drug is low risk). Pass if supported, Fail if under-documented.
 - Add-on codes: when add-on codes are billed (99497, 99406 and the like), verify the service is documented. Pass if
   documented, Fail if not.
 - Modifier justification: when modifiers are billed (25, 59), verify the note supports them. Pass if justified,
@@ -58,8 +59,14 @@ CMS standards:
 - Authentication: the provider's name, credentials and signature (an electronic signature counts) are present.
   Compliant: true only when the note shows them.
 - Date: the date of service is documented. Compliant: true only when the note shows it.
-- Medical necessity: the documentation supports the need for the encounter and services. Compliant: true if the
-  chief complaint, history and assessment justify the visit.
+- Medical necessity: the documentation shows why this encounter and each billed service were needed, at the level
+  billed. Compliant: true only when the note documents the reason for the visit AND, for each problem addressed,
+  its status at this encounter (improving, stable, worsening, with the findings that show it) AND a plan specific
+  to that problem. Compliant: false when the assessment only lists diagnoses, when the plan is only "continue
+  current", "continue current medications" or "no changes" without saying what is continued and why, when the note
+  is a template with no patient-specific findings, or when the documented work does not justify the level billed
+  (medical necessity is the overarching criterion: a higher level is not medically necessary when a lower one is
+  warranted). When it is false, also report the "No medical necessity" risk area.
 
 CDI standards:
 - Clinical validity: diagnoses are clinically consistent with the findings. Compliant: true if findings support
@@ -89,8 +96,9 @@ Critical risks:
   "Code [supported level], or document [specific elements] only if that work was performed".
 - Unbundled services: services that should be bundled are billed separately. Severity: Critical. Recommendation:
   "Bundle services per NCCI edits".
-- No medical necessity: a service is not justified by the documentation. Severity: Critical. Recommendation:
-  "Document medical necessity clearly or do not bill the service".
+- No medical necessity: a service, or the level billed, is not justified by the documentation (the medical
+  necessity standard above is not met). Write risk exactly as "No medical necessity". Severity: Critical.
+  Recommendation: "Document medical necessity clearly or do not bill the service".
 
 High risks:
 - Cloned notes: the note appears templated or copied forward without patient-specific detail. Severity: High.

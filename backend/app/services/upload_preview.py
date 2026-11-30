@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from sqlalchemy import select
@@ -15,9 +15,9 @@ from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models import VOIDED, Note, PlaceOfService, Provider
 from app.services.audit_log import record_access
+from app.services.note_files import read_note_file
 from app.services.payer_matching import confident_payer, payer_in, payer_refs
 from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file
-from app.services.uploads import check_pdf
 
 __all__ = ["MAX_PREVIEW_FILES", "PreviewFile", "active_places", "active_providers", "first_page_text", "preview_files"]
 
@@ -35,13 +35,12 @@ class PreviewFile:
         return hashlib.sha256(self.data).hexdigest()
 
 
-async def preview_files(db: AsyncSession, actor: Actor, files: list[PreviewFile]) -> list[dict[str, Any]]:
-    if not files:
-        raise Invalid("add at least one PDF")
-    if len(files) > MAX_PREVIEW_FILES:
-        raise Invalid(f"add at most {MAX_PREVIEW_FILES} PDFs at a time")
-    for file in files:
-        check_pdf(file.name, file.data)
+async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile]) -> list[dict[str, Any]]:
+    if not sent:
+        raise Invalid("add at least one note")
+    if len(sent) > MAX_PREVIEW_FILES:
+        raise Invalid(f"add at most {MAX_PREVIEW_FILES} notes at a time")
+    files = [replace(file, data=(await read_note_file(file.name, file.data)).pdf) for file in sent]
     providers = await active_providers(db, actor.practice_id)
     places = await active_places(db)
     payers = payer_refs(actor.own_practice)

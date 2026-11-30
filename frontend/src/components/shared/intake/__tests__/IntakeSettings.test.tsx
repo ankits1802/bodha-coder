@@ -15,7 +15,7 @@ describe("IntakeSettings", () => {
     forgetRemote("practice-intake");
     vi.mocked(getIntake).mockResolvedValue(ON);
     const { container } = render(<IntakeSettings />);
-    expect(await screen.findByText("Reading dropped PDFs")).toBeInTheDocument();
+    expect(await screen.findByText("Reading dropped notes")).toBeInTheDocument();
     expect(container).not.toHaveTextContent("practices/");
   });
 

@@ -40,6 +40,7 @@ class SpecificityGap(ReplacementTarget):
     priority: Literal["High", "Medium", "Low"]
     targetSection: str = ""
     suggestedText: str = ""
+    billedCode: str = ""
 
     @field_validator("priority", mode="before")
     @classmethod
@@ -62,6 +63,7 @@ class QueryRecommendation(BaseModel):
     options: list[str]
     evidence: list[str] = Field(default_factory=list)
     targetSection: str = ""
+    billedCode: str = ""
 
     @computed_field
     @property

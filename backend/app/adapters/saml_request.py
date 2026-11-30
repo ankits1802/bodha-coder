@@ -8,8 +8,9 @@ from urllib.parse import urlencode, urlsplit
 
 from lxml import etree
 
+from app.adapters.safe_xml import tag
 from app.adapters.saml_metadata import POST_BINDING, ServiceProvider
-from app.adapters.saml_xml import SAML, SAMLP, tag
+from app.adapters.saml_xml import SAML, SAMLP
 
 __all__ = ["authn_request", "new_request_id", "redirect_url", "saml_instant"]
 

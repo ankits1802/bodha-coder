@@ -9435,13 +9435,6 @@
             },
             "title": "Per Day",
             "type": "array"
-          },
-          "providers": {
-            "items": {
-              "$ref": "#/components/schemas/ProviderOutcome"
-            },
-            "title": "Providers",
-            "type": "array"
           }
         },
         "required": [
@@ -9450,7 +9443,6 @@
           "approved",
           "approved_on_time",
           "outcomes",
-          "providers",
           "estimates",
           "people"
         ],
@@ -14879,9 +14871,47 @@
         "title": "ProviderEstimate",
         "type": "object"
       },
-      "ProviderOutcome": {
+      "ProviderMonth": {
         "additionalProperties": false,
         "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderMonthRow"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "providers"
+        ],
+        "title": "ProviderMonth",
+        "type": "object"
+      },
+      "ProviderMonthRow": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "billed_too_high": {
+            "title": "Billed Too High",
+            "type": "integer"
+          },
+          "billed_too_low": {
+            "title": "Billed Too Low",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "integer"
+          },
           "matched": {
             "title": "Matched",
             "type": "integer"
@@ -14890,17 +14920,31 @@
             "title": "Notes",
             "type": "integer"
           },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
           "provider_name": {
             "title": "Provider Name",
             "type": "string"
+          },
+          "straight_to_billing": {
+            "title": "Straight To Billing",
+            "type": "integer"
           }
         },
         "required": [
+          "provider_id",
           "provider_name",
           "notes",
-          "matched"
+          "matched",
+          "billed_too_high",
+          "billed_too_low",
+          "asked",
+          "flagged",
+          "straight_to_billing"
         ],
-        "title": "ProviderOutcome",
+        "title": "ProviderMonthRow",
         "type": "object"
       },
       "ProviderQueryMetrics": {
@@ -27976,6 +28020,101 @@
         "summary": "Level Mix",
         "tags": [
           "defensibility"
+        ]
+      }
+    },
+    "/api/insights/providers": {
+      "get": {
+        "operationId": "providers_by_month_api_insights_providers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderMonth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Providers By Month",
+        "tags": [
+          "billing"
         ]
       }
     },

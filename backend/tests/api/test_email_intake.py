@@ -9,15 +9,17 @@ from email.message import EmailMessage
 import pytest
 from sqlalchemy import select
 
-from app.adapters.object_store import practice_prefix
+from app.adapters.object_store import practice_prefix, word_original_key
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Batch, CodeSet, IntakeMessage, IntakeSender, Note
 from app.services.email_intake import poll_email_intake
-from app.services.email_intake_files import NO_PROVIDER, ONLY_PDF
+from app.services.email_intake_files import NO_PROVIDER
+from app.services.note_files import ONLY_NOTE_FILES
 from tests.api.payer_helpers import add_payer, set_usual_payer
 from tests.builders import invite_member, practice_with_provider, sign_in
 from tests.fakes import FakeListingStore, text_pdf
+from tests.word_documents import docx_bytes
 
 DOMAIN = "intake.example.com"
 BASE = "/api/practice/email-intake"
@@ -186,7 +188,7 @@ async def test_mail_from_anyone_else_or_unchecked_mail_is_refused_recorded_and_n
 async def test_each_file_page_one_cannot_place_is_refused_with_its_reason(harness, intake_domain):
     practice, address = await _ready(harness)
     store = FakeListingStore()
-    files = ((NO_NAME_PAGE, "scan.pdf"), (b"PK\x03\x04 word", "scan.docx"))
+    files = ((NO_NAME_PAGE, "scan.pdf"), (b"\xd0\xcf\x11\xe0 older word", "scan.doc"))
     _arrive(store, "m-unplaced", address, _mail(files=files))
 
     assert await _poll(store) == 1
@@ -198,7 +200,7 @@ async def test_each_file_page_one_cannot_place_is_refused_with_its_reason(harnes
         0,
         2,
     )
-    assert [file["reason"] for file in row["files"]] == [NO_PROVIDER, ONLY_PDF]
+    assert [file["reason"] for file in row["files"]] == [NO_PROVIDER, ONLY_NOTE_FILES]
 
 
 async def test_mail_to_a_retired_or_unknown_address_is_recorded_but_not_read(harness, intake_domain):
@@ -279,3 +281,35 @@ async def test_mailed_notes_take_a_clear_page_one_payer_else_the_providers_usual
         notes = (await db.scalars(select(Note).where(Note.practice_id == practice.id))).all()
     by_checksum = {note.file_sha256: note.payer for note in notes}
     assert by_checksum == {hashlib.sha256(insured).hexdigest(): aetna, hashlib.sha256(PAGE_ONE).hexdigest(): medicare}
+
+
+async def test_a_mailed_word_note_becomes_a_note_placed_from_its_first_page(harness, intake_domain):
+    practice, address = await _ready(harness)
+    word = docx_bytes(["Elena Varga MD NPI 1234567893 Date of service 2026-11-20 Follow-up of diabetes"])
+    store = FakeListingStore()
+    _arrive(store, "m-word", address, _mail(files=((word, "2026-11-20 - 99214 - Progress.docx"),)))
+
+    assert await _poll(store) == 1
+
+    async with SessionFactory() as db:
+        note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
+    assert (note.provider_id, note.service_date) == (practice.provider_id, date(2026, 11, 20))
+    assert note.file_name == f"{hashlib.sha256(word).hexdigest()} - 99214.docx"
+    assert store.objects[note.file_key].startswith(b"%PDF")
+    assert store.objects[word_original_key(note.file_key)] == word
+    [row] = await _messages(harness, practice)
+    assert (row["outcome"], row["accepted_files"]) == ("accepted", 1)
+    assert row["files"] == [{"outcome": "accepted", "reason": None, "note_id": note.id}]
+
+
+async def test_a_broken_word_attachment_is_refused_with_its_reason(harness, intake_domain):
+    practice, address = await _ready(harness)
+    broken = b"PK\x03\x04 not a word file"
+    store = FakeListingStore()
+    _arrive(store, "m-broken", address, _mail(files=((broken, "visit.docx"),)))
+
+    assert await _poll(store) == 1
+
+    [row] = await _messages(harness, practice)
+    expected = f"{hashlib.sha256(broken).hexdigest()}.docx is not a Word (.docx) document"
+    assert [file["reason"] for file in row["files"]] == [expected]

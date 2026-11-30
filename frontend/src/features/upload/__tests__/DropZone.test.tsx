@@ -12,7 +12,7 @@ describe("DropZone", () => {
     const onFiles = vi.fn();
     const { container } = render(<DropZone onFiles={onFiles} />);
     const zone = screen.getByRole("region", { name: "Files" });
-    expect(within(zone).getByText("Drop PDF notes here")).toBeInTheDocument();
+    expect(within(zone).getByText("Drop PDF or Word notes here")).toBeInTheDocument();
     const choose = within(zone).getByRole("button", { name: "Choose files" });
     expect(choose.className).toContain("bg-primary");
     const input = container.querySelector("input[type=file]");
@@ -24,7 +24,7 @@ describe("DropZone", () => {
   it("stays below the files as a smaller place to add more", () => {
     render(<DropZone onFiles={vi.fn()} compact />);
     const zone = screen.getByRole("region", { name: "Add more files" });
-    expect(within(zone).getByText("Drop more PDF notes here")).toBeInTheDocument();
+    expect(within(zone).getByText("Drop more PDF or Word notes here")).toBeInTheDocument();
     expect(within(zone).getByRole("button", { name: "Add files" }).className).not.toContain("bg-primary");
   });
 });

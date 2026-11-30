@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore, note_document_key
+from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
 from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
 from app.codes.places import setting_for
 from app.core.calendar import day_bounds, zone_named
@@ -19,9 +19,9 @@ from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, User, new_id
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer
 
-PDF_MAGIC = b"%PDF"
 HISTORY_PAGE = 50
 UPLOADED_NOTES = "uploaded notes"
 UPLOAD_SOURCE = "upload"
@@ -41,6 +41,11 @@ class UploadFile:
     billed: str | None
     visit_type: str | None
     payer: str | None = None
+    original: bytes | None = None
+
+    @property
+    def as_sent(self) -> bytes:
+        return self.data if self.original is None else self.original
 
 
 @dataclass(frozen=True)
@@ -117,7 +122,8 @@ async def create_upload(
     db: AsyncSession, store: ObjectStore, actor: Actor, batches: list[PlannedBatch]
 ) -> UploadResult:
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE)
-    result = await _store_batches(db, store, uploader, batches, {})
+    received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
+    result = await _store_batches(db, store, uploader, received, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
     return result
@@ -150,7 +156,7 @@ async def _store_batches(
     db: AsyncSession, store: ObjectStore, uploader: Uploader, batches: list[PlannedBatch], opened: OpenBatches
 ) -> UploadResult:
     if not batches or not all(files for _, files in batches):
-        raise Invalid("add at least one PDF")
+        raise Invalid("add at least one note")
     practice = await db.get_one(Practice, uploader.practice_id)
     for plan, files in batches:
         await _check_plan(db, uploader.practice_id, plan)
@@ -248,7 +254,9 @@ async def _add_note(
     facts = parse_note_filename(file.name)
     note_id = new_id()
     key = note_document_key(uploader.practice_id, note_id)
-    await store.put(key, file.data, content_type="application/pdf")
+    await store.put(key, file.data, content_type=PDF_TYPE)
+    if file.original is not None:
+        await store.put(word_original_key(key), file.original, content_type=DOCX_TYPE)
     note = Note(
         id=note_id,
         practice_id=uploader.practice_id,
@@ -283,6 +291,11 @@ def _billed_set(note_id: str, uploader: Uploader, billed: tuple[Code, ...]) -> C
     )
 
 
+async def received_file(file: UploadFile) -> UploadFile:
+    found = await read_note_file(file.name, file.data)
+    return replace(file, data=found.pdf, original=found.original)
+
+
 def file_problem(file: UploadFile) -> str | None:
     try:
         check_pdf(file.name, file.data)
@@ -290,13 +303,6 @@ def file_problem(file: UploadFile) -> str | None:
     except Invalid as error:
         return error.message
     return None
-
-
-def check_pdf(name: str, data: bytes) -> None:
-    if not data.startswith(PDF_MAGIC):
-        raise Invalid(f"{name} is not a PDF")
-    if len(data) > get_settings().max_upload_mb * 1024 * 1024:
-        raise Invalid(f"{name} is larger than {get_settings().max_upload_mb} MB")
 
 
 async def batch_history(db: AsyncSession, practice_id: str, *, offset: int) -> dict[str, Any]:

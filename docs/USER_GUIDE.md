@@ -1,7 +1,7 @@
 # Bodha Assure user guide
 
 Bodha Assure checks each visit note against the codes billed for it before the claim goes out. Your
-practice adds visit-note PDFs. Bodha reads each note, compares the billed CPT, ICD-10-CM and visit level
+practice adds visit notes as PDF or Word (`.docx`) files. Bodha reads each note, compares the billed CPT, ICD-10-CM and visit level
 (E/M, the evaluation and management code such as 99214) with what the note documents, and quotes the
 sentence in the note behind every suggested change. Each note is then put in front of the right person:
 ready to approve, needs a coder, a question for the provider, or a compliance decision. Approved claims
@@ -43,7 +43,7 @@ flowchart TD
     G -->|"provider signs an addendum, Bodha reads again"| B
     D -->|"coder decides each change and approves"| H["Approved"]
     C -->|"Approve"| H
-    F -->|"Return to coder"| D
+    F -->|"Ask for addendum"| G
     F -->|"Confirm or Keep"| H
     H -->|"Reopen, until exported"| B
     H -->|"Billing: export, send or download"| I["Exported"]
@@ -118,7 +118,7 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
     received is listed, with the reason when it was refused (for example **Sender not allowed** or
     **Sender not verified**). A file is accepted only when Bodha can read the provider and date of
     service from page one with confidence.
-  - **Watched folder**: Bodha's team sets the folder up with you. Turn on **Read dropped PDFs**, choose
+  - **Watched folder**: Bodha's team sets the folder up with you. Turn on **Read dropped notes**, choose
     the **Place of service** and **Visit type**, and map each **Provider folder** to a provider (**Add
     folder**). Files go in the provider's folder, inside a folder named for the date of service, and are
     read about once a minute.
@@ -223,9 +223,11 @@ list, and **Up next** lists the notes due soonest.
 The note opens with the **Visit note** on one side, its sentences marked **Supported**, **Needs detail**
 or **Not supported**, and the **Coding review** on the other.
 
-1. **Show findings** narrows the list: **All**, **Changes**, **Questions**, **Risk**, **Guidance**.
-   Findings are grouped as **Before you approve**, **Changes**, **Questions**, **Risk adjustment** and
-   **Audit and wording**.
+1. **Show findings** narrows the list: **Overview**, **Questions**, **Changes**, **Audit risk**, **HCC** and
+   **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,
+   **Questions**, **Changes**, **Audit risk**, **Risk adjustment** (only when the practice checks HCC) and
+   **Audit and wording**. In the Overview the checklist sits behind **Audit checklist**; **Guidance** shows
+   it open.
 2. For each finding choose **Accept**, **Keep**, **Ask provider**, **Add** or **Skip**. Keeping a billed
    code that Bodha would change asks for a reason. **Accept all supported** accepts every supported
    change at once. The **Claim** bar at the bottom updates as you decide, with the **Estimated Medicare
@@ -248,8 +250,8 @@ shows **Read again**.
 
 ### Asking the provider
 
-1. With questions open, the claim bar shows **Ask** the provider's name and the number of questions. The
-   approve button then reads **Approve without asking**.
+1. With questions open, the claim bar shows **Ask for addendum** (key `q`). The approve button then reads
+   **Approve without asking**.
 2. In the dialog, edit each question's wording and untick any you do not want to send. Questions stay
    neutral and never mention payment.
 3. **Send by** **Text message** or **Email**; both carry a **Secure link**. Text message is offered only
@@ -309,10 +311,10 @@ the note supports, or when it carries a high audit risk.
 3. Decide:
    - **Confirm** the supported code: the claim is corrected and approved.
    - **Keep** the billed level: give a reason in **Keep the billed level** and **Keep and approve**.
-   - **Return to coder**: choose a **Reason for returning** (**Level not supported**, **Documentation
-     missing**, **Coding error**, **Ask the provider**, **Payer policy** or **Other**). The note goes
-     back to **Needs a coder** marked returned, and the person who flagged it (else the one assigned,
-     else the last to decide on it) is told in their Inbox.
+   - **Ask for addendum** (when the note has questions for the provider): the note opens with the ask
+     dialog, as in [Asking the provider](#asking-the-provider). Sending clears the compliance hold and
+     the note moves to **Waiting on provider**; when the provider signs, Bodha reads it again and it comes
+     back to the queue. The same button is in the claim bar when you review the note.
 4. The next note takes its place; the rest are under **More notes for compliance**.
 
 Compliance decisions are signed, like approvals. The person who flagged a note cannot clear it. The
@@ -393,9 +395,12 @@ notes** and **Insights**, with **Help**.
 - **Upload notes** works for you as for everyone ([Uploading notes](#uploading-notes)).
 - **Insights** shows the practice's figures for a **Period** (**7 days**, **14 days**, **30 days** or
   **Quarter**): **Notes read**, **Billed on time**, **Matched the note** and the **Est. Medicare national
-  difference**, then **Notes read per day**, **Billed codes vs. the note**, **Providers**, **Estimated
-  Medicare national difference**, **Coder productivity**, **Visit levels vs. CMS** and **Provider
-  queries**. These figures are not links.
+  difference**, then **Notes read per day**, **Billed codes vs. the note**, **Estimated Medicare national
+  difference**, **Coder productivity**, **Visit levels vs. CMS** and **Provider queries**. **Providers**
+  is by calendar month: pick the **Month** (this month or one of the eleven before it) and each provider
+  shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
+  **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance)
+  and **Straight to billing** (approved as billed, never asked or flagged). These figures are not links.
 
 What you cannot do: open notes or the Review queue (the provider names in **Recent uploads** link there,
 and the page answers **Your role can't open this page.**), search, use the Inbox, comment, or open
@@ -502,10 +507,12 @@ provider sees only their own requests and cannot change codes.
 
 ### Uploading notes
 
-Every practice role can upload. Open **Upload notes**, or drag PDFs onto any page (**Drop PDF notes to
+Every practice role can upload. Open **Upload notes**, or drag notes onto any page (**Drop notes to
 upload**) to be taken there with the files.
 
-1. Drop the files on **Drop PDF notes here** or use **Choose files**. Only PDF files are added.
+1. Drop the files on **Drop PDF or Word notes here** or use **Choose files**. Only PDF and Word (`.docx`)
+   files are added; Bodha turns a Word note into a PDF and keeps the original. An older `.doc`, a
+   password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payer. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code.

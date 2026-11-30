@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import type { NoteDetail } from "@/lib/api/types";
-import { askableQuestions } from "../findings";
+import { askableQuestions } from "@/components/shared/noteQuestions";
 import { REVIEW_TEXT } from "../strings";
 import { RequestList } from "./RequestList";
 

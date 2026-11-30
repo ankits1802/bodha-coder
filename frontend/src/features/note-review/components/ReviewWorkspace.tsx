@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
-import { askableQuestions } from "../findings";
+import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
+import { askableQuestions } from "@/components/shared/noteQuestions";
 import type { ReviewPermissions } from "../permissions";
 import type { Neighbours } from "../useNoteData";
 import type { ReviewActions } from "../useReviewActions";
@@ -36,7 +38,8 @@ interface ReviewWorkspaceProps {
 
 export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const { detail, placeLabel, permissions, neighbours, onGo, onReplace, onReload, onComplianceDone } = props;
-  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const query = useQueryParams();
+  const [dialog, setDialog] = useState<OpenDialog>(() => (permissions.ask && query.get(ASK_PARAM) === ASK_OPEN ? "ask" : null));
   const decisions = useDecisions(detail, onReplace, props.onDecided);
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
@@ -50,6 +53,11 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const questions = askableQuestions(detail.findings, detail.requests);
   const { previous, next } = neighbours;
   const openAsk = permissions.ask ? () => setDialog("ask") : null;
+
+  function closeDialog(): void {
+    setDialog(null);
+    if (query.get(ASK_PARAM) !== null) query.update({ [ASK_PARAM]: null });
+  }
 
   useReviewShortcuts({
     nextNote: next ? () => onGo(next) : undefined,
@@ -102,16 +110,15 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
         onAsk={() => setDialog("ask")}
         onFlag={() => setDialog("flag")}
         onKeep={() => setDialog("keep")}
-        onReturn={() => setDialog("return")}
       />
       <div data-usage-step="dialog" className="contents">
         <ReviewDialogs
           open={dialog}
           detail={detail}
           questions={questions}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
           onChanged={() => {
-            setDialog(null);
+            closeDialog();
             onReload();
           }}
           onComplianceDone={onComplianceDone}

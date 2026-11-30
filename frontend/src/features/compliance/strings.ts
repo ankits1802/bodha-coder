@@ -19,7 +19,7 @@ export const COMPLIANCE_TEXT = {
   openNote: "Open note",
   keep: (code: string) => `Keep ${code}`,
   keepAsBilled: "Keep as billed",
-  returnToCoder: "Return to coder",
+  askForAddendum: "Ask for addendum",
   confirm: (code: string) => `Confirm ${code}`,
   confirmClaim: "Confirm and approve",
   keepTitle: "Keep the billed level",
@@ -28,7 +28,6 @@ export const COMPLIANCE_TEXT = {
   cancel: "Cancel",
   decided: {
     confirm: "Confirmed and approved",
-    return: "Returned to the coder",
     keep: "Kept as billed and approved",
   },
   loading: "Loading compliance",

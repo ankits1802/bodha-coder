@@ -1,12 +1,12 @@
 import type { Finding, NoteDetail } from "@/lib/api/types";
 import { CODE_KINDS, COMPLIANCE_SEVERITY, SEVERITY_ORDER, isCodeFinding, isQuestion } from "./findings";
 
-export type ReviewFilter = "all" | "changes" | "questions" | "risk" | "guidance";
+export type ReviewFilter = "all" | "questions" | "changes" | "audit" | "hcc" | "guidance";
 export type ReviewCategory = Exclude<ReviewFilter, "all">;
 export type ReviewGroupKey = "blocking" | ReviewCategory;
 
-export const REVIEW_FILTERS: readonly ReviewFilter[] = ["all", "changes", "questions", "risk", "guidance"];
-export const GROUP_ORDER: readonly ReviewGroupKey[] = ["blocking", "changes", "questions", "risk", "guidance"];
+export const REVIEW_FILTERS: readonly ReviewFilter[] = ["all", "questions", "changes", "audit", "hcc", "guidance"];
+export const GROUP_ORDER: readonly ReviewGroupKey[] = ["blocking", "questions", "changes", "audit", "hcc", "guidance"];
 
 export interface ReviewRow {
   finding: Finding;
@@ -19,7 +19,8 @@ export type ReviewGroups = Record<ReviewGroupKey, ReviewRow[]> & { supported: Fi
 const SUSPECTED_PREFIX = "hcc:";
 
 function categoryOf(finding: Finding): ReviewCategory | null {
-  if (finding.key.startsWith(SUSPECTED_PREFIX) || finding.kind === "audit_risk") return "risk";
+  if (finding.key.startsWith(SUSPECTED_PREFIX)) return "hcc";
+  if (finding.kind === "audit_risk") return "audit";
   if (isQuestion(finding)) return "questions";
   if (isCodeFinding(finding)) return "changes";
   if (finding.kind === "cdi_gap" || finding.kind === "audit_finding") return "guidance";
@@ -60,9 +61,8 @@ export function byImpact(a: ReviewRow, b: ReviewRow): number {
   return dollars(b.finding) - dollars(a.finding) || kindRank(a.finding) - kindRank(b.finding);
 }
 
-function byRisk(a: ReviewRow, b: ReviewRow): number {
-  const audit = (row: ReviewRow) => (row.finding.kind === "audit_risk" ? 1 : 0);
-  return audit(a) - audit(b) || (audit(a) === 1 ? severityRank(a.finding) - severityRank(b.finding) : 0);
+function bySeverity(a: ReviewRow, b: ReviewRow): number {
+  return severityRank(a.finding) - severityRank(b.finding);
 }
 
 function byGuidance(a: ReviewRow, b: ReviewRow): number {
@@ -71,7 +71,7 @@ function byGuidance(a: ReviewRow, b: ReviewRow): number {
 }
 
 function emptyGroups(): ReviewGroups {
-  return { blocking: [], changes: [], questions: [], risk: [], guidance: [], supported: [] };
+  return { blocking: [], questions: [], changes: [], audit: [], hcc: [], guidance: [], supported: [] };
 }
 
 export function reviewGroups(detail: Pick<NoteDetail, "note" | "findings">): ReviewGroups {
@@ -93,7 +93,7 @@ export function reviewGroups(detail: Pick<NoteDetail, "note" | "findings">): Rev
   groups.guidance.push(...loose.map((gap): ReviewRow => ({ finding: gap, category: "guidance", wording: [] })));
   groups.blocking.sort(byImpact);
   groups.changes.sort(byImpact);
-  groups.risk.sort(byRisk);
+  groups.audit.sort(bySeverity);
   groups.guidance.sort(byGuidance);
   return groups;
 }
@@ -114,7 +114,18 @@ export function showsSupported(filter: ReviewFilter): boolean {
 export function filterCounts(groups: ReviewGroups): Record<ReviewFilter, number> {
   const rows = visibleRows(groups, "all");
   const count = (category: ReviewCategory) => rows.filter((row) => row.category === category).length;
-  return { all: rows.length, changes: count("changes"), questions: count("questions"), risk: count("risk"), guidance: count("guidance") };
+  return {
+    all: rows.length,
+    questions: count("questions"),
+    changes: count("changes"),
+    audit: count("audit"),
+    hcc: count("hcc"),
+    guidance: count("guidance"),
+  };
+}
+
+export function shownFilters(counts: Record<ReviewFilter, number>, current: ReviewFilter, withExtras: readonly ReviewFilter[]): ReviewFilter[] {
+  return REVIEW_FILTERS.filter((filter) => filter === "all" || filter === current || counts[filter] > 0 || withExtras.includes(filter));
 }
 
 export function supportedToAccept(groups: ReviewGroups): Finding[] {

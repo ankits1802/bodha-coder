@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime
 import pytest
 from sqlalchemy import select
 
+from app.adapters.object_store import word_original_key
 from app.core.db import SessionFactory
 from app.models import AccessLog, Batch, CodeSet, Note
 from app.services.intake import arrival_name, poll_intake, sort_inbox
@@ -14,6 +15,7 @@ from app.services.intake_settings import IntakeConfig
 from tests.api.payer_helpers import add_payer, set_usual_payer
 from tests.builders import Practice, practice_with_provider
 from tests.fakes import FakeListingStore, text_pdf
+from tests.word_documents import docx_bytes
 
 NOW = datetime(2026, 11, 27, 15, 0, tzinfo=UTC)
 NOTE_NAME = "2026-11-20 - REYES MARISOL - 99214 - Progress.pdf"
@@ -91,6 +93,7 @@ async def _mixed_inbox(harness) -> tuple[Practice, str, FakeListingStore]:
         {
             f"{inbox}varga/2026-11-20/{NOTE_NAME}": DROPPED_PDF,
             f"{inbox}varga/2026-11-20/scan.docx": b"word file",
+            f"{inbox}varga/2026-11-20/scan.doc": b"older word file",
             f"{inbox}varga/2026-11-20/fake.pdf": b"not a pdf",
             f"{inbox}unknown/2026-11-20/other.pdf": text_pdf("Another note."),
             f"{inbox}varga/2026-12-01/later.pdf": text_pdf("A later note."),
@@ -140,10 +143,16 @@ async def test_everything_else_is_moved_to_rejected_with_a_reason(harness):
     ]
     assert left == []
     reasons = _reasons(store, f"{inbox}rejected/2026-11-27/")
-    assert len(reasons) == 4
-    word = f"file: varga/2026-11-20/{_checksum(b'word file')}.docx\nreason: only PDF files are read"
-    assert any(word in text for text in reasons)
-    assert any(f"reason: {_checksum(b'not a pdf')}.pdf is not a PDF" in text for text in reasons)
+    assert len(reasons) == 5
+    word = f"{_checksum(b'word file')}.docx"
+    assert any(
+        f"file: varga/2026-11-20/{word}\nreason: {word} is not a PDF or a Word (.docx) file" in text for text in reasons
+    )
+    older = (
+        f"file: varga/2026-11-20/{_checksum(b'older word file')}.doc\nreason: only PDF and Word (.docx) files are read"
+    )
+    assert any(older in text for text in reasons)
+    assert any(f"reason: {_checksum(b'not a pdf')}.pdf is not a PDF or a Word (.docx) file" in text for text in reasons)
     assert any("reason: no provider is set for the folder unknown" in text for text in reasons)
     assert any("reason: the date of service 2026-12-01 is in the future" in text for text in reasons)
     for dropped_name in ("scan", "fake", "other", "later"):
@@ -205,7 +214,7 @@ async def test_a_second_poll_does_nothing_and_a_dropped_duplicate_is_rejected(ha
     store.objects[f"{inbox}varga/2026-11-20/copy.pdf"] = pdf
     assert await _poll(store) == 0
     reasons = _reasons(store, f"{inbox}rejected/")
-    assert reasons and "reason: this PDF was already uploaded" in reasons[0]
+    assert reasons and "reason: this note was already uploaded" in reasons[0]
 
 
 async def test_two_workers_polling_at_once_ingest_each_file_once(harness):
@@ -289,3 +298,25 @@ async def test_intake_without_a_usual_payer_or_a_clear_page_one_leaves_the_payer
     assert await _poll(store) == 1
 
     assert await _payers_by_checksum(practice) == {_checksum(DROPPED_PDF): None}
+
+
+async def test_a_dropped_word_note_becomes_a_note_and_the_kept_copy_is_the_word_file(harness):
+    practice = await practice_with_provider(harness)
+    assert (await _turn_on(harness, practice)).status_code == 200
+    inbox = f"practices/{practice.id}/inbox/"
+    word = docx_bytes(["Follow-up visit for diabetes.", (("Test", "Result"), ("A1c", "6.9%"))])
+    store = FakeListingStore()
+    store.objects[f"{inbox}varga/2026-11-20/2026-11-20 - REYES MARISOL - 99214 - Progress.docx"] = word
+
+    assert await _poll(store) == 1
+
+    async with SessionFactory() as db:
+        note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
+        billed = await db.scalar(select(CodeSet).where(CodeSet.note_id == note.id))
+    assert note.file_name == f"{_checksum(word)} - 99214.docx"
+    assert [code["code"] for code in billed.codes] == ["99214"]
+    assert store.objects[note.file_key].startswith(b"%PDF")
+    assert store.objects[word_original_key(note.file_key)] == word
+    processed = _under(store, f"{inbox}processed/2026-11-27/")
+    assert processed == [f"{inbox}processed/2026-11-27/{_checksum(word)}.docx"]
+    assert store.objects[processed[0]] == word

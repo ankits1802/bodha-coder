@@ -46,7 +46,7 @@ def test_a_message_gives_its_single_sender_and_only_its_attached_files():
     mail = read_mail(message.as_bytes())
 
     assert mail.sender == "scans@lakeside.example.com"
-    assert [(item.name, item.is_pdf) for item in mail.attachments] == [
+    assert [(item.name, item.is_note) for item in mail.attachments] == [
         ("2026-11-20 - 99214.pdf", True),
         ("scan.doc", False),
     ]
@@ -58,7 +58,7 @@ def test_a_forwarded_message_gives_the_pdf_inside_it():
     inner.add_attachment(NOTE_PDF, maintype="application", subtype="pdf", filename="note.pdf")
     outer = _message()
     outer.add_attachment(inner)
-    assert [item.name for item in read_mail(outer.as_bytes()).attachments if item.is_pdf] == ["note.pdf"]
+    assert [item.name for item in read_mail(outer.as_bytes()).attachments if item.is_note] == ["note.pdf"]
 
 
 def test_two_from_addresses_give_no_sender():

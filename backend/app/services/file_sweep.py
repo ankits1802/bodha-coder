@@ -26,7 +26,7 @@ DOCUMENT, REPLY, PROMPT, REMITTANCE, EVALUATION = "document", "reply", "prompt",
 INTAKE, UNKNOWN = "intake", "unknown"
 NOTE_FILES = (DOCUMENT, REPLY, PROMPT)
 KEY_SHAPES = (
-    (DOCUMENT, re.compile(r"^notes/(?P<owner>[^/]+)/document(?:-r(?P<detail>[1-9]\d*))?\.pdf$")),
+    (DOCUMENT, re.compile(r"^notes/(?P<owner>[^/]+)/document(?:-r(?P<detail>[1-9]\d*))?\.(?:pdf|docx)$")),
     (REPLY, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.json$")),
     (PROMPT, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.prompt\.json$")),
     (REMITTANCE, re.compile(r"^remittances/(?P<owner>[^/]+)\.835$")),

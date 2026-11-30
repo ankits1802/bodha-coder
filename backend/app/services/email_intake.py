@@ -84,7 +84,7 @@ def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
         return "not_authenticated"
     if not sender_allowed(mail.sender, gate.allowed_senders):
         return "sender_not_allowed"
-    if not any(attachment.is_pdf for attachment in mail.attachments):
+    if not any(attachment.is_note for attachment in mail.attachments):
         return "no_pdf"
     if len(mail.attachments) > MAX_MESSAGE_FILES:
         return "too_many_files"

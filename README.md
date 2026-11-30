@@ -32,7 +32,8 @@ Production runs on AWS at `https://www.bodhaai.co` (practices) and `https://admi
 
 ## How a note moves
 
-1. Anyone in the practice uploads PDFs on Upload notes, or drops them on any page. Page 1 of each file
+1. Anyone in the practice uploads PDF or Word (`.docx`) notes on Upload notes, or drops them on any
+   page; a Word note is set into a PDF and its original kept ([0068](docs/decisions/0068-word-notes.md)). Page 1 of each file
    is read to propose the provider, date of service, place, patient and payer; the file name can carry
    them too (`2026-11-25 - REYES MARISOL - 99215 - Progress.pdf`). A practice can also drop PDFs in a
    watched folder, email them to its own intake address, or let Bodha pull signed notes from its EHR

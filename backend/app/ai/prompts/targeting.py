@@ -38,4 +38,9 @@ written for the CHART, and suggestedText is shown to the provider exactly as you
   EMPTY: an empty one costs nothing, while an invented one would put into a patient's record a fact nobody
   observed.
 - Keep it under 400 characters.
+- When the ENCOUNTER CONTEXT setting is "nursing_facility", suggestedText never adds what belongs to the facility's
+  nursing care plan: a Braden scale, a turning or repositioning schedule or frequency, a mattress or other support
+  surface, a head-of-bed elevation, a wound care nurse or dietitian referral, a statement that staff were educated,
+  or a parameter for notifying a provider. When pressure-injury prevention is the fix, it is this one sentence:
+  "Pressure injury prevention care plan as per SNF care plan."
 """

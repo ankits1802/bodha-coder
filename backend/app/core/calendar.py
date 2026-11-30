@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.core.errors import Invalid
 
 MAX_ZONE_NAME = 64
+MONTHS_PER_YEAR = 12
+MONTH_PATTERN = re.compile(r"(\d{4})-(\d{2})")
 
 
 def zone_named(name: str) -> ZoneInfo:
@@ -32,3 +35,18 @@ def shift_years(day: date, years: int) -> date:
         return day.replace(year=day.year + years)
     except ValueError:
         return day.replace(year=day.year + years, day=28)
+
+
+def month_of(day: date) -> str:
+    return f"{day.year:04d}-{day.month:02d}"
+
+
+def month_bounds(month: str) -> tuple[date, date]:
+    found = MONTH_PATTERN.fullmatch(month)
+    if found is None:
+        raise Invalid(f"{month} is not a month (YYYY-MM)")
+    year, number = int(found.group(1)), int(found.group(2))
+    if year < 1 or not 1 <= number <= MONTHS_PER_YEAR:
+        raise Invalid(f"{month} is not a month (YYYY-MM)")
+    after = date(year + 1, 1, 1) if number == MONTHS_PER_YEAR else date(year, number + 1, 1)
+    return date(year, number, 1), after

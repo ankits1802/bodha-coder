@@ -14,6 +14,7 @@ if str(ROOT / "backend") not in sys.path:
     sys.path.insert(0, str(ROOT / "backend"))
 
 from app.codes.billing_codes import Code, parse_code_list  # noqa: E402
+from app.codes.em import MDM_LEVELS  # noqa: E402
 
 __all__ = [
     "CASES_FILE",
@@ -43,7 +44,6 @@ __all__ = [
 CASES_FILE = Path(__file__).resolve().with_name("cases.json")
 SCHEMA_VERSION = 1
 CASE_ID = re.compile(r"^GS-(\d{2})$")
-MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
 PAYERS = ("medicare", "medicaid", "commercial")
 PAYER_NAMES = {"medicare": "Medicare Part B", "medicaid": "Medicaid", "commercial": "Commercial PPO"}
 VISIT_TYPES = ("New patient", "Established patient")

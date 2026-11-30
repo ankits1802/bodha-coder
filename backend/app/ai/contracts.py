@@ -81,6 +81,12 @@ class MdmElements(BaseModel):
     risk: MdmElement
 
 
+class ManagedDrug(BaseModel):
+    name: str = ""
+    decision: str = ""
+    quote: str = ""
+
+
 class ModifierSuggestion(BaseModel):
     modifier: str
     code: str = ""
@@ -113,6 +119,8 @@ class EmReview(BaseModel):
     next_level_needs: list[str] = Field(default_factory=list)
     alternative_code: str | None = None
     alternative_reason: str | None = None
+    risk_from_drugs: bool = False
+    drugs_managed: list[ManagedDrug] = Field(default_factory=list)
     modifiers: list[ModifierSuggestion] = Field(default_factory=list)
     add_on_codes: list[AddOnSuggestion] = Field(default_factory=list)
 

@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
+
+MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
+_FIRST_NUMBER = re.compile(r"\d+")
+_OVER = "over "
+_OR_LESS = "or less"
 
 
 @dataclass(frozen=True)
@@ -186,3 +192,61 @@ def compare_em(billed: str | None, supported: str | None) -> EmComparison:
     if difference == 0:
         return EmComparison("keep", billed, supported, family)
     return EmComparison("lower" if difference > 0 else "raise", billed, supported, family, difference)
+
+
+def mdm_by_two_of_three(problems: str, data: str, risk: str) -> str:
+    ranks = sorted(MDM_LEVELS.index(level) for level in (problems, data, risk))
+    return MDM_LEVELS[ranks[1]]
+
+
+def code_by_mdm(family: EmFamily, level: str) -> str | None:
+    rank = MDM_LEVELS.index(level)
+    leveled = [item for item in family.levels if item.mdm in MDM_LEVELS]
+    if not leveled:
+        return None
+    reached = [item for item in leveled if MDM_LEVELS.index(item.mdm) <= rank]
+    return (reached[-1] if reached else leveled[0]).code
+
+
+def code_by_time(family: EmFamily, minutes: int) -> str | None:
+    timed = [
+        (threshold, item.code) for item in family.levels if (threshold := _time_threshold(item.minutes)) is not None
+    ]
+    reached = [code for threshold, code in timed if threshold <= minutes]
+    return reached[-1] if reached else None
+
+
+def highest_supported(code: str, *, mdm: str | None, minutes: int | None) -> str | None:
+    position = em_position(code)
+    if position is None:
+        return None
+    family = position[0]
+    by_mdm = code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None
+    by_time = code_by_time(family, minutes) if minutes is not None else None
+    reached = [found for found in (by_mdm, by_time) if found is not None]
+    return max(reached, key=_level_index) if reached else None
+
+
+def lower_em(first: str, second: str | None) -> str:
+    if second is None:
+        return first
+    first_at, second_at = em_position(first), em_position(second)
+    if first_at is None or second_at is None or first_at[0].id != second_at[0].id:
+        return first
+    return second if second_at[1] < first_at[1] else first
+
+
+def _level_index(code: str) -> int:
+    position = em_position(code)
+    return position[1] if position else -1
+
+
+def _time_threshold(minutes: str) -> int | None:
+    text = minutes.strip().lower()
+    found = _FIRST_NUMBER.search(text)
+    if found is None:
+        return None
+    if text.endswith(_OR_LESS):
+        return 0
+    value = int(found[0])
+    return value + 1 if text.startswith(_OVER) else value

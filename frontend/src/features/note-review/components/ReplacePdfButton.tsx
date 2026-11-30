@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { useAction } from "@/hooks/useAction";
 import { replaceNoteDocument } from "@/lib/api/notes";
-import { isPdfFile } from "../replacePdf";
+import { NOTE_FILE_ACCEPT, isNoteFile } from "@/lib/noteFiles";
 import { REVIEW_TEXT } from "../strings";
 
 interface ReplacePdfButtonProps {
@@ -22,7 +22,7 @@ export function ReplacePdfButton({ noteId, onReplaced }: ReplacePdfButtonProps) 
   function pick(files: FileList | null): void {
     const file = files?.[0] ?? null;
     if (input.current) input.current.value = "";
-    if (!file || !isPdfFile(file)) return;
+    if (!file || !isNoteFile(file)) return;
     replace.clearError();
     setChosen(file);
   }
@@ -40,7 +40,7 @@ export function ReplacePdfButton({ noteId, onReplaced }: ReplacePdfButtonProps) 
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={NOTE_FILE_ACCEPT}
         aria-label={words.chooseLabel}
         tabIndex={-1}
         className="sr-only"

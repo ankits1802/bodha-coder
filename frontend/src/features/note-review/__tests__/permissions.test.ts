@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AddendumRequestView, NoteDetail, NoteStatus } from "@/lib/api/types";
-import { askableQuestions } from "../findings";
+import { askableQuestions } from "@/components/shared/noteQuestions";
 import { reviewPermissions } from "../permissions";
 import { finding, noteDetail } from "./fixtures";
 
@@ -73,5 +73,15 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("coder", noteDetail([stage], { requests: [sent] })).ask).toBe(false);
     expect(reviewPermissions("coder", noteDetail([stage], { requests: [answered] })).ask).toBe(true);
     expect(reviewPermissions("coder", noteDetail([stage])).ask).toBe(true);
+  });
+
+  it("lets compliance, not the coder, ask the provider about a note waiting for compliance", () => {
+    const stage = finding({ kind: "cdi_query", key: "cdiq-1", action: "ask", code_before: null, choice: "ask", allowed: ["ask", "skip"] });
+    const waiting = noteDetail([stage], { note: { id: "note-1", status: "ready", lane: "compliance" } as never });
+    expect(reviewPermissions("compliance", waiting).ask).toBe(true);
+    expect(reviewPermissions("admin", waiting).ask).toBe(true);
+    expect(reviewPermissions("coder", waiting).ask).toBe(false);
+    expect(reviewPermissions("cdi", waiting).ask).toBe(false);
+    expect(reviewPermissions("compliance", noteDetail([stage])).ask).toBe(false);
   });
 });

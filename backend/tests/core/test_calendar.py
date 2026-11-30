@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.core.calendar import day_bounds, zone_named
+from app.core.calendar import day_bounds, month_bounds, month_of, zone_named
 from app.core.errors import Invalid
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -26,3 +26,22 @@ def test_the_day_daylight_saving_ends_lasts_twenty_five_hours():
 def test_names_that_are_not_time_zones_are_refused(name):
     with pytest.raises(Invalid):
         zone_named(name)
+
+
+def test_a_month_runs_from_its_first_day_to_the_first_day_of_the_next():
+    assert month_bounds("2026-11") == (date(2026, 11, 1), date(2026, 12, 1))
+    assert month_bounds("2028-02") == (date(2028, 2, 1), date(2028, 3, 1))
+
+
+def test_december_ends_on_the_first_of_january():
+    assert month_bounds("2026-12") == (date(2026, 12, 1), date(2027, 1, 1))
+
+
+def test_the_month_of_a_day_is_written_year_dash_month():
+    assert month_of(date(2026, 3, 31)) == "2026-03"
+
+
+@pytest.mark.parametrize("month", ["2026-13", "2026-00", "0000-05", "2026-1", "November", "2026-11-01", ""])
+def test_text_that_is_not_a_month_is_refused(month):
+    with pytest.raises(Invalid):
+        month_bounds(month)

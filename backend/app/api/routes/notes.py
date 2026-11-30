@@ -40,7 +40,17 @@ from app.api.responses.note_actions import (
 from app.api.responses.notes import NoteDetail
 from app.api.wiring import Icd, Mail, Sealer, Store
 from app.core.deps import Actor, Db, require
-from app.core.roles import ADMINS, APPROVERS, ASKERS, ASSIGNERS, COMPLIANCE, DECIDERS, NOTE_KEEPERS, PAYER_SETTERS
+from app.core.roles import (
+    ADMINS,
+    APPROVERS,
+    ASKERS,
+    ASSIGNERS,
+    COMPLIANCE,
+    DECIDERS,
+    NOTE_KEEPERS,
+    PAYER_SETTERS,
+    QUERY_SENDERS,
+)
 from app.services import (
     addenda,
     approval,
@@ -220,7 +230,7 @@ async def retry(note_id: str, db: Db, actor: Annotated[Actor, Depends(require(*N
 
 @router.post("/{note_id}/ask", response_model=RequestCreated)
 async def ask(
-    note_id: str, body: AskBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*ASKERS))]
+    note_id: str, body: AskBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))]
 ) -> dict[str, str]:
     edits = [addenda.QuestionEdit(question.key, question.text) for question in body.questions]
     request = await addenda.create_request(db, mail, actor, note_id, edits=edits, channel=body.channel, hold=body.hold)

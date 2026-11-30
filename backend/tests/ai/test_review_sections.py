@@ -7,6 +7,7 @@ from app.ai.mips import MipsMeasure
 from app.ai.review import review_note
 from tests.ai.answers import (
     as_text,
+    cdi_answer,
     em_answer,
     eye_exam_measure,
     full_answer,
@@ -110,3 +111,26 @@ async def test_the_em_prompt_lists_critical_care_same_day_stays_and_the_modifier
     assert "Medicare pays the first 99292 at 104 minutes or more in total" in prompt
     assert "- 25: Separately identifiable E/M on the same day" in prompt
     assert "- XS: Separate structure" in prompt
+
+
+async def test_the_em_prompt_checks_the_billed_level_and_needs_named_drugs() -> None:
+    client = FakeModelClient([as_text({"patient": patient_answer(), "em": em_answer()})])
+
+    await review_note(client, review_inputs(sections=("em",)))
+
+    prompt = client.calls[0].prompt
+    assert "Your task is to CHECK that\nchoice against the note" in prompt
+    assert '- "Continue current", "continue current medications", "continue meds"' in prompt
+    assert "When you hesitate\n  between two levels, code is the LOWER one" in prompt
+    assert "drugs_managed: each prescription drug the note names" in prompt
+
+
+async def test_the_cdi_prompt_reads_the_note_with_the_billed_codes() -> None:
+    client = FakeModelClient([as_text({"patient": patient_answer(), "cdi": cdi_answer()})])
+
+    await review_note(client, review_inputs(sections=("cdi",)))
+
+    prompt = client.calls[0].prompt
+    assert "# THE BILLED CODES" in prompt
+    assert "The query itself never names the billed code" in prompt
+    assert '"Pressure injury prevention care plan as per SNF care plan."' in prompt

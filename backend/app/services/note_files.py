@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+
+from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
+from app.core.config import get_settings
+from app.core.errors import Invalid
+
+__all__ = [
+    "DOCX_SUFFIX",
+    "DOCX_TYPE",
+    "NOTE_FILE_TYPES",
+    "NOTE_SUFFIXES",
+    "ONLY_NOTE_FILES",
+    "PDF_MAGIC",
+    "PDF_SUFFIX",
+    "PDF_TYPE",
+    "NoteFile",
+    "check_pdf",
+    "check_size",
+    "is_note_file",
+    "note_file",
+    "read_note_file",
+]
+
+PDF_MAGIC = b"%PDF"
+PDF_TYPE = "application/pdf"
+PDF_SUFFIX = ".pdf"
+NOTE_SUFFIXES = (PDF_SUFFIX, DOCX_SUFFIX)
+NOTE_FILE_TYPES = (PDF_TYPE, DOCX_TYPE)
+ONLY_NOTE_FILES = "only PDF and Word (.docx) files are read"
+
+
+@dataclass(frozen=True)
+class NoteFile:
+    pdf: bytes
+    original: bytes | None
+
+
+def is_note_file(name: str, content_type: str = "") -> bool:
+    return content_type.strip().lower() in NOTE_FILE_TYPES or name.lower().endswith(NOTE_SUFFIXES)
+
+
+def note_file(name: str, data: bytes) -> NoteFile:
+    check_size(name, data)
+    if data.startswith(PDF_MAGIC):
+        return NoteFile(data, None)
+    if not is_word_container(data):
+        raise Invalid(f"{name} is not a PDF or a Word (.docx) file")
+    try:
+        pdf = word_note_pdf(data)
+    except WordRefused as error:
+        raise Invalid(f"{name} {error}") from error
+    check_pdf(name, pdf)
+    return NoteFile(pdf, data)
+
+
+async def read_note_file(name: str, data: bytes) -> NoteFile:
+    return await asyncio.to_thread(note_file, name, data)
+
+
+def check_pdf(name: str, data: bytes) -> None:
+    if not data.startswith(PDF_MAGIC):
+        raise Invalid(f"{name} is not a PDF")
+    check_size(name, data)
+
+
+def check_size(name: str, data: bytes) -> None:
+    limit = get_settings().max_upload_mb
+    if len(data) > limit * 1024 * 1024:
+        raise Invalid(f"{name} is larger than {limit} MB")

@@ -142,6 +142,10 @@ def test_keys_are_classified_by_their_shape():
         f"{root}notes/n-1/document-r12.pdf", "document", "n-1", "12"
     )
     assert classify_key("p-1", f"{root}notes/n-1/document.pdf").detail is None
+    assert classify_key("p-1", f"{root}notes/n-1/document-r2.docx") == StoredFile(
+        f"{root}notes/n-1/document-r2.docx", "document", "n-1", "2"
+    )
+    assert classify_key("p-1", f"{root}notes/n-1/document.doc").kind == "unknown"
     assert classify_key("p-1", f"{root}notes/n-1/analyses/3.prompt.json") == StoredFile(
         f"{root}notes/n-1/analyses/3.prompt.json", "prompt", "n-1", "3"
     )

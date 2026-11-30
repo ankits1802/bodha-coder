@@ -3,12 +3,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from app.ai.prompts.payer import PAYER_STEP
-from app.codes.em import EM_FAMILIES, EmFamily, EmLevel
+from app.codes.em import EM_FAMILIES, MDM_LEVELS, EmFamily, EmLevel
 from app.codes.modifiers import PROCEDURE_MODIFIERS, VISIT_MODIFIERS
 
 __all__ = ["EM_TASK", "render_em_families", "render_modifier_list"]
-
-_MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
 
 _FAMILY_IDS_BY_SETTING: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("office", ("office_new", "office_established", "office_consult")),
@@ -38,6 +36,11 @@ The visitType in the ENCOUNTER CONTEXT is the claim's visit-type selection. Trea
 established patient or a subsequent encounter; "discharge" means discharge-day management; "consultation" means a
 consultation. Do NOT infer new versus established from the note's formatting, section headings or wording. Then
 apply STEP 1 to pick the code family for the setting.
+
+The provider has usually chosen a visit code already: it is the E/M code in billedCodes. Your task is to CHECK that
+choice against the note, not to repeat it. Work out the level the documentation supports on its own, element by
+element (STEPS 1 to 3), and only then compare it with the billed code. The billed code is never evidence for its own
+level: code is the level the note supports, whether it is lower than, equal to or higher than the billed one.
 """
 
 _STEP_1_HEAD = """
@@ -131,9 +134,9 @@ MDM levels:
      OR independent interpretation of a test performed by another physician or qualified health professional (not
      separately reported); OR discussion of management or test interpretation with an external physician, qualified
      health professional or appropriate source (not separately reported)
-   - Risk: moderate (e.g. prescription drug management; a decision about minor surgery with risk factors or about
-     elective major surgery without risk factors; diagnosis or treatment significantly limited by social
-     determinants of health)
+   - Risk: moderate (e.g. prescription drug management as defined below; a decision about minor surgery with risk
+     factors or about elective major surgery without risk factors; diagnosis or treatment significantly limited by
+     social determinants of health)
    Moderate is the most common level for primary care.
 4. High:
    - Problems: 1 or more chronic illnesses with severe exacerbation, progression or side effects of treatment; OR
@@ -154,10 +157,25 @@ CRITICAL MDM VALIDATION:
 - The level needs at least 2 of the 3 elements.
 - When time is documented, make sure the code also fits it.
 
+PRESCRIPTION DRUG MANAGEMENT (Moderate risk) needs ALL of:
+- each prescription drug managed at this encounter NAMED in the note (for example "metoprolol", "insulin glargine");
+- the decision made about it at this encounter: started, stopped, dose changed, or continued with that named drug's
+  effect, levels or side effects assessed (for example "Continue lisinopril 10 mg daily, BP at goal").
+What is NOT prescription drug management, so risk is Low at most:
+- "Continue current", "continue current medications", "continue meds", "continue home medications", "medications
+  reviewed", "no changes" or any plan line that names no drug;
+- a medication list or a medication administration record copied into the note without a decision at this
+  encounter;
+- over-the-counter drugs (Low risk).
+Report every named drug and its decision in drugs_managed, and set risk_from_drugs to true when the risk level you
+give rests on prescription drug management. A drug the note does not name is never an entry.
+
 COMMON ERRORS TO AVOID:
 - DO NOT select a higher code without explicit evidence in the documentation.
 - DO NOT assume data was reviewed: it must be stated.
 - DO NOT inflate risk beyond what the plan documents.
+- DO NOT count "continue current medications" or any unnamed medication as prescription drug management.
+- DO NOT keep the billed level because it was billed: the billed code is what you are checking.
 - When in doubt, select the LOWER level: undercoding is safer than overcoding.
 """
 
@@ -275,7 +293,13 @@ _OUTPUT = """
   element by element (for example "Independent interpretation of the chest x-ray" or "A documented total time of
   40 minutes or more"). Empty for the highest level of the family, an AWV, or a code that is not level-selected.
   Describe documentation of work actually done only: never suggest documenting work that was not performed.
-- alternative_code and alternative_reason: the next most defensible code and why, or null
+- alternative_code and alternative_reason: the next most defensible code and why, or null. When you hesitate
+  between two levels, code is the LOWER one and alternative_code the higher one, never the other way round.
+- risk_from_drugs: true when the risk element's level rests on prescription drug management, otherwise false
+- drugs_managed: each prescription drug the note names with a decision at this encounter, each
+  {"name", "decision", "quote"}: name is the drug as the note names it (never "medications", "meds" or "current
+  regimen"); decision is "start", "stop", "change" or "continue"; quote is the verbatim sentence of the note that
+  names the drug and the decision. Empty when the note names none.
 - modifiers: the modifiers STEP 5 supports, whether or not they were billed, each
   {"modifier", "code", "reason", "evidence"}: modifier is two characters without a hyphen (for example "25");
   code is the code it belongs on, "" for the visit code you selected; reason is one sentence naming what the note
@@ -310,7 +334,7 @@ def render_modifier_list(modifiers: Mapping[str, str]) -> str:
 def _level_text(level: EmLevel) -> str:
     details: list[str] = []
     if level.mdm:
-        details.append(f"{level.mdm} MDM" if level.mdm in _MDM_LEVELS else level.mdm)
+        details.append(f"{level.mdm} MDM" if level.mdm in MDM_LEVELS else level.mdm)
     if level.minutes:
         details.append(f"{level.minutes} minutes")
     return f"{level.code}: {', '.join(details)}" if details else level.code

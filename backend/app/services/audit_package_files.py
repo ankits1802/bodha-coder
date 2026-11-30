@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore, note_document_key, note_document_revision_key
+from app.adapters.object_store import ObjectStore, note_document_key, note_document_revision_key, word_original_key
 from app.models import (
     AccessLog,
     AddendumRequest,
@@ -75,6 +75,7 @@ async def _documents(db: AsyncSession, store: ObjectStore, note: Note) -> list[P
     )
     keys = [note_document_key(note.practice_id, note.id), note.file_key]
     keys += [note_document_revision_key(note.practice_id, note.id, revision) for revision in revisions]
+    keys = [found for key in keys for found in (key, word_original_key(key))]
     files = []
     for key in dict.fromkeys(keys):
         if await store.exists(key):

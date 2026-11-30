@@ -29,7 +29,7 @@ describe("ReplacePdfButton", () => {
     render(<ReplacePdfButton noteId="note-1" onReplaced={onReplaced} />);
     const amended = new File(["%PDF-1.7 amended"], "amended.pdf", { type: "application/pdf" });
 
-    fireEvent.change(screen.getByLabelText("Choose the amended PDF"), { target: { files: [amended] } });
+    fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [amended] } });
     expect(await screen.findByText("Replace the PDF with amended.pdf?")).toBeInTheDocument();
     expect(replaceNoteDocument).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
@@ -38,10 +38,19 @@ describe("ReplacePdfButton", () => {
     expect(replaceNoteDocument).toHaveBeenCalledWith("note-1", amended);
   });
 
-  it("ignores a file that is not a PDF", () => {
+  it("takes an amended Word .docx note as well as a PDF", async () => {
+    render(<ReplacePdfButton noteId="note-1" onReplaced={vi.fn()} />);
+    const word = new File(["PK"], "amended.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [word] } });
+    expect(await screen.findByText("Replace the PDF with amended.docx?")).toBeInTheDocument();
+  });
+
+  it("ignores a file that is neither a PDF nor a Word .docx note", () => {
     render(<ReplacePdfButton noteId="note-1" onReplaced={vi.fn()} />);
     const text = new File(["note"], "note.txt", { type: "text/plain" });
-    fireEvent.change(screen.getByLabelText("Choose the amended PDF"), { target: { files: [text] } });
+    fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [text] } });
+    const older = new File(["ÐÏ"], "note.doc", { type: "application/msword" });
+    fireEvent.change(screen.getByLabelText("Choose the amended note"), { target: { files: [older] } });
     expect(screen.queryByText(/Replace the PDF with/)).not.toBeInTheDocument();
   });
 });

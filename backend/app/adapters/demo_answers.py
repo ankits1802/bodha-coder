@@ -18,6 +18,7 @@ SCAN_TRANSCRIPT = "Scanned visit note."
 MAX_QUOTE = 200
 NEXT_LEVEL_NEEDS = ("Data reviewed or ordered for each problem", "Risk of the management chosen")
 QUERY_OPTIONS = ("Controlled", "Uncontrolled", "Other")
+ASKING_OUTCOMES: tuple[DemoOutcome, ...] = ("cdi_query", "audit_risk")
 CRITICAL_RISK = {
     "risk": "The visit level rests on management risk the plan does not document",
     "severity": "Critical",
@@ -163,7 +164,7 @@ def _verdict(line: BilledLine, visit: _Visit, note: str) -> dict[str, Any]:
 
 
 def _cdi(request: DemoRequest, names: dict[str, str]) -> dict[str, Any]:
-    queries = [_query(request, names)] if request.outcome == "cdi_query" else []
+    queries = [_query(request, names)] if request.outcome in ASKING_OUTCOMES else []
     return {
         "specificityGaps": [],
         "codeLinkingOpportunities": [],

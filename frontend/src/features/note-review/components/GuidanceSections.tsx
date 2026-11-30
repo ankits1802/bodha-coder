@@ -1,3 +1,7 @@
+"use client";
+
+import { useId, useState } from "react";
+import { TextButton } from "@/components/ui/TextButton";
 import type { AnalysisView, NoteDetail } from "@/lib/api/types";
 import { REVIEW_TEXT } from "../strings";
 import { AuditChecklist } from "./AuditChecklist";
@@ -32,7 +36,39 @@ export function hasGuidance(detail: Pick<NoteDetail, "analysis" | "findings">): 
   return hasAudit(detail.analysis?.audit) || detail.findings.some((item) => item.kind === "mips");
 }
 
-export function GuidanceSections({ detail }: { detail: NoteDetail }) {
+function Checklist({ detail, audit }: { detail: NoteDetail; audit: AnalysisView["audit"] | null }) {
+  return (
+    <>
+      {audit ? <AuditChecklist audit={audit} /> : null}
+      <MipsSection measures={detail.findings.filter((item) => item.kind === "mips")} />
+    </>
+  );
+}
+
+function hasChecklist(detail: NoteDetail, audit: AnalysisView["audit"] | null): boolean {
+  const lists = audit ? [audit.requiredElements, audit.codingCompliance, audit.cmsCDICompliance] : [];
+  return lists.some((list) => Boolean(list?.length)) || detail.findings.some((item) => item.kind === "mips");
+}
+
+function FoldedChecklist({ detail, audit }: { detail: NoteDetail; audit: AnalysisView["audit"] | null }) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  if (!hasChecklist(detail, audit)) return null;
+  return (
+    <>
+      <div className="border-t border-hairline px-5 py-3.5">
+        <TextButton aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+          {REVIEW_TEXT.audit.checklist}
+        </TextButton>
+      </div>
+      <div id={bodyId} hidden={!open}>
+        {open ? <Checklist detail={detail} audit={audit} /> : null}
+      </div>
+    </>
+  );
+}
+
+export function GuidanceSections({ detail, checklistOpen }: { detail: NoteDetail; checklistOpen: boolean }) {
   const words = REVIEW_TEXT.wording;
   const guidance = detail.analysis?.cdi.summaryGuidance ?? null;
   const links = detail.analysis?.cdi.codeLinkingOpportunities ?? [];
@@ -57,8 +93,7 @@ export function GuidanceSections({ detail }: { detail: NoteDetail }) {
         </ReviewSection>
       ) : null}
       {audit ? <AuditSummary audit={audit} /> : null}
-      {audit ? <AuditChecklist audit={audit} /> : null}
-      <MipsSection measures={detail.findings.filter((item) => item.kind === "mips")} />
+      {checklistOpen ? <Checklist detail={detail} audit={audit} /> : <FoldedChecklist detail={detail} audit={audit} />}
     </>
   );
 }

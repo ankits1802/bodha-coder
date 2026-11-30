@@ -1,11 +1,8 @@
-import { isPdf } from "@/components/shared/upload-drop/droppedFiles";
 import { buildUploadForm } from "@/lib/api/uploads";
 import type { FileDetail, FilePreview, PayerOption, Place, Provider } from "@/lib/api/types";
 import { isIsoDate } from "@/lib/dates";
 import { parseCodeList } from "@/lib/validation";
 import { previewPayer, providerPayer, type PayerSource } from "./uploadPayers";
-
-export { isPdf };
 
 export interface UploadEntry {
   id: string;

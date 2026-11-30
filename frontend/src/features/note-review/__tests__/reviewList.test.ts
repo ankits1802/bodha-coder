@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decisionOrder } from "../decisionFlow";
-import { filterCounts, reviewGroups, supportedToAccept, visibleRows, type ReviewFilter } from "../reviewList";
+import { filterCounts, reviewGroups, shownFilters, supportedToAccept, visibleRows, type ReviewFilter } from "../reviewList";
 import { filterChanges, historyChanges, reviewView } from "../reviewView";
 import { finding, noteDetail } from "./fixtures";
 
@@ -23,8 +23,8 @@ const ALL = [SUPPORTED, AUDIT_NOTE, MEDIUM, QUERY, NEW_DX, LOOSE_GAP, ADD_ON, SU
 const keys = (filter: ReviewFilter, lane = "coder") => visibleRows(reviewGroups(noteDetail(ALL, { note: { lane } as never })), filter).map((row) => row.finding.key);
 
 describe("one findings list", () => {
-  it("puts what stops approval first, then changes by dollar size, then questions, risk adjustment and guidance", () => {
-    expect(keys("all")).toEqual(["mod:25", "dx:R69", "em", "addon:96127", "dx:E11.65", "cdiq-1", "hcc:18", "risk-1", "risk-2", "gap-2", "finding:0"]);
+  it("puts what stops approval first, then questions, changes by dollar size, audit risk by severity, risk adjustment and guidance", () => {
+    expect(keys("all")).toEqual(["mod:25", "dx:R69", "cdiq-1", "em", "addon:96127", "dx:E11.65", "risk-1", "risk-2", "hcc:18", "gap-2", "finding:0"]);
   });
 
   it("treats a critical audit risk as blocking only while the note waits for compliance", () => {
@@ -48,14 +48,21 @@ describe("one findings list", () => {
   it("filters to one kind of finding and counts each kind for its chip", () => {
     expect(keys("changes")).toEqual(["mod:25", "dx:R69", "em", "addon:96127", "dx:E11.65"]);
     expect(keys("questions")).toEqual(["cdiq-1"]);
-    expect(keys("risk")).toEqual(["hcc:18", "risk-1", "risk-2"]);
+    expect(keys("audit")).toEqual(["risk-1", "risk-2"]);
+    expect(keys("hcc")).toEqual(["hcc:18"]);
     expect(keys("guidance")).toEqual(["gap-2", "finding:0"]);
-    expect(filterCounts(reviewGroups(noteDetail(ALL)))).toEqual({ all: 11, changes: 5, questions: 1, risk: 3, guidance: 2 });
+    expect(filterCounts(reviewGroups(noteDetail(ALL)))).toEqual({ all: 11, questions: 1, changes: 5, audit: 2, hcc: 1, guidance: 2 });
+  });
+
+  it("shows Overview, the chosen filter, filters with rows and filters with sections, in a fixed order", () => {
+    const counts = { all: 3, questions: 0, changes: 2, audit: 1, hcc: 0, guidance: 0 };
+    expect(shownFilters(counts, "all", [])).toEqual(["all", "changes", "audit"]);
+    expect(shownFilters(counts, "hcc", ["guidance", "questions"])).toEqual(["all", "questions", "changes", "audit", "hcc", "guidance"]);
   });
 
   it("moves through the findings with a choice to make in the order shown", () => {
     const rows = visibleRows(reviewGroups(noteDetail(ALL)), "all");
-    expect(decisionOrder(rows)).toEqual(["mod:25", "em", "addon:96127", "dx:E11.65", "cdiq-1", "hcc:18"]);
+    expect(decisionOrder(rows)).toEqual(["mod:25", "cdiq-1", "em", "addon:96127", "dx:E11.65", "hcc:18"]);
   });
 
   it("puts a finding compliance sent back among the blocking items", () => {
@@ -69,8 +76,10 @@ describe("filters in the address", () => {
     expect(reviewView({ filter: "questions", tab: null, history: null })).toEqual({ filter: "questions", history: false });
     expect(reviewView({ filter: null, tab: "codes", history: null }).filter).toBe("changes");
     expect(reviewView({ filter: null, tab: "wording", history: null }).filter).toBe("guidance");
-    expect(reviewView({ filter: null, tab: "audit", history: null }).filter).toBe("risk");
-    expect(reviewView({ filter: null, tab: "risk", history: null }).filter).toBe("risk");
+    expect(reviewView({ filter: null, tab: "audit", history: null }).filter).toBe("audit");
+    expect(reviewView({ filter: null, tab: "risk", history: null }).filter).toBe("audit");
+    expect(reviewView({ filter: "risk", tab: null, history: null }).filter).toBe("audit");
+    expect(reviewView({ filter: null, tab: "hcc", history: null }).filter).toBe("hcc");
     expect(reviewView({ filter: null, tab: "history", history: null })).toEqual({ filter: "all", history: true });
     expect(reviewView({ filter: null, tab: null, history: "1" })).toEqual({ filter: "all", history: true });
     expect(reviewView({ filter: "nonsense", tab: "nonsense", history: null })).toEqual({ filter: "all", history: false });

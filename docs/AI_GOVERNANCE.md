@@ -28,6 +28,9 @@ by step, and where each note goes after it: [ARCHITECTURE.md](ARCHITECTURE.md#ho
 | Evidence | Every suggestion carries verbatim quotes from the note; the screen shows whether each quote is found in the note. |
 | Provider questions | Questions follow the AHIMA/ACDIS query practice: multiple choice with clinically reasonable options, an "other" option, no mention of payment or risk scores. The provider's own answers become the signed addendum. |
 | Routing | E/M billed two or more levels above the documentation, critical audit risks and flagged notes go to compliance; the person who flagged a note cannot clear it. |
+| Visit level rails | The model is told to check the billed visit code, not to repeat it. Bodha then rebuilds the level from the model's own three decision-making elements (2 of 3) and any documented total time, and never keeps a visit code above that level; when the billed-code review lowers the billed level, the lower one stands. Prescription drug management counts as moderate risk only for a drug the note names with a decision, quoted from the note: "continue current medications" is low risk. The visit finding says "Billed X; the note supports Y because ..." and records which rail lowered it ([0067](decisions/0067-billed-level-rails-and-cdi-against-billed-codes.md)). |
+| Medical necessity | The audit fails medical necessity when the assessment only lists diagnoses, the plan names nothing specific, or the work does not justify the level billed; a failed medical necessity standard always raises the critical "No medical necessity" risk, which sends the note to compliance. |
+| Documentation review against the billed codes | The CDI task reads the note together with the billed codes, as Chartmate's review does: a gap or query that bears on a billed code records that code for the coder, and the query never names the code or its level. In a nursing facility, suggested wording never adds items of the facility's nursing care plan. |
 | Human approval | Approval needs a person with an approving role, except notes auto-approved under earned autonomy, which are recorded as Bodha (auto); held claims cannot be approved until the provider answers. |
 | Departing from Bodha | A person who turns down a proposed change, keeps a billed code Bodha flagged, or edits the billed codes or diagnosis links by hand chooses a reason (documentation supports the billed code, payer policy, provider's answer, coding guideline, clinical context, or other with a note). A note cannot be approved while such a choice has no reason. Practices cannot turn this off. |
 | Level confirmation | When the practice turns it on, an approved visit level that differs from the billed one is sent to the provider, who sees both levels and the evidence and confirms or disagrees with a comment. A disagreement reopens the note; with hold on, the claim cannot be exported until the provider confirms. |
@@ -44,26 +47,28 @@ by step, and where each note goes after it: [ARCHITECTURE.md](ARCHITECTURE.md#ho
 |---|---|
 | Model | Google Gemini, `GEMINI_MODEL` (default `gemini-3.8-flash`) |
 | Platform for patient data | Vertex AI under the customer's Google Cloud business associate agreement (`GEMINI_BACKEND=vertex`); the Gemini Developer API is for synthetic data only. The production deployment runs the Developer API today (`GEMINI_BACKEND=developer`, [DEPLOY.md](DEPLOY.md#what-opentofu-builds-today)) |
-| Prompt version | `PROMPT_VERSION` in `backend/app/ai/review.py`, stored on every analysis; 2026.11.8 added the payer to the encounter context and the payer rules ([0059](decisions/0059-payer-known-when-the-note-is-read.md)) |
+| Prompt version | `PROMPT_VERSION` in `backend/app/ai/review.py`, stored on every analysis; 2026.11.8 added the payer to the encounter context and the payer rules ([0059](decisions/0059-payer-known-when-the-note-is-read.md)); 2026.11.9 checks the billed visit level, names managed drugs, tightens medical necessity and reads the CDI task against the billed codes ([0067](decisions/0067-billed-level-rails-and-cdi-against-billed-codes.md)) |
 | Change process | Prompt and model changes are code changes reviewed through pull requests, recorded in `docs/decisions/`, tested on GitHub Actions, and visible per note in the analysis history |
 
 ## Synthetic gold set
 
-Bodha keeps a fixed set of 48 synthetic visit notes for measuring accuracy release over release
+Bodha keeps a fixed set of 50 synthetic visit notes for measuring accuracy release over release
 (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)). The notes are fictional (Synthetic
-Patient 01 to 48, invented practice, facility and providers) and cover office new and established
+Patient 01 to 50, invented practice, facility and providers) and cover office new and established
 visits, initial and subsequent nursing facility visits, audio-video and audio-only telehealth, visits
 set by decision-making and by time, G2211, prolonged time, modifier 25 with minor procedures, and
 diagnosis specificity, combination codes, laterality and 7th characters. Each was uploaded with a claim
-as a practice might bill it: 21 correct, 16 one level too high, 8 one level too low, 2 two levels too
-high and 1 with a visit that is not separately billable.
+as a practice might bill it: 22 correct, 17 one level too high, 8 one level too low, 2 two levels too
+high and 1 with a visit that is not separately billable. GS-49 and GS-50 were added with prompt 2026.11.9: a
+subsequent nursing facility visit billed 99309 whose plan says only "continue current medications" (99308),
+and one whose plan names an amlodipine increase (99309 holds).
 
 | Item | How it works |
 |---|---|
 | Expected answers | Written by construction under the 2021 and later AMA E/M guidelines and the 2023 nursing facility rules, with a rationale for every code and modifier. A validator checks each against the ICD-10-CM release for the date of service, Bodha's code list, the NCCI edits and Bodha's Medicare rules, and rebuilds each visit level from the documented decision-making elements and time. |
 | Loading | A script lists one payer per plan type in a dedicated evaluation practice under the name each PDF prints as its coverage, uploads each note through the public API with its payer, waits for Bodha's review, records the expected claim as the coder's decision with the override reason "coding guideline", approves it and marks it as an evaluation case. It can be re-run safely. |
 | Measuring | A normal evaluation run reads every case twice with the current model and prompt; a report script writes the agreement by element with 95% intervals, by group, and lists every disagreement. |
-| Limits | Procedure lines, add-on codes, units and place of service are scored only on the cases they apply to (few in this set, so their intervals are wide), and Bodha never changes the place of service. Run-to-run consistency covers the visit code, diagnoses and modifiers only. Notes whose right outcome is a provider query are not in the set, because a run cannot score a query. Bodha's suggested claim cannot remove a visit code or a modifier, so one case can only disagree; results are shown with and without it. 48 notes give wide intervals: one case moves a rate by about two points. |
+| Limits | Procedure lines, add-on codes, units and place of service are scored only on the cases they apply to (few in this set, so their intervals are wide), and Bodha never changes the place of service. Run-to-run consistency covers the visit code, diagnoses and modifiers only. Notes whose right outcome is a provider query are not in the set, because a run cannot score a query. Bodha's suggested claim cannot remove a visit code or a modifier, so one case can only disagree; results are shown with and without it. 50 notes give wide intervals: one case moves a rate by about two points. |
 | Status | **Provisional.** No certified coder has checked the expected answers yet. Numbers from this set are provisional until one does and the review is recorded. |
 
 ### First run, 2026-11-28 (provisional)

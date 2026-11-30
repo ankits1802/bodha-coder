@@ -24,6 +24,13 @@ export function noteHistoryPath(noteId: string): string {
   return `${notePath(noteId)}?${new URLSearchParams({ history: HISTORY_OPEN }).toString()}`;
 }
 
+export const ASK_PARAM = "ask";
+export const ASK_OPEN = "1";
+
+export function complianceAskPath(noteId: string): string {
+  return `${notePath(noteId)}?${new URLSearchParams({ lane: "compliance", [ASK_PARAM]: ASK_OPEN }).toString()}`;
+}
+
 const SETUP_OPENS = ["addProvider", "importProviders", "addPayer"] as const;
 
 export type SetupOpen = (typeof SETUP_OPENS)[number];

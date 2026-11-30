@@ -6,14 +6,14 @@ from dataclasses import dataclass
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore, note_document_revision_key
+from app.adapters.object_store import ObjectStore, note_document_revision_key, word_original_key
 from app.adapters.pdf_text import DocumentUnreadable, read_pdf_text
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import VOIDED, AddendumRequest, Analysis, Note, NoteText
 from app.services.analysis import next_revision, request_analysis
 from app.services.audit_log import record_access
-from app.services.uploads import check_pdf
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, NoteFile, read_note_file
 
 __all__ = ["NewDocument", "replace_document"]
 
@@ -31,16 +31,16 @@ async def replace_document(
 ) -> Note:
     note = await _locked_note(db, actor, note_id)
     await _check_replaceable(db, note)
-    check_pdf(document.name, document.data)
-    text = _document_text(document)
-    sha256 = hashlib.sha256(document.data).hexdigest()
+    received = await read_note_file(document.name, document.data)
+    text = _document_text(document.name, received.pdf)
+    sha256 = hashlib.sha256(received.pdf).hexdigest()
     await _check_new_file(db, note, sha256)
     revision = await next_revision(db, NoteText, note.id)
     key = note_document_revision_key(note.practice_id, note.id, revision)
-    await store.put(key, document.data, content_type="application/pdf")
+    await _store(store, key, received)
     db.add(NoteText(note_id=note.id, revision=revision, source="document", text=text))
     note.file_key, note.file_name, note.file_sha256 = key, document.name[:255], sha256
-    note.file_bytes, note.status, note.approved_by, note.approved_at = len(document.data), "queued", None, None
+    note.file_bytes, note.status, note.approved_by, note.approved_at = len(received.pdf), "queued", None, None
     await db.execute(
         update(Analysis).where(Analysis.note_id == note.id, Analysis.status == "queued").values(status="superseded")
     )
@@ -69,11 +69,17 @@ async def _check_replaceable(db: AsyncSession, note: Note) -> None:
         raise Conflict("cancel the open provider request before replacing the PDF")
 
 
-def _document_text(document: NewDocument) -> str:
+async def _store(store: ObjectStore, key: str, received: NoteFile) -> None:
+    await store.put(key, received.pdf, content_type=PDF_TYPE)
+    if received.original is not None:
+        await store.put(word_original_key(key), received.original, content_type=DOCX_TYPE)
+
+
+def _document_text(name: str, pdf: bytes) -> str:
     try:
-        read = read_pdf_text(document.data)
+        read = read_pdf_text(pdf)
     except DocumentUnreadable as error:
-        raise Invalid(f"{document.name}: {error}") from error
+        raise Invalid(f"{name}: {error}") from error
     return read.text if read.has_text_layer else ""
 
 

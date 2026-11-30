@@ -3,7 +3,8 @@ import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { Finding, NoteDetail } from "@/lib/api/types";
 import { FORMAT_WORDS } from "@/lib/format";
-import { codeChangeCount, highestAuditRisk, openQuestions } from "../findings";
+import { openQuestions } from "@/components/shared/noteQuestions";
+import { codeChangeCount, highestAuditRisk } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 
 function EmHeadline({ em }: { em: Finding }) {

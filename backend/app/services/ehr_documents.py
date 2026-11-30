@@ -17,9 +17,10 @@ from app.adapters.guarded_http import TooLarge
 from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.object_store import ObjectStore
 from app.adapters.smart_backend import BadAnswer
-from app.core.errors import AppError
+from app.core.errors import AppError, Invalid
 from app.models import VOIDED, EhrDocument, EhrPullRun, Note, Practice
 from app.services.ehr_resources import (
+    DOCX,
     HTML,
     PDF,
     READABLE_TYPES,
@@ -39,6 +40,7 @@ from app.services.ehr_resources import (
     service_day,
 )
 from app.services.intake import arrival_name
+from app.services.note_files import NoteFile, read_note_file
 from app.services.upload_matching import ProviderRef
 from app.services.uploads import FHIR_SOURCE, OpenBatches, UploadFile, UploadPlan, file_problem, stage_intake_upload
 
@@ -123,8 +125,8 @@ async def _placed(shelf: Shelf, trail: Trail) -> Placed:
     place = place_for(encounter, provider.place_code, directory.places) or directory.fallback_place
     if not place or place not in directory.places:
         raise Refusal("no_place")
-    pdf = await _pdf(shelf, attachment)
-    file = UploadFile(arrival_name(NOTE_NAME, pdf), pdf, None, None)
+    received = await _note_file(shelf, attachment)
+    file = UploadFile(arrival_name(NOTE_NAME, received.pdf), received.pdf, None, None, original=received.original)
     if file_problem(file) is not None:
         raise Refusal("file_refused")
     return Placed(UploadPlan(provider.id, day, place, directory.visit_type), file)
@@ -180,15 +182,20 @@ async def _read(shelf: Shelf, reference: str, resource_type: str) -> dict | None
         return None
 
 
-async def _pdf(shelf: Shelf, attachment: Attachment) -> bytes:
+async def _note_file(shelf: Shelf, attachment: Attachment) -> NoteFile:
     data, media_type = await _download(shelf, attachment)
     if attachment.hash and base64.b64encode(hashlib.sha1(data).digest()).decode() != attachment.hash.strip():
         raise Refusal("attachment_mismatch")
     if media_type == PDF:
-        return data
+        return NoteFile(data, None)
+    if media_type == DOCX:
+        try:
+            return await read_note_file(NOTE_NAME, data)
+        except Invalid as error:
+            raise Refusal("file_refused") from error
     text = data.decode(_charset(attachment), errors="replace")
     try:
-        return await asyncio.to_thread(text_note_pdf, html_text(text) if media_type == HTML else text)
+        return NoteFile(await asyncio.to_thread(text_note_pdf, html_text(text) if media_type == HTML else text), None)
     except ValueError as error:
         raise Refusal("file_refused") from error
 

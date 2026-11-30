@@ -74,7 +74,6 @@ async def insights(db: AsyncSession, practice_id: str, *, days: int, time_zone: 
         "approved": timing[0],
         "approved_on_time": timing[1],
         "outcomes": outcomes,
-        "providers": await _providers(db, practice_id, since),
         "estimates": estimated_differences(approved),
         "people": coder_productivity(approved),
     }
@@ -170,16 +169,3 @@ async def _outcomes(db: AsyncSession, practice_id: str, since: Any) -> dict[str,
         if bucket:
             counts[bucket] += count
     return counts
-
-
-async def _providers(db: AsyncSession, practice_id: str, since: Any) -> list[dict[str, Any]]:
-    rows = await db.execute(
-        select(Provider.name, func.count(Note.id), func.count(Note.id).filter(Suggestion.action == "keep"))
-        .join(Note, Note.provider_id == Provider.id)
-        .join(Suggestion, (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == "em"))
-        .where(Note.practice_id == practice_id, Note.status != VOIDED, Note.created_at >= since)
-        .group_by(Provider.name)
-        .order_by(func.count(Note.id).desc())
-        .limit(20)
-    )
-    return [{"provider_name": name, "notes": total, "matched": matched} for name, total, matched in rows]

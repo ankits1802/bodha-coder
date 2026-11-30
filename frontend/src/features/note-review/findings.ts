@@ -1,6 +1,5 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
 import type {
-  AddendumRequestView,
   Choice,
   CodeJson,
   Finding,
@@ -15,7 +14,6 @@ import { containsQuote, type HighlightTone, type Mark } from "@/lib/highlight";
 import { REVIEW_TEXT } from "./strings";
 
 export const CODE_KINDS: readonly FindingKind[] = ["em", "modifier", "code_review", "diagnosis"];
-const QUESTION_KINDS: readonly FindingKind[] = ["cdi_query", "diagnosis"];
 const CHANGE_KINDS: readonly FindingKind[] = ["em", "diagnosis", "code_review", "modifier"];
 const CHANGE_ACTIONS: readonly FindingAction[] = ["lower", "raise", "replace", "add", "remove", "review"];
 export const SEVERITY_ORDER = ["Critical", "High", "Medium", "Low"];
@@ -145,15 +143,6 @@ const MEASURE_STATUSES: readonly MeasureStatus[] = ["met", "missing", "not_appli
 
 export function measureStatus(finding: Finding): MeasureStatus | null {
   return MEASURE_STATUSES.find((status) => status === finding.detail.status) ?? null;
-}
-
-export function openQuestions(findings: Finding[]): Finding[] {
-  return findings.filter((item) => QUESTION_KINDS.includes(item.kind) && item.action === "ask" && item.choice === "ask");
-}
-
-export function askableQuestions(findings: Finding[], requests: AddendumRequestView[]): Finding[] {
-  const sent = new Set(requests.filter((request) => request.status === "sent").flatMap((request) => request.questions.map((question) => question.key)));
-  return openQuestions(findings).filter((item) => !sent.has(item.key));
 }
 
 export function isQuestion(finding: Finding): boolean {

@@ -39,12 +39,22 @@ function shows(filter: ReviewFilter, group: ReviewGroupKey): boolean {
 function extrasFor(group: ReviewGroupKey, filter: ReviewFilter, props: FindingsListProps): Extras {
   const { detail, questions } = props;
   if (!shows(filter, group)) return NO_EXTRAS;
-  const summary = group === "risk" ? riskSummary(detail.findings) : null;
+  const summary = group === "hcc" ? riskSummary(detail.findings) : null;
   if (summary) return { before: <RiskSummarySection summary={summary} />, after: null };
   if (group === "changes" && detail.analysis) return { before: null, after: <ClaimChecksPanel noteId={detail.note.id} claim={detail.claim} /> };
   if (group === "questions" && hasQuestionTools(detail, questions)) return { before: null, after: <QuestionTools detail={detail} tools={questions} /> };
-  if (group === "guidance" && hasGuidance(detail)) return { before: null, after: <GuidanceSections detail={detail} /> };
+  if (group === "guidance" && hasGuidance(detail)) return { before: null, after: <GuidanceSections detail={detail} checklistOpen={filter === "guidance"} /> };
   return NO_EXTRAS;
+}
+
+export function filtersWithExtras(detail: NoteDetail, questions: QuestionToolsProps): ReviewFilter[] {
+  const extras: [ReviewFilter, boolean][] = [
+    ["questions", hasQuestionTools(detail, questions)],
+    ["changes", detail.analysis !== null],
+    ["hcc", riskSummary(detail.findings) !== null],
+    ["guidance", hasGuidance(detail)],
+  ];
+  return extras.filter(([, shown]) => shown).map(([filter]) => filter);
 }
 
 function Row({ row, decision, detail }: { row: ReviewRow; decision: DecisionProps; detail: NoteDetail }) {

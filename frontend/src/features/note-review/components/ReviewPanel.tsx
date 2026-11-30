@@ -9,7 +9,7 @@ import { decisionOrder } from "../decisionFlow";
 import { codeLabel, latestBilled } from "../findings";
 import { departsWith } from "../overrideReasons";
 import type { ReviewPermissions } from "../permissions";
-import { filterCounts, reviewGroups, supportedToAccept, visibleRows } from "../reviewList";
+import { filterCounts, reviewGroups, shownFilters, supportedToAccept, visibleRows } from "../reviewList";
 import { filterChanges, historyChanges, reviewView } from "../reviewView";
 import { REVIEW_TEXT } from "../strings";
 import { ALL_KEYS, type Decisions } from "../useDecisions";
@@ -19,7 +19,7 @@ import type { OverridePrompt } from "../useOverridePrompt";
 import type { ReviewActions } from "../useReviewActions";
 import { BilledCodesEditor } from "./BilledCodesEditor";
 import type { DecisionProps } from "./DecidableRow";
-import { FindingsList } from "./FindingsList";
+import { FindingsList, filtersWithExtras } from "./FindingsList";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { ReviewFilterBar } from "./ReviewFilterBar";
 import { SupportedGroup } from "./SupportedGroup";
@@ -85,11 +85,14 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
     />
   );
 
+  const counts = filterCounts(groups);
+
   return (
     <Panel aria-label={REVIEW_TEXT.reviewLabel} className="min-w-0 flex-[1_1_34rem]" data-usage-step="findings">
       <ReviewFilterBar
         filter={view.filter}
-        counts={filterCounts(groups)}
+        filters={shownFilters(counts, view.filter, filtersWithExtras(detail, questions))}
+        counts={counts}
         onFilter={(filter) => query.update(filterChanges(view, filter))}
         onHistory={() => query.update(historyChanges(view, true))}
       />

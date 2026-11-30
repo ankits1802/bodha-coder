@@ -8,7 +8,8 @@ from lxml import etree
 from signxml import SignatureConfiguration, VerifyResult, XMLVerifier
 from signxml.exceptions import SignXMLException
 
-from app.adapters.saml_xml import SAML, hardened_parser, tag
+from app.adapters.safe_xml import hardened_parser, tag
+from app.adapters.saml_xml import SAML
 
 __all__ = ["ASSERTION_SIGNATURE", "RESPONSE_SIGNATURE", "signed_element"]
 

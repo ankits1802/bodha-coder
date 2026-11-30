@@ -27,6 +27,7 @@ from app.models import (
 from app.services.analysis import next_revision, request_analysis
 from app.services.attestations import ADDENDUM_ATTESTATION, Statement, checked_wording, record_attestation
 from app.services.audit_log import record_access, record_provider_access
+from app.services.compliance_queries import clear_for_provider, refuse_query_sender
 from app.services.inbox import Notice, notify
 from app.services.note_texts import current_texts, note_texts
 from app.services.note_voids import refuse_voided
@@ -90,6 +91,7 @@ async def create_request(
 ) -> AddendumRequest:
     note = await note_for(db, actor, note_id)
     refuse_voided(note)
+    refuse_query_sender(actor, note)
     await refuse_repeat_queries(db, note, [edit.key for edit in edits])
     provider = await db.get_one(Provider, note.provider_id)
     questions = await _chosen_questions(db, note, edits)
@@ -110,6 +112,7 @@ async def create_request(
     )
     db.add(request)
     await db.flush()
+    clear_for_provider(db, actor, note)
     await refresh_placement(db, note)
     await send_link(messenger, provider, channel, token, await db.get_one(Practice, note.practice_id))
     record_access(db, actor, "asked provider", note_id=note.id, detail=f"{len(edits)} questions by {channel}")

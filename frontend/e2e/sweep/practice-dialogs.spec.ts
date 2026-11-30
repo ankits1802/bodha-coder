@@ -2,7 +2,6 @@ import { SIGNATURE_TEXT } from "../../src/components/shared/signature/strings";
 import { SSO_TEXT } from "../../src/components/shared/single-sign-on/strings";
 import { SHARED_TEXT } from "../../src/components/shared/strings";
 import { INVITE_ROWS_TEXT } from "../../src/components/shared/team-invite/strings";
-import { COMPLIANCE_TEXT } from "../../src/features/compliance/strings";
 import { REVIEW_TEXT } from "../../src/features/note-review/strings";
 import { ORGANIZATION_TEXT } from "../../src/features/organization/strings";
 import { QUEUE_TEXT } from "../../src/features/queue/strings";
@@ -68,7 +67,7 @@ const CASES: readonly DialogCase[] = [
     name: "ask the provider",
     who: "cdi",
     ...onNote("provider"),
-    trigger: (page, world) => page.getByRole("button", { name: startingWith(`${REVIEW_TEXT.askDialog.title(world.provider.name)} `) }),
+    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }),
     dialog: (page, world) => page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(world.provider.name), exact: true }),
   },
   {
@@ -81,19 +80,11 @@ const CASES: readonly DialogCase[] = [
   { name: "adopt a signature from the account", who: "coder", path: () => "/account", trigger: button(SIGNATURE_TEXT.add), dialog: dialog(SIGNATURE_TEXT.addTitle) },
   { name: "flag a note", who: "coder", ...onNote("coder"), trigger: button(REVIEW_TEXT.actions.flag), dialog: dialog(REVIEW_TEXT.flagDialog.title) },
   {
-    name: "return a note to the coder from the review",
+    name: "ask the provider for an addendum from compliance",
     who: "compliance",
     ...onNote("compliance"),
-    trigger: button(REVIEW_TEXT.actions.returnToCoder),
-    dialog: dialog(SHARED_TEXT.returnDialog.title),
-  },
-  {
-    name: "return a case to the coder",
-    who: "compliance",
-    path: () => "/compliance",
-    trigger: (page, world) =>
-      page.getByRole("article", { name: world.notes.compliance.patient }).getByRole("button", { name: COMPLIANCE_TEXT.returnToCoder, exact: true }),
-    dialog: dialog(SHARED_TEXT.returnDialog.title),
+    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }),
+    dialog: (page, world) => page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(world.provider.name), exact: true }),
   },
   { name: "save a queue view", who: "coder", path: () => "/queue", trigger: button(QUEUE_TEXT.views.save), dialog: dialog(QUEUE_TEXT.views.saveTitle) },
   { name: "search notes", who: "coder", path: () => "/queue", trigger: button(SHARED_TEXT.nav.search), dialog: dialog(SEARCH_TEXT.title) },

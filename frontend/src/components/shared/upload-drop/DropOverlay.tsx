@@ -3,8 +3,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { User } from "@/lib/api/types";
+import { isNoteFile } from "@/lib/noteFiles";
 import { canReach } from "@/lib/roles";
-import { handOffFiles, isPdf } from "./droppedFiles";
+import { handOffFiles } from "./droppedFiles";
 import { UPLOAD_DROP_TEXT } from "./strings";
 
 export const UPLOAD_PATH = "/upload";
@@ -19,7 +20,7 @@ export function DropOverlay({ user }: { user: User }) {
   const [showing, setShowing] = useState(false);
   const allowed = canReach(user, "upload");
   const dropped = useEffectEvent((files: File[]) => {
-    if (!files.some(isPdf)) return;
+    if (!files.some(isNoteFile)) return;
     handOffFiles(files);
     if (pathname !== UPLOAD_PATH) router.push(UPLOAD_PATH);
   });

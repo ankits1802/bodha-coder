@@ -182,7 +182,7 @@ def claim_changes(final: Iterable[Code], billed: Iterable[Code]) -> int:
 
 
 def parse_note_filename(file_name: str) -> FilenameFacts:
-    stem = re.sub(r"\.pdf$", "", file_name.strip(), flags=re.IGNORECASE)
+    stem = re.sub(r"\.(?:pdf|docx)$", "", file_name.strip(), flags=re.IGNORECASE)
     parts = [part.strip() for part in _FILENAME_PART_SEPARATOR.split(stem)]
     service_date = next((found for part in parts if (found := _date_from(part)) is not None), None)
     cpt = next((part.upper() for part in parts if CPT_PATTERN.match(part.upper())), None)

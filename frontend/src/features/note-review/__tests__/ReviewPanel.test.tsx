@@ -65,11 +65,11 @@ describe("the findings list from the keyboard", () => {
 
   it("moves with J, K and the arrows and decides the finding that holds the bar wherever it sits", async () => {
     const user = renderPanel();
-    expect(currentTitle()).toContain("99215");
-    await user.keyboard("j");
     expect(currentTitle()).toContain("Stage of the kidney disease");
     await user.keyboard("n");
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {});
+    expect(currentTitle()).toContain("99215");
+    await user.keyboard("j");
     expect(currentTitle()).toContain("Diabetes");
     await user.keyboard("y");
     expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {});
@@ -77,11 +77,12 @@ describe("the findings list from the keyboard", () => {
     await user.keyboard("k");
     expect(currentTitle()).toContain("Diabetes");
     await user.keyboard("{ArrowUp}");
-    expect(currentTitle()).toContain("Stage of the kidney disease");
+    expect(currentTitle()).toContain("99215");
   });
 
   it("asks for a reason instead of saving when N turns down a proposed change", async () => {
     const user = renderPanel();
+    await user.keyboard("j");
     await user.keyboard("n");
     expect(saveDecisions).not.toHaveBeenCalled();
     expect(screen.getByRole("group", { name: /Reason for/ })).toBeInTheDocument();
@@ -128,8 +129,9 @@ describe("filters and History", () => {
     const user = renderPanel();
     expect(screen.getByRole("radio", { name: /Questions/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByText("Diabetes")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: /Risk/ }));
-    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?filter=risk", { scroll: false });
+    expect(screen.queryByRole("radio", { name: /Audit risk/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /HCC/ }));
+    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?filter=hcc", { scroll: false });
   });
 
   it("opens History in a drawer from the button and from the old History tab", async () => {

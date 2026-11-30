@@ -1,5 +1,5 @@
 import { request, requestFile, type DownloadedFile } from "./client";
-import type { BillingList, BillingShow, ClaimLinesFormat, ExportPage, InsightDays, Insights } from "./types";
+import type { BillingList, BillingShow, ClaimLinesFormat, ExportPage, InsightDays, Insights, ProviderMonth } from "./types";
 
 export function getBilling(show: BillingShow, offset: number): Promise<BillingList> {
   return request<BillingList>("/api/billing", { query: { show, offset } });
@@ -7,6 +7,10 @@ export function getBilling(show: BillingShow, offset: number): Promise<BillingLi
 
 export function getInsights(days: InsightDays): Promise<Insights> {
   return request<Insights>("/api/insights", { query: { days } });
+}
+
+export function getProviderMonth(month: string): Promise<ProviderMonth> {
+  return request<ProviderMonth>("/api/insights/providers", { query: { month } });
 }
 
 export function getExports(offset: number): Promise<ExportPage> {

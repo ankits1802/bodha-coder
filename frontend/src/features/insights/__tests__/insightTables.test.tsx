@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EstimateTable } from "../components/EstimateTable";
 import { PeopleTable } from "../components/PeopleTable";
+import { ProviderTable } from "../components/ProviderTable";
 
 describe("EstimateTable", () => {
   it("lists each provider's estimated Medicare national difference with its sign", () => {
@@ -47,5 +48,46 @@ describe("PeopleTable", () => {
     expect(rows[1]).toHaveTextContent("Ana Ruiz47.5 min25%");
     expect(rows[2]).toHaveTextContent("Ben Okafor21.5 h0%");
     expect(rows[3]).toHaveTextContent("Chen Li1—100%");
+  });
+});
+
+describe("ProviderTable", () => {
+  it("shows each provider's visits, outcomes, queries, flags and straight-to-billing count for the month", () => {
+    render(
+      <ProviderTable
+        month="October 2026"
+        providers={[
+          {
+            provider_id: "p1",
+            provider_name: "Elena Varga",
+            notes: 1250,
+            matched: 900,
+            billed_too_high: 200,
+            billed_too_low: 50,
+            asked: 120,
+            flagged: 7,
+            straight_to_billing: 780,
+          },
+          {
+            provider_id: "p2",
+            provider_name: "Omar Haddad",
+            notes: 2,
+            matched: 1,
+            billed_too_high: 1,
+            billed_too_low: 0,
+            asked: 0,
+            flagged: 0,
+            straight_to_billing: 2,
+          },
+        ]}
+      />,
+    );
+
+    const table = screen.getByRole("table", { name: "Providers in October 2026" });
+    const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
+    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Sent to provider", "Flagged", "Straight to billing"]);
+    const [, varga, haddad] = within(table).getAllByRole("row") as [HTMLElement, HTMLElement, HTMLElement];
+    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "120", "7", "780"]);
+    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "2"]);
   });
 });

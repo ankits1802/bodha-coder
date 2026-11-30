@@ -13,6 +13,7 @@ from pypdf import PdfReader
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from app.adapters.object_store import word_original_key
 from app.core.db import SessionFactory
 from app.models import Batch, EhrConnection, EhrDocument, EhrKey, EhrPullRun, Note
 from app.services.ehr_pull import SETTLE
@@ -36,8 +37,10 @@ from tests.api.ehr_helpers import (
 from tests.api.payer_helpers import add_payer, set_usual_payer
 from tests.builders import backdate_closure, sign_in
 from tests.ehr_fakes import attachment, document, encounter, practitioner
+from tests.word_documents import docx_bytes
 
 STRANGER_NPI = "1245319599"
+WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 EMERGENCY_NOTE = b"<html><body><h1>Emergency visit</h1><p>Chest pain, troponin negative.</p></body></html>"
 
 
@@ -203,6 +206,24 @@ async def test_an_html_note_is_rendered_to_pdf_and_an_emergency_visit_is_placed_
     assert note.place_code == "23"
     assert stored.startswith(b"%PDF")
     assert "Chest pain, troponin negative." in PdfReader(BytesIO(stored)).pages[0].extract_text()
+
+
+async def test_a_word_note_is_preferred_to_html_set_into_a_pdf_and_kept_as_sent(harness, ehr):
+    practice = await connected(harness)
+    visit(ehr)
+    word = docx_bytes(["Progress note. Elena Varga MD.", "Follow-up of diabetes, stable on metformin."])
+    ehr.binaries["Binary/w1"] = (word, WORD_TYPE)
+    ehr.binaries["Binary/h1"] = (EMERGENCY_NOTE, "text/html")
+    content = [attachment("Binary/h1", "text/html"), attachment("Binary/w1", WORD_TYPE)]
+    ehr.documents.append(document("d1", content=content))
+
+    assert await poll(harness) == 1
+
+    [note] = await _notes(practice.id)
+    stored = harness.store.objects[note.file_key]
+    assert "stable on metformin." in PdfReader(BytesIO(stored)).pages[0].extract_text()
+    assert harness.store.objects[word_original_key(note.file_key)] == word
+    assert not any(request.url.path.endswith("/Binary/h1") for request in ehr.requests)
 
 
 async def test_an_attachment_sent_inline_is_read_without_another_request(harness, ehr):

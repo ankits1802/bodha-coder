@@ -116,12 +116,6 @@ export const SHARED_TEXT = {
     noteNeeded: "Write a short note for Other.",
     tooLong: "Keep the note to 500 characters.",
   },
-  returnDialog: {
-    title: "Return to coder",
-    label: "Reason for returning",
-    submit: "Return to coder",
-    cancel: "Cancel",
-  },
   shortcuts: {
     title: "Keyboard shortcuts",
     close: "Close",

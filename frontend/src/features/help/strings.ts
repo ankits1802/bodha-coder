@@ -7,7 +7,7 @@ export const HELP_TEXT = {
     upload: {
       title: "Upload notes",
       paragraphs: [
-        "Drop visit-note PDFs anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payer.",
+        "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payer.",
         "Check each file's details and billed codes, change anything that is wrong, choose a payer when you know it, then start reading. Bodha reads every note and places it in a list.",
         "A file named date - patient - billed CPT, such as 2026-11-25 - REYES MARISOL - 99215.pdf, also fills in the patient and the billed code.",
         "Notes can also arrive by email, from a watched folder or from your EHR once an admin sets these up in Practice setup.",
@@ -27,7 +27,7 @@ export const HELP_TEXT = {
     ask: {
       title: "Ask the provider",
       paragraphs: [
-        "When the note needs a detail only the provider can give, choose Ask provider and edit the questions. Questions stay non-leading and never mention payment.",
+        "When the note needs a detail only the provider can give, choose Ask for addendum and edit the questions. Questions stay non-leading and never mention payment.",
         "The provider gets a secure link by email or text, confirms a one-time code, answers and signs. The answers are added to the note as an addendum and Bodha reads the note again.",
         "You can hold the claim until the provider answers. An unanswered request gets up to two reminders and its link expires after three days.",
         "A provider with several open requests can go straight to the next one after signing.",
@@ -37,7 +37,7 @@ export const HELP_TEXT = {
       title: "Compliance",
       paragraphs: [
         "A note goes to Compliance when someone flags it, when the billed visit is two or more levels too high, or when it carries a critical audit risk.",
-        "Confirm the suggested code, return the note to the coder, or keep the billed level with a reason. The person who flagged a note cannot clear it.",
+        "Confirm the suggested code, ask the provider for an addendum, or keep the billed level with a reason. The person who flagged a note cannot clear it.",
       ],
     },
     billing: {

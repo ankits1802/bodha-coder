@@ -10,9 +10,10 @@ from datetime import UTC, datetime, timedelta
 from cryptography import x509
 from lxml import etree
 
+from app.adapters.safe_xml import UnsafeXml, parse_xml, tag
 from app.adapters.saml_metadata import ServiceProvider, load_certificate
 from app.adapters.saml_signature import ASSERTION_SIGNATURE, RESPONSE_SIGNATURE, signed_element
-from app.adapters.saml_xml import DS, SAML, SAMLP, UnsafeXml, ids_in, parse_xml, tag, text_of
+from app.adapters.saml_xml import DS, MAX_XML_BYTES, SAML, SAMLP, ids_in, text_of
 
 __all__ = [
     "CLOCK_SKEW",
@@ -84,7 +85,7 @@ def _decoded(encoded: str) -> bytes:
 
 def _parsed(document: bytes) -> etree._Element:
     try:
-        root = parse_xml(document)
+        root = parse_xml(document, max_bytes=MAX_XML_BYTES)
     except UnsafeXml as error:
         raise SamlRefused("malformed", f"the identity provider's answer is refused: {error}") from error
     if root.tag != tag(SAMLP, "Response") or root.get("Version") != "2.0" or not root.get("ID"):

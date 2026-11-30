@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
+import { NOTE_FILE_ACCEPT } from "@/lib/noteFiles";
 import { UPLOAD_TEXT } from "../strings";
 
 interface FilePickerProps {
@@ -17,7 +18,7 @@ export function FilePicker({ onFiles, label, variant = "secondary" }: FilePicker
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={NOTE_FILE_ACCEPT}
         multiple
         tabIndex={-1}
         aria-hidden="true"

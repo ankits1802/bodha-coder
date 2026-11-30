@@ -1,16 +1,17 @@
 # Automatic intake: how a practice drops files
 
-Besides uploading on Upload notes, a practice can have Bodha read PDFs it places in its own inbox
-prefix (options 1 and 2, about once a minute), emailed to its own address (option 3) or pulled from its
+Besides uploading on Upload notes, a practice can have Bodha read PDF and Word (`.docx`) notes it places
+in its own inbox prefix (options 1 and 2, about once a minute), emailed to its own address (option 3) or pulled from its
 EHR (option 4). Every path ends in the same checks and batches as an upload; the diagram and the rules
 are in [ARCHITECTURE.md](ARCHITECTURE.md#intake), and the decisions are
 [0017](decisions/0017-remittance-intake-query-governance.md), [0046](decisions/0046-email-intake.md) and
-[0060](decisions/0060-ehr-connection-over-fhir.md).
+[0060](decisions/0060-ehr-connection-over-fhir.md). A Word note is set into a PDF as it arrives and its
+original is kept next to that PDF ([0068](decisions/0068-word-notes.md)); older `.doc` files are refused.
 
 ## The inbox
 
 ```
-s3://<bucket>/practices/<practice id>/inbox/<provider folder>/<YYYY-MM-DD>/<file>.pdf
+s3://<bucket>/practices/<practice id>/inbox/<provider folder>/<YYYY-MM-DD>/<file>.pdf or <file>.docx
 ```
 
 `<bucket>` is the documents bucket (`bodha-staging-documents-<account>` in production).
@@ -20,7 +21,7 @@ s3://<bucket>/practices/<practice id>/inbox/<provider folder>/<YYYY-MM-DD>/<file
 | practice id | the practice's id, known to Bodha's operators; Settings, Setup, Automatic intake tells the practice only whether its PDFs are being read, never the storage path ([0041](decisions/0041-streamlined-navigation-and-first-day.md)) |
 | provider folder | a name the admin maps to a provider there (letters, digits, `.`, `-`, `_`); `processed` and `rejected` are reserved |
 | `YYYY-MM-DD` | the date of service; a future date is refused |
-| file | a PDF. The billed CPT can be in the name as in a manual upload (`2026-11-20 - 99214 - Progress.pdf`). Name files without patient details (no names, dates of birth or record numbers): Bodha reads the patient from the note. The first poll that sees a file, about a minute after it lands, renames it to the SHA-256 of its content (`<sha256> - 99214.pdf` keeps a CPT code from the name), so a name lives at most one poll, and only the new name reaches the note and the reason files |
+| file | a PDF or a Word `.docx` (not `.doc`, not password protected, no macros). The billed CPT can be in the name as in a manual upload (`2026-11-20 - 99214 - Progress.pdf`). Name files without patient details (no names, dates of birth or record numbers): Bodha reads the patient from the note. The first poll that sees a file, about a minute after it lands, renames it to the SHA-256 of its content (`<sha256> - 99214.pdf` keeps a CPT code from the name), so a name lives at most one poll, and only the new name reaches the note and the reason files |
 
 The admin turns intake on with a place of service, a visit type and at least one provider folder.
 Each note's payer is the one its page 1 names clearly (an insurance or plan name from the practice's payer
@@ -64,7 +65,7 @@ The bucket's default SSE-KMS encryption applies to every dropped object; the buc
 For a practice with a scanner or EHR export folder on a workstation or server:
 
 ```
-aws s3 sync "D:\Scans\Bodha" s3://<bucket>/practices/<practice id>/inbox/ --exclude "*" --include "*.pdf"
+aws s3 sync "D:\Scans\Bodha" s3://<bucket>/practices/<practice id>/inbox/ --exclude "*" --include "*.pdf" --include "*.docx"
 ```
 
 Run it from a scheduled task every few minutes with the practice's credentials (an IAM user's
@@ -82,7 +83,7 @@ For a practice whose EHR or scanning vendor can only send by SFTP:
 2. Add one service-managed user per practice with its SSH public key, a role holding the policy
    above, and a logical home directory mapping `/` to
    `/<bucket>/practices/<practice id>/inbox`, so the practice sees only its inbox.
-3. The vendor uploads to `/<provider folder>/<YYYY-MM-DD>/<file>.pdf`.
+3. The vendor uploads to `/<provider folder>/<YYYY-MM-DD>/<file>.pdf` (or `.docx`).
 
 Transfer Family is HIPAA eligible under the AWS BAA; turn on its CloudWatch logging.
 
@@ -99,7 +100,7 @@ runs it; the practice needs no AWS access.
    A public mail service such as gmail.com can only be allowed address by address.
 4. Send a test emails the address from Bodha and shows when it arrived. Then send one note from the
    scanner and check Received.
-5. The practice emails or forwards PDFs to the address. Each PDF must show the provider (name or NPI) and
+5. The practice emails or forwards PDF or Word (`.docx`) notes to the address. Each note must show the provider (name or NPI) and
    the date of service on page 1 clearly enough, as for a drop upload; the billed CPT can be in the file
    name. The place of service is read from page 1, else the provider's usual place, else the place set
    for intake above; the visit type is the one set for intake. The payer is the one page 1 names clearly,
@@ -107,8 +108,8 @@ runs it; the practice needs no AWS access.
 
 Mail is refused, recorded and never read when it goes to an earlier address, when SES did not pass it
 for spam and viruses, when the sender's domain does not pass DMARC (a domain without a DMARC record is
-"sender not verified"; publish one), when the sender is not allowed, when it carries no PDF or more than
-50 files, or while the practice is not open. Forwarding by hand from an allowed mailbox works; a server
+"sender not verified"; publish one), when the sender is not allowed, when it carries no PDF or Word file or
+more than 50 files, or while the practice is not open. Forwarding by hand from an allowed mailbox works; a server
 rule that forwards mail on with the original sender usually fails DMARC. Each message appears in Received
 with its time, sender and outcome, and each refused file with its reason; subjects, bodies and file names
 are never shown or stored. Accepted notes appear in Upload history as uploaded by Intake.
@@ -148,7 +149,7 @@ A note becomes a review when it is a current, final (`docStatus` `final`) progre
 physical or nursing facility note; the date of service comes from its encounter; the provider is the one
 whose NPI the EHR's Practitioner carries, so every provider needs the right NPI in Setup; the place of
 service comes from the encounter, else the provider's usual place, else the place set for intake. PDF
-attachments are used as they are; HTML and plain text notes are set into a PDF. Accepted notes appear in
+attachments are used as they are; Word (`.docx`), HTML and plain text notes are set into a PDF. Accepted notes appear in
 Upload history as uploaded by EHR and in one batch per provider, date and place for each pull.
 
 Pause stops pulling and keeps the settings; Resume continues from where the last pull ended. New key

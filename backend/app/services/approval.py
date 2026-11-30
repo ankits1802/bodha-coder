@@ -12,6 +12,7 @@ from app.models import AddendumRequest, CodeSet, Decision, Note, utcnow
 from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
+from app.services.compliance_queries import FLAGGER_REFUSED
 from app.services.findings import Finding
 from app.services.level_changes import ask_level_confirmation
 from app.services.note_returns import ReturnReason, return_to_coder, undecided_items
@@ -100,7 +101,7 @@ async def compliance_decision(
     if note.lane != "compliance":
         raise Conflict("this note is not waiting for compliance")
     if note.flagged_by == actor.user.id:
-        raise Forbidden("a note can't be cleared by the person who flagged it")
+        raise Forbidden(FLAGGER_REFUSED)
     if decision == "return":
         if returned is None:
             raise Invalid(NO_RETURN_REASON)

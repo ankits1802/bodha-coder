@@ -1,7 +1,7 @@
 import { canVoidNote } from "@/components/shared/noteStatus";
 import type { NoteDetail, Role } from "@/lib/api/types";
 import { canDo } from "@/lib/roles";
-import { askableQuestions } from "./findings";
+import { askableQuestions } from "@/components/shared/noteQuestions";
 
 export interface ReviewPermissions {
   decide: boolean;
@@ -29,10 +29,11 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
   const { status, lane } = detail.note;
   const ready = status === "ready";
   const inCompliance = lane === "compliance";
+  const sender = canDo(role, inCompliance ? "complianceDecision" : "ask");
   return {
     decide: ready && canDo(role, "decide"),
     approve: ready && !inCompliance && canDo(role, "approve"),
-    ask: ready && askableQuestions(detail.findings, detail.requests).length > 0 && canDo(role, "ask"),
+    ask: ready && askableQuestions(detail.findings, detail.requests).length > 0 && sender,
     flag: ready && !inCompliance && canDo(role, "flag"),
     compliance: ready && inCompliance && canDo(role, "complianceDecision"),
     retry: status === "failed" && canDo(role, "retry"),

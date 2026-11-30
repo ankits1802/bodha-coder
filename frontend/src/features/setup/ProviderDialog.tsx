@@ -83,7 +83,7 @@ export function ProviderDialog({ provider, places, payers, onClose, onSaved }: P
   );
   return (
     <Dialog open onClose={onClose} size="lg" title={provider ? words.editTitle : words.addTitle} footer={footer}>
-      <form id={FORM_ID} noValidate onSubmit={submit} className="-m-1 flex max-h-[60svh] flex-col gap-4 overflow-y-auto p-1">
+      <form id={FORM_ID} noValidate onSubmit={submit} className="flex flex-col gap-4">
         <ProviderFields {...handlers} places={places} payers={payers} />
         <Button variant="plain" size="sm" className="-ml-3 self-start" aria-expanded={more} aria-controls={moreId} onClick={() => setMore((open) => !open)}>
           {words.more}

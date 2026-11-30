@@ -2,12 +2,13 @@ import type { QueryChanges } from "@/hooks/useQueryParams";
 import { HISTORY_OPEN } from "@/lib/paths";
 import { REVIEW_FILTERS, type ReviewFilter } from "./reviewList";
 
-const TAB_FILTERS: Record<string, ReviewFilter> = {
+const OLD_LINKS: Record<string, ReviewFilter> = {
   codes: "changes",
   questions: "questions",
   wording: "guidance",
-  audit: "risk",
-  risk: "risk",
+  audit: "audit",
+  risk: "audit",
+  hcc: "hcc",
   history: "all",
 };
 
@@ -26,10 +27,13 @@ function isFilter(value: string | null): value is ReviewFilter {
   return value !== null && (REVIEW_FILTERS as readonly string[]).includes(value);
 }
 
+function oldLink(value: string | null): ReviewFilter | undefined {
+  return value !== null && Object.hasOwn(OLD_LINKS, value) ? OLD_LINKS[value] : undefined;
+}
+
 export function reviewView({ filter, tab, history }: ReviewParams): ReviewView {
-  const fromTab = tab !== null && Object.hasOwn(TAB_FILTERS, tab) ? TAB_FILTERS[tab] : undefined;
   return {
-    filter: isFilter(filter) ? filter : (fromTab ?? "all"),
+    filter: isFilter(filter) ? filter : (oldLink(filter) ?? oldLink(tab) ?? "all"),
     history: history === HISTORY_OPEN || tab === "history",
   };
 }

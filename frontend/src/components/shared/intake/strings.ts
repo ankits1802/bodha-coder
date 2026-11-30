@@ -2,9 +2,9 @@ import type { IntakeRefusal } from "@/lib/api/types";
 
 export const INTAKE_TEXT = {
   title: "Watched folder",
-  enabled: "Read dropped PDFs",
+  enabled: "Read dropped notes",
   status: "Status",
-  reading: "Reading dropped PDFs",
+  reading: "Reading dropped notes",
   off: "Off",
   place: "Place of service",
   choosePlace: "Choose a place",
@@ -76,7 +76,7 @@ export const EMAIL_INTAKE_TEXT = {
     failed_scan: "Failed the spam or virus check",
     not_authenticated: "Sender not verified",
     sender_not_allowed: "Sender not allowed",
-    no_pdf: "No PDF attached",
+    no_pdf: "No PDF or Word file attached",
     too_many_files: "Too many files",
     files_refused: "No file accepted",
   } satisfies Record<IntakeRefusal, string>,

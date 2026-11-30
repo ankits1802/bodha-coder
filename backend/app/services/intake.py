@@ -17,26 +17,26 @@ from app.codes.billing_codes import parse_note_filename
 from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
-from app.core.errors import AppError
+from app.core.errors import AppError, Invalid
 from app.models import Practice
 from app.services.audit_log import record_activity
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
+from app.services.note_files import DOCX_SUFFIX, DOCX_TYPE, NOTE_SUFFIXES, ONLY_NOTE_FILES, PDF_SUFFIX, PDF_TYPE
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.upload_preview import first_page_text
-from app.services.uploads import UploadFile, UploadPlan, create_intake_upload, file_problem
+from app.services.uploads import UploadFile, UploadPlan, create_intake_upload, file_problem, received_file
 
 __all__ = ["ALREADY_UPLOADED", "InboxGroup", "InboxSort", "accepts_intake", "arrival_name", "poll_intake", "sort_inbox"]
 
 INTAKE_DONE = "intake processed"
-PDF_SUFFIX = ".pdf"
-PDF_TYPE = "application/pdf"
 OTHER_TYPE = "application/octet-stream"
 REASON_TYPE = "text/plain; charset=utf-8"
 DAY_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 KEPT_SUFFIX = re.compile(r"^\.[a-z0-9]{1,8}$")
 ARRIVAL_NAME = re.compile(r"^[0-9a-f]{64}( - [0-9A-Z]{5})?(\.[a-z0-9]{1,8})?$")
-LAYOUT = "files go in <provider folder>/<YYYY-MM-DD>/<file>.pdf"
-ALREADY_UPLOADED = "this PDF was already uploaded"
+LAYOUT = "files go in <provider folder>/<YYYY-MM-DD>/<file>.pdf or .docx"
+ALREADY_UPLOADED = "this note was already uploaded"
+STORED_TYPES = {PDF_SUFFIX: PDF_TYPE, DOCX_SUFFIX: DOCX_TYPE}
 
 
 @dataclass(frozen=True)
@@ -80,7 +80,7 @@ async def poll_intake(db: AsyncSession, store: ListingStore, now: datetime) -> i
 def arrival_name(name: str, data: bytes) -> str:
     suffix = PurePosixPath(name).suffix.lower()
     kept = suffix if KEPT_SUFFIX.fullmatch(suffix) else ""
-    cpt = parse_note_filename(name).cpt if kept == PDF_SUFFIX else None
+    cpt = parse_note_filename(name).cpt if kept in NOTE_SUFFIXES else None
     coded = f" - {cpt}" if cpt else ""
     return f"{hashlib.sha256(data).hexdigest()}{coded}{kept}"
 
@@ -123,8 +123,8 @@ def _placement_problem(parts: list[str], config: IntakeConfig, today: date) -> s
         return f"{day_text} is not a date (YYYY-MM-DD)"
     if day > today:
         return f"the date of service {day_text} is in the future"
-    if not name.lower().endswith(PDF_SUFFIX):
-        return "only PDF files are read"
+    if not name.lower().endswith(NOTE_SUFFIXES):
+        return ONLY_NOTE_FILES
     return None
 
 
@@ -201,12 +201,12 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
     ready: list[tuple[str, UploadFile]] = []
     counts: Counter[str] = Counter()
     for key in group.keys:
-        file = UploadFile(PurePosixPath(key).name, await store.get(key), None, None)
-        problem = file_problem(file)
+        sent = UploadFile(PurePosixPath(key).name, await store.get(key), None, None)
+        file, problem = await _readable(sent)
         if problem is None:
             ready.append((key, await _with_document_payer(file, run.payers)))
             continue
-        await _reject(store, run.stamp, key, file.data, problem)
+        await _reject(store, run.stamp, key, sent.data, problem)
         counts["rejected"] += 1
     if ready:
         counts += await _upload_group(db, store, run, group, ready)
@@ -221,15 +221,23 @@ async def _upload_group(
         result = await create_intake_upload(db, store, run.practice, plan, [file for _, file in ready])
     except AppError as error:
         for key, file in ready:
-            await _reject(store, run.stamp, key, file.data, error.message)
+            await _reject(store, run.stamp, key, file.as_sent, error.message)
         return Counter(rejected=len(ready))
     duplicates = set(result.duplicates)
     for key, file in ready:
         if file.name in duplicates:
-            await _reject(store, run.stamp, key, file.data, ALREADY_UPLOADED)
+            await _reject(store, run.stamp, key, file.as_sent, ALREADY_UPLOADED)
         else:
-            await _keep(store, run.stamp, key, file.data)
+            await _keep(store, run.stamp, key, file.as_sent)
     return Counter(created=len(result.accepted), rejected=len(duplicates))
+
+
+async def _readable(sent: UploadFile) -> tuple[UploadFile, str | None]:
+    try:
+        file = await received_file(sent)
+    except Invalid as error:
+        return sent, error.message
+    return file, file_problem(file)
 
 
 async def _with_document_payer(file: UploadFile, payers: Sequence[PayerRef]) -> UploadFile:
@@ -238,7 +246,7 @@ async def _with_document_payer(file: UploadFile, payers: Sequence[PayerRef]) -> 
 
 
 def _content_type(key: str) -> str:
-    return PDF_TYPE if key.lower().endswith(PDF_SUFFIX) else OTHER_TYPE
+    return STORED_TYPES.get(PurePosixPath(key).suffix.lower(), OTHER_TYPE)
 
 
 def _target(stamp: Stamp, folder: str, key: str, data: bytes) -> str:

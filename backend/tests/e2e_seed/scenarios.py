@@ -78,6 +78,7 @@ async def compliance_day(run: SeedRun) -> dict[str, Any]:
     return {
         "officer": officer.view(),
         "coder": coder.view(),
+        "provider": provider.view(),
         "note": {"patient": note.patient, "id": ids[note.patient]},
     }
 
