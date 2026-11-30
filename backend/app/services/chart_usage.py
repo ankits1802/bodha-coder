@@ -11,6 +11,7 @@ from app.adapters.billing_contract import BillingProvider, BillingUnavailable, C
 from app.models import (
     CHART_SEND_DETAIL_LENGTH,
     CHART_SEND_OUTCOMES,
+    METERED_PROCESSORS,
     Analysis,
     ChartUsage,
     ChartUsageSend,
@@ -48,7 +49,8 @@ def usage_identifier(note_id: str) -> str:
 
 
 async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, analysis: Analysis) -> bool:
-    if not is_live(await governing_subscription(db, practice)) or analysis.finished_at is None:
+    subscription = await governing_subscription(db, practice)
+    if subscription is None or not is_live(subscription) or analysis.finished_at is None:
         return False
     earlier = await db.scalar(
         select(func.count())
@@ -68,6 +70,7 @@ async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, an
             rate_cents=price.rate_cents,
             standard_rate=price.standard,
             read_at=analysis.finished_at,
+            processor=subscription.provider,
         )
         .on_conflict_do_nothing(index_elements=["note_id"])
         .returning(ChartUsage.id)
@@ -96,7 +99,11 @@ async def _pending(db: AsyncSession, batch: int) -> list[ChartUsage]:
     )
     query = (
         select(ChartUsage)
-        .where(ChartUsage.id.not_in(finished), ChartUsage.id.not_in(given_up))
+        .where(
+            ChartUsage.processor.in_(METERED_PROCESSORS),
+            ChartUsage.id.not_in(finished),
+            ChartUsage.id.not_in(given_up),
+        )
         .order_by(ChartUsage.read_at, ChartUsage.id)
         .limit(batch)
     )

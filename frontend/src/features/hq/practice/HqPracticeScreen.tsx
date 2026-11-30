@@ -29,8 +29,17 @@ type OpenDialog = "renew" | "edit" | "appoint" | "tier" | null;
 const words = HQ_TEXT.practice;
 const SEGMENTS = PRACTICE_TABS.map((value) => ({ value, label: words.tabs[value] }));
 
-function TabBody({ tab, page, onChangeTier }: { tab: PracticeTab; page: HqPracticePage; onChangeTier: (() => void) | null }) {
-  if (tab === "plan") return <PlanTab practice={page.practice} service={page.service} onChangeTier={onChangeTier} />;
+interface TabBodyProps {
+  tab: PracticeTab;
+  page: HqPracticePage;
+  onChangeTier: (() => void) | null;
+  onChecksSaved: () => void;
+}
+
+function TabBody({ tab, page, onChangeTier, onChecksSaved }: TabBodyProps) {
+  if (tab === "plan") {
+    return <PlanTab practice={page.practice} service={page.service} features={page} onChangeTier={onChangeTier} onChecksSaved={onChecksSaved} />;
+  }
   if (tab === "spend") return <SpendTab scope={{ practice_id: page.practice.id }} />;
   if (tab === "activity") return <ActivityTab practice={page.practice} />;
   if (tab === "places") return <PlacesTab places={page.places} />;
@@ -89,7 +98,9 @@ export function HqPracticeScreen({ practiceId }: { practiceId: string }) {
         onChange={(next) => query.update({ tab: next, offset: null, from: null, to: null })}
       />
       <RemoteView state={remote.state} text={{ loading: words.loading, empty: words.loading, retry: HQ_TEXT.retry }} onRetry={remote.reload}>
-        {(data) => <TabBody tab={tab} page={data} onChangeTier={isClosed(data.practice) ? null : () => open("tier")} />}
+        {(data) => (
+          <TabBody tab={tab} page={data} onChangeTier={isClosed(data.practice) ? null : () => open("tier")} onChecksSaved={remote.reload} />
+        )}
       </RemoteView>
       {page && dialog === "tier" ? (
         <ServiceTierDialog

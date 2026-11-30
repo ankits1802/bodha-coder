@@ -89,11 +89,6 @@ export const SETUP_TEXT = {
     save: "Save",
     saved: "Saved",
   },
-  checks: {
-    title: "Checks",
-    save: "Save checks",
-    saved: "Checks saved",
-  },
 } as const;
 
 export const PROVIDER_TEXT = {

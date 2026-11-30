@@ -113,16 +113,20 @@ def practice_checks(practice: Practice) -> dict[str, bool]:
     return {**DEFAULT_CHECKS, **practice.checks}
 
 
-async def save_checks(db: AsyncSession, actor: Actor, checks: dict[str, bool]) -> None:
+def checked_checks(practice: Practice, checks: dict[str, bool]) -> dict[str, bool]:
     if set(checks) != set(DEFAULT_CHECKS):
         raise Invalid(f"checks must be exactly: {', '.join(DEFAULT_CHECKS)}")
     if checks["hcc"] and not checks["icd"]:
         raise Invalid("risk adjustment needs the diagnosis check")
+    refuse_out_of_tier(practice, checks)
+    return dict(checks)
+
+
+async def save_checks(db: AsyncSession, actor: Actor, checks: dict[str, bool]) -> None:
     practice = actor.practice
     if practice is None:
         raise NotFound("practice not found")
-    refuse_out_of_tier(practice, checks)
-    practice.checks = dict(checks)
+    practice.checks = checked_checks(practice, checks)
     mark_first_run(practice, CHECKS_REVIEWED)
     record_activity(
         db, actor, "checks changed", practice_id=practice.id, detail=", ".join(k for k, on in checks.items() if on)

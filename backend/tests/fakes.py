@@ -11,13 +11,17 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.adapters.billing_contract import (
+    CHARGE_COMPLETED,
     BillingUnavailable,
+    ChargeRequest,
+    ChargeResult,
     ChartPrice,
     ChartRead,
     CheckoutRequest,
     ProcessorEvent,
     ProcessorSubscription,
     SubscriptionRef,
+    VaultedPayment,
     WebhookRefused,
 )
 from app.adapters.oidc import ProviderIdentity
@@ -167,6 +171,7 @@ class FakeProvider:
 @dataclass
 class FakeBillingProvider:
     name: str
+    keeps_state: bool = True
     checkouts: list[CheckoutRequest] = field(default_factory=list)
     cancelled: list[str] = field(default_factory=list)
     covered: list[tuple[str, ChartPrice]] = field(default_factory=list)
@@ -202,6 +207,37 @@ class FakeBillingProvider:
 
     async def subscription(self, subscription_id: str) -> ProcessorSubscription:
         return self.subscriptions[subscription_id]
+
+
+@dataclass
+class FakeVaultBilling(FakeBillingProvider):
+    keeps_state: bool = False
+    vaulted: list[str] = field(default_factory=list)
+    charges: list[ChargeRequest] = field(default_factory=list)
+    outcomes: list[str] = field(default_factory=list)
+    forgotten: list[str] = field(default_factory=list)
+
+    async def vault_payment(self, setup_token: str) -> VaultedPayment:
+        if self.unavailable:
+            raise BillingUnavailable()
+        self.vaulted.append(setup_token)
+        return VaultedPayment(f"token-{setup_token}", "payer-1")
+
+    async def charge(self, request: ChargeRequest) -> ChargeResult:
+        self.charges.append(request)
+        if self.unavailable:
+            raise BillingUnavailable()
+        outcome = self.outcomes.pop(0) if self.outcomes else CHARGE_COMPLETED
+        return ChargeResult(outcome, f"order-{len(self.charges)}", None if outcome == CHARGE_COMPLETED else outcome)
+
+    async def forget(self, payment_token: str) -> None:
+        self.forgotten.append(payment_token)
+
+    async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent:
+        if headers.get("x-test-signature") != "valid":
+            raise WebhookRefused()
+        sent = json.loads(body)
+        return ProcessorEvent(sent["id"], sent["type"], sent.get("token"), sent.get("payment"), sent.get("charge"))
 
 
 @dataclass

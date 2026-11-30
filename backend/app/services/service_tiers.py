@@ -30,6 +30,7 @@ __all__ = [
     "check_tiers",
     "checks_in_tier",
     "entitled_checks",
+    "entitlement_view",
     "refuse_out_of_tier",
     "refuse_provider_query",
     "service_view",
@@ -64,6 +65,11 @@ def check_tiers() -> dict[str, str]:
 def checks_in_tier(practice: Practice) -> dict[str, bool]:
     allowed = entitled_checks(practice.service_tier)
     return {key: on and key in allowed for key, on in {**DEFAULT_CHECKS, **practice.checks}.items()}
+
+
+def entitlement_view(practice: Practice) -> dict[str, Any]:
+    allowed = entitled_checks(practice.service_tier)
+    return {"entitled_checks": {key: key in allowed for key in DEFAULT_CHECKS}, "check_tiers": check_tiers()}
 
 
 def asks_providers(practice: Practice) -> bool:

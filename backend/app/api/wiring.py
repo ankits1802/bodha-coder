@@ -22,7 +22,7 @@ from app.models import HQ_REALM, User
 from app.services.auth import MfaChallenge, Tokens
 from app.services.memberships import practices_of
 from app.services.organizations import organizations_of
-from app.services.service_tiers import asks_providers, check_tiers, checks_in_tier, entitled_checks
+from app.services.service_tiers import asks_providers, checks_in_tier, entitlement_view
 from app.services.signatures import SignatureTools
 
 REFRESH_COOKIE = "bodha_refresh"
@@ -195,8 +195,7 @@ async def user_view(db: AsyncSession, user: User, standing: PracticeAccess) -> d
             "name": practice.name,
             "checks": checks_in_tier(practice),
             "service_tier": practice.service_tier,
-            "entitled_checks": {key: key in entitled_checks(practice.service_tier) for key in check_tiers()},
-            "check_tiers": check_tiers(),
+            **entitlement_view(practice),
             "can_ask_providers": asks_providers(practice),
             "can_send_texts": get_settings().can_send_texts,
             "idle_minutes": practice.idle_minutes,

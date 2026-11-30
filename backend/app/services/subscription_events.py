@@ -30,7 +30,7 @@ from app.services.subscription_state import (
     write_state,
 )
 
-__all__ = ["SUBSCRIPTION_CHANGED", "access_until", "apply_subscription", "receive_webhook"]
+__all__ = ["SUBSCRIPTION_CHANGED", "access_until", "apply_subscription", "first_delivery", "receive_webhook"]
 
 logger = logging.getLogger("bodha.billing")
 EVENT_KIND_LENGTH = 80
@@ -39,7 +39,7 @@ MONTHLY = BILLING_INTERVALS[0]
 
 async def receive_webhook(db: AsyncSession, provider: BillingProvider, body: bytes, headers: Mapping[str, str]) -> None:
     event = await provider.read_event(body, headers)
-    if not await _first_delivery(db, provider.name, event):
+    if not await first_delivery(db, provider.name, event):
         return
     if event.subscription_id is not None:
         state = await provider.subscription(event.subscription_id)
@@ -108,7 +108,7 @@ async def _tell_admins_payment_failed(db: AsyncSession, practice: Practice) -> N
     await notify_admins(db, practice.id, Notice(PAYMENT_FAILED_KIND, payload={"access_until": until}))
 
 
-async def _first_delivery(db: AsyncSession, provider_name: str, event: ProcessorEvent) -> bool:
+async def first_delivery(db: AsyncSession, provider_name: str, event: ProcessorEvent) -> bool:
     statement = (
         insert(BillingEvent)
         .values(provider=provider_name, event_id=event.event_id, kind=event.kind[:EVENT_KIND_LENGTH])

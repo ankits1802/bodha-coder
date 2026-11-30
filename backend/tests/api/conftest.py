@@ -10,9 +10,9 @@ from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from app.adapters.billing_providers import PROVIDER_NAMES as BILLING_NAMES
 from app.adapters.development_signer import DevelopmentRecordSigner
 from app.adapters.oidc_providers import PROVIDER_NAMES
+from app.adapters.stripe_billing import STRIPE
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.main import app
@@ -68,7 +68,7 @@ async def harness(icd_catalog) -> AsyncIterator[Harness]:
     app.state.store, app.state.messenger, app.state.icd = store, messenger, icd_catalog
     app.state.signer, app.state.image_model = DevelopmentRecordSigner(), image_model
     app.state.identity_providers = providers
-    billing = {name: FakeBillingProvider(name) for name in BILLING_NAMES}
+    billing = {STRIPE: FakeBillingProvider(STRIPE)}
     app.state.billing_providers = billing
     dns, link, metadata = FakeTxtResolver(), FakeFileLink(), FakeMetadataSource()
     app.state.txt_resolver, app.state.file_link, app.state.metadata_source = dns, link, metadata

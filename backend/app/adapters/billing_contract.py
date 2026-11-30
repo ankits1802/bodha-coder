@@ -3,27 +3,37 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from app.core.errors import AppError, Unavailable
 
 __all__ = [
+    "CHARGE_COMPLETED",
+    "CHARGE_DECLINED",
+    "CHARGE_OUTCOMES",
+    "CHARGE_PENDING",
     "PAYMENT_FAILED",
     "PAYMENT_SUCCEEDED",
     "BillingProvider",
     "BillingUnavailable",
+    "ChargeRequest",
+    "ChargeResult",
     "ChartPrice",
     "ChartRead",
     "CheckoutRequest",
     "ProcessorEvent",
     "ProcessorSubscription",
     "SubscriptionRef",
+    "VaultBilling",
+    "VaultedPayment",
     "WebhookRefused",
 ]
 
 PAYMENT_SUCCEEDED = "succeeded"
 PAYMENT_FAILED = "failed"
 Payment = Literal["succeeded", "failed"]
+CHARGE_OUTCOMES = ("completed", "pending", "declined")
+CHARGE_COMPLETED, CHARGE_PENDING, CHARGE_DECLINED = CHARGE_OUTCOMES
 
 
 class WebhookRefused(AppError):
@@ -78,6 +88,7 @@ class ProcessorEvent:
     kind: str
     subscription_id: str | None
     payment: Payment | None
+    charge_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -93,8 +104,31 @@ class ProcessorSubscription:
     tier: str | None = None
 
 
+@dataclass(frozen=True)
+class VaultedPayment:
+    payment_token: str
+    customer_id: str | None
+
+
+@dataclass(frozen=True)
+class ChargeRequest:
+    payment_token: str
+    amount_cents: int
+    reference: str
+    request_id: str
+    description: str
+
+
+@dataclass(frozen=True)
+class ChargeResult:
+    outcome: str
+    order_id: str | None
+    detail: str | None
+
+
 class BillingProvider(Protocol):
     name: str
+    keeps_state: bool
 
     async def checkout_url(self, request: CheckoutRequest) -> str: ...
 
@@ -109,3 +143,12 @@ class BillingProvider(Protocol):
     async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent: ...
 
     async def subscription(self, subscription_id: str) -> ProcessorSubscription: ...
+
+
+@runtime_checkable
+class VaultBilling(BillingProvider, Protocol):
+    async def vault_payment(self, setup_token: str) -> VaultedPayment: ...
+
+    async def charge(self, request: ChargeRequest) -> ChargeResult: ...
+
+    async def forget(self, payment_token: str) -> None: ...

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, CheckoutRequest, SubscriptionRef
+from app.adapters.paypal_billing import PAYPAL
 from app.adapters.stripe_billing import STRIPE
 from app.core.calendar import today_in, zone_named
 from app.core.config import Settings, get_settings
@@ -15,6 +16,7 @@ from app.core.deps import Actor, plan_ended_on
 from app.core.errors import Conflict, NotFound
 from app.models import Organization, Practice, Subscription
 from app.services.audit_log import record_activity
+from app.services.paypal_vault import vault_return_url
 from app.services.plan_limits import (
     active_provider_count,
     governing_subscription,
@@ -40,7 +42,9 @@ __all__ = [
     "CheckoutChoice",
     "cancel_subscription",
     "checkout_provider",
+    "checkout_success_url",
     "choose_tier",
+    "keep_cancel_request",
     "manage_link",
     "offered_providers",
     "plan_catalog",
@@ -66,23 +70,31 @@ MANAGE_ACTIONS = ("portal", "cancel")
 BILLED_BY_ORGANIZATION = "this practice is billed through its organization"
 RATE_ARRANGED = "this practice's rate per chart was arranged with Bodha; ask Bodha to change its tier"
 CHOOSE_AT_CHECKOUT = "choose a tier when you subscribe"
-METERED_PROVIDERS = (STRIPE,)
+CHECKOUT_PROVIDERS = (STRIPE, PAYPAL)
 
 
 @dataclass(frozen=True)
 class CheckoutChoice:
     tier: str
+    provider: str | None = None
 
 
 def offered_providers(providers: Mapping[str, BillingProvider]) -> list[str]:
-    return [name for name in providers if name in METERED_PROVIDERS]
+    return [name for name in CHECKOUT_PROVIDERS if name in providers]
 
 
-def checkout_provider(providers: Mapping[str, BillingProvider]) -> BillingProvider:
+def checkout_provider(providers: Mapping[str, BillingProvider], name: str | None = None) -> BillingProvider:
     offered = offered_providers(providers)
-    if not offered:
+    chosen = name or (offered[0] if offered else None)
+    if chosen is None or chosen not in offered:
         raise NotFound("that payment method is not available")
-    return providers[offered[0]]
+    return providers[chosen]
+
+
+def checkout_success_url(provider: BillingProvider, plan_url: str, owner: str, tier: str | None) -> str:
+    if provider.name == PAYPAL:
+        return vault_return_url(plan_url, owner, tier)
+    return f"{plan_url}?checkout=done"
 
 
 def plan_catalog(settings: Settings, offered: list[str]) -> dict[str, Any]:
@@ -144,7 +156,7 @@ async def start_checkout(
     if practice.combined_billing:
         raise Conflict(BILLED_BY_ORGANIZATION)
     _refuse_arranged_rate(practice, choice.tier)
-    provider = checkout_provider(providers)
+    provider = checkout_provider(providers, choice.provider)
     stored = await subscription_for(db, practice.id)
     if is_live(stored):
         raise Conflict("this practice already has a subscription")
@@ -156,7 +168,7 @@ async def start_checkout(
         prices=(price,),
         email=actor.user.email,
         customer_id=known_customer,
-        success_url=f"{plan_url}?checkout=done",
+        success_url=checkout_success_url(provider, plan_url, f"practice:{practice.id}", choice.tier),
         cancel_url=f"{plan_url}?checkout=cancelled",
         tier=choice.tier,
     )
@@ -200,10 +212,16 @@ async def cancel_subscription(db: AsyncSession, actor: Actor, providers: Mapping
     if stored.cancel_at_period_end:
         raise Conflict("this subscription already ends at the end of its period")
     await provider.cancel_at_period_end(subscription_ref(stored))
+    keep_cancel_request(provider, stored)
     record_activity(
         db, actor, CANCEL_REQUESTED, practice_id=stored.practice_id, detail=f"{stored.provider} {stored.plan}"
     )
     await db.commit()
+
+
+def keep_cancel_request(provider: BillingProvider, row: Subscription) -> None:
+    if not provider.keeps_state:
+        row.cancel_at_period_end = True
 
 
 def subscription_ref(row: Subscription) -> SubscriptionRef:

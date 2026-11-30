@@ -10,7 +10,7 @@ export const TERMS_MONEY = [
     TERMS_HEADINGS,
     clauses(
       ["Pricing.", "Paid plans are charged per chart: each visit note the Service reads for the first time counts once, at the rate of the tier your practice is on, as shown on our pricing page or in your Order. Reading a note again does not count again. Enterprise plans are priced in an Order."],
-      ["Payment.", `You authorize us, and our payment processor Stripe, to charge the payment method you provide for all fees when due. Charts read during a monthly period are charged at the end of that period. If your tier changes during a period, each chart is charged at the rate of the tier in force when it was read. Invoiced fees are due within ${LEGAL_PERIODS.invoiceDays} days of the invoice date unless your Order says otherwise.`],
+      ["Payment.", `You authorize us, and our payment processors Stripe and PayPal, to charge the payment method you provide for all fees when due. Charts read during a monthly period are charged at the end of that period. If your tier changes during a period, each chart is charged at the rate of the tier in force when it was read. Invoiced fees are due within ${LEGAL_PERIODS.invoiceDays} days of the invoice date unless your Order says otherwise.`],
       ["Automatic renewal.", "Paid subscriptions renew automatically each month unless you cancel before the end of the current period."],
       ["Cancellation.", "You may cancel at any time in the Service’s billing settings or by writing to us. Cancellation takes effect at the end of the current period, you keep access until then, and charts read until then are charged at the end of it."],
       ["Refunds.", refundPolicy],

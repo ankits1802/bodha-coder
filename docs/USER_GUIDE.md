@@ -168,7 +168,9 @@ it, **Service tier** shows your tier (**Coding**, **Coding and questions** or **
 - A paid practice pays per chart read: **Coding** $0.20, **Coding and questions** $0.50, **Complete**
   $0.75. Each note counts once, the first time Bodha reads it, and the month's charts are charged at
   the end of the month.
-- Pick a tier and **Subscribe** to pay by card. Once you pay, pick another tier and **Change tier**:
+- Pick a tier and **Subscribe** to pay by card. When PayPal is offered, **Pay with** chooses **Card** or
+  **PayPal**; with PayPal you approve saving your PayPal account and Bodha charges it at the start of each
+  month for the month before. Once you pay, pick another tier and **Change tier**:
   charts read from then on are charged at the new rate. If Bodha arranged your rate, the page says so
   and only Bodha changes the tier. **Manage billing** opens the card and invoices page; **Cancel at
   period end** stops renewal; **Contact sales** sends a message to Bodha.
@@ -480,6 +482,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   **Spend**, **Activity** and **Places**. **Plan & renewal** shows the service tier, the rate per chart,
   the charts read this month and the amount, with **Change tier** (**Tier**, and **Rate per chart in
   cents**, empty for the tier rate). A lower tier switches off the practice's checks it leaves out.
+  **Checks** below it switches each of the practice's checks on or off for them, the same list the
+  practice's admin sees in Setup; a check outside the tier shows locked with the tier that includes it.
+  Each change is in **Activity** with what was switched.
 - **Organizations**: **Add organization**. An organization's page has **Practices** (**Add practice**,
   bill a practice with the organization, **Remove from organization**), **Admins** (**Add admin** with an
   email and a reason, **Remove**), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close

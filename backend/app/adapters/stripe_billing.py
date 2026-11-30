@@ -131,6 +131,7 @@ class StripeSdk:
 
 class StripeBilling:
     name = STRIPE
+    keeps_state = True
 
     def __init__(self, api: StripeApi, *, webhook_secret: str, portal_configuration: str | None = None) -> None:
         self._api = api

@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.bodies import (
+    ChecksBody,
     ConfirmPracticeBody,
     DemoBody,
     HqAdminBody,
@@ -37,7 +38,17 @@ from app.api.wiring import Mail, Store, client_of
 from app.core.deps import Actor, Db, require
 from app.core.roles import HQ
 from app.models import DemoRequest
-from app.services import audit_chain, hq, hq_admins, hq_places, hq_practice, hq_team, retention, service_tiers
+from app.services import (
+    audit_chain,
+    hq,
+    hq_admins,
+    hq_checks,
+    hq_places,
+    hq_practice,
+    hq_team,
+    retention,
+    service_tiers,
+)
 from app.services.rate_limits import DEMO_PER_IP, hit
 
 router = APIRouter(tags=["hq"], route_class=ExactRoute)
@@ -93,6 +104,11 @@ async def edit_practice(practice_id: str, body: PracticeUpdateBody, db: Db, acto
 @router.put("/hq/practices/{practice_id}/service-tier", status_code=204)
 async def set_service_tier(practice_id: str, body: ServiceTierBody, db: Db, actor: HqActor) -> None:
     await service_tiers.set_service_tier(db, actor, practice_id, tier=body.tier, rate_cents=body.rate_cents)
+
+
+@router.put("/hq/practices/{practice_id}/checks", status_code=204)
+async def set_practice_checks(practice_id: str, body: ChecksBody, db: Db, actor: HqActor) -> None:
+    await hq_checks.set_practice_checks(db, actor, practice_id, body.checks)
 
 
 @router.post("/hq/practices/{practice_id}/close", status_code=204)

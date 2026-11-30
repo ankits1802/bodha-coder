@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAction } from "@/hooks/useAction";
-import type { PlanCatalog, ServiceTier } from "@/lib/api/types";
+import type { BillingProvider, PlanCatalog, ServiceTier } from "@/lib/api/types";
 import type { BillingActions } from "./billingActions";
 import { initialTier, isSubscribed, type ChooserStatus } from "./chooserModel";
 import { leaveFor } from "./leaveFor";
@@ -26,7 +27,12 @@ const words = PLAN_CHOOSER_TEXT;
 export function PlanChooser({ status, catalog, actions, tier, arrangedRate, onChanged }: PlanChooserProps) {
   const subscription = isSubscribed(status) ? status.subscription : null;
   const [chosen, setChosen] = useState<ServiceTier>(() => initialTier(tier));
-  const checkout = useAction(async () => leaveFor((await actions.checkout(chosen)).url));
+  const offered = catalog.providers;
+  const [payWith, setPayWith] = useState<BillingProvider | null>(offered[0] ?? null);
+  const checkout = useAction(async () => {
+    const link = offered.length > 1 && payWith ? await actions.checkout(chosen, payWith) : await actions.checkout(chosen);
+    leaveFor(link.url);
+  });
   const change = useAction(async (next: ServiceTier) => {
     await actions.changeTier?.(next);
     onChanged();
@@ -54,6 +60,14 @@ export function PlanChooser({ status, catalog, actions, tier, arrangedRate, onCh
         </>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
+          {offered.length > 1 && payWith ? (
+            <SegmentedControl<BillingProvider>
+              label={words.payWith}
+              value={payWith}
+              onChange={setPayWith}
+              segments={offered.map((provider) => ({ value: provider, label: words.paidBy[provider] }))}
+            />
+          ) : null}
           <Button variant="primary" disabled={!available} pending={checkout.pending} onClick={() => void checkout.run()}>
             {words.choose}
           </Button>

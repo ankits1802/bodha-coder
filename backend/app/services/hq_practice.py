@@ -20,7 +20,8 @@ from app.models import (
 )
 from app.services.hq import practice_row
 from app.services.memberships import BLOCKED, LIVE
-from app.services.service_tiers import TIER_RATES_CENTS, service_view
+from app.services.practice_setup import practice_checks
+from app.services.service_tiers import TIER_RATES_CENTS, entitlement_view, service_view
 
 __all__ = ["HQ_SEARCH_LIMIT", "hq_search", "practice_page", "practice_people", "practice_places"]
 
@@ -36,6 +37,8 @@ async def practice_page(db: AsyncSession, practice_id: str) -> dict[str, Any]:
         "places": await practice_places(db, practice_id),
         "service": await service_view(db, practice),
         "tier_rates": dict(TIER_RATES_CENTS),
+        "checks": practice_checks(practice),
+        **entitlement_view(practice),
     }
 
 

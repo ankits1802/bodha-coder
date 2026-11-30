@@ -410,13 +410,19 @@ Paid practices pay per chart through Stripe, at the rate of their service tier
 ([0074](decisions/0074-per-chart-billing.md)): Coding 20 cents, Coding and questions 50 cents, Complete
 75 cents, or a rate HQ arranges. Card checkout is offered when the Stripe key and webhook secret are set;
 with neither set, `/settings/plan` shows the tiers without a way to pay and HQ sets plans by hand as
-before. PayPal is no longer offered: it cannot bill usage.
+before. PayPal is offered next to the card once its client id, secret and webhook id are set
+([0076](decisions/0076-paypal-charged-monthly-from-a-saved-account.md)): the practice saves its PayPal
+account once, and the worker charges it at the start of each month for the charts read in the month before.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `STRIPE_SECRET_KEY` | empty | the restricted or secret API key (`sk_live_…`, `sk_test_…` in test mode) |
 | `STRIPE_WEBHOOK_SECRET` | empty | the signing secret of the webhook endpoint (`whsec_…`) |
 | `STRIPE_PORTAL_CONFIGURATION` | empty | the customer portal configuration for Bodha (`bpc_…`); needed when the Stripe account serves other products, so the portal shows only Bodha's subscriptions and branding |
+| `PAYPAL_CLIENT_ID` | empty | the REST app's client id |
+| `PAYPAL_CLIENT_SECRET` | empty | the REST app's secret (the `paypal-client-secret` secret) |
+| `PAYPAL_WEBHOOK_ID` | empty | the id of the webhook PayPal shows for the endpoint below |
+| `PAYPAL_ENVIRONMENT` | `sandbox` | `sandbox` or `live` |
 | `BILLING_GRACE_DAYS` | `7` | days of access after a failed payment (0 to 60) |
 
 The prices are not settings: the app finds them by lookup key. The worker needs the same Stripe
@@ -457,6 +463,29 @@ address (`http://localhost:3000`) is not reachable from Stripe: use the Stripe C
 (`stripe listen --forward-to localhost:3000/api/billing-webhooks/stripe`, which prints a `whsec_…` for
 `STRIPE_WEBHOOK_SECRET`). Nothing about a patient is ever sent: only the admin's email, the practice or
 organization id, the tier and, for each chart, a meter event named by an opaque id.
+
+### Set up PayPal
+
+PayPal cannot meter usage, so Bodha keeps the subscription itself: at checkout the practice (or the
+organization) approves saving its PayPal account for later payments (Vault v3, unscheduled, merchant
+initiated), and once a month the worker charges that saved account through the Orders API for each
+practice's charts of the month before, at each chart's own rate. Do it in the sandbox first (save an
+account, close a month, a declined charge, a cancellation), then live.
+
+1. The PayPal business account must have Vault ("save PayPal for future payments", reference
+   transactions for the Orders API) enabled; ask PayPal support to turn it on for the live account.
+2. Apps & Credentials: create a REST app with Vault and Accept payments; copy its client id into
+   `PAYPAL_CLIENT_ID` and its secret into the `paypal-client-secret` secret.
+3. Webhooks: add `{APP_URL}/api/billing-webhooks/paypal` with `VAULT.PAYMENT-TOKEN.DELETED`,
+   `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED` and `PAYMENT.CAPTURE.DECLINED`; copy its id into
+   `PAYPAL_WEBHOOK_ID`.
+4. Set `PAYPAL_ENVIRONMENT` to `live` for the live app. PayPal plan ids (`PAYPAL_PLAN_*`) are no longer
+   read.
+
+A declined charge is tried again a day later; after the third decline the subscription is past due and
+the grace period applies. A payer who removes Bodha in PayPal's automatic payments page ends the
+subscription; charts read since the last charge are then not charged. PayPal sends the payer a receipt for
+each charge; Bodha sends no invoice of its own yet.
 
 ### Database: RDS for PostgreSQL 17
 

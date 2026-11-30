@@ -15,7 +15,14 @@ SENTRY_DSN = re.compile(r"^https://[0-9a-f]+@[a-z0-9.-]+(?::[0-9]+)?/[0-9]+$")
 RETENTION_FLOOR_DAYS = 2557
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_MODEL_PRICES = {DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00"))}
-BILLING_SETTINGS = ("stripe_secret_key", "stripe_webhook_secret", "stripe_portal_configuration")
+BILLING_SETTINGS = (
+    "stripe_secret_key",
+    "stripe_webhook_secret",
+    "stripe_portal_configuration",
+    "paypal_client_id",
+    "paypal_client_secret",
+    "paypal_webhook_id",
+)
 TEXT_SETTINGS = {
     "twilio": ("twilio_account_sid", "twilio_auth_token", "twilio_from"),
     "sns": ("sns_origination_number",),
@@ -109,6 +116,10 @@ class Settings(BaseSettings):
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
     stripe_portal_configuration: str | None = None
+    paypal_client_id: str | None = None
+    paypal_client_secret: SecretStr | None = None
+    paypal_webhook_id: str | None = None
+    paypal_environment: Literal["sandbox", "live"] = "sandbox"
     billing_grace_days: int = Field(default=7, ge=0, le=60)
 
     turnaround_hours: int = 48

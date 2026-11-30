@@ -10,4 +10,7 @@ export const CHECK_TEXT = {
     hcc: "Risk adjustment (HCC)",
   } satisfies Record<CheckKey, string>,
   lockedLabel: (check: string, tier: string) => `${check}, in the ${tier} tier`,
+  title: "Checks",
+  save: "Save checks",
+  saved: "Checks saved",
 } as const;

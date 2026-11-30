@@ -1199,6 +1199,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hq/practices/{practice_id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_practice_checks_api_hq_practices__practice_id__checks_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hq/practices/{practice_id}/close": {
         parameters: {
             query?: never;
@@ -2191,6 +2207,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizations/{organization_id}/plan/paypal/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_paypal_api_organizations__organization_id__plan_paypal_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations/{organization_id}/plan/portal": {
         parameters: {
             query?: never;
@@ -2393,6 +2425,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["checkout_api_plan_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plan/paypal/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_paypal_api_plan_paypal_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5187,6 +5235,9 @@ export interface components {
             status: "trial" | "active" | "ended" | "blocked" | "closed" | "purged";
         };
         HqPracticePage: {
+            check_tiers: components["schemas"]["CheckTiers"];
+            checks: components["schemas"]["Checks"];
+            entitled_checks: components["schemas"]["Checks"];
             places: components["schemas"]["HqPracticePlace"][];
             practice: components["schemas"]["HqPractice"];
             service: components["schemas"]["ServiceUsage"];
@@ -5789,6 +5840,10 @@ export interface components {
             password: string;
             token: string;
         };
+        PayPalReturnBody: {
+            setup_token: string;
+            state: string;
+        };
         Payer: {
             active: boolean;
             claim_filing?: ("11" | "12" | "13" | "14" | "15" | "16" | "17" | "AM" | "BL" | "CH" | "CI" | "DS" | "FI" | "HM" | "LM" | "MA" | "MB" | "MC" | "OF" | "TV" | "VA" | "WC" | "ZZ") | null;
@@ -5821,6 +5876,9 @@ export interface components {
         PayerOrganization: {
             id: string;
             name: string;
+        };
+        PaymentChoiceBody: {
+            provider?: ("stripe" | "paypal") | null;
         };
         PendingIdentity: {
             email: string;
@@ -6772,6 +6830,7 @@ export interface components {
             text: string;
         };
         TierChoiceBody: {
+            provider?: ("stripe" | "paypal") | null;
             tier: "coding" | "queries" | "complete";
         };
         TierRates: {
@@ -10940,6 +10999,63 @@ export interface operations {
             };
         };
     };
+    set_practice_checks_api_hq_practices__practice_id__checks_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecksBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     close_practice_api_hq_practices__practice_id__close_post: {
         parameters: {
             query?: never;
@@ -14679,7 +14795,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PaymentChoiceBody"] | null;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -14688,6 +14808,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RedirectLink"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_paypal_api_organizations__organization_id__plan_paypal_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayPalReturnBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {
@@ -15454,6 +15623,61 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RedirectLink"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_paypal_api_plan_paypal_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayPalReturnBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {

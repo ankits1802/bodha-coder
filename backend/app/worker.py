@@ -39,6 +39,7 @@ from app.services.evaluation_runs import fail_evaluation, fail_stale_evaluations
 from app.services.file_sweep import sweep_orphan_files
 from app.services.intake import poll_intake
 from app.services.job_control import queue_counts, requeue_interrupted
+from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
 from app.services.query_governance import escalate_unanswered
 from app.services.reminders import expire_requests, send_due_reminders
@@ -56,6 +57,7 @@ EVALUATION_INTERVAL_SECONDS = 60
 ESCALATION_INTERVAL_SECONDS = 3_600
 SWEEP_INTERVAL_SECONDS = 86_400
 CHART_REPORT_INTERVAL_SECONDS = 300
+PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 STALE_EVALUATION = timedelta(hours=6)
@@ -197,6 +199,18 @@ async def report_chart_reads_once(billing: dict[str, BillingProvider]) -> None:
         await report_chart_reads(db, billing)
 
 
+async def charge_paypal_once(billing: dict[str, BillingProvider]) -> None:
+    async with SessionFactory() as db:
+        await charge_due_periods(db, billing, utcnow())
+
+
+def billing_jobs(billing: dict[str, BillingProvider]) -> list[Awaitable[None]]:
+    return [
+        every(CHART_REPORT_INTERVAL_SECONDS, "chart reads to Stripe", lambda: report_chart_reads_once(billing)),
+        every(PAYPAL_CHARGE_INTERVAL_SECONDS, "PayPal monthly charges", lambda: charge_paypal_once(billing)),
+    ]
+
+
 async def evaluate_once(deps: AnalysisDeps) -> None:
     async with SessionFactory() as db:
         await fail_stale_evaluations(db, older_than=STALE_EVALUATION)
@@ -251,11 +265,7 @@ async def run() -> None:
         every(EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps)),
         every(ESCALATION_INTERVAL_SECONDS, "escalation", lambda: escalate_once(messenger)),
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
-        every(
-            CHART_REPORT_INTERVAL_SECONDS,
-            "chart reads to the payment service",
-            lambda: report_chart_reads_once(billing),
-        ),
+        *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         every(
             ACKNOWLEDGMENT_INTERVAL_SECONDS,

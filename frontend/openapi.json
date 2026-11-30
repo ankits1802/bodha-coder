@@ -8932,6 +8932,15 @@
       "HqPracticePage": {
         "additionalProperties": false,
         "properties": {
+          "check_tiers": {
+            "$ref": "#/components/schemas/CheckTiers"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/Checks"
+          },
+          "entitled_checks": {
+            "$ref": "#/components/schemas/Checks"
+          },
           "places": {
             "items": {
               "$ref": "#/components/schemas/HqPracticePlace"
@@ -8953,7 +8962,10 @@
           "practice",
           "places",
           "service",
-          "tier_rates"
+          "tier_rates",
+          "checks",
+          "entitled_checks",
+          "check_tiers"
         ],
         "title": "HqPracticePage",
         "type": "object"
@@ -12748,6 +12760,29 @@
         "title": "PasswordBody",
         "type": "object"
       },
+      "PayPalReturnBody": {
+        "additionalProperties": false,
+        "properties": {
+          "setup_token": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Setup Token",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setup_token",
+          "state"
+        ],
+        "title": "PayPalReturnBody",
+        "type": "object"
+      },
       "Payer": {
         "additionalProperties": false,
         "properties": {
@@ -13036,6 +13071,28 @@
           "name"
         ],
         "title": "PayerOrganization",
+        "type": "object"
+      },
+      "PaymentChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stripe",
+                  "paypal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "title": "PaymentChoiceBody",
         "type": "object"
       },
       "PendingIdentity": {
@@ -19473,6 +19530,21 @@
       "TierChoiceBody": {
         "additionalProperties": false,
         "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stripe",
+                  "paypal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
           "tier": {
             "enum": [
               "coding",
@@ -27187,6 +27259,97 @@
         ]
       }
     },
+    "/api/hq/practices/{practice_id}/checks": {
+      "put": {
+        "operationId": "set_practice_checks_api_hq_practices__practice_id__checks_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "practice_id",
+            "required": true,
+            "schema": {
+              "title": "Practice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecksBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Set Practice Checks",
+        "tags": [
+          "hq"
+        ]
+      }
+    },
     "/api/hq/practices/{practice_id}/close": {
       "post": {
         "operationId": "close_practice_api_hq_practices__practice_id__close_post",
@@ -33424,6 +33587,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PaymentChoiceBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -33467,6 +33647,87 @@
           }
         },
         "summary": "Checkout",
+        "tags": [
+          "organizations"
+        ]
+      }
+    },
+    "/api/organizations/{organization_id}/plan/paypal/confirm": {
+      "post": {
+        "operationId": "confirm_paypal_api_organizations__organization_id__plan_paypal_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPalReturnBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Confirm Paypal",
         "tags": [
           "organizations"
         ]
@@ -34749,6 +35010,88 @@
           }
         },
         "summary": "Checkout",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/plan/paypal/confirm": {
+      "post": {
+        "operationId": "confirm_paypal_api_plan_paypal_confirm_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayPalReturnBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Confirm Paypal",
         "tags": [
           "plan"
         ]

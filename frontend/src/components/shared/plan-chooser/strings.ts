@@ -28,6 +28,7 @@ export const PLAN_CHOOSER_TEXT = {
   paidBy: { stripe: "Card", paypal: "PayPal" } satisfies Record<BillingProvider, string>,
   current: "Current tier",
   choose: "Subscribe",
+  payWith: "Pay with",
   changeTier: "Change tier",
   tierChanged: "Tier changed",
   arranged: "Your rate per chart was arranged with Bodha",

@@ -2,6 +2,7 @@
 
 import { PlanChooser } from "@/components/shared/plan-chooser/PlanChooser";
 import { useCheckoutReturn } from "@/components/shared/plan-chooser/useCheckoutReturn";
+import { usePayPalReturn } from "@/components/shared/plan-chooser/usePayPalReturn";
 import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageGrid";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,6 +24,7 @@ export function PlanScreen() {
   const checkout = useQueryParams().get("checkout");
   const billingOnly = useSession().user?.billing_only === true;
   useCheckoutReturn({ done: checkout === "done", billingOnly, reload: status.reload });
+  const paypal = usePayPalReturn(PRACTICE_BILLING.confirmPayPal);
 
   return (
     <>
@@ -30,6 +32,7 @@ export function PlanScreen() {
       {billingOnly ? <InlineAlert tone="warn">{PLAN_TEXT.ended}</InlineAlert> : null}
       {checkout === "done" ? <InlineAlert tone="ok">{PLAN_TEXT.checkout.done}</InlineAlert> : null}
       {checkout === "cancelled" ? <InlineAlert tone="warn">{PLAN_TEXT.checkout.cancelled}</InlineAlert> : null}
+      {paypal.error ? <InlineAlert tone="bad">{paypal.error}</InlineAlert> : null}
       <RemoteView state={status.state} text={TEXT} onRetry={status.reload}>
         {(current) => (
           <>

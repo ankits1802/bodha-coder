@@ -3,6 +3,7 @@ import type {
   AdminAppointed,
   AdminAppointment,
   AdminLinkSent,
+  Checks,
   AuditVerification,
   Created,
   DemoRequest,
@@ -72,6 +73,10 @@ export function renewPractice(practiceId: string, until: string | null, plan: Pl
 
 export function setServiceTier(practiceId: string, body: ServiceTierInput): Promise<void> {
   return requestNothing(practicePath(practiceId, "/service-tier"), { method: "PUT", body });
+}
+
+export function setPracticeChecks(practiceId: string, checks: Checks): Promise<void> {
+  return requestNothing(practicePath(practiceId, "/checks"), { method: "PUT", body: { checks } });
 }
 
 export function closePractice(practiceId: string, confirmName: string): Promise<void> {

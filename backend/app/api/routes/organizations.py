@@ -10,6 +10,7 @@ from app.api.responses.base import Created, ExactRoute
 from app.api.responses.organizations import OrganizationInsights, OrganizationOverview, OrganizationPlan
 from app.api.responses.plan import RedirectLink
 from app.api.routes.billing import INSIGHT_PERIODS
+from app.api.service_bodies import PaymentChoiceBody, PayPalReturnBody
 from app.api.wiring import BillingProviders, Mail
 from app.core.deps import Actor, Db, current_actor, session_actor
 from app.core.errors import Invalid
@@ -20,6 +21,7 @@ from app.services import (
     organization_plan,
     organization_practices,
     organizations,
+    paypal_vault,
 )
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["organizations"], route_class=ExactRoute)
@@ -100,9 +102,20 @@ async def plan(db: Db, session: BillingAdmin) -> dict[str, Any]:
 
 
 @router.post("/plan/checkout", response_model=RedirectLink)
-async def checkout(db: Db, session: BillingAdmin, billing: BillingProviders) -> dict[str, str]:
-    url = await organization_plan.start_organization_checkout(db, session.actor, session.organization, billing)
+async def checkout(
+    db: Db, session: BillingAdmin, billing: BillingProviders, body: PaymentChoiceBody | None = None
+) -> dict[str, str]:
+    chosen = body.provider if body else None
+    organization = session.organization
+    url = await organization_plan.start_organization_checkout(db, session.actor, organization, billing, chosen)
     return {"url": url}
+
+
+@router.post("/plan/paypal/confirm", status_code=204)
+async def confirm_paypal(body: PayPalReturnBody, db: Db, session: BillingAdmin, billing: BillingProviders) -> None:
+    await paypal_vault.confirm_organization_vault(
+        db, session.actor, session.organization, billing, setup_token=body.setup_token, state=body.state
+    )
 
 
 @router.post("/plan/portal", response_model=RedirectLink)

@@ -1,6 +1,7 @@
 import { request, requestNothing } from "./client";
 import type {
   AccessRequest,
+  BillingProvider,
   Created,
   InsightDays,
   LocationRequest,
@@ -44,8 +45,13 @@ export function getOrganizationPlan(organizationId: string): Promise<Organizatio
   return request<OrganizationPlan>(apiPath(organizationId, "/plan"));
 }
 
-export function startOrganizationCheckout(organizationId: string): Promise<RedirectLink> {
-  return request<RedirectLink>(apiPath(organizationId, "/plan/checkout"), { method: "POST" });
+export function startOrganizationCheckout(organizationId: string, provider?: BillingProvider): Promise<RedirectLink> {
+  const path = apiPath(organizationId, "/plan/checkout");
+  return provider ? request<RedirectLink>(path, { body: { provider } }) : request<RedirectLink>(path, { method: "POST" });
+}
+
+export function confirmOrganizationPayPal(organizationId: string, setupToken: string, state: string): Promise<void> {
+  return requestNothing(apiPath(organizationId, "/plan/paypal/confirm"), { body: { setup_token: setupToken, state } });
 }
 
 export function openOrganizationPortal(organizationId: string): Promise<RedirectLink> {

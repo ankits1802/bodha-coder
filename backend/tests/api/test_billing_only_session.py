@@ -44,6 +44,7 @@ BILLING_SESSION_ROUTES = {
     ("GET", "/api/plan"),
     ("POST", "/api/plan/checkout"),
     ("PUT", "/api/plan/tier"),
+    ("POST", "/api/plan/paypal/confirm"),
     ("POST", "/api/plan/portal"),
     ("POST", "/api/plan/cancel"),
     ("POST", "/api/auth/practice"),
@@ -51,6 +52,7 @@ BILLING_SESSION_ROUTES = {
     ("POST", "/api/auth/practices/{practice_id}/leave"),
     ("GET", "/api/organizations/{organization_id}/plan"),
     ("POST", "/api/organizations/{organization_id}/plan/checkout"),
+    ("POST", "/api/organizations/{organization_id}/plan/paypal/confirm"),
     ("POST", "/api/organizations/{organization_id}/plan/portal"),
     ("POST", "/api/organizations/{organization_id}/plan/cancel"),
 }

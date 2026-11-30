@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.api.responses.auth import Checks, CheckTiers
 from app.api.responses.base import PracticeRole, View
 from app.api.responses.organizations import HqOrganizationHit
 from app.api.responses.plan import ServiceUsage, TierRates
@@ -184,6 +185,9 @@ class HqPracticePage(View):
     places: list[HqPracticePlace]
     service: ServiceUsage
     tier_rates: TierRates
+    checks: Checks
+    entitled_checks: Checks
+    check_tiers: CheckTiers
 
 
 class HqPerson(View):

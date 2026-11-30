@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { PlanChooser } from "@/components/shared/plan-chooser/PlanChooser";
 import { PLAN_CHOOSER_TEXT } from "@/components/shared/plan-chooser/strings";
 import { useCheckoutReturn } from "@/components/shared/plan-chooser/useCheckoutReturn";
+import { usePayPalReturn } from "@/components/shared/plan-chooser/usePayPalReturn";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
@@ -27,12 +28,14 @@ export function OrganizationPlanScreen({ organizationId }: { organizationId: str
   const billingOnly = useSession().user?.billing_only === true;
   const actions = useMemo(() => organizationBilling(organizationId), [organizationId]);
   useCheckoutReturn({ done: checkout === "done", billingOnly, reload: status.reload });
+  const paypal = usePayPalReturn(actions.confirmPayPal);
 
   return (
     <>
       <PageHeader title={words.title} />
       {checkout === "done" ? <InlineAlert tone="ok">{PLAN_CHOOSER_TEXT.checkout.done}</InlineAlert> : null}
       {checkout === "cancelled" ? <InlineAlert tone="warn">{PLAN_CHOOSER_TEXT.checkout.cancelled}</InlineAlert> : null}
+      {paypal.error ? <InlineAlert tone="bad">{paypal.error}</InlineAlert> : null}
       <RemoteView state={status.state} text={TEXT} onRetry={status.reload}>
         {(current) => (
           <>

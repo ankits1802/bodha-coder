@@ -28,6 +28,8 @@ from app.services.subscriptions import (
     CANCEL_REQUESTED,
     CHECKOUT_STARTED,
     checkout_provider,
+    checkout_success_url,
+    keep_cancel_request,
     standing_of,
     subscription_ref,
     subscription_view,
@@ -84,8 +86,9 @@ async def start_organization_checkout(
     actor: Actor,
     organization: Organization,
     providers: Mapping[str, BillingProvider],
+    provider_name: str | None = None,
 ) -> str:
-    provider = checkout_provider(providers)
+    provider = checkout_provider(providers, provider_name)
     stored = await organization_subscription(db, organization.id)
     if is_live(stored):
         raise Conflict(ALREADY_SUBSCRIBED)
@@ -98,7 +101,7 @@ async def start_organization_checkout(
         prices=prices,
         email=actor.user.email,
         customer_id=known_customer,
-        success_url=f"{plan_url}?checkout=done",
+        success_url=checkout_success_url(provider, plan_url, f"organization:{organization.id}", None),
         cancel_url=f"{plan_url}?checkout=cancelled",
     )
     url = await provider.checkout_url(request)
@@ -134,6 +137,7 @@ async def cancel_organization_subscription(
     if stored.cancel_at_period_end:
         raise Conflict("this subscription already ends at the end of its period")
     await provider.cancel_at_period_end(subscription_ref(stored))
+    keep_cancel_request(provider, stored)
     detail = f"{organization.name}: {stored.provider} {stored.plan}"
     record_activity(db, actor, CANCEL_REQUESTED, practice_id=None, detail=detail)
     await db.commit()

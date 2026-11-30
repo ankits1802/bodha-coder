@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getHqActivity, getHqExpenditure, getHqPracticePage, getHqPracticePeople, updatePractice } from "@/lib/api/hq";
+import { getHqActivity, getHqExpenditure, getHqPracticePage, getHqPracticePeople, setPracticeChecks, updatePractice } from "@/lib/api/hq";
 import { HqPracticeScreen } from "../HqPracticeScreen";
 import { ACTIVITY, PAGE, PEOPLE, QUIET_SPEND } from "./practiceFixtures";
 
@@ -20,6 +20,7 @@ vi.mock("@/lib/api/hq", () => ({
   renewPractice: vi.fn(),
   updatePractice: vi.fn(),
   appointAdmin: vi.fn(),
+  setPracticeChecks: vi.fn(),
 }));
 
 function rowOf(text: string): HTMLElement {
@@ -103,6 +104,18 @@ describe("HqPracticeScreen", () => {
     expect(screen.getByText("Renews 1 Mar 2099")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Renew" }));
     expect(screen.getByRole("radio", { name: "1 year" })).toBeChecked();
+  });
+
+  it("switches the practice's checks from HQ and keeps the ones outside its tier locked", async () => {
+    navigation.search = "tab=plan";
+    vi.mocked(setPracticeChecks).mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<HqPracticeScreen practiceId="p1" />);
+    const audit = await screen.findByRole("switch", { name: "Audit risk" });
+    expect(screen.getByRole("switch", { name: "Quality measures (MIPS), in the Complete tier" })).toBeDisabled();
+    await user.click(audit);
+    await user.click(screen.getByRole("button", { name: "Save checks" }));
+    expect(setPracticeChecks).toHaveBeenCalledWith("p1", { em: true, icd: true, cdi: true, audit: false, mips: false, hcc: false });
   });
 
   it("links a practice to its organization and says how it is billed", async () => {

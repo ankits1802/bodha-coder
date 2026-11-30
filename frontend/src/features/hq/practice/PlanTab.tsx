@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ChecksEditor } from "@/components/shared/practice-checks/ChecksEditor";
+import { lockedChecks } from "@/components/shared/practice-checks/checkList";
 import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageGrid";
 import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { HqPractice, ServiceUsage } from "@/lib/api/types";
+import { setPracticeChecks } from "@/lib/api/hq";
+import type { HqPractice, HqPracticePage, ServiceUsage } from "@/lib/api/types";
 import { FORMAT_WORDS, formatCalendarDay, formatCount } from "@/lib/format";
 import { PLAN_LABELS } from "@/lib/labels";
 import { organizationHref } from "../organization/organizationTabs";
@@ -51,10 +54,12 @@ function Started({ practice }: { practice: HqPractice }) {
 interface PlanTabProps {
   practice: HqPractice;
   service: ServiceUsage;
+  features: Pick<HqPracticePage, "checks" | "entitled_checks" | "check_tiers">;
   onChangeTier: (() => void) | null;
+  onChecksSaved: () => void;
 }
 
-export function PlanTab({ practice, service, onChangeTier }: PlanTabProps) {
+export function PlanTab({ practice, service, features, onChangeTier, onChecksSaved }: PlanTabProps) {
   return (
     <>
       <ServiceUsageGrid usage={service} />
@@ -62,6 +67,15 @@ export function PlanTab({ practice, service, onChangeTier }: PlanTabProps) {
         <div className="flex justify-end">
           <Button onClick={onChangeTier}>{HQ_TEXT.practice.service.change}</Button>
         </div>
+      ) : null}
+      {onChangeTier ? (
+        <ChecksEditor
+          key={JSON.stringify(features.checks)}
+          checks={features.checks}
+          locked={lockedChecks(features.entitled_checks, features.check_tiers)}
+          save={(checks) => setPracticeChecks(practice.id, checks)}
+          onSaved={onChecksSaved}
+        />
       ) : null}
       <PlanFacts practice={practice} />
     </>

@@ -6,13 +6,13 @@ from fastapi import APIRouter, Depends, Request
 
 from app.api.responses.base import ExactRoute
 from app.api.responses.plan import PlanCatalog, PlanStatus, RedirectLink
-from app.api.service_bodies import TierChoiceBody
+from app.api.service_bodies import PayPalReturnBody, TierChoiceBody
 from app.api.wiring import BillingProviders
 from app.core.config import get_settings
 from app.core.deps import Actor, Db, require_for_billing
 from app.core.errors import NotFound
 from app.core.roles import PLAN_MANAGERS
-from app.services import service_tiers, subscription_events, subscriptions
+from app.services import paypal_charges, paypal_vault, service_tiers, subscription_events, subscriptions
 
 router = APIRouter(tags=["plan"], route_class=ExactRoute)
 PlanManager = Annotated[Actor, Depends(require_for_billing(*PLAN_MANAGERS))]
@@ -35,7 +35,13 @@ async def plan(db: Db, actor: PlanManager) -> dict[str, Any]:
 
 @router.post("/plan/checkout", response_model=RedirectLink)
 async def checkout(body: TierChoiceBody, db: Db, actor: PlanManager, billing: BillingProviders) -> dict[str, str]:
-    return {"url": await subscriptions.start_checkout(db, actor, billing, subscriptions.CheckoutChoice(body.tier))}
+    choice = subscriptions.CheckoutChoice(body.tier, body.provider)
+    return {"url": await subscriptions.start_checkout(db, actor, billing, choice)}
+
+
+@router.post("/plan/paypal/confirm", status_code=204)
+async def confirm_paypal(body: PayPalReturnBody, db: Db, actor: PlanManager, billing: BillingProviders) -> None:
+    await paypal_vault.confirm_practice_vault(db, actor, billing, setup_token=body.setup_token, state=body.state)
 
 
 @router.put("/plan/tier", status_code=204)
@@ -58,4 +64,8 @@ async def billing_webhook(provider: str, request: Request, db: Db, billing: Bill
     found = billing.get(provider)
     if found is None:
         raise NotFound("that payment provider is not set up")
-    await subscription_events.receive_webhook(db, found, await request.body(), request.headers)
+    body = await request.body()
+    if found.keeps_state:
+        await subscription_events.receive_webhook(db, found, body, request.headers)
+    else:
+        await paypal_charges.receive_paypal_webhook(db, found, body, request.headers)
