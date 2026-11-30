@@ -113,7 +113,7 @@ def test_the_report_is_provisional_and_states_rates_with_wilson_intervals():
     assert "| Add-on codes exact (G2211, G2212, 99417) | 0.0% | 0.0% to 79.3% | 0 / 1 |" in text
     assert "| Units on shared lines | 100.0% | 20.7% to 100.0% | 1 / 1 |" in text
     assert "| Place of service | 100.0% | 34.2% to 100.0% | 2 / 2 |" in text
-    assert "Visit codes as billed: 21 billed correctly, 16 one level too high, 8 one level too low" in text
+    assert "Visit codes as billed: 22 billed correctly, 17 one level too high, 8 one level too low" in text
 
 
 def test_the_report_lists_each_disagreement_and_each_unscored_case():

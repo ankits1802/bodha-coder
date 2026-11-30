@@ -261,7 +261,7 @@ def test_the_inbox_is_sorted_into_visit_days_and_rejects():
         ("prov-1", date(2026, 11, 20), (f"{inbox}varga/2026-11-20/a.PDF", f"{inbox}varga/2026-11-20/b.pdf")),
     ]
     assert found.rejects == (
-        (f"{inbox}loose.pdf", "files go in <provider folder>/<YYYY-MM-DD>/<file>.pdf"),
+        (f"{inbox}loose.pdf", "files go in <provider folder>/<YYYY-MM-DD>/<file>.pdf or .docx"),
         (f"{inbox}varga/20-11-2026/d.pdf", "20-11-2026 is not a date (YYYY-MM-DD)"),
     )
 
