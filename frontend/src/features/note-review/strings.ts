@@ -32,7 +32,7 @@ export const REVIEW_TEXT = {
   overdue: "Overdue",
   ageSex: (age: number | null, sex: string | null) => [age === null ? null : String(age), sex].filter(Boolean).join(", "),
   summaryLabel: "Summary",
-  billInstead: (after: string) => `Bill ${after}, not `,
+  billedSupported: (billed: string, supported: string) => `Billed ${billed}, the note supports ${supported}`,
   billAs: (code: string) => `Bill ${code}`,
   kv: {
     changes: "Code changes",
@@ -40,6 +40,7 @@ export const REVIEW_TEXT = {
     auditRisk: "Audit risk",
     cdiScore: "CDI score",
     none: "None",
+    risks: (severity: string, count: number) => (count > 1 ? `${severity} · ${count}` : severity),
   },
   notePanel: "Visit note",
   addendumHeading: (day: string) => `Addendum · ${day}`,
@@ -138,7 +139,6 @@ export const REVIEW_TEXT = {
     showRemoved: "Show removed",
   },
   questions: {
-    ask: (count: number) => (count === 1 ? "Ask 1 question" : `Ask ${count} questions`),
     requests: "Sent to the provider",
     remind: "Remind",
     cancelRequest: "Cancel request",
@@ -155,6 +155,15 @@ export const REVIEW_TEXT = {
     guidance: "Guidance",
     linking: "Link these in the assessment",
     priority: (value: string) => `${value} priority`,
+  },
+  refined: {
+    title: "Refined assessment and plan",
+    copy: "Copy",
+    copyLabel: "Copy the refined assessment and plan",
+    copied: "Copied",
+    copyFailed: "Could not copy",
+    missing: "Missing:",
+    missingEnd: "end of missing detail",
   },
   audit: {
     score: "Compliance score",
@@ -349,5 +358,7 @@ export const REVIEW_TEXT = {
     cancel: "Cancel",
     send: (count: number) => (count === 1 ? "Send 1 question" : `Send ${count} questions`),
     emptyWording: "Write the question.",
+    addQuestion: "Add a question",
+    removeQuestion: "Remove",
   },
 } as const;

@@ -33,6 +33,13 @@ const CASES: readonly DialogCase[] = [
     inside: openPlanChoices,
   },
   {
+    name: "change a practice's service tier",
+    who: "hq",
+    path: (world) => practiceHref(world.practice.id, "plan"),
+    trigger: button(HQ_TEXT.practice.service.change),
+    dialog: (page, world) => page.getByRole("dialog", { name: HQ_TEXT.practice.service.title(world.practice.name), exact: true }),
+  },
+  {
     name: "edit a practice",
     who: "hq",
     path: (world) => practiceHref(world.practice.id),

@@ -20,6 +20,7 @@ from app.models import (
 )
 from app.services.hq import practice_row
 from app.services.memberships import BLOCKED, LIVE
+from app.services.service_tiers import TIER_RATES_CENTS, service_view
 
 __all__ = ["HQ_SEARCH_LIMIT", "hq_search", "practice_page", "practice_people", "practice_places"]
 
@@ -27,7 +28,15 @@ HQ_SEARCH_LIMIT = 20
 
 
 async def practice_page(db: AsyncSession, practice_id: str) -> dict[str, Any]:
-    return {"practice": await practice_row(db, practice_id), "places": await practice_places(db, practice_id)}
+    practice = await db.get(Practice, practice_id)
+    if practice is None:
+        raise NotFound("practice not found")
+    return {
+        "practice": await practice_row(db, practice_id),
+        "places": await practice_places(db, practice_id),
+        "service": await service_view(db, practice),
+        "tier_rates": dict(TIER_RATES_CENTS),
+    }
 
 
 async def practice_places(db: AsyncSession, practice_id: str) -> list[dict[str, Any]]:

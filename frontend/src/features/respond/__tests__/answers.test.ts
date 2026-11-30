@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AddendumQuestion } from "@/lib/api/types";
-import { addendumDay, addendumHeader, canSign, previewLines, toAnswers, type Drafts } from "../answers";
+import { addendumDay, addendumHeader, canSign, isOpenQuestion, openAnswer, previewLines, toAnswers, type Drafts } from "../answers";
 
 const stage: AddendumQuestion = {
   key: "cdiq-1",
@@ -89,5 +89,19 @@ describe("signing", () => {
       { key: "cdiq-1", choice: "Other", comment: "Stage 4" },
       { key: "cdiq-2", choice: "No", comment: null },
     ]);
+  });
+});
+
+describe("a question the coder wrote", () => {
+  const written: AddendumQuestion = { key: "written:abc", text: "Please document the stage of the kidney disease.", context: [], options: ["Other"] };
+
+  it("is open, answered in the provider's own words and signed only once written", () => {
+    expect(isOpenQuestion(written)).toBe(true);
+    expect(isOpenQuestion(cause)).toBe(false);
+    expect(canSign([written], { "written:abc": openAnswer("   ") }, true)).toBe(false);
+    const drafts: Drafts = { "written:abc": openAnswer("Stage 3a") };
+    expect(canSign([written], drafts, true)).toBe(true);
+    expect(previewLines([written], drafts)).toEqual(["Please document the stage of the kidney disease. Stage 3a."]);
+    expect(toAnswers([written], drafts)).toEqual([{ key: "written:abc", choice: "Other", comment: "Stage 3a" }]);
   });
 });

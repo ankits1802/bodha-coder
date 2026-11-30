@@ -6,6 +6,7 @@ import type { AccessLogPage, User } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
 import { clearSession, setSession } from "@/lib/session/store";
 import { AccessLogPanel } from "../AccessLogPanel";
+import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const search = vi.hoisted(() => ({ value: "" }));
@@ -35,6 +36,7 @@ const COMPLIANCE: User = {
     id: "practice-1",
     name: "Lakeside Primary Care",
     checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false },
+    ...COMPLETE_TIER,
     can_send_texts: true,
     idle_minutes: 15,
     time_zone: "America/Chicago",

@@ -159,7 +159,7 @@ def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | N
         "failed_sections": analysis.context.get("failed_sections", []),
         "cdi": {
             key: (report.get("cdi") or {}).get(key)
-            for key in ("overallCDIScore", "summaryGuidance", "codeLinkingOpportunities")
+            for key in ("overallCDIScore", "summaryGuidance", "codeLinkingOpportunities", "refinedAssessmentPlan")
         },
         "audit": {
             key: (report.get("audit") or {}).get(key)

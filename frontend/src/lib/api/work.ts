@@ -1,5 +1,5 @@
 import { request, requestNothing } from "./client";
-import type { ComplianceList, QueuePage, QueueQuery, QueueViewBody, QueueViews, SavedView, TodaySummary } from "./types";
+import type { ComplianceList, FlaggedNotes, QueuePage, QueueQuery, QueueViewBody, QueueViews, SavedView, TodaySummary } from "./types";
 
 export function getToday(): Promise<TodaySummary> {
   return request<TodaySummary>("/api/today");
@@ -11,6 +11,10 @@ export function getQueue(query: QueueQuery): Promise<QueuePage> {
 
 export function getCompliance(): Promise<ComplianceList> {
   return request<ComplianceList>("/api/compliance");
+}
+
+export function getFlaggedNotes(providerId: string, month: string): Promise<FlaggedNotes> {
+  return request<FlaggedNotes>(`/api/compliance/providers/${encodeURIComponent(providerId)}/flagged`, { query: { month } });
 }
 
 export function getQueueViews(): Promise<QueueViews> {

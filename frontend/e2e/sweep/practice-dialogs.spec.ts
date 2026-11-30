@@ -67,7 +67,7 @@ const CASES: readonly DialogCase[] = [
     name: "ask the provider",
     who: "cdi",
     ...onNote("provider"),
-    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }),
+    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }).last(),
     dialog: (page, world) => page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(world.provider.name), exact: true }),
   },
   {
@@ -83,7 +83,7 @@ const CASES: readonly DialogCase[] = [
     name: "ask the provider for an addendum from compliance",
     who: "compliance",
     ...onNote("compliance"),
-    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }),
+    trigger: (page) => page.getByRole("button", { name: startingWith(REVIEW_TEXT.actions.askForAddendum) }).last(),
     dialog: (page, world) => page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(world.provider.name), exact: true }),
   },
   { name: "save a queue view", who: "coder", path: () => "/queue", trigger: button(QUEUE_TEXT.views.save), dialog: dialog(QUEUE_TEXT.views.saveTitle) },

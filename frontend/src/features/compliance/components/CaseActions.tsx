@@ -7,6 +7,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
 import { decideCompliance } from "@/lib/api/notes";
 import { complianceAskPath } from "@/lib/paths";
+import { useSession } from "@/lib/session/useSession";
 import type { CaseFacts } from "../complianceKinds";
 import { COMPLIANCE_TEXT } from "../strings";
 import { KeepDialog } from "./KeepDialog";
@@ -23,6 +24,7 @@ interface CaseActionsProps {
 export function CaseActions({ noteId, facts, canDecide, onDecided }: CaseActionsProps) {
   const decide = useAction(decideCompliance);
   const [keeping, setKeeping] = useState(false);
+  const canAsk = useSession().user?.practice?.can_ask_providers === true;
   const changed = facts?.billed && facts.supported && facts.billed !== facts.supported;
 
   async function submit(decision: CaseDecision, reason: string | null): Promise<void> {
@@ -45,7 +47,7 @@ export function CaseActions({ noteId, facts, canDecide, onDecided }: CaseActions
             <Button variant="plain" disabled={decide.pending} onClick={() => setKeeping(true)}>
               {changed && facts.billed ? COMPLIANCE_TEXT.keep(facts.billed) : COMPLIANCE_TEXT.keepAsBilled}
             </Button>
-            {facts.questions > 0 ? <ButtonLink href={complianceAskPath(noteId)}>{COMPLIANCE_TEXT.askForAddendum}</ButtonLink> : null}
+            {canAsk ? <ButtonLink href={complianceAskPath(noteId)}>{COMPLIANCE_TEXT.askForAddendum}</ButtonLink> : null}
             <Button variant="primary" pending={decide.pending && !keeping} onClick={() => void submit("confirm", null)}>
               {changed && facts.supported ? COMPLIANCE_TEXT.confirm(facts.supported) : COMPLIANCE_TEXT.confirmClaim}
             </Button>

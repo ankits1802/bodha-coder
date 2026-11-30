@@ -103,7 +103,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   code). Only active payers can be chosen at upload.
 - **Payments**: **Charges** (**Add charge** or **Import**) gives the charge for each CPT or HCPCS code,
   which claims sent to a clearinghouse need.
-- **Checks**: choose which checks Bodha runs and **Save checks**. Under **Level changes**, **Ask the
+- **Checks**: choose which checks Bodha runs and **Save checks**. A check your service tier does not
+  include is off and cannot be switched on, with the tier that includes it beside it. Under **Level changes**, **Ask the
   provider to confirm E/M level changes** sends the provider a confirmation when an approved claim changes
   the visit level, and **Hold the claim until confirmed** keeps it out of billing until they answer.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
@@ -156,7 +157,9 @@ provider's usual payer; notes from the EHR take the provider's usual payer.
 ### Settings, Plan
 
 The tab opens **Plan and billing**: the current plan, its standing (**Trial**, **Active**, **Payment
-due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users.
+due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users. Below
+it, **Service tier** shows your tier (**Coding**, **Coding and questions** or **Complete**), the rate
+**Per chart**, the **Charts read** this month and **This month**'s amount. Bodha sets the tier.
 
 - **Choose plan**, then **Pay with** (card or PayPal) and **Continue** to start a subscription.
   **Manage billing** opens your payment provider's page for the card and invoices; **Cancel at period
@@ -227,7 +230,9 @@ or **Not supported**, and the **Coding review** on the other.
    **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,
    **Questions**, **Changes**, **Audit risk**, **Risk adjustment** (only when the practice checks HCC) and
    **Audit and wording**. In the Overview the checklist sits behind **Audit checklist**; **Guidance** shows
-   it open.
+   it open. When the practice checks CDI, **Questions** ends with the **Refined assessment and plan**: the
+   note's assessment and plan rewritten from what the note says, each missing detail in brackets, with
+   **Copy**. It is for you only and never goes to the provider.
 2. For each finding choose **Accept**, **Keep**, **Ask provider**, **Add** or **Skip**. Keeping a billed
    code that Bodha would change asks for a reason. **Accept all supported** accepts every supported
    change at once. The **Claim** bar at the bottom updates as you decide, with the **Estimated Medicare
@@ -250,10 +255,12 @@ shows **Read again**.
 
 ### Asking the provider
 
-1. With questions open, the claim bar shows **Ask for addendum** (key `q`). The approve button then reads
-   **Approve without asking**.
-2. In the dialog, edit each question's wording and untick any you do not want to send. Questions stay
-   neutral and never mention payment.
+1. The claim bar always shows **Ask for addendum** (key `q`). With questions from Bodha open it is the main
+   button and the approve button reads **Approve without asking**.
+2. In the dialog, edit each question's wording and untick any you do not want to send. **Add a question**
+   lets you write up to five of your own (a note with no questions from Bodha opens with one ready to
+   write); the provider answers those in their own words. Questions stay neutral: Bodha refuses one that
+   mentions payment or names a visit code, and the same question twice on a note.
 3. **Send by** **Text message** or **Email**; both carry a **Secure link**. Text message is offered only
    when the practice can send texts.
 4. **While waiting**: **Hold the claim until answered** or **Allow approval before an answer**, then
@@ -316,6 +323,12 @@ the note supports, or when it carries a high audit risk.
      the note moves to **Waiting on provider**; when the provider signs, Bodha reads it again and it comes
      back to the queue. The same button is in the claim bar when you review the note.
 4. The next note takes its place; the rest are under **More notes for compliance**.
+5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the eleven
+   before it). It lists only the providers with a note someone flagged for compliance in that month,
+   most flagged first, each with **flagged** in red and their visits, notes billed too high and notes
+   with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
+   flagged it, the reason they gave (kept even after compliance has acted on the note) and where the note
+   is now. A note opens from the list.
 
 Compliance decisions are signed, like approvals. The person who flagged a note cannot clear it. The
 **Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text** and a
@@ -399,8 +412,9 @@ notes** and **Insights**, with **Help**.
   difference**, **Coder productivity**, **Visit levels vs. CMS** and **Provider queries**. **Providers**
   is by calendar month: pick the **Month** (this month or one of the eleven before it) and each provider
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
-  **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance)
-  and **Straight to billing** (approved as billed, never asked or flagged). These figures are not links.
+  **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
+  **High risk** (a critical audit risk in the current reading) and **Straight to billing** (approved as
+  billed, never asked or flagged). These figures are not links.
 
 What you cannot do: open notes or the Review queue (the provider names in **Recent uploads** link there,
 and the page answers **Your role can't open this page.**), search, use the Inbox, comment, or open
@@ -455,7 +469,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   **Add admin** (with a reason), **Renew** (plan and length), **Block** or **Unblock**, **Close practice**
   (records kept) and **Purge records** (type the practice's name to confirm). **Places of service** keeps
   the list every practice chooses from. A practice's own page has **People**, **Plan & renewal**,
-  **Spend**, **Activity** and **Places**.
+  **Spend**, **Activity** and **Places**. **Plan & renewal** shows the service tier, the rate per chart,
+  the charts read this month and the amount, with **Change tier** (**Tier**, and **Rate per chart in
+  cents**, empty for the tier rate). A lower tier switches off the practice's checks it leaves out.
 - **Organizations**: **Add organization**. An organization's page has **Practices** (**Add practice**,
   bill a practice with the organization, **Remove from organization**), **Admins** (**Add admin** with an
   email and a reason, **Remove**), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close

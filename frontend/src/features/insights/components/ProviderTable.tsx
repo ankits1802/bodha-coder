@@ -12,6 +12,7 @@ const COUNT_COLUMNS: readonly CountKey[] = [
   "billed_too_low",
   "asked",
   "flagged",
+  "high_risk",
   "straight_to_billing",
 ];
 

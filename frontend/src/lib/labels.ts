@@ -1,4 +1,4 @@
-import type { Channel, Lane, LaneReason, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role } from "@/lib/api/types";
+import type { Channel, Lane, LaneReason, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier } from "@/lib/api/types";
 
 export const ROLE_LABELS: Record<Role, string> = {
   hq: "Platform admin",
@@ -98,6 +98,14 @@ export const PLAN_LABELS: Record<Plan, string> = {
   essentials: "Essentials",
   professional: "Professional",
   enterprise: "Enterprise",
+};
+
+export const SERVICE_TIERS: readonly ServiceTier[] = ["coding", "queries", "complete"];
+
+export const SERVICE_TIER_LABELS: Record<ServiceTier, string> = {
+  coding: "Coding",
+  queries: "Coding and questions",
+  complete: "Complete",
 };
 
 export const PRACTICE_STATUS_LABELS: Record<PracticeStatus, string> = {

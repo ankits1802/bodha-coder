@@ -173,9 +173,28 @@ Two or three sentences of overall recommendation, for example: "Documentation wo
 CKD stage and linking the elevated creatinine to the diagnosis. Consider clarifying the heart failure type and
 acuity. Stronger linkage between clinical findings and assessment diagnoses will improve coding accuracy."
 
+# REFINED ASSESSMENT AND PLAN
+
+refinedAssessmentPlan is the note's own assessment and plan rewritten for specificity and MEAT, as a reference
+for the coder. It is never sent to the provider.
+- One numbered line per problem the note assesses, in the note's order, then its plan on the same line.
+- Use only facts the note documents: its diagnoses, findings, results, drugs, doses and decisions. Never add a
+  diagnosis, a result, a drug, a dose or a decision the note does not state.
+- Where a detail the documentation needs is missing (type, stage, acuity, cause, laterality, control status, the
+  drug managed and the decision about it, the finding that supports a diagnosis), write a placeholder in square
+  brackets naming what is missing, for example "[CKD stage not documented]" or "[drug and dose not named]". Never
+  fill a placeholder with a guess.
+- No billing codes, no visit levels, no money and no reimbursement words.
+- An empty string when the note has no assessment or plan.
+
+Example: the assessment lists "CKD, stable" with eGFR 48 and the plan reads "continue current medications":
+"1. Chronic kidney disease [stage not documented], eGFR 48, stable: [drug and decision not named]; recheck
+renal function [interval not documented]."
+
 # OUTPUT
-Return specificityGaps, codeLinkingOpportunities and queryRecommendations arrays, overallCDIScore and
-summaryGuidance. Each specificityGaps and queryRecommendations entry carries billedCode.
+Return specificityGaps, codeLinkingOpportunities and queryRecommendations arrays, overallCDIScore,
+summaryGuidance and refinedAssessmentPlan. Each specificityGaps and queryRecommendations entry carries
+billedCode.
 """
 )
 

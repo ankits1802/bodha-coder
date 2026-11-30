@@ -18,6 +18,7 @@ SCAN_TRANSCRIPT = "Scanned visit note."
 MAX_QUOTE = 200
 NEXT_LEVEL_NEEDS = ("Data reviewed or ordered for each problem", "Risk of the management chosen")
 QUERY_OPTIONS = ("Controlled", "Uncontrolled", "Other")
+CONTROL_PLACEHOLDER = "[control status not documented]"
 ASKING_OUTCOMES: tuple[DemoOutcome, ...] = ("cdi_query", "audit_risk")
 CRITICAL_RISK = {
     "risk": "The visit level rests on management risk the plan does not document",
@@ -171,7 +172,15 @@ def _cdi(request: DemoRequest, names: dict[str, str]) -> dict[str, Any]:
         "queryRecommendations": queries,
         "overallCDIScore": 70 if queries else 92,
         "summaryGuidance": "Clarify one diagnosis with the provider." if queries else "Documentation is specific.",
+        "refinedAssessmentPlan": _refined_plan(names, asking=bool(queries)),
     }
+
+
+def _refined_plan(names: dict[str, str], *, asking: bool) -> str:
+    lines = [f"{number}. {name}, plan as documented" for number, name in enumerate(names.values(), start=1)]
+    if asking and lines:
+        lines[0] = f"{lines[0]} {CONTROL_PLACEHOLDER}"
+    return "\n".join(lines)
 
 
 def _query(request: DemoRequest, names: dict[str, str]) -> dict[str, Any]:

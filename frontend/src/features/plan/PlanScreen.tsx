@@ -2,6 +2,7 @@
 
 import { PlanChooser } from "@/components/shared/plan-chooser/PlanChooser";
 import { useCheckoutReturn } from "@/components/shared/plan-chooser/useCheckoutReturn";
+import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageGrid";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
@@ -33,6 +34,7 @@ export function PlanScreen() {
         {(current) => (
           <>
             <PlanSummary status={current} />
+            <ServiceUsageGrid usage={current.service} />
             {current.organization ? (
               <BilledByOrganization organization={current.organization} />
             ) : (

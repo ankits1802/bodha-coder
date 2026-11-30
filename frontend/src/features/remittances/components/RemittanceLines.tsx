@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/Button";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { RemittanceLine } from "@/lib/api/types";
-import { FORMAT_WORDS, formatCalendarDay } from "@/lib/format";
-import { STATUS_TONES, canAppeal, formatCents } from "../remittanceModel";
+import { FORMAT_WORDS, formatCalendarDay, formatCents } from "@/lib/format";
+import { STATUS_TONES, canAppeal } from "../remittanceModel";
 import { REMITTANCE_TEXT } from "../strings";
 
 interface RemittanceLinesProps {

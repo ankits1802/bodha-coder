@@ -33,7 +33,6 @@ export const INSIGHTS_TEXT = {
   noOutcomes: "No coded visits in this period",
   providersTitle: "Providers",
   providersLabel: (month: string) => `Providers in ${month}`,
-  monthLabel: "Month",
   columns: {
     provider: "Provider",
     notes: "Notes",
@@ -42,6 +41,7 @@ export const INSIGHTS_TEXT = {
     billed_too_low: "Billed too low",
     asked: "Sent to provider",
     flagged: "Flagged",
+    high_risk: "High risk",
     straight_to_billing: "Straight to billing",
   },
   noProviders: "No provider notes in this month",

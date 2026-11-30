@@ -32,11 +32,12 @@ from app.api.responses.hq import (
     PracticePurged,
     Renewal,
 )
+from app.api.service_bodies import ServiceTierBody
 from app.api.wiring import Mail, Store, client_of
 from app.core.deps import Actor, Db, require
 from app.core.roles import HQ
 from app.models import DemoRequest
-from app.services import audit_chain, hq, hq_admins, hq_places, hq_practice, hq_team, retention
+from app.services import audit_chain, hq, hq_admins, hq_places, hq_practice, hq_team, retention, service_tiers
 from app.services.rate_limits import DEMO_PER_IP, hit
 
 router = APIRouter(tags=["hq"], route_class=ExactRoute)
@@ -87,6 +88,11 @@ async def add_practice(body: PracticeBody, db: Db, mail: Mail, actor: HqActor) -
 @router.patch("/hq/practices/{practice_id}", status_code=204)
 async def edit_practice(practice_id: str, body: PracticeUpdateBody, db: Db, actor: HqActor) -> None:
     await hq.update_practice(db, actor, practice_id, body.model_dump(exclude_unset=True))
+
+
+@router.put("/hq/practices/{practice_id}/service-tier", status_code=204)
+async def set_service_tier(practice_id: str, body: ServiceTierBody, db: Db, actor: HqActor) -> None:
+    await service_tiers.set_service_tier(db, actor, practice_id, tier=body.tier, rate_cents=body.rate_cents)
 
 
 @router.post("/hq/practices/{practice_id}/close", status_code=204)

@@ -1,5 +1,6 @@
 from typing import Literal
 
+from app.api.responses.auth import ServiceTier
 from app.api.responses.base import Omittable, View
 from app.models import BILLING_INTERVALS, BILLING_PROVIDERS, SUBSCRIPTION_STATUSES
 from app.services.plans import PLAN_KEYS, PRICINGS
@@ -15,6 +16,8 @@ __all__ = [
     "PlanSubscription",
     "PlanTerms",
     "RedirectLink",
+    "ServiceUsage",
+    "TierRates",
 ]
 
 PlanKey = Literal[PLAN_KEYS]
@@ -53,6 +56,22 @@ class PayerOrganization(View):
     name: str
 
 
+class TierRates(View):
+    coding: int
+    queries: int
+    complete: int
+
+
+class ServiceUsage(View):
+    tier: ServiceTier
+    rate_cents: int
+    default_rate_cents: int
+    custom_rate: bool
+    month: str
+    charts: int
+    amount_cents: int
+
+
 class PlanStatus(View):
     plan: PlanKey
     standing: Literal[STANDINGS]
@@ -64,6 +83,7 @@ class PlanStatus(View):
     providers: int
     provider_limit: int | None
     subscription: PlanSubscription | None
+    service: ServiceUsage
     organization: Omittable[PayerOrganization] = None
 
 

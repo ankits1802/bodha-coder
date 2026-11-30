@@ -73,10 +73,14 @@ line; their date is the commit that added them.
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | current |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | current |
-| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | current |
+| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md) |
 | [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md) | The billed visit level is checked, not repeated, and the CDI review reads the billed codes | 2026-11-30 | current |
 | [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | current |
-| [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | current |
+| [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | amended by [0073](0073-flagged-providers-on-compliance.md) |
+| [0070](0070-written-questions-and-the-summary.md) | Questions the coder writes, and a summary that names the billed and supported codes | 2026-11-30 | current |
+| [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | current |
+| [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
+| [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

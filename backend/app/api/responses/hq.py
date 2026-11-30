@@ -4,6 +4,7 @@ from pydantic import Field
 
 from app.api.responses.base import PracticeRole, View
 from app.api.responses.organizations import HqOrganizationHit
+from app.api.responses.plan import ServiceUsage, TierRates
 from app.api.responses.team import MemberStatus
 from app.models import BILLING_INTERVALS, BILLING_PROVIDERS, PRACTICE_STATUSES, SUBSCRIPTION_STATUSES
 from app.services.hq_admins import OUTCOMES
@@ -181,6 +182,8 @@ class HqPracticePlace(View):
 class HqPracticePage(View):
     practice: HqPractice
     places: list[HqPracticePlace]
+    service: ServiceUsage
+    tier_rates: TierRates
 
 
 class HqPerson(View):

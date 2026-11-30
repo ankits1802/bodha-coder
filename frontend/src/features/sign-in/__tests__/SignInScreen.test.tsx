@@ -5,6 +5,7 @@ import { getSignInProviders, login, recoverMfa, verifyMfa } from "@/lib/api/auth
 import type { User } from "@/lib/api/types";
 import { clearSession, getSession } from "@/lib/session/store";
 import { SignInScreen } from "../SignInScreen";
+import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -42,9 +43,8 @@ const ADMIN: User = {
   role: "admin",
   billing_only: false,
   practice: {
-    id: "practice-1",
-    name: "Lakeside Primary Care",
-    checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false },
+    id: "practice-1", name: "Lakeside Primary Care",
+    checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false }, ...COMPLETE_TIER,
     can_send_texts: true, idle_minutes: 15, time_zone: "America/Chicago",
   },
   practices: [],

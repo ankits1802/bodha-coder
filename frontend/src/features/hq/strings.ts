@@ -227,6 +227,17 @@ export const HQ_TEXT = {
       combined: "Billed through the organization",
       ownBilling: "Billed on its own",
     },
+    service: {
+      change: "Change tier",
+      title: (name: string) => `Service tier for ${name}`,
+      tier: "Tier",
+      rate: "Rate per chart in cents",
+      optional: "tier rate when empty",
+      invalidRate: "Whole cents from 0 to 10000",
+      cancel: "Cancel",
+      save: "Save",
+      saved: (name: string) => `Service tier saved for ${name}`,
+    },
     spendEmpty: "No model use in this range",
     activityEmpty: "No activity for this practice",
     places: {

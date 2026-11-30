@@ -1,27 +1,21 @@
+import type { ReactNode } from "react";
 import { noteStatus } from "@/components/shared/noteStatus";
 import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { Finding, NoteDetail } from "@/lib/api/types";
 import { FORMAT_WORDS } from "@/lib/format";
 import { openQuestions } from "@/components/shared/noteQuestions";
-import { codeChangeCount, highestAuditRisk } from "../findings";
+import { auditRiskCount, codeChangeCount, highestAuditRisk, severityTone } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 
 function EmHeadline({ em }: { em: Finding }) {
   const { code_before: before, code_after: after } = em;
-  if (before && after && before !== after) {
-    return (
-      <>
-        {REVIEW_TEXT.billInstead(after)}
-        <span className="text-tertiary line-through">{before}</span>
-      </>
-    );
-  }
+  if (before && after && before !== after) return <>{REVIEW_TEXT.billedSupported(before, after)}</>;
   const code = after ?? before;
   return code ? <>{REVIEW_TEXT.billAs(code)}</> : null;
 }
 
-function Figure({ label, value }: { label: string; value: string | number }) {
+function Figure({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="-ml-px flex flex-col gap-0.5 border-l border-hairline px-5.5">
       <dt className="text-caption text-secondary">{label}</dt>
@@ -30,9 +24,11 @@ function Figure({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function auditRiskLabel(detail: NoteDetail): string {
-  if (detail.analysis?.status !== "succeeded") return FORMAT_WORDS.empty;
-  return highestAuditRisk(detail.findings) ?? REVIEW_TEXT.kv.none;
+function AuditRisk({ detail }: { detail: NoteDetail }) {
+  if (detail.analysis?.status !== "succeeded") return <>{FORMAT_WORDS.empty}</>;
+  const highest = highestAuditRisk(detail.findings);
+  if (!highest) return <>{REVIEW_TEXT.kv.none}</>;
+  return <StatusDot tone={severityTone(highest)}>{REVIEW_TEXT.kv.risks(highest, auditRiskCount(detail.findings))}</StatusDot>;
 }
 
 export function SummaryPanel({ detail }: { detail: NoteDetail }) {
@@ -54,7 +50,7 @@ export function SummaryPanel({ detail }: { detail: NoteDetail }) {
       <dl className="m-0 flex flex-auto flex-wrap gap-y-3 overflow-hidden">
         <Figure label={words.changes} value={codeChangeCount(detail.findings)} />
         <Figure label={words.questions} value={openQuestions(detail.findings).length} />
-        <Figure label={words.auditRisk} value={auditRiskLabel(detail)} />
+        <Figure label={words.auditRisk} value={<AuditRisk detail={detail} />} />
         <Figure label={words.cdiScore} value={typeof score === "number" ? score : FORMAT_WORDS.empty} />
       </dl>
     </Panel>

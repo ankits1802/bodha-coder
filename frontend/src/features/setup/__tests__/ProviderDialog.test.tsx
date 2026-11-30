@@ -5,6 +5,7 @@ import { addProvider, editProvider } from "@/lib/api/practice";
 import type { PayerOption, Provider, User } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
 import { ProviderDialog } from "../ProviderDialog";
+import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 vi.mock("@/lib/api/practice", () => ({ addProvider: vi.fn(), editProvider: vi.fn() }));
 
@@ -49,6 +50,7 @@ function signIn(canSendTexts: boolean): void {
       id: "practice-1",
       name: "Lakeside Primary Care",
       checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false },
+      ...COMPLETE_TIER,
       can_send_texts: canSendTexts,
       idle_minutes: 15,
       time_zone: "America/Chicago",

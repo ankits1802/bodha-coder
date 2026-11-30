@@ -23,6 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, TEXT_SIZES, THEMES
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp, utcnow
 from app.models.review_audit import OVERRIDE_NOTE_LENGTH, REQUEST_PURPOSES, override_checks
+from app.models.service_tiers import CHART_RATE_RANGE, NEW_PRACTICE_TIER, NEW_TIER_SQL, SERVICE_TIERS
 
 DEFAULT_CHECKS = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": False, "hcc": False}
 HQ_REALM = "hq"
@@ -74,6 +75,8 @@ class Practice(IdMixin, Base):
             name="closed_when_closed_at",
         ),
         CheckConstraint("NOT combined_billing OR organization_id IS NOT NULL", name="combined_in_organization"),
+        one_of("service_tier", SERVICE_TIERS),
+        CheckConstraint(CHART_RATE_RANGE, name="chart_rate_range"),
     )
     name: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(16), default="trial")
@@ -96,6 +99,8 @@ class Practice(IdMixin, Base):
     hold_until_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"), index=True)
     combined_billing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    service_tier: Mapped[str] = mapped_column(String(16), default=NEW_PRACTICE_TIER, server_default=NEW_TIER_SQL)
+    chart_rate_cents: Mapped[int | None] = mapped_column(Integer)
 
 
 class User(IdMixin, Base):

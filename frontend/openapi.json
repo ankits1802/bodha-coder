@@ -1090,13 +1090,20 @@
               "$ref": "#/components/schemas/QuestionBody"
             },
             "maxItems": 10,
-            "minItems": 1,
             "title": "Questions",
+            "type": "array"
+          },
+          "written": {
+            "items": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Written",
             "type": "array"
           }
         },
         "required": [
-          "questions",
           "channel"
         ],
         "title": "AskBody",
@@ -2320,6 +2327,17 @@
             ],
             "title": "Overallcdiscore"
           },
+          "refinedAssessmentPlan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refinedassessmentplan"
+          },
           "summaryGuidance": {
             "anyOf": [
               {
@@ -2335,7 +2353,8 @@
         "required": [
           "overallCDIScore",
           "summaryGuidance",
-          "codeLinkingOpportunities"
+          "codeLinkingOpportunities",
+          "refinedAssessmentPlan"
         ],
         "title": "CdiOverview",
         "type": "object"
@@ -2390,6 +2409,75 @@
           "items"
         ],
         "title": "ChargeList",
+        "type": "object"
+      },
+      "CheckTiers": {
+        "additionalProperties": false,
+        "properties": {
+          "audit": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Audit",
+            "type": "string"
+          },
+          "cdi": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Cdi",
+            "type": "string"
+          },
+          "em": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Em",
+            "type": "string"
+          },
+          "hcc": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Hcc",
+            "type": "string"
+          },
+          "icd": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Icd",
+            "type": "string"
+          },
+          "mips": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Mips",
+            "type": "string"
+          }
+        },
+        "required": [
+          "em",
+          "icd",
+          "cdi",
+          "audit",
+          "mips",
+          "hcc"
+        ],
+        "title": "CheckTiers",
         "type": "object"
       },
       "CheckoutBody": {
@@ -7728,6 +7816,164 @@
         "title": "FlaggedDays",
         "type": "object"
       },
+      "FlaggedNote": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "flag_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Reason"
+          },
+          "flagged_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged By Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "coder",
+                  "provider",
+                  "compliance"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane"
+          },
+          "lane_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "flagged",
+                  "levels_too_high",
+                  "audit_risk",
+                  "waiting_on_provider",
+                  "code_changes",
+                  "questions",
+                  "matches",
+                  "returned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane Reason"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "reading",
+              "ready",
+              "failed",
+              "approved",
+              "exported",
+              "voided"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_name",
+          "file_name",
+          "service_date",
+          "status",
+          "lane",
+          "lane_reason",
+          "headline",
+          "flagged_by_name",
+          "flag_reason"
+        ],
+        "title": "FlaggedNote",
+        "type": "object"
+      },
+      "FlaggedNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FlaggedNote"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "provider_id",
+          "provider_name",
+          "items"
+        ],
+        "title": "FlaggedNotes",
+        "type": "object"
+      },
       "ForgotBody": {
         "additionalProperties": false,
         "properties": {
@@ -8733,11 +8979,19 @@
           },
           "practice": {
             "$ref": "#/components/schemas/HqPractice"
+          },
+          "service": {
+            "$ref": "#/components/schemas/ServiceUsage"
+          },
+          "tier_rates": {
+            "$ref": "#/components/schemas/TierRates"
           }
         },
         "required": [
           "practice",
-          "places"
+          "places",
+          "service",
+          "tier_rates"
         ],
         "title": "HqPracticePage",
         "type": "object"
@@ -13112,6 +13366,9 @@
             ],
             "title": "Renews On"
           },
+          "service": {
+            "$ref": "#/components/schemas/ServiceUsage"
+          },
           "standing": {
             "enum": [
               "trial",
@@ -13172,7 +13429,8 @@
           "user_limit",
           "providers",
           "provider_limit",
-          "subscription"
+          "subscription",
+          "service"
         ],
         "title": "PlanStatus",
         "type": "object"
@@ -13982,11 +14240,21 @@
       "PracticeSummary": {
         "additionalProperties": false,
         "properties": {
+          "can_ask_providers": {
+            "title": "Can Ask Providers",
+            "type": "boolean"
+          },
           "can_send_texts": {
             "title": "Can Send Texts",
             "type": "boolean"
           },
+          "check_tiers": {
+            "$ref": "#/components/schemas/CheckTiers"
+          },
           "checks": {
+            "$ref": "#/components/schemas/Checks"
+          },
+          "entitled_checks": {
             "$ref": "#/components/schemas/Checks"
           },
           "id": {
@@ -14001,6 +14269,15 @@
             "title": "Name",
             "type": "string"
           },
+          "service_tier": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Service Tier",
+            "type": "string"
+          },
           "time_zone": {
             "title": "Time Zone",
             "type": "string"
@@ -14010,6 +14287,10 @@
           "id",
           "name",
           "checks",
+          "service_tier",
+          "entitled_checks",
+          "check_tiers",
+          "can_ask_providers",
           "can_send_texts",
           "idle_minutes",
           "time_zone"
@@ -14912,6 +15193,10 @@
             "title": "Flagged",
             "type": "integer"
           },
+          "high_risk": {
+            "title": "High Risk",
+            "type": "integer"
+          },
           "matched": {
             "title": "Matched",
             "type": "integer"
@@ -14942,6 +15227,7 @@
           "billed_too_low",
           "asked",
           "flagged",
+          "high_risk",
           "straight_to_billing"
         ],
         "title": "ProviderMonthRow",
@@ -17831,6 +18117,87 @@
         "title": "SenderBody",
         "type": "object"
       },
+      "ServiceTierBody": {
+        "additionalProperties": false,
+        "properties": {
+          "rate_cents": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Cents"
+          },
+          "tier": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "title": "ServiceTierBody",
+        "type": "object"
+      },
+      "ServiceUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "charts": {
+            "title": "Charts",
+            "type": "integer"
+          },
+          "custom_rate": {
+            "title": "Custom Rate",
+            "type": "boolean"
+          },
+          "default_rate_cents": {
+            "title": "Default Rate Cents",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "rate_cents": {
+            "title": "Rate Cents",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "rate_cents",
+          "default_rate_cents",
+          "custom_rate",
+          "month",
+          "charts",
+          "amount_cents"
+        ],
+        "title": "ServiceUsage",
+        "type": "object"
+      },
       "SetupSection": {
         "additionalProperties": false,
         "properties": {
@@ -19136,6 +19503,30 @@
           "text"
         ],
         "title": "TextRevision",
+        "type": "object"
+      },
+      "TierRates": {
+        "additionalProperties": false,
+        "properties": {
+          "coding": {
+            "title": "Coding",
+            "type": "integer"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "integer"
+          },
+          "queries": {
+            "title": "Queries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "coding",
+          "queries",
+          "complete"
+        ],
+        "title": "TierRates",
         "type": "object"
       },
       "TodaySummary": {
@@ -24245,6 +24636,110 @@
         ]
       }
     },
+    "/api/compliance/providers/{provider_id}/flagged": {
+      "get": {
+        "operationId": "flagged_notes_api_compliance_providers__provider_id__flagged_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlaggedNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Flagged Notes",
+        "tags": [
+          "work"
+        ]
+      }
+    },
     "/api/demo-requests": {
       "post": {
         "operationId": "demo_request_api_demo_requests_post",
@@ -27082,6 +27577,97 @@
           }
         },
         "summary": "Renew",
+        "tags": [
+          "hq"
+        ]
+      }
+    },
+    "/api/hq/practices/{practice_id}/service-tier": {
+      "put": {
+        "operationId": "set_service_tier_api_hq_practices__practice_id__service_tier_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "practice_id",
+            "required": true,
+            "schema": {
+              "title": "Practice Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceTierBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Set Service Tier",
         "tags": [
           "hq"
         ]

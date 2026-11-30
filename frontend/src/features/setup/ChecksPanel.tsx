@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckToggles } from "@/components/shared/practice-checks/CheckToggles";
 import { sameChecks, withAllChecks } from "@/components/shared/practice-checks/checkList";
+import { useLockedChecks } from "@/components/shared/practice-checks/useLockedChecks";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -20,6 +21,7 @@ export function ChecksPanel({ checks, onSaved }: ChecksPanelProps) {
   const [draft, setDraft] = useState<Checks>(() => withAllChecks(checks));
   const [saved, setSaved] = useState(false);
   const save = useAction(saveChecks);
+  const locked = useLockedChecks();
   const dirty = !sameChecks(draft, withAllChecks(checks));
   const words = SETUP_TEXT.checks;
 
@@ -35,6 +37,7 @@ export function ChecksPanel({ checks, onSaved }: ChecksPanelProps) {
       <PanelHeader title={words.title} />
       <CheckToggles
         checks={draft}
+        locked={locked}
         onChange={(key, on) => {
           setSaved(false);
           setDraft((current) => ({ ...current, [key]: on }));

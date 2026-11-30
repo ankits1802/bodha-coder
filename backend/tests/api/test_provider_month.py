@@ -9,7 +9,15 @@ from tests.batches import NoteFile, add_provider, note_ids_by_file, upload_batch
 from tests.builders import practice_with_provider
 from tests.fakes import NOTE_TEXT, text_pdf
 
-ZERO = {"matched": 0, "billed_too_high": 0, "billed_too_low": 0, "asked": 0, "flagged": 0, "straight_to_billing": 0}
+ZERO = {
+    "matched": 0,
+    "billed_too_high": 0,
+    "billed_too_low": 0,
+    "asked": 0,
+    "flagged": 0,
+    "high_risk": 0,
+    "straight_to_billing": 0,
+}
 
 
 def _files(prefix: str, count: int) -> list[NoteFile]:

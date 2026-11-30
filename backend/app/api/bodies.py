@@ -119,7 +119,8 @@ class QuestionBody(Body):
 
 
 class AskBody(Body):
-    questions: list[QuestionBody] = Field(min_length=1, max_length=10)
+    questions: list[QuestionBody] = Field(default_factory=list, max_length=10)
+    written: list[Annotated[str, Field(max_length=1000)]] = Field(default_factory=list, max_length=5)
     channel: Literal["email", "sms"]
     hold: bool = True
 

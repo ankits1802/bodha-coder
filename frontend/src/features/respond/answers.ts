@@ -25,6 +25,14 @@ export function draftFor(drafts: Drafts, key: string): AnswerDraft {
   return drafts[key] ?? EMPTY_DRAFT;
 }
 
+export function isOpenQuestion(question: AddendumQuestion): boolean {
+  return question.options.length === 1 && question.options[0] === OTHER_ANSWER;
+}
+
+export function openAnswer(comment: string): AnswerDraft {
+  return { choice: comment.trim() ? OTHER_ANSWER : null, comment };
+}
+
 export function needsComment(draft: AnswerDraft): boolean {
   return draft.choice === OTHER_ANSWER && draft.comment.trim() === "";
 }

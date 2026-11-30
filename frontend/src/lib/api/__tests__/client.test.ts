@@ -4,6 +4,7 @@ import { onSessionEnded, request } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { User } from "@/lib/api/types";
 import { clearSession, getAccessToken, setSession } from "@/lib/session/store";
+import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 const coder: User = {
   id: "u1",
@@ -11,7 +12,7 @@ const coder: User = {
   email: "priya@example.com",
   role: "coder",
   billing_only: false,
-  practice: { id: "p1", name: "Lakeside", checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false }, can_send_texts: true, idle_minutes: 15, time_zone: "America/Chicago" },
+  practice: { id: "p1", name: "Lakeside", checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false }, ...COMPLETE_TIER, can_send_texts: true, idle_minutes: 15, time_zone: "America/Chicago" },
   practices: [],
 };
 

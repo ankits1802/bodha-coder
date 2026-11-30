@@ -20,16 +20,17 @@ import { ActivityTab } from "./ActivityTab";
 import { PeopleTab } from "./PeopleTab";
 import { PlacesTab } from "./PlacesTab";
 import { PlanTab } from "./PlanTab";
+import { ServiceTierDialog } from "./ServiceTierDialog";
 import { PRACTICE_TABS, tabFrom, type PracticeTab } from "./practiceTabs";
 import { SpendTab } from "./SpendTab";
 
-type OpenDialog = "renew" | "edit" | "appoint" | null;
+type OpenDialog = "renew" | "edit" | "appoint" | "tier" | null;
 
 const words = HQ_TEXT.practice;
 const SEGMENTS = PRACTICE_TABS.map((value) => ({ value, label: words.tabs[value] }));
 
-function TabBody({ tab, page }: { tab: PracticeTab; page: HqPracticePage }) {
-  if (tab === "plan") return <PlanTab practice={page.practice} />;
+function TabBody({ tab, page, onChangeTier }: { tab: PracticeTab; page: HqPracticePage; onChangeTier: (() => void) | null }) {
+  if (tab === "plan") return <PlanTab practice={page.practice} service={page.service} onChangeTier={onChangeTier} />;
   if (tab === "spend") return <SpendTab scope={{ practice_id: page.practice.id }} />;
   if (tab === "activity") return <ActivityTab practice={page.practice} />;
   if (tab === "places") return <PlacesTab places={page.places} />;
@@ -59,7 +60,8 @@ export function HqPracticeScreen({ practiceId }: { practiceId: string }) {
   const tab = tabFrom(query.get("tab"));
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const practice = remote.state.status === "success" ? remote.state.data.practice : null;
+  const page = remote.state.status === "success" ? remote.state.data : null;
+  const practice = page?.practice ?? null;
 
   function open(next: OpenDialog): void {
     setNotice(null);
@@ -87,8 +89,18 @@ export function HqPracticeScreen({ practiceId }: { practiceId: string }) {
         onChange={(next) => query.update({ tab: next, offset: null, from: null, to: null })}
       />
       <RemoteView state={remote.state} text={{ loading: words.loading, empty: words.loading, retry: HQ_TEXT.retry }} onRetry={remote.reload}>
-        {(data) => <TabBody tab={tab} page={data} />}
+        {(data) => <TabBody tab={tab} page={data} onChangeTier={isClosed(data.practice) ? null : () => open("tier")} />}
       </RemoteView>
+      {page && dialog === "tier" ? (
+        <ServiceTierDialog
+          practiceId={page.practice.id}
+          practiceName={page.practice.name}
+          usage={page.service}
+          rates={page.tier_rates}
+          onClose={() => setDialog(null)}
+          onSaved={() => finished(words.service.saved(page.practice.name))}
+        />
+      ) : null}
       {practice && dialog === "renew" ? <RenewDialog subject={practice} onDone={finished} onClose={() => setDialog(null)} /> : null}
       {practice && dialog === "edit" ? (
         <EditPracticeDialog

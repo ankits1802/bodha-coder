@@ -8,6 +8,7 @@ from app.api.bodies import QueueViewBody
 from app.api.responses.base import ExactRoute, Lane
 from app.api.responses.work import (
     ComplianceList,
+    FlaggedNotes,
     LaneReason,
     QueuePage,
     QueueSort,
@@ -16,9 +17,10 @@ from app.api.responses.work import (
     SearchResults,
     TodaySummary,
 )
+from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.roles import COMPLIANCE, NOTE_READERS, PRACTICE_ROLES
-from app.services import queue_views, worklists
+from app.services import provider_month, queue_views, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QueueFilter
@@ -105,3 +107,14 @@ async def compliance(db: Db, actor: Annotated[Actor, Depends(require(*COMPLIANCE
     record_access(db, actor, "listed compliance notes", detail=f"{len(rows)} rows")
     await db.commit()
     return {"items": rows, "patterns": await worklists.compliance_patterns(db, actor.practice_id)}
+
+
+@router.get("/compliance/providers/{provider_id}/flagged", response_model=FlaggedNotes)
+async def flagged_notes(
+    provider_id: str, db: Db, actor: Annotated[Actor, Depends(require(*COMPLIANCE))], month: str | None = None
+) -> dict[str, Any]:
+    chosen = month or month_of(today_in(actor.zone))
+    found = await provider_month.flagged_notes(db, actor.practice_id, provider_id, chosen)
+    record_access(db, actor, "listed flagged notes", detail=f"{len(found['items'])} rows in {chosen}")
+    await db.commit()
+    return found

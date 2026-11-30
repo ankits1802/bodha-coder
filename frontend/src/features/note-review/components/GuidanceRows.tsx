@@ -1,9 +1,8 @@
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import type { Finding } from "@/lib/api/types";
-import { textValue } from "../findings";
+import { severityTone, textValue } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 
-const SEVERITY_TONES: Record<string, StatusTone> = { Critical: "bad", High: "bad", Medium: "warn", Low: "neutral" };
 const ROW = "flex flex-col gap-1.5 border-t border-hairline px-5 py-4 first:border-t-0";
 
 export function WordingBlock({ gap }: { gap: Finding }) {
@@ -32,7 +31,7 @@ export function WordingBlock({ gap }: { gap: Finding }) {
 function marker(finding: Finding): { tone: StatusTone; label: string } | null {
   if (!finding.severity) return null;
   if (finding.kind === "cdi_gap") return { tone: "neutral", label: REVIEW_TEXT.wording.priority(finding.severity) };
-  return { tone: SEVERITY_TONES[finding.severity] ?? "neutral", label: REVIEW_TEXT.audit.severity(finding.severity) };
+  return { tone: severityTone(finding.severity), label: REVIEW_TEXT.audit.severity(finding.severity) };
 }
 
 export function GuidanceRow({ finding }: { finding: Finding }) {

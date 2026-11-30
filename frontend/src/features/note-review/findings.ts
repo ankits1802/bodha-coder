@@ -153,9 +153,19 @@ export function codeChangeCount(findings: Finding[]): number {
   return findings.filter((item) => CHANGE_KINDS.includes(item.kind) && CHANGE_ACTIONS.includes(item.action)).length;
 }
 
+const SEVERITY_TONES: Record<string, StatusTone> = { Critical: "bad", High: "bad", Medium: "warn", Low: "neutral" };
+
+export function severityTone(severity: string | null): StatusTone {
+  return (severity && SEVERITY_TONES[severity]) || "neutral";
+}
+
 export function highestAuditRisk(findings: Finding[]): string | null {
   const severities = findings.filter((item) => item.kind === "audit_risk" && item.severity).map((item) => item.severity ?? "");
   return SEVERITY_ORDER.find((level) => severities.includes(level)) ?? null;
+}
+
+export function auditRiskCount(findings: Finding[]): number {
+  return findings.filter((item) => item.kind === "audit_risk").length;
 }
 
 export function choiceLabel(finding: Pick<Finding, "code_before">, choice: Choice): string {

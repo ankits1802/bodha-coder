@@ -9,4 +9,5 @@ export const CHECK_TEXT = {
     mips: "Quality measures (MIPS)",
     hcc: "Risk adjustment (HCC)",
   } satisfies Record<CheckKey, string>,
+  lockedLabel: (check: string, tier: string) => `${check}, in the ${tier} tier`,
 } as const;

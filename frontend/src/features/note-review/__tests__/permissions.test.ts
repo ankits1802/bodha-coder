@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AddendumRequestView, NoteDetail, NoteStatus } from "@/lib/api/types";
 import { askableQuestions } from "@/components/shared/noteQuestions";
-import { reviewPermissions } from "../permissions";
+import { reviewPermissions, withPracticeLimits } from "../permissions";
 import { finding, noteDetail } from "./fixtures";
 
 function detail(status: NoteStatus, read = true): NoteDetail {
@@ -63,16 +63,15 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("admin", detail("voided")).editVisitType).toBe(false);
   });
 
-  it("hides Ask while a request already sent covers every open question", () => {
+  it("counts only the open questions no sent request covers, and offers Ask for addendum with or without them", () => {
     const stage = finding({ kind: "cdi_query", key: "cdiq-1", action: "ask", code_before: null, choice: "ask", allowed: ["ask", "skip"] });
     const laterality = finding({ ...stage, key: "cdiq-2" });
     const sent = { status: "sent", questions: [{ key: "cdiq-1" }] } as AddendumRequestView;
-    const answered = { status: "answered", questions: [{ key: "cdiq-2" }] } as AddendumRequestView;
     expect(askableQuestions([stage, laterality], [sent]).map((item) => item.key)).toEqual(["cdiq-2"]);
-    expect(reviewPermissions("coder", noteDetail([stage, laterality], { requests: [sent] })).ask).toBe(true);
-    expect(reviewPermissions("coder", noteDetail([stage], { requests: [sent] })).ask).toBe(false);
-    expect(reviewPermissions("coder", noteDetail([stage], { requests: [answered] })).ask).toBe(true);
-    expect(reviewPermissions("coder", noteDetail([stage])).ask).toBe(true);
+    expect(reviewPermissions("coder", noteDetail([stage], { requests: [sent] })).ask).toBe(true);
+    expect(reviewPermissions("coder", noteDetail([])).ask).toBe(true);
+    expect(reviewPermissions("biller", noteDetail([stage])).ask).toBe(false);
+    expect(reviewPermissions("coder", detail("approved")).ask).toBe(false);
   });
 
   it("lets compliance, not the coder, ask the provider about a note waiting for compliance", () => {
@@ -83,5 +82,11 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("coder", waiting).ask).toBe(false);
     expect(reviewPermissions("cdi", waiting).ask).toBe(false);
     expect(reviewPermissions("compliance", noteDetail([stage])).ask).toBe(false);
+  });
+
+  it("takes Ask for addendum away when the practice's service tier leaves out questions for providers", () => {
+    const allowed = reviewPermissions("coder", noteDetail([]));
+    expect(withPracticeLimits(allowed, true).ask).toBe(true);
+    expect(withPracticeLimits(allowed, false)).toEqual({ ...allowed, ask: false });
   });
 });

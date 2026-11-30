@@ -26,6 +26,7 @@ from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
+from app.services.service_tiers import checks_in_tier
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": "audit", "mips": "mips", "hcc": "hcc"}
 Reviewer = Callable[[ModelClient, ReviewInputs], Awaitable[ReviewOutcome]]
@@ -112,7 +113,7 @@ async def _inputs(
     db: AsyncSession, note: Note, practice: Practice, billed: tuple[Code, ...], source: NoteSource
 ) -> ReviewInputs:
     sections = frozenset(
-        SECTION_BY_CHECK[name] for name, on in practice.checks.items() if on and name in SECTION_BY_CHECK
+        SECTION_BY_CHECK[name] for name, on in checks_in_tier(practice).items() if on and name in SECTION_BY_CHECK
     )
     if billed:
         sections = sections | {"code_review"}

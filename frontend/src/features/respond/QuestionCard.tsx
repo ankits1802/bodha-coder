@@ -5,7 +5,7 @@ import { Field } from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/Input";
 import { RadioOption } from "@/components/ui/RadioOption";
 import type { AddendumQuestion } from "@/lib/api/types";
-import { needsComment, OTHER_ANSWER, type AnswerDraft } from "./answers";
+import { isOpenQuestion, needsComment, openAnswer, OTHER_ANSWER, type AnswerDraft } from "./answers";
 import { RESPOND_TEXT } from "./strings";
 
 interface QuestionCardProps {
@@ -15,9 +15,27 @@ interface QuestionCardProps {
   onChange: (draft: AnswerDraft) => void;
 }
 
+function OpenAnswer({ draft, onChange }: Pick<QuestionCardProps, "draft" | "onChange">) {
+  return (
+    <Field label={RESPOND_TEXT.otherAnswer} className="mt-2">
+      {(control) => <TextArea {...control} required value={draft.comment} onChange={(event) => onChange(openAnswer(event.target.value))} />}
+    </Field>
+  );
+}
+
 export function QuestionCard({ number, question, draft, onChange }: QuestionCardProps) {
   const name = useId();
   const other = draft.choice === OTHER_ANSWER;
+  if (isOpenQuestion(question)) {
+    return (
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-5 py-4.5 first:border-t-0">
+        <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
+          {number}. {question.text}
+        </legend>
+        <OpenAnswer draft={draft} onChange={onChange} />
+      </fieldset>
+    );
+  }
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-5 py-4.5 first:border-t-0">
       <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">

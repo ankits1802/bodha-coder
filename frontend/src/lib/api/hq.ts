@@ -24,6 +24,7 @@ import type {
   Plan,
   PracticeUpdate,
   Renewal,
+  ServiceTierInput,
   SpendRange,
 } from "./types";
 
@@ -67,6 +68,10 @@ export function appointAdmin(practiceId: string, body: AdminAppointment): Promis
 
 export function renewPractice(practiceId: string, until: string | null, plan: Plan): Promise<Renewal> {
   return request<Renewal>(practicePath(practiceId, "/renew"), { method: "POST", body: { until, plan } });
+}
+
+export function setServiceTier(practiceId: string, body: ServiceTierInput): Promise<void> {
+  return requestNothing(practicePath(practiceId, "/service-tier"), { method: "PUT", body });
 }
 
 export function closePractice(practiceId: string, confirmName: string): Promise<void> {

@@ -14,7 +14,8 @@ export interface QuestionToolsProps {
 }
 
 export function hasQuestionTools(detail: NoteDetail, tools: QuestionToolsProps): boolean {
-  return tools.onAsk !== null || detail.requests.length > 0;
+  const askable = askableQuestions(detail.findings, detail.requests).length > 0;
+  return (tools.onAsk !== null && askable) || detail.requests.length > 0;
 }
 
 export function QuestionTools({ detail, tools }: { detail: NoteDetail; tools: QuestionToolsProps }) {
@@ -24,7 +25,7 @@ export function QuestionTools({ detail, tools }: { detail: NoteDetail; tools: Qu
     <>
       {onAsk && askable > 0 ? (
         <div className="flex justify-end border-t border-hairline px-5 py-3.5">
-          <Button onClick={onAsk}>{REVIEW_TEXT.questions.ask(askable)}</Button>
+          <Button onClick={onAsk}>{REVIEW_TEXT.actions.askForAddendum}</Button>
         </div>
       ) : null}
       <RequestList

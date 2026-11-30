@@ -1,8 +1,15 @@
 import type { AskBody, Channel, Finding } from "@/lib/api/types";
 import { textValue } from "./findings";
 
+export const MAX_WRITTEN = 5;
+
 export interface QuestionDraft {
   include: boolean;
+  text: string;
+}
+
+export interface WrittenDraft {
+  id: string;
   text: string;
 }
 
@@ -15,15 +22,26 @@ export function initialDrafts(questions: Finding[]): Record<string, QuestionDraf
   );
 }
 
-export function askBody(questions: Finding[], drafts: Record<string, QuestionDraft>, channel: Channel, hold: boolean): AskBody {
+export function askBody(
+  questions: Finding[],
+  drafts: Record<string, QuestionDraft>,
+  written: WrittenDraft[],
+  options: { channel: Channel; hold: boolean },
+): AskBody {
   const chosen = questions.filter((finding) => drafts[finding.key]?.include);
   return {
     questions: chosen.map((finding) => ({ key: finding.key, text: drafts[finding.key]?.text.trim() ?? "" })),
-    channel,
-    hold,
+    written: written.map((draft) => draft.text.trim()),
+    channel: options.channel,
+    hold: options.hold,
   };
 }
 
+export function questionCount(body: AskBody): number {
+  return (body.questions ?? []).length + (body.written ?? []).length;
+}
+
 export function isAskValid(body: AskBody): boolean {
-  return body.questions.length > 0 && body.questions.every((question) => question.text !== "");
+  const texts = [...(body.questions ?? []).map((question) => question.text), ...(body.written ?? [])];
+  return texts.length > 0 && texts.every((text) => text !== "");
 }

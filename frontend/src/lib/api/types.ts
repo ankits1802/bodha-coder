@@ -4,6 +4,11 @@ type Schemas = components["schemas"];
 
 export type Checks = Schemas["Checks"];
 export type CheckKey = keyof Checks;
+export type CheckTiers = Schemas["CheckTiers"];
+export type ServiceTier = CheckTiers["em"];
+export type ServiceUsage = Schemas["ServiceUsage"];
+export type TierRates = Schemas["TierRates"];
+export type ServiceTierInput = Schemas["ServiceTierBody"];
 export type PracticeSummary = Schemas["PracticeSummary"];
 export type User = Schemas["User"];
 export type Role = User["role"];
@@ -74,6 +79,8 @@ export type SearchResults = Schemas["SearchResults"];
 export type CompliancePattern = Schemas["CompliancePattern"];
 export type ComplianceRow = Schemas["ComplianceRow"];
 export type ComplianceList = Schemas["ComplianceList"];
+export type FlaggedNote = Schemas["FlaggedNote"];
+export type FlaggedNotes = Schemas["FlaggedNotes"];
 
 export type ProviderRef = Schemas["ProviderRef"];
 export type Channel = ProviderRef["channel"];

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageGrid";
+import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { HqPractice } from "@/lib/api/types";
+import type { HqPractice, ServiceUsage } from "@/lib/api/types";
 import { FORMAT_WORDS, formatCalendarDay, formatCount } from "@/lib/format";
 import { PLAN_LABELS } from "@/lib/labels";
 import { organizationHref } from "../organization/organizationTabs";
@@ -46,7 +48,27 @@ function Started({ practice }: { practice: HqPractice }) {
   return <>{practice.source ? words.startedOn(words.startedBy[practice.source], day) : day}</>;
 }
 
-export function PlanTab({ practice }: { practice: HqPractice }) {
+interface PlanTabProps {
+  practice: HqPractice;
+  service: ServiceUsage;
+  onChangeTier: (() => void) | null;
+}
+
+export function PlanTab({ practice, service, onChangeTier }: PlanTabProps) {
+  return (
+    <>
+      <ServiceUsageGrid usage={service} />
+      {onChangeTier ? (
+        <div className="flex justify-end">
+          <Button onClick={onChangeTier}>{HQ_TEXT.practice.service.change}</Button>
+        </div>
+      ) : null}
+      <PlanFacts practice={practice} />
+    </>
+  );
+}
+
+function PlanFacts({ practice }: { practice: HqPractice }) {
   return (
     <Panel aria-label={words.label}>
       <dl className="m-0">

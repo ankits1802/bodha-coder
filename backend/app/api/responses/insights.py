@@ -43,6 +43,7 @@ class ProviderMonthRow(View):
     billed_too_low: int
     asked: int
     flagged: int
+    high_risk: int
     straight_to_billing: int
 
 

@@ -12,7 +12,7 @@ import { useSession } from "@/lib/session/useSession";
 import { NoteSkeleton } from "./components/NoteSkeleton";
 import { ReviewTopBar } from "./components/ReviewTopBar";
 import { ReviewWorkspace } from "./components/ReviewWorkspace";
-import { reviewPermissions } from "./permissions";
+import { reviewPermissions, withPracticeLimits } from "./permissions";
 import { canReplacePdf } from "./replacePdf";
 import { REVIEW_TEXT } from "./strings";
 import { parseScope, type ReviewScope } from "./useNoteData";
@@ -72,7 +72,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
               <ReviewWorkspace
                 detail={data}
                 placeLabel={placeLabel ?? ""}
-                permissions={reviewPermissions(user?.role, data)}
+                permissions={withPracticeLimits(reviewPermissions(user?.role, data), user?.practice?.can_ask_providers === true)}
                 actions={actions}
                 neighbours={nav.neighbours}
                 onGo={nav.go}

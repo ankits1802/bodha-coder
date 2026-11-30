@@ -2,10 +2,11 @@ from typing import Literal
 
 from app.adapters.oidc_providers import PROVIDER_NAMES
 from app.api.responses.base import Omittable, PracticeRole, Role, View
-from app.models import MOTION_CHOICES, ORGANIZATION_ROLES, TEXT_SIZES, THEMES
+from app.models import MOTION_CHOICES, ORGANIZATION_ROLES, SERVICE_TIERS, TEXT_SIZES, THEMES
 
 __all__ = [
     "Appearance",
+    "CheckTiers",
     "Checks",
     "MfaChallenge",
     "MfaEnrolment",
@@ -20,8 +21,11 @@ __all__ = [
     "SignUpOptions",
     "SignedIn",
     "SignedInDevice",
+    "ServiceTier",
     "User",
 ]
+
+ServiceTier = Literal[SERVICE_TIERS]
 
 
 class Checks(View):
@@ -33,10 +37,23 @@ class Checks(View):
     hcc: bool
 
 
+class CheckTiers(View):
+    em: ServiceTier
+    icd: ServiceTier
+    cdi: ServiceTier
+    audit: ServiceTier
+    mips: ServiceTier
+    hcc: ServiceTier
+
+
 class PracticeSummary(View):
     id: str
     name: str
     checks: Checks
+    service_tier: ServiceTier
+    entitled_checks: Checks
+    check_tiers: CheckTiers
+    can_ask_providers: bool
     can_send_texts: bool
     idle_minutes: int
     time_zone: str

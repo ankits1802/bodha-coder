@@ -233,7 +233,9 @@ async def ask(
     note_id: str, body: AskBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))]
 ) -> dict[str, str]:
     edits = [addenda.QuestionEdit(question.key, question.text) for question in body.questions]
-    request = await addenda.create_request(db, mail, actor, note_id, edits=edits, channel=body.channel, hold=body.hold)
+    request = await addenda.create_request(
+        db, mail, actor, note_id, edits=edits, written=body.written, channel=body.channel, hold=body.hold
+    )
     return {"request_id": request.id}
 
 

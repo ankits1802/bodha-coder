@@ -767,6 +767,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compliance/providers/{provider_id}/flagged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["flagged_notes_api_compliance_providers__provider_id__flagged_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo-requests": {
         parameters: {
             query?: never;
@@ -1241,6 +1257,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["renew_api_hq_practices__practice_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hq/practices/{practice_id}/service-tier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_service_tier_api_hq_practices__practice_id__service_tier_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4002,7 +4034,8 @@ export interface components {
         AskBody: {
             channel: "email" | "sms";
             hold?: boolean;
-            questions: components["schemas"]["QuestionBody"][];
+            questions?: components["schemas"]["QuestionBody"][];
+            written?: string[];
         };
         AssignBody: {
             note_ids: string[];
@@ -4185,6 +4218,7 @@ export interface components {
         CdiOverview: {
             codeLinkingOpportunities: components["schemas"]["CodeLinkingOpportunity"][] | null;
             overallCDIScore: number | null;
+            refinedAssessmentPlan: string | null;
             summaryGuidance: string | null;
         };
         Charge: {
@@ -4196,6 +4230,14 @@ export interface components {
         };
         ChargeList: {
             items: components["schemas"]["Charge"][];
+        };
+        CheckTiers: {
+            audit: "coding" | "queries" | "complete";
+            cdi: "coding" | "queries" | "complete";
+            em: "coding" | "queries" | "complete";
+            hcc: "coding" | "queries" | "complete";
+            icd: "coding" | "queries" | "complete";
+            mips: "coding" | "queries" | "complete";
         };
         CheckoutBody: {
             interval: "monthly" | "annual";
@@ -4974,6 +5016,24 @@ export interface components {
             from: string;
             to: string;
         };
+        FlaggedNote: {
+            file_name: string;
+            flag_reason: string | null;
+            flagged_by_name: string | null;
+            headline: string | null;
+            id: string;
+            lane: ("approve" | "coder" | "provider" | "compliance") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            patient_name: string | null;
+            service_date: string;
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+        };
+        FlaggedNotes: {
+            items: components["schemas"]["FlaggedNote"][];
+            month: string;
+            provider_id: string;
+            provider_name: string;
+        };
         ForgotBody: {
             email: string;
         };
@@ -5118,6 +5178,8 @@ export interface components {
         HqPracticePage: {
             places: components["schemas"]["HqPracticePlace"][];
             practice: components["schemas"]["HqPractice"];
+            service: components["schemas"]["ServiceUsage"];
+            tier_rates: components["schemas"]["TierRates"];
         };
         HqPracticePlace: {
             active: boolean;
@@ -5793,6 +5855,7 @@ export interface components {
             provider_limit: number | null;
             providers: number;
             renews_on: string | null;
+            service: components["schemas"]["ServiceUsage"];
             standing: "trial" | "active" | "past_due" | "canceling" | "canceled" | "ended" | "managed";
             subscription: components["schemas"]["PlanSubscription"] | null;
             trial_days_left: number | null;
@@ -5922,11 +5985,15 @@ export interface components {
             unpriced_analyses: number;
         };
         PracticeSummary: {
+            can_ask_providers: boolean;
             can_send_texts: boolean;
+            check_tiers: components["schemas"]["CheckTiers"];
             checks: components["schemas"]["Checks"];
+            entitled_checks: components["schemas"]["Checks"];
             id: string;
             idle_minutes: number;
             name: string;
+            service_tier: "coding" | "queries" | "complete";
             time_zone: string;
         };
         PracticeUpdateBody: {
@@ -6049,6 +6116,7 @@ export interface components {
             billed_too_high: number;
             billed_too_low: number;
             flagged: number;
+            high_risk: number;
             matched: number;
             notes: number;
             provider_id: string;
@@ -6463,6 +6531,19 @@ export interface components {
         SenderBody: {
             sender: string;
         };
+        ServiceTierBody: {
+            rate_cents?: number | null;
+            tier: "coding" | "queries" | "complete";
+        };
+        ServiceUsage: {
+            amount_cents: number;
+            charts: number;
+            custom_rate: boolean;
+            default_rate_cents: number;
+            month: string;
+            rate_cents: number;
+            tier: "coding" | "queries" | "complete";
+        };
         SetupSection: {
             complete: boolean;
             fields: string[];
@@ -6675,6 +6756,11 @@ export interface components {
             revision: number;
             source: "document" | "addendum";
             text: string;
+        };
+        TierRates: {
+            coding: number;
+            complete: number;
+            queries: number;
         };
         TodaySummary: {
             batches: components["schemas"]["BatchProgress"][];
@@ -9254,6 +9340,63 @@ export interface operations {
             };
         };
     };
+    flagged_notes_api_compliance_providers__provider_id__flagged_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedNotes"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     demo_request_api_demo_requests_post: {
         parameters: {
             query?: never;
@@ -10975,6 +11118,63 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Renewal"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_service_tier_api_hq_practices__practice_id__service_tier_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceTierBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {

@@ -11,6 +11,8 @@ __all__ = [
     "CompliancePattern",
     "ComplianceRow",
     "EmAction",
+    "FlaggedNote",
+    "FlaggedNotes",
     "LaneCount",
     "LaneCounts",
     "LaneReason",
@@ -120,6 +122,26 @@ class CompliancePattern(View):
 class ComplianceList(View):
     items: list[ComplianceRow]
     patterns: list[CompliancePattern]
+
+
+class FlaggedNote(View):
+    id: str
+    patient_name: str | None
+    file_name: str
+    service_date: str
+    status: NoteStatus
+    lane: Lane | None
+    lane_reason: LaneReason | None
+    headline: str | None
+    flagged_by_name: str | None
+    flag_reason: str | None
+
+
+class FlaggedNotes(View):
+    month: str
+    provider_id: str
+    provider_name: str
+    items: list[FlaggedNote]
 
 
 class QueueViewFilters(View):

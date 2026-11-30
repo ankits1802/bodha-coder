@@ -100,6 +100,12 @@ export function formatMoney(value: number | null): string {
   return value === null ? FORMAT_WORDS.empty : moneyFormat.format(value);
 }
 
+const CENTS_PER_DOLLAR = 100;
+
+export function formatCents(cents: number | null): string {
+  return formatMoney(cents === null ? null : cents / CENTS_PER_DOLLAR);
+}
+
 export function formatUnitCost(value: number | null): string {
   return value === null ? FORMAT_WORDS.empty : unitCostFormat.format(value);
 }

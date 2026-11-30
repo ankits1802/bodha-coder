@@ -19,6 +19,7 @@ import { canDo } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { CaseList } from "./components/CaseList";
 import { FeaturedCase } from "./components/FeaturedCase";
+import { FlaggedProvidersPanel } from "./components/FlaggedProvidersPanel";
 import { PatternBanner } from "./components/PatternBanner";
 import { COMPLIANCE_KINDS, countByKind, inKind, isComplianceKind, type ComplianceKind } from "./complianceKinds";
 import { COMPLIANCE_TEXT } from "./strings";
@@ -96,6 +97,7 @@ function ComplianceContent({ role }: { role: Role }) {
           <ComplianceBody data={data} kind={kind} decided={decided} canDecide={canDo(role, "complianceDecision")} onDecided={onDecided} />
         )}
       </RemoteView>
+      <FlaggedProvidersPanel />
       <DayChecksPanel />
     </>
   );

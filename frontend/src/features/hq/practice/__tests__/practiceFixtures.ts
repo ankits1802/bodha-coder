@@ -35,6 +35,8 @@ export const PAGE: HqPracticePage = {
     { code: "11", name: "Office", active: true, providers: 2, notes: 40 },
     { code: "31", name: "Skilled nursing facility", active: false, providers: 0, notes: 3 },
   ],
+  service: { tier: "queries", rate_cents: 40, default_rate_cents: 50, custom_rate: true, month: "2026-11", charts: 120, amount_cents: 4800 },
+  tier_rates: { coding: 20, queries: 50, complete: 75 },
 };
 
 export const PEOPLE: HqPerson[] = [

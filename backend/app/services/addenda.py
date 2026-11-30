@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -38,11 +39,14 @@ from app.services.rate_limits import PROVIDER_CODE_PER_REQUEST, hit
 from app.services.review_actions import note_for
 from app.services.routing import choices_for, open_questions
 from app.services.sealing import provider_signer, seal_attestation
+from app.services.service_tiers import refuse_provider_query
 from app.services.signatures import SignatureChoice, provider_signature
+from app.services.written_questions import written_questions
 
 CODE_MINUTES = 10
 MAX_CODE_ATTEMPTS = 5
 OTHER_ANSWER = "Other"
+NO_QUESTION = "choose or write at least one question"
 DEFAULT_OPTIONS = ("Yes", "No", "Clinically undetermined")
 CODE_ACCEPTED = "verified code"
 CODE_REFUSED = "code not accepted"
@@ -86,15 +90,16 @@ async def create_request(
     note_id: str,
     *,
     edits: list[QuestionEdit],
+    written: Sequence[str] = (),
     channel: str,
     hold: bool,
 ) -> AddendumRequest:
     note = await note_for(db, actor, note_id)
     refuse_voided(note)
     refuse_query_sender(actor, note)
-    await refuse_repeat_queries(db, note, [edit.key for edit in edits])
+    refuse_provider_query(await db.get_one(Practice, note.practice_id))
+    questions = await _request_questions(db, note, edits, written)
     provider = await db.get_one(Provider, note.provider_id)
-    questions = await _chosen_questions(db, note, edits)
     require_channel(provider, channel)
     token = random_token()
     request = AddendumRequest(
@@ -115,16 +120,28 @@ async def create_request(
     clear_for_provider(db, actor, note)
     await refresh_placement(db, note)
     await send_link(messenger, provider, channel, token, await db.get_one(Practice, note.practice_id))
-    record_access(db, actor, "asked provider", note_id=note.id, detail=f"{len(edits)} questions by {channel}")
+    record_access(db, actor, "asked provider", note_id=note.id, detail=f"{len(questions)} questions by {channel}")
     await db.commit()
     return request
 
 
+async def _request_questions(
+    db: AsyncSession, note: Note, edits: list[QuestionEdit], written: Sequence[str]
+) -> list[dict[str, Any]]:
+    own = written_questions(written, open_option=OTHER_ANSWER)
+    if not edits and not own:
+        raise Invalid(NO_QUESTION)
+    await refuse_repeat_queries(db, note, [edit.key for edit in edits] + [item["key"] for item in own])
+    return await _chosen_questions(db, note, edits) + own
+
+
 async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEdit]) -> list[dict[str, Any]]:
+    if not edits:
+        return []
     findings = await current_findings(db, note)
     choices = choices_for(findings, await current_decisions(db, note.id))
     open_items = {item.key: item for item in open_questions(findings, choices)}
-    if not edits or any(edit.key not in open_items for edit in edits):
+    if any(edit.key not in open_items for edit in edits):
         raise Invalid("choose at least one open question")
     return [_question(open_items[edit.key], edit.text) for edit in edits]
 

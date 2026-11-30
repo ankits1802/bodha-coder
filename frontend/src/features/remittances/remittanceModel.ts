@@ -1,6 +1,5 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
 import type { RemittanceCounts, RemittanceFilter, RemittanceLine, RemittanceLineStatus } from "@/lib/api/types";
-import { formatMoney } from "@/lib/format";
 
 export const REMITTANCE_FILTERS: readonly RemittanceFilter[] = ["all", "downcoded", "denied", "unmatched"];
 
@@ -14,14 +13,8 @@ export const STATUS_TONES: Record<RemittanceLineStatus, StatusTone> = {
   unmatched: "neutral",
 };
 
-const CENTS_PER_DOLLAR = 100;
-
 export function isRemittanceFilter(value: string | null): value is RemittanceFilter {
   return value !== null && (REMITTANCE_FILTERS as readonly string[]).includes(value);
-}
-
-export function formatCents(cents: number | null): string {
-  return formatMoney(cents === null ? null : cents / CENTS_PER_DOLLAR);
 }
 
 export function canAppeal(line: RemittanceLine): boolean {

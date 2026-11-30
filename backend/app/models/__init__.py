@@ -119,6 +119,7 @@ from app.models.review_audit import (
     ReviewComment,
     ReviewCommentRemoval,
 )
+from app.models.service_tiers import MAX_CHART_RATE_CENTS, NEW_PRACTICE_TIER, SERVICE_TIERS
 from app.models.signatures import (
     SEAL_SCHEMA_VERSION,
     SIGNATURE_SOURCES,
@@ -222,6 +223,7 @@ __all__ = [
     "JOIN_MODES",
     "JOIN_REQUEST_STATUSES",
     "LANES",
+    "MAX_CHART_RATE_CENTS",
     "NOTE_CHANGE_FIELDS",
     "LEVEL_CHANGE_PURPOSE",
     "LOCAL_PART_LENGTH",
@@ -233,6 +235,7 @@ __all__ = [
     "MESSAGE_KEY_LENGTH",
     "MESSAGE_OUTCOMES",
     "MOTION_CHOICES",
+    "NEW_PRACTICE_TIER",
     "NOTE_STATUSES",
     "ORGANIZATION_CLOSED_STATUSES",
     "ORGANIZATION_ROLES",
@@ -262,6 +265,7 @@ __all__ = [
     "SSO_ATTRIBUTE_LENGTH",
     "SSO_AUTHOR_LENGTH",
     "SSO_ENTITY_ID_LENGTH",
+    "SERVICE_TIERS",
     "SSO_NEW_PERSON_ROLES",
     "SSO_URL_LENGTH",
     "SUBSCRIPTION_STATUSES",

@@ -5,6 +5,7 @@ import { ClaimChecksPanel } from "@/components/shared/claim-checks/ClaimChecksPa
 import { ARROW_REGION } from "@/components/shared/shortcuts/registry";
 import type { NoteDetail } from "@/lib/api/types";
 import { quoteCheck, riskSummary } from "../findings";
+import { refinedPlanOf } from "../refinedPlan";
 import { GROUP_ORDER, groupRows, showsSupported, type ReviewFilter, type ReviewGroupKey, type ReviewGroups, type ReviewRow } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
 import { FINDING_KEY_ATTRIBUTE } from "../useFindingFocus";
@@ -12,6 +13,7 @@ import { DecidableRow, type DecisionProps } from "./DecidableRow";
 import { GuidanceRow, WordingBlock } from "./GuidanceRows";
 import { GuidanceSections, hasGuidance } from "./GuidanceSections";
 import { QuestionTools, hasQuestionTools, type QuestionToolsProps } from "./QuestionTools";
+import { RefinedPlan } from "./RefinedPlan";
 import { RiskSummarySection } from "./RiskSummarySection";
 
 interface FindingsListProps {
@@ -36,20 +38,35 @@ function shows(filter: ReviewFilter, group: ReviewGroupKey): boolean {
   return filter === "all" || filter === group;
 }
 
+function questionExtras(detail: NoteDetail, questions: QuestionToolsProps): Extras {
+  const tools = hasQuestionTools(detail, questions);
+  const refined = refinedPlanOf(detail);
+  if (!tools && refined === null) return NO_EXTRAS;
+  return {
+    before: null,
+    after: (
+      <>
+        {tools ? <QuestionTools detail={detail} tools={questions} /> : null}
+        {refined !== null ? <RefinedPlan text={refined} /> : null}
+      </>
+    ),
+  };
+}
+
 function extrasFor(group: ReviewGroupKey, filter: ReviewFilter, props: FindingsListProps): Extras {
   const { detail, questions } = props;
   if (!shows(filter, group)) return NO_EXTRAS;
   const summary = group === "hcc" ? riskSummary(detail.findings) : null;
   if (summary) return { before: <RiskSummarySection summary={summary} />, after: null };
   if (group === "changes" && detail.analysis) return { before: null, after: <ClaimChecksPanel noteId={detail.note.id} claim={detail.claim} /> };
-  if (group === "questions" && hasQuestionTools(detail, questions)) return { before: null, after: <QuestionTools detail={detail} tools={questions} /> };
+  if (group === "questions") return questionExtras(detail, questions);
   if (group === "guidance" && hasGuidance(detail)) return { before: null, after: <GuidanceSections detail={detail} checklistOpen={filter === "guidance"} /> };
   return NO_EXTRAS;
 }
 
 export function filtersWithExtras(detail: NoteDetail, questions: QuestionToolsProps): ReviewFilter[] {
   const extras: [ReviewFilter, boolean][] = [
-    ["questions", hasQuestionTools(detail, questions)],
+    ["questions", hasQuestionTools(detail, questions) || refinedPlanOf(detail) !== null],
     ["changes", detail.analysis !== null],
     ["hcc", riskSummary(detail.findings) !== null],
     ["guidance", hasGuidance(detail)],

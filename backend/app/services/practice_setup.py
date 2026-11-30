@@ -31,6 +31,7 @@ from app.services.payers import has_active_payer, payer_list, require_active_pay
 from app.services.plan_limits import ensure_provider_room
 from app.services.provider_channels import CHANNELS, CONTACT_FIELDS, EMAIL, TEXT, usable_channel
 from app.services.provider_details import DETAIL_FIELDS, validated_details
+from app.services.service_tiers import refuse_out_of_tier
 
 SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
     PRACTICE_DETAILS: PRACTICE_DETAIL_FIELDS,
@@ -120,6 +121,7 @@ async def save_checks(db: AsyncSession, actor: Actor, checks: dict[str, bool]) -
     practice = actor.practice
     if practice is None:
         raise NotFound("practice not found")
+    refuse_out_of_tier(practice, checks)
     practice.checks = dict(checks)
     mark_first_run(practice, CHECKS_REVIEWED)
     record_activity(

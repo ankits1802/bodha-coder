@@ -12,8 +12,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import QUESTIONS_PURPOSE, VOIDED, AddendumRequest, Note, Provider
 from app.services.addenda import DEFAULT_OPTIONS, OTHER_ANSWER
 from app.services.query_governance import ASKED_STATUSES
+from app.services.written_questions import is_written_key
 
-__all__ = ["NOT_AGREED", "AskedRequest", "QueryMetrics", "metrics_for", "query_metrics", "repeated_keys"]
+__all__ = [
+    "NOT_AGREED",
+    "AskedRequest",
+    "QueryMetrics",
+    "metrics_for",
+    "query_metrics",
+    "repeated_keys",
+    "scored_choices",
+]
 
 NOT_AGREED = frozenset((*DEFAULT_OPTIONS[1:], OTHER_ANSWER))
 RATE_DIGITS = 4
@@ -127,7 +136,7 @@ async def _asked_history(db: AsyncSession, note_ids: set[str]) -> dict[str, list
 def _asked(request: AddendumRequest, history: list[tuple[datetime, set[str]]]) -> AskedRequest:
     before = set().union(*(keys for sent_at, keys in history if sent_at < request.created_at))
     keys = tuple(str(item["key"]) for item in request.questions)
-    choices = tuple(str(item["choice"]) for item in request.answers or ()) if request.status == "answered" else ()
+    choices = scored_choices(request.answers or ()) if request.status == "answered" else ()
     return AskedRequest(
         provider_id=request.provider_id,
         note_id=request.note_id,
@@ -137,6 +146,10 @@ def _asked(request: AddendumRequest, history: list[tuple[datetime, set[str]]]) -
         choices=choices,
         repeated=repeated_keys(keys, before),
     )
+
+
+def scored_choices(answers: Iterable[Mapping[str, Any]]) -> tuple[str, ...]:
+    return tuple(str(item["choice"]) for item in answers if not is_written_key(str(item["key"])))
 
 
 async def _provider_names(db: AsyncSession, provider_ids: set[str]) -> Mapping[str, str]:

@@ -52,7 +52,7 @@ describe("PeopleTable", () => {
 });
 
 describe("ProviderTable", () => {
-  it("shows each provider's visits, outcomes, queries, flags and straight-to-billing count for the month", () => {
+  it("shows each provider's visits, outcomes, queries, flags, high risks and straight-to-billing count for the month", () => {
     render(
       <ProviderTable
         month="October 2026"
@@ -66,6 +66,7 @@ describe("ProviderTable", () => {
             billed_too_low: 50,
             asked: 120,
             flagged: 7,
+            high_risk: 4,
             straight_to_billing: 780,
           },
           {
@@ -77,6 +78,7 @@ describe("ProviderTable", () => {
             billed_too_low: 0,
             asked: 0,
             flagged: 0,
+            high_risk: 0,
             straight_to_billing: 2,
           },
         ]}
@@ -85,9 +87,9 @@ describe("ProviderTable", () => {
 
     const table = screen.getByRole("table", { name: "Providers in October 2026" });
     const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Sent to provider", "Flagged", "Straight to billing"]);
+    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Sent to provider", "Flagged", "High risk", "Straight to billing"]);
     const [, varga, haddad] = within(table).getAllByRole("row") as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "120", "7", "780"]);
-    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "2"]);
+    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "120", "7", "4", "780"]);
+    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "0", "2"]);
   });
 });

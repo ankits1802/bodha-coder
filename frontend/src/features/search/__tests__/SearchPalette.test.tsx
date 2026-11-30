@@ -5,6 +5,7 @@ import { searchNotes } from "@/lib/api/search";
 import type { NoteSummary, Role, User } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
 import { SearchPalette } from "../SearchPalette";
+import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -22,6 +23,7 @@ function signIn(role: Role, { billingOnly = false }: { billingOnly?: boolean } =
       id: "practice-1",
       name: "Lakeside Primary Care",
       checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false },
+      ...COMPLETE_TIER,
       can_send_texts: true,
       idle_minutes: 15,
       time_zone: "America/Chicago",

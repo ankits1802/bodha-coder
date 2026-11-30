@@ -58,6 +58,7 @@ export function planStatus(changes: Partial<PlanStatus> = {}): PlanStatus {
     providers: 1,
     provider_limit: 2,
     subscription: null,
+    service: { tier: "complete", rate_cents: 75, default_rate_cents: 75, custom_rate: false, month: "2026-11", charts: 0, amount_cents: 0 },
     ...changes,
   };
 }

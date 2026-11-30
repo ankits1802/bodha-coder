@@ -1,7 +1,6 @@
 import { canVoidNote } from "@/components/shared/noteStatus";
 import type { NoteDetail, Role } from "@/lib/api/types";
 import { canDo } from "@/lib/roles";
-import { askableQuestions } from "@/components/shared/noteQuestions";
 
 export interface ReviewPermissions {
   decide: boolean;
@@ -33,7 +32,7 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
   return {
     decide: ready && canDo(role, "decide"),
     approve: ready && !inCompliance && canDo(role, "approve"),
-    ask: ready && askableQuestions(detail.findings, detail.requests).length > 0 && sender,
+    ask: ready && sender,
     flag: ready && !inCompliance && canDo(role, "flag"),
     compliance: ready && inCompliance && canDo(role, "complianceDecision"),
     retry: status === "failed" && canDo(role, "retry"),
@@ -48,4 +47,8 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
     seeRemovedComments: canDo(role, "complianceDecision"),
     auditPackage: canDo(role, "complianceDecision"),
   };
+}
+
+export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {
+  return canAskProviders ? permissions : { ...permissions, ask: false };
 }

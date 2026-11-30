@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor, Db, require_for_billing
 from app.core.errors import NotFound
 from app.core.roles import PLAN_MANAGERS
-from app.services import subscription_events, subscriptions
+from app.services import service_tiers, subscription_events, subscriptions
 
 router = APIRouter(tags=["plan"], route_class=ExactRoute)
 PlanManager = Annotated[Actor, Depends(require_for_billing(*PLAN_MANAGERS))]
@@ -26,7 +26,11 @@ async def plans(billing: BillingProviders) -> dict[str, Any]:
 
 @router.get("/plan", response_model=PlanStatus)
 async def plan(db: Db, actor: PlanManager) -> dict[str, Any]:
-    return await subscriptions.plan_overview(db, actor.own_practice)
+    practice = actor.own_practice
+    return {
+        **await subscriptions.plan_overview(db, practice),
+        "service": await service_tiers.service_view(db, practice),
+    }
 
 
 @router.post("/plan/checkout", response_model=RedirectLink)

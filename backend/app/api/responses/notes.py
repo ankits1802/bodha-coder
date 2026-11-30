@@ -107,6 +107,7 @@ class CdiOverview(View):
     overallCDIScore: int | float | None
     summaryGuidance: str | None
     codeLinkingOpportunities: list[CodeLinkingOpportunity] | None
+    refinedAssessmentPlan: str | None
 
 
 class RequiredElement(View):

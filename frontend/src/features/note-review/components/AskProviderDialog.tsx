@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -10,10 +10,11 @@ import { askProvider } from "@/lib/api/notes";
 import type { AskBody, Channel, Finding, NoteDetail } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { formatCalendarDay } from "@/lib/format";
-import { askBody, initialDrafts, isAskValid, type QuestionDraft } from "../askRequest";
+import { askBody, initialDrafts, isAskValid, questionCount, type QuestionDraft, type WrittenDraft } from "../askRequest";
 import { REVIEW_TEXT } from "../strings";
 import { AskOptions } from "./AskOptions";
 import { AskQuestionList } from "./AskQuestionList";
+import { WrittenQuestionList } from "./WrittenQuestionList";
 
 interface AskProviderDialogProps {
   detail: NoteDetail;
@@ -30,9 +31,17 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
   const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>(() => initialDrafts(questions));
   const [channel, setChannel] = useState<Channel>(() => usableChannel(note.provider.channel, canSendTexts));
   const [hold, setHold] = useState(true);
+  const [written, setWritten] = useState<WrittenDraft[]>(() => (questions.length === 0 ? [{ id: "written-0", text: "" }] : []));
+  const nextId = useRef(0);
   const [tried, setTried] = useState(false);
   const send = useAction((body: AskBody) => askProvider(note.id, body));
-  const body = askBody(questions, drafts, channel, hold);
+  const body = askBody(questions, drafts, written, { channel, hold });
+  const count = questionCount(body);
+
+  function addWritten(): void {
+    nextId.current += 1;
+    setWritten((current) => [...current, { id: `written-${nextId.current}`, text: "" }]);
+  }
 
   async function submit(): Promise<void> {
     setTried(true);
@@ -43,8 +52,8 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
   const footer = (
     <>
       <Button onClick={onClose}>{words.cancel}</Button>
-      <Button type="submit" form={formId} variant="primary" pending={send.pending} disabled={body.questions.length === 0}>
-        {words.send(body.questions.length)}
+      <Button type="submit" form={formId} variant="primary" pending={send.pending} disabled={count === 0}>
+        {words.send(count)}
       </Button>
     </>
   );
@@ -66,12 +75,15 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
           void submit();
         }}
       >
-        <AskQuestionList
-          questions={questions}
-          drafts={drafts}
-          showErrors={tried}
-          onChange={(key, draft) => setDrafts((current) => ({ ...current, [key]: draft }))}
-        />
+        {questions.length > 0 ? (
+          <AskQuestionList
+            questions={questions}
+            drafts={drafts}
+            showErrors={tried}
+            onChange={(key, draft) => setDrafts((current) => ({ ...current, [key]: draft }))}
+          />
+        ) : null}
+        <WrittenQuestionList written={written} offset={questions.length} showErrors={tried} onChange={setWritten} onAdd={addWritten} />
         <AskOptions channel={channel} onChannel={setChannel} canSendTexts={canSendTexts} hold={hold} onHold={setHold} />
         {send.error ? <InlineAlert tone="bad">{send.error}</InlineAlert> : null}
       </form>

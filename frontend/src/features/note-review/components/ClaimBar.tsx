@@ -21,8 +21,8 @@ interface ClaimBarProps {
   onKeep: () => void;
 }
 
-function AskButton({ permissions, questionCount, onAsk, primary }: Pick<ClaimBarProps, "permissions" | "questionCount" | "onAsk"> & { primary: boolean }) {
-  if (!permissions.ask || questionCount === 0) return null;
+function AskButton({ permissions, onAsk, primary }: Pick<ClaimBarProps, "permissions" | "onAsk"> & { primary: boolean }) {
+  if (!permissions.ask) return null;
   return (
     <Button variant={primary ? "primary" : "secondary"} onClick={onAsk}>
       {REVIEW_TEXT.actions.askForAddendum} <KeyHint shortcut="askProvider" onPrimary={primary} />

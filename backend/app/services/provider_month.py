@@ -7,17 +7,30 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.codes.billing_codes import claim_changes
 from app.core.calendar import month_bounds
-from app.models import QUESTIONS_PURPOSE, VOIDED, AddendumRequest, Note, Provider, Suggestion
+from app.core.errors import NotFound
+from app.models import QUESTIONS_PURPOSE, VOIDED, AddendumRequest, Note, NoteChange, Provider, Suggestion, User
 from app.services.code_sets import latest_codes_for
+from app.services.finding import SEVERE_AUDIT
 from app.services.placement import SETTLED_STATUSES
 from app.services.query_governance import ASKED_STATUSES
 
-__all__ = ["EM_OUTCOMES", "PROVIDER_MONTH_COUNTS", "MonthVisit", "provider_month", "provider_month_rows"]
+__all__ = [
+    "EM_OUTCOMES",
+    "NO_PROVIDER",
+    "PROVIDER_MONTH_COUNTS",
+    "MonthVisit",
+    "flagged_notes",
+    "provider_month",
+    "provider_month_rows",
+]
 
 EM_OUTCOMES = {"keep": "matched", "lower": "billed_too_high", "raise": "billed_too_low"}
+NO_PROVIDER = "no such provider in this practice"
+FLAG_FIELD = "flag"
 PROVIDER_MONTH_COUNTS = (
     "notes",
     "matched",
@@ -25,6 +38,7 @@ PROVIDER_MONTH_COUNTS = (
     "billed_too_low",
     "asked",
     "flagged",
+    "high_risk",
     "straight_to_billing",
 )
 
@@ -38,6 +52,7 @@ class MonthVisit:
     flagged: bool
     settled: bool
     changed: bool
+    high_risk: bool = False
 
     @property
     def straight_to_billing(self) -> bool:
@@ -69,35 +84,95 @@ def _counted(visit: MonthVisit) -> list[str]:
         "notes": True,
         "asked": visit.asked,
         "flagged": visit.flagged,
+        "high_risk": visit.high_risk,
         "straight_to_billing": visit.straight_to_billing,
     }
     outcome = EM_OUTCOMES.get(visit.em_action or "")
     return [key for key, counted in marks.items() if counted] + ([outcome] if outcome else [])
 
 
-async def _visits(db: AsyncSession, practice_id: str, first: date, after: date) -> list[MonthVisit]:
-    asked = (
-        select(AddendumRequest.id)
-        .where(
-            AddendumRequest.note_id == Note.id,
-            AddendumRequest.purpose == QUESTIONS_PURPOSE,
-            AddendumRequest.status.in_(ASKED_STATUSES),
+async def flagged_notes(db: AsyncSession, practice_id: str, provider_id: str, month: str) -> dict[str, Any]:
+    first, after = month_bounds(month)
+    provider = await db.scalar(select(Provider).where(Provider.id == provider_id, Provider.practice_id == practice_id))
+    if provider is None:
+        raise NotFound(NO_PROVIDER)
+    rows = await db.execute(
+        select(
+            Note.id,
+            Note.patient_name,
+            Note.file_name,
+            Note.service_date,
+            Note.status,
+            Note.lane,
+            Note.lane_reason,
+            Note.headline,
+            User.name,
+            _recorded_flag(),
         )
-        .exists()
-        .label("asked")
+        .outerjoin(User, User.id == Note.flagged_by)
+        .where(*_visits_in(practice_id, first, after), Note.provider_id == provider_id, Note.flagged_by.is_not(None))
+        .order_by(Note.service_date, Note.id)
     )
+    return {
+        "month": month,
+        "provider_id": provider.id,
+        "provider_name": provider.name,
+        "items": [_flagged_row(row) for row in rows.all()],
+    }
+
+
+def _flagged_row(row: Any) -> dict[str, Any]:
+    note_id, patient, file_name, service_date, status, lane, reason, headline, flagger, flag_reason = row
+    return {
+        "id": note_id,
+        "patient_name": patient,
+        "file_name": file_name,
+        "service_date": service_date.isoformat(),
+        "status": status,
+        "lane": lane,
+        "lane_reason": reason,
+        "headline": headline,
+        "flagged_by_name": flagger,
+        "flag_reason": flag_reason,
+    }
+
+
+def _recorded_flag() -> Any:
+    return (
+        select(NoteChange.new_value)
+        .where(NoteChange.note_id == Note.id, NoteChange.field == FLAG_FIELD, NoteChange.new_value.is_not(None))
+        .order_by(NoteChange.created_at.desc(), NoteChange.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+
+
+def _visits_in(practice_id: str, first: date, after: date) -> tuple[Any, ...]:
+    return (
+        Note.practice_id == practice_id,
+        Note.status != VOIDED,
+        Note.service_date >= first,
+        Note.service_date < after,
+    )
+
+
+async def _visits(db: AsyncSession, practice_id: str, first: date, after: date) -> list[MonthVisit]:
     em = (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == "em")
     rows = (
         await db.execute(
-            select(Note.id, Note.provider_id, Provider.name, Note.status, Note.flagged_by, Suggestion.action, asked)
+            select(
+                Note.id,
+                Note.provider_id,
+                Provider.name,
+                Note.status,
+                Note.flagged_by,
+                Suggestion.action,
+                _asked(),
+                _risky(),
+            )
             .join(Provider, Provider.id == Note.provider_id)
             .outerjoin(Suggestion, em)
-            .where(
-                Note.practice_id == practice_id,
-                Note.status != VOIDED,
-                Note.service_date >= first,
-                Note.service_date < after,
-            )
+            .where(*_visits_in(practice_id, first, after))
         )
     ).all()
     settled = [note_id for note_id, _, _, status, *_ in rows if status in SETTLED_STATUSES]
@@ -111,6 +186,34 @@ async def _visits(db: AsyncSession, practice_id: str, first: date, after: date) 
             flagged=flagged_by is not None,
             settled=status in SETTLED_STATUSES,
             changed=claim_changes(final.get(note_id, ()), billed.get(note_id, ())) > 0,
+            high_risk=bool(risky),
         )
-        for note_id, provider_id, provider_name, status, flagged_by, action, was_asked in rows
+        for note_id, provider_id, provider_name, status, flagged_by, action, was_asked, risky in rows
     ]
+
+
+def _asked() -> Any:
+    return (
+        select(AddendumRequest.id)
+        .where(
+            AddendumRequest.note_id == Note.id,
+            AddendumRequest.purpose == QUESTIONS_PURPOSE,
+            AddendumRequest.status.in_(ASKED_STATUSES),
+        )
+        .exists()
+        .label("asked")
+    )
+
+
+def _risky() -> Any:
+    risk = aliased(Suggestion)
+    return (
+        select(risk.id)
+        .where(
+            risk.analysis_id == Note.current_analysis_id,
+            risk.kind == "audit_risk",
+            risk.severity.in_(SEVERE_AUDIT),
+        )
+        .exists()
+        .label("high_risk")
+    )
