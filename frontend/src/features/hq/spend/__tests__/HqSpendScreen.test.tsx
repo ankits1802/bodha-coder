@@ -62,7 +62,7 @@ describe("HqSpendScreen", () => {
     render(<HqSpendScreen />);
     const lakeside = await screen.findByRole("button", { name: "Lakeside" });
     expect(within(rowOf("Lakeside")).getByText("$1.14")).toBeInTheDocument();
-    expect(within(rowOf("Lakeside")).getByText("$249 / provider / month")).toBeInTheDocument();
+    expect(within(rowOf("Lakeside")).getByText("$0.75 per chart")).toBeInTheDocument();
     expect(screen.queryByText("Elena Varga")).not.toBeInTheDocument();
     await user.click(lakeside);
     expect(lakeside).toHaveAttribute("aria-expanded", "true");

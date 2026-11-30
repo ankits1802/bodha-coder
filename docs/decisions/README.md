@@ -35,7 +35,7 @@ line; their date is the commit that added them.
 | [0025](0025-staging-on-aws.md) | Staging on AWS with OpenTofu | 2026-11-27 | amended by [0048](0048-vercel-retired.md) |
 | [0026](0026-self-serve-sign-up.md) | Self-serve sign-up and more sign-in services | 2026-11-27 | amended by [0033](0033-hq-on-its-own-host.md), [0037](0037-multi-practice-membership.md), [0044](0044-organizations-and-domain-join.md), [0048](0048-vercel-retired.md) |
 | [0027](0027-own-select-and-date-picker.md) | Our own select and date picker | 2026-11-27 | current |
-| [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md) |
+| [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
 | [0029](0029-nonce-content-security-policy.md) | A nonce for every page's scripts | 2026-11-27 | current |
 | [0030](0030-texts-only-when-set-up.md) | Texts only when they can be sent | 2026-11-27 | current |
 | [0031](0031-pricing-rendered-on-the-server.md) | Pricing rendered on the server | 2026-11-27 | current |
@@ -51,7 +51,7 @@ line; their date is the commit that added them.
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md) |
-| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md) |
+| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | current |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
@@ -78,9 +78,11 @@ line; their date is the commit that added them.
 | [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | current |
 | [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | amended by [0073](0073-flagged-providers-on-compliance.md) |
 | [0070](0070-written-questions-and-the-summary.md) | Questions the coder writes, and a summary that names the billed and supported codes | 2026-11-30 | current |
-| [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | current |
+| [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | amended by [0074](0074-per-chart-billing.md) |
 | [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
 | [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | current |
+| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | current |
+| [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

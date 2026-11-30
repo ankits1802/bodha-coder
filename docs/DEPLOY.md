@@ -284,8 +284,8 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 | `CLEARINGHOUSE_TIMEOUT_SECONDS` (optional; 5 to 120, default 30) | yes | yes | | plain |
 | `EHR_KEY_ENCRYPTION_KEY` (Fernet keys, comma-separated for rotation, that seal each practice's EHR private key; empty keeps the EHR connection unavailable, [0060](decisions/0060-ehr-connection-over-fhir.md)) | yes | yes | | secret |
 | `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_SECRET`, `YAHOO_CLIENT_SECRET` | yes | | | secret |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYPAL_CLIENT_SECRET` | yes | yes | | secret |
-| `STRIPE_PRICE_*` (four), `PAYPAL_CLIENT_ID`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENVIRONMENT`, `PAYPAL_PLAN_*` (four), `BILLING_GRACE_DAYS` | yes | yes | | plain |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | yes | yes | | secret |
+| `BILLING_GRACE_DAYS` | yes | yes | | plain |
 | `GOOGLE_CREDENTIALS_JSON` (the Vertex AI service account credential) | | yes | | secret |
 | `GEMINI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | | yes | | plain |
 | `APP_URL=https://www.bodhaai.co`, `ADMIN_URL=https://admin.bodhaai.co`, `COOKIE_SECURE=true`, `APP_ENVIRONMENT=production` | yes | yes | | plain |
@@ -371,8 +371,9 @@ No setting is needed ([0044](decisions/0044-organizations-and-domain-join.md)). 
 records for domain claims through the system's DNS servers (the VPC resolver on AWS), so its tasks need
 ordinary DNS. A claim verified by email sends a link to `admin@`, `administrator@`, `hostmaster@`,
 `postmaster@` or `webmaster@` the domain, so SES must be out of its sandbox to reach those mailboxes.
-Combined billing uses the Stripe prices and PayPal plans already configured; the checkout of an
-organization returns to `{APP_URL}/organizations/{id}/plan`, and webhooks need no new events.
+Combined billing uses the same Stripe prices per chart, one subscription item for each tier and rate
+among the combined practices; the checkout of an organization returns to
+`{APP_URL}/organizations/{id}/plan`, and webhooks need no new events.
 
 ### HQ on its own host
 
@@ -405,72 +406,57 @@ under the same email and the same Google, Microsoft or Yahoo account, and signs 
 
 ### Plans and billing settings
 
-Practices choose a plan and pay by card (Stripe) or PayPal on `/settings/plan`
-([0028](decisions/0028-subscription-billing.md)). A processor is offered only when its credentials and
-all four of its price ids are set; with none set, `/settings/plan` shows the plans without a way to pay and HQ
-sets plans by hand as before.
+Paid practices pay per chart through Stripe, at the rate of their service tier
+([0074](decisions/0074-per-chart-billing.md)): Coding 20 cents, Coding and questions 50 cents, Complete
+75 cents, or a rate HQ arranges. Card checkout is offered when the Stripe key and webhook secret are set;
+with neither set, `/settings/plan` shows the tiers without a way to pay and HQ sets plans by hand as
+before. PayPal is no longer offered: it cannot bill usage.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `STRIPE_SECRET_KEY` | empty | the restricted or secret API key (`sk_live_…`, `sk_test_…` in test mode) |
 | `STRIPE_WEBHOOK_SECRET` | empty | the signing secret of the webhook endpoint (`whsec_…`) |
-| `STRIPE_PORTAL_CONFIGURATION` | empty | the customer portal configuration for Bodha (`bpc_…`); needed when the Stripe account serves other products, so the portal shows only Bodha's plans and branding |
-| `STRIPE_PRICE_ESSENTIALS_MONTHLY`, `STRIPE_PRICE_ESSENTIALS_ANNUAL`, `STRIPE_PRICE_PROFESSIONAL_MONTHLY`, `STRIPE_PRICE_PROFESSIONAL_ANNUAL` | empty | the Stripe price ids (`price_…`) |
-| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | empty | the REST app's credentials |
-| `PAYPAL_WEBHOOK_ID` | empty | the id of the app's webhook, used to verify each event |
-| `PAYPAL_ENVIRONMENT` | `sandbox` | `sandbox` (`api-m.sandbox.paypal.com`) or `live` (`api-m.paypal.com`) |
-| `PAYPAL_PLAN_ESSENTIALS_MONTHLY`, `PAYPAL_PLAN_ESSENTIALS_ANNUAL`, `PAYPAL_PLAN_PROFESSIONAL_MONTHLY`, `PAYPAL_PLAN_PROFESSIONAL_ANNUAL` | empty | the PayPal billing plan ids (`P-…`) |
+| `STRIPE_PORTAL_CONFIGURATION` | empty | the customer portal configuration for Bodha (`bpc_…`); needed when the Stripe account serves other products, so the portal shows only Bodha's subscriptions and branding |
 | `BILLING_GRACE_DAYS` | `7` | days of access after a failed payment (0 to 60) |
 
-The worker needs the same billing settings as the API: it keeps each subscription's quantity equal to
-the active providers of the practice, or of the organization's combined practices.
+The prices are not settings: the app finds them by lookup key. The worker needs the same Stripe
+settings as the API: every five minutes it sends the charts read since the last run to Stripe as meter
+events.
 
-### Set up Stripe and PayPal
+### Set up Stripe
 
-Amounts must match `backend/app/services/plans.py`; change both together. Do everything in Stripe test
-mode and the PayPal sandbox first, run a checkout, a renewal (Stripe test clocks), a failed payment and
-a cancellation, then repeat in live mode.
+Rates must match `TIER_RATES_CENTS` in `backend/app/services/service_tiers.py`; change both together.
+Do everything in Stripe test mode first (a checkout, a month of reported charts with a test clock, a
+failed payment and a cancellation), then repeat in live mode.
 
-Stripe (Dashboard):
-
-1. Products: create **Bodha Assure Essentials** and **Bodha Assure Professional**. On each, add two
-   recurring prices in USD, per unit (the unit is one active provider), tax behaviour as your accountant
-   advises: Essentials $149.00 monthly and $1,490.00 yearly; Professional $249.00 monthly and $2,490.00
-   yearly. Copy the four `price_…` ids into `STRIPE_PRICE_*`.
-2. Settings, Billing, Customer portal: turn on update payment method, view invoice history, cancel
-   subscriptions (at the end of the billing period) and switch plans between the four prices above
-   (quantity changes off: Bodha sets the quantity). Set the default return link to `{APP_URL}/settings/plan`
-   (Bodha also passes it with each portal session).
-3. Settings, Billing, Subscriptions and emails: turn on Smart Retries and choose to mark the
+1. Billing, Meters: create three meters, sum aggregation, customer mapping by id on the payload key
+   `stripe_customer_id`, value key `value`, with the event names `bodha_chart_coding`,
+   `bodha_chart_queries` and `bodha_chart_complete`.
+2. Products: create **Bodha Assure Coding**, **Bodha Assure Queries** and **Bodha Assure Complete**
+   (metadata `app` `bodha-assure`, `tier` the tier) and on each a monthly usage-based price in USD on its
+   meter, per unit: 0.20, 0.50 and 0.75, with the lookup keys `bodha_chart_coding`, `bodha_chart_queries`
+   and `bodha_chart_complete` and the same `tier` metadata. A rate HQ arranges gets its own meter and
+   price, created by the app on first use under the tier's product (`bodha_chart_<tier>_<cents>c`).
+3. Settings, Billing, Customer portal: turn on update payment method, view invoice history and cancel
+   subscriptions (at the end of the billing period); leave plan switching off (the tier is changed in
+   Bodha). Set the default return link to `{APP_URL}/settings/plan` (Bodha also passes it with each
+   portal session).
+4. Settings, Billing, Subscriptions and emails: turn on Smart Retries and choose to mark the
    subscription unpaid or cancel it after the last retry; send failed-payment emails.
-4. Developers, Webhooks: add the endpoint `{APP_URL}/api/billing-webhooks/stripe` (for example
+5. Developers, Webhooks: add the endpoint `{APP_URL}/api/billing-webhooks/stripe` (for example
    `https://www.bodhaai.co/api/billing-webhooks/stripe`) with exactly these events:
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copy its signing secret
    into `STRIPE_WEBHOOK_SECRET`.
-5. Developers, API keys: put the secret key (or a restricted key with write access to Checkout
-   Sessions, Customer portal, Subscriptions and read access to Prices) in `STRIPE_SECRET_KEY`.
+6. Developers, API keys: put the secret key (or a restricted key with write access to Checkout
+   Sessions, Customer portal, Subscriptions, Subscription items, Prices, Meters and Meter events) in
+   `STRIPE_SECRET_KEY`.
 
-PayPal (developer.paypal.com):
-
-1. Apps & Credentials (Sandbox, later Live): create a REST app; copy its client id and secret into
-   `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET`; leave `PAYPAL_ENVIRONMENT=sandbox` until going live.
-2. Create two products (`POST /v1/catalogs/products`, type `SERVICE`) and four billing plans
-   (`POST /v1/billing/plans`), each with one regular cycle (`total_cycles` 0), `quantity_supported`
-   true, and a fixed price per unit in USD: Essentials 149.00 every 1 MONTH and 1490.00 every 1 YEAR;
-   Professional 249.00 every 1 MONTH and 2490.00 every 1 YEAR; `payment_failure_threshold` 3. Copy the
-   four `P-…` ids into `PAYPAL_PLAN_*`.
-3. In the app, add the webhook `{APP_URL}/api/billing-webhooks/paypal` with these events:
-   `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.RE-ACTIVATED`, `BILLING.SUBSCRIPTION.UPDATED`,
-   `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.SUSPENDED`, `BILLING.SUBSCRIPTION.EXPIRED`,
-   `BILLING.SUBSCRIPTION.PAYMENT.FAILED`, `PAYMENT.SALE.COMPLETED`, `PAYMENT.SALE.DENIED`. Copy the
-   webhook id into `PAYPAL_WEBHOOK_ID`.
-
-Both: webhooks reach the API through the web server's `/api` proxy, which passes the body unchanged.
-The local address (`http://localhost:3000`) is not reachable from the processors: use the Stripe CLI
+Webhooks reach the API through the web server's `/api` proxy, which passes the body unchanged. The local
+address (`http://localhost:3000`) is not reachable from Stripe: use the Stripe CLI
 (`stripe listen --forward-to localhost:3000/api/billing-webhooks/stripe`, which prints a `whsec_…` for
-`STRIPE_WEBHOOK_SECRET`) or a TLS tunnel for PayPal. Nothing about a patient is ever sent: only the
-admin's email, the practice id, the plan and the provider count.
+`STRIPE_WEBHOOK_SECRET`). Nothing about a patient is ever sent: only the admin's email, the practice or
+organization id, the tier and, for each chart, a meter event named by an opaque id.
 
 ### Database: RDS for PostgreSQL 17
 

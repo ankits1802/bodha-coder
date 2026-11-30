@@ -4,9 +4,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 
-from app.api.bodies import CheckoutBody
 from app.api.responses.base import ExactRoute
 from app.api.responses.plan import PlanCatalog, PlanStatus, RedirectLink
+from app.api.service_bodies import TierChoiceBody
 from app.api.wiring import BillingProviders
 from app.core.config import get_settings
 from app.core.deps import Actor, Db, require_for_billing
@@ -21,7 +21,7 @@ PlanManager = Annotated[Actor, Depends(require_for_billing(*PLAN_MANAGERS))]
 @router.get("/plans", response_model=PlanCatalog)
 async def plans(billing: BillingProviders) -> dict[str, Any]:
     settings = get_settings()
-    return subscriptions.plan_catalog(settings, subscriptions.offered_providers(billing, settings))
+    return subscriptions.plan_catalog(settings, subscriptions.offered_providers(billing))
 
 
 @router.get("/plan", response_model=PlanStatus)
@@ -34,9 +34,13 @@ async def plan(db: Db, actor: PlanManager) -> dict[str, Any]:
 
 
 @router.post("/plan/checkout", response_model=RedirectLink)
-async def checkout(body: CheckoutBody, db: Db, actor: PlanManager, billing: BillingProviders) -> dict[str, str]:
-    choice = subscriptions.CheckoutChoice(body.plan, body.interval, body.provider)
-    return {"url": await subscriptions.start_checkout(db, actor, billing, choice)}
+async def checkout(body: TierChoiceBody, db: Db, actor: PlanManager, billing: BillingProviders) -> dict[str, str]:
+    return {"url": await subscriptions.start_checkout(db, actor, billing, subscriptions.CheckoutChoice(body.tier))}
+
+
+@router.put("/plan/tier", status_code=204)
+async def choose_tier(body: TierChoiceBody, db: Db, actor: PlanManager, billing: BillingProviders) -> None:
+    await subscriptions.choose_tier(db, actor, billing, body.tier)
 
 
 @router.post("/plan/portal", response_model=RedirectLink)

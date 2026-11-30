@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PricingRoute from "@/app/(marketing)/pricing/page";
@@ -47,63 +46,52 @@ afterEach(() => {
 });
 
 describe("PricingPage", () => {
-  it("puts every plan name and monthly price in the server-rendered HTML", () => {
+  it("puts every plan, tier and price per chart in the server-rendered HTML", () => {
     const html = renderToString(<PricingPage catalog={CATALOG} />);
-    for (const text of ["Trial", "Essentials", "Professional", "Enterprise", "$149", "$249", "per provider / month"]) {
+    for (const text of ["Trial", "Coding", "Coding and questions", "Complete", "Enterprise", "$0.20", "$0.50", "$0.75", "per chart"]) {
       expect(html).toContain(text);
     }
     expect(getPlanCatalog).not.toHaveBeenCalled();
   });
 
-  it("describes the two priced plans as products with a monthly and a yearly offer", () => {
+  it("describes each tier as a product with one offer per chart", () => {
     render(<PricingPage catalog={CATALOG} />);
     const data = structuredData();
     expect(data?.["@context"]).toBe("https://schema.org");
     const graph = data?.["@graph"] ?? [];
     expect(graph.map((product) => [product["@type"], product.name, product.description])).toEqual([
-      ["Product", "Bodha Assure Essentials", "Up to 5 users. Up to 3 providers. Every feature included"],
-      ["Product", "Bodha Assure Professional", "Unlimited users. Up to 50 providers. Every feature included"],
+      ["Product", "Bodha Assure Coding", "Audit risk. Visit level (E/M). Diagnoses (ICD-10)"],
+      ["Product", "Bodha Assure Coding and questions", "Audit risk. Questions for providers. Visit level (E/M). Diagnoses (ICD-10)"],
+      [
+        "Product",
+        "Bodha Assure Complete",
+        "Audit risk. Questions for providers. Visit level (E/M). Risk adjustment (HCC). Diagnoses (ICD-10). Quality measures (MIPS)",
+      ],
     ]);
     const offers = graph.flatMap((product) => product.offers);
     expect(offers.map((offer) => [offer.price, offer.priceCurrency, offer.priceSpecification.referenceQuantity.unitCode, offer.url])).toEqual([
-      ["149.00", "USD", "MON", PAGE],
-      ["1490.00", "USD", "ANN", PAGE],
-      ["249.00", "USD", "MON", PAGE],
-      ["2490.00", "USD", "ANN", PAGE],
+      ["0.20", "USD", "C62", PAGE],
+      ["0.50", "USD", "C62", PAGE],
+      ["0.75", "USD", "C62", PAGE],
     ]);
-    expect(offers.map((offer) => offer.priceSpecification.unitText)).toEqual([
-      "per provider / month",
-      "per provider / year",
-      "per provider / month",
-      "per provider / year",
-    ]);
-  });
-
-  it("switches the prices it was given to yearly", async () => {
-    const user = userEvent.setup();
-    render(<PricingPage catalog={CATALOG} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeInTheDocument();
-    expect(screen.getByText("$149")).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Annual 2 months free" }));
-    expect(screen.getByText("$1,490")).toBeInTheDocument();
-    expect(screen.getByText("$2,490")).toBeInTheDocument();
+    expect(offers.map((offer) => offer.priceSpecification.unitText)).toEqual(["per chart", "per chart", "per chart"]);
   });
 
   it("loads the plans in the browser when the server had none, without structured data", async () => {
     render(<PricingPage catalog={null} />);
-    for (const name of ["Trial", "Essentials", "Professional", "Enterprise"]) {
+    for (const name of ["Trial", "Coding", "Coding and questions", "Complete", "Enterprise"]) {
       expect(await screen.findByRole("heading", { level: 3, name })).toBeInTheDocument();
     }
-    expect(screen.getByText("$149")).toBeInTheDocument();
-    expect(screen.getByText("$249")).toBeInTheDocument();
+    expect(screen.getByText("$0.20")).toBeInTheDocument();
+    expect(screen.getByText("$0.75")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
     expect(structuredData()).toBeNull();
   });
 
-  it("starts a free trial from each listed plan and asks for a demo for enterprise", () => {
+  it("starts a free trial from the trial and each tier and asks for a demo for enterprise", () => {
     render(<PricingPage catalog={CATALOG} />);
     const plans = screen.getByRole("region", { name: "Plans" });
-    expect(plans.querySelectorAll('a[href="/sign-up"]')).toHaveLength(3);
+    expect(plans.querySelectorAll('a[href="/sign-up"]')).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Request a demo" })).toBeInTheDocument();
   });
 

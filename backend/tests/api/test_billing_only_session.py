@@ -12,7 +12,6 @@ from app.main import app
 from app.models import Practice
 from tests.api.billing_helpers import (
     LAST_PAID_DAY,
-    configure_prices,
     practice_on_plan,
     provider_body,
     send_event,
@@ -32,7 +31,7 @@ ADMIN = "admin@lakeside.example.com"
 CODER = "sam@lakeside.example.com"
 ENDED_ON = date(2025, 12, 31)
 ENDED = {"error": "plan_ended", "message": "This practice's plan ended on 2025-12-31"}
-CHECKOUT = {"plan": "essentials", "interval": "monthly", "provider": "stripe"}
+CHECKOUT = {"tier": "queries"}
 BILLING_SESSION_ROUTES = {
     ("GET", "/api/auth/me"),
     ("GET", "/api/auth/sessions"),
@@ -99,7 +98,6 @@ def test_only_account_and_plan_routes_accept_a_billing_only_session():
 
 
 async def test_an_admin_of_an_ended_practice_signs_in_with_two_step_to_billing_only(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await end_plan(practice.id)
     login = await harness.client.post("/api/auth/login", json={"email": ADMIN, "password": PASSWORD})
@@ -149,7 +147,7 @@ async def test_a_billing_only_session_is_refused_everywhere_but_billing_and_the_
     assert (added.status_code, added.json()) == (403, ENDED)
     assert (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["billing_only"] is True
     view = await harness.client.get("/api/plan", headers=practice.admin)
-    assert (view.status_code, view.json()["plan"], view.json()["standing"]) == (200, "professional", "ended")
+    assert (view.status_code, view.json()["plan"], view.json()["standing"]) == (200, "per_chart", "ended")
 
 
 async def test_other_roles_of_an_ended_practice_still_cannot_sign_in(harness):
@@ -182,7 +180,6 @@ async def test_a_practice_hq_blocked_or_ended_gets_no_billing_session(harness, h
 
 
 async def test_an_activating_webhook_lifts_billing_only_on_the_next_request(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await end_plan(practice.id)
     refused = await harness.client.get("/api/today", headers=practice.admin)
@@ -192,6 +189,6 @@ async def test_an_activating_webhook_lifts_billing_only_on_the_next_request(harn
     assert (await harness.client.get("/api/today", headers=practice.admin)).status_code == 200
     assert (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["billing_only"] is False
     view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
-    assert (view["plan"], view["standing"], view["renews_on"]) == ("essentials", "active", LAST_PAID_DAY.isoformat())
+    assert (view["plan"], view["standing"], view["renews_on"]) == ("per_chart", "active", LAST_PAID_DAY.isoformat())
     refreshed = await harness.client.post("/api/auth/refresh")
     assert refreshed.json()["user"]["billing_only"] is False

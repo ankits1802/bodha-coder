@@ -8,7 +8,7 @@ from app.ai.parts import Part
 from app.ai.prompts.audit import AUDIT_TASK
 from app.ai.prompts.cdi import CDI_TASK
 from app.ai.prompts.code_review import CODE_REVIEW_TASK
-from app.ai.prompts.context import note_text_to_review, render_context, render_note
+from app.ai.prompts.context import note_text_to_review, render_context, render_note, render_practice_rules
 from app.ai.prompts.diagnoses import DIAGNOSES_TASK
 from app.ai.prompts.em import EM_TASK
 from app.ai.prompts.hcc import HCC_TASK
@@ -89,6 +89,7 @@ def render_review_prompt(inputs: ReviewInputs, parts: Sequence[Part]) -> str:
     return (
         _HEAD.replace("{count}", count)
         + render_context(inputs)
+        + render_practice_rules(inputs.practice_rules)
         + render_note(note_text_to_review(inputs), with_pdf=bool(inputs.pdf))
         + tasks
         + _output_format(parts, count)

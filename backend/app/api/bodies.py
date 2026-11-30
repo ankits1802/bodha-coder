@@ -11,8 +11,6 @@ from app.models import (
     ACCESS_DETAIL_LENGTH,
     ACCESS_LOG_MAX_YEARS,
     ACCESS_LOG_MIN_YEARS,
-    BILLING_INTERVALS,
-    BILLING_PROVIDERS,
     COMMENT_LENGTH,
     LANES,
     OVERRIDE_NOTE_LENGTH,
@@ -26,7 +24,6 @@ from app.models import (
 )
 from app.models.tables import LANE_REASONS
 from app.services.note_voids import REASON_LENGTH
-from app.services.plans import CHECKOUT_PLANS
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
 
@@ -368,12 +365,6 @@ class HqAdminBody(Body):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     reason: str = Field(min_length=3, max_length=200)
-
-
-class CheckoutBody(Body):
-    plan: Literal[CHECKOUT_PLANS]
-    interval: Literal[BILLING_INTERVALS]
-    provider: Literal[BILLING_PROVIDERS]
 
 
 class InboxReadBody(Body):

@@ -95,6 +95,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
 
 - **Practice details**, **Coding rules**, **Charge capture**, **Documentation rules**, **Compliance**,
   **Reports**, **Contacts**, **Patient registration** and **Software** are forms you fill in and **Save**.
+  Bodha reads **Coding rules** and **Documentation rules** with every note: each code named in **Common
+  codes** (for example 99497, G2211, 96127) is checked on every note and shows as a change to add when the note
+  supports it but the claim does not bill it; the modifier rules, coding preferences and documentation
+  policies guide the review where the coding rules leave a choice, never against them.
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
   specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payer**
   and **Send questions by** (email or text). **More** holds credentialing details. A provider without an
@@ -159,11 +163,15 @@ provider's usual payer; notes from the EHR take the provider's usual payer.
 The tab opens **Plan and billing**: the current plan, its standing (**Trial**, **Active**, **Payment
 due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users. Below
 it, **Service tier** shows your tier (**Coding**, **Coding and questions** or **Complete**), the rate
-**Per chart**, the **Charts read** this month and **This month**'s amount. Bodha sets the tier.
+**Per chart**, the **Charts read** this month and **This month**'s amount.
 
-- **Choose plan**, then **Pay with** (card or PayPal) and **Continue** to start a subscription.
-  **Manage billing** opens your payment provider's page for the card and invoices; **Cancel at period
-  end** stops renewal; **Contact sales** sends a message to Bodha.
+- A paid practice pays per chart read: **Coding** $0.20, **Coding and questions** $0.50, **Complete**
+  $0.75. Each note counts once, the first time Bodha reads it, and the month's charts are charged at
+  the end of the month.
+- Pick a tier and **Subscribe** to pay by card. Once you pay, pick another tier and **Change tier**:
+  charts read from then on are charged at the new rate. If Bodha arranged your rate, the page says so
+  and only Bodha changes the tier. **Manage billing** opens the card and invoices page; **Cancel at
+  period end** stops renewal; **Contact sales** sends a message to Bodha.
 - During a trial, the other pages show **Your trial ends in N days** with **Choose a plan**. If a payment
   fails it shows **Payment failed. Access continues until** a date, with **Update payment**. **Hide until
   tomorrow** puts the banner away for the day. Only admins see these banners.

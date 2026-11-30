@@ -94,7 +94,7 @@ describe("TodayScreen", () => {
     signIn("admin");
     vi.mocked(getSetup).mockResolvedValue(setupWith({ providers: true, payer: true, checks: true, security: true }));
     vi.mocked(getTeam).mockResolvedValue(teamOf(3));
-    vi.mocked(getPlanStatus).mockResolvedValue(planStatus({ standing: "active", plan: "professional" }));
+    vi.mocked(getPlanStatus).mockResolvedValue(planStatus({ standing: "active", plan: "per_chart" }));
     render(<TodayScreen />);
     await waitFor(() => expect(screen.getByRole("link", { name: "Upload notes" })).toHaveClass("bg-primary"));
     expect(screen.queryByRole("region", { name: "Get set up" })).not.toBeInTheDocument();

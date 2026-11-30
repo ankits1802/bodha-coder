@@ -1,70 +1,30 @@
 import pytest
 
-from app.core.config import Settings
+from app.adapters.billing_contract import ChartPrice
 from app.core.errors import Invalid
-from app.services.plans import (
-    CATALOG,
-    CHECKOUT_PLANS,
-    PLAN_KEYS,
-    annual_months_free,
-    plan_for_price,
-    plan_terms,
-    price_cents,
-    price_id,
-    prices_complete,
-)
-
-STRIPE_PRICES = {
-    "stripe_price_essentials_monthly": "price_ess_m",
-    "stripe_price_essentials_annual": "price_ess_y",
-    "stripe_price_professional_monthly": "price_pro_m",
-    "stripe_price_professional_annual": "price_pro_y",
-}
+from app.models import Practice
+from app.services.plans import CATALOG, PLAN_KEYS, plan_terms
+from app.services.service_tiers import chart_price, tier_catalog
 
 
-def settings(**values) -> Settings:
-    base = {"secret_key": "test-only-secret-key-that-is-long-enough-000", "s3_bucket": "test-bucket"}
-    return Settings(_env_file=None, **{**base, **values})
-
-
-def test_the_catalog_holds_four_plans_and_only_two_are_bought_online():
-    assert PLAN_KEYS == ("trial", "essentials", "professional", "enterprise")
-    assert CHECKOUT_PLANS == ("essentials", "professional")
+def test_the_catalog_holds_a_trial_a_plan_paid_per_chart_and_enterprise():
+    assert PLAN_KEYS == ("trial", "per_chart", "enterprise")
+    assert [plan_terms(key).pricing for key in PLAN_KEYS] == ["free", "per_chart", "custom"]
 
 
 @pytest.mark.parametrize(
     ("key", "users", "providers"),
-    [("trial", 5, 2), ("essentials", 5, 3), ("professional", None, 50), ("enterprise", None, None)],
+    [("trial", 5, 2), ("per_chart", None, None), ("enterprise", None, None)],
 )
-def test_each_plan_names_its_user_and_provider_limits(key, users, providers):
+def test_only_the_trial_limits_users_and_providers(key, users, providers):
     terms = plan_terms(key)
     assert (terms.max_users, terms.max_providers) == (users, providers)
 
 
-def test_prices_are_per_active_provider_and_a_practice_pays_for_at_least_one():
-    essentials, professional = plan_terms("essentials"), plan_terms("professional")
-    assert price_cents(essentials, "monthly", 3) == 44_700
-    assert price_cents(essentials, "annual", 3) == 447_000
-    assert price_cents(professional, "monthly", 12) == 298_800
-    assert price_cents(professional, "annual", 1) == 249_000
-    assert price_cents(essentials, "monthly", 0) == 14_900
-
-
-def test_paying_yearly_saves_two_months_on_both_paid_plans():
-    assert annual_months_free(plan_terms("essentials")) == 2
-    assert annual_months_free(plan_terms("professional")) == 2
-    assert annual_months_free(plan_terms("trial")) is None
-
-
-@pytest.mark.parametrize("key", ["trial", "enterprise"])
-def test_the_trial_and_enterprise_have_no_listed_price(key):
-    with pytest.raises(Invalid):
-        price_cents(plan_terms(key), "monthly", 2)
-
-
-def test_an_unknown_plan_is_refused():
-    with pytest.raises(Invalid, match="basic"):
-        plan_terms("basic")
+@pytest.mark.parametrize("key", ["essentials", "professional", "basic"])
+def test_a_plan_no_longer_sold_or_never_sold_is_refused(key):
+    with pytest.raises(Invalid, match=key):
+        plan_terms(key)
 
 
 def test_the_catalog_cannot_be_changed_at_run_time():
@@ -72,16 +32,20 @@ def test_the_catalog_cannot_be_changed_at_run_time():
         CATALOG["free"] = CATALOG["trial"]
 
 
-def test_price_ids_come_from_settings_and_map_back_to_their_plan():
-    found = settings(**STRIPE_PRICES)
-    assert price_id(found, "stripe", "professional", "annual") == "price_pro_y"
-    assert price_id(found, "stripe", "enterprise", "monthly") is None
-    assert plan_for_price(found, "stripe", "price_ess_m") == ("essentials", "monthly")
-    assert plan_for_price(found, "stripe", "price_unknown") is None
-    assert plan_for_price(found, "paypal", "price_ess_m") is None
+def test_the_tiers_are_priced_per_chart_and_only_the_upper_two_ask_providers():
+    assert [(tier["tier"], tier["rate_cents"], tier["asks_providers"]) for tier in tier_catalog()] == [
+        ("coding", 20, False),
+        ("queries", 50, True),
+        ("complete", 75, True),
+    ]
 
 
-def test_a_provider_is_complete_only_with_all_four_prices():
-    assert prices_complete(settings(**STRIPE_PRICES), "stripe")
-    assert not prices_complete(settings(**{**STRIPE_PRICES, "stripe_price_professional_annual": "  "}), "stripe")
-    assert not prices_complete(settings(**STRIPE_PRICES), "paypal")
+def test_a_chart_is_priced_at_the_tier_rate_unless_hq_arranged_a_rate_for_that_tier():
+    standard = Practice(service_tier="queries", chart_rate_cents=None)
+    arranged = Practice(service_tier="queries", chart_rate_cents=40)
+    same_as_listed = Practice(service_tier="coding", chart_rate_cents=20)
+    assert chart_price(standard) == ChartPrice("queries", 50, standard=True)
+    assert chart_price(standard, "complete") == ChartPrice("complete", 75, standard=True)
+    assert chart_price(arranged) == ChartPrice("queries", 40, standard=False)
+    assert chart_price(arranged, "coding") == ChartPrice("coding", 20, standard=True)
+    assert chart_price(same_as_listed) == ChartPrice("coding", 20, standard=True)

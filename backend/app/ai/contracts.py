@@ -10,6 +10,7 @@ from app.ai.audit import AuditChecklistOutput
 from app.ai.cdi import CDIGapScanOutput
 from app.ai.hcc import HccReview
 from app.ai.mips import MipsReview
+from app.codes.billing_codes import procedure_codes_named
 from app.codes.mips_scope import MipsScope
 from app.codes.payer_rules import Payer
 
@@ -29,6 +30,18 @@ class BilledCode:
 
 
 @dataclass(frozen=True)
+class PracticeRules:
+    common_codes: str = ""
+    modifier_rules: str = ""
+    coding_preferences: str = ""
+    documentation: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def listed_codes(self) -> frozenset[str]:
+        return procedure_codes_named(self.common_codes)
+
+
+@dataclass(frozen=True)
 class ReviewInputs:
     sections: frozenset[Section]
     setting: Setting
@@ -40,6 +53,7 @@ class ReviewInputs:
     pdf: bytes | None = None
     mips_scope: MipsScope | None = None
     payer: Payer | None = None
+    practice_rules: PracticeRules | None = None
 
 
 @dataclass(frozen=True)
@@ -152,9 +166,17 @@ class CodeVerdict(BaseModel):
     evidence: list[str] = Field(default_factory=list)
 
 
+class CodeOpportunity(BaseModel):
+    code: str
+    name: str = ""
+    reason: str = ""
+    evidence: list[str] = Field(default_factory=list)
+
+
 class CodeReview(BaseModel):
     em_reason: str = ""
     items: list[CodeVerdict] = Field(default_factory=list)
+    opportunities: list[CodeOpportunity] = Field(default_factory=list)
 
 
 class PatientFacts(BaseModel):

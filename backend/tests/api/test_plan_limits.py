@@ -2,7 +2,7 @@ from sqlalchemy import func, select
 
 from app.core.db import SessionFactory
 from app.models import Provider
-from tests.api.billing_helpers import add_provider, configure_prices, practice_on_plan, send_event, stripe_state
+from tests.api.billing_helpers import add_provider, practice_on_plan, send_event, stripe_state
 from tests.builders import Practice
 
 CSV_HEADER = "name,credential,email\n"
@@ -30,16 +30,22 @@ async def test_a_trial_takes_two_active_providers_and_names_the_limit(harness):
 
 
 async def test_an_import_over_the_limit_adds_nobody(harness):
-    practice = await practice_on_plan(harness, "essentials")
-    rows = "".join(f"Provider {number},MD,p{number}@clinic.example.com\n" for number in range(4))
+    practice = await practice_on_plan(harness, "trial")
+    rows = "".join(f"Provider {number},MD,p{number}@clinic.example.com\n" for number in range(3))
     refused = await harness.client.post(
         "/api/providers/import", headers=practice.admin, json={"csv": CSV_HEADER + rows}
     )
-    assert (refused.status_code, refused.json()["message"]) == (
-        409,
-        "the Essentials plan allows up to 3 active providers",
-    )
+    assert (refused.status_code, refused.json()["message"]) == (409, "the Trial plan allows up to 2 active providers")
     assert await provider_count(practice.id) == 0
+
+
+async def test_a_practice_paying_per_chart_has_no_provider_limit(harness):
+    practice = await practice_on_plan(harness, "per_chart")
+    rows = "".join(f"Provider {number},MD,p{number}@clinic.example.com\n" for number in range(60))
+    imported = await harness.client.post(
+        "/api/providers/import", headers=practice.admin, json={"csv": CSV_HEADER + rows}
+    )
+    assert (imported.status_code, imported.json()) == (200, {"imported": 60})
 
 
 async def test_a_trial_takes_five_users(harness):
@@ -51,16 +57,15 @@ async def test_a_trial_takes_five_users(harness):
 
 
 async def test_seats_set_by_hq_still_cap_a_practice_without_a_subscription(harness):
-    practice = await practice_on_plan(harness, "professional", seats=2)
+    practice = await practice_on_plan(harness, "per_chart", seats=2)
     assert (await invite(harness, practice, 1)).status_code == 200
     refused = await invite(harness, practice, 2)
     assert (refused.status_code, refused.json()["message"]) == (409, "all seats are in use")
 
 
-async def test_a_paying_practice_follows_its_plan_rather_than_its_seats(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
-    practice = await practice_on_plan(harness, "professional", seats=2)
-    await send_event(harness, "evt_1", stripe_state(practice.id, price_id="stripe-professional-monthly"))
+async def test_a_paying_practice_follows_its_plan_rather_than_its_seats(harness):
+    practice = await practice_on_plan(harness, "per_chart", seats=2)
+    await send_event(harness, "evt_1", stripe_state(practice.id))
     for number in range(3):
         assert (await invite(harness, practice, number)).status_code == 200
 

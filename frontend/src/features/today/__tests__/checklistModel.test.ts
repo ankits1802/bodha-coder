@@ -20,7 +20,7 @@ describe("first-day checklist", () => {
 
   it("reads each step from setup, the team and the plan", () => {
     const setup = setupWith({ providers: true, payer: true, checks: true, security: true });
-    const steps = checklistSteps(setup, teamOf(2), planStatus({ standing: "active", plan: "professional" }));
+    const steps = checklistSteps(setup, teamOf(2), planStatus({ standing: "active", plan: "per_chart" }));
     expect(doneCount(steps)).toBe(6);
     expect(isChecklistShown(setup, steps)).toBe(false);
     expect(nextStep(steps)).toBeNull();

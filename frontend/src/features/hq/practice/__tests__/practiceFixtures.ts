@@ -4,7 +4,7 @@ export const LAKESIDE: HqPractice = {
   id: "p1",
   name: "Lakeside Primary Care",
   status: "active",
-  plan: "professional",
+  plan: "per_chart",
   seats: 10,
   users: 2,
   providers: 3,
@@ -75,7 +75,7 @@ export const QUIET_SPEND: HqExpenditure = {
   to: "2026-11-28",
   time_zone: "UTC",
   totals: ZERO,
-  practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "professional", plan_monthly_cents: 24_900, ...ZERO, providers: [] }],
+  practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "per_chart", chart_rate_cents: 75, ...ZERO, providers: [] }],
   unpriced_models: [],
 };
 

@@ -20,6 +20,7 @@ MIN_UNITS = 1
 MAX_UNITS = 99
 UNITS_SIGN = "×"
 KNOWN_CPT_CODES: frozenset[str] = frozenset(PFS_CODES.split()) | OUTSIDE_FEE_SCHEDULE
+_NAMED_PROCEDURE = re.compile(r"\b(\d{4}[0-9A-Z]|[A-Z]\d{4})\b")
 _UNITS_SUFFIX = re.compile(r"^(?P<body>.+?)\s*[X×]\s*(?P<units>\d+)$")
 _PARTS = re.compile(r"[-\s]+")
 _FILENAME_PART_SEPARATOR = re.compile(r"\s+-\s+")
@@ -95,6 +96,10 @@ class FilenameFacts:
 
 def is_known_cpt(code: str) -> bool:
     return code in KNOWN_CPT_CODES or is_em_code(code)
+
+
+def procedure_codes_named(text: str) -> frozenset[str]:
+    return frozenset(_NAMED_PROCEDURE.findall(text.upper()))
 
 
 def parse_code_list(text: str) -> ParsedCodes:

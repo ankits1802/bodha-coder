@@ -21,7 +21,7 @@ export function practiceRow(changes: Partial<MyOrganizationPractice> = {}): MyOr
     id: "practice-3",
     name: "Lakeside East",
     status: "active",
-    plan: "professional",
+    plan: "per_chart",
     renews_on: "2027-01-15",
     combined_billing: true,
     users: 4,
@@ -35,7 +35,7 @@ export function practiceRow(changes: Partial<MyOrganizationPractice> = {}): MyOr
 export const OVERVIEW: OrganizationOverview = {
   id: ORGANIZATION_ID,
   name: "Acme Health",
-  plan: "professional",
+  plan: "per_chart",
   renews_on: "2027-01-15",
   practices: [
     practiceRow(),

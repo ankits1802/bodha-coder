@@ -12,6 +12,8 @@ __all__ = [
     "PAYMENT_SUCCEEDED",
     "BillingProvider",
     "BillingUnavailable",
+    "ChartPrice",
+    "ChartRead",
     "CheckoutRequest",
     "ProcessorEvent",
     "ProcessorSubscription",
@@ -38,24 +40,36 @@ class BillingUnavailable(Unavailable):
 
 
 @dataclass(frozen=True)
+class ChartPrice:
+    tier: str
+    rate_cents: int
+    standard: bool
+
+
+@dataclass(frozen=True)
+class ChartRead:
+    identifier: str
+    customer_id: str
+    price: ChartPrice
+    read_at: datetime
+
+
+@dataclass(frozen=True)
 class CheckoutRequest:
     practice_id: str | None
-    plan: str
-    interval: str
-    price_id: str
-    quantity: int
+    prices: tuple[ChartPrice, ...]
     email: str
     customer_id: str | None
     success_url: str
     cancel_url: str
     organization_id: str | None = None
+    tier: str | None = None
 
 
 @dataclass(frozen=True)
 class SubscriptionRef:
     subscription_id: str
     customer_id: str | None
-    price_id: str | None
 
 
 @dataclass(frozen=True)
@@ -71,12 +85,12 @@ class ProcessorSubscription:
     subscription_id: str
     customer_id: str | None
     practice_id: str | None
-    price_id: str | None
     status: str
     current_period_end: datetime | None
     cancel_at_period_end: bool
-    quantity: int
+    chart_tiers: tuple[str, ...]
     organization_id: str | None = None
+    tier: str | None = None
 
 
 class BillingProvider(Protocol):
@@ -88,7 +102,9 @@ class BillingProvider(Protocol):
 
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None: ...
 
-    async def set_quantity(self, ref: SubscriptionRef, quantity: int) -> None: ...
+    async def cover_price(self, subscription_id: str, price: ChartPrice) -> None: ...
+
+    async def report_read(self, read: ChartRead) -> None: ...
 
     async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent: ...
 

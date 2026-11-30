@@ -10,7 +10,7 @@ from app.codes.em import compare_em, describe_em, em_position, is_em_code
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
-from app.services.code_additions import add_on_findings, modifier_findings, prolonged_finding, visit_time
+from app.services import code_additions as additions
 from app.services.em_support import LEAD_DIRECTIONS, supported_visit, visit_reasoning
 from app.services.finding import Finding
 from app.services.risk_adjustment import risk_adjustment_findings
@@ -46,8 +46,9 @@ def build_findings(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelea
     timing: VisitTime | None = None
     if report.em is not None:
         findings += visit_findings(report.em, billed, report.code_review)
-        timing = visit_time(report.em, findings[0])
+        timing = additions.visit_time(report.em, findings[0])
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
+    findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
     if report.diagnoses is not None:
         findings += diagnosis_findings(report.diagnoses, billed, icd)
     hcc_model = hcc_model_for(report.hcc.paymentYear) if report.hcc is not None else None
@@ -65,8 +66,8 @@ def suggested_claim(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRele
 
 def visit_findings(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> list[Finding]:
     visit = em_finding(em, billed, review)
-    add_ons = add_on_findings(em, billed, visit)
-    return [visit, *modifier_findings(em, billed, visit, add_ons), *add_ons]
+    add_ons = additions.add_on_findings(em, billed, visit)
+    return [visit, *additions.modifier_findings(em, billed, visit, add_ons), *add_ons]
 
 
 def em_finding(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> Finding:
@@ -126,7 +127,7 @@ def cpt_findings(
 def _cpt_finding(
     code: Code, verdict: CodeVerdict | None, timing: VisitTime | None, evidence: tuple[str, ...]
 ) -> Finding | None:
-    prolonged = prolonged_finding(code, timing, evidence) if timing is not None else None
+    prolonged = additions.prolonged_finding(code, timing, evidence) if timing is not None else None
     if prolonged is not None:
         return prolonged
     if not is_known_cpt(code.code):

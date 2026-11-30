@@ -10,13 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, ProcessorEvent, ProcessorSubscription
 from app.core.config import get_settings
-from app.models import BillingEvent, Practice, Subscription, utcnow
+from app.models import BILLING_INTERVALS, SERVICE_TIERS, BillingEvent, Practice, Subscription, utcnow
 from app.services.audit_log import record_activity
 from app.services.inbox import Notice, notify_admins
 from app.services.organization_billing import apply_organization_subscription
 from app.services.plan_limits import is_live, subscription_for
 from app.services.plan_notices import PAYMENT_FAILED_KIND
-from app.services.plans import plan_for_price
+from app.services.plans import PER_CHART
+from app.services.service_tiers import TIER_CHOSEN, adopt_tier
 from app.services.subscription_state import (
     HQ_DECIDED_STATUSES,
     PAST_DUE,
@@ -33,6 +34,7 @@ __all__ = ["SUBSCRIPTION_CHANGED", "access_until", "apply_subscription", "receiv
 
 logger = logging.getLogger("bodha.billing")
 EVENT_KIND_LENGTH = 80
+MONTHLY = BILLING_INTERVALS[0]
 
 
 async def receive_webhook(db: AsyncSession, provider: BillingProvider, body: bytes, headers: Mapping[str, str]) -> None:
@@ -52,10 +54,10 @@ async def apply_subscription(
     practice = None if organization_id else await _practice_for(db, provider_name, state)
     if organization_id is None and practice is None:
         return
-    chosen = plan_for_price(get_settings(), provider_name, state.price_id)
-    if chosen is None:
-        logger.error("%s subscription %s has a price no plan uses", provider_name, state.subscription_id)
+    if not state.chart_tiers:
+        logger.error("%s subscription %s carries no price per chart", provider_name, state.subscription_id)
         return
+    chosen = (PER_CHART, MONTHLY)
     if organization_id is not None:
         await apply_organization_subscription(
             db, organization_id, provider_name, state, chosen, payment=payment, now=now
@@ -87,10 +89,18 @@ async def _apply_to_practice(
     write_state(row, provider_name, state, chosen, payment=payment, now=now, same=same)
     if practice.status not in HQ_DECIDED_STATUSES:
         grant_access(practice, row, was_live=was_live, grace_days=get_settings().billing_grace_days)
+    if is_live(row) and not was_live:
+        _adopt_chosen_tier(db, practice, state.tier)
     if snapshot(row) != previous:
         record_activity(db, None, SUBSCRIPTION_CHANGED, practice_id=practice.id, detail=change_detail(row))
     if row.status == PAST_DUE and not was_past_due:
         await _tell_admins_payment_failed(db, practice)
+
+
+def _adopt_chosen_tier(db: AsyncSession, practice: Practice, tier: str | None) -> None:
+    if tier not in SERVICE_TIERS or tier == practice.service_tier or practice.chart_rate_cents is not None:
+        return
+    adopt_tier(db, None, practice, tier, rate_cents=None, action=TIER_CHOSEN)
 
 
 async def _tell_admins_payment_failed(db: AsyncSession, practice: Practice) -> None:

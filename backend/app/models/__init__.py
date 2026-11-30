@@ -23,8 +23,12 @@ from app.models.base import Base, new_id, utcnow
 from app.models.billing import (
     BILLING_INTERVALS,
     BILLING_PROVIDERS,
+    CHART_SEND_DETAIL_LENGTH,
+    CHART_SEND_OUTCOMES,
     SUBSCRIPTION_STATUSES,
     BillingEvent,
+    ChartUsage,
+    ChartUsageSend,
     Subscription,
 )
 from app.models.clearinghouse import (
@@ -181,6 +185,8 @@ from app.models.usage import USAGE_COUNTS, USAGE_KINDS, USAGE_OUTCOMES, USAGE_ST
 from app.models.work_items import INBOX_KINDS, QUEUE_VIEW_NAME_LENGTH, InboxItem, QueueView
 
 __all__ = [
+    "CHART_SEND_DETAIL_LENGTH",
+    "CHART_SEND_OUTCOMES",
     "ACK_FILE_KINDS",
     "ACK_OUTCOMES",
     "AUTH_KINDS",
@@ -296,6 +302,8 @@ __all__ = [
     "Base",
     "Batch",
     "BillingEvent",
+    "ChartUsage",
+    "ChartUsageSend",
     "ClaimAck",
     "ClaimAckFile",
     "ClaimDelivery",

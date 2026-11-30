@@ -56,7 +56,7 @@ async def _evaluation_and_old_practices(practice_id: str) -> tuple[str, str]:
         purged = Practice(
             name="Purged clinic",
             status="purged",
-            plan="professional",
+            plan="per_chart",
             closed_at=OLD - timedelta(days=2600),
             purged_at=OLD,
         )

@@ -1,5 +1,5 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
-import type { BillingStatus, CheckoutPlan, PlanStanding, PlanStatus, PlanTerms } from "@/lib/api/types";
+import type { BillingStatus, PlanStanding, PlanStatus, ServiceTier } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { PLAN_CHOOSER_TEXT } from "./strings";
 
@@ -23,6 +23,7 @@ const STANDING_TONES: Record<PlanStanding, StatusTone> = {
 
 const LIVE: readonly BillingStatus[] = ["active", "past_due"];
 const words = PLAN_CHOOSER_TEXT;
+const DEFAULT_TIER: ServiceTier = "complete";
 
 export function standingView(standing: PlanStanding): { tone: StatusTone; label: string } {
   return { tone: STANDING_TONES[standing], label: words.standings[standing] };
@@ -42,10 +43,6 @@ export function isSubscribed(status: ChooserStatus): boolean {
   return status.subscription !== null && LIVE.includes(status.subscription.status);
 }
 
-export function paidPlans(plans: readonly PlanTerms[]): PlanTerms[] {
-  return plans.filter((plan) => plan.pricing === "per_provider");
-}
-
-export function initialPlan(status: ChooserStatus): CheckoutPlan {
-  return status.plan === "professional" ? "professional" : "essentials";
+export function initialTier(current: ServiceTier | null): ServiceTier {
+  return current ?? DEFAULT_TIER;
 }

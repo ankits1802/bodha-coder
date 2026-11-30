@@ -1,4 +1,3 @@
-import { PLAN_CARD_TEXT } from "@/components/shared/plan-cards/strings";
 import { dateFact, standingView } from "@/components/shared/plan-chooser/chooserModel";
 import { StatCell, StatGrid } from "@/components/ui/StatGrid";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -26,7 +25,6 @@ export function PlanSummary({ status }: { status: PlanStatus }) {
       <StatCell
         label={words.facts.payment}
         value={subscription ? words.paidBy[subscription.provider] : FORMAT_WORDS.empty}
-        note={subscription ? PLAN_CARD_TEXT.intervals[subscription.interval] : undefined}
       />
     </StatGrid>
   );

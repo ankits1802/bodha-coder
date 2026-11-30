@@ -1,11 +1,20 @@
 from app.services.expenditure import SpendRow, spend_report
 
 
-def row(
-    practice: str, provider: str, *, notes: int, cost: int, unpriced: int = 0, plan: str = "essentials"
-) -> SpendRow:
+def row(practice: str, provider: str, *, notes: int, cost: int, unpriced: int = 0, plan: str = "per_chart") -> SpendRow:
     return SpendRow(
-        f"id-{practice}", practice, plan, f"id-{provider}", provider, notes, notes, 1_000, 100, cost, unpriced
+        f"id-{practice}",
+        practice,
+        plan,
+        f"id-{provider}",
+        provider,
+        notes,
+        notes,
+        1_000,
+        100,
+        cost,
+        unpriced,
+        tier="queries",
     )
 
 
@@ -35,4 +44,4 @@ def test_practices_and_providers_run_from_the_highest_cost_then_by_name():
         ("Hillside", 0.03),
     ]
     assert [provider["name"] for provider in practices[0]["providers"]] == ["Ben Cole", "Elena Varga", "Omar Haddad"]
-    assert (practices[0]["plan_monthly_cents"], practices[1]["plan_monthly_cents"]) == (14_900, None)
+    assert (practices[0]["chart_rate_cents"], practices[1]["chart_rate_cents"]) == (50, None)

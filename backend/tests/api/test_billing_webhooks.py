@@ -11,7 +11,6 @@ from tests.api.billing_helpers import (
     LAST_PAID_DAY,
     PERIOD_END,
     TODAY_UTC,
-    configure_prices,
     hq_headers,
     practice_on_plan,
     send_event,
@@ -41,7 +40,6 @@ async def apply_at(practice_id: str, now: datetime, **changes) -> None:
 
 
 async def test_a_webhook_with_a_bad_signature_changes_nothing(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     refused = await send_event(harness, "evt_1", stripe_state(practice.id), signature="forged")
     assert (refused.status_code, refused.json()["error"]) == (400, "bad_request")
@@ -50,19 +48,24 @@ async def test_a_webhook_with_a_bad_signature_changes_nothing(harness, monkeypat
 
 
 async def test_a_webhook_for_a_payment_service_that_is_not_set_up_is_not_found(harness):
-    harness.billing.pop("paypal")
     response = await harness.client.post("/api/billing-webhooks/paypal", content=b"{}")
     assert response.status_code == 404
 
 
-async def test_an_active_subscription_opens_the_paid_plan_until_the_period_end(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_a_subscription_without_a_price_per_chart_opens_nothing(harness, monkeypatch):
     practice = await practice_on_plan(harness, "trial")
-    assert (await send_event(harness, "evt_1", stripe_state(practice.id, quantity=2))).status_code == 204
+    assert (await send_event(harness, "evt_1", stripe_state(practice.id, chart_tiers=()))).status_code == 204
     found, subscription = await stored(practice.id)
-    assert (found.status, found.plan, found.renews_on) == ("active", "essentials", LAST_PAID_DAY)
+    assert (found.plan, subscription) == ("trial", None)
+
+
+async def test_an_active_subscription_opens_the_paid_plan_until_the_period_end(harness, monkeypatch):
+    practice = await practice_on_plan(harness, "trial")
+    assert (await send_event(harness, "evt_1", stripe_state(practice.id))).status_code == 204
+    found, subscription = await stored(practice.id)
+    assert (found.status, found.plan, found.renews_on) == ("active", "per_chart", LAST_PAID_DAY)
     assert subscription is not None
-    assert (subscription.provider, subscription.customer_id, subscription.quantity) == ("stripe", "cus_1", 2)
+    assert (subscription.provider, subscription.customer_id, subscription.interval) == ("stripe", "cus_1", "monthly")
     view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
     assert view["standing"] == "active"
     assert view["subscription"] == {
@@ -71,7 +74,6 @@ async def test_an_active_subscription_opens_the_paid_plan_until_the_period_end(h
         "status": "active",
         "cancel_at_period_end": False,
         "current_period_end": LAST_PAID_DAY.isoformat(),
-        "quantity": 2,
         "managed_by": "portal",
     }
     changes = await count(Activity, Activity.action == "subscription changed", Activity.practice_id == practice.id)
@@ -79,7 +81,6 @@ async def test_an_active_subscription_opens_the_paid_plan_until_the_period_end(h
 
 
 async def test_a_repeated_event_is_applied_once(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     assert (await send_event(harness, "evt_1", stripe_state(practice.id))).status_code == 204
     repeat = await send_event(harness, "evt_1", stripe_state(practice.id, status="canceled"))
@@ -91,7 +92,6 @@ async def test_a_repeated_event_is_applied_once(harness, monkeypatch):
 
 
 async def test_a_failed_payment_keeps_access_for_the_grace_days_and_payment_restores_the_period(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await send_event(harness, "evt_1", stripe_state(practice.id))
     async with SessionFactory() as db:
@@ -114,7 +114,6 @@ async def test_a_failed_payment_keeps_access_for_the_grace_days_and_payment_rest
 
 
 async def test_the_grace_days_come_from_settings(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     monkeypatch.setattr(get_settings(), "billing_grace_days", 3)
     practice = await practice_on_plan(harness, "trial")
     await apply_at(practice.id, FAILED_AT, status="past_due")
@@ -123,7 +122,6 @@ async def test_the_grace_days_come_from_settings(harness, monkeypatch):
 
 
 async def test_a_cancelled_subscription_keeps_access_to_the_period_end_then_the_plan_ends(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await send_event(harness, "evt_1", stripe_state(practice.id))
     period_end = datetime.now(UTC) - timedelta(days=2)
@@ -142,7 +140,6 @@ async def test_a_cancelled_subscription_keeps_access_to_the_period_end_then_the_
 
 
 async def test_a_checkout_that_never_paid_leaves_the_trial_alone(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     trial_end = TODAY_UTC + timedelta(days=20)
     async with SessionFactory() as db:
@@ -156,7 +153,6 @@ async def test_a_checkout_that_never_paid_leaves_the_trial_alone(harness, monkey
 
 
 async def test_a_subscription_never_lifts_a_block(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await send_event(harness, "evt_1", stripe_state(practice.id))
     async with SessionFactory() as db:
@@ -170,19 +166,18 @@ async def test_a_subscription_never_lifts_a_block(harness, monkeypatch):
 
 
 async def test_hq_cannot_change_the_plan_or_renewal_of_a_paying_practice(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     hq = await hq_headers(harness, practice)
     path = f"/api/hq/practices/{practice.id}"
     await send_event(harness, "evt_1", stripe_state(practice.id))
-    for change in ({"renews_on": "2030-01-01"}, {"plan": "professional"}):
+    for change in ({"renews_on": "2030-01-01"}, {"plan": "enterprise"}):
         refused = await harness.client.patch(path, headers=hq, json=change)
         assert (refused.status_code, "Stripe" in refused.json()["message"]) == (409, True)
     assert (await harness.client.post(f"{path}/renew", headers=hq, json={"until": None})).status_code == 409
     assert (await harness.client.patch(path, headers=hq, json={"seats": 12})).status_code == 204
     [row] = (await harness.client.get("/api/hq/practices", headers=hq)).json()
     assert (row["plan"], row["billing_provider"], row["billing_status"], row["billing_interval"]) == (
-        "essentials",
+        "per_chart",
         "stripe",
         "active",
         "monthly",
@@ -192,7 +187,6 @@ async def test_hq_cannot_change_the_plan_or_renewal_of_a_paying_practice(harness
 
 
 async def test_a_paying_practice_cannot_be_closed_until_its_subscription_ends(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     hq = await hq_headers(harness, practice)
     path = f"/api/hq/practices/{practice.id}"

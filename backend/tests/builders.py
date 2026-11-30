@@ -131,7 +131,7 @@ async def new_practice(
             "name": name,
             "admin_name": "Practice Admin",
             "admin_email": admin_email,
-            "plan": "professional",
+            "plan": "per_chart",
             "seats": 10,
         },
     )

@@ -114,7 +114,7 @@ async def test_joining_automatically_gives_the_chosen_role_once_the_password_is_
 
 
 async def test_a_full_practice_takes_a_request_instead_of_an_automatic_join(harness):
-    practice = await practice_on_plan(harness, "professional", seats=1)
+    practice = await practice_on_plan(harness, "per_chart", seats=1)
     await verified_domain(harness, practice.admin, mode="auto")
     token = await _signed_up(harness)
 

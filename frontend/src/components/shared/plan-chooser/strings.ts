@@ -2,7 +2,7 @@ import type { BillingProvider, PlanStanding } from "@/lib/api/types";
 
 export const PLAN_CHOOSER_TEXT = {
   plansHeading: "Plans",
-  plansLabel: "Plan",
+  tiersLabel: "Tier",
   facts: {
     plan: "Plan",
     trialEnds: "Trial ends",
@@ -26,16 +26,12 @@ export const PLAN_CHOOSER_TEXT = {
   daysLeft: (days: number) => (days === 1 ? "1 day left" : `${days} days left`),
   usage: (used: number, limit: number | null) => (limit === null ? `${used}` : `${used} of ${limit}`),
   paidBy: { stripe: "Card", paypal: "PayPal" } satisfies Record<BillingProvider, string>,
-  current: "Current plan",
-  choose: "Choose plan",
+  current: "Current tier",
+  choose: "Subscribe",
+  changeTier: "Change tier",
+  tierChanged: "Tier changed",
+  arranged: "Your rate per chart was arranged with Bodha",
   unavailable: "Online payment is not set up",
-  payWith: {
-    title: "Pay with",
-    label: "Payment method",
-    via: { stripe: "via Stripe", paypal: "" } satisfies Record<BillingProvider, string>,
-    continue: "Continue",
-    cancel: "Cancel",
-  },
   manage: "Manage billing",
   cancel: {
     button: "Cancel at period end",

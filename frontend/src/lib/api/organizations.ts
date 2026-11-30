@@ -1,7 +1,6 @@
 import { request, requestNothing } from "./client";
 import type {
   AccessRequest,
-  CheckoutRequest,
   Created,
   InsightDays,
   LocationRequest,
@@ -45,8 +44,8 @@ export function getOrganizationPlan(organizationId: string): Promise<Organizatio
   return request<OrganizationPlan>(apiPath(organizationId, "/plan"));
 }
 
-export function startOrganizationCheckout(organizationId: string, body: CheckoutRequest): Promise<RedirectLink> {
-  return request<RedirectLink>(apiPath(organizationId, "/plan/checkout"), { body });
+export function startOrganizationCheckout(organizationId: string): Promise<RedirectLink> {
+  return request<RedirectLink>(apiPath(organizationId, "/plan/checkout"), { method: "POST" });
 }
 
 export function openOrganizationPortal(organizationId: string): Promise<RedirectLink> {

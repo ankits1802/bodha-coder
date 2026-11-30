@@ -2415,6 +2415,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plan/tier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["choose_tier_api_plan_tier_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -4239,11 +4255,6 @@ export interface components {
             icd: "coding" | "queries" | "complete";
             mips: "coding" | "queries" | "complete";
         };
-        CheckoutBody: {
-            interval: "monthly" | "annual";
-            plan: "essentials" | "professional";
-            provider: "stripe" | "paypal";
-        };
         Checks: {
             audit: boolean;
             cdi: boolean;
@@ -5084,7 +5095,7 @@ export interface components {
             created_on: string;
             id: string;
             name: string;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             practices: number;
             providers: number;
             purge_after: string | null;
@@ -5157,7 +5168,7 @@ export interface components {
             name: string;
             organization_id: string | null;
             organization_name: string | null;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             providers: number;
             purge_after: string | null;
             purged_at: string | null;
@@ -5534,7 +5545,7 @@ export interface components {
             my_role: ("admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer") | null;
             name: string;
             open: boolean;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             providers: number;
             renews_on: string | null;
             status: "trial" | "active" | "ended" | "blocked" | "closed" | "purged";
@@ -5701,7 +5712,7 @@ export interface components {
         };
         OrganizationBody: {
             name: string;
-            plan?: "trial" | "essentials" | "professional" | "enterprise";
+            plan?: "trial" | "per_chart" | "enterprise";
         };
         OrganizationChoice: {
             id: string;
@@ -5717,7 +5728,7 @@ export interface components {
             admins: components["schemas"]["OrganizationAdminRow"][];
             id: string;
             name: string;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             practices: components["schemas"]["MyOrganizationPractice"][];
             renews_on: string | null;
         };
@@ -5728,7 +5739,7 @@ export interface components {
         };
         OrganizationPlan: {
             ending_soon: boolean;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             practices: components["schemas"]["PracticeUsage"][];
             providers: number;
             renews_on: string | null;
@@ -5740,7 +5751,7 @@ export interface components {
             id: string;
             name: string;
             open: boolean;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             providers: number;
             renews_on: string | null;
             status: "trial" | "active" | "ended" | "blocked" | "closed" | "purged";
@@ -5751,7 +5762,7 @@ export interface components {
         };
         OrganizationUpdateBody: {
             name?: string | null;
-            plan?: ("trial" | "essentials" | "professional" | "enterprise") | null;
+            plan?: ("trial" | "per_chart" | "enterprise") | null;
         };
         OtherRequest: {
             id: string;
@@ -5846,12 +5857,13 @@ export interface components {
         PlanCatalog: {
             plans: components["schemas"]["PlanTerms"][];
             providers: ("stripe" | "paypal")[];
+            tiers: components["schemas"]["PlanTier"][];
             trial_days: number;
         };
         PlanStatus: {
             ending_soon: boolean;
             organization?: components["schemas"]["PayerOrganization"];
-            plan: "trial" | "essentials" | "professional" | "enterprise";
+            plan: "trial" | "per_chart" | "enterprise";
             provider_limit: number | null;
             providers: number;
             renews_on: string | null;
@@ -5868,17 +5880,19 @@ export interface components {
             interval: "monthly" | "annual";
             managed_by: "portal" | "cancel";
             provider: "stripe" | "paypal";
-            quantity: number;
             status: "pending" | "active" | "past_due" | "canceled" | "expired";
         };
         PlanTerms: {
-            annual_cents: number | null;
-            annual_months_free: number | null;
-            key: "trial" | "essentials" | "professional" | "enterprise";
+            key: "trial" | "per_chart" | "enterprise";
             max_providers: number | null;
             max_users: number | null;
-            monthly_cents: number | null;
-            pricing: "free" | "per_provider" | "custom";
+            pricing: "free" | "per_chart" | "custom";
+        };
+        PlanTier: {
+            asks_providers: boolean;
+            checks: ("em" | "icd" | "cdi" | "audit" | "mips" | "hcc")[];
+            rate_cents: number;
+            tier: "coding" | "queries" | "complete";
         };
         PointerChoice: {
             code: string;
@@ -5972,6 +5986,7 @@ export interface components {
         };
         PracticeSpend: {
             analyses: number;
+            chart_rate_cents: number | null;
             cost_per_note_usd: number | null;
             cost_usd: number;
             id: string;
@@ -5979,8 +5994,7 @@ export interface components {
             name: string;
             notes: number;
             output_tokens: number;
-            plan: "trial" | "essentials" | "professional" | "enterprise";
-            plan_monthly_cents: number | null;
+            plan: "trial" | "per_chart" | "enterprise";
             providers: components["schemas"]["ProviderSpend"][];
             unpriced_analyses: number;
         };
@@ -6756,6 +6770,9 @@ export interface components {
             revision: number;
             source: "document" | "addendum";
             text: string;
+        };
+        TierChoiceBody: {
+            tier: "coding" | "queries" | "complete";
         };
         TierRates: {
             coding: number;
@@ -14662,11 +14679,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckoutBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -15430,7 +15443,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CheckoutBody"];
+                "application/json": components["schemas"]["TierChoiceBody"];
             };
         };
         responses: {
@@ -15504,6 +15517,61 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_tier_api_plan_tier_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TierChoiceBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

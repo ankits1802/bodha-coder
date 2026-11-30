@@ -486,7 +486,7 @@ export const HQ_TEXT = {
       perNote: "Per note",
       unpriced: "No price",
     },
-    perProvider: (price: string) => `${price} / provider / month`,
+    perChart: (price: string) => `${price} per chart`,
     csvHeader: [
       "practice",
       "provider",

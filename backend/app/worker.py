@@ -31,6 +31,7 @@ from app.core.model_prices import PriceBook
 from app.models import Analysis, utcnow
 from app.services.ack_polling import poll_acknowledgments
 from app.services.analysis import AnalysisDeps, claim_next, fail_attempt, run_analysis, stale_running
+from app.services.chart_usage import report_chart_reads
 from app.services.digests import send_due_digests
 from app.services.ehr_pull import poll_ehr_connections
 from app.services.email_intake import poll_email_intake
@@ -39,7 +40,6 @@ from app.services.file_sweep import sweep_orphan_files
 from app.services.intake import poll_intake
 from app.services.job_control import queue_counts, requeue_interrupted
 from app.services.plan_notices import notify_plans_ending
-from app.services.quantity_sync import sync_quantities
 from app.services.query_governance import escalate_unanswered
 from app.services.reminders import expire_requests, send_due_reminders
 from app.services.retention import purge_access_logs
@@ -55,7 +55,7 @@ EHR_INTERVAL_SECONDS = 60
 EVALUATION_INTERVAL_SECONDS = 60
 ESCALATION_INTERVAL_SECONDS = 3_600
 SWEEP_INTERVAL_SECONDS = 86_400
-QUANTITY_SYNC_INTERVAL_SECONDS = 900
+CHART_REPORT_INTERVAL_SECONDS = 300
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 STALE_EVALUATION = timedelta(hours=6)
@@ -192,9 +192,9 @@ async def notify_plans_ending_once() -> None:
         await notify_plans_ending(db, utcnow())
 
 
-async def sync_quantities_once(billing: dict[str, BillingProvider]) -> None:
+async def report_chart_reads_once(billing: dict[str, BillingProvider]) -> None:
     async with SessionFactory() as db:
-        await sync_quantities(db, billing)
+        await report_chart_reads(db, billing)
 
 
 async def evaluate_once(deps: AnalysisDeps) -> None:
@@ -251,7 +251,11 @@ async def run() -> None:
         every(EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps)),
         every(ESCALATION_INTERVAL_SECONDS, "escalation", lambda: escalate_once(messenger)),
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
-        every(QUANTITY_SYNC_INTERVAL_SECONDS, "subscription quantity sync", lambda: sync_quantities_once(billing)),
+        every(
+            CHART_REPORT_INTERVAL_SECONDS,
+            "chart reads to the payment service",
+            lambda: report_chart_reads_once(billing),
+        ),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         every(
             ACKNOWLEDGMENT_INTERVAL_SECONDS,

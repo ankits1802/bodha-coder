@@ -16,7 +16,7 @@ const PRACTICE: HqPractice = {
   id: "p1",
   name: "Lakeside Primary Care",
   status: "blocked",
-  plan: "professional",
+  plan: "per_chart",
   seats: 10,
   users: 4,
   providers: 6,

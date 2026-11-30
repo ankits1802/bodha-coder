@@ -1,4 +1,3 @@
-import { PLAN_CARD_TEXT } from "@/components/shared/plan-cards/strings";
 import { dateFact, standingView } from "@/components/shared/plan-chooser/chooserModel";
 import { PLAN_CHOOSER_TEXT } from "@/components/shared/plan-chooser/strings";
 import { StatCell, StatGrid } from "@/components/ui/StatGrid";
@@ -21,7 +20,6 @@ export function OrganizationPlanSummary({ plan }: { plan: OrganizationPlan }) {
       <StatCell
         label={facts.payment}
         value={subscription ? PLAN_CHOOSER_TEXT.paidBy[subscription.provider] : FORMAT_WORDS.empty}
-        note={subscription ? PLAN_CARD_TEXT.intervals[subscription.interval] : undefined}
       />
     </StatGrid>
   );

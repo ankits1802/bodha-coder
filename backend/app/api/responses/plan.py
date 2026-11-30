@@ -2,7 +2,7 @@ from typing import Literal
 
 from app.api.responses.auth import ServiceTier
 from app.api.responses.base import Omittable, View
-from app.models import BILLING_INTERVALS, BILLING_PROVIDERS, SUBSCRIPTION_STATUSES
+from app.models import BILLING_INTERVALS, BILLING_PROVIDERS, DEFAULT_CHECKS, SUBSCRIPTION_STATUSES
 from app.services.plans import PLAN_KEYS, PRICINGS
 from app.services.subscriptions import MANAGE_ACTIONS, STANDINGS
 
@@ -15,6 +15,7 @@ __all__ = [
     "PlanStatus",
     "PlanSubscription",
     "PlanTerms",
+    "PlanTier",
     "RedirectLink",
     "ServiceUsage",
     "TierRates",
@@ -23,20 +24,26 @@ __all__ = [
 PlanKey = Literal[PLAN_KEYS]
 BillingProviderName = Literal[BILLING_PROVIDERS]
 BillingInterval = Literal[BILLING_INTERVALS]
+CheckKey = Literal[tuple(DEFAULT_CHECKS)]
 
 
 class PlanTerms(View):
     key: PlanKey
     pricing: Literal[PRICINGS]
-    monthly_cents: int | None
-    annual_cents: int | None
-    annual_months_free: int | None
     max_users: int | None
     max_providers: int | None
 
 
+class PlanTier(View):
+    tier: ServiceTier
+    rate_cents: int
+    checks: list[CheckKey]
+    asks_providers: bool
+
+
 class PlanCatalog(View):
     plans: list[PlanTerms]
+    tiers: list[PlanTier]
     providers: list[BillingProviderName]
     trial_days: int
 
@@ -47,7 +54,6 @@ class PlanSubscription(View):
     status: Literal[SUBSCRIPTION_STATUSES]
     cancel_at_period_end: bool
     current_period_end: str | None
-    quantity: int
     managed_by: Literal[MANAGE_ACTIONS]
 
 

@@ -12,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Invalid, NotFound
 from app.core.model_prices import usd_from_microusd
 from app.models import Analysis, Note, Organization, Practice, Provider
-from app.services.plans import CATALOG
+from app.services.plans import PER_CHART
+from app.services.service_tiers import TIER_RATES_CENTS
 
 __all__ = [
     "SPEND_TIME_ZONE",
@@ -36,6 +37,8 @@ class PracticeRef:
     id: str
     name: str
     plan: str
+    tier: str = ""
+    custom_rate: int | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +54,8 @@ class SpendRow:
     output_tokens: int
     cost_microusd: int
     unpriced: int
+    tier: str = ""
+    custom_rate: int | None = None
 
 
 @dataclass(frozen=True)
@@ -80,7 +85,8 @@ async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendS
 
 
 async def _practices(db: AsyncSession, scope: SpendScope) -> list[PracticeRef]:
-    query = select(Practice.id, Practice.name, Practice.plan).order_by(Practice.name, Practice.id)
+    query = select(Practice.id, Practice.name, Practice.plan, Practice.service_tier, Practice.chart_rate_cents)
+    query = query.order_by(Practice.name, Practice.id)
     if scope.practice_id is not None:
         query = query.where(Practice.id == scope.practice_id)
     if scope.organization_id is not None:
@@ -134,17 +140,22 @@ def spend_figures(rows: list[SpendRow]) -> dict[str, Any]:
 
 
 def _practice_of(row: SpendRow) -> PracticeRef:
-    return PracticeRef(row.practice_id, row.practice_name, row.plan)
+    return PracticeRef(row.practice_id, row.practice_name, row.plan, row.tier, row.custom_rate)
+
+
+def _chart_rate(practice: PracticeRef) -> int | None:
+    if practice.plan != PER_CHART:
+        return None
+    return practice.custom_rate if practice.custom_rate is not None else TIER_RATES_CENTS.get(practice.tier)
 
 
 def _practice_view(practice: PracticeRef, group: list[SpendRow]) -> dict[str, Any]:
-    terms = CATALOG.get(practice.plan)
     providers = sorted(group, key=lambda row: (-row.cost_microusd, row.provider_name, row.provider_id))
     return {
         "id": practice.id,
         "name": practice.name,
         "plan": practice.plan,
-        "plan_monthly_cents": terms.monthly_cents if terms else None,
+        "chart_rate_cents": _chart_rate(practice),
         **spend_figures(group),
         "providers": [{"id": row.provider_id, "name": row.provider_name, **spend_figures([row])} for row in providers],
     }
@@ -172,20 +183,30 @@ async def _spend_rows(db: AsyncSession, conditions: list[ColumnElement[bool]]) -
             func.coalesce(func.sum(Analysis.output_tokens), 0),
             func.coalesce(func.sum(Analysis.cost_microusd), 0),
             func.count(Analysis.id).filter(Analysis.cost_microusd.is_(None)),
+            Practice.service_tier,
+            Practice.chart_rate_cents,
         )
         .select_from(Analysis)
         .join(Note, Note.id == Analysis.note_id)
         .join(Practice, Practice.id == Note.practice_id)
         .join(Provider, Provider.id == Note.provider_id)
         .where(CONSUMED_TOKENS, *conditions)
-        .group_by(Note.practice_id, Practice.name, Practice.plan, Note.provider_id, Provider.name)
+        .group_by(
+            Note.practice_id,
+            Practice.name,
+            Practice.plan,
+            Practice.service_tier,
+            Practice.chart_rate_cents,
+            Note.provider_id,
+            Provider.name,
+        )
     )
     return [_spend_row(tuple(row)) for row in rows.all()]
 
 
 def _spend_row(values: tuple[Any, ...]) -> SpendRow:
-    names, counts = values[:5], values[5:]
-    return SpendRow(*names, *(int(count) for count in counts))
+    names, counts, (tier, custom_rate) = values[:5], values[5:11], values[11:]
+    return SpendRow(*names, *(int(count) for count in counts), tier=tier, custom_rate=custom_rate)
 
 
 async def _unpriced_models(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> list[str]:

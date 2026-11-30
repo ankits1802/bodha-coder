@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter
 
 from app.api.bodies import ConfirmPracticeBody, RenewBody
 from app.api.organization_bodies import (
@@ -16,8 +16,7 @@ from app.api.responses.base import Created, ExactRoute
 from app.api.responses.hq import Renewal
 from app.api.responses.organizations import HqOrganization, HqOrganizationPage, OrganizationPurged
 from app.api.routes.hq import HqActor
-from app.api.routes.organizations import sync_organization
-from app.api.wiring import BillingProviders, Mail, Store
+from app.api.wiring import Mail, Store
 from app.core.deps import Db
 from app.services import hq_organizations, organization_admins, organization_retention
 
@@ -64,12 +63,8 @@ async def detach(
     practice_id: str,
     db: Db,
     actor: HqActor,
-    *,
-    billing: BillingProviders,
-    background: BackgroundTasks,
 ) -> None:
     await hq_organizations.detach_practice(db, actor, organization_id, practice_id)
-    background.add_task(sync_organization, billing, organization_id)
 
 
 @router.put(f"{ORGANIZATION}/practices/{{practice_id}}/billing", status_code=204)
@@ -79,13 +74,8 @@ async def set_billing(
     body: CombinedBillingBody,
     db: Db,
     actor: HqActor,
-    *,
-    billing: BillingProviders,
-    background: BackgroundTasks,
 ) -> None:
-    combined = body.combined
-    if await hq_organizations.set_practice_combined(db, actor, organization_id, practice_id, combined=combined):
-        background.add_task(sync_organization, billing, organization_id)
+    await hq_organizations.set_practice_combined(db, actor, organization_id, practice_id, combined=body.combined)
 
 
 @router.post(f"{ORGANIZATION}/admins", response_model=Created)

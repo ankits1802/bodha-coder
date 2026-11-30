@@ -2480,42 +2480,6 @@
         "title": "CheckTiers",
         "type": "object"
       },
-      "CheckoutBody": {
-        "additionalProperties": false,
-        "properties": {
-          "interval": {
-            "enum": [
-              "monthly",
-              "annual"
-            ],
-            "title": "Interval",
-            "type": "string"
-          },
-          "plan": {
-            "enum": [
-              "essentials",
-              "professional"
-            ],
-            "title": "Plan",
-            "type": "string"
-          },
-          "provider": {
-            "enum": [
-              "stripe",
-              "paypal"
-            ],
-            "title": "Provider",
-            "type": "string"
-          }
-        },
-        "required": [
-          "plan",
-          "interval",
-          "provider"
-        ],
-        "title": "CheckoutBody",
-        "type": "object"
-      },
       "Checks": {
         "additionalProperties": false,
         "properties": {
@@ -8294,8 +8258,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -8811,8 +8774,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -11043,8 +11005,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -12277,8 +12238,7 @@
             "default": "trial",
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -12363,8 +12323,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -12442,8 +12401,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -12529,8 +12487,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -12617,8 +12574,7 @@
               {
                 "enum": [
                   "trial",
-                  "essentials",
-                  "professional",
+                  "per_chart",
                   "enterprise"
                 ],
                 "type": "string"
@@ -13306,6 +13262,13 @@
             "title": "Providers",
             "type": "array"
           },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/PlanTier"
+            },
+            "title": "Tiers",
+            "type": "array"
+          },
           "trial_days": {
             "title": "Trial Days",
             "type": "integer"
@@ -13313,6 +13276,7 @@
         },
         "required": [
           "plans",
+          "tiers",
           "providers",
           "trial_days"
         ],
@@ -13333,8 +13297,7 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
@@ -13477,10 +13440,6 @@
             "title": "Provider",
             "type": "string"
           },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          },
           "status": {
             "enum": [
               "pending",
@@ -13499,7 +13458,6 @@
           "status",
           "cancel_at_period_end",
           "current_period_end",
-          "quantity",
           "managed_by"
         ],
         "title": "PlanSubscription",
@@ -13508,33 +13466,10 @@
       "PlanTerms": {
         "additionalProperties": false,
         "properties": {
-          "annual_cents": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Annual Cents"
-          },
-          "annual_months_free": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Annual Months Free"
-          },
           "key": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Key",
@@ -13562,21 +13497,10 @@
             ],
             "title": "Max Users"
           },
-          "monthly_cents": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Monthly Cents"
-          },
           "pricing": {
             "enum": [
               "free",
-              "per_provider",
+              "per_chart",
               "custom"
             ],
             "title": "Pricing",
@@ -13586,13 +13510,55 @@
         "required": [
           "key",
           "pricing",
-          "monthly_cents",
-          "annual_cents",
-          "annual_months_free",
           "max_users",
           "max_providers"
         ],
         "title": "PlanTerms",
+        "type": "object"
+      },
+      "PlanTier": {
+        "additionalProperties": false,
+        "properties": {
+          "asks_providers": {
+            "title": "Asks Providers",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "enum": [
+                "em",
+                "icd",
+                "cdi",
+                "audit",
+                "mips",
+                "hcc"
+              ],
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "rate_cents": {
+            "title": "Rate Cents",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "rate_cents",
+          "checks",
+          "asks_providers"
+        ],
+        "title": "PlanTier",
         "type": "object"
       },
       "PointerChoice": {
@@ -14152,6 +14118,17 @@
             "title": "Analyses",
             "type": "integer"
           },
+          "chart_rate_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chart Rate Cents"
+          },
           "cost_per_note_usd": {
             "anyOf": [
               {
@@ -14190,23 +14167,11 @@
           "plan": {
             "enum": [
               "trial",
-              "essentials",
-              "professional",
+              "per_chart",
               "enterprise"
             ],
             "title": "Plan",
             "type": "string"
-          },
-          "plan_monthly_cents": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Plan Monthly Cents"
           },
           "providers": {
             "items": {
@@ -14231,7 +14196,7 @@
           "id",
           "name",
           "plan",
-          "plan_monthly_cents",
+          "chart_rate_cents",
           "providers"
         ],
         "title": "PracticeSpend",
@@ -19503,6 +19468,25 @@
           "text"
         ],
         "title": "TextRevision",
+        "type": "object"
+      },
+      "TierChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "tier": {
+            "enum": [
+              "coding",
+              "queries",
+              "complete"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier"
+        ],
+        "title": "TierChoiceBody",
         "type": "object"
       },
       "TierRates": {
@@ -33440,16 +33424,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckoutBody"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
@@ -34716,7 +34690,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CheckoutBody"
+                "$ref": "#/components/schemas/TierChoiceBody"
               }
             }
           },
@@ -34844,6 +34818,88 @@
           }
         },
         "summary": "Portal",
+        "tags": [
+          "plan"
+        ]
+      }
+    },
+    "/api/plan/tier": {
+      "put": {
+        "operationId": "choose_tier_api_plan_tier_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierChoiceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Choose Tier",
         "tags": [
           "plan"
         ]

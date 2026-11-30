@@ -24,6 +24,12 @@ For each item:
   the note does not support
 - evidence: verbatim quotes from the note that the verdict rests on; empty when the note is silent
 
+opportunities: codes from PRACTICE RULES listedCodes that are NOT among billedCodes and that the note supports as
+documented, one item each with code (exactly as listed), name (the code's short description), reason (one or two
+sentences naming what the note documents that the code requires) and evidence (verbatim quotes). Leave out a
+listed code whose requirements the note does not fully document, every E/M visit code (TASK "em" sets the
+level), and any code the practice did not list. An empty list when there are no PRACTICE RULES or nothing fits.
+
 em_reason: one or two sentences comparing the billed E/M code with the level the documentation supports (by MDM
 elements or by documented total time); "" when no E/M code is billed.
 

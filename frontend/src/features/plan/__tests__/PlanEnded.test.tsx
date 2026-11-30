@@ -68,8 +68,8 @@ describe("PlanScreen after the plan has ended", () => {
     expect(screen.getByText(ENDED_LINE)).toBeInTheDocument();
     const summary = await screen.findByRole("region", { name: "Current plan" });
     expect(within(summary).getAllByText("Ended").length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("button", { name: "Choose plan" }));
-    expect(startCheckout).toHaveBeenCalledWith({ plan: "essentials", interval: "monthly", provider: "stripe" });
+    await user.click(screen.getByRole("button", { name: "Subscribe" }));
+    expect(startCheckout).toHaveBeenCalledWith("complete");
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith(CHECKOUT_URL));
   });
 
@@ -93,7 +93,7 @@ describe("PlanScreen after the plan has ended", () => {
     render(<PlanScreen />);
     await screen.findByRole("region", { name: "Current plan" });
     expect(screen.getByText(ENDED_LINE)).toBeInTheDocument();
-    const active = planStatus({ plan: "essentials", standing: "active", trial_days_left: null, subscription: subscription() });
+    const active = planStatus({ plan: "per_chart", standing: "active", trial_days_left: null, subscription: subscription() });
     vi.mocked(getPlanStatus).mockResolvedValue(active);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4000);

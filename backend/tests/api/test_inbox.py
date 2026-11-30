@@ -8,7 +8,7 @@ from app.core.db import SessionFactory
 from app.models import AddendumRequest, Practice, Subscription, utcnow
 from app.services.plan_notices import notify_plans_ending
 from app.services.reminders import expire_requests
-from tests.api.billing_helpers import configure_prices, practice_on_plan, send_event, stripe_state
+from tests.api.billing_helpers import practice_on_plan, send_event, stripe_state
 from tests.api.inbox_helpers import CODER_EMAIL, ask_provider, entries, inbox_of, stored_items
 from tests.api.review_helpers import (
     approve,
@@ -130,7 +130,6 @@ async def test_a_blind_audit_draw_writes_nothing_to_the_inbox(harness, icd_catal
 
 
 async def test_a_failed_payment_tells_every_active_admin_once(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     practice = await practice_on_plan(harness, "trial")
     await send_event(harness, "evt_1", stripe_state(practice.id))
     assert (await inbox_of(harness, practice.admin))["items"] == []
@@ -171,7 +170,7 @@ async def test_a_live_subscription_is_not_told_its_plan_is_ending(harness):
                 practice_id=practice.id,
                 provider="stripe",
                 subscription_id="sub_1",
-                plan="professional",
+                plan="per_chart",
                 interval="monthly",
                 status="active",
             )

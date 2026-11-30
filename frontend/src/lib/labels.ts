@@ -95,8 +95,7 @@ export const MEMBER_STATUS_LABELS: Record<MemberStatus, string> = {
 
 export const PLAN_LABELS: Record<Plan, string> = {
   trial: "Trial",
-  essentials: "Essentials",
-  professional: "Professional",
+  per_chart: "Per chart",
   enterprise: "Enterprise",
 };
 

@@ -48,5 +48,5 @@ def test_the_cdi_task_asks_for_placeholders_from_the_note_only_and_keeps_the_tex
     assert "# REFINED ASSESSMENT AND PLAN" in CDI_TASK
     assert "never sent to the provider" in CDI_TASK
     assert "placeholder in square" in CDI_TASK
-    assert "Never fill a placeholder with a guess." in CDI_TASK
+    assert "Never fill a placeholder with a guess." in " ".join(CDI_TASK.split())
     assert "summaryGuidance and refinedAssessmentPlan" in CDI_TASK

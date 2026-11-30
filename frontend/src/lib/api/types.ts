@@ -361,8 +361,8 @@ export type PlanSubscription = Schemas["PlanSubscription"];
 export type BillingProvider = PlanSubscription["provider"];
 export type BillingInterval = PlanSubscription["interval"];
 export type BillingStatus = PlanSubscription["status"];
-export type CheckoutRequest = Schemas["CheckoutBody"];
-export type CheckoutPlan = CheckoutRequest["plan"];
+export type PlanTier = Schemas["PlanTier"];
+export type TierChoice = Schemas["TierChoiceBody"];
 export type RedirectLink = Schemas["RedirectLink"];
 
 export type DayNote = Schemas["DayNote"];

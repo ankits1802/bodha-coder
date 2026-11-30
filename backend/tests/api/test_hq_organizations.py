@@ -193,7 +193,7 @@ async def test_spend_can_be_read_for_the_practices_of_one_organization(harness):
 async def test_the_overview_counts_every_organization_the_list_shows_and_spend_since_the_first_of_the_month(harness):
     group = await organization_of_two(harness)
     bay = await harness.client.post(
-        "/api/hq/organizations", headers=group.hq, json={"name": "Bay Group", "plan": "essentials"}
+        "/api/hq/organizations", headers=group.hq, json={"name": "Bay Group", "plan": "per_chart"}
     )
     bay_path = f"/api/hq/organizations/{bay.json()['id']}"
     closed = await harness.client.post(f"{bay_path}/close", headers=group.hq, json={"confirm_name": "Bay Group"})

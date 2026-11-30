@@ -5,7 +5,7 @@ import { Chevron } from "@/components/ui/Chevron";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { PracticeSpend, SpendFigures } from "@/lib/api/types";
 import { PLAN_LABELS } from "@/lib/labels";
-import { formatCount, formatMoney, formatUnitCost, formatWholeDollars } from "@/lib/format";
+import { formatCount, formatMoney, formatUnitCost, formatCents } from "@/lib/format";
 import { HQ_TEXT } from "../strings";
 
 const words = HQ_TEXT.spend;
@@ -29,10 +29,8 @@ function PlanCell({ practice }: { practice: PracticeSpend }) {
   return (
     <Td>
       <span className="block">{PLAN_LABELS[practice.plan]}</span>
-      {practice.plan_monthly_cents === null ? null : (
-        <span className="block text-footnote text-secondary tabular-nums">
-          {words.perProvider(formatWholeDollars(practice.plan_monthly_cents))}
-        </span>
+      {practice.chart_rate_cents === null ? null : (
+        <span className="block text-footnote text-secondary tabular-nums">{words.perChart(formatCents(practice.chart_rate_cents))}</span>
       )}
     </Td>
   );

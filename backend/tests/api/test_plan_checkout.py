@@ -3,78 +3,76 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import update
 
+from app.adapters.billing_contract import ChartPrice
+from app.core.calendar import month_of, today_in
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Practice
-from tests.api.billing_helpers import (
-    LAST_PAID_DAY,
-    add_provider,
-    configure_prices,
-    paypal_state,
-    practice_on_plan,
-    send_event,
-    stripe_state,
-)
+from app.services.subscriptions import CHOOSE_AT_CHECKOUT, RATE_ARRANGED
+from tests.api.billing_helpers import LAST_PAID_DAY, add_provider, practice_on_plan, send_event, stripe_state
 from tests.builders import invite_member, practice_with_provider, sign_in
 
-CHECKOUT = {"plan": "essentials", "interval": "monthly", "provider": "stripe"}
+PRACTICE_ZONE = ZoneInfo("America/Chicago")
+CHECKOUT = {"tier": "queries"}
 PLAN_ROUTES = (
     ("GET", "/api/plan"),
     ("POST", "/api/plan/checkout"),
+    ("PUT", "/api/plan/tier"),
     ("POST", "/api/plan/portal"),
     ("POST", "/api/plan/cancel"),
 )
 
 
-async def test_the_plan_catalog_is_public_and_offers_only_fully_configured_payment_services(harness, monkeypatch):
-    bare = (await harness.client.get("/api/plans")).json()
-    assert (bare["providers"], bare["trial_days"]) == ([], 14)
-    assert [plan["key"] for plan in bare["plans"]] == ["trial", "essentials", "professional", "enterprise"]
-    essentials, professional = bare["plans"][1], bare["plans"][2]
-    assert (essentials["monthly_cents"], essentials["annual_cents"], essentials["annual_months_free"]) == (
-        14_900,
-        149_000,
-        2,
-    )
-    assert (professional["pricing"], professional["max_users"], professional["max_providers"]) == (
-        "per_provider",
-        None,
-        50,
-    )
-    configure_prices(monkeypatch, "stripe")
-    assert (await harness.client.get("/api/plans")).json()["providers"] == ["stripe"]
-    configure_prices(monkeypatch, "paypal")
-    assert (await harness.client.get("/api/plans")).json()["providers"] == ["stripe", "paypal"]
+async def _hq(harness, practice) -> dict[str, str]:
+    return await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)
 
 
-async def test_only_an_admin_reaches_plan_and_billing(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def _service(harness, practice) -> dict:
+    return (await harness.client.get("/api/plan", headers=practice.admin)).json()["service"]
+
+
+async def test_the_catalog_is_public_and_offers_three_tiers_priced_per_chart(harness):
+    catalog = (await harness.client.get("/api/plans")).json()
+    assert (catalog["providers"], catalog["trial_days"]) == (["stripe"], 14)
+    assert [(plan["key"], plan["pricing"]) for plan in catalog["plans"]] == [
+        ("trial", "free"),
+        ("per_chart", "per_chart"),
+        ("enterprise", "custom"),
+    ]
+    assert [(tier["tier"], tier["rate_cents"], tier["asks_providers"]) for tier in catalog["tiers"]] == [
+        ("coding", 20, False),
+        ("queries", 50, True),
+        ("complete", 75, True),
+    ]
+    assert catalog["tiers"][0]["checks"] == ["audit", "em", "icd"]
+    assert catalog["tiers"][2]["checks"] == ["audit", "cdi", "em", "hcc", "icd", "mips"]
+    per_chart = catalog["plans"][1]
+    assert (per_chart["max_users"], per_chart["max_providers"]) == (None, None)
+
+
+async def test_only_an_admin_reaches_plan_and_billing(harness):
     practice = await practice_with_provider(harness)
     await invite_member(harness, practice, name="Casey Lee", email="casey@lakeside.example.com", role="coder")
     coder = await sign_in(harness.client, "casey@lakeside.example.com", secret_box=practice.secrets)
     for method, path in PLAN_ROUTES:
-        body = CHECKOUT if path.endswith("checkout") else None
+        body = CHECKOUT if path.endswith(("checkout", "tier")) else None
         response = await harness.client.request(method, path, headers=coder, json=body)
         assert response.status_code == 403, path
     assert harness.billing["stripe"].checkouts == []
 
 
-async def test_checkout_bills_each_active_provider_and_returns_to_the_plan_screen(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_checkout_asks_for_the_chosen_tier_per_chart_whatever_the_number_of_providers(harness):
     practice = await practice_with_provider(harness)
-    for _ in range(2):
+    for _ in range(4):
         assert (await add_provider(harness, practice)).status_code == 200
-    assert (await add_provider(harness, practice, active=False)).status_code == 200
-    body = {"plan": "professional", "interval": "annual", "provider": "stripe"}
-    response = await harness.client.post("/api/plan/checkout", headers=practice.admin, json=body)
+    response = await harness.client.post("/api/plan/checkout", headers=practice.admin, json=CHECKOUT)
     assert response.json() == {"url": "https://pay.example.com/stripe/checkout"}
     [sent] = harness.billing["stripe"].checkouts
-    assert (sent.practice_id, sent.plan, sent.interval, sent.price_id, sent.quantity) == (
+    assert (sent.practice_id, sent.organization_id, sent.prices, sent.tier) == (
         practice.id,
-        "professional",
-        "annual",
-        "stripe-professional-annual",
-        3,
+        None,
+        (ChartPrice("queries", 50, standard=True),),
+        "queries",
     )
     plan_url = f"{get_settings().app_url}/settings/plan"
     assert (sent.email, sent.customer_id, sent.success_url, sent.cancel_url) == (
@@ -83,37 +81,78 @@ async def test_checkout_bills_each_active_provider_and_returns_to_the_plan_scree
         f"{plan_url}?checkout=done",
         f"{plan_url}?checkout=cancelled",
     )
-    view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
-    assert (view["standing"], view["subscription"]) == ("managed", None)
+    assert (await _service(harness, practice))["tier"] == "complete"
 
 
-async def test_checkout_refuses_enterprise_an_unready_service_and_a_practice_already_paying(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_checkout_refuses_an_unknown_tier_and_a_practice_already_paying(harness):
     practice = await practice_with_provider(harness)
-    enterprise = {**CHECKOUT, "plan": "enterprise"}
-    paypal = {**CHECKOUT, "provider": "paypal"}
-    assert (await harness.client.post("/api/plan/checkout", headers=practice.admin, json=enterprise)).status_code == 422
-    assert (await harness.client.post("/api/plan/checkout", headers=practice.admin, json=paypal)).status_code == 404
+    unknown = await harness.client.post("/api/plan/checkout", headers=practice.admin, json={"tier": "premium"})
+    assert unknown.status_code == 422
     assert (await send_event(harness, "evt_1", stripe_state(practice.id))).status_code == 204
     again = await harness.client.post("/api/plan/checkout", headers=practice.admin, json=CHECKOUT)
     assert (again.status_code, again.json()["message"]) == (409, "this practice already has a subscription")
 
 
-async def test_checkout_refuses_a_plan_smaller_than_the_practice(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_a_rate_arranged_by_hq_is_charged_at_checkout_and_holds_its_tier(harness):
     practice = await practice_with_provider(harness)
-    for _ in range(3):
-        assert (await add_provider(harness, practice)).status_code == 200
-    refused = await harness.client.post("/api/plan/checkout", headers=practice.admin, json=CHECKOUT)
-    assert (refused.status_code, refused.json()["message"]) == (
-        409,
-        "the Essentials plan allows up to 3 active providers",
+    arranged = await harness.client.put(
+        f"/api/hq/practices/{practice.id}/service-tier",
+        headers=await _hq(harness, practice),
+        json={"tier": "complete", "rate_cents": 60},
     )
+    assert arranged.status_code == 204, arranged.text
+    other = await harness.client.post("/api/plan/checkout", headers=practice.admin, json=CHECKOUT)
+    assert (other.status_code, other.json()["message"]) == (409, RATE_ARRANGED)
+    same = await harness.client.post("/api/plan/checkout", headers=practice.admin, json={"tier": "complete"})
+    assert same.status_code == 200, same.text
+    [sent] = harness.billing["stripe"].checkouts
+    assert sent.prices == (ChartPrice("complete", 60, standard=False),)
 
 
-async def test_the_plan_screen_shows_trial_days_and_usage_against_the_trial_limits(harness):
+async def test_the_subscription_brings_in_the_tier_chosen_at_checkout(harness):
+    practice = await practice_with_provider(harness)
+    assert (
+        await send_event(harness, "evt_1", stripe_state(practice.id, status="pending", tier="coding"))
+    ).status_code == 204
+    assert (await _service(harness, practice))["tier"] == "complete"
+    assert (await send_event(harness, "evt_2", stripe_state(practice.id, tier="coding"))).status_code == 204
+    view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
+    assert (view["plan"], view["standing"], view["service"]["tier"], view["service"]["rate_cents"]) == (
+        "per_chart",
+        "active",
+        "coding",
+        20,
+    )
+    assert (await send_event(harness, "evt_3", stripe_state(practice.id, tier="complete"))).status_code == 204
+    assert (await _service(harness, practice))["tier"] == "coding"
+
+
+async def test_a_subscribed_admin_changes_tier_and_the_subscription_covers_the_new_price(harness):
+    practice = await practice_with_provider(harness)
+    early = await harness.client.put("/api/plan/tier", headers=practice.admin, json={"tier": "coding"})
+    assert (early.status_code, early.json()["message"]) == (409, CHOOSE_AT_CHECKOUT)
+    await send_event(harness, "evt_1", stripe_state(practice.id))
+
+    changed = await harness.client.put("/api/plan/tier", headers=practice.admin, json={"tier": "coding"})
+
+    assert changed.status_code == 204, changed.text
+    assert harness.billing["stripe"].covered == [("sub_1", ChartPrice("coding", 20, standard=True))]
+    service = await _service(harness, practice)
+    assert (service["tier"], service["rate_cents"], service["custom_rate"]) == ("coding", 20, False)
+    session = (await harness.client.get("/api/auth/me", headers=practice.admin)).json()
+    assert session["practice"]["entitled_checks"] == {
+        "em": True,
+        "icd": True,
+        "cdi": False,
+        "audit": True,
+        "mips": False,
+        "hcc": False,
+    }
+
+
+async def test_the_plan_screen_shows_trial_days_usage_against_the_trial_limits_and_the_tier(harness):
     practice = await practice_on_plan(harness, "trial", seats=10)
-    ends = datetime.now(ZoneInfo("America/Chicago")).date() + timedelta(days=5)
+    ends = datetime.now(PRACTICE_ZONE).date() + timedelta(days=5)
     async with SessionFactory() as db:
         await db.execute(update(Practice).where(Practice.id == practice.id).values(renews_on=ends))
         await db.commit()
@@ -130,30 +169,30 @@ async def test_the_plan_screen_shows_trial_days_and_usage_against_the_trial_limi
         "providers": 1,
         "provider_limit": 2,
         "subscription": None,
+        "service": {
+            "tier": "complete",
+            "rate_cents": 75,
+            "default_rate_cents": 75,
+            "custom_rate": False,
+            "month": month_of(today_in(PRACTICE_ZONE)),
+            "charts": 0,
+            "amount_cents": 0,
+        },
     }
 
 
-async def test_a_stripe_subscriber_manages_billing_in_the_portal(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_a_subscriber_manages_billing_in_the_portal_and_cancels_until_the_period_ends(harness):
     practice = await practice_with_provider(harness)
     assert (await harness.client.post("/api/plan/portal", headers=practice.admin)).status_code == 404
     await send_event(harness, "evt_1", stripe_state(practice.id))
     portal = await harness.client.post("/api/plan/portal", headers=practice.admin)
     assert portal.json() == {"url": "https://pay.example.com/stripe/manage/sub_1"}
     view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
-    assert view["subscription"]["managed_by"] == "portal"
-
-
-async def test_a_paypal_subscriber_cancels_here_and_only_the_webhook_ends_the_subscription(harness, monkeypatch):
-    configure_prices(monkeypatch, "paypal")
-    practice = await practice_with_provider(harness)
-    await send_event(harness, "WH-1", paypal_state(practice.id), provider="paypal")
+    assert (view["subscription"]["managed_by"], view["subscription"]["interval"]) == ("portal", "monthly")
     assert (await harness.client.post("/api/plan/cancel", headers=practice.admin)).status_code == 204
-    assert harness.billing["paypal"].cancelled == ["I-1"]
-    view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
-    assert (view["standing"], view["subscription"]["managed_by"]) == ("active", "cancel")
-    ended = paypal_state(practice.id, status="canceled", cancel_at_period_end=True, current_period_end=None)
-    await send_event(harness, "WH-2", ended, provider="paypal")
+    assert harness.billing["stripe"].cancelled == ["sub_1"]
+    ended = stripe_state(practice.id, status="canceled", cancel_at_period_end=True, current_period_end=None)
+    await send_event(harness, "evt_2", ended)
     view = (await harness.client.get("/api/plan", headers=practice.admin)).json()
     last_day = LAST_PAID_DAY.isoformat()
     assert (view["standing"], view["renews_on"], view["subscription"]["current_period_end"]) == (

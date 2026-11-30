@@ -3,17 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, Depends
 
-from app.adapters.billing_contract import BillingProvider
-from app.api.bodies import CheckoutBody
 from app.api.organization_bodies import AccessBody, CombinedBillingBody, LocationBody, OrganizationPersonBody
 from app.api.responses.base import Created, ExactRoute
 from app.api.responses.organizations import OrganizationInsights, OrganizationOverview, OrganizationPlan
 from app.api.responses.plan import RedirectLink
 from app.api.routes.billing import INSIGHT_PERIODS
 from app.api.wiring import BillingProviders, Mail
-from app.core.db import SessionFactory
 from app.core.deps import Actor, Db, current_actor, session_actor
 from app.core.errors import Invalid
 from app.models import Organization
@@ -23,8 +20,6 @@ from app.services import (
     organization_plan,
     organization_practices,
     organizations,
-    quantity_sync,
-    subscriptions,
 )
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["organizations"], route_class=ExactRoute)
@@ -52,11 +47,6 @@ OrganizationAdmin = Annotated[OrganizationSession, Depends(_organization_admin)]
 BillingAdmin = Annotated[OrganizationSession, Depends(_billing_admin)]
 
 
-async def sync_organization(billing: dict[str, BillingProvider], organization_id: str) -> None:
-    async with SessionFactory() as db:
-        await quantity_sync.sync_quantities(db, billing, organization_id=organization_id)
-
-
 @router.get("", response_model=OrganizationOverview)
 async def overview(db: Db, session: OrganizationAdmin) -> dict[str, Any]:
     return await organizations.organization_overview(db, session.organization, session.actor.user)
@@ -75,15 +65,10 @@ async def set_billing(
     body: CombinedBillingBody,
     db: Db,
     session: OrganizationAdmin,
-    *,
-    billing: BillingProviders,
-    background: BackgroundTasks,
 ) -> None:
-    organization = session.organization
-    if await organization_practices.set_practice_billing(
-        db, session.actor, organization, practice_id, combined=body.combined
-    ):
-        background.add_task(sync_organization, billing, organization.id)
+    await organization_practices.set_practice_billing(
+        db, session.actor, session.organization, practice_id, combined=body.combined
+    )
 
 
 @router.post("/practices/{practice_id}/access", status_code=204)
@@ -115,9 +100,8 @@ async def plan(db: Db, session: BillingAdmin) -> dict[str, Any]:
 
 
 @router.post("/plan/checkout", response_model=RedirectLink)
-async def checkout(body: CheckoutBody, db: Db, session: BillingAdmin, billing: BillingProviders) -> dict[str, str]:
-    choice = subscriptions.CheckoutChoice(body.plan, body.interval, body.provider)
-    url = await organization_plan.start_organization_checkout(db, session.actor, session.organization, billing, choice)
+async def checkout(db: Db, session: BillingAdmin, billing: BillingProviders) -> dict[str, str]:
+    url = await organization_plan.start_organization_checkout(db, session.actor, session.organization, billing)
     return {"url": url}
 
 

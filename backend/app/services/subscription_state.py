@@ -72,7 +72,6 @@ def write_state(
     row.status = status
     row.current_period_end = state.current_period_end or row.current_period_end
     row.cancel_at_period_end = state.cancel_at_period_end
-    row.quantity = max(1, state.quantity)
     if status == ACTIVE:
         row.past_due_since = None
     elif status == PAST_DUE:
@@ -89,10 +88,9 @@ def snapshot(row: Subscription | None) -> StateSnapshot | None:
         row.status,
         row.current_period_end,
         row.cancel_at_period_end,
-        row.quantity,
     )
 
 
 def change_detail(row: Subscription) -> str:
     ending = ", ends at period end" if row.cancel_at_period_end else ""
-    return f"{row.provider} {row.plan} {row.interval}: {row.status}{ending}, {row.quantity} providers"
+    return f"{row.provider} {row.plan}: {row.status}{ending}"

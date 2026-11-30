@@ -28,7 +28,7 @@ class PracticeSpend(SpendFigures):
     id: str
     name: str
     plan: Literal[PLAN_KEYS]
-    plan_monthly_cents: int | None
+    chart_rate_cents: int | None
     providers: list[ProviderSpend]
 
 

@@ -2,13 +2,13 @@ from datetime import date, timedelta
 
 from sqlalchemy import select, update
 
+from app.adapters.billing_contract import ChartPrice
 from app.core.db import SessionFactory
 from app.models import Organization, Subscription
 from tests.api.billing_helpers import (
     LAST_PAID_DAY,
     TODAY_UTC,
     add_provider,
-    configure_prices,
     send_event,
     stripe_state,
 )
@@ -22,7 +22,7 @@ from tests.api.organization_helpers import (
     stored_practice,
 )
 
-CHECKOUT = {"plan": "essentials", "interval": "monthly", "provider": "stripe"}
+CHECKOUT = {"tier": "queries"}
 ENDED_ON = date(2025, 12, 31)
 
 
@@ -54,7 +54,6 @@ async def test_a_practice_in_combined_billing_takes_the_organization_plan_and_ke
 
 
 async def test_a_practice_with_its_own_live_subscription_cannot_join_combined_billing(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     group = await organization_of_two(harness)
     assert (await send_event(harness, "evt_own", stripe_state(group.riverbend.id))).status_code == 204
 
@@ -68,64 +67,61 @@ async def test_a_practice_with_its_own_live_subscription_cannot_join_combined_bi
     assert (await stored_practice(group.riverbend.id)).combined_billing is False
 
 
-async def test_combined_checkout_bills_every_active_provider_across_the_combined_practices(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
+async def test_combined_checkout_asks_for_one_price_per_chart_for_each_tier_its_practices_use(harness, monkeypatch):
     group = await organization_of_two(harness)
-    nothing = await harness.client.post(
-        organization_path(group, "/plan/checkout"), headers=group.lakeside.admin, json=CHECKOUT
-    )
+    nothing = await harness.client.post(organization_path(group, "/plan/checkout"), headers=group.lakeside.admin)
     await combine(harness, group, group.lakeside.id)
     await combine(harness, group, group.riverbend.id)
-    assert (await add_provider(harness, group.riverbend)).status_code == 200
-
-    started = await harness.client.post(
-        organization_path(group, "/plan/checkout"), headers=group.lakeside.admin, json=CHECKOUT
+    lowered = await harness.client.put(
+        f"/api/hq/practices/{group.riverbend.id}/service-tier", headers=group.hq, json={"tier": "coding"}
     )
+    assert lowered.status_code == 204, lowered.text
+
+    started = await harness.client.post(organization_path(group, "/plan/checkout"), headers=group.lakeside.admin)
 
     assert nothing.status_code == 409
     assert started.status_code == 200, started.text
     request = harness.billing["stripe"].checkouts[-1]
-    assert (request.organization_id, request.practice_id, request.quantity) == (group.id, None, 3)
+    assert (request.organization_id, request.practice_id, request.tier) == (group.id, None, None)
+    assert request.prices == (ChartPrice("complete", 75, standard=True), ChartPrice("coding", 20, standard=True))
     assert request.success_url.endswith(f"/organizations/{group.id}/plan?checkout=done")
 
 
 async def test_a_webhook_for_the_organization_opens_every_combined_practice_until_the_period_end(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     group = await organization_of_two(harness, plan="trial")
     await combine(harness, group, group.lakeside.id)
     await combine(harness, group, group.riverbend.id)
 
-    delivered = await send_event(harness, "evt_org", organization_state(group.id, quantity=2))
+    delivered = await send_event(harness, "evt_org", organization_state(group.id))
 
     assert delivered.status_code == 204, delivered.text
     stored = await organization_subscription(group.id)
-    assert stored is not None and (stored.practice_id, stored.status, stored.quantity) == (None, "active", 2)
+    assert stored is not None and (stored.practice_id, stored.status) == (None, "active")
     organization = await stored_organization(group.id)
-    assert (organization.plan, organization.renews_on) == ("essentials", LAST_PAID_DAY)
+    assert (organization.plan, organization.renews_on) == ("per_chart", LAST_PAID_DAY)
     for practice_id in (group.lakeside.id, group.riverbend.id):
         practice = await stored_practice(practice_id)
-        assert (practice.status, practice.plan, practice.renews_on) == ("active", "essentials", LAST_PAID_DAY)
+        assert (practice.status, practice.plan, practice.renews_on) == ("active", "per_chart", LAST_PAID_DAY)
     view = (await harness.client.get("/api/plan", headers=group.riverbend.admin)).json()
     assert (view["standing"], view["organization"]) == ("active", {"id": group.id, "name": GROUP_NAME})
     own = await harness.client.post("/api/plan/checkout", headers=group.riverbend.admin, json=CHECKOUT)
     assert own.status_code == 409
     plan = (await harness.client.get(organization_path(group, "/plan"), headers=group.lakeside.admin)).json()
-    assert (plan["standing"], plan["providers"], plan["subscription"]["quantity"]) == ("active", 2, 2)
+    assert (plan["standing"], plan["providers"], plan["subscription"]["status"]) == ("active", 2, "active")
 
 
-async def test_the_organization_plan_limits_providers_in_each_practice(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
-    group = await organization_of_two(harness)
+async def test_a_trial_organization_limits_providers_in_each_practice_and_a_paid_one_does_not(harness, monkeypatch):
+    group = await organization_of_two(harness, plan="trial")
     await combine(harness, group, group.lakeside.id)
-    await send_event(harness, "evt_org", organization_state(group.id, quantity=1))
-    for _ in range(2):
-        assert (await add_provider(harness, group.lakeside)).status_code == 200
+    assert (await add_provider(harness, group.lakeside)).status_code == 200
 
     refused = await add_provider(harness, group.lakeside)
 
     assert refused.status_code == 409
-    assert refused.json()["message"] == "the Essentials plan allows up to 3 active providers"
-    assert ("sub_org", 3) in harness.billing["stripe"].quantities
+    assert refused.json()["message"] == "the Trial plan allows up to 2 active providers"
+    await send_event(harness, "evt_org", organization_state(group.id))
+    for _ in range(3):
+        assert (await add_provider(harness, group.lakeside)).status_code == 200
 
 
 async def test_a_combined_practice_follows_the_organization_into_billing_only(harness):
@@ -146,7 +142,6 @@ async def test_a_combined_practice_follows_the_organization_into_billing_only(ha
 
 
 async def test_hq_renews_an_organization_by_hand_and_its_combined_practices_follow(harness, monkeypatch):
-    configure_prices(monkeypatch, "stripe")
     group = await organization_of_two(harness)
     await combine(harness, group, group.riverbend.id)
     until = TODAY_UTC + timedelta(days=90)
@@ -155,7 +150,7 @@ async def test_hq_renews_an_organization_by_hand_and_its_combined_practices_foll
         f"/api/hq/organizations/{group.id}/renew", headers=group.hq, json={"until": until.isoformat()}
     )
     practice_change = await harness.client.patch(
-        f"/api/hq/practices/{group.riverbend.id}", headers=group.hq, json={"plan": "professional"}
+        f"/api/hq/practices/{group.riverbend.id}", headers=group.hq, json={"plan": "enterprise"}
     )
     ended = await harness.client.patch(
         f"/api/hq/practices/{group.riverbend.id}", headers=group.hq, json={"status": "ended"}

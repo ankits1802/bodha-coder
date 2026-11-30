@@ -1,7 +1,8 @@
-import type { CheckoutRequest, RedirectLink } from "@/lib/api/types";
+import type { RedirectLink, ServiceTier } from "@/lib/api/types";
 
 export interface BillingActions {
-  checkout: (body: CheckoutRequest) => Promise<RedirectLink>;
+  checkout: (tier: ServiceTier) => Promise<RedirectLink>;
+  changeTier: ((tier: ServiceTier) => Promise<void>) | null;
   portal: () => Promise<RedirectLink>;
   cancel: () => Promise<void>;
 }

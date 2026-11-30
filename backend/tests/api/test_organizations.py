@@ -26,7 +26,7 @@ async def test_an_organization_admin_sees_every_practice_and_their_own_role_in_e
 
     assert view.status_code == 200, view.text
     body = view.json()
-    assert (body["name"], body["plan"]) == (GROUP_NAME, "essentials")
+    assert (body["name"], body["plan"]) == (GROUP_NAME, "per_chart")
     assert {row["name"]: row["my_role"] for row in body["practices"]} == {"Lakeside": "admin", "Riverbend": None}
     assert [admin["email"] for admin in body["admins"]] == [ORG_ADMIN]
     assert (await me(harness, group.lakeside.admin))["organizations"] == [
@@ -166,7 +166,7 @@ async def test_a_new_practice_joins_the_organization_with_its_plan_and_its_creat
     assert (practice.organization_id, practice.combined_billing, practice.plan, practice.status) == (
         group.id,
         True,
-        "essentials",
+        "per_chart",
         "active",
     )
     assert (practice.time_zone, practice.signup["source"]) == ("America/Denver", "organization")

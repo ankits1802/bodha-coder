@@ -8,22 +8,12 @@ from itertools import count
 from httpx import Response
 
 from app.adapters.billing_contract import ProcessorSubscription
-from app.core.config import get_settings
-from app.services.plans import CHECKOUT_PLANS, PRICE_SETTING_PREFIX
 from tests.builders import Harness, Practice, accept_invite, create_hq_user, sign_in
 
 TODAY_UTC = datetime.now(UTC).date()
 PERIOD_END = datetime.combine(TODAY_UTC + timedelta(days=60), time(18, 0), tzinfo=UTC)
 LAST_PAID_DAY = PERIOD_END.date()
 PROVIDER_NUMBERS = count(1)
-
-
-def configure_prices(monkeypatch, *providers: str) -> None:
-    for provider in providers:
-        for plan in CHECKOUT_PLANS:
-            for interval in ("monthly", "annual"):
-                name = f"{PRICE_SETTING_PREFIX[provider]}_{plan}_{interval}"
-                monkeypatch.setattr(get_settings(), name, f"{provider}-{plan}-{interval}")
 
 
 async def practice_on_plan(harness: Harness, plan: str, *, seats: int = 10, name: str = "Lakeside") -> Practice:
@@ -61,17 +51,11 @@ def stripe_state(practice_id: str, **changes) -> ProcessorSubscription:
         subscription_id="sub_1",
         customer_id="cus_1",
         practice_id=practice_id,
-        price_id="stripe-essentials-monthly",
         status="active",
         current_period_end=PERIOD_END,
         cancel_at_period_end=False,
-        quantity=1,
+        chart_tiers=("complete",),
     )
-    return replace(base, **changes)
-
-
-def paypal_state(practice_id: str, **changes) -> ProcessorSubscription:
-    base = stripe_state(practice_id, subscription_id="I-1", customer_id="PAYER-1", price_id="paypal-essentials-monthly")
     return replace(base, **changes)
 
 

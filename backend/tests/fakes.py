@@ -12,6 +12,8 @@ from typing import Any
 
 from app.adapters.billing_contract import (
     BillingUnavailable,
+    ChartPrice,
+    ChartRead,
     CheckoutRequest,
     ProcessorEvent,
     ProcessorSubscription,
@@ -167,7 +169,8 @@ class FakeBillingProvider:
     name: str
     checkouts: list[CheckoutRequest] = field(default_factory=list)
     cancelled: list[str] = field(default_factory=list)
-    quantities: list[tuple[str, int]] = field(default_factory=list)
+    covered: list[tuple[str, ChartPrice]] = field(default_factory=list)
+    reads: list[ChartRead] = field(default_factory=list)
     subscriptions: dict[str, ProcessorSubscription] = field(default_factory=dict)
     unavailable: bool = False
 
@@ -181,10 +184,15 @@ class FakeBillingProvider:
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None:
         self.cancelled.append(ref.subscription_id)
 
-    async def set_quantity(self, ref: SubscriptionRef, quantity: int) -> None:
+    async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
         if self.unavailable:
             raise BillingUnavailable()
-        self.quantities.append((ref.subscription_id, quantity))
+        self.covered.append((subscription_id, price))
+
+    async def report_read(self, read: ChartRead) -> None:
+        if self.unavailable:
+            raise BillingUnavailable()
+        self.reads.append(read)
 
     async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent:
         if headers.get("x-test-signature") != "valid":

@@ -18,7 +18,7 @@ OLDEST, OLDER, OLD, RECENT = 3700, 3000, 2600, 2500
 
 async def _quiet_practice(name: str, years: int) -> str:
     async with SessionFactory() as db:
-        practice = Practice(name=name, status="active", plan="professional", access_log_years=years)
+        practice = Practice(name=name, status="active", plan="per_chart", access_log_years=years)
         db.add(practice)
         await db.commit()
         return practice.id
@@ -75,7 +75,7 @@ async def test_the_database_refuses_to_purge_entries_younger_than_2557_days(harn
 
 async def test_no_practice_keeps_its_access_log_for_less_than_seven_years(harness):
     async with SessionFactory() as db:
-        db.add(Practice(name="Lakeside", status="active", plan="professional", access_log_years=6))
+        db.add(Practice(name="Lakeside", status="active", plan="per_chart", access_log_years=6))
         with pytest.raises(IntegrityError):
             await db.commit()
 

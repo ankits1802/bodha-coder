@@ -1,5 +1,5 @@
 import { request, requestNothing } from "./client";
-import type { CheckoutRequest, PlanCatalog, PlanStatus, RedirectLink } from "./types";
+import type { PlanCatalog, PlanStatus, RedirectLink, ServiceTier } from "./types";
 
 export const PLAN_CATALOG_PATH = "/api/plans";
 
@@ -11,8 +11,12 @@ export function getPlanStatus(): Promise<PlanStatus> {
   return request<PlanStatus>("/api/plan");
 }
 
-export function startCheckout(body: CheckoutRequest): Promise<RedirectLink> {
-  return request<RedirectLink>("/api/plan/checkout", { body });
+export function startCheckout(tier: ServiceTier): Promise<RedirectLink> {
+  return request<RedirectLink>("/api/plan/checkout", { body: { tier } });
+}
+
+export function chooseTier(tier: ServiceTier): Promise<void> {
+  return requestNothing("/api/plan/tier", { method: "PUT", body: { tier } });
 }
 
 export function openBillingPortal(): Promise<RedirectLink> {

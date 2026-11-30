@@ -24,11 +24,6 @@ const unitCostFormat = new Intl.NumberFormat(MONEY_LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 4,
 });
-const wholeDollarFormat = new Intl.NumberFormat(MONEY_LOCALE, {
-  style: "currency",
-  currency: MEDICARE_CURRENCY,
-  maximumFractionDigits: 0,
-});
 const moneyChangeFormat = new Intl.NumberFormat(MONEY_LOCALE, {
   style: "currency",
   currency: MEDICARE_CURRENCY,
@@ -108,10 +103,6 @@ export function formatCents(cents: number | null): string {
 
 export function formatUnitCost(value: number | null): string {
   return value === null ? FORMAT_WORDS.empty : unitCostFormat.format(value);
-}
-
-export function formatWholeDollars(cents: number): string {
-  return wholeDollarFormat.format(Math.round(cents / 100));
 }
 
 export function formatMoneyChange(value: number | null): string {

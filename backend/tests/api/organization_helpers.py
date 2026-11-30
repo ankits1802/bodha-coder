@@ -25,7 +25,7 @@ class Group:
     riverbend: BuiltPractice
 
 
-async def organization_of_two(harness: Harness, *, plan: str = "essentials") -> Group:
+async def organization_of_two(harness: Harness, *, plan: str = "per_chart") -> Group:
     lakeside = await practice_with_provider(harness)
     riverbend = await practice_with_provider(harness, name="Riverbend", admin_email=RIVERBEND_ADMIN)
     hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=lakeside.secrets)

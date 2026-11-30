@@ -20,12 +20,14 @@ from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
 from app.models import Analysis, Note, NoteText, Practice, Suggestion, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure
+from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.findings import Finding, build_findings
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
+from app.services.practice_rules import practice_rules, rules_record
 from app.services.service_tiers import checks_in_tier
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": "audit", "mips": "mips", "hcc": "hcc"}
@@ -72,6 +74,7 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     analysis.text_revision, analysis.context = source.revision, _context(inputs)
     outcome = await deps.review(deps.client, inputs)
     await _store_outcome(db, analysis, note, outcome, deps)
+    await record_chart_read(db, note, practice, analysis)
     await keep_run_inputs(deps.store, analysis, note, outcome)
     if source.text is None and outcome.report.extracted_text:
         revision = await next_revision(db, NoteText, note.id)
@@ -128,6 +131,7 @@ async def _inputs(
         pdf=source.pdf,
         mips_scope=await practice_mips_scope(db, practice.id),
         payer=review_payer(practice, note.payer),
+        practice_rules=practice_rules(practice),
     )
 
 
@@ -143,6 +147,7 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
         "practice_measures": [measure.version_id for measure in scope.practice_measures] if scope else [],
         "source": "pdf" if inputs.note_text is None else "text and pdf" if inputs.pdf else "text",
         "payer": payer_record(inputs.payer),
+        "practice_rules": rules_record(inputs.practice_rules),
     }
 
 

@@ -50,17 +50,17 @@ describe("OrganizationPlanScreen", () => {
     expect(await screen.findByText("The organization's plan has ended")).toBeInTheDocument();
     const usage = screen.getByRole("table", { name: "Practices in combined billing" });
     expect(within(usage).getByRole("row", { name: /Lakeside Primary Care/ })).toHaveTextContent("3 of 50");
-    await events.click(await screen.findByRole("radio", { name: "Professional" }));
-    await events.click(screen.getByRole("button", { name: "Choose plan" }));
-    await events.click(within(screen.getByRole("dialog", { name: "Pay with" })).getByRole("button", { name: "Continue" }));
-    expect(startOrganizationCheckout).toHaveBeenCalledWith(ORGANIZATION_ID, { plan: "professional", interval: "monthly", provider: "stripe" });
+    expect(await screen.findByText("$0.75")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await events.click(screen.getByRole("button", { name: "Subscribe" }));
+    expect(startOrganizationCheckout).toHaveBeenCalledWith(ORGANIZATION_ID);
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith(CHECKOUT_URL));
   });
 
   it("opens the organization's billing portal while a card subscription is live", async () => {
     setSession({ access_token: "token", user: ORGANIZATION_ADMIN });
     vi.mocked(getOrganizationPlan).mockResolvedValue(
-      organizationPlan({ plan: "professional", standing: "active", subscription: subscription({ quantity: 4 }) }),
+      organizationPlan({ plan: "per_chart", standing: "active", subscription: subscription() }),
     );
     vi.mocked(openOrganizationPortal).mockResolvedValue({ url: "https://billing.stripe.com/p/session/org" });
     const events = userEvent.setup();
@@ -68,6 +68,6 @@ describe("OrganizationPlanScreen", () => {
     await events.click(await screen.findByRole("button", { name: "Manage billing" }));
     expect(openOrganizationPortal).toHaveBeenCalledWith(ORGANIZATION_ID);
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith("https://billing.stripe.com/p/session/org"));
-    expect(screen.queryByRole("button", { name: "Choose plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Subscribe" })).not.toBeInTheDocument();
   });
 });

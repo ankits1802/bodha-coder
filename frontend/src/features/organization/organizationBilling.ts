@@ -3,7 +3,8 @@ import { cancelOrganizationSubscription, openOrganizationPortal, startOrganizati
 
 export function organizationBilling(organizationId: string): BillingActions {
   return {
-    checkout: (body) => startOrganizationCheckout(organizationId, body),
+    checkout: () => startOrganizationCheckout(organizationId),
+    changeTier: null,
     portal: () => openOrganizationPortal(organizationId),
     cancel: () => cancelOrganizationSubscription(organizationId),
   };

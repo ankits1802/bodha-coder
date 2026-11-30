@@ -12,6 +12,8 @@ from app.adapters.billing_contract import (
     PAYMENT_FAILED,
     PAYMENT_SUCCEEDED,
     BillingUnavailable,
+    ChartPrice,
+    ChartRead,
     CheckoutRequest,
     ProcessorEvent,
     ProcessorSubscription,
@@ -26,8 +28,10 @@ __all__ = [
     "StripeApi",
     "StripeBilling",
     "StripeSdk",
+    "chart_key",
     "checkout_params",
     "event_subscription_id",
+    "meter_event",
     "subscription_state",
 ]
 
@@ -36,7 +40,12 @@ STRIPE = "stripe"
 SIGNATURE_HEADER = "stripe-signature"
 SIGNATURE_TOLERANCE_SECONDS = 300
 NETWORK_RETRIES = 2
-PRORATION = "create_prorations"
+CHART_KEY_PREFIX = "bodha_chart_"
+TIER_KEY = "tier"
+CUSTOMER_PAYLOAD_KEY = "stripe_customer_id"
+VALUE_PAYLOAD_KEY = "value"
+CHARTS_PER_READ = "1"
+CURRENCY = "usd"
 CHECKOUT_COMPLETED = "checkout.session.completed"
 PRACTICE_KEY = "practice_id"
 ORGANIZATION_KEY = "organization_id"
@@ -68,6 +77,18 @@ class StripeApi(Protocol):
 
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
 
+    async def find_price(self, lookup_key: str) -> dict[str, Any] | None: ...
+
+    async def create_price(self, params: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def find_meter(self, event_name: str) -> dict[str, Any] | None: ...
+
+    async def create_meter(self, params: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def create_subscription_item(self, params: dict[str, Any]) -> dict[str, Any]: ...
+
+    async def create_meter_event(self, params: dict[str, Any]) -> dict[str, Any]: ...
+
 
 class StripeSdk:
     def __init__(self, secret_key: str) -> None:
@@ -87,6 +108,26 @@ class StripeSdk:
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]:
         return await _plain(self._client.v1.subscriptions.update_async(subscription_id, params))
 
+    async def find_price(self, lookup_key: str) -> dict[str, Any] | None:
+        found = await _plain(self._client.v1.prices.list_async({"lookup_keys": [lookup_key], "active": True}))
+        return next(iter(found.get("data") or []), None)
+
+    async def create_price(self, params: dict[str, Any]) -> dict[str, Any]:
+        return await _plain(self._client.v1.prices.create_async(params))
+
+    async def find_meter(self, event_name: str) -> dict[str, Any] | None:
+        found = await _plain(self._client.v1.billing.meters.list_async({"status": "active", "limit": 100}))
+        return next((meter for meter in found.get("data") or [] if meter.get("event_name") == event_name), None)
+
+    async def create_meter(self, params: dict[str, Any]) -> dict[str, Any]:
+        return await _plain(self._client.v1.billing.meters.create_async(params))
+
+    async def create_subscription_item(self, params: dict[str, Any]) -> dict[str, Any]:
+        return await _plain(self._client.v1.subscription_items.create_async(params))
+
+    async def create_meter_event(self, params: dict[str, Any]) -> dict[str, Any]:
+        return await _plain(self._client.v1.billing.meter_events.create_async(params))
+
 
 class StripeBilling:
     name = STRIPE
@@ -95,9 +136,11 @@ class StripeBilling:
         self._api = api
         self._webhook_secret = webhook_secret
         self._portal_configuration = portal_configuration
+        self._price_ids: dict[str, str] = {}
 
     async def checkout_url(self, request: CheckoutRequest) -> str:
-        session = await self._api.create_checkout_session(checkout_params(request))
+        price_ids = [await self._price_id(price) for price in request.prices]
+        session = await self._api.create_checkout_session(checkout_params(request, price_ids))
         return str(session["url"])
 
     async def manage_url(self, ref: SubscriptionRef, *, return_url: str) -> str:
@@ -110,14 +153,29 @@ class StripeBilling:
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None:
         await self._api.update_subscription(ref.subscription_id, {"cancel_at_period_end": True})
 
-    async def set_quantity(self, ref: SubscriptionRef, quantity: int) -> None:
-        item = _first_item(await self._api.retrieve_subscription(ref.subscription_id))
-        if item is None:
+    async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
+        price_id = await self._price_id(price)
+        if price_id in _price_ids(await self._api.retrieve_subscription(subscription_id)):
+            return
+        await self._api.create_subscription_item({"subscription": subscription_id, "price": price_id})
+
+    async def report_read(self, read: ChartRead) -> None:
+        await self._api.create_meter_event(meter_event(read))
+
+    async def _price_id(self, price: ChartPrice) -> str:
+        key = chart_key(price)
+        if key not in self._price_ids:
+            found = await self._api.find_price(key) or await self._custom_price(price)
+            self._price_ids[key] = str(found["id"])
+        return self._price_ids[key]
+
+    async def _custom_price(self, price: ChartPrice) -> dict[str, Any]:
+        standard = await self._api.find_price(chart_key(ChartPrice(price.tier, price.rate_cents, standard=True)))
+        if price.standard or standard is None:
             raise BillingUnavailable()
-        await self._api.update_subscription(
-            ref.subscription_id,
-            {"items": [{"id": item["id"], "quantity": quantity}], "proration_behavior": PRORATION},
-        )
+        key = chart_key(price)
+        meter = await self._api.find_meter(key) or await self._api.create_meter(_meter_params(price))
+        return await self._api.create_price(_price_params(price, _id_of(standard.get("product")) or "", meter["id"]))
 
     async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent:
         try:
@@ -135,12 +193,26 @@ class StripeBilling:
         return subscription_state(await self._api.retrieve_subscription(subscription_id))
 
 
-def checkout_params(request: CheckoutRequest) -> dict[str, Any]:
-    metadata = {**_owner_metadata(request), "plan": request.plan, "interval": request.interval}
+def chart_key(price: ChartPrice) -> str:
+    base = f"{CHART_KEY_PREFIX}{price.tier}"
+    return base if price.standard else f"{base}_{price.rate_cents}c"
+
+
+def meter_event(read: ChartRead) -> dict[str, Any]:
+    return {
+        "event_name": chart_key(read.price),
+        "identifier": read.identifier,
+        "timestamp": int(read.read_at.timestamp()),
+        "payload": {CUSTOMER_PAYLOAD_KEY: read.customer_id, VALUE_PAYLOAD_KEY: CHARTS_PER_READ},
+    }
+
+
+def checkout_params(request: CheckoutRequest, price_ids: list[str]) -> dict[str, Any]:
+    metadata = {**_owner_metadata(request), **({TIER_KEY: request.tier} if request.tier else {})}
     customer = {"customer": request.customer_id} if request.customer_id else {"customer_email": request.email}
     return {
         "mode": "subscription",
-        "line_items": [{"price": request.price_id, "quantity": request.quantity}],
+        "line_items": [{"price": price_id} for price_id in dict.fromkeys(price_ids)],
         "client_reference_id": request.organization_id or request.practice_id,
         "metadata": metadata,
         "subscription_data": {"metadata": metadata},
@@ -172,25 +244,64 @@ def subscription_state(data: Mapping[str, Any]) -> ProcessorSubscription:
     status = str(data["status"])
     if status not in STRIPE_STATUSES:
         raise ValueError(f"unknown Stripe subscription status {status}")
-    item = _first_item(data) or {}
-    period_end = item.get("current_period_end") or data.get("current_period_end")
+    items = _items(data)
+    period_end = next((item.get("current_period_end") for item in items if item.get("current_period_end")), None)
+    period_end = period_end or data.get("current_period_end")
     metadata = data.get("metadata") or {}
     return ProcessorSubscription(
         subscription_id=str(data["id"]),
         customer_id=_id_of(data.get("customer")),
         practice_id=metadata.get(PRACTICE_KEY) or None,
         organization_id=metadata.get(ORGANIZATION_KEY) or None,
-        price_id=_id_of(item.get("price")),
         status=STRIPE_STATUSES[status],
         current_period_end=datetime.fromtimestamp(int(period_end), UTC) if period_end else None,
         cancel_at_period_end=bool(data.get("cancel_at_period_end") or data.get("cancel_at")),
-        quantity=int(item.get("quantity") or 1),
+        chart_tiers=_chart_tiers(items),
+        tier=metadata.get(TIER_KEY) or None,
     )
 
 
-def _first_item(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
-    items = (data.get("items") or {}).get("data") or []
-    return items[0] if items else None
+def _items(data: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return list((data.get("items") or {}).get("data") or [])
+
+
+def _price_ids(data: Mapping[str, Any]) -> set[str]:
+    return {found for item in _items(data) if (found := _id_of(item.get("price")))}
+
+
+def _chart_tiers(items: list[Mapping[str, Any]]) -> tuple[str, ...]:
+    tiers: list[str] = []
+    for item in items:
+        price = item.get("price")
+        if not isinstance(price, Mapping) or not str(price.get("lookup_key") or "").startswith(CHART_KEY_PREFIX):
+            continue
+        tier = (price.get("metadata") or {}).get(TIER_KEY)
+        if tier:
+            tiers.append(str(tier))
+    return tuple(dict.fromkeys(tiers))
+
+
+def _meter_params(price: ChartPrice) -> dict[str, Any]:
+    return {
+        "display_name": f"Bodha Assure charts read ({price.tier}, {price.rate_cents} cents)",
+        "event_name": chart_key(price),
+        "default_aggregation": {"formula": "sum"},
+        "customer_mapping": {"type": "by_id", "event_payload_key": CUSTOMER_PAYLOAD_KEY},
+        "value_settings": {"event_payload_key": VALUE_PAYLOAD_KEY},
+    }
+
+
+def _price_params(price: ChartPrice, product_id: str, meter_id: str) -> dict[str, Any]:
+    return {
+        "product": product_id,
+        "currency": CURRENCY,
+        "unit_amount": price.rate_cents,
+        "billing_scheme": "per_unit",
+        "recurring": {"interval": "month", "usage_type": "metered", "meter": meter_id},
+        "lookup_key": chart_key(price),
+        "nickname": f"{price.tier} at {price.rate_cents} cents per chart",
+        "metadata": {"app": "bodha-assure", TIER_KEY: price.tier},
+    }
 
 
 def _id_of(value: Any) -> str | None:

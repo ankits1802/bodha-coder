@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.billing_contract import BillingProvider, CheckoutRequest
+from app.adapters.billing_contract import BillingProvider, ChartPrice, CheckoutRequest
 from app.core.calendar import today_in
 from app.core.config import get_settings
 from app.core.deps import Actor
@@ -23,11 +23,11 @@ from app.services.plan_limits import (
 )
 from app.services.plan_notices import plan_ending_soon
 from app.services.plans import TRIAL, plan_terms
+from app.services.service_tiers import chart_price
 from app.services.subscriptions import (
     CANCEL_REQUESTED,
     CHECKOUT_STARTED,
-    CheckoutChoice,
-    checkout_price,
+    checkout_provider,
     standing_of,
     subscription_ref,
     subscription_view,
@@ -84,45 +84,37 @@ async def start_organization_checkout(
     actor: Actor,
     organization: Organization,
     providers: Mapping[str, BillingProvider],
-    choice: CheckoutChoice,
 ) -> str:
-    chosen_price = checkout_price(providers, choice)
+    provider = checkout_provider(providers)
     stored = await organization_subscription(db, organization.id)
     if is_live(stored):
         raise Conflict(ALREADY_SUBSCRIBED)
-    quantity = await _checkout_quantity(db, organization, choice.plan)
-    known_customer = stored.customer_id if stored is not None and stored.provider == choice.provider else None
+    prices = await _checkout_prices(db, organization)
+    known_customer = stored.customer_id if stored is not None and stored.provider == provider.name else None
     plan_url = f"{get_settings().app_url}{organization_plan_path(organization.id)}"
     request = CheckoutRequest(
         practice_id=None,
         organization_id=organization.id,
-        plan=choice.plan,
-        interval=choice.interval,
-        price_id=chosen_price,
-        quantity=quantity,
+        prices=prices,
         email=actor.user.email,
         customer_id=known_customer,
         success_url=f"{plan_url}?checkout=done",
         cancel_url=f"{plan_url}?checkout=cancelled",
     )
-    url = await providers[choice.provider].checkout_url(request)
-    detail = f"{organization.name}: {choice.provider} {choice.plan} {choice.interval}, {quantity} providers"
-    record_activity(db, actor, CHECKOUT_STARTED, practice_id=None, detail=detail)
+    url = await provider.checkout_url(request)
+    tiers = ", ".join(f"{price.tier} at {price.rate_cents} cents" for price in prices)
+    record_activity(
+        db, actor, CHECKOUT_STARTED, practice_id=None, detail=f"{organization.name}: {provider.name} {tiers}"
+    )
     await db.commit()
     return url
 
 
-async def _checkout_quantity(db: AsyncSession, organization: Organization, plan: str) -> int:
+async def _checkout_prices(db: AsyncSession, organization: Organization) -> tuple[ChartPrice, ...]:
     practices = await combined_practices(db, organization.id)
     if not practices:
         raise Conflict(NOTHING_COMBINED)
-    terms = plan_terms(plan)
-    for practice in practices:
-        active = await active_provider_count(db, practice.id)
-        if terms.max_providers is not None and active > terms.max_providers:
-            limit = f"up to {terms.max_providers} active providers"
-            raise Conflict(f"the {terms.name} plan allows {limit} in {practice.name}")
-    return max(1, await combined_provider_count(db, organization.id))
+    return tuple(dict.fromkeys(chart_price(practice) for practice in practices))
 
 
 async def organization_manage_link(

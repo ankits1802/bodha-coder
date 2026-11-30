@@ -1,26 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { cardPrice, limitLines, mostMonthsFree } from "../planPrice";
-import { ENTERPRISE_TERMS, ESSENTIALS_TERMS, PROFESSIONAL_TERMS, TRIAL_TERMS } from "./planFixtures";
+import { cardPrice, limitLines, listedPlans, tierLines, tierPrice } from "../planPrice";
+import { CATALOG, CODING_TIER, COMPLETE_TIER, ENTERPRISE_TERMS, TRIAL_TERMS } from "./planFixtures";
 
 describe("plan card prices", () => {
-  it("shows the price per provider for the chosen period in whole dollars", () => {
-    expect(cardPrice(ESSENTIALS_TERMS, "monthly", 14)).toEqual({ amount: "$149", unit: "per provider / month" });
-    expect(cardPrice(ESSENTIALS_TERMS, "annual", 14)).toEqual({ amount: "$1,490", unit: "per provider / year" });
-    expect(cardPrice(PROFESSIONAL_TERMS, "annual", 14)).toEqual({ amount: "$2,490", unit: "per provider / year" });
+  it("prices each tier per chart, or at a rate arranged with Bodha", () => {
+    expect(tierPrice(CODING_TIER)).toEqual({ amount: "$0.20", unit: "per chart" });
+    expect(tierPrice(COMPLETE_TIER)).toEqual({ amount: "$0.75", unit: "per chart" });
+    expect(tierPrice(COMPLETE_TIER, 60)).toEqual({ amount: "$0.60", unit: "per chart" });
+  });
+
+  it("lists what each tier checks", () => {
+    expect(tierLines(CODING_TIER)).toEqual(["Audit risk", "Visit level (E/M)", "Diagnoses (ICD-10)"]);
+    expect(tierLines(COMPLETE_TIER)).toContain("Risk adjustment (HCC)");
   });
 
   it("shows the trial as free for its length and enterprise as custom", () => {
-    expect(cardPrice(TRIAL_TERMS, "annual", 14)).toEqual({ amount: "Free", unit: "for 14 days" });
-    expect(cardPrice(ENTERPRISE_TERMS, "monthly", 14)).toEqual({ amount: "Custom", unit: "for larger groups" });
+    expect(cardPrice(TRIAL_TERMS, 14)).toEqual({ amount: "Free", unit: "for 14 days" });
+    expect(cardPrice(ENTERPRISE_TERMS, 14)).toEqual({ amount: "Custom", unit: "for larger groups" });
   });
 
-  it("lists the limits, unlimited where the plan has none", () => {
-    expect(limitLines(ESSENTIALS_TERMS)).toEqual(["Up to 5 users", "Up to 3 providers", "Every feature included"]);
-    expect(limitLines(PROFESSIONAL_TERMS)).toEqual(["Unlimited users", "Up to 50 providers", "Every feature included"]);
-  });
-
-  it("names the months a yearly plan saves, or nothing when no plan saves any", () => {
-    expect(mostMonthsFree([TRIAL_TERMS, ESSENTIALS_TERMS, PROFESSIONAL_TERMS, ENTERPRISE_TERMS])).toBe(2);
-    expect(mostMonthsFree([TRIAL_TERMS, ENTERPRISE_TERMS])).toBeNull();
+  it("lists the trial's limits, unlimited where a plan has none, and keeps the per-chart plan for its tiers", () => {
+    expect(limitLines(TRIAL_TERMS)).toEqual(["Up to 5 users", "Up to 2 providers", "Every check included"]);
+    expect(limitLines(ENTERPRISE_TERMS)).toEqual(["Unlimited users", "Unlimited providers", "Every check included"]);
+    expect(listedPlans(CATALOG.plans).map((plan) => plan.key)).toEqual(["trial", "enterprise"]);
   });
 });

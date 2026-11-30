@@ -89,7 +89,7 @@ async def test_a_practice_whose_tier_leaves_out_provider_questions_cannot_ask(ha
     lowered = await harness.client.put(
         f"/api/hq/practices/{practice.id}/service-tier", headers=hq, json={"tier": "coding", "rate_cents": None}
     )
-    assert lowered.status_code == 200, lowered.text
+    assert lowered.status_code == 204, lowered.text
 
     refused = await _ask(harness, practice, note_id, written=[WRITTEN])
 

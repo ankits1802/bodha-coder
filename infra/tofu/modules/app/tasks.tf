@@ -15,7 +15,7 @@ locals {
     { name = "APP_ENVIRONMENT", value = var.environment },
     { name = "APP_URL", value = local.app_url },
     { name = "COOKIE_SECURE", value = "true" },
-    { name = "AGREEMENT_VERSION", value = "Terms 1.1, BAA 1.2" },
+    { name = "AGREEMENT_VERSION", value = "Terms 1.2, BAA 1.2" },
     { name = "SIGNING_KEY_ID", value = var.signing_key_arn },
     { name = "ADMIN_URL", value = var.admin_ready ? "https://${var.admin_host}" : "" },
     { name = "S3_BUCKET", value = var.bucket_name },

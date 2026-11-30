@@ -27,8 +27,8 @@ const RUIZ: ProviderSpend = { id: "v-ruiz", name: "Ana Ruiz", ...figures(1, 1, 2
 const LAKESIDE: PracticeSpend = {
   id: "p-lakeside",
   name: "Lakeside",
-  plan: "professional",
-  plan_monthly_cents: 24_900,
+  plan: "per_chart",
+  chart_rate_cents: 75,
   ...figures(5, 3, 1_350_000, 166_000, 1.14, null, 1),
   providers: [VARGA, HADDAD],
 };
@@ -36,8 +36,8 @@ const LAKESIDE: PracticeSpend = {
 const HILLSIDE: PracticeSpend = {
   id: "p-hillside",
   name: "Hillside, PC",
-  plan: "essentials",
-  plan_monthly_cents: 14_900,
+  plan: "per_chart",
+  chart_rate_cents: 20,
   ...figures(1, 1, 2_000_000, 0, 1, 1, 0),
   providers: [RUIZ],
 };
@@ -55,7 +55,7 @@ const QUIET: PracticeSpend = {
   id: "p-quiet",
   name: "Quiet Creek",
   plan: "trial",
-  plan_monthly_cents: null,
+  chart_rate_cents: null,
   ...figures(0, 0, 0, 0, 0, null, 0),
   providers: [],
 };

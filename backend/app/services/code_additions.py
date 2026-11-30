@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from app.ai.contracts import AddOnSuggestion, EmReview, ModifierSuggestion
+from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
 from app.codes.modifiers import modifier_meaning
 from app.codes.prolonged import PROLONGED_CODES, VisitTime, prolonged_problem, prolonged_units_due
@@ -11,15 +11,18 @@ from app.services.finding import Finding
 __all__ = [
     "ADD_ON_PREFIX",
     "BILLED_PREFIX",
+    "LISTED_PREFIX",
     "MODIFIER_PREFIX",
     "add_on_findings",
     "modifier_findings",
+    "opportunity_findings",
     "prolonged_finding",
     "visit_code",
     "visit_time",
 ]
 
 ADD_ON_PREFIX = "addon:"
+LISTED_PREFIX = "listed:"
 BILLED_PREFIX = "cpt:"
 MODIFIER_PREFIX = "modifier:"
 LEVEL_CHANGES = ("lower", "raise", "replace", "add")
@@ -153,3 +156,23 @@ def _unconfirmed_modifier(key: str, modifier: str, target: str | None, item: Mod
         detail={"modifier": modifier, "code": target},
         default_choice="keep",
     )
+
+
+def opportunity_findings(review: CodeReview | None, taken: set[str]) -> list[Finding]:
+    if review is None:
+        return []
+    return [
+        Finding(
+            "code_review",
+            f"{LISTED_PREFIX}{item.code}",
+            "add",
+            item.name.strip() or item.code,
+            item.reason,
+            None,
+            item.code,
+            tuple(item.evidence),
+            detail={"practice_list": True, "units": MIN_UNITS},
+        )
+        for item in review.opportunities
+        if item.code not in taken
+    ]

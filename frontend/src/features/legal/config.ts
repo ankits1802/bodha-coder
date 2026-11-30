@@ -12,7 +12,7 @@ export const LEGAL_PARTY = {
   securityEmail: "info@chartmateapp.com",
   governingLaw: "New York",
   venue: "New York County, New York",
-  effectiveDate: "November 27, 2026",
+  effectiveDate: "November 30, 2026",
   liabilityCap: "the total amount the Customer paid us for the Service in the 12 months immediately before the event giving rise to the claim",
   refundPolicy: "Fees are non-refundable except as these Terms or the law require.",
   vertexRegion: "us-central1",

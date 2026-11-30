@@ -1,5 +1,6 @@
-import type { BillingInterval, PlanTerms } from "@/lib/api/types";
-import { formatWholeDollars } from "@/lib/format";
+import { CHECK_TEXT } from "@/components/shared/practice-checks/strings";
+import type { PlanTerms, PlanTier } from "@/lib/api/types";
+import { formatCents } from "@/lib/format";
 import { PLAN_CARD_TEXT } from "./strings";
 
 export interface CardPrice {
@@ -9,18 +10,23 @@ export interface CardPrice {
 
 const words = PLAN_CARD_TEXT;
 
-export function cardPrice(terms: PlanTerms, interval: BillingInterval, trialDays: number): CardPrice {
+export function cardPrice(terms: PlanTerms, trialDays: number): CardPrice {
   if (terms.pricing === "free") return { amount: words.free, unit: words.trialLength(trialDays) };
-  const cents = interval === "monthly" ? terms.monthly_cents : terms.annual_cents;
-  if (terms.pricing === "custom" || cents === null) return { amount: words.custom, unit: words.customUnit };
-  return { amount: formatWholeDollars(cents), unit: words.perProvider[interval] };
+  return { amount: words.custom, unit: words.customUnit };
 }
 
 export function limitLines(terms: PlanTerms): string[] {
   return [words.users(terms.max_users), words.providers(terms.max_providers), words.everything];
 }
 
-export function mostMonthsFree(plans: readonly PlanTerms[]): number | null {
-  const months = plans.map((plan) => plan.annual_months_free).filter((value): value is number => value !== null && value > 0);
-  return months.length > 0 ? Math.max(...months) : null;
+export function tierPrice(tier: PlanTier, rateCents: number = tier.rate_cents): CardPrice {
+  return { amount: formatCents(rateCents), unit: words.perChart };
+}
+
+export function tierLines(tier: PlanTier): string[] {
+  return tier.checks.map((check) => CHECK_TEXT.labels[check]);
+}
+
+export function listedPlans(terms: readonly PlanTerms[]): PlanTerms[] {
+  return terms.filter((plan) => plan.pricing !== "per_chart");
 }

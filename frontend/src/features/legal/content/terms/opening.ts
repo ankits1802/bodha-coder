@@ -27,7 +27,6 @@ export const TERMS_OPENING = [
     TERMS_HEADINGS,
     clauses(
       ["“Authorized User”", "means an individual you allow to use the Service under your account, such as your employees, contractors, coders, providers and compliance staff, and providers who answer documentation questions through a secure link."],
-      ["“Active Provider”", "means a physician or other qualified health care professional marked as active in your account at any time during a billing period, unless your Order or our pricing page defines it differently."],
       ["“Customer Data”", "means data, documents and information that you or your Authorized Users submit to the Service, including visit notes, billed codes, remittance files, provider answers and settings, and the Output generated from them for you."],
       ["“HIPAA”", "means the Health Insurance Portability and Accountability Act of 1996, the Health Information Technology for Economic and Clinical Health Act, and their implementing regulations at 45 CFR Parts 160 and 164, as amended."],
       ["“Protected Health Information” or “PHI”", "has the meaning given in 45 CFR 160.103, limited to information we create, receive, maintain or transmit on your behalf through the Service."],
@@ -61,7 +60,7 @@ export const TERMS_OPENING = [
       ["One person, one account.", "Each Authorized User must use their own account. Credentials, two-step verification devices and recovery codes must not be shared."],
       ["Two-step verification.", "Two-step verification is on by default for administrators and compliance staff, and your administrators can require it for any other role. We strongly recommend keeping it on for every role that can view PHI; if you turn it off for a role, you accept the added risk."],
       ["Account activity.", `You are responsible for activity under your account. Tell us promptly at ${securityEmail} if you suspect unauthorized access.`],
-      ["Seats.", "A trial includes the seats we state at sign-up. Paid plans include the Active Providers and users stated in your Order or on our pricing page."],
+      ["Seats.", "A trial includes the seats we state at sign-up. Paid plans have no limit on providers or users unless your Order states one."],
     ),
   ),
 ];

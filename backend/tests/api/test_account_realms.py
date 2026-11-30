@@ -152,7 +152,7 @@ async def test_without_an_admin_host_both_realms_share_the_main_host_and_one_ema
     taken = await harness.client.post(
         "/api/hq/practices",
         headers=hq,
-        json={"name": "Lakeside", "admin_name": "Owner", "admin_email": OWNER, "plan": "professional", "seats": 5},
+        json={"name": "Lakeside", "admin_name": "Owner", "admin_email": OWNER, "plan": "per_chart", "seats": 5},
     )
     assert taken.status_code == 409
     await new_practice(harness, name="Lakeside", admin_email=LAKESIDE_ADMIN, hq_headers=hq)

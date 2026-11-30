@@ -22,13 +22,14 @@ from app.ai.errors import ModelError
 from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
 from app.ai.mips import MipsReview, empty_mips, scope_allows_nothing, scoped_mips
+from app.ai.opportunities import listed_opportunities
 from app.ai.parts import SECTION_ORDER, TOP_UP_OPTIONAL, Part, in_part_order
 from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
 from app.ai.prompts.frame import render_review_prompt
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.11.10"
+PROMPT_VERSION = "2026.11.11"
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,8 @@ def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
 def _code_review(valid: Mapping[Part, Any], inputs: ReviewInputs) -> CodeReview | None:
     if "code_review" in inputs.sections and not inputs.billed_codes:
         return CodeReview()
-    return valid.get("code_review")
+    review = valid.get("code_review")
+    return listed_opportunities(review, inputs) if review is not None else None
 
 
 def _mips(valid: Mapping[Part, Any], inputs: ReviewInputs) -> MipsReview | None:

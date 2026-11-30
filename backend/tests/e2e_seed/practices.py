@@ -27,7 +27,7 @@ __all__ = [
     "skip_tour",
 ]
 
-PLAN = "professional"
+PLAN = "per_chart"
 SEATS = 10
 TIME_ZONE = "America/Chicago"
 PRACTICE_TOUR = "practice"

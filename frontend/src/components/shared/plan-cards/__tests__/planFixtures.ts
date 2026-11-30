@@ -1,48 +1,22 @@
-import type { PlanCatalog, PlanStatus, PlanSubscription, PlanTerms } from "@/lib/api/types";
+import type { PlanCatalog, PlanStatus, PlanSubscription, PlanTerms, PlanTier } from "@/lib/api/types";
 
-export const TRIAL_TERMS: PlanTerms = {
-  key: "trial",
-  pricing: "free",
-  monthly_cents: null,
-  annual_cents: null,
-  annual_months_free: null,
-  max_users: 5,
-  max_providers: 2,
-};
+export const TRIAL_TERMS: PlanTerms = { key: "trial", pricing: "free", max_users: 5, max_providers: 2 };
+export const PER_CHART_TERMS: PlanTerms = { key: "per_chart", pricing: "per_chart", max_users: null, max_providers: null };
+export const ENTERPRISE_TERMS: PlanTerms = { key: "enterprise", pricing: "custom", max_users: null, max_providers: null };
 
-export const ESSENTIALS_TERMS: PlanTerms = {
-  key: "essentials",
-  pricing: "per_provider",
-  monthly_cents: 14_900,
-  annual_cents: 149_000,
-  annual_months_free: 2,
-  max_users: 5,
-  max_providers: 3,
-};
-
-export const PROFESSIONAL_TERMS: PlanTerms = {
-  key: "professional",
-  pricing: "per_provider",
-  monthly_cents: 24_900,
-  annual_cents: 249_000,
-  annual_months_free: 2,
-  max_users: null,
-  max_providers: 50,
-};
-
-export const ENTERPRISE_TERMS: PlanTerms = {
-  key: "enterprise",
-  pricing: "custom",
-  monthly_cents: null,
-  annual_cents: null,
-  annual_months_free: null,
-  max_users: null,
-  max_providers: null,
+export const CODING_TIER: PlanTier = { tier: "coding", rate_cents: 20, checks: ["audit", "em", "icd"], asks_providers: false };
+export const QUERIES_TIER: PlanTier = { tier: "queries", rate_cents: 50, checks: ["audit", "cdi", "em", "icd"], asks_providers: true };
+export const COMPLETE_TIER: PlanTier = {
+  tier: "complete",
+  rate_cents: 75,
+  checks: ["audit", "cdi", "em", "hcc", "icd", "mips"],
+  asks_providers: true,
 };
 
 export const CATALOG: PlanCatalog = {
-  plans: [TRIAL_TERMS, ESSENTIALS_TERMS, PROFESSIONAL_TERMS, ENTERPRISE_TERMS],
-  providers: ["stripe", "paypal"],
+  plans: [TRIAL_TERMS, PER_CHART_TERMS, ENTERPRISE_TERMS],
+  tiers: [CODING_TIER, QUERIES_TIER, COMPLETE_TIER],
+  providers: ["stripe"],
   trial_days: 14,
 };
 
@@ -70,7 +44,6 @@ export function subscription(changes: Partial<PlanSubscription> = {}): PlanSubsc
     status: "active",
     cancel_at_period_end: false,
     current_period_end: "2027-01-15",
-    quantity: 2,
     managed_by: "portal",
     ...changes,
   };

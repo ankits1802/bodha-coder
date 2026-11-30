@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.billing_contract import ChartPrice
 from app.core.calendar import day_bounds, month_bounds, month_of, today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
@@ -16,10 +17,14 @@ from app.services.audit_log import record_activity
 __all__ = [
     "ASKING_TIERS",
     "QUERIES_REFUSED",
+    "READ_STATUSES",
     "TIER_CHANGED",
+    "TIER_CHOSEN",
     "TIER_CHECKS",
     "TIER_RATES_CENTS",
+    "adopt_tier",
     "asks_providers",
+    "chart_price",
     "chart_rate_cents",
     "charts_read",
     "check_tiers",
@@ -29,6 +34,7 @@ __all__ = [
     "refuse_provider_query",
     "service_view",
     "set_service_tier",
+    "tier_catalog",
 ]
 
 CODING, QUERIES, COMPLETE = SERVICE_TIERS
@@ -42,6 +48,7 @@ TIER_CHECKS: Mapping[str, frozenset[str]] = {
 ASKING_TIERS = frozenset({QUERIES, COMPLETE})
 READ_STATUSES = ("succeeded", "superseded")
 TIER_CHANGED = "service tier changed"
+TIER_CHOSEN = "service tier chosen"
 QUERIES_REFUSED = "this practice's service tier does not include questions for providers"
 CLOSED_PRACTICE = "a closed practice cannot be changed"
 
@@ -80,6 +87,25 @@ def chart_rate_cents(practice: Practice) -> int:
     return custom if custom is not None else TIER_RATES_CENTS[practice.service_tier]
 
 
+def chart_price(practice: Practice, tier: str | None = None) -> ChartPrice:
+    chosen = tier or practice.service_tier
+    custom = practice.chart_rate_cents if chosen == practice.service_tier else None
+    rate = TIER_RATES_CENTS[chosen] if custom is None else custom
+    return ChartPrice(chosen, rate, standard=rate == TIER_RATES_CENTS[chosen])
+
+
+def tier_catalog() -> list[dict[str, Any]]:
+    return [
+        {
+            "tier": tier,
+            "rate_cents": TIER_RATES_CENTS[tier],
+            "checks": sorted(TIER_CHECKS[tier]),
+            "asks_providers": tier in ASKING_TIERS,
+        }
+        for tier in SERVICE_TIERS
+    ]
+
+
 async def set_service_tier(
     db: AsyncSession, actor: Actor, practice_id: str, *, tier: str, rate_cents: int | None
 ) -> Practice:
@@ -92,6 +118,14 @@ async def set_service_tier(
         raise NotFound("practice not found")
     if practice.status in CLOSED_STATUSES:
         raise Conflict(CLOSED_PRACTICE)
+    adopt_tier(db, actor, practice, tier, rate_cents=rate_cents, action=TIER_CHANGED)
+    await db.commit()
+    return practice
+
+
+def adopt_tier(
+    db: AsyncSession, actor: Actor | None, practice: Practice, tier: str, *, rate_cents: int | None, action: str
+) -> None:
     changes = _tier_changes(practice, tier, rate_cents)
     practice.service_tier, practice.chart_rate_cents = tier, rate_cents
     switched_off = _outside_checks(practice)
@@ -99,9 +133,7 @@ async def set_service_tier(
         practice.checks = {**DEFAULT_CHECKS, **practice.checks, **dict.fromkeys(switched_off, False)}
         changes += [{"field": f"checks.{key}", "before": "on", "after": "off"} for key in switched_off]
     detail = f"{tier}, {chart_rate_cents(practice)} cents per chart"
-    record_activity(db, actor, TIER_CHANGED, practice_id=practice.id, detail=detail, changes=changes)
-    await db.commit()
-    return practice
+    record_activity(db, actor, action, practice_id=practice.id, detail=detail, changes=changes)
 
 
 async def charts_read(db: AsyncSession, practice_id: str, month: str, zone: ZoneInfo) -> int:

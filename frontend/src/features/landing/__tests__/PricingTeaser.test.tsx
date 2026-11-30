@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(marketing)/page";
-import { CATALOG, ESSENTIALS_TERMS, PROFESSIONAL_TERMS, TRIAL_TERMS } from "@/components/shared/plan-cards/__tests__/planFixtures";
+import { CATALOG, CODING_TIER, COMPLETE_TIER, QUERIES_TIER } from "@/components/shared/plan-cards/__tests__/planFixtures";
 import { forgetRemote } from "@/hooks/remoteCache";
 import { PLAN_CATALOG_KEY } from "@/hooks/usePlanCatalog";
 import { getPlanCatalog } from "@/lib/api/plan";
@@ -16,7 +16,7 @@ vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 
 const RAISED: PlanCatalog = {
   ...CATALOG,
-  plans: [TRIAL_TERMS, { ...ESSENTIALS_TERMS, monthly_cents: 19_900 }, { ...PROFESSIONAL_TERMS, monthly_cents: 32_900 }],
+  tiers: [{ ...CODING_TIER, rate_cents: 25 }, QUERIES_TIER, { ...COMPLETE_TIER, rate_cents: 90 }],
   trial_days: 21,
 };
 
@@ -33,13 +33,14 @@ beforeEach(() => {
 });
 
 describe("PricingTeaser", () => {
-  it("shows the trial and the two plans priced per provider, a month, and links to the pricing page", () => {
+  it("shows the trial and the three tiers priced per chart, and links to the pricing page", () => {
     render(<PricingTeaser catalog={CATALOG} />);
-    expect(screen.getByRole("heading", { level: 2, name: "Start free. Pay per provider." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Start free. Pay per chart." })).toBeInTheDocument();
     expect(plans()).toEqual([
       "TrialFreefor 14 daysNo card needed",
-      "Essentials$149per provider / month",
-      "Professional$249per provider / month",
+      "Coding$0.20per chart",
+      "Coding and questions$0.50per chart",
+      "Complete$0.75per chart",
     ]);
     expect(screen.queryByText("Enterprise")).toBeNull();
     expect(screen.getByRole("link", { name: "See all plans" })).toHaveAttribute("href", "/pricing");
@@ -50,20 +51,21 @@ describe("PricingTeaser", () => {
     render(<PricingTeaser catalog={RAISED} />);
     expect(plans()).toEqual([
       "TrialFreefor 21 daysNo card needed",
-      "Essentials$199per provider / month",
-      "Professional$329per provider / month",
+      "Coding$0.25per chart",
+      "Coding and questions$0.50per chart",
+      "Complete$0.90per chart",
     ]);
   });
 
   it("puts the prices in the server-rendered HTML", () => {
     const html = renderToString(<PricingTeaser catalog={CATALOG} />);
-    for (const text of ["Free", "for 14 days", "$149", "$249", "per provider / month"]) expect(html).toContain(text);
+    for (const text of ["Free", "for 14 days", "$0.20", "$0.75", "per chart"]) expect(html).toContain(text);
   });
 
   it("loads the catalog in the browser when the server had none", async () => {
     render(<PricingTeaser catalog={null} />);
-    expect(await screen.findByText("$149")).toBeInTheDocument();
-    expect(screen.getByText("$249")).toBeInTheDocument();
+    expect(await screen.findByText("$0.20")).toBeInTheDocument();
+    expect(screen.getByText("$0.75")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
   });
 
@@ -71,7 +73,7 @@ describe("PricingTeaser", () => {
     vi.mocked(getPlanCatalog).mockRejectedValue(new Error("Network error"));
     render(<PricingTeaser catalog={null} />);
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(screen.queryByText("$149")).toBeNull();
+    expect(screen.queryByText("$0.20")).toBeNull();
     expect(screen.getByRole("link", { name: "See all plans" })).toHaveAttribute("href", "/pricing");
   });
 });
@@ -80,15 +82,15 @@ describe("home route", () => {
   it("renders the landing page with the catalog the server loaded", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(CATALOG);
     const html = renderToString(await HomePage());
-    expect(html).toContain("Pay per provider.");
-    expect(html).toContain("$149");
+    expect(html).toContain("Pay per chart.");
+    expect(html).toContain("$0.20");
     expect(getPlanCatalog).not.toHaveBeenCalled();
   });
 
   it("falls back to the browser fetch when the backend cannot be reached", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(null);
     render(await HomePage());
-    expect(await screen.findByText("$249")).toBeInTheDocument();
+    expect(await screen.findByText("$0.75")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,7 +7,7 @@ const BASE: HqPractice = {
   id: "p1",
   name: "Northside Clinic",
   status: "active",
-  plan: "professional",
+  plan: "per_chart",
   seats: 10,
   users: 4,
   providers: 6,

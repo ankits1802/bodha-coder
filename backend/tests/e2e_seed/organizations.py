@@ -8,7 +8,7 @@ from tests.e2e_seed.practices import Practice
 
 __all__ = ["Organization", "create_organization"]
 
-ORGANIZATION_PLAN = "professional"
+ORGANIZATION_PLAN = "per_chart"
 ADMIN_REASON = "Synthetic organization for browser journeys"
 
 

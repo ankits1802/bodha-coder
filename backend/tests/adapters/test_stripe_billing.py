@@ -7,19 +7,48 @@ from typing import Any
 
 import pytest
 
-from app.adapters.billing_contract import CheckoutRequest, SubscriptionRef, WebhookRefused
-from app.adapters.stripe_billing import STRIPE_STATUSES, StripeBilling, event_subscription_id, subscription_state
+from app.adapters.billing_contract import (
+    BillingUnavailable,
+    ChartPrice,
+    ChartRead,
+    CheckoutRequest,
+    SubscriptionRef,
+    WebhookRefused,
+)
+from app.adapters.stripe_billing import (
+    STRIPE_STATUSES,
+    StripeBilling,
+    chart_key,
+    event_subscription_id,
+    meter_event,
+    subscription_state,
+)
 from app.models import SUBSCRIPTION_STATUSES
 
 SECRET = "whsec_test_only"
 PERIOD_END = 1_798_761_600
 INVOICE_EVENT = b'{"id": "evt_1", "type": "invoice.paid", "data": {"object": {}}}'
+QUERIES = ChartPrice("queries", 50, standard=True)
+COMPLETE = ChartPrice("complete", 75, standard=True)
+ARRANGED = ChartPrice("queries", 40, standard=False)
+LISTED = {
+    "bodha_chart_coding": "price_coding",
+    "bodha_chart_queries": "price_queries",
+    "bodha_chart_complete": "price_complete",
+}
+
+
+def chart_price_object(price_id: str, tier: str) -> dict[str, Any]:
+    return {"id": price_id, "lookup_key": f"bodha_chart_{tier}", "metadata": {"app": "bodha-assure", "tier": tier}}
 
 
 class RecordingStripe:
-    def __init__(self, subscription: dict[str, Any] | None = None) -> None:
+    def __init__(self, subscription: dict[str, Any] | None = None, meters: dict[str, str] | None = None) -> None:
         self.calls: list[tuple[str, Any]] = []
         self.subscription = subscription or {}
+        self.prices = dict(LISTED)
+        self.meters = dict(meters or {})
+        self.down = False
 
     async def create_checkout_session(self, params: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("checkout", params))
@@ -37,18 +66,46 @@ class RecordingStripe:
         self.calls.append(("update", (subscription_id, params)))
         return self.subscription
 
+    async def find_price(self, lookup_key: str) -> dict[str, Any] | None:
+        self.calls.append(("find price", lookup_key))
+        found = self.prices.get(lookup_key)
+        return {"id": found, "product": f"prod_{lookup_key}"} if found else None
 
-def request(customer_id: str | None = None) -> CheckoutRequest:
+    async def create_price(self, params: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("create price", params))
+        self.prices[params["lookup_key"]] = f"price_{params['lookup_key']}"
+        return {"id": self.prices[params["lookup_key"]]}
+
+    async def find_meter(self, event_name: str) -> dict[str, Any] | None:
+        self.calls.append(("find meter", event_name))
+        found = self.meters.get(event_name)
+        return {"id": found, "event_name": event_name} if found else None
+
+    async def create_meter(self, params: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("create meter", params))
+        self.meters[params["event_name"]] = f"mtr_{params['event_name']}"
+        return {"id": self.meters[params["event_name"]]}
+
+    async def create_subscription_item(self, params: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("add item", params))
+        return {"id": "si_new"}
+
+    async def create_meter_event(self, params: dict[str, Any]) -> dict[str, Any]:
+        if self.down:
+            raise BillingUnavailable()
+        self.calls.append(("meter event", params))
+        return {}
+
+
+def request(customer_id: str | None = None, prices: tuple[ChartPrice, ...] = (QUERIES,)) -> CheckoutRequest:
     return CheckoutRequest(
         practice_id="practice-1",
-        plan="essentials",
-        interval="annual",
-        price_id="price_ess_y",
-        quantity=3,
+        prices=prices,
         email="admin@lakeside.example.com",
         customer_id=customer_id,
         success_url="https://app.test/plan?checkout=done",
         cancel_url="https://app.test/plan?checkout=cancelled",
+        tier=QUERIES.tier,
     )
 
 
@@ -59,12 +116,12 @@ def signed(body: bytes, *, secret: str = SECRET, at: int | None = None) -> dict[
 
 
 def stripe_subscription(status: str = "active", **changes: Any) -> dict[str, Any]:
-    item = {"id": "si_1", "price": {"id": "price_ess_m"}, "quantity": 4, "current_period_end": PERIOD_END}
+    item = {"id": "si_1", "price": chart_price_object("price_queries", "queries"), "current_period_end": PERIOD_END}
     return {
         "id": "sub_1",
         "status": status,
         "customer": "cus_1",
-        "metadata": {"practice_id": "practice-1"},
+        "metadata": {"practice_id": "practice-1", "tier": "queries"},
         "cancel_at_period_end": False,
         "cancel_at": None,
         "items": {"data": [item]},
@@ -72,17 +129,18 @@ def stripe_subscription(status: str = "active", **changes: Any) -> dict[str, Any
     }
 
 
-async def test_checkout_asks_for_a_subscription_for_the_plan_price_and_provider_count():
+async def test_checkout_asks_for_a_subscription_to_the_metered_price_of_the_tier_found_by_its_lookup_key():
     api = RecordingStripe()
     url = await StripeBilling(api, webhook_secret=SECRET).checkout_url(request())
-    metadata = {"practice_id": "practice-1", "plan": "essentials", "interval": "annual"}
+    metadata = {"practice_id": "practice-1", "tier": "queries"}
     assert url == "https://checkout.stripe.com/c/pay/cs_test_1"
     assert api.calls == [
+        ("find price", "bodha_chart_queries"),
         (
             "checkout",
             {
                 "mode": "subscription",
-                "line_items": [{"price": "price_ess_y", "quantity": 3}],
+                "line_items": [{"price": "price_queries"}],
                 "client_reference_id": "practice-1",
                 "metadata": metadata,
                 "subscription_data": {"metadata": metadata},
@@ -91,16 +149,61 @@ async def test_checkout_asks_for_a_subscription_for_the_plan_price_and_provider_
                 "cancel_url": "https://app.test/plan?checkout=cancelled",
                 "customer_email": "admin@lakeside.example.com",
             },
-        )
+        ),
     ]
 
 
-async def test_a_returning_customer_is_named_instead_of_an_email():
+async def test_a_returning_customer_is_named_instead_of_an_email_and_prices_are_looked_up_once():
     api = RecordingStripe()
-    await StripeBilling(api, webhook_secret=SECRET).checkout_url(request(customer_id="cus_9"))
-    params = api.calls[0][1]
-    assert params["customer"] == "cus_9"
-    assert "customer_email" not in params
+    billing = StripeBilling(api, webhook_secret=SECRET)
+    await billing.checkout_url(request(customer_id="cus_9", prices=(QUERIES, COMPLETE)))
+    await billing.checkout_url(request(customer_id="cus_9", prices=(QUERIES,)))
+    lookups = [call for call in api.calls if call[0] == "find price"]
+    assert lookups == [("find price", "bodha_chart_queries"), ("find price", "bodha_chart_complete")]
+    first = next(params for kind, params in api.calls if kind == "checkout")
+    assert first["customer"] == "cus_9"
+    assert "customer_email" not in first
+    assert first["line_items"] == [{"price": "price_queries"}, {"price": "price_complete"}]
+
+
+async def test_a_rate_arranged_by_hq_gets_its_own_meter_and_price_under_the_tier_product_once():
+    api = RecordingStripe()
+    billing = StripeBilling(api, webhook_secret=SECRET)
+    await billing.checkout_url(request(prices=(ARRANGED,)))
+    await billing.checkout_url(request(prices=(ARRANGED,)))
+    created = [params for kind, params in api.calls if kind in ("create meter", "create price")]
+    assert created == [
+        {
+            "display_name": "Bodha Assure charts read (queries, 40 cents)",
+            "event_name": "bodha_chart_queries_40c",
+            "default_aggregation": {"formula": "sum"},
+            "customer_mapping": {"type": "by_id", "event_payload_key": "stripe_customer_id"},
+            "value_settings": {"event_payload_key": "value"},
+        },
+        {
+            "product": "prod_bodha_chart_queries",
+            "currency": "usd",
+            "unit_amount": 40,
+            "billing_scheme": "per_unit",
+            "recurring": {"interval": "month", "usage_type": "metered", "meter": "mtr_bodha_chart_queries_40c"},
+            "lookup_key": "bodha_chart_queries_40c",
+            "nickname": "queries at 40 cents per chart",
+            "metadata": {"app": "bodha-assure", "tier": "queries"},
+        },
+    ]
+    checkout = [params for kind, params in api.calls if kind == "checkout"][-1]
+    assert checkout["line_items"] == [{"price": "price_bodha_chart_queries_40c"}]
+
+
+async def test_a_listed_price_that_is_missing_makes_the_service_unavailable():
+    api = RecordingStripe()
+    api.prices.pop("bodha_chart_complete")
+    with pytest.raises(BillingUnavailable):
+        await StripeBilling(api, webhook_secret=SECRET).checkout_url(request(prices=(COMPLETE,)))
+
+
+def test_the_lookup_key_and_meter_name_are_the_tier_and_carry_a_rate_only_when_arranged():
+    assert (chart_key(QUERIES), chart_key(ARRANGED)) == ("bodha_chart_queries", "bodha_chart_queries_40c")
 
 
 async def test_a_signed_event_is_read_and_names_its_subscription():
@@ -145,16 +248,30 @@ def test_an_invoice_names_its_subscription_through_its_parent():
     assert event_subscription_id("charge.refunded", {"id": "ch_1"}) is None
 
 
-def test_a_subscription_reads_its_period_end_quantity_and_price_from_its_item():
+def test_a_subscription_reads_its_period_end_its_tiers_and_the_tier_chosen_at_checkout():
     state = subscription_state(stripe_subscription())
     assert state.current_period_end == datetime(2027, 1, 1, tzinfo=UTC)
-    assert (state.price_id, state.quantity, state.customer_id, state.practice_id) == (
-        "price_ess_m",
-        4,
+    assert (state.chart_tiers, state.tier, state.customer_id, state.practice_id) == (
+        ("queries",),
+        "queries",
         "cus_1",
         "practice-1",
     )
     assert (state.status, state.cancel_at_period_end) == ("active", False)
+
+
+def test_only_prices_per_chart_count_as_tiers_and_each_tier_once():
+    items = [
+        {"id": "si_1", "price": chart_price_object("price_queries", "queries")},
+        {"id": "si_2", "price": {"id": "price_ess_m", "lookup_key": "bodha_essentials_monthly", "metadata": {}}},
+        {"id": "si_3", "price": chart_price_object("price_coding", "coding")},
+        {
+            "id": "si_4",
+            "price": {**chart_price_object("price_q40", "queries"), "lookup_key": "bodha_chart_queries_40c"},
+        },
+    ]
+    state = subscription_state(stripe_subscription(items={"data": items}, metadata={}))
+    assert (state.chart_tiers, state.tier, state.current_period_end) == (("queries", "coding"), None, None)
 
 
 @pytest.mark.parametrize(
@@ -173,24 +290,39 @@ def test_a_scheduled_cancellation_counts_as_ending_at_period_end():
     assert subscription_state(stripe_subscription(cancel_at=PERIOD_END)).cancel_at_period_end
 
 
-async def test_a_new_quantity_is_prorated_on_the_subscription_item():
+async def test_a_price_already_on_the_subscription_is_left_and_a_new_one_is_added_as_an_item():
     api = RecordingStripe(stripe_subscription())
-    await StripeBilling(api, webhook_secret=SECRET).set_quantity(SubscriptionRef("sub_1", "cus_1", "price_ess_m"), 5)
-    assert api.calls[-1] == (
-        "update",
-        ("sub_1", {"items": [{"id": "si_1", "quantity": 5}], "proration_behavior": "create_prorations"}),
-    )
+    billing = StripeBilling(api, webhook_secret=SECRET)
+    await billing.cover_price("sub_1", QUERIES)
+    assert [call for call in api.calls if call[0] == "add item"] == []
+    await billing.cover_price("sub_1", COMPLETE)
+    assert api.calls[-1] == ("add item", {"subscription": "sub_1", "price": "price_complete"})
+
+
+async def test_a_chart_read_is_sent_as_one_meter_event_on_the_meter_of_its_price():
+    api = RecordingStripe()
+    read_at = datetime(2026, 11, 30, 15, 0, tzinfo=UTC)
+    read = ChartRead("chart-note-1", "cus_1", ARRANGED, read_at)
+    await StripeBilling(api, webhook_secret=SECRET).report_read(read)
+    expected = {
+        "event_name": "bodha_chart_queries_40c",
+        "identifier": "chart-note-1",
+        "timestamp": 1_796_050_800,
+        "payload": {"stripe_customer_id": "cus_1", "value": "1"},
+    }
+    assert api.calls == [("meter event", expected)]
+    assert meter_event(read) == expected
 
 
 async def test_cancelling_keeps_access_to_the_end_of_the_period():
     api = RecordingStripe()
-    await StripeBilling(api, webhook_secret=SECRET).cancel_at_period_end(SubscriptionRef("sub_1", "cus_1", None))
+    await StripeBilling(api, webhook_secret=SECRET).cancel_at_period_end(SubscriptionRef("sub_1", "cus_1"))
     assert api.calls == [("update", ("sub_1", {"cancel_at_period_end": True}))]
 
 
 async def test_the_billing_portal_opens_with_bodha_s_own_configuration_when_one_is_set() -> None:
     api = RecordingStripe()
-    ref = SubscriptionRef("sub_9", "cus_9", "price_ess_m")
+    ref = SubscriptionRef("sub_9", "cus_9")
 
     await StripeBilling(api, webhook_secret=SECRET, portal_configuration="bpc_bodha").manage_url(
         ref, return_url="https://x/plan"
