@@ -106,7 +106,7 @@ describe("pricing route", () => {
   it("renders the catalog the server loaded", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(CATALOG);
     const html = renderToString(await PricingRoute());
-    expect(html).toContain("$149");
+    expect(html).toContain("$0.75");
     expect(html).toContain("application/ld+json");
     expect(getPlanCatalog).not.toHaveBeenCalled();
   });
@@ -114,7 +114,7 @@ describe("pricing route", () => {
   it("falls back to loading the plans in the browser when the backend cannot be reached", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(null);
     render(await PricingRoute());
-    expect(await screen.findByText("$149")).toBeInTheDocument();
+    expect(await screen.findByText("$0.75")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
   });
 });

@@ -146,9 +146,9 @@ async def test_renewing_sets_the_chosen_end_date_or_no_end_date_and_refuses_toda
     assert tomorrow.status_code == 200
     renewed = (await harness.client.get("/api/hq/activity", headers=hq, params={"action": "practice renewed"})).json()
     assert [item["detail"] for item in renewed["items"]] == [
-        f"professional, renews {(today + timedelta(days=1)).isoformat()}",
-        "professional, no end date",
-        "professional, renews 2099-06-30",
+        f"per_chart, renews {(today + timedelta(days=1)).isoformat()}",
+        "per_chart, no end date",
+        "per_chart, renews 2099-06-30",
     ]
 
 

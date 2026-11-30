@@ -43,6 +43,7 @@ BILLING_SESSION_ROUTES = {
     ("PUT", "/api/auth/appearance"),
     ("GET", "/api/plan"),
     ("POST", "/api/plan/checkout"),
+    ("PUT", "/api/plan/tier"),
     ("POST", "/api/plan/portal"),
     ("POST", "/api/plan/cancel"),
     ("POST", "/api/auth/practice"),

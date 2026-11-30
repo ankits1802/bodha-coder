@@ -85,7 +85,7 @@ describe("PlanScreen", () => {
     const arranged = { tier: "complete" as const, rate_cents: 60, default_rate_cents: 75, custom_rate: true, month: "2026-11", charts: 0, amount_cents: 0 };
     serve(planStatus({ service: arranged }));
     render(<PlanScreen />);
-    expect(await screen.findByText("$0.60")).toBeInTheDocument();
+    expect((await screen.findAllByText("$0.60")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.getByText("Your rate per chart was arranged with Bodha")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
