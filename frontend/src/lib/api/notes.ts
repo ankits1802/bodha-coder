@@ -1,4 +1,4 @@
-import { request, requestNothing } from "./client";
+import { request } from "./client";
 import type {
   ApprovedNotes,
   AskBody,
@@ -16,6 +16,7 @@ import type {
   QueuedNotes,
   ReopenedNotes,
   RequestCancelled,
+  ReminderSent,
   RequestCreated,
   VoidedNotes,
 } from "./types";
@@ -116,6 +117,10 @@ export function askProvider(noteId: string, body: AskBody): Promise<RequestCreat
   return request<RequestCreated>(notePath(noteId, "/ask"), { body });
 }
 
-export function remindProvider(noteId: string): Promise<void> {
-  return requestNothing(notePath(noteId, "/remind"), { method: "POST" });
+export function remindProvider(noteId: string, extend = false): Promise<ReminderSent> {
+  return request<ReminderSent>(notePath(noteId, "/remind"), { body: { extend } });
+}
+
+export function askAgain(noteId: string, requestId: string): Promise<RequestCreated> {
+  return request<RequestCreated>(notePath(noteId, "/ask-again"), { body: { request_id: requestId } });
 }

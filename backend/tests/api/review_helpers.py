@@ -1,9 +1,18 @@
 from __future__ import annotations
 
-from httpx import Response
+from datetime import timedelta
 
-from tests.builders import DOCUMENTED, Harness, Practice
-from tests.fakes import signature_data_url
+from httpx import Response
+from sqlalchemy import func, select, update
+
+from app.core.calendar import zone_named
+from app.core.db import SessionFactory
+from app.models import AddendumRequest, ProviderMessage, utcnow
+from app.models import Practice as PracticeRow
+from app.services.provider_mail import next_daily_send
+from app.services.provider_messages import send_due_messages
+from tests.builders import DOCUMENTED, Harness, Practice, maintenance, read_next_note, upload_note
+from tests.fakes import NOTE_TEXT, signature_data_url
 
 KEEP_I10 = {"choices": {"dx:I10": "keep"}}
 
@@ -59,3 +68,47 @@ async def provider_session(harness: Harness, link_token: str, *, wrong_first: bo
     verified = await harness.client.post("/api/respond/verify", json={"token": link_token, "code": code})
     assert verified.status_code == 200, verified.text
     return bearer(verified.json()["provider_token"])
+
+
+async def provider_requests(harness: Harness, provider: dict[str, str]) -> list[dict]:
+    response = await harness.client.get("/api/respond", headers=provider)
+    assert response.status_code == 200, response.text
+    return response.json()["requests"]
+
+
+async def sign_answers(
+    harness: Harness, provider: dict[str, str], request_id: str, answers: list[dict], *, wording: str | None = None
+) -> Response:
+    body = {
+        "items": [{"request_id": request_id, "answers": answers, "wording": wording}],
+        "confirmed": True,
+        "signature_id": await provider_signature(harness, provider),
+    }
+    return await harness.client.post("/api/respond", headers=provider, json=body)
+
+
+async def send_morning_messages(harness: Harness) -> int:
+    async with SessionFactory() as db:
+        due = await db.scalar(select(func.max(AddendumRequest.notify_at)))
+        return await send_due_messages(db, harness.messenger, due + timedelta(minutes=30))
+
+
+async def send_next_morning_reminders(harness: Harness) -> int:
+    async with SessionFactory() as db:
+        await maintenance(db)
+        await db.execute(update(ProviderMessage).values(created_at=ProviderMessage.created_at - timedelta(days=2)))
+        await db.commit()
+    async with SessionFactory() as db:
+        zone = await db.scalar(select(PracticeRow.time_zone).limit(1))
+        morning = next_daily_send(utcnow(), zone_named(zone)) + timedelta(minutes=30)
+        return await send_due_messages(db, harness.messenger, morning)
+
+
+async def read_note_for(harness: Harness, icd_catalog, practice: Practice, file_name: str) -> str:
+    upload = await upload_note(harness, practice, file_name=file_name, body=f"{NOTE_TEXT} {file_name}")
+    assert upload.status_code == 200, upload.text
+    await read_next_note(harness, icd_catalog)
+    listing = await harness.client.get(
+        "/api/notes", headers=practice.admin, params={"batch_id": upload.json()["batch_id"]}
+    )
+    return listing.json()["items"][0]["id"]

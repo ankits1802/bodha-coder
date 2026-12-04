@@ -276,6 +276,8 @@ class NoteHistory(View):
 class AddendumQuestion(View):
     key: str
     text: str
+    topic: str | None = None
+    section: str | None = None
     context: list[str]
     options: list[str]
 
@@ -295,8 +297,19 @@ class AddendumRequestView(View):
     addendum_text: str | None
     hold_claim: bool
     purpose: RequestPurpose
+    sent_by: str
     sent_at: str
     answered_at: str | None
+    expires_at: str
+    extended: bool
+    scheduled_at: str | None
+    emailed_at: str | None
+    reminders: int
+    last_reminded_at: str | None
+    remind_after: str | None
+    opened_at: str | None
+    verified_at: str | None
+    cancelled_at: str | None
 
 
 class NoteDetail(View):

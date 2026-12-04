@@ -25,7 +25,7 @@ async def test_billing_counts_ready_held_and_exported_today(harness, icd_catalog
     async with SessionFactory() as db:
         await db.execute(update(AddendumRequest).values(expires_at=utcnow() - timedelta(minutes=1)))
         await db.commit()
-        await expire_requests(db)
+        await expire_requests(db, harness.messenger)
     await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)
     assert await _summary(harness, practice) == {"ready": 1, "exported_today": 0, "held_for_provider": 0}
 

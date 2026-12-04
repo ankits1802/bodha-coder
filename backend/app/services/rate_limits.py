@@ -29,7 +29,7 @@ FORGOT_PER_EMAIL = RateRule("forgot_email", 3, timedelta(hours=1))
 FORGOT_PER_IP = RateRule("forgot_ip", 10, timedelta(hours=1))
 MFA_PER_USER = RateRule("mfa_user", 10, timedelta(minutes=15))
 IDENTITY_PER_IP = RateRule("identity_ip", 30, timedelta(minutes=15))
-PROVIDER_CODE_PER_REQUEST = RateRule("provider_code", 5, timedelta(hours=1))
+PROVIDER_CODE_PER_PROVIDER = RateRule("provider_code", 5, timedelta(hours=1))
 DEMO_PER_IP = RateRule("demo_ip", 5, timedelta(hours=1))
 SIGNUP_PER_IP = RateRule("signup_ip", 5, timedelta(hours=1))
 SIGNUP_PER_EMAIL = RateRule("signup_email", 3, timedelta(hours=1))
@@ -51,7 +51,7 @@ RULES = (
     FORGOT_PER_IP,
     MFA_PER_USER,
     IDENTITY_PER_IP,
-    PROVIDER_CODE_PER_REQUEST,
+    PROVIDER_CODE_PER_PROVIDER,
     DEMO_PER_IP,
     SIGNUP_PER_IP,
     SIGNUP_PER_EMAIL,

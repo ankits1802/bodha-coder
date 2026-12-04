@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, File, UploadFile
 
 from app.api.blinding import SightedDecider, SightedReader
 from app.api.bodies import (
-    AskBody,
     AssignBody,
     BilledBody,
     BulkApproveBody,
@@ -22,6 +21,7 @@ from app.api.bodies import (
     VisitTypeBody,
     VoidNotesBody,
 )
+from app.api.request_bodies import AskAgainBody, AskBody, RemindBody
 from app.api.responses.base import DocumentLink, ExactRoute
 from app.api.responses.note_actions import (
     ApprovedNotes,
@@ -32,6 +32,7 @@ from app.api.responses.note_actions import (
     NotePayer,
     NoteState,
     QueuedNotes,
+    ReminderSent,
     ReopenedNotes,
     RequestCancelled,
     RequestCreated,
@@ -43,13 +44,13 @@ from app.core.deps import Actor, Db, require
 from app.core.roles import (
     ADMINS,
     APPROVERS,
-    ASKERS,
     ASSIGNERS,
     COMPLIANCE,
     DECIDERS,
     NOTE_KEEPERS,
     PAYER_SETTERS,
     QUERY_SENDERS,
+    REQUEST_MANAGERS,
 )
 from app.services import (
     addenda,
@@ -59,11 +60,13 @@ from app.services import (
     note_changes,
     note_view,
     note_voids,
+    reminders,
     review_actions,
 )
 from app.services.note_returns import checked_return_reason
 from app.services.override_reasons import OverrideReason, checked_reason
 from app.services.records import NewDocument, replace_document
+from app.services.written_questions import WrittenInput
 
 router = APIRouter(prefix="/notes", tags=["notes"], route_class=ExactRoute)
 Decider = Annotated[Actor, Depends(require(*DECIDERS))]
@@ -199,7 +202,9 @@ async def set_payer(
 
 
 @router.post("/{note_id}/cancel-request", response_model=RequestCancelled)
-async def cancel_request(note_id: str, db: Db, actor: Annotated[Actor, Depends(require(*ASKERS))]) -> dict[str, str]:
+async def cancel_request(
+    note_id: str, db: Db, actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))]
+) -> dict[str, str]:
     note = await note_changes.cancel_request(db, actor, note_id)
     return {"lane": note.lane or ""}
 
@@ -233,12 +238,34 @@ async def ask(
     note_id: str, body: AskBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))]
 ) -> dict[str, str]:
     edits = [addenda.QuestionEdit(question.key, question.text) for question in body.questions]
+    written = [
+        WrittenInput(item) if isinstance(item, str) else WrittenInput(item.text, item.quote) for item in body.written
+    ]
     request = await addenda.create_request(
-        db, mail, actor, note_id, edits=edits, written=body.written, channel=body.channel, hold=body.hold
+        db, mail, actor, note_id, edits=edits, written=written, channel=body.channel, hold=body.hold
     )
     return {"request_id": request.id}
 
 
-@router.post("/{note_id}/remind", status_code=204)
-async def remind(note_id: str, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*ASKERS))]) -> None:
-    await addenda.remind(db, mail, actor, note_id)
+@router.post("/{note_id}/ask-again", response_model=RequestCreated)
+async def ask_again(
+    note_id: str, body: AskAgainBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))]
+) -> dict[str, str]:
+    request = await addenda.ask_again(db, mail, actor, note_id, body.request_id)
+    return {"request_id": request.id}
+
+
+@router.post("/{note_id}/remind", response_model=ReminderSent)
+async def remind(
+    note_id: str,
+    db: Db,
+    mail: Mail,
+    actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))],
+    body: RemindBody | None = None,
+) -> dict[str, str | bool]:
+    sent = await reminders.remind(db, mail, actor, note_id, extend=body.extend if body else False)
+    return {
+        "expires_at": sent.expires_at.isoformat(),
+        "extended": sent.extended,
+        "remind_after": sent.remind_after.isoformat(),
+    }

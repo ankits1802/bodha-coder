@@ -17,6 +17,7 @@ from app.services.review_actions import note_for
 
 __all__ = [
     "ASKED_STATUSES",
+    "BLOCKING_STATUSES",
     "REPEAT_REFUSAL",
     "AddendumExport",
     "addendum_export",
@@ -27,6 +28,7 @@ __all__ = [
 
 logger = logging.getLogger("bodha.query_governance")
 ASKED_STATUSES = ("sent", "answered", "expired")
+BLOCKING_STATUSES = ("sent", "answered")
 REPEAT_REFUSAL = "These questions were already sent on {day}; remind the provider instead"
 
 
@@ -60,7 +62,7 @@ async def _blocking_requests(db: AsyncSession, note: Note) -> list[tuple[Addendu
     earlier = (
         await db.scalars(
             select(AddendumRequest)
-            .where(AddendumRequest.note_id == note.id, AddendumRequest.status.in_(ASKED_STATUSES))
+            .where(AddendumRequest.note_id == note.id, AddendumRequest.status.in_(BLOCKING_STATUSES))
             .order_by(AddendumRequest.created_at)
         )
     ).all()

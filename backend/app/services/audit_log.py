@@ -53,7 +53,7 @@ def record_practice_access(
 
 
 def record_provider_access(
-    db: AsyncSession, actor: ProviderActor, provider_name: str, action: str, *, note_id: str
+    db: AsyncSession, actor: ProviderActor, provider_name: str, action: str, *, note_id: str | None
 ) -> None:
     db.add(
         AccessLog(

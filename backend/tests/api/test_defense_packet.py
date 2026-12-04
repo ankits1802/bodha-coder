@@ -5,7 +5,7 @@ import re
 
 from pypdf import PdfReader
 
-from tests.api.review_helpers import provider_signature
+from tests.api.review_helpers import provider_requests, sign_answers
 from tests.builders import practice_with_provider, read_next_note, reviewed_note
 
 QUESTION = "What stage is the kidney disease?"
@@ -27,10 +27,9 @@ async def _signed_addendum(harness, practice, note_id, icd_catalog) -> None:
         "/api/respond/verify", json={"token": token, "code": harness.messenger.last_code()}
     )
     provider = {"Authorization": f"Bearer {verified.json()['provider_token']}"}
-    signature_id = await provider_signature(harness, provider)
-    body = {"answers": [{"key": "dx:N18.30", "choice": "Yes"}], "confirmed": True, "signature_id": signature_id}
-    answered = await harness.client.post("/api/respond", headers=provider, json=body)
-    assert answered.json()["status"] == "answered", answered.text
+    [request] = await provider_requests(harness, provider)
+    answered = await sign_answers(harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Yes"}])
+    assert answered.status_code == 200, answered.text
     await read_next_note(harness, icd_catalog)
 
 
@@ -62,7 +61,8 @@ async def test_the_packet_defends_the_approved_claim_with_its_evidence_and_the_s
     assert "“increase metformin”" in inside
     assert "ICD-10-CM FY2027 release (CDC) for the date of service" in inside
     assert SIGNED_ADDENDUM.search(inside)
-    assert f"{QUESTION} Yes." in inside
+    assert "Late entry by Elena Varga, MD on " in inside
+    assert "for the visit of 25 Nov 2026: CKD, stable: Yes." in inside
 
 
 async def test_downloading_the_packet_is_written_to_the_access_log(harness, icd_catalog):

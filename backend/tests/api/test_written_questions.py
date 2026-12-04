@@ -1,7 +1,7 @@
 from app.services.addenda import NO_QUESTION
 from app.services.service_tiers import QUERIES_REFUSED
-from app.services.written_questions import NO_CODES, NO_MONEY
-from tests.api.review_helpers import note_detail, provider_signature
+from app.services.written_questions import NO_CODES, NO_MONEY, NOT_IN_NOTE
+from tests.api.review_helpers import note_detail, provider_requests, sign_answers
 from tests.builders import reviewed_note, sign_in
 
 WRITTEN = "Please document the stage of the chronic kidney disease."
@@ -30,18 +30,16 @@ async def test_a_written_question_goes_alone_and_is_answered_in_the_providers_ow
 
     assert asked.status_code == 200, asked.text
     provider = await _provider(harness)
-    [question] = (await harness.client.get("/api/respond", headers=provider)).json()["questions"]
+    [request] = await provider_requests(harness, provider)
+    [question] = request["questions"]
     assert (question["text"], question["context"], question["options"]) == (WRITTEN, [], ["Other"])
+    assert question["topic"] == "The stage of the chronic kidney disease"
     assert question["key"].startswith("written:")
-    body = {
-        "answers": [{"key": question["key"], "choice": "Other", "comment": ANSWER}],
-        "confirmed": True,
-        "signature_id": await provider_signature(harness, provider),
-    }
-    signed = await harness.client.post("/api/respond", headers=provider, json=body)
-    assert signed.json()["status"] == "answered", signed.text
+    answers = [{"key": question["key"], "choice": "Other", "comment": ANSWER}]
+    signed = await sign_answers(harness, provider, request["id"], answers)
+    assert signed.status_code == 200, signed.text
     texts = (await note_detail(harness, practice, note_id))["texts"]
-    assert any(f"{WRITTEN} {ANSWER}." in text["text"] for text in texts)
+    assert texts[-1]["text"].splitlines()[-1] == f"The stage of the chronic kidney disease: {ANSWER}."
 
 
 async def test_written_questions_join_the_chosen_ones_in_one_request(harness, icd_catalog):
@@ -72,6 +70,41 @@ async def test_a_written_question_never_mentions_payment_or_a_visit_code_and_is_
     ]
     assert refusals[3].status_code == 422
     assert (await note_detail(harness, practice, note_id))["requests"] == []
+
+
+async def test_no_code_of_any_kind_reaches_the_provider_in_written_or_edited_wording(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    edited = {"key": "dx:N18.30", "text": "Does the documentation support N18.31?"}
+
+    refusals = [
+        await _ask(harness, practice, note_id, written=["Was G2212 time documented?"]),
+        await _ask(harness, practice, note_id, written=["Is E11.65 the right diagnosis?"]),
+        await _ask(harness, practice, note_id, written=["Should 1123F be reported?"]),
+        await _ask(harness, practice, note_id, questions=[edited]),
+        await _ask(harness, practice, note_id, questions=[{"key": "dx:N18.30", "text": "Will this be paid?"}]),
+    ]
+
+    assert [(item.status_code, item.json()["message"]) for item in refusals] == [
+        (422, NO_CODES),
+        (422, NO_CODES),
+        (422, NO_CODES),
+        (422, NO_CODES),
+        (422, NO_MONEY),
+    ]
+    assert (await note_detail(harness, practice, note_id))["requests"] == []
+
+
+async def test_a_written_question_carries_a_quote_only_from_the_note(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    quoted = {"text": WRITTEN, "quote": "eGFR   38."}
+
+    invented = await _ask(harness, practice, note_id, written=[{"text": WRITTEN, "quote": "eGFR 52"}])
+    asked = await _ask(harness, practice, note_id, written=[quoted])
+
+    assert (invented.status_code, invented.json()["message"]) == (422, NOT_IN_NOTE)
+    assert asked.status_code == 200, asked.text
+    [request] = (await note_detail(harness, practice, note_id))["requests"]
+    assert request["questions"][0]["context"] == ["eGFR 38."]
 
 
 async def test_the_same_written_question_is_not_sent_twice(harness, icd_catalog):

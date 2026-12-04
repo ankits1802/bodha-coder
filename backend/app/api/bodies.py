@@ -110,18 +110,6 @@ class ComplianceBody(Body):
     return_reason: ReturnReasonBody | None = None
 
 
-class QuestionBody(Body):
-    key: str
-    text: str = Field(max_length=1000)
-
-
-class AskBody(Body):
-    questions: list[QuestionBody] = Field(default_factory=list, max_length=10)
-    written: list[Annotated[str, Field(max_length=1000)]] = Field(default_factory=list, max_length=5)
-    channel: Literal["email", "sms"]
-    hold: bool = True
-
-
 class BulkApproveBody(Body):
     note_ids: list[str] = Field(min_length=1, max_length=200)
 
@@ -237,43 +225,10 @@ class HqMemberBody(Body):
     blocked: bool
 
 
-class CodeRequestBody(Body):
-    token: str
-
-
-class CodeVerifyBody(Body):
-    token: str
-    code: str = Field(pattern=r"^\d{6}$")
-
-
-class AnswerBody(Body):
-    key: str
-    choice: str = Field(max_length=200)
-    comment: str | None = Field(default=None, max_length=2000)
-
-
 class SignatureDraftBody(Body):
     source: Literal[SIGNATURE_SOURCES]
     typed_name: str = Field(min_length=1, max_length=SIGNER_NAME_LENGTH)
     image: str = Field(min_length=1, max_length=MAX_IMAGE_DATA_CHARS)
-
-
-class ProviderSigningBody(Body):
-    signature_id: str | None = Field(default=None, max_length=36)
-    remember_signature: bool = False
-
-
-class RespondBody(ProviderSigningBody):
-    answers: list[AnswerBody] = Field(min_length=1, max_length=10)
-    confirmed: bool
-    attestation: str | None = Field(default=None, max_length=300)
-
-
-class LevelChangeBody(ProviderSigningBody):
-    answer: Literal["confirm", "disagree"]
-    comment: str | None = Field(default=None, max_length=COMMENT_LENGTH)
-    confirmed: bool
-    attestation: str | None = Field(default=None, max_length=300)
 
 
 class CommentBody(Body):
@@ -285,10 +240,6 @@ class CommentBody(Body):
 class ReviewSettingsBody(Body):
     confirm_level_changes: bool
     hold_until_confirmed: bool
-
-
-class SwitchBody(Body):
-    request_id: str = Field(min_length=1, max_length=36)
 
 
 class PracticeBody(Body):

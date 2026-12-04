@@ -1775,6 +1775,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/ask-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ask_again_api_notes__note_id__ask_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/{note_id}/audit-package": {
         parameters: {
             query?: never;
@@ -3478,9 +3494,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["request_detail_api_respond_get"];
+        get: operations["requests_api_respond_get"];
         put?: never;
-        post: operations["respond_api_respond_post"];
+        post: operations["sign_api_respond_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3503,16 +3519,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/respond/document": {
+    "/api/respond/device/forget": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["document_api_respond_document_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["forget_device_api_respond_device_forget_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3535,15 +3551,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/respond/others": {
+    "/api/respond/open": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["others_api_respond_others_get"];
+        get?: never;
         put?: never;
+        post: operations["open_link_api_respond_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/respond/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["renew_api_respond_renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/respond/requests/{request_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["document_api_respond_requests__request_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/respond/requests/{request_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["save_draft_api_respond_requests__request_id__draft_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3561,22 +3625,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["signature_draft_api_respond_signature_drafts_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/respond/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["switch_api_respond_switch_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4043,19 +4091,32 @@ export interface components {
             context: string[];
             key: string;
             options: string[];
+            section?: string | null;
             text: string;
+            topic?: string | null;
         };
         AddendumRequestView: {
             addendum_text: string | null;
             answered_at: string | null;
             answers: components["schemas"]["AddendumAnswer"][] | null;
+            cancelled_at: string | null;
             channel: "email" | "sms";
+            emailed_at: string | null;
+            expires_at: string;
+            extended: boolean;
             hold_claim: boolean;
             id: string;
+            last_reminded_at: string | null;
+            opened_at: string | null;
             purpose: "questions" | "level_change";
             questions: components["schemas"]["AddendumQuestion"][];
+            remind_after: string | null;
+            reminders: number;
+            scheduled_at: string | null;
             sent_at: string;
+            sent_by: string;
             status: "sent" | "answered" | "expired" | "cancelled";
+            verified_at: string | null;
         };
         AdminAppointed: {
             outcome: "invited" | "added" | "promoted";
@@ -4143,11 +4204,14 @@ export interface components {
         ApprovedNotes: {
             approved: string[];
         };
+        AskAgainBody: {
+            request_id: string;
+        };
         AskBody: {
             channel: "email" | "sms";
             hold?: boolean;
             questions?: components["schemas"]["QuestionBody"][];
-            written?: string[];
+            written?: (string | components["schemas"]["WrittenBody"])[];
         };
         AssignBody: {
             note_ids: string[];
@@ -4533,6 +4597,10 @@ export interface components {
             connection: components["schemas"]["ClearinghouseConnectionView"] | null;
             encryption_ready: boolean;
         };
+        ClosedRequest: {
+            at: string | null;
+            status: "answered" | "cancelled" | "expired";
+        };
         CmsCdiCompliance: {
             compliant: boolean;
             note: string;
@@ -4569,6 +4637,7 @@ export interface components {
         };
         CodeVerifyBody: {
             code: string;
+            remember_device?: boolean;
             token: string;
         };
         CodingComplianceCheck: {
@@ -4814,6 +4883,17 @@ export interface components {
         };
         DomainLinkBody: {
             token: string;
+        };
+        DraftBody: {
+            answers?: components["schemas"]["AnswerBody"][];
+            wording?: string | null;
+        };
+        DraftSaved: {
+            preview: string | null;
+        };
+        DraftView: {
+            answers: components["schemas"]["AddendumAnswer"][];
+            wording: string | null;
         };
         EhrCheckStepView: {
             detail: string;
@@ -5574,6 +5654,7 @@ export interface components {
             comment?: string | null;
             confirmed: boolean;
             remember_signature?: boolean;
+            request_id: string;
             signature_id?: string | null;
         };
         LevelChangeResult: {
@@ -5918,13 +5999,6 @@ export interface components {
             name?: string | null;
             plan?: ("trial" | "per_chart" | "enterprise") | null;
         };
-        OtherRequest: {
-            id: string;
-            patient_name: string | null;
-            questions: number;
-            sent_at: string;
-            service_date: string;
-        };
         Outcomes: {
             billed_too_high: number;
             billed_too_low: number;
@@ -6192,9 +6266,11 @@ export interface components {
         };
         Preferences: {
             notify_digest: boolean;
+            notify_request_updates: boolean;
         };
         PreferencesBody: {
-            notify_digest: boolean;
+            notify_digest?: boolean | null;
+            notify_request_updates?: boolean | null;
         };
         PreviousIntakeAddress: {
             address: string | null;
@@ -6327,22 +6403,28 @@ export interface components {
             addendum_text: string | null;
             answered_at: string | null;
             attestation: string;
+            draft: components["schemas"]["DraftView"] | null;
             expires_at: string;
+            id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
             patient: components["schemas"]["RequestPatient"];
             place_code: string;
             place_name: string | null;
-            practice_name: string;
-            provider_name: string;
+            preview: string | null;
             purpose: "questions" | "level_change";
             questions: components["schemas"]["AddendumQuestion"][];
             requested_at: string;
             requested_by: string | null;
             service_date: string;
-            signature: components["schemas"]["SignatureView"] | null;
             status: "sent" | "answered" | "expired" | "cancelled";
             texts: components["schemas"]["TextRevision"][];
             visit_type: string;
+        };
+        ProviderRequests: {
+            practice_name: string;
+            provider_name: string;
+            requests: components["schemas"]["ProviderRequest"][];
+            signature: components["schemas"]["SignatureView"] | null;
         };
         ProviderSpend: {
             analyses: number;
@@ -6490,6 +6572,14 @@ export interface components {
         RedirectLink: {
             url: string;
         };
+        RemindBody: {
+            extend?: boolean;
+        };
+        ReminderSent: {
+            expires_at: string;
+            extended: boolean;
+            remind_after: string;
+        };
         RemittanceAdjustment: {
             cents: number;
             group: string;
@@ -6576,16 +6666,13 @@ export interface components {
             location: string | null;
             present: boolean;
         };
-        RespondBody: {
-            answers: components["schemas"]["AnswerBody"][];
-            attestation?: string | null;
-            confirmed: boolean;
-            remember_signature?: boolean;
-            signature_id?: string | null;
-        };
-        RespondResult: {
-            addendum_text: string;
-            status: "sent" | "answered" | "expired" | "cancelled";
+        RespondLink: {
+            can_verify: boolean;
+            closed: components["schemas"]["ClosedRequest"][];
+            open_requests: number;
+            practice_name: string;
+            provider_name: string;
+            provider_token: string | null;
         };
         RestoreNoteBody: {
             reason: string;
@@ -6744,9 +6831,21 @@ export interface components {
             reports: components["schemas"]["SetupSection"];
             software: components["schemas"]["SetupSection"];
         };
+        SignBody: {
+            attestation?: string | null;
+            confirmed: boolean;
+            items: components["schemas"]["SignItemBody"][];
+            remember_signature?: boolean;
+            signature_id?: string | null;
+        };
         SignInProviders: {
             providers: ("google" | "microsoft" | "yahoo")[];
             signup: components["schemas"]["SignUpOptions"];
+        };
+        SignItemBody: {
+            answers: components["schemas"]["AnswerBody"][];
+            request_id: string;
+            wording?: string | null;
         };
         SignUpOptions: {
             baa_url: string | null;
@@ -6767,6 +6866,10 @@ export interface components {
             source: "drawn" | "typed" | "uploaded";
             typed_name: string;
         };
+        SignedAddendum: {
+            addendum_text: string;
+            request_id: string;
+        };
         SignedIn: {
             access_token: string;
             recovery_codes?: string[];
@@ -6779,6 +6882,9 @@ export interface components {
             ip: string | null;
             last_used_at: string;
             user_agent: string | null;
+        };
+        SignedSet: {
+            signed: components["schemas"]["SignedAddendum"][];
         };
         SignupBody: {
             agreed: true;
@@ -6910,9 +7016,6 @@ export interface components {
             new_person_role: ("coder" | "cdi" | "compliance" | "biller" | "viewer") | null;
             required: boolean;
             version: number;
-        };
-        SwitchBody: {
-            request_id: string;
         };
         SwitchPracticeBody: {
             practice_id: string;
@@ -7102,6 +7205,10 @@ export interface components {
         };
         VoidedNotes: {
             voided: string[];
+        };
+        WrittenBody: {
+            quote?: string | null;
+            text: string;
         };
     };
     responses: never;
@@ -13219,6 +13326,65 @@ export interface operations {
             };
         };
     };
+    ask_again_api_notes__note_id__ask_again_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskAgainBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestCreated"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     package_api_notes__note_id__audit_package_post: {
         parameters: {
             query?: never;
@@ -14258,13 +14424,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RemindBody"] | null;
+            };
+        };
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReminderSent"];
+                };
             };
             401: {
                 headers: {
@@ -20031,7 +20203,7 @@ export interface operations {
             };
         };
     };
-    request_detail_api_respond_get: {
+    requests_api_respond_get: {
         parameters: {
             query?: never;
             header?: {
@@ -20047,7 +20219,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProviderRequest"];
+                    "application/json": components["schemas"]["ProviderRequests"];
                 };
             };
             401: {
@@ -20068,7 +20240,7 @@ export interface operations {
             };
         };
     };
-    respond_api_respond_post: {
+    sign_api_respond_post: {
         parameters: {
             query?: never;
             header?: {
@@ -20079,7 +20251,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RespondBody"];
+                "application/json": components["schemas"]["SignBody"];
             };
         };
         responses: {
@@ -20088,7 +20260,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RespondResult"];
+                    "application/json": components["schemas"]["SignedSet"];
                 };
             };
             401: {
@@ -20156,24 +20328,24 @@ export interface operations {
             };
         };
     };
-    document_api_respond_document_get: {
+    forget_device_api_respond_device_forget_post: {
         parameters: {
             query?: never;
             header?: {
                 authorization?: string | null;
             };
             path?: never;
-            cookie?: never;
+            cookie: {
+                bodha_provider_device: string | null;
+            };
         };
         requestBody?: never;
         responses: {
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["DocumentLink"];
-                };
+                content?: never;
             };
             401: {
                 headers: {
@@ -20242,7 +20414,48 @@ export interface operations {
             };
         };
     };
-    others_api_respond_others_get: {
+    open_link_api_respond_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                bodha_provider_device: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequestBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespondLink"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    renew_api_respond_renew_post: {
         parameters: {
             query?: never;
             header?: {
@@ -20258,10 +20471,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OtherRequest"][];
+                    "application/json": components["schemas"]["ProviderToken"];
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    document_api_respond_requests__request_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLink"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_draft_api_respond_requests__request_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSaved"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20300,55 +20611,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignatureView"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    switch_api_respond_switch_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwitchBody"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderToken"];
                 };
             };
             401: {

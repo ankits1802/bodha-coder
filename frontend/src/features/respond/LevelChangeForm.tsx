@@ -14,6 +14,8 @@ import { useProviderSigning, type ProviderSigning } from "./useProviderSigning";
 
 const ANSWERS: readonly LevelAnswer[] = ["confirm", "disagree"];
 
+export type LevelReply = Pick<LevelChangeBody, "answer" | "comment" | "confirmed" | "attestation">;
+
 interface LevelChangeFormProps {
   change: LevelChangeView;
   attestation: string;
@@ -21,10 +23,10 @@ interface LevelChangeFormProps {
   error: string | null;
   remembered: SignatureView | null;
   providerName: string;
-  onSend: (body: LevelChangeBody, signing: ProviderSigning) => void;
+  onSend: (reply: LevelReply, signing: ProviderSigning) => void;
 }
 
-export function levelReply(answer: LevelAnswer | null, comment: string, confirmed: boolean, attestation: string): LevelChangeBody | null {
+export function levelReply(answer: LevelAnswer | null, comment: string, confirmed: boolean, attestation: string): LevelReply | null {
   const said = comment.trim();
   if (answer === null || !confirmed || (answer === "disagree" && said === "")) return null;
   return { answer, comment: said === "" ? null : said, confirmed, attestation };

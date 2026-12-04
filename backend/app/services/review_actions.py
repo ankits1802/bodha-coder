@@ -260,7 +260,7 @@ async def cancel_level_confirmations(db: AsyncSession, note_id: str) -> None:
             AddendumRequest.purpose == LEVEL_CHANGE_PURPOSE,
             AddendumRequest.status == "sent",
         )
-        .values(status="cancelled", remind_at=None)
+        .values(status="cancelled", cancelled_at=utcnow())
     )
 
 

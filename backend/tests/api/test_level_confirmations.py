@@ -8,8 +8,10 @@ from tests.api.review_helpers import (
     approve,
     keep_i10_with_reason,
     note_detail,
+    provider_requests,
     provider_session,
     provider_signature,
+    send_morning_messages,
     turn_on_level_confirmation,
 )
 from tests.builders import invite_member, reviewed_note, sign_in
@@ -31,7 +33,14 @@ async def _approved_with_confirmation(harness, icd_catalog, *, hold: bool):
     assert (await turn_on_level_confirmation(harness, practice, hold=hold)).status_code == 200
     await keep_i10_with_reason(harness, practice, note_id)
     assert (await approve(harness, practice, note_id)).status_code == 200
+    if not hold:
+        assert await send_morning_messages(harness) == 1
     return practice, note_id, harness.messenger.last_fragment()
+
+
+async def _level_id(harness, provider) -> str:
+    [level] = await provider_requests(harness, provider)
+    return level["id"]
 
 
 async def _attestations() -> list[ProviderAttestation]:
@@ -69,13 +78,14 @@ async def test_the_provider_sees_both_levels_and_the_evidence_and_confirms(harne
     assert "Patient" not in harness.messenger.sent[-1][1] and "Reyes" not in harness.messenger.sent[-1][1]
     provider = await provider_session(harness, link)
 
-    shown = (await harness.client.get("/api/respond", headers=provider)).json()
+    [shown] = await provider_requests(harness, provider)
     assert (shown["purpose"], shown["attestation"]) == ("level_change", LEVEL_ATTESTATION)
     assert shown["level_change"] == {"billed": "99215", "approved": "99214", "shown": SHOWN}
     answered = await harness.client.post(
         "/api/respond/level-change",
         headers=provider,
         json={
+            "request_id": shown["id"],
             "answer": "confirm",
             "confirmed": True,
             "attestation": LEVEL_ATTESTATION,
@@ -103,9 +113,12 @@ async def test_a_disagreement_needs_a_comment_reopens_the_note_and_tells_the_app
     practice, note_id, link = await _approved_with_confirmation(harness, icd_catalog, hold=False)
     provider = await provider_session(harness, link)
     path = "/api/respond/level-change"
+    level_id = await _level_id(harness, provider)
 
-    bare = await harness.client.post(path, headers=provider, json={"answer": "disagree", "confirmed": True})
-    reason = {"answer": "disagree", "comment": "Time supports 99215.", "confirmed": True}
+    bare = await harness.client.post(
+        path, headers=provider, json={"request_id": level_id, "answer": "disagree", "confirmed": True}
+    )
+    reason = {"request_id": level_id, "answer": "disagree", "comment": "Time supports 99215.", "confirmed": True}
     signature = {"signature_id": await provider_signature(harness, provider)}
     disagreed = await harness.client.post(path, headers=provider, json={**reason, **signature})
 
@@ -137,7 +150,12 @@ async def test_with_hold_on_the_claim_cannot_be_exported_until_the_provider_conf
     await harness.client.post(
         "/api/respond/level-change",
         headers=provider,
-        json={"answer": "confirm", "confirmed": True, "signature_id": signature_id},
+        json={
+            "request_id": await _level_id(harness, provider),
+            "answer": "confirm",
+            "confirmed": True,
+            "signature_id": signature_id,
+        },
     )
     assert (await harness.client.post(export, headers=practice.admin, json={})).status_code == 200
 

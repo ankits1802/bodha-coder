@@ -1,11 +1,5 @@
-from datetime import timedelta
-
-from sqlalchemy import update
-
 from app.core.config import get_settings
-from app.core.db import SessionFactory
-from app.models import AddendumRequest, utcnow
-from app.services.reminders import send_due_reminders
+from tests.api.review_helpers import send_next_morning_reminders
 from tests.builders import reviewed_note
 
 PHONE = "+15555550142"
@@ -43,14 +37,6 @@ async def _ask(harness, practice, note_id, channel: str):
     )
 
 
-async def _remind_now(messenger) -> int:
-    async with SessionFactory() as db:
-        await db.execute(update(AddendumRequest).values(remind_at=utcnow() - timedelta(minutes=1)))
-        await db.commit()
-    async with SessionFactory() as db:
-        return await send_due_reminders(db, messenger)
-
-
 async def test_asking_by_text_is_refused_while_texts_cannot_be_sent(harness, icd_catalog, monkeypatch):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     texts_off(monkeypatch)
@@ -71,7 +57,11 @@ async def test_asking_by_text_reaches_the_phone_when_texts_are_set_up(harness, i
     assert (await _save_provider(harness, practice, phone=PHONE)).status_code == 204
 
     assert (await _ask(harness, practice, note_id, "sms")).status_code == 200
-    assert harness.messenger.sent[-1][0] == PHONE
+    to, text = harness.messenger.sent[-1]
+    assert to == PHONE
+    assert text.startswith("Lakeside: 1 visit note needs your answers by ")
+    assert text.endswith("Reply STOP to opt out.")
+    assert "Reyes" not in text and "Marisol" not in text
 
 
 async def test_a_text_request_moves_to_email_once_texts_stop(harness, icd_catalog, monkeypatch):
@@ -86,9 +76,10 @@ async def test_a_text_request_moves_to_email_once_texts_stop(harness, icd_catalo
     assert code.status_code == 200
     assert (code.json()["sent_to"], harness.messenger.sent[-1][0]) == (MASKED_EMAIL, EMAIL)
 
-    assert await _remind_now(harness.messenger) == 1
+    assert await send_next_morning_reminders(harness) == 1
     to, body = harness.messenger.sent[-1]
-    assert (to, body.startswith("Reminder: Lakeside has questions")) == (EMAIL, True)
+    assert (to, harness.messenger.subjects[-1]) == (EMAIL, "Reminder: 1 visit note needs your answers - Lakeside")
+    assert body.startswith("Hello Elena Varga,")
 
 
 async def test_a_text_request_without_an_email_is_held_once_texts_stop(harness, icd_catalog, monkeypatch):
@@ -103,7 +94,7 @@ async def test_a_text_request_without_an_email_is_held_once_texts_stop(harness, 
     code = await harness.client.post("/api/respond/code", json={"token": token})
     assert (code.status_code, code.json()) == (422, NO_EMAIL)
 
-    assert await _remind_now(harness.messenger) == 0
+    assert await send_next_morning_reminders(harness) == 0
     assert len(harness.messenger.sent) == sent_before
 
 

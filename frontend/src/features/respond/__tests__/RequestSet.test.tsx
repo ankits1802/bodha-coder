@@ -1,0 +1,92 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { saveProviderDraft, signProviderRequests } from "@/lib/api/respond";
+import { RequestSet } from "../RequestSet";
+import { providerRequest, providerRequests } from "./requestFixture";
+
+vi.mock("@/lib/api/respond", () => ({
+  saveProviderDraft: vi.fn(),
+  signProviderRequests: vi.fn(),
+  getProviderDocument: vi.fn(),
+  answerLevelChange: vi.fn(),
+  renewProviderSession: vi.fn(),
+}));
+
+const SESSION = { providerToken: "provider-token", onExpired: vi.fn(), onActivity: vi.fn() };
+const PREVIEW = "Late entry by Elena Varga, MD on 4 Dec 2026 for the visit of 25 Nov 2026:\nCKD, stable: Stage 3a.";
+const FIRST = providerRequest({ id: "r-1" });
+const SECOND = providerRequest({ id: "r-2", service_date: "2026-11-26", patient: { name: "Pike Jonah", age: 54, sex: "male" } });
+
+function section(name: string): HTMLElement {
+  return screen.getByRole("region", { name });
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.mocked(saveProviderDraft).mockReset();
+  vi.mocked(signProviderRequests).mockReset();
+  vi.mocked(saveProviderDraft).mockResolvedValue({ preview: PREVIEW });
+});
+
+describe("answering every open request in one sitting", () => {
+  it("heads each note by its visit, saves answers as they are given and signs the set once", async () => {
+    const user = userEvent.setup();
+    vi.mocked(signProviderRequests).mockResolvedValue({
+      signed: [
+        { request_id: "r-1", addendum_text: PREVIEW },
+        { request_id: "r-2", addendum_text: PREVIEW },
+      ],
+    });
+    render(<RequestSet data={providerRequests([FIRST, SECOND])} session={SESSION} />);
+
+    const first = section("Visit 25 Nov 2026");
+    const second = section("Visit 26 Nov 2026");
+    expect(screen.queryByText(/Seen /)).not.toBeInTheDocument();
+    await user.click(within(first).getByRole("radio", { name: "Stage 3a" }));
+    await waitFor(() => expect(saveProviderDraft).toHaveBeenCalledWith("provider-token", "r-1", {
+      answers: [{ key: "dx:N18.30", choice: "Stage 3a", comment: null }],
+      wording: null,
+    }), { timeout: 3000 });
+    expect(await within(first).findByText(/CKD, stable: Stage 3a\./)).toBeInTheDocument();
+
+    const sign = screen.getByRole("button", { name: "Sign 2 addenda" });
+    await user.click(screen.getByRole("checkbox", { name: "This is clinically accurate" }));
+    expect(sign).toBeDisabled();
+    await user.click(within(second).getByRole("radio", { name: "Stage 3a" }));
+    expect(sign).toBeEnabled();
+    await user.click(sign);
+
+    expect(await screen.findByRole("heading", { name: "2 addenda signed" })).toBeInTheDocument();
+    expect(signProviderRequests).toHaveBeenCalledTimes(1);
+    const body = vi.mocked(signProviderRequests).mock.calls[0]?.[1];
+    expect(body?.items.map((item) => item.request_id)).toEqual(["r-1", "r-2"]);
+  });
+
+  it("lets the provider reword the addendum in their own words and go back to the answers", async () => {
+    const user = userEvent.setup();
+    render(<RequestSet data={providerRequests([providerRequest({ preview: PREVIEW, draft: { answers: [], wording: null } })])} session={SESSION} />);
+
+    const preview = screen.getByRole("region", { name: "Addendum preview" });
+    await user.click(within(preview).getByRole("button", { name: "Edit wording" }));
+    const wording = within(preview).getByRole("textbox", { name: "Addendum wording" });
+    expect(wording).toHaveValue("CKD, stable: Stage 3a.");
+    await user.clear(wording);
+    await user.type(wording, "Chronic kidney disease stage 3a.");
+    await waitFor(() => expect(saveProviderDraft).toHaveBeenLastCalledWith("provider-token", "request-1", expect.objectContaining({ wording: "Chronic kidney disease stage 3a." })), { timeout: 3000 });
+
+    await user.click(within(preview).getByRole("button", { name: "Use my answers" }));
+    expect(within(preview).queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("shows what was signed earlier and says when nothing is waiting", () => {
+    const signed = providerRequest({ status: "answered", addendum_text: PREVIEW, answered_at: "2026-12-04T10:00:00+00:00" });
+    const { unmount } = render(<RequestSet data={providerRequests([signed])} session={SESSION} />);
+    expect(screen.getByRole("heading", { name: "Signed" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sign/ })).not.toBeInTheDocument();
+    unmount();
+
+    render(<RequestSet data={providerRequests([])} session={SESSION} />);
+    expect(screen.getByText("Nothing is waiting for your answers.")).toBeInTheDocument();
+  });
+});

@@ -24,6 +24,7 @@ from app.adapters.billing_contract import (
     VaultedPayment,
     WebhookRefused,
 )
+from app.adapters.mail_headers import MailSender
 from app.adapters.oidc import ProviderIdentity
 from app.adapters.oidc_providers import IdentityRefused, provider_label
 from app.adapters.sftp import LinkRefused, RemoteFile, SftpTarget
@@ -112,10 +113,12 @@ class FakeListingStore(FakeStore):
 class FakeMessenger:
     sent: list[tuple[str, str]] = field(default_factory=list)
     subjects: list[str] = field(default_factory=list)
+    senders: list[MailSender | None] = field(default_factory=list)
 
-    async def email(self, to: str, *, subject: str, body: str) -> None:
+    async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
         self.sent.append((to, body))
         self.subjects.append(subject)
+        self.senders.append(sender)
 
     async def sms(self, to: str, *, body: str) -> None:
         self.sent.append((to, body))

@@ -670,9 +670,10 @@ with target tracking on queued analyses per running task (it needs Container Ins
 ```
 
 Sixteen is about a minute of work for one task with `AI_WORKERS=8`. Keep the minimum at one task:
-the worker also expires provider requests, sends reminders and re-queues reads left by a stopped
+the worker also expires provider requests, sends the providers' morning emails and reminders and re-queues reads left by a stopped
 task. Set the maximum so that `tasks × AI_WORKERS` stays inside the Vertex AI quota. Every periodic
-job locks the rows it acts on (`FOR UPDATE SKIP LOCKED`, or a per-practice lock for the daily summary),
+job locks the rows it acts on (`FOR UPDATE SKIP LOCKED`, a per-practice lock for the daily summary, or a
+per-provider lock for the provider emails),
 so several tasks never send the same reminder or summary. On SIGTERM a task hands its in-flight reads
 back to the queue at once, without spending an attempt, so deploys do not delay notes.
 

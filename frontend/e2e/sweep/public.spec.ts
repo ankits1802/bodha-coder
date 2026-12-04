@@ -4,7 +4,7 @@ import { VERIFY_TEXT } from "../../src/features/verify/strings";
 import { expectAccessible } from "../support/accessibility";
 import { ADMIN_ORIGIN, SITE_ORIGIN } from "../support/app";
 import { exclusively } from "../support/exclusive";
-import { linkIn, messageCount, nextMessage, type Message } from "../support/mailbox";
+import { asksProvider, linkIn, messageCount, nextMessage, type Message } from "../support/mailbox";
 import { test } from "./fixtures";
 import { expectPrimaryByKeyboard, settle, sweep } from "./visit";
 import { sweepWorld } from "./world";
@@ -60,7 +60,7 @@ test("set-password from an invitation", async ({ page }) => {
 
 test("provider respond link, before and after the code", async ({ page }) => {
   const world = await sweepWorld();
-  const questions = await nextMessage(world.provider.email, (message) => message.subject === `Questions from ${world.practice.name}`);
+  const questions = await nextMessage(world.provider.email, asksProvider(world.practice.name));
   const link = new URL(linkIn(questions, "/respond"));
   await sweep(page, SITE_ORIGIN, {
     path: `${link.pathname}${link.search}${link.hash}`,
@@ -71,7 +71,7 @@ test("provider respond link, before and after the code", async ({ page }) => {
     await page.getByRole("button", { name: RESPOND_TEXT.sendCode }).click();
     const code = await nextMessage(world.provider.email, isCode, before);
     await page.getByLabel(RESPOND_TEXT.digitLabel(1), { exact: true }).fill(code.body.match(CODE)?.[1] ?? "");
-    await settle(page, page.getByRole("heading", { level: 1, name: world.notes.asked.patient }));
+    await settle(page, page.getByRole("heading", { level: 2, name: /^Visit / }).first());
   });
   await expectAccessible(page);
   await expectPrimaryByKeyboard(page);

@@ -1,22 +1,33 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
+import { ExportAddendumLink } from "@/components/shared/query-governance/ExportAddendumLink";
 import type { AddendumRequestView, RequestStatus } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { CHANNEL_LABELS } from "@/lib/labels";
+import { remindWaits, requestActivity } from "../requestActivity";
 import { REVIEW_TEXT } from "../strings";
-import { ExportAddendumLink } from "@/components/shared/query-governance/ExportAddendumLink";
 
 const TONES: Record<RequestStatus, StatusTone> = { sent: "warn", answered: "ok", expired: "bad", cancelled: "neutral" };
+
+export interface RequestControls {
+  canManage: (request: AddendumRequestView) => boolean;
+  canAskAgain: boolean;
+  remind: (extend: boolean) => void;
+  remindPending: boolean;
+  remindMessage: string | null;
+  cancel: () => void;
+  cancelPending: boolean;
+  askAgain: (requestId: string) => void;
+  askAgainPending: boolean;
+}
 
 interface RequestListProps {
   noteId: string;
   requests: AddendumRequestView[];
-  onRemind: (() => void) | null;
-  remindPending: boolean;
-  remindMessage: string | null;
-  onCancel: (() => void) | null;
-  cancelPending: boolean;
+  controls: RequestControls;
 }
 
 function answerFor(request: AddendumRequestView, key: string): string | null {
@@ -25,8 +36,31 @@ function answerFor(request: AddendumRequestView, key: string): string | null {
   return [answer.choice === REVIEW_TEXT.questions.other ? null : answer.choice, answer.comment].filter(Boolean).join(" · ");
 }
 
-function RequestItem({ noteId, request, remind }: { noteId: string; request: AddendumRequestView; remind: ReactNode }) {
+function SentActions({ request, controls }: { request: AddendumRequestView; controls: RequestControls }) {
   const words = REVIEW_TEXT.questions;
+  const [now] = useState(() => new Date());
+  const waiting = remindWaits(request, now);
+  return (
+    <span className="flex flex-wrap items-center gap-3">
+      <Button size="sm" onClick={() => controls.remind(false)} pending={controls.remindPending} disabled={waiting}>
+        {waiting && request.remind_after ? words.remindAfter(formatDateTime(request.remind_after)) : words.remind}
+      </Button>
+      {request.extended || waiting ? null : (
+        <Button size="sm" variant="plain" onClick={() => controls.remind(true)} pending={controls.remindPending}>
+          {words.remindAndExtend}
+        </Button>
+      )}
+      <Button size="sm" variant="plain" onClick={controls.cancel} pending={controls.cancelPending}>
+        {words.cancelRequest}
+      </Button>
+      {controls.remindMessage ? <span role="status" className="text-footnote text-secondary">{controls.remindMessage}</span> : null}
+    </span>
+  );
+}
+
+function RequestItem({ noteId, request, controls }: { noteId: string; request: AddendumRequestView; controls: RequestControls }) {
+  const words = REVIEW_TEXT.questions;
+  const activity = requestActivity(request);
   return (
     <li className="flex flex-col gap-2 border-t border-hairline px-5 py-4 first:border-t-0">
       <span className="flex flex-wrap items-center justify-between gap-2">
@@ -37,6 +71,7 @@ function RequestItem({ noteId, request, remind }: { noteId: string; request: Add
             .join(" · ")}
         </span>
       </span>
+      {activity.length > 0 ? <span className="text-footnote text-secondary">{activity.join(" · ")}</span> : null}
       <ol className="m-0 flex flex-col gap-1 pl-4.5">
         {request.questions.map((question) => (
           <li key={question.key}>
@@ -46,36 +81,25 @@ function RequestItem({ noteId, request, remind }: { noteId: string; request: Add
         ))}
       </ol>
       {request.addendum_text ? <p className="m-0 rounded-field bg-chip px-3.5 py-2.5 whitespace-pre-wrap">{request.addendum_text}</p> : null}
-      {request.status === "sent" ? remind : null}
+      {request.status === "sent" && controls.canManage(request) ? <SentActions request={request} controls={controls} /> : null}
+      {request.status === "expired" && controls.canAskAgain ? (
+        <Button size="sm" className="self-start" onClick={() => controls.askAgain(request.id)} pending={controls.askAgainPending}>
+          {words.askAgain}
+        </Button>
+      ) : null}
       {request.status === "answered" ? <ExportAddendumLink noteId={noteId} requestId={request.id} /> : null}
     </li>
   );
 }
 
-export function RequestList(props: RequestListProps) {
-  const { noteId, requests, onRemind, remindPending, remindMessage, onCancel, cancelPending } = props;
+export function RequestList({ noteId, requests, controls }: RequestListProps) {
   if (requests.length === 0) return null;
-  const remind = onRemind || onCancel ? (
-    <span className="flex flex-wrap items-center gap-3">
-      {onRemind ? (
-        <Button size="sm" onClick={onRemind} pending={remindPending}>
-          {REVIEW_TEXT.questions.remind}
-        </Button>
-      ) : null}
-      {onCancel ? (
-        <Button size="sm" variant="plain" onClick={onCancel} pending={cancelPending}>
-          {REVIEW_TEXT.questions.cancelRequest}
-        </Button>
-      ) : null}
-      {remindMessage ? <span role="status" className="text-footnote text-secondary">{remindMessage}</span> : null}
-    </span>
-  ) : null;
   return (
     <section className="border-t border-hairline">
       <h3 className="m-0 px-5 pt-4 font-sans text-subhead font-semibold text-secondary">{REVIEW_TEXT.questions.requests}</h3>
       <ul className="m-0 list-none p-0">
         {requests.map((request) => (
-          <RequestItem key={request.id} noteId={noteId} request={request} remind={remind} />
+          <RequestItem key={request.id} noteId={noteId} request={request} controls={controls} />
         ))}
       </ul>
     </section>

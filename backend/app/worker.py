@@ -42,7 +42,8 @@ from app.services.job_control import queue_counts, requeue_interrupted
 from app.services.passage_index import prune_passages
 from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
-from app.services.reminders import expire_requests, send_due_reminders
+from app.services.provider_messages import send_due_messages
+from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
 
 logger = logging.getLogger("bodha.worker")
@@ -131,8 +132,8 @@ async def reminder_loop(messenger: Messenger) -> None:
     while True:
         try:
             async with SessionFactory() as db:
-                await expire_requests(db)
-                await send_due_reminders(db, messenger)
+                await expire_requests(db, messenger)
+                await send_due_messages(db, messenger, utcnow())
                 await send_due_digests(db, messenger, utcnow())
         except Exception:
             logger.exception("provider reminders failed")

@@ -405,9 +405,31 @@
             "title": "Options",
             "type": "array"
           },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "required": [
@@ -458,6 +480,17 @@
             ],
             "title": "Answers"
           },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
           "channel": {
             "enum": [
               "email",
@@ -466,6 +499,25 @@
             "title": "Channel",
             "type": "string"
           },
+          "emailed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emailed At"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "extended": {
+            "title": "Extended",
+            "type": "boolean"
+          },
           "hold_claim": {
             "title": "Hold Claim",
             "type": "boolean"
@@ -473,6 +525,28 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "last_reminded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reminded At"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
           },
           "purpose": {
             "enum": [
@@ -489,8 +563,38 @@
             "title": "Questions",
             "type": "array"
           },
+          "remind_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind After"
+          },
+          "reminders": {
+            "title": "Reminders",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          },
           "sent_at": {
             "title": "Sent At",
+            "type": "string"
+          },
+          "sent_by": {
+            "title": "Sent By",
             "type": "string"
           },
           "status": {
@@ -502,6 +606,17 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           }
         },
         "required": [
@@ -513,8 +628,19 @@
           "addendum_text",
           "hold_claim",
           "purpose",
+          "sent_by",
           "sent_at",
-          "answered_at"
+          "answered_at",
+          "expires_at",
+          "extended",
+          "scheduled_at",
+          "emailed_at",
+          "reminders",
+          "last_reminded_at",
+          "remind_after",
+          "opened_at",
+          "verified_at",
+          "cancelled_at"
         ],
         "title": "AddendumRequestView",
         "type": "object"
@@ -1069,6 +1195,22 @@
         "title": "ApprovedNotes",
         "type": "object"
       },
+      "AskAgainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "AskAgainBody",
+        "type": "object"
+      },
       "AskBody": {
         "additionalProperties": false,
         "properties": {
@@ -1095,8 +1237,15 @@
           },
           "written": {
             "items": {
-              "maxLength": 1000,
-              "type": "string"
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/WrittenBody"
+                }
+              ]
             },
             "maxItems": 5,
             "title": "Written",
@@ -3825,6 +3974,37 @@
         "title": "ClearinghouseView",
         "type": "object"
       },
+      "ClosedRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "status": {
+            "enum": [
+              "answered",
+              "cancelled",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ],
+        "title": "ClosedRequest",
+        "type": "object"
+      },
       "CmsCdiCompliance": {
         "additionalProperties": false,
         "properties": {
@@ -4047,6 +4227,11 @@
             "pattern": "^\\d{6}$",
             "title": "Code",
             "type": "string"
+          },
+          "remember_device": {
+            "default": false,
+            "title": "Remember Device",
+            "type": "boolean"
           },
           "token": {
             "title": "Token",
@@ -5801,6 +5986,83 @@
           "token"
         ],
         "title": "DomainLinkBody",
+        "type": "object"
+      },
+      "DraftBody": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerBody"
+            },
+            "maxItems": 10,
+            "title": "Answers",
+            "type": "array"
+          },
+          "wording": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wording"
+          }
+        },
+        "title": "DraftBody",
+        "type": "object"
+      },
+      "DraftSaved": {
+        "additionalProperties": false,
+        "properties": {
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          }
+        },
+        "required": [
+          "preview"
+        ],
+        "title": "DraftSaved",
+        "type": "object"
+      },
+      "DraftView": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AddendumAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "wording": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wording"
+          }
+        },
+        "required": [
+          "answers",
+          "wording"
+        ],
+        "title": "DraftView",
         "type": "object"
       },
       "EhrCheckStepView": {
@@ -10656,6 +10918,12 @@
             "title": "Remember Signature",
             "type": "boolean"
           },
+          "request_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
           "signature_id": {
             "anyOf": [
               {
@@ -10670,6 +10938,7 @@
           }
         },
         "required": [
+          "request_id",
           "answer",
           "confirmed"
         ],
@@ -12956,47 +13225,6 @@
         "title": "OrganizationUpdateBody",
         "type": "object"
       },
-      "OtherRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "patient_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Patient Name"
-          },
-          "questions": {
-            "title": "Questions",
-            "type": "integer"
-          },
-          "sent_at": {
-            "title": "Sent At",
-            "type": "string"
-          },
-          "service_date": {
-            "title": "Service Date",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "patient_name",
-          "service_date",
-          "sent_at",
-          "questions"
-        ],
-        "title": "OtherRequest",
-        "type": "object"
-      },
       "Outcomes": {
         "additionalProperties": false,
         "properties": {
@@ -14848,10 +15076,15 @@
           "notify_digest": {
             "title": "Notify Digest",
             "type": "boolean"
+          },
+          "notify_request_updates": {
+            "title": "Notify Request Updates",
+            "type": "boolean"
           }
         },
         "required": [
-          "notify_digest"
+          "notify_digest",
+          "notify_request_updates"
         ],
         "title": "Preferences",
         "type": "object"
@@ -14860,13 +15093,28 @@
         "additionalProperties": false,
         "properties": {
           "notify_digest": {
-            "title": "Notify Digest",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify Digest"
+          },
+          "notify_request_updates": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify Request Updates"
           }
         },
-        "required": [
-          "notify_digest"
-        ],
         "title": "PreferencesBody",
         "type": "object"
       },
@@ -15818,8 +16066,22 @@
             "title": "Attestation",
             "type": "string"
           },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expires_at": {
             "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
             "type": "string"
           },
           "level_change": {
@@ -15850,13 +16112,16 @@
             ],
             "title": "Place Name"
           },
-          "practice_name": {
-            "title": "Practice Name",
-            "type": "string"
-          },
-          "provider_name": {
-            "title": "Provider Name",
-            "type": "string"
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
           },
           "purpose": {
             "enum": [
@@ -15892,16 +16157,6 @@
             "title": "Service Date",
             "type": "string"
           },
-          "signature": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SignatureView"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "status": {
             "enum": [
               "sent",
@@ -15925,9 +16180,9 @@
           }
         },
         "required": [
-          "practice_name",
-          "provider_name",
+          "id",
           "status",
+          "purpose",
           "patient",
           "service_date",
           "visit_type",
@@ -15940,12 +16195,50 @@
           "questions",
           "texts",
           "addendum_text",
-          "purpose",
           "attestation",
           "level_change",
-          "signature"
+          "draft",
+          "preview"
         ],
         "title": "ProviderRequest",
+        "type": "object"
+      },
+      "ProviderRequests": {
+        "additionalProperties": false,
+        "properties": {
+          "practice_name": {
+            "title": "Practice Name",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignatureView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "practice_name",
+          "provider_name",
+          "signature",
+          "requests"
+        ],
+        "title": "ProviderRequests",
         "type": "object"
       },
       "ProviderSpend": {
@@ -16983,6 +17276,42 @@
         "title": "RedirectLink",
         "type": "object"
       },
+      "RemindBody": {
+        "additionalProperties": false,
+        "properties": {
+          "extend": {
+            "default": false,
+            "title": "Extend",
+            "type": "boolean"
+          }
+        },
+        "title": "RemindBody",
+        "type": "object"
+      },
+      "ReminderSent": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "extended": {
+            "title": "Extended",
+            "type": "boolean"
+          },
+          "remind_after": {
+            "title": "Remind After",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expires_at",
+          "extended",
+          "remind_after"
+        ],
+        "title": "ReminderSent",
+        "type": "object"
+      },
       "RemittanceAdjustment": {
         "additionalProperties": false,
         "properties": {
@@ -17582,82 +17911,53 @@
         "title": "RequiredElement",
         "type": "object"
       },
-      "RespondBody": {
+      "RespondLink": {
         "additionalProperties": false,
         "properties": {
-          "answers": {
+          "can_verify": {
+            "title": "Can Verify",
+            "type": "boolean"
+          },
+          "closed": {
             "items": {
-              "$ref": "#/components/schemas/AnswerBody"
+              "$ref": "#/components/schemas/ClosedRequest"
             },
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Answers",
+            "title": "Closed",
             "type": "array"
           },
-          "attestation": {
+          "open_requests": {
+            "title": "Open Requests",
+            "type": "integer"
+          },
+          "practice_name": {
+            "title": "Practice Name",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "provider_token": {
             "anyOf": [
               {
-                "maxLength": 300,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Attestation"
-          },
-          "confirmed": {
-            "title": "Confirmed",
-            "type": "boolean"
-          },
-          "remember_signature": {
-            "default": false,
-            "title": "Remember Signature",
-            "type": "boolean"
-          },
-          "signature_id": {
-            "anyOf": [
-              {
-                "maxLength": 36,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Signature Id"
+            "title": "Provider Token"
           }
         },
         "required": [
-          "answers",
-          "confirmed"
+          "practice_name",
+          "provider_name",
+          "open_requests",
+          "closed",
+          "can_verify",
+          "provider_token"
         ],
-        "title": "RespondBody",
-        "type": "object"
-      },
-      "RespondResult": {
-        "additionalProperties": false,
-        "properties": {
-          "addendum_text": {
-            "title": "Addendum Text",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "sent",
-              "answered",
-              "expired",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "addendum_text"
-        ],
-        "title": "RespondResult",
+        "title": "RespondLink",
         "type": "object"
       },
       "RestoreNoteBody": {
@@ -18698,6 +18998,59 @@
         "title": "SetupSections",
         "type": "object"
       },
+      "SignBody": {
+        "additionalProperties": false,
+        "properties": {
+          "attestation": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attestation"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignItemBody"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "remember_signature": {
+            "default": false,
+            "title": "Remember Signature",
+            "type": "boolean"
+          },
+          "signature_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Id"
+          }
+        },
+        "required": [
+          "items",
+          "confirmed"
+        ],
+        "title": "SignBody",
+        "type": "object"
+      },
       "SignInProviders": {
         "additionalProperties": false,
         "properties": {
@@ -18722,6 +19075,44 @@
           "signup"
         ],
         "title": "SignInProviders",
+        "type": "object"
+      },
+      "SignItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerBody"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Answers",
+            "type": "array"
+          },
+          "request_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "wording": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wording"
+          }
+        },
+        "required": [
+          "request_id",
+          "answers"
+        ],
+        "title": "SignItemBody",
         "type": "object"
       },
       "SignUpOptions": {
@@ -18851,6 +19242,25 @@
         "title": "SignatureView",
         "type": "object"
       },
+      "SignedAddendum": {
+        "additionalProperties": false,
+        "properties": {
+          "addendum_text": {
+            "title": "Addendum Text",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "addendum_text"
+        ],
+        "title": "SignedAddendum",
+        "type": "object"
+      },
       "SignedIn": {
         "additionalProperties": false,
         "properties": {
@@ -18927,6 +19337,23 @@
           "current"
         ],
         "title": "SignedInDevice",
+        "type": "object"
+      },
+      "SignedSet": {
+        "additionalProperties": false,
+        "properties": {
+          "signed": {
+            "items": {
+              "$ref": "#/components/schemas/SignedAddendum"
+            },
+            "title": "Signed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "signed"
+        ],
+        "title": "SignedSet",
         "type": "object"
       },
       "SignupBody": {
@@ -19761,22 +20188,6 @@
           "mfa_context"
         ],
         "title": "SsoVersion",
-        "type": "object"
-      },
-      "SwitchBody": {
-        "additionalProperties": false,
-        "properties": {
-          "request_id": {
-            "maxLength": 36,
-            "minLength": 1,
-            "title": "Request Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "request_id"
-        ],
-        "title": "SwitchBody",
         "type": "object"
       },
       "SwitchPracticeBody": {
@@ -21032,6 +21443,33 @@
           "voided"
         ],
         "title": "VoidedNotes",
+        "type": "object"
+      },
+      "WrittenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "quote": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "text": {
+            "maxLength": 1000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WrittenBody",
         "type": "object"
       }
     }
@@ -31178,6 +31616,104 @@
         ]
       }
     },
+    "/api/notes/{note_id}/ask-again": {
+      "post": {
+        "operationId": "ask_again_api_notes__note_id__ask_again_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskAgainBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Ask Again",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
     "/api/notes/{note_id}/audit-package": {
       "post": {
         "operationId": "package_api_notes__note_id__audit_package_post",
@@ -32886,8 +33422,32 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RemindBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSent"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "401": {
@@ -42042,7 +42602,7 @@
     },
     "/api/respond": {
       "get": {
-        "operationId": "request_detail_api_respond_get",
+        "operationId": "requests_api_respond_get",
         "parameters": [
           {
             "in": "header",
@@ -42066,7 +42626,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProviderRequest"
+                  "$ref": "#/components/schemas/ProviderRequests"
                 }
               }
             },
@@ -42093,13 +42653,13 @@
             "description": "Any other error"
           }
         },
-        "summary": "Request Detail",
+        "summary": "Requests",
         "tags": [
           "provider"
         ]
       },
       "post": {
-        "operationId": "respond_api_respond_post",
+        "operationId": "sign_api_respond_post",
         "parameters": [
           {
             "in": "header",
@@ -42122,7 +42682,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RespondBody"
+                "$ref": "#/components/schemas/SignBody"
               }
             }
           },
@@ -42133,7 +42693,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RespondResult"
+                  "$ref": "#/components/schemas/SignedSet"
                 }
               }
             },
@@ -42170,7 +42730,7 @@
             "description": "Any other error"
           }
         },
-        "summary": "Respond",
+        "summary": "Sign",
         "tags": [
           "provider"
         ]
@@ -42227,9 +42787,9 @@
         ]
       }
     },
-    "/api/respond/document": {
-      "get": {
-        "operationId": "document_api_respond_document_get",
+    "/api/respond/device/forget": {
+      "post": {
+        "operationId": "forget_device_api_respond_device_forget_post",
         "parameters": [
           {
             "in": "header",
@@ -42246,17 +42806,26 @@
               ],
               "title": "Authorization"
             }
+          },
+          {
+            "in": "cookie",
+            "name": "bodha_provider_device",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodha Provider Device"
+            }
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DocumentLink"
-                }
-              }
-            },
+          "204": {
             "description": "Successful Response"
           },
           "401": {
@@ -42280,7 +42849,7 @@
             "description": "Any other error"
           }
         },
-        "summary": "Document",
+        "summary": "Forget Device",
         "tags": [
           "provider"
         ]
@@ -42365,9 +42934,78 @@
         ]
       }
     },
-    "/api/respond/others": {
-      "get": {
-        "operationId": "others_api_respond_others_get",
+    "/api/respond/open": {
+      "post": {
+        "operationId": "open_link_api_respond_open_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "bodha_provider_device",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bodha Provider Device"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespondLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Open Link",
+        "tags": [
+          "provider"
+        ]
+      }
+    },
+    "/api/respond/renew": {
+      "post": {
+        "operationId": "renew_api_respond_renew_post",
         "parameters": [
           {
             "in": "header",
@@ -42391,11 +43029,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/OtherRequest"
-                  },
-                  "title": "Response Others Api Respond Others Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ProviderToken"
                 }
               }
             },
@@ -42422,7 +43056,173 @@
             "description": "Any other error"
           }
         },
-        "summary": "Others",
+        "summary": "Renew",
+        "tags": [
+          "provider"
+        ]
+      }
+    },
+    "/api/respond/requests/{request_id}/document": {
+      "get": {
+        "operationId": "document_api_respond_requests__request_id__document_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Document",
+        "tags": [
+          "provider"
+        ]
+      }
+    },
+    "/api/respond/requests/{request_id}/draft": {
+      "put": {
+        "operationId": "save_draft_api_respond_requests__request_id__draft_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Save Draft",
         "tags": [
           "provider"
         ]
@@ -42502,85 +43302,6 @@
           }
         },
         "summary": "Signature Draft",
-        "tags": [
-          "provider"
-        ]
-      }
-    },
-    "/api/respond/switch": {
-      "post": {
-        "operationId": "switch_api_respond_switch_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwitchBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderToken"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Sign-in is missing or has ended"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "The request is not valid"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Any other error"
-          }
-        },
-        "summary": "Switch",
         "tags": [
           "provider"
         ]

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden
 from app.core.roles import ASKERS, COMPLIANCE
-from app.models import Note
+from app.models import AddendumRequest, Note
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
 
@@ -13,8 +13,10 @@ __all__ = [
     "ASKED_BY_COMPLIANCE",
     "FLAGGER_REFUSED",
     "WAITING_FOR_COMPLIANCE",
+    "NOT_YOUR_REQUEST",
     "clear_for_provider",
     "refuse_query_sender",
+    "refuse_request_manager",
 ]
 
 COMPLIANCE_LANE = "compliance"
@@ -22,6 +24,7 @@ ASKED_BY_COMPLIANCE = "Asked the provider for an addendum"
 WAITING_FOR_COMPLIANCE = "this note is waiting for compliance"
 FLAGGER_REFUSED = "a note can't be cleared by the person who flagged it"
 ROLE_REFUSED = "your role cannot do this"
+NOT_YOUR_REQUEST = "compliance reminds or cancels only the requests it sent"
 
 
 def refuse_query_sender(actor: Actor, note: Note) -> None:
@@ -33,6 +36,15 @@ def refuse_query_sender(actor: Actor, note: Note) -> None:
         raise Conflict(WAITING_FOR_COMPLIANCE)
     if note.flagged_by == actor.user.id:
         raise Forbidden(FLAGGER_REFUSED)
+
+
+def refuse_request_manager(actor: Actor, request: AddendumRequest) -> None:
+    if actor.role in ASKERS:
+        return
+    if actor.role not in COMPLIANCE:
+        raise Forbidden(ROLE_REFUSED)
+    if request.sent_by != actor.user.id:
+        raise Forbidden(NOT_YOUR_REQUEST)
 
 
 def clear_for_provider(db: AsyncSession, actor: Actor, note: Note) -> None:

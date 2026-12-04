@@ -53,6 +53,10 @@ export async function nextMessage(address: string, matches: (message: Message) =
   return found as Message;
 }
 
+export function asksProvider(practice: string): (message: Message) => boolean {
+  return (message) => !message.sms && !message.subject.startsWith("Reminder: ") && message.subject.endsWith(`your answers - ${practice}`);
+}
+
 export function linkIn(message: Message, pathname: string): string {
   const link = message.body.match(new RegExp(`https?://\\S+${pathname}\\S*`));
   if (!link) throw new Error(`the message "${message.subject}" has no ${pathname} link`);

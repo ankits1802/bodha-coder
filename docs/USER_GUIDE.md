@@ -23,7 +23,7 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 | Viewer | Follows the practice's figures and uploads notes; cannot open notes | Today, Upload notes, Insights |
 | Organization admin | Looks after a group of practices: practices, people, combined billing, sign-in | The organization's Practices, Insights, Plan, Domains, Single sign-on |
 | Platform admin (Bodha HQ) | Bodha staff who run the platform | Overview, Practices, Organizations, Spend, Usage, Activity log, Demo requests, Team, Security |
-| Provider (no account) | Answers questions about their own visit note and signs an addendum | Questions about a visit note, opened from the secure link |
+| Provider (no account) | Answers questions about their own visit notes and signs the addenda | Questions about visit notes, opened from the secure link |
 
 Every practice role can [upload notes](#uploading-notes), open [Help](#getting-help) and use their own
 [Account page](#your-account-page); these, with appearance, signing in and switching practices, are
@@ -229,7 +229,7 @@ list, and **Up next** lists the notes due soonest.
 - Tick notes to act on several at once: **Approve N**, **Assign to…** (to yourself), **Void N** (notes
   Bodha has not read) and **Clear**. **Undo** in the message puts approved notes back.
 - **Read N again** sends notes that could not be read to be read again. **Remind** on a note waiting on
-  the provider sends them a reminder.
+  the provider sends them a reminder, at most once a day.
 
 ### Reviewing a note
 
@@ -294,18 +294,31 @@ the note to Compliance by itself.
    button and the approve button reads **Approve without asking**.
 2. In the dialog, edit each question's wording and untick any you do not want to send. **Add a question**
    lets you write up to five of your own (a note with no questions from Bodha opens with one ready to
-   write); the provider answers those in their own words. Questions stay neutral: Bodha refuses one that
-   mentions payment or names a visit code, and the same question twice on a note.
+   write); the provider answers those in their own words. Under each one you may pick a **quote from the
+   note** (a finding's evidence, or text you selected in the note before opening the dialog) so the
+   provider sees what you are asking about. Questions stay neutral: Bodha refuses one that mentions
+   payment or names any code (CPT, HCPCS or ICD-10-CM), also when you reword one of Bodha's questions,
+   and the same question twice on a note while it is waiting or answered without new documentation.
 3. **Send by** **Text message** or **Email**; both carry a **Secure link**. Text message is offered only
    when the practice can send texts.
 4. **While waiting**: **Hold the claim until answered** or **Allow approval before an answer**, then
    **Send**.
 
-The note moves to **Waiting on provider**. **Sent to the provider** shows each request as **Waiting for
-answer**, **Answered**, **Expired** or **Cancelled**, with **Remind** and **Cancel request**. Bodha sends
-up to two reminders on its own and the link expires after three days. When the provider signs, their
-answers are added to the note as an addendum, Bodha reads the note again, and your Inbox says the
-provider answered.
+The note moves to **Waiting on provider**. A request that holds the claim is emailed at once; the others
+wait for the provider's morning email at 09:00 in the practice's time zone, which lists every note waiting
+on that provider at your practice, so a provider asked about five notes gets one email, not five. While
+anything is open the provider gets one reminder each morning; the deadline is three days.
+
+**Sent to the provider** shows each request as **Waiting for answer**, **Answered**, **Expired** or
+**Cancelled**, with what has happened: **Emails** and the time (still waiting for the morning email),
+**Emailed**, the reminders sent and the last one, **Link not opened**, **Link opened** or **Link opened and
+verified**, and **Answer by** with the deadline. **Remind** sends a reminder now, at most once a day
+(until then it reads **Remind after** and the time); **Remind and extend 2 days** also moves the deadline,
+once per request. **Cancel request** withdraws it, and the provider's next email says so. An **Expired**
+request offers **Ask again**, which sends the same questions in a new request. When the provider signs,
+their answers are added to the note as an addendum, Bodha reads the note again, your Inbox says the
+provider answered and you get an email with a link (no patient details); you also get one when a request
+expires. Turn these emails off on your Account page.
 
 ### What coders cannot do
 
@@ -356,7 +369,8 @@ the note supports, or when it carries a high audit risk.
    - **Ask for addendum** (when the note has questions for the provider): the note opens with the ask
      dialog, as in [Asking the provider](#asking-the-provider). Sending clears the compliance hold and
      the note moves to **Waiting on provider**; when the provider signs, Bodha reads it again and it comes
-     back to the queue. The same button is in the claim bar when you review the note.
+     back to the queue. The same button is in the claim bar when you review the note. You can **Remind**
+     the provider and **Cancel request** for the requests you sent, not for those a coder sent.
 4. The next note takes its place; the rest are under **More notes for compliance**.
 5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the eleven
    before it). It lists only the providers with a note someone flagged for compliance in that month,
@@ -542,8 +556,14 @@ The account menu has **Take the tour** and **Sign out**. HQ has no Help page.
 
 ## Provider answering through the secure link
 
-Providers do not have an account. When a coder, CDI specialist or admin asks a question, the provider gets
-an email or text message with a secure link.
+Providers do not have an account. When a coder, CDI specialist, compliance or an admin asks a question, the
+provider gets an email from "{Practice} via Bodha Assure", replying to the person who asked. It greets them
+by name, says who asked, how many notes and questions and about how long they take, the deadline, that the
+answers become a signed addendum in their own words, how to reach the practice and why they received it. It
+never names a patient, a date of service or anything clinical. One email a day covers every note waiting on
+them at that practice (a request that holds the claim is sent at once), and a withdrawn request is mentioned
+in the next one. Texts carry the practice, the count, the deadline, the link and "Reply STOP to opt out", and
+are sent only when the practice can send texts.
 
 ```mermaid
 flowchart LR
@@ -553,23 +573,31 @@ flowchart LR
     D -->|"Bodha reads the note again"| E["Back in the Review queue"]
 ```
 
-1. Open the link. The page **Questions about a visit note** asks you to **Verify it's you**: **Send
-   code**, then type the **Six-digit code** sent to your email or phone and **Verify**. **Send a new
-   code** if it does not arrive.
-2. Read **Your note** (**Open PDF** shows the original) and the **Questions**, each quoting the part of the
-   note it is about.
-3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**.
-4. Check the **Addendum preview**, then sign: **Use my saved signature** or **Use a new signature**, and
-   tick **Remember my signature for this practice** if you like.
-5. **Sign and add to note**. The page confirms **Addendum signed** and the visit it was added to.
-6. If you have more open requests, **Other requests** lists them and **Next request** opens the next one.
+1. Open the link. The page names the practice and how many visit notes need your answers, and asks you to
+   **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
+   **Remember this device for 30 days** (ticked) lets this device skip the code next time; **Forget this
+   device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
+2. Every note waiting on you at that practice is listed, each headed **Visit** and its date. Open **Your
+   note** (or **Open PDF** for the original) and read the **Questions**; each quotes the part of the note
+   it is about, and some say which section of the note the answer belongs in.
+3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. Answers
+   are saved as you go (**Saved**), so a dropped connection or an expired session loses nothing.
+4. Each note shows its **Addendum preview**: "Late entry by" you, the day you sign and the visit, then one
+   statement per question in your words. **Edit wording** lets you rewrite it; **Use my answers** goes
+   back to the statements built from your answers.
+5. Sign once for all of them: **Use my saved signature** or **Use a new signature** (tick **Remember my
+   signature for this practice** if you like), tick **This is clinically accurate** and **Sign N addenda**
+   (or **Sign and add to note** for one). Each note still gets its own signed, sealed addendum.
 
 A **Visit level change** request asks you to **Confirm** or **Disagree** with a changed visit level; a
 disagreement needs a comment. Then **Send**.
 
-A link stops working after three days, or once the request is answered or cancelled (**This request is
-closed.**). If the page says **Verification expired. Send a new code to continue.**, send a new code. The
-provider sees only their own requests and cannot change codes.
+A reminder never replaces the earlier link: every link keeps working until its requests close. A closed link
+says so at once, without a code: **Answered on**, **Cancelled by the practice on** or **Expired on** and the
+day. After answering, the same link (after the code, or straight away on a remembered device) shows what
+you signed under **Signed**. A session lasts two hours and is renewed while you work; if the page says
+**Verification expired. Your answers are saved.**, verify again and you return to the same answers. The
+provider sees only their own requests at that practice and cannot change codes.
 
 ## Shared by everyone
 
@@ -625,10 +653,11 @@ Choose your name at the bottom of the sidebar, then **Account**. It holds:
 - **Signed-in devices**: **Sign out** one device or **Sign out everywhere else**.
 - **Recovery codes**: how many are left, and **New codes** with a current six-digit code.
 - **Appearance**, below.
-- **Email**: **Email me a daily summary**, for everyone who can open notes. Admins and compliance
-  still get the 07:00 email on days something needs their help (**Needs your help**): unanswered or
-  expired provider requests, notes due with no one assigned, notes Bodha could not read, compliance
-  cases past due, refused emailed notes, failed EHR pulls and payment, plan, claim or join notices.
+- **Email**: **Email me a daily summary** and **Email me when a provider answers or a request expires**
+  (both on to begin with), for everyone who can open notes. Admins and compliance still get the 07:00
+  email on days something needs their help (**Needs your help**): unanswered or expired provider
+  requests, notes due with no one assigned, notes Bodha could not read, compliance cases past due,
+  refused emailed notes, failed EHR pulls and payment, plan, claim or join notices.
 
 ### Appearance
 

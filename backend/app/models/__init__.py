@@ -109,6 +109,13 @@ from app.models.practice_measures import (
     MipsList,
     PracticeMeasure,
 )
+from app.models.provider_requests import (
+    AddendumDraft,
+    AddendumRequest,
+    ProviderDevice,
+    ProviderMessage,
+    ProviderMessageRequest,
+)
 from app.models.quality import AuditRun, AuditSample, EvalCase, EvalRun
 from app.models.remittance import Remittance, RemittanceLine
 from app.models.review_audit import (
@@ -171,7 +178,6 @@ from app.models.tables import (
     ROLES,
     SUGGESTION_KINDS,
     VOIDED,
-    AddendumRequest,
     Analysis,
     Batch,
     CodeSet,
@@ -304,7 +310,11 @@ __all__ = [
     "USAGE_TASKS",
     "AccessLog",
     "Activity",
+    "AddendumDraft",
     "AddendumRequest",
+    "ProviderDevice",
+    "ProviderMessage",
+    "ProviderMessageRequest",
     "Analysis",
     "AnalysisFailure",
     "AuditChainAnchor",

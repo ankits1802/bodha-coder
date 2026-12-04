@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import secrets
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -42,7 +41,6 @@ async def _add_request(
             else None,
             addendum_text=SIGNED_TEXT if status == "answered" else None,
             channel="email",
-            token_hash=secrets.token_hex(32),
             expires_at=sent_at + timedelta(hours=72),
             hold_claim=False,
             status=status,
@@ -91,6 +89,14 @@ async def test_a_question_asked_before_is_blocked_until_the_note_has_new_text(ha
 
     await _add_text(note_id, 3, source="document")
     assert await _blocked(note_id, ["dx:N18.30"]) == []
+
+
+async def test_an_expired_request_no_longer_blocks_asking_the_same_question(harness, icd_catalog):
+    _, note_id = await reviewed_note(harness, icd_catalog)
+    await _add_request(note_id, keys=("dx:N18.30",), sent_at=utcnow() - timedelta(hours=80), status="expired")
+    await _add_request(note_id, keys=("em",), sent_at=utcnow(), status="sent")
+
+    assert await _blocked(note_id, ["dx:N18.30", "em"]) == ["em"]
 
 
 async def test_a_repeat_question_is_refused_with_the_day_it_was_sent_in_the_practice_calendar(harness, icd_catalog):

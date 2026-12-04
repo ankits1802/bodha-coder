@@ -84,6 +84,26 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("compliance", noteDetail([stage])).ask).toBe(false);
   });
 
+  it("lets compliance remind and cancel only the requests it sent, and askers any", () => {
+    const own = { status: "sent", sent_by: "officer-1", questions: [] } as unknown as AddendumRequestView;
+    const sent = noteDetail([], { requests: [own] });
+    expect(reviewPermissions("compliance", sent, "officer-1").remind).toBe(true);
+    expect(reviewPermissions("compliance", sent, "officer-1").cancelRequest).toBe(true);
+    expect(reviewPermissions("compliance", sent, "officer-2").remind).toBe(false);
+    expect(reviewPermissions("compliance", sent).cancelRequest).toBe(false);
+    expect(reviewPermissions("coder", sent, "coder-1").remind).toBe(true);
+    expect(reviewPermissions("biller", sent, "officer-1").remind).toBe(false);
+  });
+
+  it("offers Ask again on an expired request only while no request is open", () => {
+    const expired = { status: "expired", sent_by: "coder-1", questions: [] } as unknown as AddendumRequestView;
+    const open = { ...expired, status: "sent" } as AddendumRequestView;
+    expect(reviewPermissions("coder", noteDetail([], { requests: [expired] })).askAgain).toBe(true);
+    expect(reviewPermissions("coder", noteDetail([], { requests: [expired, open] })).askAgain).toBe(false);
+    expect(reviewPermissions("biller", noteDetail([], { requests: [expired] })).askAgain).toBe(false);
+    expect(withPracticeLimits(reviewPermissions("coder", noteDetail([], { requests: [expired] })), false).askAgain).toBe(false);
+  });
+
   it("takes Ask for addendum away when the practice's service tier leaves out questions for providers", () => {
     const allowed = reviewPermissions("coder", noteDetail([]));
     expect(withPracticeLimits(allowed, true).ask).toBe(true);

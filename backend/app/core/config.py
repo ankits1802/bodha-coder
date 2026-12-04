@@ -124,7 +124,8 @@ class Settings(BaseSettings):
 
     turnaround_hours: int = 48
     addendum_link_hours: int = 72
-    provider_session_minutes: int = 30
+    provider_session_minutes: int = Field(default=120, ge=5, le=720)
+    provider_device_days: int = Field(default=30, ge=1, le=90)
 
     @field_validator(*BILLING_SETTINGS, "signing_key_id", mode="before")
     @classmethod

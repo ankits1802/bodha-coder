@@ -93,7 +93,7 @@ async def close_practice(db: AsyncSession, actor: Actor, practice_id: str, *, co
     await db.execute(
         update(AddendumRequest)
         .where(AddendumRequest.practice_id == practice.id, AddendumRequest.status == "sent")
-        .values(status="cancelled", remind_at=None)
+        .values(status="cancelled", cancelled_at=utcnow())
     )
     queued = select(Note.id).where(Note.practice_id == practice.id)
     await db.execute(

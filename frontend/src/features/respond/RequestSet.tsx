@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Panel } from "@/components/ui/Panel";
+import type { ProviderRequest, ProviderRequests, SignedAddendum } from "@/lib/api/types";
+import { isSignable, storedDrafts, type RequestDraft, type RequestDrafts } from "./answers";
+import { LevelSide } from "./LevelSide";
+import type { SessionHandle } from "./providerSession";
+import { visitHeading } from "./RequestHeader";
+import { RequestSection } from "./RequestSection";
+import { SignAllPanel } from "./SignAllPanel";
+import { SignedPanel } from "./SignedPanel";
+import { RESPOND_TEXT } from "./strings";
+
+interface RequestSetProps {
+  data: ProviderRequests;
+  session: SessionHandle;
+}
+
+function SignedList({ title, requests, signed }: { title: string; requests: ProviderRequest[]; signed: SignedAddendum[] }) {
+  const byId = new Map(requests.map((request) => [request.id, request]));
+  return (
+    <section aria-label={title} className="flex flex-col gap-4">
+      <h2 className="m-0 font-sans text-title3 font-semibold tracking-headline">{title}</h2>
+      {signed.map((item) => {
+        const request = byId.get(item.request_id);
+        if (!request) return null;
+        return (
+          <SignedPanel
+            key={item.request_id}
+            title={visitHeading(request)}
+            addendumText={item.addendum_text}
+            serviceDate={request.service_date}
+            answeredAt={request.answered_at}
+          />
+        );
+      })}
+    </section>
+  );
+}
+
+function asSigned(requests: ProviderRequest[]): SignedAddendum[] {
+  return requests.map((request) => ({ request_id: request.id, addendum_text: request.addendum_text ?? "" }));
+}
+
+export function RequestSet({ data, session }: RequestSetProps) {
+  const open = data.requests.filter(isSignable);
+  const levels = data.requests.filter((request) => request.status === "sent" && request.level_change !== null);
+  const earlier = data.requests.filter((request) => request.status === "answered" && request.addendum_text);
+  const [drafts, setDrafts] = useState<RequestDrafts>(() => storedDrafts(data.requests));
+  const [signed, setSigned] = useState<SignedAddendum[] | null>(null);
+  const waiting = signed ? [] : open;
+
+  function change(requestId: string, draft: RequestDraft): void {
+    setDrafts((current) => ({ ...current, [requestId]: draft }));
+  }
+
+  return (
+    <div className="flex flex-col gap-7">
+      {signed ? <SignedList title={RESPOND_TEXT.signedTitle(signed.length)} requests={open} signed={signed} /> : null}
+      {waiting.map((request) => (
+        <RequestSection
+          key={request.id}
+          request={request}
+          draft={drafts[request.id] ?? { answers: {}, wording: null }}
+          session={session}
+          onChange={(draft) => change(request.id, draft)}
+        />
+      ))}
+      {levels.map((request) =>
+        request.level_change ? (
+          <LevelSide
+            key={request.id}
+            request={request}
+            change={request.level_change}
+            remembered={data.signature}
+            providerName={data.provider_name}
+            session={session}
+          />
+        ) : null,
+      )}
+      {waiting.length > 0 ? (
+        <SignAllPanel
+          requests={waiting}
+          drafts={drafts}
+          providerName={data.provider_name}
+          remembered={data.signature}
+          session={session}
+          onSigned={setSigned}
+        />
+      ) : null}
+      {earlier.length > 0 ? <SignedList title={RESPOND_TEXT.signedSection} requests={earlier} signed={asSigned(earlier)} /> : null}
+      {open.length + levels.length + earlier.length === 0 ? (
+        <Panel>
+          <EmptyState title={RESPOND_TEXT.nothingOpen} />
+        </Panel>
+      ) : null}
+    </div>
+  );
+}

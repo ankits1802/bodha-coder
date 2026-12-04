@@ -53,6 +53,7 @@ def _gap_finding(gap: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
 def _query_finding(query: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
     detail = {
         "options": query.get("options") or [],
+        "section": query.get("targetSection") or None,
         "suggested_text": query.get("suggestedText"),
         "billed_code": _billed_code(query, billed_codes),
     }

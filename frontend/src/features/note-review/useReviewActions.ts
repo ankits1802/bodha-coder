@@ -4,6 +4,7 @@ import { useSignatureGate } from "@/components/shared/signature/useSignatureGate
 import { useAction } from "@/hooks/useAction";
 import {
   approveNote,
+  askAgain,
   cancelRequest,
   changeVisitType,
   decideCompliance,
@@ -33,15 +34,17 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
   const reopen = useAction(() => reopenNote(noteId));
   const cancel = useAction(() => cancelRequest(noteId));
   const visit = useAction((visitType: string) => changeVisitType(noteId, visitType));
-  const remind = useAction(() => remindProvider(noteId));
+  const remind = useAction((extend: boolean) => remindProvider(noteId, extend));
+  const again = useAction((requestId: string) => askAgain(noteId, requestId));
   const pdf = useAction(() => openDocument(() => getNoteDocument(noteId)));
 
   return {
     pending: approve.pending || compliance.pending || retry.pending || reopen.pending || visit.pending,
-    error: approve.error ?? compliance.error ?? retry.error ?? reopen.error ?? visit.error ?? cancel.error ?? pdf.error,
+    error: approve.error ?? compliance.error ?? retry.error ?? reopen.error ?? visit.error ?? cancel.error ?? again.error ?? pdf.error,
     cancelPending: cancel.pending,
     remindError: remind.error,
     remindPending: remind.pending,
+    askAgainPending: again.pending,
     pdfPending: pdf.pending,
     signatureGate,
     approve: async () => {
@@ -58,7 +61,14 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
     reopen: async () => {
       if ((await reopen.run()).ok) callbacks.changed();
     },
-    remind: () => remind.run(),
+    remind: async (extend: boolean) => {
+      const outcome = await remind.run(extend);
+      if (outcome.ok) callbacks.changed();
+      return outcome;
+    },
+    askAgain: async (requestId: string) => {
+      if ((await again.run(requestId)).ok) callbacks.changed();
+    },
     cancelRequest: async () => {
       if ((await cancel.run()).ok) callbacks.changed();
     },
