@@ -1,21 +1,30 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Input";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/TextButton";
 import { MAX_WRITTEN, type WrittenDraft } from "../askRequest";
 import { REVIEW_TEXT } from "../strings";
 
+const QUOTE_LABEL_LENGTH = 70;
+
 interface WrittenQuestionListProps {
   written: WrittenDraft[];
+  quotes: string[];
   offset: number;
   showErrors: boolean;
   onChange: (written: WrittenDraft[]) => void;
   onAdd: () => void;
 }
 
-export function WrittenQuestionList({ written, offset, showErrors, onChange, onAdd }: WrittenQuestionListProps) {
+function quoteOptions(quotes: string[]): SelectOption[] {
+  const shortened = (quote: string) => (quote.length > QUOTE_LABEL_LENGTH ? `${quote.slice(0, QUOTE_LABEL_LENGTH)}…` : quote);
+  return [{ value: "", label: REVIEW_TEXT.askDialog.noQuote }, ...quotes.map((quote) => ({ value: quote, label: shortened(quote) }))];
+}
+
+export function WrittenQuestionList({ written, quotes, offset, showErrors, onChange, onAdd }: WrittenQuestionListProps) {
   const words = REVIEW_TEXT.askDialog;
-  const edit = (id: string, text: string) => onChange(written.map((draft) => (draft.id === id ? { ...draft, text } : draft)));
+  const edit = (id: string, change: Partial<WrittenDraft>) => onChange(written.map((draft) => (draft.id === id ? { ...draft, ...change } : draft)));
   const remove = (id: string) => onChange(written.filter((draft) => draft.id !== id));
   const last = useRef<HTMLTextAreaElement>(null);
   const shown = useRef(written.length);
@@ -38,9 +47,17 @@ export function WrittenQuestionList({ written, offset, showErrors, onChange, onA
                   aria-invalid={showErrors && empty ? true : undefined}
                   value={draft.text}
                   ref={index === written.length - 1 ? last : undefined}
-                  onChange={(event) => edit(draft.id, event.target.value)}
+                  onChange={(event) => edit(draft.id, { text: event.target.value })}
                   rows={2}
                 />
+                {quotes.length > 0 ? (
+                  <Select
+                    label={words.quote(offset + index + 1)}
+                    value={draft.quote ?? ""}
+                    options={quoteOptions(quotes)}
+                    onChange={(quote) => edit(draft.id, { quote: quote || null })}
+                  />
+                ) : null}
                 {showErrors && empty ? <span className="text-footnote text-bad-text">{words.emptyWording}</span> : null}
                 <TextButton className="self-start" onClick={() => remove(draft.id)}>
                   {words.removeQuestion}

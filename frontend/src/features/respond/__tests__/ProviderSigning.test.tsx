@@ -1,97 +1,97 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { draftFrom } from "@/components/shared/signature/signatureImage";
+import { signProviderRequests } from "@/lib/api/respond";
 import { draftProviderSignature } from "@/lib/api/signatures";
-import type { AddendumQuestion } from "@/lib/api/types";
-import { AnswerForm } from "../AnswerForm";
-import type { ProviderSigning } from "../useProviderSigning";
+import type { SignatureView } from "@/lib/api/types";
+import type { RequestDrafts } from "../answers";
+import { SignAllPanel } from "../SignAllPanel";
+import { providerRequest } from "./requestFixture";
 import { SAVED_SIGNATURE } from "./signatureFixture";
 
 vi.mock("@/lib/api/signatures", () => ({ draftProviderSignature: vi.fn() }));
+vi.mock("@/lib/api/respond", () => ({ signProviderRequests: vi.fn(), saveProviderDraft: vi.fn(), renewProviderSession: vi.fn() }));
 vi.mock("@/components/shared/signature/signatureImage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/shared/signature/signatureImage")>()),
   draftFrom: vi.fn(),
 }));
 
-const QUESTIONS: AddendumQuestion[] = [
-  { key: "dx:N18.30", text: "What stage is the kidney disease?", context: [], options: ["Stage 3a", "Other"] },
-];
 const BODY = { source: "typed" as const, typed_name: "Elena Varga", image: SAVED_SIGNATURE.image };
+const ANSWERED: RequestDrafts = { "request-1": { answers: { "dx:N18.30": { choice: "Stage 3a", comment: "" } }, wording: null } };
+const ITEMS = [{ request_id: "request-1", answers: [{ key: "dx:N18.30", choice: "Stage 3a", comment: null }], wording: null }];
+const SESSION = { providerToken: "provider-token", onExpired: vi.fn(), onActivity: vi.fn() };
 
-function renderForm(remembered = SAVED_SIGNATURE as typeof SAVED_SIGNATURE | null) {
-  const onSign = vi.fn();
+function renderPanel(remembered: SignatureView | null = SAVED_SIGNATURE, drafts: RequestDrafts = ANSWERED) {
+  const onSigned = vi.fn();
   render(
-    <AnswerForm
-      questions={QUESTIONS}
+    <SignAllPanel
+      requests={[providerRequest()]}
+      drafts={drafts}
       providerName="Elena Varga, MD"
-      attestation="This is clinically accurate"
-      pending={false}
-      error={null}
       remembered={remembered}
-      onSign={onSign}
+      session={SESSION}
+      onSigned={onSigned}
     />,
   );
-  return { onSign, sign: () => screen.getByRole("button", { name: "Sign and add to note" }) };
+  return { onSigned, sign: () => screen.getByRole("button", { name: "Sign and add to note" }) };
 }
 
-async function answerAndConfirm(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  const group = screen.getByRole("group", { name: /What stage is the kidney disease/ });
-  await user.click(within(group).getByRole("radio", { name: "Stage 3a" }));
+async function confirm(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await user.click(screen.getByRole("checkbox", { name: "This is clinically accurate" }));
-}
-
-function signingOf(onSign: ReturnType<typeof vi.fn>): ProviderSigning {
-  return onSign.mock.calls[0]?.[1] as ProviderSigning;
 }
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.mocked(signProviderRequests).mockReset();
+  vi.mocked(draftProviderSignature).mockReset();
+  vi.mocked(signProviderRequests).mockResolvedValue({ signed: [{ request_id: "request-1", addendum_text: "Late entry" }] });
 });
 
 describe("provider signing on the secure link", () => {
-  it("needs a signature before the addendum can be signed and can remember it", async () => {
+  it("needs a signature before signing and can remember it", async () => {
     const user = userEvent.setup();
     vi.mocked(draftFrom).mockResolvedValue(BODY);
     vi.mocked(draftProviderSignature).mockResolvedValue({ ...SAVED_SIGNATURE, id: "signature-2", source: "typed" });
-    const form = renderForm(null);
-    await answerAndConfirm(user);
-    expect(form.sign()).toBeDisabled();
+    const panel = renderPanel(null);
+    await confirm(user);
+    expect(panel.sign()).toBeDisabled();
 
     screen.getByRole("radio", { name: "Draw" }).focus();
     await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("img", { name: "Signature: Elena Varga" })).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Remember my signature for this practice" }));
-    expect(form.sign()).toBeEnabled();
-    await user.click(form.sign());
+    await user.click(panel.sign());
 
-    const choice = await signingOf(form.onSign).choose("provider-token");
     expect(draftProviderSignature).toHaveBeenCalledWith("provider-token", BODY);
-    expect(choice).toEqual({ signature_id: "signature-2", remember_signature: true });
+    expect(signProviderRequests).toHaveBeenCalledWith("provider-token", {
+      items: ITEMS,
+      confirmed: true,
+      attestation: "This is clinically accurate",
+      signature_id: "signature-2",
+      remember_signature: true,
+    });
+    expect(panel.onSigned).toHaveBeenCalledWith([{ request_id: "request-1", addendum_text: "Late entry" }]);
   });
 
   it("signs with the remembered signature without sending a new one", async () => {
     const user = userEvent.setup();
-    const form = renderForm();
+    const panel = renderPanel();
     expect(screen.getByRole("img", { name: "Signature of Elena Varga" })).toBeInTheDocument();
-    await answerAndConfirm(user);
-    await user.click(form.sign());
+    await confirm(user);
+    await user.click(panel.sign());
 
-    const choice = await signingOf(form.onSign).choose("provider-token");
-    expect(choice).toEqual({ signature_id: null, remember_signature: false });
     expect(draftProviderSignature).not.toHaveBeenCalled();
+    expect(signProviderRequests).toHaveBeenCalledWith(
+      "provider-token",
+      expect.objectContaining({ signature_id: null, remember_signature: false }),
+    );
   });
 
-  it("lets the provider sign with a new signature instead of the remembered one", async () => {
+  it("waits until every note is answered and says how many are left", async () => {
     const user = userEvent.setup();
-    const form = renderForm();
-    await answerAndConfirm(user);
-
-    await user.click(screen.getByRole("button", { name: "Use a new signature" }));
-
-    expect(screen.getByRole("img", { name: "Signature pad, empty" })).toBeInTheDocument();
-    expect(form.sign()).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Use my saved signature" }));
-    expect(form.sign()).toBeEnabled();
+    const panel = renderPanel(SAVED_SIGNATURE, {});
+    await confirm(user);
+    expect(screen.getByText("1 note still needs answers")).toBeInTheDocument();
+    expect(panel.sign()).toBeDisabled();
   });
 });

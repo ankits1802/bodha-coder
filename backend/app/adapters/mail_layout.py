@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from html import escape
 
+FOOTER_MARK = "--"
 ACTION_LINE = re.compile(r"^(?P<lead>.*?)(?P<label>[^.:!?]+):\s*(?P<url>https?://\S+)\s*$")
 FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif"
 PARAGRAPH = '<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#1D1D1F">{text}</p>'
@@ -10,6 +11,8 @@ BUTTON = (
     '<p style="margin:8px 0 24px"><a href="{url}" style="display:inline-block;background:#3A2470;color:#FFFFFF;'
     'text-decoration:none;font-size:15px;font-weight:600;padding:11px 22px;border-radius:999px">{label}</a></p>'
 )
+FOOTER = '<p style="margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#6E6E73">{text}</p>'
+FOOTER_RULE = '<hr style="border:0;border-top:1px solid #E5E5EA;margin:24px 0 16px">'
 PAGE = (
     '<!doctype html><html><body style="margin:0;background:#FAFAF8;font-family:{font}">'
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" '
@@ -22,8 +25,19 @@ PAGE = (
 
 
 def html_from_text(subject: str, body: str) -> str:
-    blocks = [_block(line.strip()) for line in body.splitlines() if line.strip()]
+    lines = [line.strip() for line in body.splitlines()]
+    main, footer = _split_footer(lines)
+    blocks = [_block(line) for line in main if line]
+    if footer:
+        blocks += [FOOTER_RULE, *(FOOTER.format(text=escape(line)) for line in footer if line)]
     return PAGE.format(font=FONT, subject=escape(subject), content="".join(blocks))
+
+
+def _split_footer(lines: list[str]) -> tuple[list[str], list[str]]:
+    if FOOTER_MARK not in lines:
+        return lines, []
+    mark = lines.index(FOOTER_MARK)
+    return lines[:mark], lines[mark + 1 :]
 
 
 def _block(line: str) -> str:

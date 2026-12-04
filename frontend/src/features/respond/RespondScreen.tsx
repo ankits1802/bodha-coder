@@ -4,12 +4,10 @@ import { useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
-import { RequestView } from "./RequestView";
+import { LinkGate } from "./LinkGate";
+import { SessionView } from "./SessionView";
 import { RESPOND_TEXT } from "./strings";
 import { TopBar } from "./TopBar";
-import { VerifyPanel } from "./VerifyPanel";
-
-type Stage = { kind: "verify"; expired: boolean } | { kind: "request"; providerToken: string };
 
 function Frame({ children }: { children: ReactNode }) {
   return (
@@ -22,7 +20,8 @@ function Frame({ children }: { children: ReactNode }) {
 
 export function RespondScreen() {
   const token = useFragmentToken();
-  const [stage, setStage] = useState<Stage>({ kind: "verify", expired: false });
+  const [providerToken, setProviderToken] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   if (token === undefined) {
     return (
@@ -38,23 +37,22 @@ export function RespondScreen() {
       </Frame>
     );
   }
-  if (stage.kind === "request") {
-    return (
-      <RequestView
-        key={stage.providerToken}
-        providerToken={stage.providerToken}
-        onExpired={() => setStage({ kind: "verify", expired: true })}
-        onSwitch={(providerToken) => setStage({ kind: "request", providerToken })}
-      />
-    );
+
+  function verified(next: string): void {
+    setProviderToken(next);
+    setExpired(false);
   }
+
   return (
-    <Frame>
-      <VerifyPanel
-        token={token}
-        expired={stage.expired}
-        onVerified={(providerToken) => setStage({ kind: "request", providerToken })}
-      />
-    </Frame>
+    <>
+      {providerToken ? (
+        <SessionView providerToken={providerToken} hidden={expired} onExpired={() => setExpired(true)} onRenewed={setProviderToken} />
+      ) : null}
+      {providerToken === null || expired ? (
+        <Frame>
+          <LinkGate token={token} expired={expired} onVerified={verified} />
+        </Frame>
+      ) : null}
+    </>
   );
 }

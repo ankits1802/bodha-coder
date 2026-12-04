@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.calendar import zone_named
+from app.core.deps import ProviderActor
+from app.core.errors import Conflict, Invalid, NotFound
+from app.models import (
+    QUESTIONS_PURPOSE,
+    AddendumDraft,
+    AddendumRequest,
+    Note,
+    NoteText,
+    PlaceOfService,
+    Practice,
+    Provider,
+    User,
+    utcnow,
+)
+from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
+from app.services.audit_log import record_provider_access
+from app.services.note_texts import current_texts, note_texts
+from app.services.provider_links import is_open, link_requests, open_requests
+
+__all__ = [
+    "DRAFT_SAVED",
+    "RequestCard",
+    "answers_of",
+    "provider_document_key",
+    "provider_requests",
+    "save_draft",
+    "session_request",
+    "session_requests",
+    "signer_label",
+    "signing_day",
+]
+
+DRAFT_SAVED = "saved draft answers"
+NOT_OPEN = "this request is closed"
+
+
+@dataclass(frozen=True)
+class RequestCard:
+    request: AddendumRequest
+    note: Note
+    texts: list[NoteText]
+    place_name: str | None
+    requested_by: str | None
+    draft: AddendumDraft | None
+    preview: str | None
+
+
+async def session_requests(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:
+    now = utcnow()
+    opened = await open_requests(db, actor.provider_id, actor.practice_id, now)
+    signed = [
+        item
+        for item in await link_requests(db, actor.link_id)
+        if item.status == "answered" and item.provider_id == actor.provider_id
+    ]
+    merged = {item.id: item for item in [*opened, *signed]}
+    return sorted(merged.values(), key=lambda item: item.created_at)
+
+
+async def session_request(db: AsyncSession, actor: ProviderActor, request_id: str) -> AddendumRequest:
+    found = next((item for item in await session_requests(db, actor) if item.id == request_id), None)
+    if found is None:
+        raise NotFound("request not found")
+    return found
+
+
+async def provider_requests(db: AsyncSession, actor: ProviderActor) -> tuple[Provider, Practice, list[RequestCard]]:
+    provider = await db.get_one(Provider, actor.provider_id)
+    practice = await db.get_one(Practice, actor.practice_id)
+    cards = [await _card(db, provider, practice, request) for request in await session_requests(db, actor)]
+    for card in cards:
+        record_provider_access(db, actor, provider.name, "opened addendum request", note_id=card.note.id)
+    await db.commit()
+    return provider, practice, cards
+
+
+async def provider_document_key(db: AsyncSession, actor: ProviderActor, request_id: str) -> str:
+    request = await session_request(db, actor, request_id)
+    provider = await db.get_one(Provider, actor.provider_id)
+    note = await db.get_one(Note, request.note_id)
+    record_provider_access(db, actor, provider.name, "opened PDF", note_id=note.id)
+    await db.commit()
+    return note.file_key
+
+
+async def save_draft(
+    db: AsyncSession, actor: ProviderActor, request_id: str, answers: Sequence[Answer], wording: str | None
+) -> str | None:
+    request = await session_request(db, actor, request_id)
+    if request.purpose != QUESTIONS_PURPOSE or not is_open(request, utcnow()):
+        raise Conflict(NOT_OPEN)
+    kept = _checked_draft(request.questions, answers)
+    words = (wording or "").strip() or None
+    if words is not None and len(words) > MAX_WORDING:
+        raise Invalid(f"keep the addendum to {MAX_WORDING} characters")
+    draft = await db.scalar(select(AddendumDraft).where(AddendumDraft.request_id == request.id))
+    if draft is None:
+        draft = AddendumDraft(practice_id=request.practice_id, request_id=request.id)
+        db.add(draft)
+        provider = await db.get_one(Provider, actor.provider_id)
+        record_provider_access(db, actor, provider.name, DRAFT_SAVED, note_id=request.note_id)
+    draft.answers = [{"key": item.key, "choice": item.choice, "comment": item.comment} for item in kept]
+    draft.wording, draft.updated_at = words, utcnow()
+    preview = await _preview(db, request, draft)
+    await db.commit()
+    return preview
+
+
+def answers_of(stored: Sequence[dict[str, Any]]) -> list[Answer]:
+    return [Answer(str(item["key"]), str(item.get("choice") or ""), item.get("comment")) for item in stored]
+
+
+def signer_label(provider: Provider) -> str:
+    return f"{provider.name}, {provider.credential}"
+
+
+def signing_day(practice: Practice, moment: datetime) -> date:
+    return moment.astimezone(zone_named(practice.time_zone)).date()
+
+
+async def _card(db: AsyncSession, provider: Provider, practice: Practice, request: AddendumRequest) -> RequestCard:
+    note = await db.get_one(Note, request.note_id)
+    draft = await db.scalar(select(AddendumDraft).where(AddendumDraft.request_id == request.id))
+    place = await db.get(PlaceOfService, note.place_code)
+    requester = await db.get(User, request.sent_by)
+    return RequestCard(
+        request=request,
+        note=note,
+        texts=current_texts(await note_texts(db, note.id)),
+        place_name=place.name if place else None,
+        requested_by=requester.name if requester else None,
+        draft=draft,
+        preview=_text_for(provider, practice, request, note, draft) if draft else None,
+    )
+
+
+async def _preview(db: AsyncSession, request: AddendumRequest, draft: AddendumDraft) -> str | None:
+    provider = await db.get_one(Provider, request.provider_id)
+    practice = await db.get_one(Practice, request.practice_id)
+    return _text_for(provider, practice, request, await db.get_one(Note, request.note_id), draft)
+
+
+def _text_for(
+    provider: Provider, practice: Practice, request: AddendumRequest, note: Note, draft: AddendumDraft
+) -> str | None:
+    body = draft.wording or addendum_body(request.questions, answers_of(draft.answers))
+    if not body.strip():
+        return None
+    header = late_entry_header(
+        signer_label(provider), signed_on=signing_day(practice, utcnow()), visit_on=note.service_date
+    )
+    return signed_text(header, body)
+
+
+def _checked_draft(questions: Sequence[dict[str, Any]], answers: Sequence[Answer]) -> list[Answer]:
+    offered = {str(question["key"]): list(question["options"]) for question in questions}
+    for answer in answers:
+        if answer.key not in offered or (answer.choice and answer.choice not in offered[answer.key]):
+            raise Invalid("answer with one of the question's choices")
+    return [Answer(item.key, item.choice, (item.comment or "").strip() or None) for item in answers]

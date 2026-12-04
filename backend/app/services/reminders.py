@@ -1,29 +1,52 @@
 from __future__ import annotations
 
-import logging
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
-from app.core.errors import Invalid, Unavailable
-from app.core.security import digest, random_token
-from app.models import AddendumRequest, Note, Practice, Provider, utcnow
-from app.services.addenda import send_link
-from app.services.audit_log import record_activity
+from app.core.calendar import zone_named
+from app.core.deps import Actor
+from app.core.errors import Conflict, NotFound
+from app.models import AddendumRequest, Note, Provider, utcnow
+from app.services.audit_log import record_access, record_activity
+from app.services.compliance_queries import refuse_request_manager
 from app.services.inbox import Notice, notify
 from app.services.placement import refresh_placement
+from app.services.provider_messages import Plan, deliver_plan, lock_provider, plan_for
+from app.services.request_activity import REMIND_GAP, message_facts, remind_after
+from app.services.request_updates import EXPIRED_UPDATE, tell_senders
+from app.services.review_actions import note_for
 
-logger = logging.getLogger("bodha.reminders")
+__all__ = [
+    "EXPIRED",
+    "EXTENSION",
+    "ONE_EXTENSION",
+    "REMINDED_RECENTLY",
+    "Reminded",
+    "expire_requests",
+    "open_request_of",
+    "remind",
+]
+
 BATCH = 100
-SECOND_REMINDER_GAP = timedelta(hours=24)
-LAST_REMINDER_AGE = timedelta(hours=24)
-RETRY_AFTER_FAILURE = timedelta(hours=1)
 EXPIRED = "request_expired"
+EXTENSION = timedelta(hours=48)
+ONE_EXTENSION = "the deadline was already extended once"
+REMINDED_RECENTLY = "The provider was emailed on {at}; remind again after {after}"
 
 
-async def expire_requests(db: AsyncSession) -> int:
+@dataclass(frozen=True)
+class Reminded:
+    expires_at: datetime
+    extended: bool
+    remind_after: datetime
+
+
+async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
     lapsed = (
         await db.scalars(
             select(AddendumRequest)
@@ -33,49 +56,59 @@ async def expire_requests(db: AsyncSession) -> int:
         )
     ).all()
     for request in lapsed:
-        request.status, request.remind_at = "expired", None
+        request.status = "expired"
         await db.flush()
         await refresh_placement(db, await db.get_one(Note, request.note_id))
         record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
         expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
         await notify(db, request.practice_id, [request.sent_by], expired)
     await db.commit()
+    await tell_senders(db, messenger, lapsed, EXPIRED_UPDATE)
     return len(lapsed)
 
 
-async def send_due_reminders(db: AsyncSession, messenger: Messenger) -> int:
-    sent = 0
-    for _ in range(BATCH):
-        now = utcnow()
-        request = await db.scalar(
-            select(AddendumRequest)
-            .where(
-                AddendumRequest.status == "sent",
-                AddendumRequest.remind_at <= now,
-                AddendumRequest.expires_at > now,
-            )
-            .limit(1)
-            .with_for_update(skip_locked=True)
-        )
-        if request is None:
-            break
-        sent += await _remind(db, messenger, request)
-    return sent
+async def open_request_of(db: AsyncSession, note: Note) -> AddendumRequest:
+    request = await db.scalar(
+        select(AddendumRequest).where(AddendumRequest.note_id == note.id, AddendumRequest.status == "sent").limit(1)
+    )
+    if request is None:
+        raise NotFound("no open request for this note")
+    return request
 
 
-async def _remind(db: AsyncSession, messenger: Messenger, request: AddendumRequest) -> int:
-    now, token = utcnow(), random_token()
+async def remind(db: AsyncSession, messenger: Messenger, actor: Actor, note_id: str, *, extend: bool) -> Reminded:
+    note = await note_for(db, actor, note_id)
+    request = await open_request_of(db, note)
+    refuse_request_manager(actor, request)
     provider = await db.get_one(Provider, request.provider_id)
-    practice = await db.get_one(Practice, request.practice_id)
-    try:
-        await send_link(messenger, provider, request.channel, token, practice, reminder=True, purpose=request.purpose)
-    except (Invalid, Unavailable) as error:
-        logger.warning("reminder for request %s not sent: %s", request.id, error.message)
-        request.remind_at = now + RETRY_AFTER_FAILURE
-        await db.commit()
-        return 0
-    young = now - request.created_at < LAST_REMINDER_AGE
-    request.token_hash, request.remind_at = digest(token), (now + SECOND_REMINDER_GAP if young else None)
-    record_activity(db, None, "provider reminded", practice_id=practice.id, detail=request.note_id)
+    await lock_provider(db, provider.id)
+    now = utcnow()
+    await _refuse_early(db, request, now, zone_named(actor.own_practice.time_zone))
+    if extend:
+        _extend(request, now)
+    plan = await plan_for(db, provider, now, due_only=False, remind_before=None)
+    target = [] if request in plan.new else [request]
+    await deliver_plan(db, messenger, provider, Plan(plan.new, target, plan.withdrawn))
+    detail = "extended by 48 hours" if extend else None
+    record_access(db, actor, "reminded provider", note_id=note.id, detail=detail)
     await db.commit()
-    return 1
+    return Reminded(request.expires_at, request.extended_at is not None, now + REMIND_GAP)
+
+
+async def _refuse_early(db: AsyncSession, request: AddendumRequest, now: datetime, zone: ZoneInfo) -> None:
+    after = remind_after((await message_facts(db, [request.id])).get(request.id))
+    if after is None or after <= now:
+        return
+    before = after - REMIND_GAP
+    raise Conflict(REMINDED_RECENTLY.format(at=_moment(before, zone), after=_moment(after, zone)))
+
+
+def _extend(request: AddendumRequest, now: datetime) -> None:
+    if request.extended_at is not None:
+        raise Conflict(ONE_EXTENSION)
+    request.expires_at, request.extended_at = request.expires_at + EXTENSION, now
+
+
+def _moment(moment: datetime, zone: ZoneInfo) -> str:
+    local = moment.astimezone(zone)
+    return f"{local.day} {local:%b %Y}, {local:%H:%M}"

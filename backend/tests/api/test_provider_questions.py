@@ -1,7 +1,8 @@
-from tests.api.review_helpers import provider_signature
+from tests.api.review_helpers import provider_requests, sign_answers
 from tests.builders import reviewed_note
 
 QUESTION = "What stage is the kidney disease?"
+ADDENDUM_END = "for the visit of 25 Nov 2026:\nCKD, stable: Yes."
 
 
 async def _ask(harness, practice, note_id):
@@ -34,22 +35,16 @@ async def test_the_provider_answers_and_the_note_is_read_again(harness, icd_cata
     assert (await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)).status_code == 409
 
     provider = await _provider_session(harness, token)
-    request = (await harness.client.get("/api/respond", headers=provider)).json()
+    [request] = await provider_requests(harness, provider)
     assert request["questions"][0]["options"] == ["Yes", "No", "Clinically undetermined", "Other"]
+    assert request["questions"][0]["topic"] == "CKD, stable"
     assert request["texts"][0]["source"] == "document"
     assert (request["place_name"], request["requested_by"]) == ("Office", "Practice Admin")
 
-    answered = await harness.client.post(
-        "/api/respond",
-        headers=provider,
-        json={
-            "answers": [{"key": "dx:N18.30", "choice": "Yes"}],
-            "confirmed": True,
-            "signature_id": await provider_signature(harness, provider),
-        },
-    )
-    assert answered.json()["status"] == "answered"
-    assert f"{QUESTION} Yes." in answered.json()["addendum_text"]
+    answered = await sign_answers(harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Yes"}])
+    [signed] = answered.json()["signed"]
+    assert signed["addendum_text"].startswith("Late entry by Elena Varga, MD on ")
+    assert signed["addendum_text"].endswith(ADDENDUM_END)
 
     detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
     assert [text["source"] for text in detail["texts"]] == ["document", "addendum"]
@@ -59,6 +54,7 @@ async def test_the_provider_answers_and_the_note_is_read_again(harness, icd_cata
         "queued",
     )
     assert detail["note"]["status"] == "queued"
+    assert detail["requests"][0]["status"] == "answered"
 
 
 async def test_a_wrong_code_is_refused_and_attempts_are_limited(harness, icd_catalog):
@@ -83,12 +79,25 @@ async def test_a_provider_token_opens_nothing_else(harness, icd_catalog):
 async def test_other_needs_the_provider_s_own_words(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     provider = await _provider_session(harness, await _ask(harness, practice, note_id))
-    response = await harness.client.post(
-        "/api/respond",
-        headers=provider,
-        json={
-            "answers": [{"key": "dx:N18.30", "choice": "Other"}],
-            "confirmed": True,
-        },
-    )
+    [request] = await provider_requests(harness, provider)
+    response = await sign_answers(harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Other"}])
     assert response.status_code == 422
+
+
+async def test_the_provider_may_reword_the_addendum_and_the_edit_is_recorded_as_theirs(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    provider = await _provider_session(harness, await _ask(harness, practice, note_id))
+    [request] = await provider_requests(harness, provider)
+    own_words = "Chronic kidney disease stage 3a, stable on current treatment."
+
+    signed = await sign_answers(
+        harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Yes"}], wording=own_words
+    )
+
+    assert signed.status_code == 200, signed.text
+    assert signed.json()["signed"][0]["addendum_text"].endswith(f"for the visit of 25 Nov 2026:\n{own_words}")
+    texts = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["texts"]
+    assert texts[-1]["text"].endswith(own_words)
+    log = (await harness.client.get("/api/access-log", headers=practice.admin)).json()["items"]
+    edits = [(e["actor_kind"], e["note_id"]) for e in log if e["action"] == "edited addendum wording"]
+    assert edits == [("provider", note_id)]

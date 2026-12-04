@@ -5,9 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import AddendumRequest, Note
+from app.models import AddendumRequest, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
+from app.services.compliance_queries import refuse_request_manager
 from app.services.note_change_history import record_note_change
 from app.services.note_voids import refuse_voided
 from app.services.payers import listed_payer
@@ -40,7 +41,8 @@ async def cancel_request(db: AsyncSession, actor: Actor, note_id: str) -> Note:
     )
     if request is None:
         raise NotFound("no open request for this note")
-    request.status, request.remind_at = "cancelled", None
+    refuse_request_manager(actor, request)
+    request.status, request.cancelled_at = "cancelled", utcnow()
     await db.flush()
     await refresh_placement(db, note)
     record_access(db, actor, "cancelled provider request", note_id=note.id)

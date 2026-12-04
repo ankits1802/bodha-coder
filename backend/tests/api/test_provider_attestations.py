@@ -24,13 +24,13 @@ async def test_signing_stores_the_exact_wording_the_texts_shown_and_the_address(
     async with SessionFactory() as db:
         shown_texts = list((await db.scalars(select(NoteText.id).where(NoteText.note_id == note_id))).all())
 
-    opened = (await harness.client.get("/api/respond", headers=provider)).json()
+    [opened] = (await harness.client.get("/api/respond", headers=provider)).json()["requests"]
     signature_id = await provider_signature(harness, provider)
     signed = await harness.client.post(
         "/api/respond",
         headers=provider,
         json={
-            "answers": ANSWERS,
+            "items": [{"request_id": opened["id"], "answers": ANSWERS}],
             "confirmed": True,
             "attestation": opened["attestation"],
             "signature_id": signature_id,
@@ -51,17 +51,22 @@ async def test_signing_stores_the_exact_wording_the_texts_shown_and_the_address(
         ADDENDUM_ATTESTATION,
         True,
     )
-    assert statement.shown == signed.json()["addendum_text"]
+    assert statement.shown == signed.json()["signed"][0]["addendum_text"]
     assert (statement.text_revision_ids, statement.ip) == (shown_texts, "127.0.0.1")
 
 
 async def test_a_page_showing_other_wording_cannot_sign(harness, icd_catalog):
     _, provider = await _asked(harness, icd_catalog)
+    [opened] = (await harness.client.get("/api/respond", headers=provider)).json()["requests"]
 
     refused = await harness.client.post(
         "/api/respond",
         headers=provider,
-        json={"answers": ANSWERS, "confirmed": True, "attestation": "I agree to anything"},
+        json={
+            "items": [{"request_id": opened["id"], "answers": ANSWERS}],
+            "confirmed": True,
+            "attestation": "I agree to anything",
+        },
     )
 
     assert refused.status_code == 409
@@ -71,9 +76,12 @@ async def test_a_page_showing_other_wording_cannot_sign(harness, icd_catalog):
 
 async def test_questions_cannot_be_answered_as_a_level_confirmation(harness, icd_catalog):
     _, provider = await _asked(harness, icd_catalog)
+    [opened] = (await harness.client.get("/api/respond", headers=provider)).json()["requests"]
 
     refused = await harness.client.post(
-        "/api/respond/level-change", headers=provider, json={"answer": "confirm", "confirmed": True}
+        "/api/respond/level-change",
+        headers=provider,
+        json={"request_id": opened["id"], "answer": "confirm", "confirmed": True},
     )
 
     assert refused.status_code == 409

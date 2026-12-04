@@ -135,6 +135,7 @@ class RecoveryCodes(View):
 
 class Preferences(View):
     notify_digest: bool
+    notify_request_updates: bool
 
 
 class Appearance(View):

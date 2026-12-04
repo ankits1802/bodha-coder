@@ -11,7 +11,7 @@ from app.api.responses.base import ExactRoute
 from app.api.wiring import RefreshCookie
 from app.core.deps import Actor, Db, require, session_actor
 from app.core.roles import NOTE_READERS
-from app.services import appearance, digests, recovery_codes, user_sessions
+from app.services import appearance, digests, recovery_codes, request_updates, user_sessions
 
 router = APIRouter(prefix="/auth", tags=["account"], route_class=ExactRoute)
 Me = Annotated[Actor, Depends(session_actor)]
@@ -57,12 +57,16 @@ async def new_recovery_codes(body: MfaCodeBody, db: Db, actor: Me) -> dict[str, 
 
 @router.get("/preferences", response_model=Preferences)
 async def preferences(actor: Reader) -> dict[str, bool]:
-    return {"notify_digest": actor.user.notify_digest}
+    return {"notify_digest": actor.user.notify_digest, "notify_request_updates": actor.user.notify_request_updates}
 
 
 @router.put("/preferences", response_model=Preferences)
 async def save_preferences(body: PreferencesBody, db: Db, actor: Reader) -> dict[str, bool]:
-    return {"notify_digest": await digests.set_digest_preference(db, actor, enabled=body.notify_digest)}
+    if body.notify_digest is not None:
+        await digests.set_digest_preference(db, actor, enabled=body.notify_digest)
+    if body.notify_request_updates is not None:
+        await request_updates.set_request_update_preference(db, actor, enabled=body.notify_request_updates)
+    return {"notify_digest": actor.user.notify_digest, "notify_request_updates": actor.user.notify_request_updates}
 
 
 @router.get("/appearance", response_model=Appearance)

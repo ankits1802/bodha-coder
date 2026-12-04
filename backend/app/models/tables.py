@@ -22,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, TEXT_SIZES, THEMES
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp, utcnow
-from app.models.review_audit import OVERRIDE_NOTE_LENGTH, REQUEST_PURPOSES, override_checks
+from app.models.review_audit import OVERRIDE_NOTE_LENGTH, override_checks
 from app.models.service_tiers import CHART_RATE_RANGE, NEW_PRACTICE_TIER, NEW_TIER_SQL, SERVICE_TIERS
 
 DEFAULT_CHECKS = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": False, "hcc": False}
@@ -127,6 +127,7 @@ class User(IdMixin, Base):
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     mfa_last_step: Mapped[int | None] = mapped_column(Integer)
     notify_digest: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_request_updates: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     theme: Mapped[str] = mapped_column(String(8), default=THEMES[0], server_default=THEMES[0])
     text_size: Mapped[str] = mapped_column(String(8), default=TEXT_SIZES[0], server_default=TEXT_SIZES[0])
     reduce_motion: Mapped[str] = mapped_column(String(8), default=MOTION_CHOICES[0], server_default=MOTION_CHOICES[0])
@@ -366,33 +367,3 @@ class CodeSet(LedgerMixin, Base):
     actor_role: Mapped[str | None] = mapped_column(String(16))
     override_reason: Mapped[str | None] = mapped_column(String(24))
     override_note: Mapped[str | None] = mapped_column(String(OVERRIDE_NOTE_LENGTH))
-
-
-class AddendumRequest(IdMixin, Base):
-    __tablename__ = "addendum_requests"
-    __table_args__ = (
-        one_of("status", ("sent", "answered", "expired", "cancelled")),
-        one_of("channel", ("email", "sms")),
-        one_of("purpose", REQUEST_PURPOSES),
-    )
-    practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
-    note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"), index=True)
-    analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"))
-    provider_id: Mapped[str] = mapped_column(ForeignKey("providers.id"), index=True)
-    questions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
-    answers: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
-    addendum_text: Mapped[str | None] = mapped_column(Text)
-    channel: Mapped[str] = mapped_column(String(8))
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    expires_at: Mapped[datetime] = timestamp(nullable=False)
-    code_hash: Mapped[str | None] = mapped_column(String(64))
-    code_expires_at: Mapped[datetime | None] = timestamp()
-    code_attempts: Mapped[int] = mapped_column(Integer, default=0)
-    hold_claim: Mapped[bool] = mapped_column(Boolean, default=True)
-    remind_at: Mapped[datetime | None] = timestamp()
-    escalated_at: Mapped[datetime | None] = timestamp()
-    status: Mapped[str] = mapped_column(String(12), default="sent")
-    sent_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    answered_at: Mapped[datetime | None] = timestamp()
-    purpose: Mapped[str] = mapped_column(String(12), default="questions")
-    approved_claim_id: Mapped[str | None] = mapped_column(ForeignKey("approved_claims.id"))

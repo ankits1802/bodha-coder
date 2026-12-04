@@ -20,3 +20,6 @@ Choice:
 
 Follows: the worker calls `send_due_digests(db, messenger, now)` on its five-minute loop. Searching
 logs only the result count, never the words typed, because they are often patient names.
+
+Amended by [0082](0082-provider-requests-that-respect-the-provider.md): a provider session covers every open request of
+the provider at the practice, so the switch between requests is gone.

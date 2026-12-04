@@ -28,9 +28,9 @@ export const HELP_TEXT = {
       title: "Ask the provider",
       paragraphs: [
         "When the note needs a detail only the provider can give, choose Ask for addendum and edit the questions. Questions stay non-leading and never mention payment.",
-        "The provider gets a secure link by email or text, confirms a one-time code, answers and signs. The answers are added to the note as an addendum and Bodha reads the note again.",
-        "You can hold the claim until the provider answers. An unanswered request gets up to two reminders and its link expires after three days.",
-        "A provider with several open requests can go straight to the next one after signing.",
+        "The provider gets one email from your practice each morning listing every note waiting on them; a request that holds the claim goes at once. They confirm a one-time code, which a remembered device skips, answer every note in one sitting and sign once. Each note gets its own signed addendum in the provider's words and Bodha reads it again.",
+        "While a request is open the provider is reminded each morning. Remind sends one at most once a day and can extend the deadline by two days, once. A request expires after three days, and Ask again sends the same questions.",
+        "The request shows its deadline, the reminders sent and whether the link was opened and verified. You are emailed when the provider answers or the request expires, unless you turn that off on your Account page.",
       ],
     },
     compliance: {

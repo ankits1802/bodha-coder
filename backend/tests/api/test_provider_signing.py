@@ -8,6 +8,7 @@ from app.services.attestations import ADDENDUM_ATTESTATION, LEVEL_ATTESTATION
 from tests.api.review_helpers import (
     approve,
     keep_i10_with_reason,
+    provider_requests,
     provider_session,
     provider_signature,
     turn_on_level_confirmation,
@@ -27,6 +28,12 @@ async def _asked(harness, practice, note_id) -> dict[str, str]:
     return await provider_session(harness, harness.messenger.last_fragment())
 
 
+async def _sign(harness, provider: dict[str, str], **choice):
+    [request] = await provider_requests(harness, provider)
+    body = {"items": [{"request_id": request["id"], "answers": ANSWERS}], "confirmed": True, **choice}
+    return await harness.client.post("/api/respond", headers=provider, json=body)
+
+
 async def _events() -> list[SigningEvent]:
     async with SessionFactory() as db:
         return list((await db.scalars(select(SigningEvent).order_by(SigningEvent.signed_at))).all())
@@ -36,7 +43,7 @@ async def test_a_provider_cannot_sign_an_addendum_without_a_signature(harness, i
     practice, note_id = await reviewed_note(harness, icd_catalog)
     provider = await _asked(harness, practice, note_id)
 
-    refused = await harness.client.post("/api/respond", headers=provider, json={"answers": ANSWERS, "confirmed": True})
+    refused = await _sign(harness, provider)
 
     assert (refused.status_code, refused.json()["error"]) == (409, "signature_required")
     async with SessionFactory() as db:
@@ -49,9 +56,7 @@ async def test_a_drawn_provider_signature_is_checked_and_seals_the_addendum(harn
     provider = await _asked(harness, practice, note_id)
     signature_id = await provider_signature(harness, provider, source="drawn")
 
-    signed = await harness.client.post(
-        "/api/respond", headers=provider, json={"answers": ANSWERS, "confirmed": True, "signature_id": signature_id}
-    )
+    signed = await _sign(harness, provider, signature_id=signature_id)
 
     assert signed.status_code == 200, signed.text
     assert harness.image_model.images == [signature_png()]
@@ -73,19 +78,19 @@ async def test_a_remembered_signature_is_offered_and_used_on_the_next_request(ha
     practice, note_id = await reviewed_note(harness, icd_catalog)
     provider = await _asked(harness, practice, note_id)
     signature_id = await provider_signature(harness, provider)
-    body = {"answers": ANSWERS, "confirmed": True, "signature_id": signature_id, "remember_signature": True}
-    assert (await harness.client.post("/api/respond", headers=provider, json=body)).status_code == 200
+    assert (await _sign(harness, provider, signature_id=signature_id, remember_signature=True)).status_code == 200
 
     await read_next_note(harness, icd_catalog)
-    assert (await turn_on_level_confirmation(harness, practice, hold=False)).status_code == 200
+    assert (await turn_on_level_confirmation(harness, practice, hold=True)).status_code == 200
     await keep_i10_with_reason(harness, practice, note_id)
     assert (await approve(harness, practice, note_id)).status_code == 200
     second = await provider_session(harness, harness.messenger.last_fragment())
     shown = (await harness.client.get("/api/respond", headers=second)).json()
+    [level] = [item for item in shown["requests"] if item["purpose"] == "level_change"]
     answered = await harness.client.post(
         "/api/respond/level-change",
         headers=second,
-        json={"answer": "confirm", "confirmed": True, "attestation": LEVEL_ATTESTATION},
+        json={"request_id": level["id"], "answer": "confirm", "confirmed": True, "attestation": LEVEL_ATTESTATION},
     )
 
     assert (shown["signature"]["id"], shown["signature"]["image"]) == (signature_id, signature_data_url())
@@ -106,7 +111,6 @@ async def test_a_provider_cannot_sign_with_another_provider_s_signature(harness,
     async with SessionFactory() as db:
         admin_signature = await db.scalar(select(Signature.id).where(Signature.user_id.is_not(None)))
 
-    body = {"answers": ANSWERS, "confirmed": True, "signature_id": admin_signature}
-    taken = await harness.client.post("/api/respond", headers=provider, json=body)
+    taken = await _sign(harness, provider, signature_id=admin_signature)
 
     assert taken.status_code == 404

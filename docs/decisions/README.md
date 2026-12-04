@@ -12,7 +12,7 @@ line; their date is the commit that added them.
 | [0002](0002-reuse-chartmate.md) | Reuse ChartMate's code sets and review flows | 2026-11-26 | current |
 | [0003](0003-revisions-and-storage.md) | Every result and decision is a stored revision | 2026-11-26 | current |
 | [0004](0004-routing.md) | Lanes | 2026-11-26 | amended by [0043](0043-one-findings-list-and-returns.md), [0066](0066-ask-for-addendum-and-questions-first.md) |
-| [0005](0005-provider-addenda.md) | Provider questions | 2026-11-26 | current |
+| [0005](0005-provider-addenda.md) | Provider questions | 2026-11-26 | amended by [0082](0082-provider-requests-that-respect-the-provider.md) |
 | [0006](0006-frozen-initial-migration.md) | The first migration runs frozen SQL | 2026-11-26 | current |
 | [0007](0007-frontend-toolchain.md) | Frontend toolchain versions | 2026-11-26 | current |
 | [0008](0008-google-sign-in-and-recovery-codes.md) | Google sign-in, recovery codes and account security | 2026-11-26 | amended by [0026](0026-self-serve-sign-up.md), [0028](0028-subscription-billing.md) |
@@ -22,9 +22,9 @@ line; their date is the commit that added them.
 | [0012](0012-vertex-ai.md) | Gemini on Vertex AI for PHI | 2026-11-27 | current |
 | [0013](0013-postgres-job-queue-no-sqs.md) | The job queue stays in Postgres; no SQS | 2026-11-27 | current |
 | [0014](0014-units-and-medicare-national-estimates.md) | Units on the claim and Medicare national estimates | 2026-11-27 | amended by [0054](0054-prolonged-service-99417.md) |
-| [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | current |
+| [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | amended by [0082](0082-provider-requests-that-respect-the-provider.md) |
 | [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | current |
-| [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md) |
+| [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md) |
 | [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md) |
 | [0020](0020-measured-accuracy-and-earned-autonomy.md) | Measured accuracy and earned autonomy | 2026-11-27 | amended by [0049](0049-synthetic-gold-set.md), [0053](0053-blind-audits-read-the-claim-as-uploaded.md), [0055](0055-evaluations-score-claim-lines.md) |
@@ -85,6 +85,7 @@ line; their date is the commit that added them.
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
+| [0082](0082-provider-requests-that-respect-the-provider.md) | Provider requests that respect the provider: stable links, one email a day, one sitting, remembered devices | 2026-12-04 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

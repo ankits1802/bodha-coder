@@ -13,8 +13,10 @@ from tests.api.inbox_helpers import CODER_EMAIL, ask_provider, entries, inbox_of
 from tests.api.review_helpers import (
     approve,
     keep_i10_with_reason,
+    provider_requests,
     provider_session,
     provider_signature,
+    sign_answers,
     turn_on_level_confirmation,
 )
 from tests.api.test_quality_samples import audit_setup
@@ -31,15 +33,8 @@ async def test_a_signed_addendum_tells_the_person_who_asked_and_nobody_else(harn
     coder = await sign_in(harness.client, CODER_EMAIL)
     provider = await provider_session(harness, await ask_provider(harness, coder, note_id))
 
-    signed = await harness.client.post(
-        "/api/respond",
-        headers=provider,
-        json={
-            "answers": [{"key": "dx:N18.30", "choice": "Yes"}],
-            "confirmed": True,
-            "signature_id": await provider_signature(harness, provider),
-        },
-    )
+    [request] = await provider_requests(harness, provider)
+    signed = await sign_answers(harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Yes"}])
 
     assert signed.status_code == 200, signed.text
     page = await inbox_of(harness, coder)
@@ -63,23 +58,49 @@ async def test_an_expired_request_tells_the_person_who_asked(harness, icd_catalo
         await db.commit()
 
     async with SessionFactory() as db:
-        assert await expire_requests(db) == 1
+        assert await expire_requests(db, harness.messenger) == 1
 
     page = await inbox_of(harness, practice.admin)
     assert entries(page) == [("request_expired", "Bodha", note_id, {"purpose": "questions"})]
+    to, body = harness.messenger.sent[-1]
+    assert (to, harness.messenger.subjects[-1]) == (
+        "admin@lakeside.example.com",
+        "A request to Elena Varga expired - Lakeside",
+    )
+    assert body.endswith(f"/notes/{note_id}")
+    assert "Reyes" not in body and "2026" not in body
+
+
+async def test_an_answer_emails_the_asker_only_while_the_preference_is_on(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    turned_off = await harness.client.put(
+        "/api/auth/preferences", headers=practice.admin, json={"notify_request_updates": False}
+    )
+    assert turned_off.json() == {"notify_digest": True, "notify_request_updates": False}
+    provider = await provider_session(harness, await ask_provider(harness, practice.admin, note_id))
+    [request] = await provider_requests(harness, provider)
+    before = len(harness.messenger.sent)
+
+    signed = await sign_answers(harness, provider, request["id"], [{"key": "dx:N18.30", "choice": "Yes"}])
+
+    assert signed.status_code == 200, signed.text
+    assert harness.messenger.sent[before:] == []
+    assert entries(await inbox_of(harness, practice.admin))[0][0] == "provider_answered"
 
 
 async def test_a_level_disagreement_tells_the_approver_and_still_emails_them(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
-    assert (await turn_on_level_confirmation(harness, practice, hold=False)).status_code == 200
+    assert (await turn_on_level_confirmation(harness, practice, hold=True)).status_code == 200
     await keep_i10_with_reason(harness, practice, note_id)
     assert (await approve(harness, practice, note_id)).status_code == 200
     provider = await provider_session(harness, harness.messenger.last_fragment())
+    [level] = await provider_requests(harness, provider)
 
     disagreed = await harness.client.post(
         "/api/respond/level-change",
         headers=provider,
         json={
+            "request_id": level["id"],
             "answer": "disagree",
             "comment": "Time supports 99215.",
             "confirmed": True,

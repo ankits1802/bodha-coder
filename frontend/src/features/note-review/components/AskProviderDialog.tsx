@@ -10,7 +10,7 @@ import { askProvider } from "@/lib/api/notes";
 import type { AskBody, Channel, Finding, NoteDetail } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { formatCalendarDay } from "@/lib/format";
-import { askBody, initialDrafts, isAskValid, questionCount, type QuestionDraft, type WrittenDraft } from "../askRequest";
+import { askBody, initialDrafts, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
 import { REVIEW_TEXT } from "../strings";
 import { AskOptions } from "./AskOptions";
 import { AskQuestionList } from "./AskQuestionList";
@@ -23,6 +23,13 @@ interface AskProviderDialogProps {
   onSent: () => void;
 }
 
+const MAX_QUOTE = 500;
+
+function selectedText(): string {
+  const text = window.getSelection()?.toString().replace(/\s+/g, " ").trim() ?? "";
+  return text.length <= MAX_QUOTE ? text : "";
+}
+
 export function AskProviderDialog({ detail, questions, onClose, onSent }: AskProviderDialogProps) {
   const words = REVIEW_TEXT.askDialog;
   const { note } = detail;
@@ -32,6 +39,7 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
   const [channel, setChannel] = useState<Channel>(() => usableChannel(note.provider.channel, canSendTexts));
   const [hold, setHold] = useState(true);
   const [written, setWritten] = useState<WrittenDraft[]>(() => (questions.length === 0 ? [{ id: "written-0", text: "" }] : []));
+  const [quotes] = useState(() => [...new Set([selectedText(), ...quoteChoices(detail.findings)].filter(Boolean))]);
   const nextId = useRef(0);
   const [tried, setTried] = useState(false);
   const send = useAction((body: AskBody) => askProvider(note.id, body));
@@ -83,7 +91,14 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
             onChange={(key, draft) => setDrafts((current) => ({ ...current, [key]: draft }))}
           />
         ) : null}
-        <WrittenQuestionList written={written} offset={questions.length} showErrors={tried} onChange={setWritten} onAdd={addWritten} />
+        <WrittenQuestionList
+          written={written}
+          quotes={quotes}
+          offset={questions.length}
+          showErrors={tried}
+          onChange={setWritten}
+          onAdd={addWritten}
+        />
         <AskOptions channel={channel} onChannel={setChannel} canSendTexts={canSendTexts} hold={hold} onHold={setHold} />
         {send.error ? <InlineAlert tone="bad">{send.error}</InlineAlert> : null}
       </form>

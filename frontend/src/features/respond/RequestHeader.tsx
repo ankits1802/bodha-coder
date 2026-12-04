@@ -7,17 +7,20 @@ import { RESPOND_TEXT } from "./strings";
 
 interface RequestHeaderProps {
   request: ProviderRequest;
+  headingId: string;
   pdfPending: boolean;
   pdfError: string | null;
   onOpenPdf: () => void;
 }
 
+export function visitHeading(request: ProviderRequest): string {
+  return RESPOND_TEXT.visit(formatCalendarDay(request.service_date, "year"));
+}
+
 function patientLine(request: ProviderRequest): string {
-  const { age, sex } = request.patient;
+  const { name, age, sex } = request.patient;
   const person = [age === null ? null : String(age), sex].filter((part) => part !== null && part !== "").join(", ");
-  return [person, formatCalendarDay(request.service_date, "long"), request.visit_type, request.place_name]
-    .filter(Boolean)
-    .join(" · ");
+  return [name ?? RESPOND_TEXT.patientUnknown, person, request.visit_type, request.place_name].filter(Boolean).join(" · ");
 }
 
 function DocumentIcon() {
@@ -29,13 +32,16 @@ function DocumentIcon() {
   );
 }
 
-export function RequestHeader({ request, pdfPending, pdfError, onOpenPdf }: RequestHeaderProps) {
+export function RequestHeader({ request, headingId, pdfPending, pdfError, onOpenPdf }: RequestHeaderProps) {
+  const label = request.purpose === "level_change" ? RESPOND_TEXT.levelLabel : RESPOND_TEXT.requestLabel(request.questions.length);
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 mb-1 text-subhead text-secondary">{request.purpose === "level_change" ? RESPOND_TEXT.levelLabel : RESPOND_TEXT.requestLabel(request.questions.length)}</p>
-          <h1 className="m-0 text-large-title font-bold tracking-title">{request.patient.name ?? RESPOND_TEXT.patientUnknown}</h1>
+          <p className="m-0 mb-1 text-subhead text-secondary">{label}</p>
+          <h2 id={headingId} className="m-0 font-sans text-title2 font-bold tracking-headline">
+            {visitHeading(request)}
+          </h2>
           <p className="mt-1 mb-0 text-body-lg text-secondary">{patientLine(request)}</p>
           <p className="mt-2.5 mb-0 flex flex-wrap gap-x-4.5 gap-y-1.5 text-subhead text-secondary">
             <span>

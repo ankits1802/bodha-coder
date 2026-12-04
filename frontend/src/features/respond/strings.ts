@@ -1,5 +1,7 @@
+import type { ClosedStatus } from "@/lib/api/types";
+
 export const RESPOND_TEXT = {
-  pageTitle: "Questions about a visit note",
+  pageTitle: "Questions about visit notes",
   verifyTitle: "Verify it's you",
   sendCode: "Send code",
   sendNewCode: "Send a new code",
@@ -8,16 +10,28 @@ export const RESPOND_TEXT = {
   digitLabel: (position: number) => `Digit ${position}`,
   incompleteCode: "Enter all 6 digits.",
   verify: "Verify",
-  expired: "Verification expired. Send a new code to continue.",
+  rememberDevice: "Remember this device for 30 days",
+  forgetDevice: "Forget this device",
+  expired: "Verification expired. Your answers are saved.",
   invalidLink: "This link is not valid.",
+  closedTitle: "This request is closed.",
+  closedLine: (status: ClosedStatus, day: string | null) => {
+    if (status === "answered") return day ? `Answered on ${day}` : "Answered";
+    if (status === "cancelled") return day ? `Cancelled by the practice on ${day}` : "Cancelled by the practice";
+    return day ? `Expired on ${day}` : "Expired";
+  },
+  practiceWaiting: (practice: string, count: number) => {
+    if (count === 0) return practice;
+    return count === 1 ? `${practice} · 1 visit note needs your answers` : `${practice} · ${count} visit notes need your answers`;
+  },
   loading: "Loading",
   retry: "Try again",
-  requestLabel: (count: number) => (count === 1 ? "Addendum request · 1 question" : `Addendum request · ${count} questions`),
+  requestLabel: (count: number) => (count === 1 ? "1 question" : `${count} questions`),
   patientUnknown: "Patient",
-  requested: (when: string) => `Requested ${when}`,
+  visit: (day: string) => `Visit ${day}`,
   requestedBy: (name: string, when: string) => `From ${name} · ${when}`,
+  requested: (when: string) => `Requested ${when}`,
   signedAt: (when: string) => `Signed ${when}`,
-  addendumHeader: (signer: string, day: string) => `Addendum by ${signer}, ${day}.`,
   answerBy: (when: string) => `Answer by ${when}`,
   openPdf: "Open PDF",
   yourNote: "Your note",
@@ -25,24 +39,25 @@ export const RESPOND_TEXT = {
   addendum: "Addendum",
   questions: "Questions",
   quoted: (text: string) => `“${text}”`,
+  section: (name: string) => `Belongs in ${name}`,
   comment: "Comment",
   optional: "optional",
   otherAnswer: "Your answer",
   otherRequired: "Write your answer for Other.",
   previewTitle: "Addendum preview",
   previewEmpty: "Answer the questions to see the addendum.",
-  sign: "Sign and add to note",
+  editWording: "Edit wording",
+  useAnswers: "Use my answers",
+  wordingLabel: "Addendum wording",
+  saving: "Saving",
+  saved: "Saved",
+  notSaved: "Not saved",
+  signAll: (count: number) => (count === 1 ? "Sign and add to note" : `Sign ${count} addenda`),
+  toAnswer: (count: number) => (count === 1 ? "1 note still needs answers" : `${count} notes still need answers`),
   signedAs: (name: string) => `Signed as ${name}`,
-  signedTitle: "Addendum signed",
-  answeredTitle: "Already answered",
+  signedTitle: (count: number) => (count === 1 ? "Addendum signed" : `${count} addenda signed`),
+  signedSection: "Signed",
   signedFor: (day: string) => `Added to the note for ${day}`,
-  closed: "This request is closed.",
-  others: "Other requests",
-  open: "Open",
-  openOther: (patient: string) => `Open the request about ${patient}`,
-  otherMeta: (day: string, count: number, sent: string) =>
-    `Seen ${day} · ${count === 1 ? "1 question" : `${count} questions`} · Sent ${sent}`,
-  nextRequest: "Next request",
   levelLabel: "Visit level change",
   levelAnswer: "Your answer",
   levelAnswers: { confirm: "Confirm", disagree: "Disagree" },
@@ -54,4 +69,5 @@ export const RESPOND_TEXT = {
   newSignature: "Use a new signature",
   savedSignature: "Use my saved signature",
   rememberSignature: "Remember my signature for this practice",
+  nothingOpen: "Nothing is waiting for your answers.",
 } as const;

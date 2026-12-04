@@ -9,6 +9,7 @@ from typing import Any
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 
+from app.adapters.mail_headers import MailSender, from_header, reply_to_of
 from app.adapters.mail_layout import html_from_text
 from app.adapters.message_errors import MessageNotSent, MessengerNotConfigured
 from app.core.config import Settings
@@ -18,12 +19,15 @@ class SmtpEmail:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    async def email(self, to: str, *, subject: str, body: str) -> None:
+    async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
         settings = self._settings
         if not settings.smtp_host:
             raise MessengerNotConfigured("email is not set up")
         message = EmailMessage()
-        message["From"], message["To"], message["Subject"] = settings.mail_from, to, subject
+        message["From"], message["To"], message["Subject"] = from_header(settings.mail_from, sender), to, subject
+        reply_to = reply_to_of(sender)
+        if reply_to:
+            message["Reply-To"] = reply_to
         message.set_content(body)
         message.add_alternative(html_from_text(subject, body), subtype="html")
         await asyncio.to_thread(self._send, message)
@@ -47,9 +51,9 @@ class SesEmail:
         self._settings = settings
         self._client = client or boto3.client("sesv2", region_name=settings.aws_messaging_region)
 
-    async def email(self, to: str, *, subject: str, body: str) -> None:
+    async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
         request: dict[str, Any] = {
-            "FromEmailAddress": self._settings.mail_from,
+            "FromEmailAddress": from_header(self._settings.mail_from, sender),
             "Destination": {"ToAddresses": [to]},
             "Content": {
                 "Simple": {
@@ -61,6 +65,9 @@ class SesEmail:
                 }
             },
         }
+        reply_to = reply_to_of(sender)
+        if reply_to:
+            request["ReplyToAddresses"] = [reply_to]
         if self._settings.ses_configuration_set:
             request["ConfigurationSetName"] = self._settings.ses_configuration_set
         await asyncio.to_thread(self._send, request)

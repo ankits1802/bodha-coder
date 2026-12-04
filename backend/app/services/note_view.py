@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -22,6 +23,7 @@ from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
+from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.routing import choices_for
 from app.services.worklists import assignee_name, summary
@@ -177,24 +179,43 @@ def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | N
 
 
 async def _requests(db: AsyncSession, note_id: str) -> list[dict[str, Any]]:
-    rows = await db.scalars(
-        select(AddendumRequest).where(AddendumRequest.note_id == note_id).order_by(AddendumRequest.created_at)
-    )
-    return [
-        {
-            "id": r.id,
-            "status": r.status,
-            "channel": r.channel,
-            "questions": r.questions,
-            "answers": r.answers,
-            "addendum_text": r.addendum_text,
-            "hold_claim": r.hold_claim,
-            "purpose": r.purpose,
-            "sent_at": r.created_at.isoformat(),
-            "answered_at": r.answered_at.isoformat() if r.answered_at else None,
-        }
-        for r in rows
-    ]
+    rows = (
+        await db.scalars(
+            select(AddendumRequest).where(AddendumRequest.note_id == note_id).order_by(AddendumRequest.created_at)
+        )
+    ).all()
+    facts = await message_facts(db, [row.id for row in rows])
+    return [_request_view(row, facts.get(row.id, MessageFacts())) for row in rows]
+
+
+def _request_view(r: AddendumRequest, facts: MessageFacts) -> dict[str, Any]:
+    return {
+        "id": r.id,
+        "status": r.status,
+        "channel": r.channel,
+        "questions": r.questions,
+        "answers": r.answers,
+        "addendum_text": r.addendum_text,
+        "hold_claim": r.hold_claim,
+        "purpose": r.purpose,
+        "sent_by": r.sent_by,
+        "sent_at": r.created_at.isoformat(),
+        "answered_at": _moment(r.answered_at),
+        "expires_at": r.expires_at.isoformat(),
+        "extended": r.extended_at is not None,
+        "scheduled_at": _moment(r.notify_at) if facts.first_sent is None else None,
+        "emailed_at": _moment(facts.first_sent),
+        "reminders": facts.reminders,
+        "last_reminded_at": _moment(facts.last_reminded),
+        "remind_after": _moment(remind_after(facts)),
+        "opened_at": _moment(r.link_opened_at),
+        "verified_at": _moment(r.verified_at),
+        "cancelled_at": _moment(r.cancelled_at),
+    }
+
+
+def _moment(moment: datetime | None) -> str | None:
+    return moment.isoformat() if moment else None
 
 
 async def pdf_link(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> str:

@@ -210,7 +210,7 @@ def _billed_diagnosis(
 
 
 def _status_finding(code: str, dx: DiagnosisFinding, billable: bool) -> Finding:
-    detail = {"meat": dx.meat, "suggestion": dx.suggestion}
+    detail = {"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status}
     if not billable:
         return Finding(
             "diagnosis",
@@ -258,7 +258,7 @@ def _unbilled_diagnosis(code: str, dx: DiagnosisFinding, icd: IcdRelease) -> lis
             None,
             code,
             tuple(dx.evidence),
-            detail={"meat": dx.meat, "suggestion": dx.suggestion},
+            detail={"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status},
             default_choice=choice,
         )
     ]
@@ -320,6 +320,7 @@ def _gap_finding(gap: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
 def _query_finding(query: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
     detail = {
         "options": query.get("options") or [],
+        "section": query.get("targetSection") or None,
         "suggested_text": query.get("suggestedText"),
         "billed_code": _billed_code(query, billed_codes),
     }

@@ -12,7 +12,7 @@ interface ComplianceDay {
   note: { patient: string; id: string };
 }
 
-test("compliance asks the provider for an addendum and the note then waits on the provider", async ({ page }) => {
+test("compliance asks the provider for an addendum, sees the request wait on the provider and withdraws it", async ({ page }) => {
   const day = await seed<ComplianceDay>("compliance-day");
   await signIn(page, day.officer);
   await expect(heading(page, COMPLIANCE_TEXT.title)).toBeVisible();
@@ -32,5 +32,10 @@ test("compliance asks the provider for an addendum and the note then waits on th
   await page.goto(`/notes/${day.note.id}`);
   await expect(heading(page, day.note.patient)).toBeVisible();
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Remind after / })).toBeDisabled();
+  await expect(page.getByRole("button", { name: REVIEW_TEXT.questions.cancelRequest })).toBeVisible();
   await expectAccessible(page);
+
+  await page.getByRole("button", { name: REVIEW_TEXT.questions.cancelRequest }).click();
+  await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.cancelled)).toBeVisible();
 });

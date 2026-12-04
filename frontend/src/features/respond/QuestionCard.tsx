@@ -23,6 +23,19 @@ function OpenAnswer({ draft, onChange }: Pick<QuestionCardProps, "draft" | "onCh
   );
 }
 
+function QuestionContext({ question }: { question: AddendumQuestion }) {
+  return (
+    <>
+      {question.section ? <p className="m-0 text-footnote text-secondary">{RESPOND_TEXT.section(question.section)}</p> : null}
+      {question.context.map((quote) => (
+        <p key={quote} className="m-0 text-subhead text-secondary">
+          {RESPOND_TEXT.quoted(quote)}
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function QuestionCard({ number, question, draft, onChange }: QuestionCardProps) {
   const name = useId();
   const other = draft.choice === OTHER_ANSWER;
@@ -32,6 +45,7 @@ export function QuestionCard({ number, question, draft, onChange }: QuestionCard
         <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
           {number}. {question.text}
         </legend>
+        <QuestionContext question={question} />
         <OpenAnswer draft={draft} onChange={onChange} />
       </fieldset>
     );
@@ -41,11 +55,7 @@ export function QuestionCard({ number, question, draft, onChange }: QuestionCard
       <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
         {number}. {question.text}
       </legend>
-      {question.context.map((quote) => (
-        <p key={quote} className="m-0 text-subhead text-secondary">
-          {RESPOND_TEXT.quoted(quote)}
-        </p>
-      ))}
+      <QuestionContext question={question} />
       <div className="mt-1 flex flex-col gap-2">
         {question.options.map((option) => (
           <RadioOption

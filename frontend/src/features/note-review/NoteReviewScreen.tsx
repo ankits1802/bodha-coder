@@ -72,7 +72,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
               <ReviewWorkspace
                 detail={data}
                 placeLabel={placeLabel ?? ""}
-                permissions={withPracticeLimits(reviewPermissions(user?.role, data), user?.practice?.can_ask_providers === true)}
+                permissions={withPracticeLimits(reviewPermissions(user?.role, data, user?.id), user?.practice?.can_ask_providers === true)}
                 actions={actions}
                 neighbours={nav.neighbours}
                 onGo={nav.go}

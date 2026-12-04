@@ -33,6 +33,9 @@ SIGNUP_COOKIE = "bodha_signup"
 SIGNUP_PATH = "/api/signup"
 SAML_COOKIE = "bodha_saml"
 SAML_PATH = "/api/auth/saml/{connection_id}"
+DEVICE_COOKIE = "bodha_provider_device"
+DEVICE_PATH = "/api/respond"
+MINUTES_A_DAY = 1440
 
 
 def store(request: Request) -> ObjectStore:
@@ -106,6 +109,7 @@ RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 OidcCookie = Annotated[str | None, Cookie(alias=OIDC_COOKIE)]
 SignupCookie = Annotated[str | None, Cookie(alias=SIGNUP_COOKIE)]
 SamlCookie = Annotated[str | None, Cookie(alias=SAML_COOKIE)]
+DeviceCookie = Annotated[str | None, Cookie(alias=DEVICE_COOKIE)]
 
 
 def set_refresh_cookie(response: Response, token: str) -> None:
@@ -151,6 +155,15 @@ def set_saml_cookie(response: Response, connection_id: str, value: str, *, minut
 def clear_saml_cookie(response: Response, connection_id: str) -> None:
     path = SAML_PATH.format(connection_id=connection_id)
     response.delete_cookie(SAML_COOKIE, path=path, httponly=True, secure=True, samesite="none")
+
+
+def set_device_cookie(response: Response, token: str) -> None:
+    minutes = get_settings().provider_device_days * MINUTES_A_DAY
+    _set_lax_cookie(response, DEVICE_COOKIE, token, path=DEVICE_PATH, minutes=minutes)
+
+
+def clear_device_cookie(response: Response) -> None:
+    _clear_lax_cookie(response, DEVICE_COOKIE, path=DEVICE_PATH)
 
 
 def _set_lax_cookie(response: Response, name: str, value: str, *, path: str, minutes: int) -> None:

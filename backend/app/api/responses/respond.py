@@ -1,16 +1,23 @@
+from typing import Literal
+
 from app.api.responses.base import RequestStatus, View
-from app.api.responses.notes import AddendumQuestion, TextRevision
+from app.api.responses.notes import AddendumAnswer, AddendumQuestion, TextRevision
 from app.api.responses.review_records import RequestPurpose
 from app.api.responses.signatures import SignatureView
 
 __all__ = [
+    "ClosedRequest",
     "CodeSent",
+    "DraftSaved",
+    "DraftView",
     "LevelChangeView",
-    "OtherRequest",
     "ProviderRequest",
+    "ProviderRequests",
     "ProviderToken",
     "RequestPatient",
-    "RespondResult",
+    "RespondLink",
+    "SignedAddendum",
+    "SignedSet",
 ]
 
 
@@ -20,6 +27,20 @@ class CodeSent(View):
 
 class ProviderToken(View):
     provider_token: str
+
+
+class ClosedRequest(View):
+    status: Literal["answered", "cancelled", "expired"]
+    at: str | None
+
+
+class RespondLink(View):
+    practice_name: str
+    provider_name: str
+    open_requests: int
+    closed: list[ClosedRequest]
+    can_verify: bool
+    provider_token: str | None
 
 
 class RequestPatient(View):
@@ -34,10 +55,15 @@ class LevelChangeView(View):
     shown: str
 
 
+class DraftView(View):
+    answers: list[AddendumAnswer]
+    wording: str | None
+
+
 class ProviderRequest(View):
-    practice_name: str
-    provider_name: str
+    id: str
     status: RequestStatus
+    purpose: RequestPurpose
     patient: RequestPatient
     service_date: str
     visit_type: str
@@ -50,20 +76,27 @@ class ProviderRequest(View):
     questions: list[AddendumQuestion]
     texts: list[TextRevision]
     addendum_text: str | None
-    purpose: RequestPurpose
     attestation: str
     level_change: LevelChangeView | None
+    draft: DraftView | None
+    preview: str | None
+
+
+class ProviderRequests(View):
+    practice_name: str
+    provider_name: str
     signature: SignatureView | None
+    requests: list[ProviderRequest]
 
 
-class RespondResult(View):
-    status: RequestStatus
+class DraftSaved(View):
+    preview: str | None
+
+
+class SignedAddendum(View):
+    request_id: str
     addendum_text: str
 
 
-class OtherRequest(View):
-    id: str
-    patient_name: str | None
-    service_date: str
-    sent_at: str
-    questions: int
+class SignedSet(View):
+    signed: list[SignedAddendum]

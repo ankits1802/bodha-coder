@@ -1,4 +1,4 @@
-import type { AskBody, Channel, Finding } from "@/lib/api/types";
+import type { AskBody, Channel, Finding, WrittenQuestionInput } from "@/lib/api/types";
 import { textValue } from "./findings";
 
 export const MAX_WRITTEN = 5;
@@ -11,7 +11,10 @@ export interface QuestionDraft {
 export interface WrittenDraft {
   id: string;
   text: string;
+  quote?: string | null;
 }
+
+type WrittenItem = string | WrittenQuestionInput;
 
 export function initialDrafts(questions: Finding[]): Record<string, QuestionDraft> {
   return Object.fromEntries(
@@ -31,10 +34,24 @@ export function askBody(
   const chosen = questions.filter((finding) => drafts[finding.key]?.include);
   return {
     questions: chosen.map((finding) => ({ key: finding.key, text: drafts[finding.key]?.text.trim() ?? "" })),
-    written: written.map((draft) => draft.text.trim()),
+    written: written.map(writtenItem),
     channel: options.channel,
     hold: options.hold,
   };
+}
+
+function writtenItem(draft: WrittenDraft): WrittenItem {
+  const text = draft.text.trim();
+  const quote = draft.quote?.trim();
+  return quote ? { text, quote } : text;
+}
+
+function writtenText(item: WrittenItem): string {
+  return typeof item === "string" ? item : item.text;
+}
+
+export function quoteChoices(findings: Finding[]): string[] {
+  return [...new Set(findings.flatMap((finding) => finding.evidence).map((quote) => quote.trim()).filter(Boolean))];
 }
 
 export function questionCount(body: AskBody): number {
@@ -42,6 +59,6 @@ export function questionCount(body: AskBody): number {
 }
 
 export function isAskValid(body: AskBody): boolean {
-  const texts = [...(body.questions ?? []).map((question) => question.text), ...(body.written ?? [])];
+  const texts = [...(body.questions ?? []).map((question) => question.text), ...(body.written ?? []).map(writtenText)];
   return texts.length > 0 && texts.every((text) => text !== "");
 }

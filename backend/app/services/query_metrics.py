@@ -10,8 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import QUESTIONS_PURPOSE, VOIDED, AddendumRequest, Note, Provider
-from app.services.addenda import DEFAULT_OPTIONS, OTHER_ANSWER
 from app.services.query_governance import ASKED_STATUSES
+from app.services.query_options import NOT_AGREED
 from app.services.written_questions import is_written_key
 
 __all__ = [
@@ -24,7 +24,6 @@ __all__ = [
     "scored_choices",
 ]
 
-NOT_AGREED = frozenset((*DEFAULT_OPTIONS[1:], OTHER_ANSWER))
 RATE_DIGITS = 4
 TENTHS = 1
 

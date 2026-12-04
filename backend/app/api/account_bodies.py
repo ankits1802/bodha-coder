@@ -9,7 +9,8 @@ __all__ = ["AppearanceBody", "PreferencesBody"]
 
 
 class PreferencesBody(Body):
-    notify_digest: bool
+    notify_digest: bool | None = None
+    notify_request_updates: bool | None = None
 
 
 class AppearanceBody(Body):

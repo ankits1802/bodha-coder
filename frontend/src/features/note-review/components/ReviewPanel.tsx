@@ -45,8 +45,8 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
   const toAccept = permissions.decide ? supportedToAccept(groups) : [];
   useFindingKeys({ detail, permissions, focus, prompt, decisions, toAccept, onEditCodes: () => setEditingCodes(true) });
 
-  async function remind(): Promise<void> {
-    setReminded((await actions.remind()).ok);
+  async function remind(extend: boolean): Promise<void> {
+    setReminded((await actions.remind(extend)).ok);
   }
 
   const decision: DecisionProps = {
@@ -68,11 +68,17 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
   };
   const questions = {
     onAsk,
-    onRemind: permissions.remind ? () => void remind() : null,
-    remindPending: actions.remindPending,
-    onCancel: permissions.cancelRequest ? () => void actions.cancelRequest() : null,
-    cancelPending: actions.cancelPending,
-    remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
+    requests: {
+      canManage: () => permissions.remind,
+      canAskAgain: permissions.askAgain,
+      remind: (extend: boolean) => void remind(extend),
+      remindPending: actions.remindPending,
+      remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
+      cancel: () => void actions.cancelRequest(),
+      cancelPending: actions.cancelPending,
+      askAgain: (requestId: string) => void actions.askAgain(requestId),
+      askAgainPending: actions.askAgainPending,
+    },
   };
   const supported = (
     <SupportedGroup

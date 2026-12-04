@@ -1,6 +1,7 @@
 import { canVoidNote } from "@/components/shared/noteStatus";
 import type { NoteDetail, Role } from "@/lib/api/types";
 import { canDo } from "@/lib/roles";
+import { canManageRequest } from "./requestActivity";
 
 export interface ReviewPermissions {
   decide: boolean;
@@ -13,6 +14,7 @@ export interface ReviewPermissions {
   reopen: boolean;
   remind: boolean;
   cancelRequest: boolean;
+  askAgain: boolean;
   voidNote: boolean;
   restore: boolean;
   editVisitType: boolean;
@@ -24,11 +26,14 @@ export interface ReviewPermissions {
 const EDITABLE: readonly string[] = ["queued", "ready", "failed"];
 const PAYER_FIXED: readonly string[] = ["exported", "voided"];
 
-export function reviewPermissions(role: Role | null | undefined, detail: NoteDetail): ReviewPermissions {
+export function reviewPermissions(role: Role | null | undefined, detail: NoteDetail, userId?: string | null): ReviewPermissions {
   const { status, lane } = detail.note;
   const ready = status === "ready";
   const inCompliance = lane === "compliance";
   const sender = canDo(role, inCompliance ? "complianceDecision" : "ask");
+  const open = detail.requests.find((request) => request.status === "sent");
+  const manages = open !== undefined && canManageRequest(role, userId, open);
+  const expired = open === undefined && detail.requests.some((request) => request.status === "expired");
   return {
     decide: ready && canDo(role, "decide"),
     approve: ready && !inCompliance && canDo(role, "approve"),
@@ -38,8 +43,9 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
     retry: status === "failed" && canDo(role, "retry"),
     readAgain: ready && detail.analysis?.payer_changed === true && canDo(role, "retry"),
     reopen: status === "approved" && canDo(role, "approve"),
-    remind: canDo(role, "ask") && detail.requests.some((request) => request.status === "sent"),
-    cancelRequest: canDo(role, "ask") && detail.requests.some((request) => request.status === "sent"),
+    remind: manages,
+    cancelRequest: manages,
+    askAgain: expired && ready && canDo(role, "ask"),
     voidNote: canVoidNote(role, status, detail.analysis !== null),
     restore: status === "voided" && canDo(role, "restoreNote"),
     editVisitType: EDITABLE.includes(status) && canDo(role, "manageNotes"),
@@ -50,5 +56,5 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
 }
 
 export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {
-  return canAskProviders ? permissions : { ...permissions, ask: false };
+  return canAskProviders ? permissions : { ...permissions, ask: false, askAgain: false };
 }

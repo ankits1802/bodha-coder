@@ -112,3 +112,8 @@ names PDFs by their checksum and deletes the raw message.
 records each message's envelope and SES verdicts beside the stored message, and the worker checks the
 practice's own address and allowed senders, matches each PDF from page 1 and records every message
 ([0046](0046-email-intake.md)). The paragraph "Email intake function" above describes the earlier design.
+
+## Amended 2026-12-04
+
+An expired request no longer blocks asking the same key again; only `sent` and `answered` requests do
+([0082](0082-provider-requests-that-respect-the-provider.md)).

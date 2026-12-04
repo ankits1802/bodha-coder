@@ -5,7 +5,7 @@ import { RESPOND_TEXT } from "../../src/features/respond/strings";
 import { TODAY_TEXT } from "../../src/features/today/strings";
 import { expectAccessible } from "../support/accessibility";
 import { heading, otherPerson, untilShown } from "../support/app";
-import { linkIn, nextMessage } from "../support/mailbox";
+import { asksProvider, linkIn, nextMessage } from "../support/mailbox";
 import { seed, type Account } from "../support/seed";
 import { signIn } from "../support/signIn";
 
@@ -20,8 +20,9 @@ const ATTESTATION = "This is clinically accurate";
 const MATCHES_HEADLINE = "Matches the note";
 const CODE = new RegExp("\\b(\\d{6})\\b");
 const SHORT_SCREEN = { width: 390, height: 520 };
+const PHONE = { width: 390, height: 844 };
 
-test("the coder asks the provider, who signs an addendum that the note is read again with", async ({ page, browser }) => {
+test("the coder asks the provider, who signs an addendum on a phone that the note is read again with", async ({ page, browser }) => {
   const day = await seed<ProviderDay>("provider-day");
   await signIn(page, day.coder);
   await expect(heading(page, TODAY_TEXT.title)).toBeVisible();
@@ -41,23 +42,36 @@ test("the coder asks the provider, who signs an addendum that the note is read a
   await expect(ask).toBeHidden();
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
 
-  const questions = await nextMessage(day.provider.email, (message) => message.subject === `Questions from ${day.practice}`);
+  const questions = await nextMessage(day.provider.email, asksProvider(day.practice));
+  expect(questions.subject).toBe(`1 visit note needs your answers - ${day.practice}`);
+  expect(questions.body).toContain(`Hello ${day.provider.name},`);
+  expect(questions.body).not.toContain(day.note.patient);
+  const link = linkIn(questions, "/respond");
   const provider = await otherPerson(browser);
-  await provider.goto(linkIn(questions, "/respond"));
+  await provider.setViewportSize(PHONE);
+  await provider.goto(link);
   await expect(provider.getByRole("heading", { name: RESPOND_TEXT.verifyTitle })).toBeVisible();
   await expectAccessible(provider);
   await provider.getByRole("button", { name: RESPOND_TEXT.sendCode }).click();
   const codeMessage = await nextMessage(day.provider.email, (message) => message.subject === "Your verification code");
+  await expect(provider.getByRole("checkbox", { name: RESPOND_TEXT.rememberDevice })).toBeChecked();
   await provider.getByLabel(RESPOND_TEXT.digitLabel(1), { exact: true }).fill(codeMessage.body.match(CODE)?.[1] ?? "");
 
-  await expect(heading(provider, day.note.patient)).toBeVisible();
+  const visit = provider.getByRole("region", { name: /^Visit / });
+  await expect(visit).toBeVisible();
   await expectAccessible(provider);
-  await provider.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
+  await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
+  await expect(visit.getByRole("region", { name: RESPOND_TEXT.previewTitle })).toContainText("Late entry by");
   await provider.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();
   await provider.getByRole("checkbox", { name: ATTESTATION }).check();
-  await provider.getByRole("button", { name: RESPOND_TEXT.sign }).click();
-  await expect(provider.getByRole("heading", { name: RESPOND_TEXT.signedTitle })).toBeVisible();
+  await provider.getByRole("button", { name: RESPOND_TEXT.signAll(1) }).click();
+  await expect(provider.getByRole("heading", { name: RESPOND_TEXT.signedTitle(1) })).toBeVisible();
   await expectAccessible(provider);
+
+  await provider.goto("about:blank");
+  await provider.goto(link);
+  await expect(provider.getByRole("heading", { name: RESPOND_TEXT.signedSection })).toBeVisible();
+  await expect(provider.getByRole("button", { name: RESPOND_TEXT.sendCode })).toBeHidden();
   await provider.context().close();
 
   await untilShown(page, async () => {

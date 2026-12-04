@@ -11,6 +11,7 @@ __all__ = [
     "NoteState",
     "PointerLine",
     "QueuedNotes",
+    "ReminderSent",
     "ReopenedNotes",
     "RequestCancelled",
     "RequestCreated",
@@ -61,6 +62,12 @@ class QueuedNotes(View):
 
 class RequestCreated(View):
     request_id: str
+
+
+class ReminderSent(View):
+    expires_at: str
+    extended: bool
+    remind_after: str
 
 
 class ClaimDiagnosis(View):

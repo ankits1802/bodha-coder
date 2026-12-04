@@ -1,5 +1,5 @@
 import { request, requestNothing } from "./client";
-import type { Appearance, Preferences, RecoveryCodes, RecoveryCodeStatus, SignedInDevice } from "./types";
+import type { Appearance, Preferences, PreferencesChange, RecoveryCodes, RecoveryCodeStatus, SignedInDevice } from "./types";
 
 export function getSignedInDevices(): Promise<SignedInDevice[]> {
   return request<SignedInDevice[]>("/api/auth/sessions");
@@ -25,7 +25,7 @@ export function getPreferences(): Promise<Preferences> {
   return request<Preferences>("/api/auth/preferences");
 }
 
-export function savePreferences(preferences: Preferences): Promise<Preferences> {
+export function savePreferences(preferences: PreferencesChange): Promise<Preferences> {
   return request<Preferences>("/api/auth/preferences", { method: "PUT", body: preferences });
 }
 

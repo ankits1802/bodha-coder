@@ -21,6 +21,7 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [incomplete, setIncomplete] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function requestCode(): Promise<void> {
     verify.clearError();
@@ -34,7 +35,7 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
     const ready = isSixDigitCode(value);
     setIncomplete(!ready);
     if (!ready) return;
-    const outcome = await verify.run(token, value);
+    const outcome = await verify.run(token, value, remember);
     if (outcome.ok) onVerified(outcome.value.provider_token);
   }
 
@@ -44,7 +45,7 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-90 flex-col gap-5.5 py-16">
+    <div className="flex flex-col gap-5.5">
       <h1 className="m-0 text-center text-title2 font-bold tracking-headline">{RESPOND_TEXT.verifyTitle}</h1>
       {expired && sentTo === null ? <InlineAlert tone="warn">{RESPOND_TEXT.expired}</InlineAlert> : null}
       {send.error ? <InlineAlert tone="bad">{send.error}</InlineAlert> : null}
@@ -70,6 +71,15 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
             disabled={verify.pending}
             autoFocus
           />
+          <label className="flex cursor-pointer items-center justify-center gap-3 text-body">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+              className="size-5 flex-none accent-label"
+            />
+            {RESPOND_TEXT.rememberDevice}
+          </label>
           {incomplete ? <InlineAlert tone="bad">{RESPOND_TEXT.incompleteCode}</InlineAlert> : null}
           {verify.error && !incomplete ? <InlineAlert tone="bad">{verify.error}</InlineAlert> : null}
           <Button type="submit" variant="primary" size="lg" pending={verify.pending} className="w-full">

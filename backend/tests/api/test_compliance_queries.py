@@ -1,8 +1,19 @@
+from datetime import timedelta
+
+from sqlalchemy import update
+
 from app.ai.contracts import ReviewReport
-from app.services.compliance_queries import ASKED_BY_COMPLIANCE, FLAGGER_REFUSED, WAITING_FOR_COMPLIANCE
+from app.core.db import SessionFactory
+from app.models import ProviderMessage
+from app.services.compliance_queries import (
+    ASKED_BY_COMPLIANCE,
+    FLAGGER_REFUSED,
+    NOT_YOUR_REQUEST,
+    WAITING_FOR_COMPLIANCE,
+)
 from tests.api.return_helpers import CODER, FLAG, compliance_member, flag, matching_report_with_critical_risk
 from tests.api.review_helpers import note_detail
-from tests.builders import invite_member, reviewed_note, sign_in
+from tests.builders import invite_member, maintenance, reviewed_note, sign_in
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
 
@@ -82,3 +93,40 @@ async def test_compliance_does_not_ask_about_notes_outside_its_lane(harness, icd
 
     assert refused.status_code == 403
     assert (await note_detail(harness, practice, note_id))["requests"] == []
+
+
+async def _a_day_later() -> None:
+    async with SessionFactory() as db:
+        await maintenance(db)
+        await db.execute(update(ProviderMessage).values(created_at=ProviderMessage.created_at - timedelta(hours=25)))
+        await db.commit()
+
+
+async def test_compliance_reminds_and_cancels_the_requests_it_sent_and_no_others(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await flag(harness, practice.admin, note_id)
+    compliance = await compliance_member(harness, practice)
+    assert (await _ask(harness, compliance, note_id)).status_code == 200
+    await _a_day_later()
+
+    reminded = await harness.client.post(f"/api/notes/{note_id}/remind", headers=compliance)
+    cancelled = await harness.client.post(f"/api/notes/{note_id}/cancel-request", headers=compliance)
+
+    assert (reminded.status_code, cancelled.status_code) == (200, 200), (reminded.text, cancelled.text)
+    assert [request["status"] for request in (await note_detail(harness, practice, note_id))["requests"]] == [
+        "cancelled"
+    ]
+
+
+async def test_compliance_cannot_remind_or_cancel_a_request_someone_else_sent(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    assert (await _ask(harness, practice.admin, note_id)).status_code == 200
+    compliance = await compliance_member(harness, practice)
+    await _a_day_later()
+
+    reminded = await harness.client.post(f"/api/notes/{note_id}/remind", headers=compliance)
+    cancelled = await harness.client.post(f"/api/notes/{note_id}/cancel-request", headers=compliance)
+
+    assert (reminded.status_code, reminded.json()["message"]) == (403, NOT_YOUR_REQUEST)
+    assert (cancelled.status_code, cancelled.json()["message"]) == (403, NOT_YOUR_REQUEST)
+    assert [request["status"] for request in (await note_detail(harness, practice, note_id))["requests"]] == ["sent"]

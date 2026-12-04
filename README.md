@@ -42,8 +42,9 @@ Production runs on AWS at `https://www.bodhaai.co` (practices) and `https://admi
    the result as a new analysis revision with every suggestion, its reasoning and its evidence.
 3. The note lands in a lane: ready to approve, needs a coder, ask the provider, or compliance. A coder
    accepts or keeps each suggestion, asks the provider, flags it for compliance, or approves it.
-4. A provider opens a secure link, confirms a one-time code, answers, and signs an addendum; the
-   note is read again with the addendum.
+4. A provider gets one email a day listing every note waiting on them, opens the secure link, confirms a
+   one-time code (or not, on a remembered device), answers every note in one sitting and signs once; each
+   note gets its own signed addendum and is read again with it.
 5. Approved notes appear in Ready to bill. A biller exports their claim lines as CSV or JSON, or sends
    them to the practice's clearinghouse as an 837P file over SFTP or downloads the file for its portal,
    and follows each claim to accepted or rejected from the clearinghouse's 999 and 277CA responses.

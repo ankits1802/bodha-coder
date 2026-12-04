@@ -19,3 +19,12 @@ BILLERS = ("admin", "biller")
 PAYER_SETTERS = ("admin", "coder", "biller")
 INSIGHT_READERS = ("admin", "compliance", "viewer")
 INVITABLE_ROLES = PRACTICE_ROLES
+REQUEST_MANAGERS = QUERY_SENDERS
+ROLE_TITLES = {
+    "admin": "Admin",
+    "coder": "Coder",
+    "cdi": "CDI specialist",
+    "compliance": "Compliance",
+    "biller": "Biller",
+    "viewer": "Viewer",
+}

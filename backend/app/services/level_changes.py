@@ -15,9 +15,7 @@ from app.codes.em import is_em_code
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
-from app.core.security import digest, random_token
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Practice, Provider, User, utcnow
-from app.services.addenda import load_for_provider, send_link
 from app.services.attestations import LEVEL_ATTESTATION, Statement, checked_wording, record_attestation
 from app.services.audit_log import record_access, record_provider_access
 from app.services.claim_snapshots import snapshot_codes
@@ -25,6 +23,10 @@ from app.services.finding import Finding
 from app.services.inbox import Notice, notify
 from app.services.placement import refresh_placement
 from app.services.provider_channels import require_channel, usable_channel
+from app.services.provider_links import is_open
+from app.services.provider_mail import next_daily_send
+from app.services.provider_messages import send_now
+from app.services.provider_session import session_request
 from app.services.sealing import provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
@@ -44,13 +46,13 @@ logger = logging.getLogger("bodha.levels")
 LEVEL_KEY = "level_change"
 LEVEL_ANSWERS = {"confirm": "Confirm", "disagree": "Disagree"}
 NO_LEVEL = "none"
-REMIND_AFTER = timedelta(hours=12)
 ACTIONS = {"confirm": "confirmed visit level", "disagree": "disagreed with visit level"}
 DISAGREED = "level_disagreed"
 
 
 @dataclass(frozen=True)
 class LevelAnswer:
+    request_id: str
     answer: str
     comment: str | None
     confirmed: bool
@@ -103,12 +105,14 @@ async def ask_level_confirmation(
     provider = await db.get_one(Provider, note.provider_id)
     channel = usable_channel(provider.channel, name=provider.name, email=provider.email)
     require_channel(provider, channel)
-    token = random_token()
+    now = utcnow()
     request = _level_request(note, practice, provider, snapshot=snapshot, findings=findings, change=change)
-    request.channel, request.token_hash, request.sent_by = channel, digest(token), actor.user.id
+    request.channel, request.sent_by = channel, actor.user.id
+    request.notify_at = now if request.hold_claim else next_daily_send(now, actor.zone)
     db.add(request)
     await db.flush()
-    await send_link(messenger, provider, channel, token, practice, purpose=LEVEL_CHANGE_PURPOSE)
+    if request.hold_claim:
+        await send_now(db, messenger, provider, now)
     before, after = change
     detail = f"{before or NO_LEVEL} to {after or NO_LEVEL}"
     record_access(db, actor, "asked provider to confirm level", note_id=note.id, detail=detail)
@@ -139,7 +143,6 @@ def _level_request(
         questions=[question],
         expires_at=utcnow() + timedelta(hours=get_settings().addendum_link_hours),
         hold_claim=practice.hold_until_confirmed,
-        remind_at=utcnow() + REMIND_AFTER,
         purpose=LEVEL_CHANGE_PURPOSE,
         approved_claim_id=snapshot.id,
     )
@@ -148,16 +151,17 @@ def _level_request(
 async def answer_level_change(
     db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: ProviderActor, reply: LevelAnswer
 ) -> AddendumRequest:
-    request, note, provider = await load_for_provider(db, actor)
+    request = await session_request(db, actor, reply.request_id)
     if request.purpose != LEVEL_CHANGE_PURPOSE:
         raise Conflict("answer the questions with the addendum form instead")
-    if request.status != "sent":
+    if not is_open(request, utcnow()):
         raise Conflict("this request was already answered")
+    note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
     comment = _checked_reply(reply)
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
     signature = await provider_signature(db, actor, reply.signature)
     request.answers = [{"key": LEVEL_KEY, "choice": LEVEL_ANSWERS[reply.answer], "comment": comment}]
-    request.status, request.answered_at, request.remind_at = "answered", utcnow(), None
+    request.status, request.answered_at = "answered", utcnow()
     statement = Statement(wording, shown_text(request), reply.answer, comment)
     attestation = await record_attestation(db, actor, request, statement)
     await seal_attestation(db, signer, provider_signer(actor, provider, signature), attestation, note)

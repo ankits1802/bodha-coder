@@ -72,9 +72,9 @@ class Client:
 
 @dataclass(frozen=True)
 class ProviderActor:
-    request_id: str
     provider_id: str
     practice_id: str
+    link_id: str
     ip: str | None
     user_agent: str | None
 
@@ -233,10 +233,12 @@ async def current_provider(request: Request, authorization: Annotated[str | None
         claims = read_token(bearer(authorization), "provider")
     except TokenError as error:
         raise Unauthorized("verification expired") from error
+    if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")):
+        raise Unauthorized("verification expired")
     return ProviderActor(
-        claims["req"],
         claims["sub"],
         claims["prc"],
+        claims["lnk"],
         request.client.host if request.client else None,
         request.headers.get("user-agent"),
     )
