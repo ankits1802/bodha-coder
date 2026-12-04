@@ -29,6 +29,7 @@ __all__ = [
     "INVALID_LINK",
     "LINK_OPENED",
     "MAX_CODE_ATTEMPTS",
+    "SESSION_LIMIT",
     "ClosedRequest",
     "LinkState",
     "Verified",
@@ -43,6 +44,8 @@ __all__ = [
 
 CODE_MINUTES = 10
 MAX_CODE_ATTEMPTS = 5
+SESSION_LIMIT = timedelta(hours=12)
+SESSION_ENDED = "verification expired"
 CODE_ACCEPTED = "verified code"
 CODE_REFUSED = "code not accepted"
 LINK_OPENED = "opened request link"
@@ -77,8 +80,12 @@ def is_open(request: AddendumRequest, now: datetime) -> bool:
 
 
 def issue_provider_token(actor: ProviderActor) -> str:
-    minutes = get_settings().provider_session_minutes
-    return issue_token("provider", actor.provider_id, minutes, prc=actor.practice_id, lnk=actor.link_id)
+    left = actor.verified_at + SESSION_LIMIT - utcnow()
+    minutes = min(get_settings().provider_session_minutes, int(left.total_seconds() // 60))
+    if minutes < 1:
+        raise Unauthorized(SESSION_ENDED)
+    claims = {"prc": actor.practice_id, "lnk": actor.link_id, "ath": int(actor.verified_at.timestamp())}
+    return issue_token("provider", actor.provider_id, minutes, **claims)
 
 
 async def link_requests(db: AsyncSession, message_id: str) -> list[AddendumRequest]:
@@ -152,7 +159,7 @@ async def send_code(db: AsyncSession, messenger: Messenger, token: str) -> str:
 
 
 async def verify_code(db: AsyncSession, token: str, code: str, client: Client, *, remember: bool) -> Verified:
-    message, requests = await _link(db, token)
+    message, requests = await _link(db, token, locked=True)
     now = utcnow()
     if not _verifiable(requests, now):
         raise Conflict(CLOSED_LINK)
@@ -179,15 +186,16 @@ def _code_refusal(message: ProviderMessage, code: str, now: datetime) -> str | N
     return None
 
 
-async def _link(db: AsyncSession, token: str) -> tuple[ProviderMessage, list[AddendumRequest]]:
-    message = await db.scalar(select(ProviderMessage).where(ProviderMessage.token_hash == digest(token)))
+async def _link(db: AsyncSession, token: str, *, locked: bool = False) -> tuple[ProviderMessage, list[AddendumRequest]]:
+    query = select(ProviderMessage).where(ProviderMessage.token_hash == digest(token))
+    message = await db.scalar(query.with_for_update() if locked else query)
     if message is None:
         raise NotFound(INVALID_LINK)
     return message, await link_requests(db, message.id)
 
 
 def _actor(message: ProviderMessage, client: Client) -> ProviderActor:
-    return ProviderActor(message.provider_id, message.practice_id, message.id, client.ip, client.agent)
+    return ProviderActor(message.provider_id, message.practice_id, message.id, client.ip, client.agent, utcnow())
 
 
 def _verifiable(requests: Sequence[AddendumRequest], now: datetime) -> bool:

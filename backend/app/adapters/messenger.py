@@ -8,7 +8,7 @@ from typing import Any, Protocol
 from uuid import uuid4
 
 from app.adapters.email_senders import SesEmail, SmtpEmail
-from app.adapters.mail_headers import MailSender, from_header, reply_to_of
+from app.adapters.mail_headers import MailSender, from_header, reply_to_of, subject_line
 from app.adapters.message_errors import MessageNotSent, MessengerNotConfigured
 from app.adapters.sms_senders import SnsSms, TwilioSms
 from app.core.config import Settings
@@ -57,7 +57,7 @@ class OutboxMessenger:
         self._mail_from = mail_from
 
     async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
-        head = [f"To: {to}", f"Subject: {subject}", f"From: {from_header(self._mail_from, sender)}"]
+        head = [f"To: {to}", f"Subject: {subject_line(subject)}", f"From: {from_header(self._mail_from, sender)}"]
         reply_to = reply_to_of(sender)
         if reply_to:
             head.append(f"Reply-To: {reply_to}")

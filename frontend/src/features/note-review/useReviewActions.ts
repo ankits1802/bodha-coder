@@ -32,9 +32,9 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
   );
   const retry = useAction(() => retryNote(noteId));
   const reopen = useAction(() => reopenNote(noteId));
-  const cancel = useAction(() => cancelRequest(noteId));
+  const cancel = useAction((requestId: string) => cancelRequest(noteId, requestId));
   const visit = useAction((visitType: string) => changeVisitType(noteId, visitType));
-  const remind = useAction((extend: boolean) => remindProvider(noteId, extend));
+  const remind = useAction((requestId: string, extend: boolean) => remindProvider(noteId, extend, requestId));
   const again = useAction((requestId: string) => askAgain(noteId, requestId));
   const pdf = useAction(() => openDocument(() => getNoteDocument(noteId)));
 
@@ -61,16 +61,16 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
     reopen: async () => {
       if ((await reopen.run()).ok) callbacks.changed();
     },
-    remind: async (extend: boolean) => {
-      const outcome = await remind.run(extend);
+    remind: async (requestId: string, extend: boolean) => {
+      const outcome = await remind.run(requestId, extend);
       if (outcome.ok) callbacks.changed();
       return outcome;
     },
     askAgain: async (requestId: string) => {
       if ((await again.run(requestId)).ok) callbacks.changed();
     },
-    cancelRequest: async () => {
-      if ((await cancel.run()).ok) callbacks.changed();
+    cancelRequest: async (requestId: string) => {
+      if ((await cancel.run(requestId)).ok) callbacks.changed();
     },
     changeVisitType: async (visitType: string) => {
       if ((await visit.run(visitType)).ok) callbacks.changed();

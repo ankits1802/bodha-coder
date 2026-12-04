@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from weakref import WeakSet
 from zoneinfo import ZoneInfo
@@ -77,6 +77,7 @@ class ProviderActor:
     link_id: str
     ip: str | None
     user_agent: str | None
+    verified_at: datetime
 
 
 class PlanEnded(Forbidden):
@@ -233,7 +234,9 @@ async def current_provider(request: Request, authorization: Annotated[str | None
         claims = read_token(bearer(authorization), "provider")
     except TokenError as error:
         raise Unauthorized("verification expired") from error
-    if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")):
+    if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")) or not isinstance(
+        claims.get("ath"), int
+    ):
         raise Unauthorized("verification expired")
     return ProviderActor(
         claims["sub"],
@@ -241,4 +244,5 @@ async def current_provider(request: Request, authorization: Annotated[str | None
         claims["lnk"],
         request.client.host if request.client else None,
         request.headers.get("user-agent"),
+        datetime.fromtimestamp(claims["ath"], UTC),
     )

@@ -93,8 +93,8 @@ export function changeVisitType(noteId: string, visitType: string): Promise<Note
   return request<NoteState>(notePath(noteId, "/visit-type"), { method: "PUT", body: { visit_type: visitType } });
 }
 
-export function cancelRequest(noteId: string): Promise<RequestCancelled> {
-  return request<RequestCancelled>(notePath(noteId, "/cancel-request"), { method: "POST" });
+export function cancelRequest(noteId: string, requestId?: string): Promise<RequestCancelled> {
+  return request<RequestCancelled>(notePath(noteId, "/cancel-request"), { body: { request_id: requestId ?? null } });
 }
 
 export function reopenNote(noteId: string): Promise<NoteState> {
@@ -117,8 +117,8 @@ export function askProvider(noteId: string, body: AskBody): Promise<RequestCreat
   return request<RequestCreated>(notePath(noteId, "/ask"), { body });
 }
 
-export function remindProvider(noteId: string, extend = false): Promise<ReminderSent> {
-  return request<ReminderSent>(notePath(noteId, "/remind"), { body: { extend } });
+export function remindProvider(noteId: string, extend = false, requestId?: string): Promise<ReminderSent> {
+  return request<ReminderSent>(notePath(noteId, "/remind"), { body: { extend, request_id: requestId ?? null } });
 }
 
 export function askAgain(noteId: string, requestId: string): Promise<RequestCreated> {

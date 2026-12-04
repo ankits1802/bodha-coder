@@ -4391,6 +4391,9 @@ export interface components {
         BulkReopenBody: {
             note_ids: string[];
         };
+        CancelRequestBody: {
+            request_id?: string | null;
+        };
         CdiOverview: {
             codeLinkingOpportunities: components["schemas"]["CodeLinkingOpportunity"][] | null;
             overallCDIScore: number | null;
@@ -6574,6 +6577,7 @@ export interface components {
         };
         RemindBody: {
             extend?: boolean;
+            request_id?: string | null;
         };
         ReminderSent: {
             expires_at: string;
@@ -13510,7 +13514,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequestBody"] | null;
+            };
+        };
         responses: {
             200: {
                 headers: {

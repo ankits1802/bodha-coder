@@ -13,6 +13,7 @@ __all__ = [
     "AnswerBody",
     "AskAgainBody",
     "AskBody",
+    "CancelRequestBody",
     "CodeRequestBody",
     "CodeVerifyBody",
     "DraftBody",
@@ -55,6 +56,11 @@ class AskAgainBody(Body):
 
 class RemindBody(Body):
     extend: bool = False
+    request_id: str | None = Field(default=None, min_length=1, max_length=ID_LENGTH)
+
+
+class CancelRequestBody(Body):
+    request_id: str | None = Field(default=None, min_length=1, max_length=ID_LENGTH)
 
 
 class CodeRequestBody(Body):

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from email.utils import formataddr, parseaddr
 
-__all__ = ["BRAND", "MailSender", "from_header", "reply_to_of"]
+__all__ = ["BRAND", "MailSender", "from_header", "reply_to_of", "subject_line"]
 
 BRAND = "Bodha Assure"
 
@@ -27,3 +27,7 @@ def reply_to_of(sender: MailSender | None) -> str | None:
         return None
     _, address = parseaddr(sender.reply_to)
     return address or None
+
+
+def subject_line(subject: str) -> str:
+    return " ".join(subject.split())

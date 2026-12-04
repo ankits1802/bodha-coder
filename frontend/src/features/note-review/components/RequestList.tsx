@@ -15,10 +15,10 @@ const TONES: Record<RequestStatus, StatusTone> = { sent: "warn", answered: "ok",
 export interface RequestControls {
   canManage: (request: AddendumRequestView) => boolean;
   canAskAgain: boolean;
-  remind: (extend: boolean) => void;
+  remind: (requestId: string, extend: boolean) => void;
   remindPending: boolean;
   remindMessage: string | null;
-  cancel: () => void;
+  cancel: (requestId: string) => void;
   cancelPending: boolean;
   askAgain: (requestId: string) => void;
   askAgainPending: boolean;
@@ -42,15 +42,15 @@ function SentActions({ request, controls }: { request: AddendumRequestView; cont
   const waiting = remindWaits(request, now);
   return (
     <span className="flex flex-wrap items-center gap-3">
-      <Button size="sm" onClick={() => controls.remind(false)} pending={controls.remindPending} disabled={waiting}>
+      <Button size="sm" onClick={() => controls.remind(request.id, false)} pending={controls.remindPending} disabled={waiting}>
         {waiting && request.remind_after ? words.remindAfter(formatDateTime(request.remind_after)) : words.remind}
       </Button>
       {request.extended || waiting ? null : (
-        <Button size="sm" variant="plain" onClick={() => controls.remind(true)} pending={controls.remindPending}>
+        <Button size="sm" variant="plain" onClick={() => controls.remind(request.id, true)} pending={controls.remindPending}>
           {words.remindAndExtend}
         </Button>
       )}
-      <Button size="sm" variant="plain" onClick={controls.cancel} pending={controls.cancelPending}>
+      <Button size="sm" variant="plain" onClick={() => controls.cancel(request.id)} pending={controls.cancelPending}>
         {words.cancelRequest}
       </Button>
       {controls.remindMessage ? <span role="status" className="text-footnote text-secondary">{controls.remindMessage}</span> : null}

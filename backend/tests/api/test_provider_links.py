@@ -1,7 +1,12 @@
+import asyncio
+from datetime import timedelta
+
 from sqlalchemy import select
 
 from app.core.db import SessionFactory
-from app.models import ProviderDevice
+from app.core.security import issue_token, read_token
+from app.models import ProviderDevice, utcnow
+from app.services.provider_links import MAX_CODE_ATTEMPTS, SESSION_LIMIT
 from tests.api.review_helpers import access_rows, bearer, provider_requests, sign_answers
 from tests.builders import reviewed_note
 
@@ -121,3 +126,41 @@ async def test_a_provider_session_can_be_renewed_while_it_is_valid(harness, icd_
     assert renewed.status_code == 200, renewed.text
     assert len(await provider_requests(harness, bearer(renewed.json()["provider_token"]))) == 1
     assert (await harness.client.post("/api/respond/renew", headers=bearer("nonsense"))).status_code == 401
+
+
+async def test_wrong_codes_sent_at_once_still_use_up_the_five_tries(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    _, link = await _ask(harness, practice, note_id)
+    await harness.client.post("/api/respond/code", json={"token": link})
+    code = harness.messenger.last_code()
+    wrong = "000000" if code != "000000" else "111111"
+
+    replies = await asyncio.gather(
+        *(harness.client.post("/api/respond/verify", json={"token": link, "code": wrong}) for _ in range(8))
+    )
+    right = await harness.client.post("/api/respond/verify", json={"token": link, "code": code})
+
+    assert [reply.status_code for reply in replies] == [401] * 8
+    assert [reply.json()["message"] for reply in replies].count("that code is not correct") == MAX_CODE_ATTEMPTS
+    assert (right.status_code, right.json()["message"]) == (401, "ask for a new code")
+
+
+async def test_a_provider_session_is_renewed_only_within_twelve_hours_of_the_code(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    _, link = await _ask(harness, practice, note_id)
+    provider = await _verify(harness, link, remember=False)
+    claims = read_token(provider["Authorization"].removeprefix("Bearer "), "provider")
+    kept = {"prc": claims["prc"], "lnk": claims["lnk"]}
+
+    def signed_in(ago: timedelta) -> dict[str, str]:
+        moment = int((utcnow() - ago).timestamp())
+        return bearer(issue_token("provider", claims["sub"], 60, ath=moment, **kept))
+
+    renewed = await harness.client.post("/api/respond/renew", headers=provider)
+    late = await harness.client.post("/api/respond/renew", headers=signed_in(SESSION_LIMIT - timedelta(minutes=30)))
+    ended = await harness.client.post("/api/respond/renew", headers=signed_in(SESSION_LIMIT + timedelta(minutes=1)))
+
+    assert read_token(renewed.json()["provider_token"], "provider")["ath"] == claims["ath"]
+    late_claims = read_token(late.json()["provider_token"], "provider")
+    assert late_claims["exp"] <= late_claims["ath"] + SESSION_LIMIT.total_seconds()
+    assert (ended.status_code, ended.json()["message"]) == (401, "verification expired")

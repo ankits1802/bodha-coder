@@ -92,3 +92,13 @@ Amends [0005](0005-provider-addenda.md) (one link per message that outlives remi
 as a late entry the provider may edit), [0015](0015-assignment-digests-and-provider-switch.md) (sessions
 cover all open requests; the switch is gone) and [0017](0017-remittance-intake-query-governance.md) (an
 expired request no longer blocks a repeat).
+
+## Amended 2026-12-05
+
+- A provider session carries `ath`, the moment of the code or remembered-device check, and is never renewed past
+  12 hours after it; a stolen or forgotten session no longer lives for as long as someone keeps renewing it.
+- A code check locks the message row, so wrong codes sent at once still use up the five attempts.
+- Remind and Cancel name the request (`request_id`); a note with two open requests no longer reminds or cancels
+  whichever the database returns first.
+- Email subjects are kept to one line, so a practice or provider name with a line break cannot add a header or stop
+  the morning run.
