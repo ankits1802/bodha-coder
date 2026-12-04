@@ -23,7 +23,8 @@ function focusTarget(key: string | null): void {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) return;
   element.focus({ preventScroll: true });
-  element.scrollIntoView({ block: "nearest" });
+  const shown = element.closest<HTMLElement>(`[${FINDING_KEY_ATTRIBUTE}]`) ?? element;
+  shown.scrollIntoView({ block: "nearest" });
 }
 
 export function currentFindingKey(order: string[], position: Position | null): string | null {

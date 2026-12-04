@@ -3,7 +3,7 @@ import type { Finding } from "@/lib/api/types";
 import { severityTone, textValue } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 
-const ROW = "flex flex-col gap-1.5 border-t border-hairline px-5 py-4 first:border-t-0";
+const ROW = "flex scroll-mt-16 scroll-mb-32 flex-col gap-1.5 border-t border-hairline px-5 py-4 first:border-t-0";
 
 export function WordingBlock({ gap }: { gap: Finding }) {
   const words = REVIEW_TEXT.wording;
