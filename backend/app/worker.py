@@ -44,6 +44,7 @@ from app.services.passage_index import PASSAGE_RETENTION_DAYS, prune_passages
 from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
 from app.services.provider_messages import send_due_messages
+from app.services.release_notes import release_notes, send_release_notes
 from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
 
@@ -63,6 +64,7 @@ PASSAGE_CATCH_UP_BATCH = 200
 CHART_REPORT_INTERVAL_SECONDS = 300
 PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
+RELEASE_NOTES_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 STALE_EVALUATION = timedelta(hours=6)
 PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
@@ -205,6 +207,12 @@ async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
         await poll_acknowledgments(db, store, link, utcnow())
 
 
+async def send_release_notes_once(messenger: Messenger) -> None:
+    notes = await asyncio.to_thread(release_notes)
+    async with SessionFactory() as db:
+        await send_release_notes(db, messenger, notes)
+
+
 async def notify_plans_ending_once() -> None:
     async with SessionFactory() as db:
         await notify_plans_ending(db, utcnow())
@@ -284,6 +292,7 @@ async def run() -> None:
         every(PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
+        every(RELEASE_NOTES_INTERVAL_SECONDS, "release notes", lambda: send_release_notes_once(messenger)),
         every(
             ACKNOWLEDGMENT_INTERVAL_SECONDS,
             "clearinghouse responses",

@@ -1,0 +1,33 @@
+Bodha Assure: what is new this week
+Hello from Bodha Assure. This release answers the 28 November review and the product team's notes. Here is what changed for each person who uses Bodha.
+
+Visit levels that never run ahead of the documentation
+Bodha now works out the visit level itself from evidence it checks against the note: each problem with its own assessment and plan, each data item, each management decision, and a total time stated for the date of service. A quote that is not in the note does not count.
+Counting is conservative. "Continue metoprolol" without how the drug is working is low risk, the facility's own nursing notes are not outside records, and a time statement pasted into many patients' notes does not count. This is what moves the 99309 notes your coders called 99308.
+When the model, the evidence, documented time and the billed-code review disagree, the lowest wins. Bodha suggests a higher level only on decision making alone, one level up, and the coder must choose it; such a note is never approved automatically.
+
+Upcoded or downcoded, and why
+Each note opens with a visit-level card: Upcoded, Downcoded, Supported or Could not confirm. It shows what the billed level needs beside what the note shows, with the quotes that prove it.
+For an upcoded visit Bodha lists what documentation would support the billed level and prepares neutral questions for the provider about exactly that gap. They never name a code, a level or money.
+Every suggested code now has a Why panel: the rule and its source, the quotes, the alternatives Bodha set aside, and what would change the answer.
+
+Coding rules brought up to date
+Telehealth visits for nursing facility residents keep nursing facility codes.
+Prolonged time is checked for nursing facility, hospital and home visits (G0316, G0317, G0318, 99418), not only office visits.
+Readmissions start a new stay, same-day visits and admissions are flagged, the attending physician's AI modifier, modifiers 33, GV and GW, and places of service 14, 19, 33, 54, 55 and 56 are handled, and ICD-10-CM Excludes1 pairs and manifestation codes are checked.
+The Medicare changes that start on 1 January 2027 are built in and switch on by date of service, with the 2027 fee schedule and NCCI edits loaded.
+
+Providers: one email a day and one sitting
+A provider now gets one email a day at 09:00 practice time that names the practice, who asked, how many notes and the deadline, with no patient details. Requests that hold a claim still go out at once.
+The link keeps working until the request closes, a device is remembered for 30 days, answers save as they are typed, and the provider answers and signs every open note in one sitting. The addendum reads as a dated late entry in the provider's own words.
+People who ask see the deadline, reminders and whether the link was opened, can ask again after a request expires, and can choose an email when the provider answers. Compliance can remind and cancel the requests it sent.
+
+Copied text across notes
+Bodha now notices when a provider pastes the same paragraph into notes for three or more patients within 60 days, or carries a patient's history or plan forward unchanged visit after visit. Compliance sees each pattern by provider, and a practice template can be marked as approved. It uses no AI and keeps no copy of the text.
+
+A morning email that names what needs help
+At 07:00 practice time admins and compliance get one email listing only what needs them: unanswered or expired provider questions, unassigned notes due today, notes Bodha could not read, overdue compliance cases, new copied-text patterns, refused emailed notes, failed EHR pulls, and payment, plan, claim or join notices. It replaces the separate 48-hour escalation email.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
