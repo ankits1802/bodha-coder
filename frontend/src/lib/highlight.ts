@@ -32,13 +32,26 @@ interface FoldedText {
 const WORD_CHARACTER = /[\p{L}\p{N}]/u;
 const LEADING_MARKS = /^[^\p{L}\p{N}]+/u;
 const TRAILING_MARKS = /[^\p{L}\p{N}]+$/u;
+const LINE_HYPHEN = /^-[ \t]*\r?\n[ \t]*(?=[\p{L}\p{N}])/u;
+const LINE_HYPHEN_REACH = 64;
+
+function lineHyphen(text: string, index: number, folded: string): number {
+  if (text[index] !== "-" || folded === "" || folded.endsWith(" ")) return 0;
+  return LINE_HYPHEN.exec(text.slice(index, index + LINE_HYPHEN_REACH))?.[0].length ?? 0;
+}
 
 function fold(text: string): FoldedText {
   let folded = "";
   const starts: number[] = [];
   const ends: number[] = [];
   let index = 0;
-  for (const char of text) {
+  while (index < text.length) {
+    const joined = lineHyphen(text, index, folded);
+    if (joined > 0) {
+      index += joined;
+      continue;
+    }
+    const char = String.fromCodePoint(text.codePointAt(index) ?? 0);
     const end = index + char.length;
     if (WORD_CHARACTER.test(char)) {
       const lower = char.toLowerCase();

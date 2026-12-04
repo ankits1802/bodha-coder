@@ -18,9 +18,10 @@ from app.codes.nursing_stays import EarlierVisit, initial_nursing_visits, repeat
 from app.codes.payer_rules import PayerClaim, PayerFlag, payer_flags, payer_for
 from app.codes.same_day import same_day_flags
 from app.core.deps import Actor
-from app.models import VOIDED, Analysis, Note, Provider
+from app.models import VOIDED, Note, Provider
 from app.services.audit_log import record_access
 from app.services.payers import listed_payer
+from app.services.placement import current_findings
 from app.services.remittance_matching import same_person
 from app.services.review_actions import current_claim, note_for
 from app.services.visit_levels import visit_codes
@@ -106,9 +107,9 @@ async def _history_flags(db: AsyncSession, note: Note, provider: Provider, codes
 
 
 async def _visit_mdm(db: AsyncSession, note: Note) -> str | None:
-    analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
-    em = (analysis.report or {}).get("em") if analysis else None
-    return em.get("mdm_level") if isinstance(em, dict) else None
+    visit = next((item for item in await current_findings(db, note) if item.kind == "em"), None)
+    level = visit.detail.get("mdm_level") if visit else None
+    return level if isinstance(level, str) else None
 
 
 def _diagnosis_flags(codes: tuple[Code, ...], note: Note) -> list[PayerFlag]:

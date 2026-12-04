@@ -52,6 +52,18 @@ describe("highlightSegments", () => {
     ]);
   });
 
+  it("joins a word hyphenated across a line end, as the backend's quote check does", () => {
+    const text = "Patient is hyper-\n  tension prone. Plan: follow-up in 2 weeks.";
+
+    expect(containsQuote(text, "is hypertension prone")).toBe(true);
+    expect(containsQuote(text, "follow up in 2 weeks")).toBe(true);
+    expect(highlightSegments(text, [{ quote: "hypertension prone", tone: "ok" }])).toEqual([
+      { text: "Patient is ", tone: null },
+      { text: "hyper-\n  tension prone", tone: "ok" },
+      { text: ". Plan: follow-up in 2 weeks.", tone: null },
+    ]);
+  });
+
   it("treats punctuation like whitespace, so a quote that differs only in punctuation is found", () => {
     const text = "Plan: follow-up in 2 weeks; BP 148/88.";
 

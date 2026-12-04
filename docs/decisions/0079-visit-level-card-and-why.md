@@ -42,8 +42,12 @@ had no questions for the provider unless the CDI task happened to write one.
 - **Billed too low on Compliance.** The flagged providers' line on Compliance adds "N billed too low" after "N
   billed too high"; Insights' providers by month already has the column
   ([0069](0069-providers-by-month.md), [0073](0073-flagged-providers-on-compliance.md)).
-- **Quotes match the same way on both sides.** The note highlight folds punctuation like whitespace, as the
-  backend's quote check does, so a verified quote can be marked in the note.
+- **Quotes match the same way on both sides.** The note highlight folds punctuation like whitespace and joins a word
+  hyphenated across a line end, as the backend's quote check does, so a verified quote can be marked in the note.
+- **Card details.** The lowest code of a family that covers straightforward or low MDM (99304, 99221, 99231, 99234)
+  needs Straightforward in the card's rows, as `code_by_mdm` already reaches it. A billed code of another family is
+  "a different family of visit codes" in the Why, never above or below the evidence. A visit level that could not be
+  confirmed is headed "Billed 99309, the level could not be confirmed", never "Bill 99309".
 
 ## Consequences
 

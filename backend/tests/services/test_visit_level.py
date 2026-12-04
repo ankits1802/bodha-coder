@@ -1,9 +1,12 @@
+import pytest
+
 from app.ai.audit import AuditChecklistOutput, RiskArea
 from app.ai.contracts import CodeReview, CodeVerdict, EmReview, ProblemEvidence, RiskEvidence
 from app.codes.billing_codes import Code
 from app.codes.mdm import ELEMENT_NEEDS
 from app.services.findings import visit_findings
 from app.services.visit_level import UNCONFIRMED_TITLE, em_finding
+from tests.em_reports import em_at
 
 HYPOTHYROIDISM = ProblemEvidence(
     name="Hypothyroidism",
@@ -79,6 +82,17 @@ def test_the_lowest_ceiling_wins_the_models_own_code():
     assert (visit.action, visit.code_after, visit.detail["rail"]) == ("lower", "99308", None)
 
 
+def test_a_level_held_down_by_the_reading_says_so_and_never_calls_the_billed_code_unsupported():
+    visit = _visit(_em("99308", CHANGED), "99309")
+    assert visit.reasoning == (
+        "Billed 99309; the note supports 99308 because the reading of the note gives 99308 and its verified "
+        "evidence reaches 99309; the lower one stands."
+    )
+    assert visit.detail["why"]["alternatives"] == [
+        {"code": "99309", "why": "Within the verified evidence, but above the reading of the note"}
+    ]
+
+
 def test_a_billed_code_review_lowering_the_level_wins():
     review = CodeReview(
         items=[CodeVerdict(code="99309", verdict="lower", suggested_code="99308", reason="Data is not documented.")]
@@ -147,6 +161,14 @@ def test_time_below_the_billed_level_brings_a_visit_without_problems_down():
     assert visit.reasoning == (
         "Billed 99309; the note supports 99308 because the documented total time of 22 minutes supports 99308."
     )
+
+
+@pytest.mark.parametrize("code", ["99304", "99221", "99231", "99234"])
+def test_the_lowest_code_that_covers_straightforward_or_low_needs_only_straightforward(code):
+    visit = _visit(em_at(code, "Straightforward"), code)
+    assert (visit.action, visit.detail["verdict"]) == ("keep", "supported")
+    rows = {row["element"]: (row["needed"], row["met"]) for row in visit.detail["levels"] if row["element"] != "time"}
+    assert rows == {element: ("Straightforward", True) for element in ("problems", "data", "risk")}
 
 
 def test_an_upcoded_visit_asks_the_provider_about_each_element_it_lacks():

@@ -3,10 +3,11 @@ from datetime import date
 
 from sqlalchemy import select, update
 
-from app.ai.contracts import PatientFacts
+from app.ai.contracts import PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note
 from tests.builders import marisol_report, practice_with_provider, read_next_note, upload_note
+from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT, text_pdf
 
 REPEATED = {
@@ -67,6 +68,19 @@ async def test_a_second_initial_visit_for_the_same_resident_names_the_first(harn
     assert await payer_flags(harness, practice, repeated) == []
     await born(repeated, date(1958, 3, 14))
     assert await payer_flags(harness, practice, repeated) == [REPEATED]
+
+
+async def test_a_repeated_lowest_initial_visit_suggests_the_subsequent_code_its_verified_mdm_reaches(
+    harness, icd_catalog
+):
+    practice = await practice_with_provider(harness)
+    await nursing_note(harness, practice, "2026-11-02", "99306, I10")
+    repeated = await nursing_note(harness, practice, "2026-11-20", "99304, I10")
+    report = ReviewReport(em=em_at("99304", "Straightforward"))
+    await read_next_note(harness, icd_catalog, report)
+    await read_next_note(harness, icd_catalog, report)
+
+    assert await payer_flags(harness, practice, repeated) == [{**REPEATED, "codes": ["99304"], "suggested": "99307"}]
 
 
 async def test_a_discharge_between_the_visits_starts_a_new_stay(harness):

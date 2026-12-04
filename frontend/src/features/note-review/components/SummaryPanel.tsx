@@ -12,6 +12,7 @@ import { VisitLevelCard } from "./VisitLevelCard";
 
 function EmHeadline({ em }: { em: Finding }) {
   const { code_before: before, code_after: after } = em;
+  if (em.action === "review") return <>{before ? REVIEW_TEXT.billedUnconfirmed(before) : em.title}</>;
   if (before && after && before !== after) return <>{REVIEW_TEXT.billedSupported(before, after)}</>;
   const code = after ?? before;
   return code ? <>{REVIEW_TEXT.billAs(code)}</> : null;

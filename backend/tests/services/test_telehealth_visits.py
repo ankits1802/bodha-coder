@@ -7,7 +7,7 @@ from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
 from app.services.finding import Encounter, Finding
 from app.services.findings import build_findings
-from tests.em_reports import em_at, timed_em
+from tests.em_reports import em_at, time_statement, timed_em
 
 SERVICE_DATE = date(2026, 10, 20)
 
@@ -34,6 +34,12 @@ def test_the_nursing_facility_level_follows_the_mdm_or_the_time_of_the_answer(ic
     assert _visit(icd, "99309, J44.1", high, "02").code_after == "99310"
     timed = timed_em("99214", 35)
     assert _visit(icd, "99310, J44.1", timed, "10").code_after == "99309"
+
+
+def test_a_time_below_the_settings_lowest_code_keeps_the_family_by_mdm_not_an_office_code(icd):
+    em = em_at("99214", "Moderate", basis="Time", time_minutes=20, time_quote=time_statement(20))
+    visit = _visit(icd, "99305, J44.1", em, "02")
+    assert (visit.action, visit.code_before, visit.code_after) == ("keep", "99305", "99305")
 
 
 def test_an_in_person_place_or_an_answer_outside_the_office_families_is_left_as_given(icd):

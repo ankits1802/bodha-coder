@@ -68,9 +68,14 @@ def build_findings(
 
 
 def suggested_claim(
-    report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease, *, encounter: Encounter | None = None
+    report: ReviewReport,
+    billed: tuple[Code, ...],
+    icd: IcdRelease,
+    *,
+    encounter: Encounter | None = None,
+    templated_time: bool = False,
 ) -> tuple[Code, ...]:
-    findings = build_findings(report, billed, icd, encounter=encounter)
+    findings = build_findings(report, billed, icd, encounter=encounter, templated_time=templated_time)
     raised = {item.key: "accept" for item in findings if item.kind == "em" and item.action == "raise"}
     return claim(billed, findings, choices_for(findings, {}) | raised)
 

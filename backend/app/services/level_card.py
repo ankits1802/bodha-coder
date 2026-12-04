@@ -3,7 +3,7 @@ from __future__ import annotations
 from itertools import combinations
 from typing import Any
 
-from app.codes.em import MDM_LEVELS, highest_supported, level_of, lower_em, minutes_needed
+from app.codes.em import MDM_LEVELS, em_position, highest_supported, lower_em, minutes_needed
 from app.codes.mdm import ELEMENT_NEEDS, ELEMENTS, level_rank
 from app.services.em_evidence import EvidenceCount
 
@@ -32,8 +32,12 @@ def verdict_for(action: str) -> str | None:
 
 
 def needed_mdm(code: str | None) -> str | None:
-    level = level_of(code) if code else None
-    return level.mdm if level is not None and level.mdm in MDM_LEVELS else None
+    position = em_position(code) if code else None
+    if position is None or position[0].levels[position[1]].mdm not in MDM_LEVELS:
+        return None
+    family, index = position
+    leveled = [item for item in family.levels if item.mdm in MDM_LEVELS]
+    return MDM_LEVELS[0] if leveled[0] == family.levels[index] else family.levels[index].mdm
 
 
 def reaches(count: EvidenceCount, code: str) -> bool:

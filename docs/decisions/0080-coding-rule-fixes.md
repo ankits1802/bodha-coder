@@ -70,7 +70,8 @@ is POS 02.
 - Deterministic (`codes/telehealth.setting_family_code`, `services/telehealth_visits.telehealth_visit`): at POS 02
   or 10, when the billed E/M is in a nursing facility, inpatient or home family and the model answered an office
   code, the answer is recoded in the billed family at the same MDM level (or by the documented time when the level
-  rests on time) before the visit finding is built, and the reasoning says why. Any other answer is left alone, so
+  rests on time, falling back to the MDM level when the time is below the family's lowest code, so the answer never
+  stays an office code) before the visit finding is built, and the reasoning says why. Any other answer is left alone, so
   a real change of family (a home code for a patient at home) still shows. `build_findings` and `suggested_claim`
   take the note's `Encounter` (place and date of service); every caller passes it.
 
