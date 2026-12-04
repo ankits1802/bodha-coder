@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openQuestions } from "@/components/shared/noteQuestions";
-import { highlightTone, marksFor } from "../findings";
+import { highlightTone, isCopiedText, marksFor } from "../findings";
 import { finding } from "./fixtures";
 
 describe("highlightTone", () => {
@@ -40,6 +40,29 @@ describe("marksFor", () => {
       { quote: "CKD, stable", tone: "warn" },
       { quote: "eGFR 38", tone: "warn" },
     ]);
+  });
+});
+
+describe("copied text", () => {
+  const passage = "Advanced dementia with dependence in all activities of daily living, continue current care";
+  const copied = finding({
+    key: "copied_text:same_passage:41",
+    kind: "audit_risk",
+    action: "info",
+    severity: "High",
+    evidence: [passage],
+    detail: { source: "copied_text", signal: "same_passage", cluster_id: 41 },
+  });
+
+  it("knows a copied-text audit risk by its source", () => {
+    expect(isCopiedText(copied)).toBe(true);
+    expect(isCopiedText(finding({ key: "risk-1", kind: "audit_risk", action: "info" }))).toBe(false);
+    expect(isCopiedText(finding({ kind: "diagnosis", detail: { source: "copied_text" } }))).toBe(false);
+  });
+
+  it("highlights the copied passage in the note as needing a look", () => {
+    const other = finding({ key: "risk-1", kind: "audit_risk", action: "info", evidence: ["ignored"] });
+    expect(marksFor([copied, other])).toEqual([{ quote: passage, tone: "warn" }]);
   });
 });
 

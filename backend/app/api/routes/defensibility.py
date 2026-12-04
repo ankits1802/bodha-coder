@@ -8,18 +8,20 @@ from fastapi.responses import Response
 
 from app.api.blinding import SightedReader
 from app.api.responses.base import ExactRoute, file_download
-from app.api.responses.defensibility import FlaggedDays, NoteDay
+from app.api.responses.defensibility import CopiedPatternDetail, CopiedTemplate, CopiedTextMonth, FlaggedDays, NoteDay
 from app.api.responses.insights import EmMix
 from app.api.routes.billing import INSIGHT_PERIODS
 from app.api.wiring import Store
 from app.codes.em_benchmarks import EmBenchmarks, default_em_benchmarks
-from app.core.calendar import today_in
+from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import COMPLIANCE, INSIGHT_READERS
-from app.services import day_checks, defense_packet, em_mix
+from app.services import copied_text_report, day_checks, defense_packet, em_mix
 
 router = APIRouter(tags=["defensibility"], route_class=ExactRoute)
+ComplianceReader = Annotated[Actor, Depends(require(*COMPLIANCE))]
+COPIED_TEXT = "/compliance/copied-text"
 
 
 def em_benchmark_data() -> EmBenchmarks:
@@ -44,11 +46,27 @@ async def note_day(note_id: str, db: Db, actor: SightedReader) -> dict[str, Any]
 @router.get("/compliance/days", response_model=FlaggedDays)
 async def flagged_days(
     db: Db,
-    actor: Annotated[Actor, Depends(require(*COMPLIANCE))],
+    actor: ComplianceReader,
     start: Annotated[date | None, Query(alias="from")] = None,
     end: Annotated[date | None, Query(alias="to")] = None,
 ) -> dict[str, Any]:
     return await day_checks.flagged_days(db, actor, start, end)
+
+
+@router.get(COPIED_TEXT, response_model=CopiedTextMonth)
+async def copied_text(db: Db, actor: ComplianceReader, month: str | None = None) -> dict[str, Any]:
+    chosen = month or month_of(today_in(actor.zone))
+    return await copied_text_report.copied_text_month(db, actor, chosen)
+
+
+@router.get(f"{COPIED_TEXT}/{{cluster_id}}", response_model=CopiedPatternDetail)
+async def copied_pattern(cluster_id: int, provider_id: str, db: Db, actor: ComplianceReader) -> dict[str, Any]:
+    return await copied_text_report.copied_pattern(db, actor, cluster_id, provider_id)
+
+
+@router.post(f"{COPIED_TEXT}/{{cluster_id}}/template", response_model=CopiedTemplate)
+async def approve_template(cluster_id: int, db: Db, actor: ComplianceReader) -> dict[str, Any]:
+    return await copied_text_report.approve_template(db, actor, cluster_id)
 
 
 @router.get("/insights/em-mix", response_model=EmMix)

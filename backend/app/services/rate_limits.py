@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import hold_transaction_lock
 from app.core.errors import RateLimited
 from app.core.security import digest
 from app.models import RateEvent, utcnow
@@ -73,7 +74,7 @@ async def hit(db: AsyncSession, rule: RateRule, key: str | None) -> None:
     now = utcnow()
     key_hash = digest(key or UNKNOWN_KEY)
     same_key = (RateEvent.bucket == rule.bucket, RateEvent.key_hash == key_hash)
-    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"{rule.bucket}:{key_hash}", 0))))
+    await hold_transaction_lock(db, f"{rule.bucket}:{key_hash}")
     await db.execute(delete(RateEvent).where(*same_key, RateEvent.created_at <= now - rule.window))
     await _purge_stale(db, now)
     count, oldest = (await db.execute(select(func.count(), func.min(RateEvent.created_at)).where(*same_key))).one()

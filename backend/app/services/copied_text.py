@@ -1,0 +1,301 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from itertools import takewhile
+
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import hold_transaction_lock
+from app.core.passages import ASSESSMENT_PLAN, EXAM, HPI, ROS, TIME
+from app.models import Note, NoteText, Passage, PassageCluster, PassageNote, Provider
+from app.services.finding import Finding
+from app.services.passage_index import LOCK_PREFIX
+
+__all__ = [
+    "CARRIED_FORWARD",
+    "CARRIED_VISITS",
+    "FINDING_SOURCE",
+    "PATTERN_WINDOW_DAYS",
+    "SAME_PASSAGE",
+    "SAME_PATIENTS",
+    "TIME_PATIENTS",
+    "TIME_STATEMENT",
+    "Member",
+    "OwnPassage",
+    "Signal",
+    "Visit",
+    "copied_text_findings",
+    "count_new_patterns",
+    "is_templated_time",
+    "mark_crossings",
+    "note_signals",
+    "open_clusters",
+]
+
+SAME_PATIENTS = 3
+CARRIED_VISITS = 3
+TIME_PATIENTS = 3
+PATTERN_WINDOW_DAYS = 60
+SAME_PASSAGE, CARRIED_FORWARD, TIME_STATEMENT = "same_passage", "carried_forward", "time_statement"
+HIGH, MEDIUM = "High", "Medium"
+HIGH_SECTIONS = (HPI, ASSESSMENT_PLAN)
+CARRIED_SECTIONS = (HPI, ASSESSMENT_PLAN)
+FINDING_SOURCE = "copied_text"
+SECTION_WORDS = {
+    HPI: "history of present illness",
+    ROS: "review of systems",
+    EXAM: "exam",
+    ASSESSMENT_PLAN: "assessment and plan",
+    TIME: "time statement",
+}
+REASONS = {
+    SAME_PASSAGE: "The same text in many patients' notes is what cloned-documentation audits look for. "
+    "Check that it describes this visit.",
+    CARRIED_FORWARD: "Text carried forward unchanged visit after visit is what cloned-documentation audits look for. "
+    "Check that it describes this visit.",
+    TIME_STATEMENT: "A time statement repeated word for word across patients reads as a template, "
+    "so the time it states is not verified.",
+}
+UNNAMED_PROVIDER = "this provider"
+
+
+@dataclass(frozen=True)
+class OwnPassage:
+    cluster_id: int
+    section: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class Visit:
+    note_ref: int
+    provider_id: str
+    patient_key: int | None
+    service_date: date
+
+
+@dataclass(frozen=True)
+class Member:
+    cluster_id: int
+    section: str
+    visit: Visit
+
+
+@dataclass(frozen=True)
+class Signal:
+    kind: str
+    passage: OwnPassage
+    notes: int
+    patients: int
+    others: int
+    since: date
+    severity: str
+
+
+def open_clusters() -> tuple[ColumnElement[bool], ...]:
+    return (PassageCluster.template.is_(False), PassageCluster.approved_at.is_(None))
+
+
+def note_signals(
+    visit: Visit, own: Sequence[OwnPassage], members: Sequence[Member], history: Sequence[Visit]
+) -> list[Signal]:
+    found: dict[tuple[str, int], Signal] = {}
+    for passage in own:
+        in_cluster = [member for member in members if member.cluster_id == passage.cluster_id]
+        for signal in _passage_signals(visit, passage, in_cluster, history):
+            found.setdefault((signal.kind, passage.cluster_id), signal)
+    return list(found.values())
+
+
+async def copied_text_findings(db: AsyncSession, note: Note, *, at: datetime) -> list[Finding]:
+    reviewed = await _signals_for(db, note.id)
+    if reviewed is None or not reviewed[1]:
+        return []
+    row, signals = reviewed
+    await _mark_crossed(db, row.practice_id, {signal.passage.cluster_id for signal in signals}, at)
+    text = await db.scalar(
+        select(NoteText.text).where(NoteText.note_id == note.id, NoteText.revision == row.text_revision)
+    )
+    provider = await db.scalar(select(Provider.name).where(Provider.id == row.provider_id)) or UNNAMED_PROVIDER
+    return [_finding(signal, provider, text or "", row.text_revision) for signal in signals]
+
+
+async def count_new_patterns(db: AsyncSession, practice_id: str, *, since: datetime) -> int:
+    if since.tzinfo is None:
+        raise ValueError("since must carry a time zone")
+    counted = await db.scalar(
+        select(func.count())
+        .select_from(PassageCluster)
+        .where(PassageCluster.practice_id == practice_id, PassageCluster.flagged_at >= since, *open_clusters())
+    )
+    return counted or 0
+
+
+async def is_templated_time(db: AsyncSession, note_id: str) -> bool:
+    reviewed = await _signals_for(db, note_id)
+    return reviewed is not None and any(signal.kind == TIME_STATEMENT for signal in reviewed[1])
+
+
+async def mark_crossings(db: AsyncSession, note_id: str, *, at: datetime) -> int:
+    reviewed = await _signals_for(db, note_id)
+    if reviewed is None:
+        return 0
+    crossed = {signal.passage.cluster_id for signal in reviewed[1]}
+    await _mark_crossed(db, reviewed[0].practice_id, crossed, at)
+    return len(crossed)
+
+
+def _passage_signals(
+    visit: Visit, passage: OwnPassage, members: Sequence[Member], history: Sequence[Visit]
+) -> list[Signal]:
+    notes, patients, others, since = _spread(visit, members)
+    if passage.section == TIME:
+        timed = patients >= TIME_PATIENTS
+        return [Signal(TIME_STATEMENT, passage, notes, patients, others, since, MEDIUM)] if timed else []
+    found = []
+    if patients >= SAME_PATIENTS:
+        severity = HIGH if passage.section in HIGH_SECTIONS else MEDIUM
+        found.append(Signal(SAME_PASSAGE, passage, notes, patients, others, since, severity))
+    run = _carried(members, history) if passage.section in CARRIED_SECTIONS else []
+    if len(run) >= CARRIED_VISITS:
+        found.append(Signal(CARRIED_FORWARD, passage, len(run), 1, 0, run[-1].service_date, HIGH))
+    return found
+
+
+def _spread(visit: Visit, members: Sequence[Member]) -> tuple[int, int, int, date]:
+    start = visit.service_date - timedelta(days=PATTERN_WINDOW_DAYS)
+    mine = [
+        member.visit
+        for member in members
+        if member.visit.provider_id == visit.provider_id
+        and start <= member.visit.service_date <= visit.service_date
+        and member.visit.patient_key is not None
+    ]
+    patients = {seen.patient_key for seen in mine}
+    others = [seen for seen in mine if seen.patient_key != visit.patient_key]
+    since = min((seen.service_date for seen in others), default=visit.service_date)
+    return len({seen.note_ref for seen in mine}), len(patients), len(patients - {visit.patient_key}), since
+
+
+def _carried(members: Sequence[Member], history: Sequence[Visit]) -> list[Visit]:
+    holding = {member.visit.note_ref for member in members if member.section in CARRIED_SECTIONS}
+    return list(takewhile(lambda seen: seen.note_ref in holding, history))
+
+
+async def _signals_for(db: AsyncSession, note_id: str) -> tuple[PassageNote, list[Signal]] | None:
+    row = await db.scalar(select(PassageNote).where(PassageNote.note_id == note_id))
+    if row is None:
+        return None
+    own = await _own_passages(db, row.id)
+    if not own:
+        return row, []
+    history = await _history(db, row)
+    members = await _members(db, row, {passage.cluster_id for passage in own}, history)
+    return row, note_signals(_visit_of(row), own, members, history)
+
+
+async def _own_passages(db: AsyncSession, note_ref: int) -> list[OwnPassage]:
+    rows = await db.execute(
+        select(Passage.cluster_id, Passage.section, Passage.start_offset, Passage.end_offset)
+        .join(PassageCluster, PassageCluster.id == Passage.cluster_id)
+        .where(Passage.note_ref == note_ref, *open_clusters())
+        .order_by(Passage.ordinal)
+    )
+    return [OwnPassage(*found) for found in rows.all()]
+
+
+async def _history(db: AsyncSession, row: PassageNote) -> list[Visit]:
+    if row.patient_key is None:
+        return [_visit_of(row)]
+    rows = await db.execute(
+        select(PassageNote.id, PassageNote.provider_id, PassageNote.patient_key, PassageNote.service_date)
+        .where(
+            PassageNote.practice_id == row.practice_id,
+            PassageNote.patient_key == row.patient_key,
+            PassageNote.service_date <= row.service_date,
+        )
+        .order_by(PassageNote.service_date.desc(), PassageNote.id.desc())
+    )
+    visits = [Visit(*found) for found in rows.all()]
+    position = next((index for index, seen in enumerate(visits) if seen.note_ref == row.id), None)
+    return visits[position:] if position is not None else [_visit_of(row)]
+
+
+async def _members(db: AsyncSession, row: PassageNote, clusters: set[int], history: list[Visit]) -> list[Member]:
+    start = row.service_date - timedelta(days=PATTERN_WINDOW_DAYS)
+    same_provider = and_(
+        PassageNote.provider_id == row.provider_id, PassageNote.service_date.between(start, row.service_date)
+    )
+    rows = await db.execute(
+        select(
+            Passage.cluster_id,
+            Passage.section,
+            PassageNote.id,
+            PassageNote.provider_id,
+            PassageNote.patient_key,
+            PassageNote.service_date,
+        )
+        .join(PassageNote, PassageNote.id == Passage.note_ref)
+        .where(
+            Passage.cluster_id.in_(clusters),
+            or_(same_provider, Passage.note_ref.in_([seen.note_ref for seen in history])),
+        )
+    )
+    return [Member(cluster, section, Visit(*facts)) for cluster, section, *facts in rows.all()]
+
+
+async def _mark_crossed(db: AsyncSession, practice_id: str, cluster_ids: set[int], at: datetime) -> None:
+    if cluster_ids:
+        await hold_transaction_lock(db, LOCK_PREFIX + practice_id)
+        await db.execute(
+            update(PassageCluster)
+            .where(PassageCluster.id.in_(cluster_ids), PassageCluster.flagged_at.is_(None))
+            .values(flagged_at=at)
+        )
+
+
+def _visit_of(row: PassageNote) -> Visit:
+    return Visit(row.id, row.provider_id, row.patient_key, row.service_date)
+
+
+def _finding(signal: Signal, provider: str, text: str, revision: int) -> Finding:
+    passage = signal.passage
+    quote = text[passage.start : passage.end]
+    return Finding(
+        kind="audit_risk",
+        key=f"{FINDING_SOURCE}:{signal.kind}:{passage.cluster_id}",
+        action="info",
+        title=_title(signal, provider),
+        reasoning=REASONS[signal.kind],
+        evidence=(quote,) if quote.strip() else (),
+        severity=signal.severity,
+        detail={
+            "source": FINDING_SOURCE,
+            "signal": signal.kind,
+            "cluster_id": passage.cluster_id,
+            "section": passage.section,
+            "start": passage.start,
+            "end": passage.end,
+            "text_revision": revision,
+            "notes": signal.notes,
+            "patients": signal.patients,
+            "since": signal.since.isoformat(),
+        },
+        default_choice="keep",
+    )
+
+
+def _title(signal: Signal, provider: str) -> str:
+    section = SECTION_WORDS[signal.passage.section]
+    day = f"{signal.since.day} {signal.since:%b %Y}"
+    if signal.kind == CARRIED_FORWARD:
+        earlier = signal.notes - 1
+        return f"This {section} is carried forward unchanged from the patient's {earlier} previous visits since {day}"
+    others = f"{signal.others} other patients' notes by {provider} since {day}"
+    if signal.kind == TIME_STATEMENT:
+        return f"This time statement appears word for word in {others}"
+    return f"This {section} also appears in {others}"

@@ -23,6 +23,7 @@ const ROW = {
   flagged: 0,
   high_risk: 0,
   straight_to_billing: 1,
+  copied_text: 0,
 };
 
 describe("ProviderMonthPanel", () => {

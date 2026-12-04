@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, claim_file_key
 from app.adapters.sftp import FileLink, LinkRefused
+from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import ClaimDelivery, ClaimSubmission, ClaimSubmissionItem, ClearinghouseConnection, new_id, utcnow
@@ -210,7 +211,7 @@ async def _record(
 
 async def _next_control(db: AsyncSession, connection: ClearinghouseConnection) -> int:
     sender = f"claim-control:{connection.sender_qualifier}:{connection.sender_id}"
-    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(sender, 0))))
+    await hold_transaction_lock(db, sender)
     last = await db.scalar(
         select(func.max(ClaimSubmission.control_number)).where(
             ClaimSubmission.sender_qualifier == connection.sender_qualifier,

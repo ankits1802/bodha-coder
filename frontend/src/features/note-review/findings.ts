@@ -30,9 +30,16 @@ export function highlightTone(finding: Pick<Finding, "kind" | "action">): Highli
   return null;
 }
 
+const COPIED_TEXT_SOURCE = "copied_text";
+const COPIED_TEXT_TONE: HighlightTone = "warn";
+
+export function isCopiedText(finding: Pick<Finding, "kind" | "detail">): boolean {
+  return finding.kind === "audit_risk" && finding.detail.source === COPIED_TEXT_SOURCE;
+}
+
 export function marksFor(findings: Finding[]): Mark[] {
   return findings.flatMap((finding) => {
-    const tone = highlightTone(finding);
+    const tone = isCopiedText(finding) ? COPIED_TEXT_TONE : highlightTone(finding);
     return tone ? finding.evidence.map((quote) => ({ quote, tone })) : [];
   });
 }

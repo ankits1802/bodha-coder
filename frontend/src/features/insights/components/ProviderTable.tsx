@@ -14,6 +14,7 @@ const COUNT_COLUMNS: readonly CountKey[] = [
   "flagged",
   "high_risk",
   "straight_to_billing",
+  "copied_text",
 ];
 
 export function ProviderTable({ providers, month }: { providers: ProviderMonthRow[]; month: string }) {

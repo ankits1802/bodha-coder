@@ -14,6 +14,7 @@ from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet,
 from app.services.analysis import latest_codes, next_revision, request_analysis, save_findings
 from app.services.analysis_records import billed_context
 from app.services.audit_log import record_access
+from app.services.copied_text import copied_text_findings
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
@@ -195,7 +196,7 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
     findings = build_findings(
         ReviewReport.model_validate(current.report), billed, icd.for_service_date(note.service_date)
     )
-    await save_findings(db, derived, findings)
+    await save_findings(db, derived, [*findings, *await copied_text_findings(db, note, at=utcnow())])
     await db.flush()
     await refresh_placement(db, note)
 

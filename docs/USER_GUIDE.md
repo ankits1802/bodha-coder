@@ -263,6 +263,14 @@ When it looks risky, **Flag for compliance** with a reason sends it to the Compl
 An approved note shows **Approved** with **Reopen** until it is exported. A note Bodha could not read
 shows **Read again**.
 
+**Audit risk** can hold copied text: "This assessment and plan also appears in 8 other patients' notes by
+Elena Varga since 3 Nov 2026" when the provider used the same passage for three or more patients within
+60 days, "carried forward unchanged from the patient's 2 previous visits" when a history or assessment
+repeats across the patient's last three visits, and "This time statement appears word for word" when the
+same total-time sentence, minutes included, is in three patients' notes. The passage is marked in the
+note as **Needs detail**. Check that it describes this visit; the risk is High or Medium and never sends
+the note to Compliance by itself.
+
 ### Asking the provider
 
 1. The claim bar always shows **Ask for addendum** (key `q`). With questions from Bodha open it is the main
@@ -339,10 +347,21 @@ the note supports, or when it carries a high audit risk.
    with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
    flagged it, the reason they gave (kept even after compliance has acted on the note) and where the note
    is now. A note opens from the list.
+6. **Copied text**, below, follows the same **Month**. It lists each provider who used one passage for
+   three or more patients, or for three or more visits of one patient, in that month or the 60 days
+   before it, with the number of their notes in the month and their **patterns**. Open a provider to see
+   each pattern: its section (**Assessment and plan**, **History of present illness**, **Exam**,
+   **Review of systems** or **Time statement**), its notes, patients and first and last day. Open a
+   pattern to read the passage and the notes that hold it; a note opens from the list. Opening a passage
+   is written to the access log. **Mark as approved template** silences a passage the practice accepts
+   (a standard exam, for example): it leaves the list and raises no more audit risks. The approval is in
+   the activity log with who and when. A passage that three providers use is treated as the practice's
+   template and never listed.
 
 Compliance decisions are signed, like approvals. The person who flagged a note cannot clear it. The
-**Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text** and a
-high share of the top visit levels.
+**Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text** (two
+notes of that day share a copied passage that is not an approved template) and a high share of the top
+visit levels.
 
 ### More of your work
 
@@ -423,8 +442,9 @@ notes** and **Insights**, with **Help**.
   is by calendar month: pick the **Month** (this month or one of the eleven before it) and each provider
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
   **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
-  **High risk** (a critical audit risk in the current reading) and **Straight to billing** (approved as
-  billed, never asked or flagged). These figures are not links.
+  **High risk** (a critical audit risk in the current reading), **Straight to billing** (approved as
+  billed, never asked or flagged) and **Copied text** (visits that hold a passage listed under Copied
+  text on the Compliance page). These figures are not links.
 
 What you cannot do: open notes or the Review queue (the provider names in **Recent uploads** link there,
 and the page answers **Your role can't open this page.**), search, use the Inbox, comment, or open

@@ -5,11 +5,12 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, practice_prefix
 from app.core.config import get_settings
+from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
 from app.models import Practice, Remittance, RemittanceLine, new_id
@@ -76,7 +77,7 @@ async def upload_remittance(
 
 async def _refuse_duplicate(db: AsyncSession, store: ObjectStore, actor: Actor, checksum: str) -> None:
     await _record_missing_checksums(db, store, actor.practice_id)
-    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"remittance:{actor.practice_id}", 0))))
+    await hold_transaction_lock(db, f"remittance:{actor.practice_id}")
     earlier = (
         await db.execute(
             select(Remittance.created_at, Remittance.file_name)

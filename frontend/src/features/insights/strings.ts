@@ -43,6 +43,7 @@ export const INSIGHTS_TEXT = {
     flagged: "Flagged",
     high_risk: "High risk",
     straight_to_billing: "Straight to billing",
+    copied_text: "Copied text",
   },
   noProviders: "No provider notes in this month",
   providersLoading: "Loading providers",

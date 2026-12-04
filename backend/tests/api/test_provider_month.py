@@ -17,6 +17,7 @@ ZERO = {
     "flagged": 0,
     "high_risk": 0,
     "straight_to_billing": 0,
+    "copied_text": 0,
 }
 
 

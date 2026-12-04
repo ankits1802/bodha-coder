@@ -373,6 +373,14 @@ export type DayFlag = ProviderDay["flags"][number];
 export type NoteDay = Schemas["NoteDay"];
 export type FlaggedDays = Schemas["FlaggedDays"];
 
+export type CopiedPattern = Schemas["CopiedPattern"];
+export type PassageSection = CopiedPattern["section"];
+export type CopiedTextProvider = Schemas["CopiedTextProvider"];
+export type CopiedTextMonth = Schemas["CopiedTextMonth"];
+export type CopiedTextNote = Schemas["CopiedTextNote"];
+export type CopiedPatternDetail = Schemas["CopiedPatternDetail"];
+export type CopiedTemplate = Schemas["CopiedTemplate"];
+
 export type EmMixLevel = Schemas["EmMixLevel"];
 export type EmMixDirection = NonNullable<EmMixLevel["direction"]>;
 export type EmMixFamily = Schemas["EmMixFamily"];

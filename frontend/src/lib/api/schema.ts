@@ -751,6 +751,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/compliance/copied-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["copied_text_api_compliance_copied_text_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compliance/copied-text/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["copied_pattern_api_compliance_copied_text__cluster_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compliance/copied-text/{cluster_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_template_api_compliance_copied_text__cluster_id__template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compliance/days": {
         parameters: {
             query?: never;
@@ -4621,6 +4669,47 @@ export interface components {
         ConnectionCheck: {
             ok: boolean;
         };
+        CopiedPattern: {
+            cluster_id: number;
+            first_date: string;
+            last_date: string;
+            notes: number;
+            patients: number;
+            section: "hpi" | "ros" | "exam" | "assessment_plan" | "time";
+        };
+        CopiedPatternDetail: {
+            approved: boolean;
+            cluster_id: number;
+            notes: components["schemas"]["CopiedTextNote"][];
+            passage: string;
+            section: "hpi" | "ros" | "exam" | "assessment_plan" | "time";
+            source_note_id: string;
+        };
+        CopiedTemplate: {
+            approved_at: string;
+            approved_by_name: string;
+            cluster_id: number;
+        };
+        CopiedTextMonth: {
+            month: string;
+            providers: components["schemas"]["CopiedTextProvider"][];
+        };
+        CopiedTextNote: {
+            file_name: string;
+            headline: string | null;
+            id: string;
+            lane: ("approve" | "coder" | "provider" | "compliance") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            patient_name: string | null;
+            service_date: string;
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+        };
+        CopiedTextProvider: {
+            notes: number;
+            patterns: components["schemas"]["CopiedPattern"][];
+            provider_id: string;
+            provider_name: string;
+        };
         Created: {
             id: string;
         };
@@ -6187,6 +6276,7 @@ export interface components {
             asked: number;
             billed_too_high: number;
             billed_too_low: number;
+            copied_text: number;
             flagged: number;
             high_risk: number;
             matched: number;
@@ -9343,6 +9433,173 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    copied_text_api_compliance_copied_text_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopiedTextMonth"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    copied_pattern_api_compliance_copied_text__cluster_id__get: {
+        parameters: {
+            query: {
+                provider_id: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopiedPatternDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_template_api_compliance_copied_text__cluster_id__template_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                cluster_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopiedTemplate"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
