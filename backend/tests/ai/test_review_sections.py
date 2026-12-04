@@ -113,16 +113,19 @@ async def test_the_em_prompt_lists_critical_care_same_day_stays_and_the_modifier
     assert "- XS: Separate structure" in prompt
 
 
-async def test_the_em_prompt_checks_the_billed_level_and_needs_named_drugs() -> None:
+async def test_the_em_prompt_checks_the_billed_level_and_itemises_named_drugs_with_their_effect() -> None:
     client = FakeModelClient([as_text({"patient": patient_answer(), "em": em_answer()})])
 
     await review_note(client, review_inputs(sections=("em",)))
 
     prompt = client.calls[0].prompt
     assert "Your task is to CHECK that\nchoice against the note" in prompt
-    assert '- "Continue current", "continue current medications", "continue meds"' in prompt
+    assert '"Continue current", "continue current medications", "continue meds"' in prompt
+    assert 'A bare continuation such as "Continue metoprolol 25 mg twice daily" with no effect assessed' in prompt
     assert "When you hesitate\n  between two levels, code is the LOWER one" in prompt
-    assert "drugs_managed: each prescription drug the note names" in prompt
+    assert '- risk: each management decision, {"kind", "drug", "decision", "effect_quote", "quote"}' in prompt
+    assert "drugs_managed" not in prompt and "most common level" not in prompt
+    assert "code (99307) covers straightforward MDM only; low MDM is 99308." in prompt
 
 
 async def test_the_cdi_prompt_reads_the_note_with_the_billed_codes() -> None:

@@ -1,0 +1,63 @@
+# 0078 Visit levels locked to verified, itemised evidence
+
+Date: 2026-12-04
+
+Context: ChartMate's E/M prompt leaned low, partly through mistakes in its tables (prescription drug management
+as Low risk, no "2 or more stable chronic illnesses" at Moderate, "do not select 99309 when only one or two stable
+chronic conditions with no data review", "when in doubt select lower"), and that matched human coders who code
+99308 for a typical subsequent nursing facility visit. Bodha corrected the tables to the AMA 2021 and 2023
+guidelines ([0067](0067-billed-level-rails-and-cdi-against-billed-codes.md)), but then the only brakes left were
+the model's own judgement and a weak drug check, so it over-called 99309. The weak spots: `MdmElement` held only a
+level and a reason; `is_named_drug` accepted any non-generic name and any decision found in the model's own quote,
+and fired only when the model set `risk_from_drugs`; the prompt had no data definitions; `supported_visit` fell
+back to the model's `mdm_level` when the elements were null; the billed-code review was told to agree with the
+E/M task; the prompt said "Moderate is the most common level for primary care" and that the lowest subsequent
+nursing facility code covers straightforward or low MDM (99307 is straightforward only); quotes and minutes were
+never checked against the note; and a diagnosis was "supported" on one MEAT element, so the word "stable" passed
+and HCC capture followed it. The owner's requirement: never upcode without evidence. The middle ground keeps the
+AMA tables and locks the level to verified, itemised evidence counted conservatively.
+
+## Choice
+
+| Rule | Where |
+|---|---|
+| The E/M task returns evidence, not levels: `problems` (`name`, `category`, `status`, `assessment_quote`, `plan_quote`), `data` (`kind`, `item`, `source`, `quote`, `reason_quote`), `risk` (`kind`, `drug`, `decision`, `effect_quote`, `quote`), `time_minutes` and `time_quote`. The categories and kinds are the rows of the AMA MDM table, sent to Gemini as enums. `mdm_level`, `mdm_elements`, `risk_from_drugs` and `drugs_managed` are gone; reports stored before still validate (unknown keys are ignored, the lists default to empty) | `ai/contracts.py`, `ai/prompts/em_mdm.py` |
+| Every quote is looked for in the note text the model read (the note, or its own transcription of a scan), folding case, whitespace, punctuation, line breaks and a word hyphenated across a line end, starting at a word (a quote cut short at its last word still matches). An item whose quote is not found is dropped; a plan, effect or historian reason that is not found is cleared; a time whose statement is not found, or does not name the minutes, is dropped. Each is kept in `em.unverified` and shown in the finding | `core/quotes.py`, `ai/evidence.py`, `ai/review.py` |
+| Bodha computes each element in code from the AMA table and takes 2 of 3; a level needs at least one problem with a verified assessment | `codes/mdm.py` |
+| Counting, conservatively: a problem counts with its own assessment and plan; problems without a plan of their own (none, a generic plan such as "continue current medications" or "follow up next month", or only the problem's name and status words) count together as one problem at Low at most. Prescription drug management is Moderate only for a drug named in its quote, with a decision (start, stop, change, continue) and its effect assessed: a response, side-effect or symptom word, or a vital sign or lab value with a number that is not the dose. A bare "Continue metoprolol 25 mg BID" is Low; an unnamed drug is not counted. Each unique test counts once (ordered and reviewed is one, a panel is one); the facility's nursing notes, MAR, care plans and flow sheets are not external notes; staff count as an independent historian only with the note's words showing the patient cannot give the history; a discussion with family or facility staff is not an external discussion; time counts only as a statement of total time naming its minutes | `services/em_evidence.py` |
+| Lowest wins: the model's code, the verified evidence (the higher of MDM and total time, as the AMA allows either) and a lower verdict of the billed-code review each cap the level. No counted problem and no counted time gives "Visit level could not be confirmed" (action `review`), never the model's level. A code chosen on documented time with no verified time is not kept | `services/visit_level.py` |
+| The billed-code review judges the billed visit code on its own; the "agree with the E/M task" instruction is removed. "Moderate is the most common level" is removed; the note on the lowest codes says 99307 is straightforward only | `ai/prompts/code_review.py`, `ai/prompts/em.py` |
+| Raises are asymmetric: suggested only when the MDM from verified items reaches the higher code (never on time alone), there is no Critical audit risk (a failed medical necessity standard always adds one), and only one level above the billed code. A raise's default choice is keep, so the coder opts in, and keeping it needs no reason. A note with a raise is never auto-approved. Bodha's suggested claim for blind audits and evaluation runs carries the raise, since it is Bodha's suggestion | `services/visit_level.py`, `services/override_reasons.py`, `services/auto_approval.py`, `services/findings.suggested_claim` |
+| A diagnosis is supported only with an assessment plus monitoring, evaluation or treatment specific to the condition; a status word alone ("stable", "chronic", "controlled") is unsupported. HCC capture counts only supported and needs-specificity diagnoses, so it follows | `ai/prompts/diagnoses.py`, `services/risk_adjustment.py` |
+| `PROMPT_VERSION` 2026.12.1 | `ai/review.py` |
+
+The finding keeps `detail.mdm_level`, `mdm_elements` (now computed, with the counted items as each reason),
+`time_minutes` (verified and counted), `rail` and `model_code`, so the defense packet, Compliance and day checks
+read as before, and adds `evidence_items` (every item with whether it counted and why not), `unverified`,
+`raise_blocked`, `raise_target` and `raise_capped` ([0079](0079-visit-level-card-and-why.md) shows them).
+
+The prescription drug rule asks for the effect on every decision, a start included: the statement of the
+condition the drug treats (for a start, the finding that led to it). Bodha cannot prove that the effect statement
+is about the drug's own condition; it checks that the statement is a response or a measurement in the note, and
+the prompt asks the model to quote the one about that condition.
+
+The demo model writes itemised evidence that counts to the level of its outcome: one problem quoting a plan line,
+and the risk an over-the-counter drug (Low), prescription drug management with a drug and a measurement found in
+the note or a limiting social determinant (Moderate), or a decision about hospitalization (High).
+
+## Consequences
+
+- Fewer 99309s on subsequent nursing facility visits whose plans continue drugs without an assessment, and more
+  visits Bodha cannot confirm when the model returns no itemised evidence: those wait for a coder instead of
+  taking the model's level.
+- Discharge and critical care codes, which are time-only, need a verified total time; without one the visit level
+  is not confirmed. 99211 and other levels without an MDM level need at least one counted problem.
+- A raise no longer moves the claim by default. Insights still counts it as billed too low; the suggested claim used
+  for measurement includes it.
+- Re-deriving findings from a report stored before 2026.12.1 (a billed-code edit) gives "could not be confirmed"
+  for its visit level: those reports carry no itemised evidence. Reading the note again gives the new evidence.
+- The gold set gains GS-51 to GS-60 (bare continue, two one-line stable problems, nursing notes, a test ordered and
+  reviewed, a raise with full evidence, a raise blocked by a missing quote, "stable" alone for HCC, a total-time
+  statement, a staff historian while the patient can give the history, and a panel read as one test). GS-31 now
+  counts staff and family as an independent historian because of dementia (data Low, code unchanged) and GS-49
+  counts its two one-line stable problems as Low (code unchanged): 60 cases.

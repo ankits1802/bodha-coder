@@ -2,12 +2,13 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import DiagnosisFinding, EmReview, ReviewReport
+from app.ai.contracts import DiagnosisFinding, ReviewReport
 from app.codes.billing_codes import Code
 from app.codes.icd import load_catalog
 from app.services.finding_impacts import ClaimContext, amount_changes
 from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for
+from tests.em_reports import em_at
 
 SERVICE_DATE = date(2026, 11, 25)
 BILLED = (Code("99215", "CPT"), Code("I10", "ICD-10"), Code("E11.9", "ICD-10"), Code("N18.30", "ICD-10"))
@@ -21,7 +22,7 @@ def _diagnosis(code: str, status: str, name: str) -> DiagnosisFinding:
 @pytest.fixture(scope="module")
 def findings() -> list[Finding]:
     report = ReviewReport(
-        em=EmReview(code="99214", mdm_level="Moderate", justification="Moderate decision-making."),
+        em=em_at("99214", "Moderate", justification="Moderate decision-making."),
         diagnoses=[
             _diagnosis("E11.65", "supported", "Type 2 diabetes with hyperglycemia"),
             _diagnosis("I12.9", "supported", "Hypertensive chronic kidney disease"),

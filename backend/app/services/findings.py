@@ -4,17 +4,20 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.codes.billing_codes import Code, is_known_cpt
-from app.codes.em import compare_em, describe_em, em_position, is_em_code
+from app.codes.em import is_em_code
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
-from app.services.em_support import LEAD_DIRECTIONS, supported_visit, visit_reasoning
 from app.services.finding import Finding
+from app.services.finding_why import with_why
+from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, claim
+from app.services.visit_level import em_finding
 
 __all__ = [
     "Finding",
@@ -45,7 +48,7 @@ def build_findings(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelea
     findings: list[Finding] = []
     timing: VisitTime | None = None
     if report.em is not None:
-        findings += visit_findings(report.em, billed, report.code_review)
+        findings += visit_findings(report.em, billed, report.code_review, audit=report.audit)
         timing = additions.visit_time(report.em, findings[0])
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
@@ -56,64 +59,26 @@ def build_findings(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelea
     findings += cdi_findings(_section(report.cdi), billed)
     findings += audit_findings(_section(report.audit))
     findings += mips_findings(_section(report.mips))
-    return findings
+    return with_why(findings)
 
 
 def suggested_claim(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease) -> tuple[Code, ...]:
     findings = build_findings(report, billed, icd)
-    return claim(billed, findings, choices_for(findings, {}))
+    raised = {item.key: "accept" for item in findings if item.kind == "em" and item.action == "raise"}
+    return claim(billed, findings, choices_for(findings, {}) | raised)
 
 
-def visit_findings(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> list[Finding]:
-    visit = em_finding(em, billed, review)
+def visit_findings(
+    em: EmReview,
+    billed: tuple[Code, ...],
+    review: CodeReview | None = None,
+    *,
+    audit: AuditChecklistOutput | None = None,
+) -> list[Finding]:
+    visit = em_finding(em, billed, review, audit=audit)
     add_ons = additions.add_on_findings(em, billed, visit)
-    return [visit, *additions.modifier_findings(em, billed, visit, add_ons), *add_ons]
-
-
-def em_finding(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> Finding:
-    billed_em = next((code.code for code in billed if code.type == "CPT" and is_em_code(code.code)), None)
-    verdict = _billed_verdict(review, billed_em)
-    visit = supported_visit(em, billed_em, verdict)
-    comparison = compare_em(billed_em, visit.code)
-    em_reason = review.em_reason if review else ""
-    stated = (em.justification or em_reason) if comparison.direction in LEAD_DIRECTIONS else ""
-    because = visit.explanation or stated or " ".join(part for part in (em_reason, em.justification) if part)
-    detail = {
-        "family": comparison.family,
-        "level_difference": comparison.level_difference,
-        "basis": em.basis,
-        "mdm_level": visit.mdm,
-        "mdm_elements": visit.elements.model_dump() if visit.elements else None,
-        "time_minutes": em.time_minutes,
-        "next_level_needs": em.next_level_needs,
-        "alternative_code": _alternative(em.alternative_code, visit.code),
-        "alternative_reason": em.alternative_reason if _alternative(em.alternative_code, visit.code) else None,
-        "model_code": em.code,
-        "rail": visit.rail,
-        "drugs_managed": [drug.model_dump() for drug in em.drugs_managed],
-    }
-    title = describe_em(visit.code) if visit.code else "Visit level could not be confirmed"
-    action = comparison.direction if visit.code else "review"
-    default = "keep" if action in ("keep", "not_applicable") else "accept"
-    reasoning = visit_reasoning(billed_em, visit.code, action, because)
-    return Finding(
-        "em", "em", action, title or "", reasoning, billed_em, visit.code, tuple(em.evidence), None, detail, default
-    )
-
-
-def _billed_verdict(review: CodeReview | None, billed_em: str | None) -> CodeVerdict | None:
-    if review is None or billed_em is None:
-        return None
-    return next((item for item in review.items if item.code.strip().upper() == billed_em.upper()), None)
-
-
-def _alternative(alternative: str | None, supported: str | None) -> str | None:
-    if not alternative or not supported or alternative == supported:
-        return None
-    alternative_at, supported_at = em_position(alternative), em_position(supported)
-    if alternative_at and supported_at and alternative_at[0].id == supported_at[0].id:
-        return alternative if alternative_at[1] < supported_at[1] else None
-    return alternative
+    modifiers = additions.modifier_findings(em, billed, visit, add_ons)
+    return [visit, *modifiers, *add_ons, *level_questions(visit)]
 
 
 def cpt_findings(
@@ -210,7 +175,7 @@ def _billed_diagnosis(
 
 
 def _status_finding(code: str, dx: DiagnosisFinding, billable: bool) -> Finding:
-    detail = {"meat": dx.meat, "suggestion": dx.suggestion}
+    detail = {"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status}
     if not billable:
         return Finding(
             "diagnosis",
@@ -258,7 +223,7 @@ def _unbilled_diagnosis(code: str, dx: DiagnosisFinding, icd: IcdRelease) -> lis
             None,
             code,
             tuple(dx.evidence),
-            detail={"meat": dx.meat, "suggestion": dx.suggestion},
+            detail={"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status},
             default_choice=choice,
         )
     ]

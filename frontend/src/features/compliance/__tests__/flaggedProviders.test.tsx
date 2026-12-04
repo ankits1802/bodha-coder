@@ -34,7 +34,7 @@ function row(provider_id: string, provider_name: string, counts: Partial<Provide
   };
 }
 
-const VARGA = row("p1", "Elena Varga", { notes: 25, flagged: 3, billed_too_high: 4, high_risk: 2 });
+const VARGA = row("p1", "Elena Varga", { notes: 25, flagged: 3, billed_too_high: 4, billed_too_low: 1, high_risk: 2 });
 const HADDAD = row("p2", "Omar Haddad", { notes: 1, flagged: 1 });
 const ABBOTT = row("p3", "Ana Abbott", { notes: 9, flagged: 1 });
 const CLEAN = row("p4", "Ines Marlowe", { notes: 40 });
@@ -80,7 +80,7 @@ describe("FlaggedProvidersPanel", () => {
     const list = await screen.findByRole("list", { name: "Flagged providers in October 2026" });
     expect(within(list).queryByText("Ines Marlowe")).not.toBeInTheDocument();
     const provider = within(list).getByRole("button", { name: /Elena Varga/ });
-    expect(provider).toHaveTextContent("25 visits · 4 billed too high · 2 high risk");
+    expect(provider).toHaveTextContent("25 visits · 4 billed too high · 1 billed too low · 2 high risk");
     expect(provider).toHaveTextContent("3 flagged");
     expect(provider).toHaveAttribute("aria-expanded", "false");
     expect(getProviderMonth).toHaveBeenCalledWith("2026-10");

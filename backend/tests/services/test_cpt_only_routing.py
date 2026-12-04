@@ -2,11 +2,12 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import DiagnosisFinding, EmReview, ReviewReport
+from app.ai.contracts import DiagnosisFinding, ReviewReport
 from app.codes.billing_codes import Code
 from app.codes.icd import load_catalog
 from app.services.findings import build_findings
 from app.services.routing import choices_for, claim, has_diagnosis_codes, place
+from tests.em_reports import em_at
 
 CPT_ONLY = (Code("99214", "CPT"),)
 
@@ -17,7 +18,7 @@ def icd():
 
 
 def _findings(icd, *diagnoses: DiagnosisFinding):
-    report = ReviewReport(em=EmReview(code="99214", mdm_level="Moderate"), diagnoses=list(diagnoses))
+    report = ReviewReport(em=em_at("99214", "Moderate"), diagnoses=list(diagnoses))
     return build_findings(report, CPT_ONLY, icd)
 
 
@@ -63,7 +64,7 @@ def test_a_diagnosis_needing_detail_is_still_a_question(icd):
 
 
 def test_a_visit_level_change_still_needs_a_coder_on_a_cpt_only_claim(icd):
-    report = ReviewReport(em=EmReview(code="99213", mdm_level="Low"), diagnoses=[_supported("I10", "Hypertension")])
+    report = ReviewReport(em=em_at("99213", "Low"), diagnoses=[_supported("I10", "Hypertension")])
     findings = build_findings(report, CPT_ONLY, icd)
 
     placed = place(findings, flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=False)

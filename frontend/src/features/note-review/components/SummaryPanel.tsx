@@ -7,6 +7,8 @@ import { FORMAT_WORDS } from "@/lib/format";
 import { openQuestions } from "@/components/shared/noteQuestions";
 import { auditRiskCount, codeChangeCount, highestAuditRisk, severityTone } from "../findings";
 import { REVIEW_TEXT } from "../strings";
+import { visitLevel } from "../visitLevel";
+import { VisitLevelCard } from "./VisitLevelCard";
 
 function EmHeadline({ em }: { em: Finding }) {
   const { code_before: before, code_after: after } = em;
@@ -34,6 +36,7 @@ function AuditRisk({ detail }: { detail: NoteDetail }) {
 export function SummaryPanel({ detail }: { detail: NoteDetail }) {
   const status = noteStatus(detail.note);
   const em = detail.findings.find((finding) => finding.kind === "em");
+  const level = em ? visitLevel(em) : null;
   const score = detail.analysis?.cdi.overallCDIScore;
   const words = REVIEW_TEXT.kv;
   return (
@@ -45,7 +48,7 @@ export function SummaryPanel({ detail }: { detail: NoteDetail }) {
             <EmHeadline em={em} />
           </h2>
         ) : null}
-        {em?.reasoning ? <p className="m-0 max-w-170 text-secondary">{em.reasoning}</p> : null}
+        {em?.reasoning && !level ? <p className="m-0 max-w-170 text-secondary">{em.reasoning}</p> : null}
       </div>
       <dl className="m-0 flex flex-auto flex-wrap gap-y-3 overflow-hidden">
         <Figure label={words.changes} value={codeChangeCount(detail.findings)} />
@@ -53,6 +56,11 @@ export function SummaryPanel({ detail }: { detail: NoteDetail }) {
         <Figure label={words.auditRisk} value={<AuditRisk detail={detail} />} />
         <Figure label={words.cdiScore} value={typeof score === "number" ? score : FORMAT_WORDS.empty} />
       </dl>
+      {em && level ? (
+        <div className="min-w-0 basis-full">
+          <VisitLevelCard level={level} em={em} />
+        </div>
+      ) : null}
     </Panel>
   );
 }

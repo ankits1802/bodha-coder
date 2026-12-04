@@ -7,6 +7,8 @@ const TONES: Record<HighlightTone, string> = {
   bad: "hl-bad",
 };
 
+const FOCUSED = "hl-focus";
+
 export interface MarkLabels {
   start: string;
   end: string;
@@ -25,7 +27,11 @@ export function HighlightedText({ text, marks, labels, className = "" }: Highlig
     <p className={`m-0 whitespace-pre-wrap break-words ${className}`}>
       {segments.map((segment, index) =>
         segment.tone ? (
-          <mark key={index} className={`text-label ${TONES[segment.tone]}`}>
+          <mark
+            key={index}
+            data-focused={segment.focused ? "" : undefined}
+            className={`text-label ${TONES[segment.tone]} ${segment.focused ? FOCUSED : ""}`}
+          >
             {labels ? <span className="sr-only">{`${labels.start} `}</span> : null}
             {segment.text}
             {labels ? <span className="sr-only">{` ${labels.end}`}</span> : null}

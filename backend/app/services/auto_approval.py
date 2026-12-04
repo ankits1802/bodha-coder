@@ -32,6 +32,7 @@ AUTO_ACTOR_NAME = "Bodha (auto)"
 AUTO_ACTOR = SystemActor(AUTO_ACTOR_ID, AUTO_ACTOR_NAME)
 AUTO_APPROVER = Approver(None, AUTO_ACTOR_NAME, "system")
 MATCHES = "matches"
+HELD_ACTIONS = ("review", "raise")
 
 
 def held_for_quality_check(note_id: str) -> bool:
@@ -87,7 +88,7 @@ def _waiting_as_a_match(note: Note) -> bool:
 
 async def _clean_findings(db: AsyncSession, note: Note) -> bool:
     findings = await placement.current_findings(db, note)
-    if any(item.action == "review" for item in findings):
+    if any(item.action in HELD_ACTIONS for item in findings):
         return False
     if any(item.kind == "audit_risk" and item.severity in SEVERE_AUDIT for item in findings):
         return False

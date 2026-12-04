@@ -236,6 +236,19 @@ list, and **Up next** lists the notes due soonest.
 The note opens with the **Visit note** on one side, its sentences marked **Supported**, **Needs detail**
 or **Not supported**, and the **Coding review** on the other.
 
+The summary at the top names the billed code and the code the note supports. Below it, the **visit level**
+card gives the verdict, **Upcoded** (billed above what the note supports), **Downcoded** (billed below),
+**Supported** or **Could not confirm**, and a row each for **Problems**, **Data**, **Risk** and **Time**: what
+the billed level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to
+mark it in the note. Bodha counts only what it finds in the note's own words, and conservatively: a problem
+needs its own assessment and plan, a drug its decision today and its effect, the facility's own nursing notes
+are not outside records, and time counts only as a total for the date of service. When it cannot confirm a
+level from the note, it says so rather than guessing. For an upcoded visit the card lists what the note
+would need to support the billed code, and Bodha adds neutral questions for the provider about the missing
+parts. A higher level is offered only when every part of it is in the note, never on time alone and never more
+than one level above the billed code; it stays at the billed code until you accept it. The card also lists
+quotes Bodha could not find and items that did not count, with why.
+
 1. **Show findings** narrows the list: **Overview**, **Questions**, **Changes**, **Audit risk**, **HCC** and
    **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,
    **Questions**, **Changes**, **Audit risk**, **Risk adjustment** (only when the practice checks HCC) and
@@ -244,7 +257,9 @@ or **Not supported**, and the **Coding review** on the other.
    note's assessment and plan rewritten from what the note says, each missing detail in brackets, with
    **Copy**. It is for you only and never goes to the provider.
 2. For each finding choose **Accept**, **Keep**, **Ask provider**, **Add** or **Skip**. Keeping a billed
-   code that Bodha would change asks for a reason. **Accept all supported** accepts every supported
+   code that Bodha would change asks for a reason. **Why** on a finding shows the rules it rests on with
+   their source (the AMA E/M guidelines, the ICD-10-CM Official Guidelines, CMS manuals), the quotes, the
+   other codes considered and why they lost, and what documentation would change it. **Accept all supported** accepts every supported
    change at once. The **Claim** bar at the bottom updates as you decide, with the **Estimated Medicare
    national** amount.
 3. **Billed codes**, **Edit** corrects what was billed (with a reason). **Comment** starts a thread on a
@@ -335,8 +350,8 @@ the note supports, or when it carries a high audit risk.
 4. The next note takes its place; the rest are under **More notes for compliance**.
 5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the eleven
    before it). It lists only the providers with a note someone flagged for compliance in that month,
-   most flagged first, each with **flagged** in red and their visits, notes billed too high and notes
-   with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
+   most flagged first, each with **flagged** in red and their visits, notes billed too high, notes
+   billed too low and notes with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
    flagged it, the reason they gave (kept even after compliance has acted on the note) and where the note
    is now. A note opens from the list.
 

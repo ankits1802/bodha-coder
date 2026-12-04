@@ -108,12 +108,12 @@ def test_the_report_is_provisional_and_states_rates_with_wilson_intervals():
     assert "| E/M exact | 33.3% | 6.1% to 79.2% | 1 / 3 |" in text
     assert "| ICD-10-CM exact set | 66.7% | 20.8% to 93.9% | 2 / 3 |" in text
     assert "| Modifiers exact | 66.7% | 20.8% to 93.9% | 2 / 3 |" in text
-    assert "| Gold set cases in the run | 4 of 50; 3 scored, 1 failed |" in text
+    assert "| Gold set cases in the run | 4 of 60; 3 scored, 1 failed |" in text
     assert "| Procedure lines exact | 100.0% | 20.7% to 100.0% | 1 / 1 |" in text
     assert "| Add-on codes exact (G2211, G2212, 99417) | 0.0% | 0.0% to 79.3% | 0 / 1 |" in text
     assert "| Units on shared lines | 100.0% | 20.7% to 100.0% | 1 / 1 |" in text
     assert "| Place of service | 100.0% | 34.2% to 100.0% | 2 / 2 |" in text
-    assert "Visit codes as billed: 22 billed correctly, 17 one level too high, 8 one level too low" in text
+    assert "Visit codes as billed: 25 billed correctly, 23 one level too high, 9 one level too low" in text
 
 
 def test_the_report_lists_each_disagreement_and_each_unscored_case():

@@ -20,14 +20,22 @@ async def test_a_full_valid_bundle_yields_a_report_from_one_call() -> None:
 
     assert len(client.calls) == 1
     assert client.calls[0].requested_parts() == EVERY_PART
-    assert outcome.prompt_version == "2026.11.11"
+    assert outcome.prompt_version == "2026.12.1"
     assert outcome.failed_sections == frozenset()
     assert [reply.model for reply in outcome.replies] == ["fake-gemini"]
     report = outcome.report
     assert report.patient == PatientFacts(name="Marisol Reyes", age=67, sex="female")
     assert report.extracted_text is None
     assert report.em is not None and report.em.code == "99214"
-    assert report.em.mdm_elements is not None and report.em.mdm_elements.risk.level == "Moderate"
+    assert [(item.name, item.plan_quote) for item in report.em.problems] == [
+        ("Type 2 diabetes", "increase metformin to 1000 mg twice daily"),
+        ("Hypertension", "start amlodipine 5 mg daily"),
+        ("CKD", ""),
+    ]
+    assert [(item.kind, item.drug, item.decision) for item in report.em.risk] == [
+        ("prescription_drug", "metformin", "change")
+    ]
+    assert report.em.unverified == []
     assert [dx.icd10 for dx in report.diagnoses or []] == ["E11.65", "N18.9"]
 
 

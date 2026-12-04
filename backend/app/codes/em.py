@@ -227,6 +227,31 @@ def highest_supported(code: str, *, mdm: str | None, minutes: int | None) -> str
     return max(reached, key=_level_index) if reached else None
 
 
+def level_of(code: str) -> EmLevel | None:
+    position = em_position(code)
+    return position[0].levels[position[1]] if position else None
+
+
+def minutes_needed(code: str) -> int | None:
+    level = level_of(code)
+    return _time_threshold(level.minutes) if level else None
+
+
+def step_up(code: str, steps: int = 1) -> str | None:
+    position = em_position(code)
+    if position is None:
+        return None
+    family, index = position
+    target = index + steps
+    return family.levels[target].code if 0 <= target < len(family.levels) else None
+
+
+def higher_em(first: str | None, second: str | None) -> str | None:
+    if first is None or second is None:
+        return first or second
+    return second if lower_em(first, second) == first and second != first and _same_family(first, second) else first
+
+
 def lower_em(first: str, second: str | None) -> str:
     if second is None:
         return first
@@ -234,6 +259,11 @@ def lower_em(first: str, second: str | None) -> str:
     if first_at is None or second_at is None or first_at[0].id != second_at[0].id:
         return first
     return second if second_at[1] < first_at[1] else first
+
+
+def _same_family(first: str, second: str) -> bool:
+    first_at, second_at = em_position(first), em_position(second)
+    return first_at is not None and second_at is not None and first_at[0].id == second_at[0].id
 
 
 def _level_index(code: str) -> int:

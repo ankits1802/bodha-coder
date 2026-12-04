@@ -52,6 +52,42 @@ describe("highlightSegments", () => {
     ]);
   });
 
+  it("treats punctuation like whitespace, so a quote that differs only in punctuation is found", () => {
+    const text = "Plan: follow-up in 2 weeks; BP 148/88.";
+
+    expect(containsQuote(text, "follow up in 2 weeks")).toBe(true);
+    expect(containsQuote(text, "BP 148 88")).toBe(true);
+    expect(containsQuote(text, "followup in 2 weeks")).toBe(false);
+    expect(highlightSegments(text, [{ quote: "BP 148 88", tone: "ok" }])).toEqual([
+      { text: "Plan: follow-up in 2 weeks; ", tone: null },
+      { text: "BP 148/88", tone: "ok" },
+      { text: ".", tone: null },
+    ]);
+    expect(highlightSegments(text, [{ quote: "(BP 148/88.)", tone: "ok" }])).toEqual([
+      { text: "Plan: follow-up in 2 weeks; ", tone: null },
+      { text: "BP 148/88", tone: "ok" },
+      { text: ".", tone: null },
+    ]);
+    expect(highlightSegments(text, [{ quote: "BP 148/88.", tone: "ok" }])).toEqual([
+      { text: "Plan: follow-up in 2 weeks; ", tone: null },
+      { text: "BP 148/88.", tone: "ok" },
+    ]);
+  });
+
+  it("marks a focused quote over an evidence quote that overlaps it", () => {
+    const text = "Hypertension above goal, start amlodipine 5 mg daily.";
+    const marks = [
+      { quote: "Hypertension above goal, start amlodipine", tone: "ok" as const },
+      { quote: "start amlodipine 5 mg daily", tone: "ok" as const, focused: true },
+    ];
+
+    expect(highlightSegments(text, marks)).toEqual([
+      { text: "Hypertension above goal, ", tone: null },
+      { text: "start amlodipine 5 mg daily", tone: "ok", focused: true },
+      { text: ".", tone: null },
+    ]);
+  });
+
   it("ignores blank quotes and trims quote whitespace", () => {
     expect(highlightSegments("Hypertension", [{ quote: "   ", tone: "ok" }])).toEqual([{ text: "Hypertension", tone: null }]);
     expect(highlightSegments("Hypertension", [{ quote: " Hypertension ", tone: "ok" }])).toEqual([

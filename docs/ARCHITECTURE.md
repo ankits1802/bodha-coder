@@ -306,14 +306,20 @@ stateDiagram-v2
 3. `services.findings.build_findings` turns the report into suggestions. Every suggested ICD-10-CM
    code must be billable in the release for the date of service; every CPT code must be on the CMS
    fee schedule list or an E/M family; every modifier must be in the allowed set for its code;
-   otherwise the suggestion is marked for review. The visit level goes through
-   `services.em_support.supported_visit`: risk resting on prescription drug management without a
-   drug the note names (quoted, with a decision) drops to Low, the level is rebuilt from the three
-   MDM elements (2 of 3, `codes.em.mdm_by_two_of_three`) and any documented total time
-   (`codes.em.highest_supported`), the model's code is never kept above it, and a lower level from the
-   billed-code review stands. The finding's `detail.rail` says what lowered it (`mdm`, `time`,
-   `code_review`) and its reasoning opens "Billed X; the note supports Y because ...". A CDI gap or
-   query that names a billed code keeps it in `detail.billed_code`
+   otherwise the suggestion is marked for review. The visit level is locked to verified evidence
+   ([0078](decisions/0078-evidence-locked-visit-levels.md)): `ai.review` keeps only the itemised E/M
+   evidence whose quotes are in the note text (`ai.evidence.verified_em` with `core.quotes.NoteQuotes`,
+   the rest in `em.unverified`); `services.em_evidence.count_evidence` counts it conservatively and
+   `codes.mdm` turns it into the three element levels (2 of 3); `services.visit_level.em_finding` takes
+   the lowest of the model's code, the verified evidence (the higher of MDM and counted total time) and a
+   lower billed-code review verdict, shows "Visit level could not be confirmed" when nothing counts, and
+   suggests a raise only on MDM, without a Critical audit risk and one level up, kept at the billed code
+   by default. The finding's `detail.rail` says what lowered it (`mdm`, `time`, `code_review`), its
+   reasoning opens "Billed X; the note supports Y because ...", and `detail.levels`, `gaps`,
+   `evidence_items` and `unverified` feed the visit-level card; an upcoded visit adds `level:` questions
+   (`services.level_questions`) and every code finding carries `detail.why`
+   (`services.finding_why` with `codes.rule_sources`, [0079](decisions/0079-visit-level-card-and-why.md)).
+   A CDI gap or query that names a billed code keeps it in `detail.billed_code`
    ([0067](decisions/0067-billed-level-rails-and-cdi-against-billed-codes.md)). The CDI part also carries
    `refinedAssessmentPlan` (`ai.cdi.coder_reference` drops one that names a code, a level or money);
    the note view sends it as `analysis.cdi.refinedAssessmentPlan` for the coder only
@@ -968,7 +974,7 @@ The evaluation harness, from the synthetic gold set to the report (runbook in
 
 ```mermaid
 flowchart LR
-    cases["tools/gold_set/cases.json: 50 synthetic notes with expected claims"] --> checks["gold_checks.py: code sets, NCCI, Medicare rules, levels rebuilt from MDM and time"]
+    cases["tools/gold_set/cases.json: 60 synthetic notes with expected claims"] --> checks["gold_checks.py: code sets, NCCI, Medicare rules, levels rebuilt from MDM and time"]
     cases --> render["render_notes.py: one PDF per case"]
     checks --> loader["load_gold_set.py over the public API"]
     render --> loader
@@ -989,7 +995,7 @@ flowchart LR
 | Results | `GET /api/quality/samples` lists the runs of the practice with progress, status, reviewers, `started_by` and the E/M exact rates; `GET /api/quality/samples/{sample}` (admin, compliance): the summary against Bodha and against the final claim, the same per provider, and one row per note; the references of a note stay hidden until it is coded. Writes `opened audit results`. Screen: `/insights/quality` (Insights, Quality, Blind audits), chart and table views; admins assign training sets under its Training view |
 | Evaluation set | `POST /api/quality/eval-cases` (admins) marks an approved note: `eval_cases.expected` holds the final claim, its E/M code, MDM level, ICD-10 codes and modifiers, the place of service and the analysis it came from |
 | Evaluation run | `POST /api/quality/evaluations` (admins) queues an `eval_runs` row with `GEMINI_MODEL` and `PROMPT_VERSION`. The worker calls `services.evaluation_runs.run_next_evaluation` (or `run_evaluation(db, run_id, deps)`), which claims the row `queued` → `running` with `FOR UPDATE SKIP LOCKED`, rebuilds each case's review inputs from its analysis context, the billed claim as uploaded (code set revision 1 through `code_sets.original_codes`, so a coder's billed-code edit never becomes the input), the payer the note had at `approved_at` (from `note_changes`, `note_change_history.value_at`; a later change does not count, [0059](decisions/0059-payer-known-when-the-note-is-read.md)) and current note texts without writing to the note, runs `deps.review` twice, derives Bodha's claim from each report with `findings.suggested_claim`, stores the raw replies under `practices/{practice}/evaluations/{run}/{case}-{attempt}.json`, and records per case the agreement of the first read with the expected claim and of the two reads with each other, and `lines`: procedure lines, add-on codes (G2211, G2212, 99417), units and place of service (`services.line_agreement`). The summary has a Wilson rate per element and `case_counts`, the notes behind each; procedure lines and add-ons count notes where either claim has one, units notes sharing a line. Runs stored before that lack the keys and still read ([0055](decisions/0055-evaluations-score-claim-lines.md)). A case the model cannot read keeps its error; a run with no scored case is `failed` |
-| Gold set | `tools/gold_set/`: 50 synthetic notes with expected claims by construction (`cases.json`, validated against the code sets by `gold_checks.py`), `render_notes.py` (PDFs into the ignored `tools/gold_set/out/`), `load_gold_set.py` (loads them into an evaluation practice through the public API, idempotent by the case id in the file name) and `report_gold_set.py` (methods and results of the latest run, with the claim line elements and their disagreements). Runbook in OPERATIONS.md; decision [0049](decisions/0049-synthetic-gold-set.md) |
+| Gold set | `tools/gold_set/`: 60 synthetic notes with expected claims by construction (`cases.json`, validated against the code sets by `gold_checks.py`), `render_notes.py` (PDFs into the ignored `tools/gold_set/out/`), `load_gold_set.py` (loads them into an evaluation practice through the public API, idempotent by the case id in the file name) and `report_gold_set.py` (methods and results of the latest run, with the claim line elements and their disagreements). Runbook in OPERATIONS.md; decision [0049](decisions/0049-synthetic-gold-set.md) |
 | Drift | `GET /api/quality/evaluations` lists runs with the model and prompt version and compares each finished run with the previous one: E/M exact, ICD-10 F1 or modifier agreement more than five points lower is `dropped` (the claim line elements are not tracked). Screen: Insights, Quality, Evaluation shows the latest finished run, its claim line elements with their intervals and case counts (a dash for runs without them), the run trend and table, the evaluation set and the level mix. `GET /api/quality/level-mix` compares the MDM level of Bodha's suggested E/M code on notes seen in the last 30 days with the 90 days before (chi-square test of homogeneity, sparse levels pooled, `shifted` below p 0.05, `not_enough` under 30 notes a window) |
 | Earned autonomy | `services.autonomy.provider_eligibility`: the provider's notes in the latest `done` audit run that contains them (by its last coding time) must number at least 30, with the Wilson 95% lower bound of E/M exact agreement at least 90% and Bodha higher on at most 5%. `PUT /api/quality/providers/{id}/auto-approve` (admins) turns `providers.auto_approve` on only then. `services.auto_approval.auto_approve_eligible(db, note)` also needs the note ready in the approve lane with reason `matches`, never flagged or through compliance, no review items or critical audit risks, no open questions or sent request, the provider still eligible, and the note not one of the one in ten held for a person (`held_for_quality_check`: first eight hex digits of SHA-256 of the note id, modulo 10). `auto_approve(db, note)` writes the final code set with reason `auto` and no actor, and an `approved` access entry by `Bodha (auto)`; the caller commits |
 | Training | `POST /api/training/sets` (admins) draws a set with `purpose` `training` for one trainee (an `audit_runs` row like an audit). `GET /api/training` lists every run with items assigned to the caller with running scores against the final claim; after each answer `GET /api/blind-review/items/{item}/feedback` shows the trainee's codes, the final claim, Bodha's suggestion and the suggestions with their evidence. Writes `opened training feedback` |

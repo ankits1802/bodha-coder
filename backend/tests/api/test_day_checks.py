@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from app.ai.contracts import EmReview, ModelClient, ReviewInputs, ReviewOutcome, ReviewReport
+from app.ai.contracts import ModelClient, ReviewInputs, ReviewOutcome, ReviewReport
 from app.core.config import get_settings
 from app.worker import process_one
 from tests.batches import NoteFile, lines_pdf, note_ids_by_file, upload_batch
 from tests.builders import analysis_deps, practice_with_provider
+from tests.em_reports import timed_em
 
 BUSY_DAY = date(2026, 11, 25)
 QUIET_DAY = date(2026, 11, 24)
@@ -51,7 +52,7 @@ class TimedReviewer:
     async def __call__(self, client: ModelClient, inputs: ReviewInputs) -> ReviewOutcome:
         self.calls.append(inputs)
         marker = next(key for key in self.minutes if f"Visit marker {key}." in (inputs.note_text or ""))
-        em = EmReview(code="99214", basis="Time", time_minutes=self.minutes[marker], justification="Time documented.")
+        em = timed_em("99214", self.minutes[marker], justification="Time documented.")
         return ReviewOutcome(report=ReviewReport(em=em), prompt_version="test")
 
 

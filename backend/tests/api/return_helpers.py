@@ -4,7 +4,7 @@ from httpx import Response
 from sqlalchemy import select
 
 from app.ai.audit import AuditChecklistOutput, RiskArea
-from app.ai.contracts import DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import NoteReturn
 from tests.builders import (
@@ -16,6 +16,7 @@ from tests.builders import (
     sign_in,
     upload_note,
 )
+from tests.em_reports import em_at
 
 FLAG = "Exam text copied from the last visit"
 RETURN = {"reason": "level_not_supported", "note": "Exam repeated from the last visit"}
@@ -39,7 +40,7 @@ def matching_report_with_critical_risk() -> ReviewReport:
     )
     return ReviewReport(
         patient=PatientFacts(name="Marisol Reyes", age=67, sex="female"),
-        em=EmReview(code="99215", mdm_level="High", justification="High decision-making.", evidence=["BP 150/92"]),
+        em=em_at("99215", "High", justification="High decision-making.", evidence=["BP 150/92"]),
         diagnoses=supported,
         audit=audit,
     )

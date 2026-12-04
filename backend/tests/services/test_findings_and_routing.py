@@ -2,11 +2,12 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import DiagnosisFinding, EmReview, ReviewReport
+from app.ai.contracts import DiagnosisFinding, ReviewReport
 from app.codes.billing_codes import Code
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for, claim, open_questions, place
+from tests.em_reports import em_at
 
 BILLED = (Code("99215", "CPT"), Code("I10", "ICD-10"), Code("E11.9", "ICD-10"), Code("N18.30", "ICD-10"))
 
@@ -18,7 +19,7 @@ def _diagnosis(code: str, status: str, name: str) -> DiagnosisFinding:
 @pytest.fixture(scope="module")
 def findings() -> list[Finding]:
     report = ReviewReport(
-        em=EmReview(code="99214", mdm_level="Moderate", justification="Moderate decision-making."),
+        em=em_at("99214", "Moderate", justification="Moderate decision-making."),
         diagnoses=[
             _diagnosis("E11.65", "supported", "Type 2 diabetes with hyperglycemia"),
             _diagnosis("I12.9", "supported", "Hypertensive chronic kidney disease"),
@@ -57,9 +58,10 @@ def test_keeping_the_billed_level_keeps_it_on_the_claim(findings):
     assert labels[:2] == ["99215", "I10"]
 
 
-def test_needs_detail_diagnoses_are_open_questions(findings):
+def test_an_upcoded_visit_asks_about_each_short_element_beside_the_needs_detail_diagnosis(findings):
     questions = open_questions(findings, choices_for(findings, {}))
-    assert [item.key for item in questions] == ["dx:N18.30"]
+    assert [item.key for item in questions] == ["level:problems", "level:data", "level:risk", "dx:N18.30"]
+    assert {item.kind for item in questions[:3]} == {"cdi_query"}
 
 
 def test_one_level_too_high_goes_to_a_coder(findings):

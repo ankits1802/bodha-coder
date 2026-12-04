@@ -85,6 +85,7 @@ async def test_each_outcome_reaches_its_lane(client, icd_catalog, weeks, expecte
     placement = place(findings, flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
     em = next(item for item in findings if item.kind == "em")
     assert (placement.lane, placement.reason, placement.headline, em.action, em.code_after) == expected
+    assert em.detail["unverified"] == [] and em.detail["evidence_items"]
 
 
 async def test_diagnoses_are_named_from_the_release_for_the_date_of_service(client):

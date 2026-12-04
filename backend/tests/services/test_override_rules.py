@@ -13,6 +13,7 @@ from app.services.override_reasons import (
 )
 
 LOWER = Finding("em", "em", "lower", "Office visit, moderate", "", "99215", "99214")
+RAISE = Finding("em", "em", "raise", "Office visit, high", "", "99214", "99215", default_choice="keep")
 REMOVE = Finding("diagnosis", "dx:I10", "remove", "Hypertension", "", "I10")
 ADD_DX = Finding("diagnosis", "dx:R20.2", "add", "Tingling", "", None, "R20.2", default_choice="add")
 SPECIFY = Finding("diagnosis", "dx:N18.30", "ask", "CKD", "", "N18.30", default_choice="ask")
@@ -27,6 +28,8 @@ SUPPORTED = Finding("diagnosis", "dx:E11.65", "keep", "Diabetes", "", "E11.65", 
     [
         (LOWER, "keep", True),
         (LOWER, "accept", False),
+        (RAISE, "keep", False),
+        (RAISE, "accept", False),
         (REMOVE, "keep", True),
         (REMOVE, "accept", False),
         (ADD_DX, "skip", True),
@@ -45,6 +48,7 @@ def test_a_choice_departs_only_when_it_turns_down_a_change_or_keeps_a_flagged_bi
 
 def test_the_departing_choices_of_a_finding_are_listed_from_its_allowed_choices():
     assert departing_choices(LOWER, ("accept", "keep")) == ["keep"]
+    assert departing_choices(RAISE, ("accept", "keep")) == []
     assert departing_choices(ADD_DX, ("add", "skip")) == ["skip"]
     assert departing_choices(CDI, ("ask", "skip")) == []
 

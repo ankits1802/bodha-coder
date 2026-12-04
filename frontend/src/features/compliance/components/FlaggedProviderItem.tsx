@@ -13,7 +13,12 @@ const words = COMPLIANCE_TEXT.flaggedProviders;
 export function FlaggedProviderItem({ row, month }: { row: ProviderMonthRow; month: string }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const facts = [words.visits(row.notes, formatCount(row.notes)), words.billedTooHigh(formatCount(row.billed_too_high)), words.highRisk(formatCount(row.high_risk))];
+  const facts = [
+    words.visits(row.notes, formatCount(row.notes)),
+    words.billedTooHigh(formatCount(row.billed_too_high)),
+    words.billedTooLow(formatCount(row.billed_too_low)),
+    words.highRisk(formatCount(row.high_risk)),
+  ];
   return (
     <li>
       <button

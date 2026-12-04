@@ -46,6 +46,7 @@ export const COMPLIANCE_TEXT = {
     flagged: (count: string) => `${count} flagged`,
     visits: (count: number, shown: string) => (count === 1 ? "1 visit" : `${shown} visits`),
     billedTooHigh: (count: string) => `${count} billed too high`,
+    billedTooLow: (count: string) => `${count} billed too low`,
     highRisk: (count: string) => `${count} high risk`,
     notesLabel: (provider: string) => `Flagged notes for ${provider}`,
     notesLoading: "Loading flagged notes",

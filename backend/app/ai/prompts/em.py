@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.ai.prompts.em_mdm import EVIDENCE_OUTPUT, MDM_STEP
 from app.ai.prompts.payer import PAYER_STEP
 from app.codes.em import EM_FAMILIES, MDM_LEVELS, EmFamily, EmLevel
 from app.codes.modifiers import PROCEDURE_MODIFIERS, VISIT_MODIFIERS
@@ -56,8 +57,9 @@ _STEP_1_TAIL = """
   audio-only visit. Place of service 02 or 10 marks a telehealth visit.
 
 Notes on the table:
-- The lowest initial, subsequent and same-day nursing facility and inpatient codes cover straightforward or low
-  MDM.
+- The lowest initial nursing facility code (99304) and the lowest initial, subsequent and same-day inpatient or
+  observation codes (99221, 99231, 99234) cover straightforward or low MDM. The lowest subsequent nursing facility
+  code (99307) covers straightforward MDM only; low MDM is 99308.
 - Same-day admission and discharge (99234-99236) is for a hospital inpatient or observation stay of 8 hours or
   more that starts and ends on the same calendar date, with a separate admission encounter and discharge
   encounter. A stay of less than 8 hours is coded with the initial codes (99221-99223) alone; a discharge on
@@ -84,8 +86,8 @@ OVERRIDES the table in STEP 1:
 - Medicare pays the AWV under these G-codes. Returning 99202-99215, 99304-99310, 99341-99350 or any other E/M as
   code for an AWV bills an office visit for a service that was not one: a denial, or payment for a service not
   rendered.
-- An AWV is not level-selected: it is neither MDM-levelled nor time-levelled. Set mdm_level and mdm_elements to
-  null, basis to "MDM" and next_level_needs to []. Use justification to list the CMS elements the note documents:
+- An AWV is not level-selected: it is neither MDM-levelled nor time-levelled. Leave problems, data and risk empty,
+  set basis to "MDM" and next_level_needs to []. Use justification to list the CMS elements the note documents:
   health risk assessment, personalized prevention plan, medication review, cognitive assessment, functional and
   fall-risk review, list of current providers and suppliers, and the written screening schedule.
 - A separately identifiable problem addressed at the same visit is NOT folded into the G-code. Put the E/M code for
@@ -102,83 +104,6 @@ OVERRIDES the table in STEP 1:
   for G0438 or G0439.
 """
 
-_STEP_2 = """
-# STEP 2: DETERMINE THE E/M LEVEL (MDM FIRST)
-
-Your primary basis MUST be Medical Decision Making (MDM) unless the note documents a total time on the date of
-service that yields a higher level: see STEP 3.
-
-MDM analysis, for each problem the note addresses at this encounter:
-- Status and severity: stable, worsening, acute, chronic, exacerbation
-- Data: tests, records and sources reviewed, ordered or discussed
-- Risk and treatment decisions: medication changes, referrals, procedures, decisions about care
-
-MDM levels:
-1. Straightforward:
-   - Problems: 1 self-limited or minor problem
-   - Data: minimal or none
-   - Risk: minimal (e.g. rest, gargles, bandages)
-2. Low:
-   - Problems: 2 or more self-limited or minor problems; OR 1 stable chronic illness; OR 1 acute, uncomplicated
-     illness or injury; OR 1 stable acute illness
-   - Data (limited, 1 of 2 categories): any 2 of review of prior external notes from each unique source, review of
-     the result of each unique test, ordering of each unique test; OR an assessment requiring an independent
-     historian
-   - Risk: low (e.g. over-the-counter drugs, minor surgery without risk factors, physical or occupational therapy)
-3. Moderate:
-   - Problems: 1 or more chronic illnesses with exacerbation, progression or side effects of treatment; OR 2 or
-     more stable chronic illnesses; OR 1 undiagnosed new problem with uncertain prognosis; OR 1 acute illness with
-     systemic symptoms; OR 1 acute complicated injury
-   - Data (moderate, 1 of 3 categories): any 3 of review of prior external notes from each unique source, review of
-     the result of each unique test, ordering of each unique test, assessment requiring an independent historian;
-     OR independent interpretation of a test performed by another physician or qualified health professional (not
-     separately reported); OR discussion of management or test interpretation with an external physician, qualified
-     health professional or appropriate source (not separately reported)
-   - Risk: moderate (e.g. prescription drug management as defined below; a decision about minor surgery with risk
-     factors or about elective major surgery without risk factors; diagnosis or treatment significantly limited by
-     social determinants of health)
-   Moderate is the most common level for primary care.
-4. High:
-   - Problems: 1 or more chronic illnesses with severe exacerbation, progression or side effects of treatment; OR
-     1 acute or chronic illness or injury that poses a threat to life or bodily function
-   - Data (extensive, 2 of the 3 categories listed for Moderate)
-   - Risk: high (e.g. drug therapy requiring intensive monitoring for toxicity; a decision about elective major
-     surgery with risk factors or about emergency major surgery; a decision about hospitalization or escalation of
-     hospital-level care; a decision not to resuscitate or to de-escalate care because of poor prognosis;
-     parenteral controlled substances)
-
-The MDM level is the highest level at which at least 2 of the 3 elements (problems, data, risk) are met.
-
-CRITICAL MDM VALIDATION:
-- Count only the problems the note ADDRESSES at this encounter. A problem that is only listed (history, problem
-  list) and not evaluated or managed today does not count.
-- Count data only when the note EXPLICITLY documents it: never assume a test was reviewed or ordered.
-- Match risk to the SPECIFIC treatments and decisions the note documents.
-- The level needs at least 2 of the 3 elements.
-- When time is documented, make sure the code also fits it.
-
-PRESCRIPTION DRUG MANAGEMENT (Moderate risk) needs ALL of:
-- each prescription drug managed at this encounter NAMED in the note (for example "metoprolol", "insulin glargine");
-- the decision made about it at this encounter: started, stopped, dose changed, or continued with that named drug's
-  effect, levels or side effects assessed (for example "Continue lisinopril 10 mg daily, BP at goal").
-What is NOT prescription drug management, so risk is Low at most:
-- "Continue current", "continue current medications", "continue meds", "continue home medications", "medications
-  reviewed", "no changes" or any plan line that names no drug;
-- a medication list or a medication administration record copied into the note without a decision at this
-  encounter;
-- over-the-counter drugs (Low risk).
-Report every named drug and its decision in drugs_managed, and set risk_from_drugs to true when the risk level you
-give rests on prescription drug management. A drug the note does not name is never an entry.
-
-COMMON ERRORS TO AVOID:
-- DO NOT select a higher code without explicit evidence in the documentation.
-- DO NOT assume data was reviewed: it must be stated.
-- DO NOT inflate risk beyond what the plan documents.
-- DO NOT count "continue current medications" or any unnamed medication as prescription drug management.
-- DO NOT keep the billed level because it was billed: the billed code is what you are checking.
-- When in doubt, select the LOWER level: undercoding is safer than overcoding.
-"""
-
 _STEP_3 = """
 # STEP 3: TIME-BASED ALTERNATIVE (only when time is documented)
 
@@ -190,8 +115,11 @@ When a documented total time IS available and yields a higher level than MDM, us
   (preparing, examining, counseling, ordering, documenting, coordinating care), excluding separately reported
   services.
 - Use the time of each code in the STEP 1 table. 99211 and the emergency department codes have no time basis.
-- Set basis to "Time", set time_minutes to the documented total, and quote the time statement in evidence. Never
-  infer a total from the length of the note.
+- Time counts only as the billing practitioner's TOTAL time on the date of service, stated as a total ("Total
+  time on the date of service: 35 minutes"). Face-to-face or counseling time alone, time on another date, time of
+  other staff and time for a separately reported service are not total time.
+- Set basis to "Time", set time_minutes to the documented total, and copy the total-time statement verbatim into
+  time_quote. Never infer a total from the length of the note.
 - When the documented total time reaches the prolonged service threshold of STEP 4 for the code (75 minutes with
   99205, 55 with 99215), select the level by time even when MDM supports the same code, so the prolonged service
   can be reported.
@@ -278,28 +206,17 @@ _OUTPUT = """
 
 - code: the E/M code (or the AWV G-code) the documentation supports. The code only: never a code description.
 - basis: "MDM" or "Time"
-- mdm_level: "Straightforward", "Low", "Moderate" or "High"; null for an AWV or a code without an MDM level
-  (99211, 99281, discharge codes, critical care)
-- mdm_elements: the three MDM elements, each {"level", "reason"}: problems (number and complexity of problems
-  addressed), data (amount and complexity of data reviewed and analyzed) and risk (risk of complications,
-  morbidity or mortality of patient management). Each level is "Straightforward", "Low", "Moderate" or "High";
-  each reason is one short sentence naming what the note shows. Null when mdm_level is null.
-- time_minutes: the documented total time on the date of service as a whole number, or null
+{EVIDENCE}- time_minutes: the documented total time on the date of service as a whole number, or null
+- time_quote: the verbatim total-time statement, "" when time_minutes is null
 - justification: "[number of problems with acuity], [specific data reviewed], [risk level]. Meets [2 or 3] of 3
   MDM elements at [level]." For a time-based code, add the total time and the code's time.
-- evidence: verbatim quotes from the note that support the level: the problems, data, risk and time statements
-  you relied on
+- evidence: the verbatim quotes from the note you relied on for the level
 - next_level_needs: what the note would have to document to support the next level up in the same family,
   element by element (for example "Independent interpretation of the chest x-ray" or "A documented total time of
   40 minutes or more"). Empty for the highest level of the family, an AWV, or a code that is not level-selected.
   Describe documentation of work actually done only: never suggest documenting work that was not performed.
 - alternative_code and alternative_reason: the next most defensible code and why, or null. When you hesitate
   between two levels, code is the LOWER one and alternative_code the higher one, never the other way round.
-- risk_from_drugs: true when the risk element's level rests on prescription drug management, otherwise false
-- drugs_managed: each prescription drug the note names with a decision at this encounter, each
-  {"name", "decision", "quote"}: name is the drug as the note names it (never "medications", "meds" or "current
-  regimen"); decision is "start", "stop", "change" or "continue"; quote is the verbatim sentence of the note that
-  names the drug and the decision. Empty when the note names none.
 - modifiers: the modifiers STEP 5 supports, whether or not they were billed, each
   {"modifier", "code", "reason", "evidence"}: modifier is two characters without a hyphen (for example "25");
   code is the code it belongs on, "" for the visit code you selected; reason is one sentence naming what the note
@@ -346,7 +263,7 @@ EM_TASK = (
     + render_em_families()
     + _STEP_1_TAIL
     + _STEP_1A
-    + _STEP_2
+    + MDM_STEP
     + _STEP_3
     + _STEP_4
     + _STEP_5_HEAD
@@ -355,5 +272,5 @@ EM_TASK = (
     + render_modifier_list(PROCEDURE_MODIFIERS)
     + _STEP_5_TAIL
     + PAYER_STEP
-    + _OUTPUT
+    + _OUTPUT.replace("{EVIDENCE}", EVIDENCE_OUTPUT)
 )

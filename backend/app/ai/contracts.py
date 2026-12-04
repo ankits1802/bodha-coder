@@ -5,12 +5,15 @@ from datetime import date
 from typing import Annotated, Any, Literal, Protocol
 
 from pydantic import BaseModel, Field, WithJsonSchema, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from app.ai.audit import AuditChecklistOutput
 from app.ai.cdi import CDIGapScanOutput
+from app.ai.choices import matched_choice
 from app.ai.hcc import HccReview
 from app.ai.mips import MipsReview
 from app.codes.billing_codes import procedure_codes_named
+from app.codes.mdm import DATA_KINDS, DRUG_DECISION_WORDS, DRUG_DECISIONS, PROBLEM_CATEGORIES, RISK_KINDS
 from app.codes.mips_scope import MipsScope
 from app.codes.payer_rules import Payer
 
@@ -19,6 +22,7 @@ Setting = Literal["office", "nursing_facility", "inpatient", "emergency", "home"
 DiagnosisStatus = Literal["supported", "needs_specificity", "suspected", "unsupported"]
 Verdict = Literal["keep", "lower", "raise", "replace", "remove"]
 MdmLevel = Literal["Straightforward", "Low", "Moderate", "High"]
+EvidenceElement = Literal["problems", "data", "risk", "time"]
 
 
 @dataclass(frozen=True)
@@ -84,20 +88,60 @@ class ModelClient(Protocol):
     ) -> ModelReply: ...
 
 
-class MdmElement(BaseModel):
-    level: MdmLevel
-    reason: str = ""
+def _choice_of(options: tuple[str, ...]) -> Any:
+    return Annotated[str, WithJsonSchema({"type": "string", "enum": list(options)})]
 
 
-class MdmElements(BaseModel):
-    problems: MdmElement
-    data: MdmElement
-    risk: MdmElement
-
-
-class ManagedDrug(BaseModel):
+class ProblemEvidence(BaseModel):
     name: str = ""
-    decision: str = ""
+    category: _choice_of(PROBLEM_CATEGORIES)
+    status: str = ""
+    assessment_quote: str = ""
+    plan_quote: str = ""
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def _known_category(cls, value: Any) -> Any:
+        return matched_choice(value, PROBLEM_CATEGORIES)
+
+
+class DataEvidence(BaseModel):
+    kind: _choice_of(DATA_KINDS)
+    item: str = ""
+    source: str = ""
+    quote: str = ""
+    reason_quote: str = ""
+
+    @field_validator("kind", mode="before")
+    @classmethod
+    def _known_kind(cls, value: Any) -> Any:
+        return matched_choice(value, DATA_KINDS)
+
+
+class RiskEvidence(BaseModel):
+    kind: _choice_of(RISK_KINDS)
+    drug: str = ""
+    decision: _choice_of(("", *DRUG_DECISIONS)) = ""
+    effect_quote: str = ""
+    quote: str = ""
+
+    @field_validator("kind", mode="before")
+    @classmethod
+    def _known_kind(cls, value: Any) -> Any:
+        return matched_choice(value, RISK_KINDS)
+
+    @field_validator("decision", mode="before")
+    @classmethod
+    def _known_decision(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return "" if value is None else value
+        return DRUG_DECISION_WORDS.get(value.strip().casefold(), value.strip())
+
+
+class UnverifiedQuote(BaseModel):
+    element: EvidenceElement
+    item: str = ""
+    field: str = ""
     quote: str = ""
 
 
@@ -125,18 +169,19 @@ def _bare_codes_as(field: str, value: Any) -> Any:
 class EmReview(BaseModel):
     code: str
     basis: Literal["MDM", "Time"] = "MDM"
-    mdm_level: MdmLevel | None = None
-    mdm_elements: MdmElements | None = None
+    problems: list[ProblemEvidence] = Field(default_factory=list)
+    data: list[DataEvidence] = Field(default_factory=list)
+    risk: list[RiskEvidence] = Field(default_factory=list)
     time_minutes: int | None = None
+    time_quote: str = ""
     justification: str = ""
     evidence: list[str] = Field(default_factory=list)
     next_level_needs: list[str] = Field(default_factory=list)
     alternative_code: str | None = None
     alternative_reason: str | None = None
-    risk_from_drugs: bool = False
-    drugs_managed: list[ManagedDrug] = Field(default_factory=list)
     modifiers: list[ModifierSuggestion] = Field(default_factory=list)
     add_on_codes: list[AddOnSuggestion] = Field(default_factory=list)
+    unverified: SkipJsonSchema[list[UnverifiedQuote]] = Field(default_factory=list)
 
     @field_validator("modifiers", mode="before")
     @classmethod

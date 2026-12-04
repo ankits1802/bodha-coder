@@ -1,0 +1,32 @@
+from app.core.db import SessionFactory
+from app.models import Note
+from app.services import auto_approval, placement
+from app.services.auto_approval import auto_approve_eligible
+from app.services.finding import Finding
+from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id
+from tests.builders import practice_with_provider
+
+ADMIN_EMAIL = "admin@lakeside.example.com"
+RAISE = Finding("em", "em", "raise", "Office visit", "", "99214", "99215", default_choice="keep")
+
+
+async def test_a_note_with_a_suggested_raise_is_never_approved_by_bodha(harness, icd_catalog, monkeypatch):
+    practice = await practice_with_provider(harness)
+    note_id = await read_note(harness, practice, icd_catalog, 1, matching_report())
+    await seed_audit(note_id, await user_id(ADMIN_EMAIL), ["match"] * 35)
+    switched = await harness.client.put(
+        f"/api/quality/providers/{practice.provider_id}/auto-approve", headers=practice.admin, json={"on": True}
+    )
+    assert switched.status_code == 200, switched.text
+    monkeypatch.setattr(auto_approval, "held_for_quality_check", lambda note_id: False)
+    async with SessionFactory() as db:
+        assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is True
+
+    stored = placement.current_findings
+
+    async def with_raise(db, note):
+        return [RAISE, *[item for item in await stored(db, note) if item.kind != "em"]]
+
+    monkeypatch.setattr(placement, "current_findings", with_raise)
+    async with SessionFactory() as db:
+        assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False
