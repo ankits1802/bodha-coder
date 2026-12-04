@@ -26,6 +26,7 @@ __all__ = [
 ]
 
 MIN_PASSAGE_WORDS = 20
+MIN_NAME_LETTERS = 2
 PLACEHOLDER = "#"
 SECTION_HEADINGS = {
     HPI: ("history of present illness", "history of the present illness", "interval history", "hpi", "subjective"),
@@ -97,8 +98,10 @@ SIGNATURE_MARKERS = (
 )
 SECTION_OF = {heading: section for section, names in SECTION_HEADINGS.items() for heading in names}
 HEADINGS = sorted([*SECTION_OF, *SKIPPED_HEADINGS], key=len, reverse=True)
+LABELS = "|".join(re.escape(name) for name in HEADINGS)
 HEADING = re.compile(
-    r"^[ \t]*(?P<label>" + "|".join(re.escape(name) for name in HEADINGS) + r")[ \t]*(?:[:\-\u2013\u2014][ \t]*|$)",
+    rf"^[ \t]*(?P<label>{LABELS})(?:[ \t]*/[ \t]*(?P<also>{LABELS}))?(?:[ \t]*\([^()\n]{{1,60}}\))?"
+    r"[ \t]*(?:[:\-\u2013\u2014][ \t]*|$)",
     re.IGNORECASE,
 )
 SIGNATURE = re.compile(r"^[ \t]*(?:" + "|".join(re.escape(name) for name in SIGNATURE_MARKERS) + r")\b", re.IGNORECASE)
@@ -197,7 +200,8 @@ def normal_words(text: str, drop: frozenset[str] = frozenset(), *, keep_numbers:
 
 
 def name_words(name: str | None) -> frozenset[str]:
-    return frozenset(LETTERS.findall(name.casefold())) if name else frozenset()
+    found = LETTERS.findall(name.casefold()) if name else []
+    return frozenset(word for word in found if len(word) >= MIN_NAME_LETTERS)
 
 
 class _Paragraphs:
@@ -219,7 +223,7 @@ class _Paragraphs:
         heading = HEADING.match(line)
         if heading is not None:
             self.close()
-            self.section = SECTION_OF.get(heading.group("label").casefold())
+            self.section = _section_of(heading)
             self._extend(offset, line, heading.end())
             return
         if SIGNATURE.match(line) is not None:
@@ -236,6 +240,11 @@ class _Paragraphs:
         if self.start is None:
             self.start = offset + column + len(rest) - len(rest.lstrip())
         self.end = offset + len(line.rstrip())
+
+
+def _section_of(heading: re.Match[str]) -> str | None:
+    labels = (heading.group("label"), heading.group("also") or "")
+    return next((SECTION_OF[label.casefold()] for label in labels if label.casefold() in SECTION_OF), None)
 
 
 def _lines(text: str) -> Iterator[tuple[int, str]]:

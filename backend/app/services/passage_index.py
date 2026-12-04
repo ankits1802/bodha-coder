@@ -4,8 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from sqlalchemy import BigInteger, bindparam, delete, distinct, exists, func, or_, select, tuple_, update
-from sqlalchemy.dialects.postgresql import ARRAY, array
+from sqlalchemy import BigInteger, bindparam, case, delete, distinct, exists, func, or_, select, tuple_, update
+from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -19,8 +19,10 @@ __all__ = [
     "LOCK_PREFIX",
     "PASSAGE_RETENTION_DAYS",
     "TEMPLATE_PROVIDERS",
+    "Candidate",
     "document_text",
     "index_note",
+    "passage_candidates",
     "practice_key",
     "prune_passages",
 ]
@@ -32,6 +34,15 @@ PASSAGE_RETENTION_DAYS = 180
 PRUNE_BATCH = 5_000
 DOCUMENT = "document"
 BAND_LOOKUP = array([Passage.band_0, Passage.band_1, Passage.band_2, Passage.band_3])
+UNCLUSTERED = Passage.cluster_id.is_(None)
+SAME_PRINT = (
+    Passage.cluster_id,
+    Passage.section,
+    Passage.exact_hash,
+    Passage.simhash,
+    case((UNCLUSTERED, Passage.note_ref)),
+    case((UNCLUSTERED, Passage.ordinal)),
+)
 
 
 @dataclass
@@ -59,14 +70,14 @@ async def document_text(db: AsyncSession, note_id: str) -> NoteText | None:
     )
 
 
-async def index_note(db: AsyncSession, note: Note) -> PassageNote | None:
+async def index_note(db: AsyncSession, note: Note, *, refresh: bool = False) -> PassageNote | None:
     text = await document_text(db, note.id)
-    if text is None or not text.text.strip():
+    if text is None:
         return None
     key = practice_key(note.practice_id)
     await hold_transaction_lock(db, LOCK_PREFIX + note.practice_id)
     indexed = await db.scalar(select(PassageNote).where(PassageNote.note_id == note.id))
-    fresh = indexed is None or indexed.text_revision != text.revision
+    fresh = refresh or indexed is None or indexed.text_revision != text.revision
     if indexed is None:
         indexed = PassageNote(note_id=note.id, practice_id=note.practice_id, text_revision=text.revision)
         db.add(indexed)
@@ -99,7 +110,7 @@ def _fingerprinted(key: FingerprintKey, text: str, drop: frozenset[str]) -> list
 
 
 async def _store(db: AsyncSession, row: PassageNote, found: list[tuple[TextPassage, Fingerprint]]) -> None:
-    candidates = await _candidates(db, row, [print_ for _, print_ in found])
+    candidates = await passage_candidates(db, row, [print_ for _, print_ in found])
     touched: set[int] = set()
     for ordinal, (passage, print_) in enumerate(found):
         matches = [candidate for candidate in candidates if _matches(passage.section, print_, candidate)]
@@ -112,7 +123,7 @@ async def _store(db: AsyncSession, row: PassageNote, found: list[tuple[TextPassa
     await _mark_templates(db, touched)
 
 
-async def _candidates(db: AsyncSession, row: PassageNote, prints: Sequence[Fingerprint]) -> list[Candidate]:
+async def passage_candidates(db: AsyncSession, row: PassageNote, prints: Sequence[Fingerprint]) -> list[Candidate]:
     keys = sorted({band for print_ in prints for band in print_.bands})
     if not keys:
         return []
@@ -130,6 +141,8 @@ async def _candidates(db: AsyncSession, row: PassageNote, prints: Sequence[Finge
         )
         .join(PassageNote, PassageNote.id == Passage.note_ref)
         .where(BAND_LOOKUP.overlap(wanted), PassageNote.practice_id == row.practice_id, Passage.note_ref != row.id)
+        .ext(distinct_on(*SAME_PRINT))
+        .order_by(*SAME_PRINT, PassageNote.service_date, Passage.note_ref, Passage.ordinal)
     )
     return [Candidate(*found) for found in rows.all()]
 

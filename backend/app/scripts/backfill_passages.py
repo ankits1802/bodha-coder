@@ -17,10 +17,11 @@ def parse(arguments: list[str]) -> argparse.Namespace:
     parser.add_argument("--practice", help="one practice id; every practice when left out")
     parser.add_argument("--days", type=int, default=PASSAGE_RETENTION_DAYS, help="dates of service this far back")
     parser.add_argument("--batch", type=int, default=DEFAULT_BATCH, help="notes read per page")
+    parser.add_argument("--refresh", action="store_true", help="fingerprint indexed notes again, as after a new key")
     return parser.parse_args(arguments)
 
 
-async def backfill(practice_id: str | None, days: int, batch: int) -> tuple[int, int]:
+async def backfill(practice_id: str | None, days: int, batch: int, *, refresh: bool = False) -> tuple[int, int]:
     since = datetime.now(UTC).date() - timedelta(days=days)
     seen = indexed = 0
     cursor = None
@@ -31,7 +32,7 @@ async def backfill(practice_id: str | None, days: int, batch: int) -> tuple[int,
             return seen, indexed
         for found in page:
             async with SessionFactory() as db:
-                indexed += await backfill_note(db, found.note_id)
+                indexed += await backfill_note(db, found.note_id, refresh=refresh)
         seen, cursor = seen + len(page), page[-1]
         sys.stdout.write(f"{seen} notes read, {indexed} indexed\n")
 
@@ -41,7 +42,7 @@ def main(arguments: list[str]) -> int:
     if chosen.days < 1 or chosen.batch < 1:
         sys.stderr.write("--days and --batch must be at least 1\n")
         return 2
-    seen, indexed = asyncio.run(backfill(chosen.practice, chosen.days, chosen.batch))
+    seen, indexed = asyncio.run(backfill(chosen.practice, chosen.days, chosen.batch, refresh=chosen.refresh))
     sys.stdout.write(f"done: {seen} notes read, {indexed} indexed\n")
     return 0
 

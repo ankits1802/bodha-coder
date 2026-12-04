@@ -120,6 +120,21 @@ async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marke
         assert list(recorded) == ["1 requests"]
 
 
+async def test_the_two_days_run_from_when_the_provider_was_told_not_from_when_the_question_was_written(
+    harness, icd_catalog
+):
+    _, note_id = await reviewed_note(harness, icd_catalog)
+    written = HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49)
+    await add_request(note_id, keys=("dx:N18.30",), sent_at=written, notify_at=written + timedelta(hours=20))
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    assert "Provider questions with no answer after 48 hours: 1" not in sent[ADMIN].splitlines()
+    async with SessionFactory() as db:
+        request = await db.scalar(select(AddendumRequest).where(AddendumRequest.note_id == note_id))
+        assert request.escalated_at is None
+
+
 async def test_compliance_hears_only_about_its_own_overdue_cases(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await invite_member(harness, practice, name="Chen Wu", email=COMPLIANCE, role="compliance")

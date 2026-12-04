@@ -20,6 +20,7 @@ async def add_request(
     status: str = "sent",
     answered_at: datetime | None = None,
     choices: tuple[str, ...] = (),
+    notify_at: datetime | None = None,
 ) -> str:
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
@@ -41,6 +42,7 @@ async def add_request(
             sent_by=admin,
             created_at=sent_at,
             answered_at=answered_at,
+            notify_at=notify_at,
         )
         db.add(request)
         await db.commit()

@@ -17,14 +17,16 @@ design below; it amends 0018's near-duplicate rule. No model is called.
   assessment, plan, impression and their combinations (`assessment_plan`). Medications, allergies, vitals,
   labs and results, orders, diagnoses, problem lists, demographics and headers are known headings whose
   sections are skipped; a signature or attestation line ("Electronically signed", "Attestation" and the like)
-  ends the clinical part. A blank line or a numbered or bulleted item starts a new paragraph, so each problem
+  ends the clinical part. A heading may carry its abbreviation in brackets ("History of present illness
+  (HPI):") or a second heading after a slash ("CC/HPI:"); the first of them that names a kept section names
+  the section. A blank line or a numbered or bulleted item starts a new paragraph, so each problem
   of a numbered plan is its own passage. Notes read from a PDF rarely have blank lines; the headings carry
   the structure.
 - A passage is a paragraph of a kept section with at least `MIN_PASSAGE_WORDS` (20) words after
   normalising: casefolded, punctuation dropped, any token with a digit (numbers, dates, doses, A1c) and a
   month name beside one replaced by one placeholder, runs of placeholders collapsed, the patient's name words
-  dropped, whitespace collapsed. Two notes that differ only in dates, numbers and names normalise to the
-  same words.
+  of two or more letters dropped (an initial would drop every "a" or "I" from the note), whitespace collapsed.
+  Two notes that differ only in dates, numbers and names normalise to the same words.
 - A total-time statement is any sentence, in any section, with a number of minutes and "total", "spent" or
   "time". It keeps its numbers, because the same words with other minutes are not a template; it is stored
   with section `time` and matches only identical statements.
@@ -43,8 +45,8 @@ design below; it amends 0018's near-duplicate rule. No model is called.
   and the band's position, then the 16 bits. One GIN index over the four band keys finds candidates with
   `&&`; because the salt differs per practice and position, the index needs no practice column and one
   practice's lookups never return another's rows.
-- Patient key: the keyed hash of the patient's name words, sorted, with the birth date (empty when unknown),
-  so "Diaz, Ana" and "ANA DIAZ" are one patient. A note without a patient name has no patient key and never
+- Patient key: the keyed hash of the patient's name words without initials, sorted, with the birth date
+  (empty when unknown), so "Diaz, Ana M." and "ANA DIAZ" are one patient. A note without a patient name has no patient key and never
   counts as a different patient.
 
 ## Storage (migration 0032)
@@ -61,8 +63,11 @@ design below; it amends 0018's near-duplicate rule. No model is called.
 - A passage seen once has no cluster; a cluster row is made when a second passage matches it, so clusters
   count recurring text only. Indexing takes a per-practice advisory transaction lock
   (`core.db.hold_transaction_lock`, `passages:<practice id>`), held to the end of the read's transaction so
-  two notes read at once see each other. Each new passage finds its candidates through the band index in
-  one query, keeps those with the same exact hash or within the Hamming distance (time statements: the same
+  two notes read at once see each other. A note whose latest stored document text is empty is indexed with
+  no passages, so a document replaced by a scan keeps none of the old document's passages. Each new passage
+  finds its candidates through the band index in one query, which returns one row per cluster and fingerprint
+  (its earliest), so a passage copied into thousands of notes comes back once; it keeps those with the same
+  exact hash or within the Hamming distance (time statements: the same
   exact hash only), and joins the cluster of its earliest match (by date of service), else the lowest
   cluster among its matches, else a new cluster; matched passages without a cluster join it too. Clusters
   are never merged. A cluster used by `TEMPLATE_PROVIDERS` (3) providers of the practice is marked
@@ -127,15 +132,17 @@ on a cluster, the cluster's `flagged_at` is set.
   the prune never wait on each other's rows. A template or approval lapses once its passage goes 180 days without use.
   Until the nightly run, a voided note's passages still count. A restored note is indexed again on its next
   read or by the backfill.
-- `python -m app.scripts.backfill_passages [--practice ID] [--days 180] [--batch 500]` indexes existing notes
-  by date of service, one transaction per note, and sets `flagged_at` to the note's read time, so a backfill
-  does not appear as new patterns in the morning email. It is safe to run again.
+- `python -m app.scripts.backfill_passages [--practice ID] [--days 180] [--batch 500] [--refresh]` indexes
+  existing notes by date of service, one transaction per note, and sets `flagged_at` to the note's read time,
+  so a backfill does not appear as new patterns in the morning email. It is safe to run again. A note already
+  indexed from its current text is left alone unless `--refresh` asks for its fingerprints again.
 - The worker also catches up on its own: every 5 minutes it indexes up to 200 read notes of the last 180
   days that have no `passage_notes` row (`passage_backfill.unindexed_notes`, oldest date of service first,
   the same `backfill_note`), so notes read before migration 0032 are indexed after a deploy without a
   one-off task. A note that fails is logged and tried again on the next pass.
-- Changing `SECRET_KEY` changes every fingerprint: run the backfill after a rotation, or old and new
-  passages will not match.
+- Changing `SECRET_KEY` changes every fingerprint: run the backfill with `--refresh` after a rotation, or old
+  and new passages will not match. Refreshed passages form new clusters, so approved templates need
+  approving again.
 - Sizing at about 15 rows a note: 3,000 notes a day for 180 days is 540,000 notes and about 8 million
   passages. A passage row is about 120 bytes (about 1 GB), its key about 0.2 GB, the band index 0.1 to
   0.4 GB (each practice has at most 262,144 band keys, so it grows with the number of practices), the cluster

@@ -2,14 +2,17 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.ai.contracts import EmReview, ReviewReport
 from app.core.config import get_settings
 from app.core.db import SessionFactory
+from app.core.errors import Invalid
+from app.core.fingerprints import Fingerprint
 from app.models import Activity, Note, Passage, PassageCluster, PassageNote
 from app.services.copied_text import count_new_patterns, is_templated_time
-from app.services.passage_index import PASSAGE_RETENTION_DAYS, index_note, prune_passages
+from app.services.passage_backfill import backfill_note
+from app.services.passage_index import PASSAGE_RETENTION_DAYS, index_note, passage_candidates, prune_passages
 from app.worker import process_one
 from tests.batches import NoteFile, add_provider, lines_pdf, note_ids_by_file, upload_batch
 from tests.builders import Practice, analysis_deps, practice_with_provider
@@ -33,6 +36,7 @@ VISITS = {
 }
 REPORT = ReviewReport(em=EmReview(code="99214", basis="Time", time_minutes=35, justification="Time documented."))
 MONTH = {"month": "2026-11"}
+COPIED = "/api/compliance/copied-text"
 
 
 def _note(marker: str, day: date, patient: str) -> NoteFile:
@@ -132,6 +136,59 @@ async def test_reading_a_note_again_does_not_index_it_twice(harness, icd_catalog
         indexed = await db.scalar(select(func.count()).select_from(PassageNote))
 
     assert (after, indexed) == (before, 3)
+
+
+async def test_copies_of_one_passage_come_back_as_one_candidate_from_the_earliest_note(harness, icd_catalog):
+    _, ids = await _three_visits(harness, icd_catalog)
+
+    async with SessionFactory() as db:
+        row = await db.scalar(select(PassageNote).where(PassageNote.note_id == ids["C"]))
+        own = (await db.scalars(select(Passage).where(Passage.note_ref == row.id))).all()
+        prints = [Fingerprint(found.exact_hash, found.simhash, _bands(found)) for found in own]
+        found = await passage_candidates(db, row, prints)
+
+    shared = [candidate for candidate in found if candidate.cluster_id is not None]
+    assert len(shared) == len({candidate.cluster_id for candidate in shared}) == 2
+    assert {candidate.note_id for candidate in shared} == {ids["A"]}
+
+
+async def _hashes(note_id: str) -> list[int]:
+    async with SessionFactory() as db:
+        query = select(Passage.exact_hash).join(PassageNote, PassageNote.id == Passage.note_ref)
+        found = await db.scalars(query.where(PassageNote.note_id == note_id).order_by(Passage.ordinal))
+        return list(found.all())
+
+
+async def test_the_backfill_can_fingerprint_notes_it_already_indexed_again(harness, icd_catalog):
+    _, ids = await _three_visits(harness, icd_catalog)
+    before = await _hashes(ids["A"])
+    async with SessionFactory() as db:
+        note_ref = select(PassageNote.id).where(PassageNote.note_id == ids["A"]).scalar_subquery()
+        await db.execute(update(Passage).where(Passage.note_ref == note_ref).values(exact_hash=0))
+        await db.commit()
+
+    async with SessionFactory() as db:
+        assert await backfill_note(db, ids["A"]) is True
+    unchanged = await _hashes(ids["A"])
+    async with SessionFactory() as db:
+        assert await backfill_note(db, ids["A"], refresh=True) is True
+
+    assert before and set(unchanged) == {0}
+    assert await _hashes(ids["A"]) == before
+
+
+def _bands(found: Passage) -> tuple[int, ...]:
+    return found.band_0, found.band_1, found.band_2, found.band_3
+
+
+async def test_a_copied_text_id_beyond_the_database_range_is_refused_not_a_server_error(harness):
+    practice = await practice_with_provider(harness)
+    too_large = f"{COPIED}/{2**64}"
+
+    shown = await harness.client.get(too_large, headers=practice.admin, params={"provider_id": practice.provider_id})
+    approved = await harness.client.post(f"{too_large}/template", headers=practice.admin)
+
+    assert (shown.status_code, approved.status_code) == (Invalid.status_code, Invalid.status_code)
 
 
 async def _patterns(harness, practice: Practice) -> dict[str, dict]:
