@@ -1,0 +1,27 @@
+{
+  "release": "RVU27A",
+  "calendarYear": "2027",
+  "title": "Physician Fee Schedule - January 2027 release",
+  "releasedOn": "2026-11-10",
+  "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu27a",
+  "sourceUrl": "https://www.cms.gov/files/zip/rvu27a-updated-11-24-2026.zip",
+  "retrievedOn": "2026-12-04",
+  "sourceZipBytes": 3965600,
+  "sourceZipSha256": "745572a3d3aa15c4aa05c0e281303d71cc1fec57aef3c08902dc41058ebbf6e6",
+  "sourceFile": "PPRRVU2027_Jan.csv",
+  "sourceFileSha256": "85abc4edeb47f1b79249a7705a1ff73625ea6cef946842d6dc8b3f429ec7f730",
+  "conversionFactor": "32.6286",
+  "conversionFactorScope": "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)",
+  "qualifyingApmConversionFactor": "32.9548",
+  "payableStatuses": [
+    "A",
+    "R",
+    "T"
+  ],
+  "transform": "HCPCS rows of the PPRRVU file with a blank modifier, nonQPP values: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source), malpractice RVU and global days, sorted by code",
+  "artefact": "pfs_rvu_2027.tsv.gz",
+  "artefactSha256": "5279ce856b1120d96be4bcc8dd4ab24be076c4c3a6343952566c022bd8403559",
+  "contentSha256": "f1ff29dccbc37a37b564daf23c217d2eba132f2265bfbae61d80c495c4e36bde",
+  "totalCodes": 17427,
+  "payableCodes": 7905
+}

@@ -9,6 +9,7 @@ from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for, claim
 
 TIME_STATEMENT = "Total time on the date of the encounter: 70 minutes."
+NOT_WITH_99214 = "99417 is reported only with 99205, 99215, 99245, 99345, 99350 or 99483, not with 99214."
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +48,7 @@ def test_bodha_adds_99417_with_99215_chosen_by_time_and_the_units_the_time_gives
 @pytest.mark.parametrize(
     ("em", "units", "reason"),
     [
-        (_em("99214"), 1, "99417 is reported only with 99205 or 99215, not with 99214."),
+        (_em("99214"), 1, NOT_WITH_99214),
         (_em("99215", by_time=False), 2, "99417 needs a visit level chosen by documented total time"),
         (_em("99215", minutes=None), 2, "99417 needs a visit level chosen by documented total time"),
         (_em("99215", minutes=50), 1, "50 minutes is short of the 55 minutes 99417 needs with 99215."),
@@ -89,7 +90,7 @@ NOT_BY_TIME = "99417 needs a visit level chosen by documented total time, not by
     [
         (_em("99215", by_time=False), NOT_BY_TIME),
         (_em("99215", minutes=40), "40 minutes is short of the 55 minutes 99417 needs with 99215."),
-        (_em("99214"), "99417 is reported only with 99205 or 99215, not with 99214."),
+        (_em("99214"), NOT_WITH_99214),
     ],
 )
 def test_a_billed_99417_without_support_is_suggested_for_removal(icd, em, reason):
@@ -115,3 +116,23 @@ def test_billed_99417_units_the_time_does_not_give_are_corrected(icd):
 def test_without_an_em_review_a_billed_99417_is_left_to_the_code_review(icd):
     codes = parse_code_list("99215, 99417, I10").codes
     assert build_findings(ReviewReport(), codes, icd) == []
+
+
+def test_g0317_is_added_only_with_99310_chosen_by_time_from_85_minutes(icd):
+    suggested = [AddOnSuggestion(code="G0317", name="Prolonged nursing facility service", units=1)]
+    good = _em("99310", minutes=92, add_ons=suggested)
+    assert _findings(icd, "99310, I10", good)["addon:G0317"].action == "add"
+    short = _em("99310", minutes=80, add_ons=suggested)
+    reasoning = _findings(icd, "99310, I10", short)["addon:G0317"].reasoning
+    assert "80 minutes is short of the 85 minutes G0317 needs with 99310." in reasoning
+    by_mdm = _em("99310", minutes=92, by_time=False, add_ons=suggested)
+    assert _findings(icd, "99310, I10", by_mdm)["addon:G0317"].action == "review"
+
+
+def test_a_billed_99418_with_99310_by_time_is_confirmed(icd):
+    assert "cpt:99418" not in _findings(icd, "99310, 99418, I10", _em("99310", minutes=62))
+    short = _findings(icd, "99310, 99418, I10", _em("99310", minutes=50))["cpt:99418"]
+    assert (short.action, short.reasoning) == (
+        "remove",
+        "50 minutes is short of the 60 minutes 99418 needs with 99310.",
+    )

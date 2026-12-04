@@ -47,4 +47,11 @@ Rules:
   would have to be added.
 - When TASK "em" is part of this request, your verdict on the billed E/M code agrees with the code TASK "em"
   selects. When TASK "diagnoses" is part of this request, your ICD-10-CM verdicts agree with its statuses.
+- Transitional care management (99495, 99496) follows a discharge from a hospital inpatient or observation stay,
+  a skilled nursing facility or a nursing facility to the community (home, domiciliary, rest home or assisted
+  living). "keep" only when the note documents the discharge date and setting, an interactive contact within 2
+  business days of the discharge, and the face-to-face visit: within 14 calendar days with at least moderate MDM
+  for 99495, within 7 calendar days with high MDM for 99496. A 99496 whose visit is on day 8 to 14 or whose MDM is
+  moderate is "replace" with 99495; anything less is "remove". The face-to-face visit is part of the service: an
+  E/M billed for that same visit is "remove".
 """

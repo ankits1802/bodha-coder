@@ -1,6 +1,6 @@
 from app.ai.cdi import CDIGapScanOutput
 from app.codes.billing_codes import Code
-from app.services.findings import cdi_findings
+from app.services.section_findings import cdi_findings
 
 
 def test_a_cdi_item_keeps_the_billed_code_it_bears_on_only_when_that_code_was_billed():

@@ -4637,6 +4637,15 @@ export interface components {
             code: string;
             count: number;
         };
+        DayLevelFamily: {
+            benchmark: number | null;
+            family: string;
+            flagged: boolean;
+            high_level_visits: number;
+            label: string;
+            share: number;
+            visits: number;
+        };
         DayNote: {
             em_code: string | null;
             id: string;
@@ -4648,6 +4657,11 @@ export interface components {
         DayProvider: {
             id: string;
             name: string;
+        };
+        DayRepeatVisit: {
+            first: string;
+            rule: "admission_same_day" | "visit_same_day";
+            second: string;
         };
         DecisionRecord: {
             at: string;
@@ -5639,13 +5653,13 @@ export interface components {
         NoteDay: {
             compared: number;
             duplicates: components["schemas"]["DayDuplicate"][];
-            flags: ("time_over_day" | "cloned_text" | "high_level_share")[];
-            high_level_share: number | null;
-            high_level_visits: number;
+            flags: ("time_over_day" | "cloned_text" | "high_level_share" | "admission_same_day" | "visit_same_day")[];
+            level_families: components["schemas"]["DayLevelFamily"][];
             levels: components["schemas"]["DayLevelCount"][];
             note_id: string;
             notes: components["schemas"]["DayNote"][];
             provider: components["schemas"]["DayProvider"];
+            repeat_visits: components["schemas"]["DayRepeatVisit"][];
             service_date: string;
             timed_notes: number;
             total_minutes: number;
@@ -5865,8 +5879,10 @@ export interface components {
         PayerFlag: {
             codes: string[];
             earlier?: string;
-            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit";
+            others?: string[];
+            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit" | "split_shared_place" | "acp_without_33" | "hospice_modifiers_together" | "same_day_procedure_reduction" | "family_place" | "tcm_visit_billed" | "tcm_place" | "visit_same_day" | "admission_same_day" | "excludes1_pair" | "manifestation_first";
             severity: "denial" | "risk" | "reminder";
+            suggested?: string;
         };
         PayerOption: {
             id: string;
@@ -6143,12 +6159,12 @@ export interface components {
         ProviderDay: {
             compared: number;
             duplicates: components["schemas"]["DayDuplicate"][];
-            flags: ("time_over_day" | "cloned_text" | "high_level_share")[];
-            high_level_share: number | null;
-            high_level_visits: number;
+            flags: ("time_over_day" | "cloned_text" | "high_level_share" | "admission_same_day" | "visit_same_day")[];
+            level_families: components["schemas"]["DayLevelFamily"][];
             levels: components["schemas"]["DayLevelCount"][];
             notes: components["schemas"]["DayNote"][];
             provider: components["schemas"]["DayProvider"];
+            repeat_visits: components["schemas"]["DayRepeatVisit"][];
             service_date: string;
             timed_notes: number;
             total_minutes: number;

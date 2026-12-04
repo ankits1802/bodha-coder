@@ -1,0 +1,64 @@
+# 0081 Medicare changes from 2027-01-01
+
+Date: 2026-12-04
+
+Context: the CY 2027 Medicare Physician Fee Schedule final rule changes how several services are billed and paid
+for dates of service from 2027-01-01. Bodha's data and rules stopped at 2026: fees for 2026 only, NCCI edits through
+2026-12-31, G2211 known but modifier B1 only half handled, no B2, BB or BC. Every change is date-gated so a 2026
+date of service keeps 2026 behaviour.
+
+## Sources
+
+- CY 2027 PFS final rule, 91 FR 70992 to 72020, published 2026-11-09, FR Doc 2026-22743, effective 2027-01-01
+  ([text](https://www.govinfo.gov/content/pkg/FR-2026-11-09/html/2026-22743.htm)); CMS fact sheet of 2026-11-04
+  ([page](https://www.cms.gov/newsroom/fact-sheets/calendar-year-cy-2027-medicare-physician-fee-schedule-final-rule)).
+- CMS PFS Relative Value File RVU27A, "Physician Fee Schedule - January 2027 release"
+  ([page](https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu27a),
+  [zip](https://www.cms.gov/files/zip/rvu27a-updated-11-24-2026.zip), `PPRRVU2027_Jan.csv` "RELEASED 11/10/2026"),
+  retrieved 2026-12-04.
+- CMS Medicare NCCI 2027 Q1 practitioner tables, posted 2026-12-01, effective 2027-01-01: PTP v330r0
+  (`medicare-ncci-q1-2027-practitioner-ptp-edits-ccipra-v330r0-f1.zip` to `-f4.zip`), the practitioner MUE table
+  (`medicare-ncci-q1-2027-practitioner-services-mue-table.zip`) and the add-on code edits
+  (`medicare-ncci-q1-add-code-edits-120126.zip`), retrieved 2026-12-04.
+- CMS telehealth FAQ updated 2026-10-08, Q17 and Q18 (BB and BC)
+  ([PDF](https://www.cms.gov/files/document/telehealth-faq-updated-10-09-2026.pdf)).
+
+## What changes and what Bodha does
+
+| Change (final rule) | Bodha |
+|---|---|
+| G2211 is replaced by modifier B1 ("visit complexity inherent to ... office/outpatient or home or residence evaluation and management", 16% of the E/M's RVUs; p. 71098, 71655) or B2 (the same for a practitioner in a Medicare ACO, the Shared Savings Program, LEAD or ACO PC Flex, 32%; p. 71102, 71103), only on office and home or residence visits (p. 71103). G2211 is no longer payable. The modifier 25 limit stays: not with 25 unless the same-day service is an AWV, vaccine administration or another Part B preventive service (p. 71104) | B1 and B2 join `VISIT_MODIFIERS`, limited to the office and home families and to dates from 2027-01-01 (`MODIFIERS_FROM`). `complexity_with_25` reads B1 or B2 from 2027 and G2211 before; `g2211_replaced` (existing) flags G2211 from 2027. The prompt suggests B1 from 2027 under the G2211 conditions; B2 is named but not suggested, because the note does not show ACO participation |
+| Modifiers BB (a telehealth service through a third-party virtual platform the practitioner contracts with) and BC (telehealth furnished incident to) are required from 2027-01-01 and have no payment effect (p. 71024; CAA 2026 §6209(g)) | BB and BC join both modifier sets from 2027-01-01. The Medicare prompt suggests them when the note documents the platform or incident-to; no claim rule, because a claim cannot show the platform contract |
+| An office or outpatient visit (99202-99215) on the same day as a 0-day global service by the same practitioner or the same specialty in the group: every service but the highest-valued is paid 20% less (p. 71121; finalized at 20%, not the proposed 50%; 10 and 90-day globals dropped). The rule's list prints 99025 for 99205 | The RVU artefacts now carry global days. From 2027 `FeeSchedule.estimate` pays every priced line but the highest at 80% when the claim has an office visit and a 000 global code (`same_day_reduction`), and the Medicare rule `same_day_procedure_reduction` (risk) names the lines. The same-specialty half is not checked: one claim is one practitioner |
+| The facility practice expense of the nursing facility codes (99304-99310, 99315, 99316) is set equal to the non-facility one (p. 71020) | Data only: RVU27A carries equal values (99304 0.83 and 0.83, 99310 1.79 and 1.79), so POS 31 and 32 estimate alike in 2027 |
+| Conversion factors 32.6286 (not qualifying APM participants) and 32.9548 (qualifying) (p. 71653) | `pfs_rvu_2027`, conversion factor 32.6286 (the non-QPP column of the combined PPRRVU file, as for 2026), 32.9548 recorded. From 2027 CMS publishes one combined file instead of QPP and non-QPP files |
+| No change for the nursing facility E/M codes, POS 02 and 10 or modifier 95 | Nothing |
+
+## Data vendored
+
+- `pfs_rvu_2027` (17,427 codes, 7,905 payable) and `pfs_rvu_2026` rebuilt by the new `tools/vendor_pfs_rvu.py`,
+  which reproduces the 2026 artefact byte for byte before global days were added and now adds the `global_days`
+  column to both; `CALENDAR_YEARS` is 2026 and 2027.
+- NCCI 2027 Q1 by `tools/fetch_ncci.py`, which now builds the file names CMS uses from 2027 Q1
+  (`q1-2027` instead of `2026q4`). The tables serve 2025-10-01 to 2027-03-31. The four PTP files hold 675,047,
+  674,880, 675,176 and 616,753 edits; the CMS page lists 675,048 and 675,035 for files 1 and 3 (its file 3 count is
+  the 2026 Q4 one), and the tool counts the rows of each file. The MUE tables of 2025 Q4 to 2026 Q4 are byte for byte
+  those already vendored. The 2027 add-on table also lists 99418's and G0317's primaries, matching
+  [0080](0080-coding-rule-fixes.md).
+- HCC: dates of service in 2027 belong to payment year 2028, whose model and mapping CMS has not published (the
+  2028 page answers 404 on 2026-12-04; PY 2027 software came out with the Advance Notice in January), so 2027 dates
+  have no risk score and the summary says the model is not available, as before. When CMS posts it, run
+  `tools/vendor_hcc.py --payment-year 2028 ...` and add 2028 to `PAYMENT_YEARS`.
+
+## Not confirmed, not built
+
+- Nothing in the final rule changes the telehealth codes or places for nursing facility visits.
+- The "efficiency adjustment" (2.5% off work RVUs, repeated every three years) is already in the RVUs; it is not a
+  claim rule.
+- `catalog_pfs.py`, the code list behind `is_known_cpt`, is still the 2026 list: a code new in 2027 shows "Not in the
+  CMS fee schedule" until that list is vendored again from ChartMate or rebuilt from RVU27A.
+
+## Follows
+
+- Amends [0014](0014-units-and-medicare-national-estimates.md) (one release per calendar year, now two) and
+  [0019](0019-ncci-edits-and-payer-rules.md) (served dates; BB and BC are no longer "not handled").

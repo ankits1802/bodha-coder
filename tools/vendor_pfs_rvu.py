@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import re
+import sys
+import urllib.request
+import zipfile
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "backend" / "app" / "codes" / "data"
+PAGES = "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/"
+USER_AGENT = "Mozilla/5.0 (compatible; data-fetch)"
+DOWNLOAD_SECONDS = 300
+HEADER = ("code", "status", "work_rvu", "pe_rvu_nonfacility", "pe_rvu_facility", "mp_rvu", "global_days")
+PAYABLE_STATUSES = ("A", "R", "T")
+SOURCE_FILE = re.compile(r"^PPRRVU\d{4}_[A-Za-z]{3}(_nonQPP)?\.csv$")
+RELEASED = re.compile(r"RELEASED (\d{2})/(\d{2})/(\d{4})")
+CODE = re.compile(r"^[0-9A-Z]{5}$")
+RVU = re.compile(r"^\d+\.\d{2}$")
+GLOBAL_DAYS = re.compile(r"^(000|010|090|MMM|XXX|YYY|ZZZ)$")
+FACTOR = re.compile(r"^\d+\.\d{4}$")
+CONVERSION_FACTOR = "CONV FACTOR"
+HEADER_LINES = 5
+
+
+class SourceProblem(ValueError):
+    pass
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def download(url: str, sources: Path | None) -> bytes:
+    local = sources / url.rsplit("/", 1)[1] if sources else None
+    if local is not None and local.is_file():
+        return local.read_bytes()
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=DOWNLOAD_SECONDS) as reply:
+        return reply.read()
+
+
+def source_member(archive: zipfile.ZipFile) -> str:
+    members = [name for name in archive.namelist() if SOURCE_FILE.match(name)]
+    if len(members) != 1:
+        raise SourceProblem(f"the zip holds {members}, expected one non-QPP PPRRVU csv")
+    return members[0]
+
+
+def header_rows(rows: list[list[str]]) -> tuple[int, list[str]]:
+    starts = [index for index, row in enumerate(rows) if row and row[0].strip() == "HCPCS"]
+    if len(starts) != 1:
+        raise SourceProblem("the PPRRVU file has no single HCPCS header row")
+    index = starts[0]
+    labels = [
+        " ".join(row[column].strip() for row in rows[index - 4 : index + 1]) for column in range(len(rows[index]))
+    ]
+    return index, [" ".join(label.split()) for label in labels]
+
+
+def column(labels: list[str], name: str) -> int:
+    found = [index for index, label in enumerate(labels) if label == name]
+    if not found:
+        raise SourceProblem(f"the PPRRVU header has no column {name!r}")
+    return found[0]
+
+
+def relative_values(text: str) -> tuple[list[tuple[str, ...]], str, str]:
+    rows = list(csv.reader(io.StringIO(text)))
+    released = next((found for row in rows[:10] for cell in row if (found := RELEASED.search(cell))), None)
+    if released is None:
+        raise SourceProblem("the PPRRVU file names no release date")
+    start, labels = header_rows(rows)
+    at = {
+        "code": 0,
+        "modifier": 1,
+        "status": column(labels, "STATUS CODE"),
+        "work": column(labels, "WORK RVU"),
+        "pe_non": column(labels, "NON-FAC PE RVU"),
+        "pe_fac": column(labels, "FACILITY PE RVU"),
+        "mp": column(labels, "MP RVU"),
+        "global": column(labels, "GLOB DAYS"),
+        "factor": column(labels, CONVERSION_FACTOR),
+    }
+    kept, factors = [], set()
+    for row in rows[start + 1 :]:
+        if not row or not row[0].strip() or row[at["modifier"]].strip():
+            continue
+        kept.append(row_values(row, at))
+        factors.add(row[at["factor"]].strip())
+    if len(factors) != 1 or not FACTOR.match(next(iter(factors))):
+        raise SourceProblem(f"the PPRRVU file carries conversion factors {sorted(factors)}, expected one")
+    day = date(int(released[3]), int(released[1]), int(released[2]))
+    return sorted(kept), next(iter(factors)), day.isoformat()
+
+
+def row_values(row: list[str], at: dict[str, int]) -> tuple[str, ...]:
+    values = tuple(row[at[name]].strip() for name in ("code", "status", "work", "pe_non", "pe_fac", "mp", "global"))
+    readable = CODE.match(values[0]) and all(RVU.match(value) for value in values[2:6]) and GLOBAL_DAYS.match(values[6])
+    if not readable:
+        raise SourceProblem(f"a PPRRVU row cannot be read: {row[:16]}")
+    return values
+
+
+def payable(rows: list[tuple[str, ...]]) -> int:
+    return sum(1 for row in rows if row[1] in PAYABLE_STATUSES and any(float(value) > 0 for value in row[2:6]))
+
+
+def build(args: argparse.Namespace) -> dict[str, object]:
+    raw = download(args.url, args.sources)
+    archive = zipfile.ZipFile(io.BytesIO(raw))
+    member = source_member(archive)
+    text = archive.read(member).decode("latin-1")
+    rows, factor, released = relative_values(text)
+    body = "\t".join(HEADER) + "\n" + "".join("\t".join(row) + "\n" for row in rows)
+    artefact = gzip.compress(body.encode("ascii"), compresslevel=9, mtime=0)
+    name = f"pfs_rvu_{args.year}.tsv.gz"
+    manifest = {
+        "release": args.release,
+        "calendarYear": args.year,
+        "title": args.title,
+        "releasedOn": released,
+        "sourcePage": PAGES + args.release.lower(),
+        "sourceUrl": args.url,
+        "retrievedOn": args.retrieved_on,
+        "sourceZipBytes": len(raw),
+        "sourceZipSha256": sha256(raw),
+        "sourceFile": member,
+        "sourceFileSha256": sha256(text.encode("latin-1")),
+        "conversionFactor": factor,
+        "conversionFactorScope": "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)",
+        "qualifyingApmConversionFactor": args.qualifying_factor,
+        "payableStatuses": list(PAYABLE_STATUSES),
+        "transform": (
+            "HCPCS rows of the PPRRVU file with a blank modifier, nonQPP values: status, work RVU, non-facility and "
+            "facility practice expense RVUs (NA settings carry the other setting's value, as in the source), "
+            "malpractice RVU and global days, sorted by code"
+        ),
+        "artefact": name,
+        "artefactSha256": sha256(artefact),
+        "contentSha256": sha256(body.encode("ascii")),
+        "totalCodes": len(rows),
+        "payableCodes": payable(rows),
+    }
+    (args.out / name).write_bytes(artefact)
+    path = args.out / f"pfs_rvu_{args.year}.meta.json"
+    path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return manifest
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--year", required=True)
+    parser.add_argument("--release", required=True)
+    parser.add_argument("--title", required=True)
+    parser.add_argument("--url", required=True)
+    parser.add_argument("--qualifying-factor", required=True)
+    parser.add_argument("--retrieved-on", default=date.today().isoformat())
+    parser.add_argument("--sources", type=Path)
+    parser.add_argument("--out", type=Path, default=DATA_DIR)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    manifest = build(parse_args(argv))
+    sys.stdout.write(
+        f"{manifest['release']}: {manifest['totalCodes']} codes, {manifest['payableCodes']} payable, "
+        f"conversion factor {manifest['conversionFactor']}\n"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

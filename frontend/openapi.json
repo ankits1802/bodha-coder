@@ -4906,6 +4906,57 @@
         "title": "DayLevelCount",
         "type": "object"
       },
+      "DayLevelFamily": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "high_level_visits": {
+            "title": "High Level Visits",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "family",
+          "label",
+          "visits",
+          "high_level_visits",
+          "share",
+          "benchmark",
+          "flagged"
+        ],
+        "title": "DayLevelFamily",
+        "type": "object"
+      },
       "DayNote": {
         "additionalProperties": false,
         "properties": {
@@ -5005,6 +5056,34 @@
           "name"
         ],
         "title": "DayProvider",
+        "type": "object"
+      },
+      "DayRepeatVisit": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "title": "First",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "admission_same_day",
+              "visit_same_day"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "second": {
+            "title": "Second",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "rule"
+        ],
+        "title": "DayRepeatVisit",
         "type": "object"
       },
       "DecisionRecord": {
@@ -11318,27 +11397,21 @@
               "enum": [
                 "time_over_day",
                 "cloned_text",
-                "high_level_share"
+                "high_level_share",
+                "admission_same_day",
+                "visit_same_day"
               ],
               "type": "string"
             },
             "title": "Flags",
             "type": "array"
           },
-          "high_level_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "High Level Share"
-          },
-          "high_level_visits": {
-            "title": "High Level Visits",
-            "type": "integer"
+          "level_families": {
+            "items": {
+              "$ref": "#/components/schemas/DayLevelFamily"
+            },
+            "title": "Level Families",
+            "type": "array"
           },
           "levels": {
             "items": {
@@ -11360,6 +11433,13 @@
           },
           "provider": {
             "$ref": "#/components/schemas/DayProvider"
+          },
+          "repeat_visits": {
+            "items": {
+              "$ref": "#/components/schemas/DayRepeatVisit"
+            },
+            "title": "Repeat Visits",
+            "type": "array"
           },
           "service_date": {
             "title": "Service Date",
@@ -11386,8 +11466,8 @@
           "timed_notes",
           "visits",
           "levels",
-          "high_level_visits",
-          "high_level_share",
+          "level_families",
+          "repeat_visits",
           "compared",
           "duplicates",
           "flags",
@@ -12981,6 +13061,13 @@
             "title": "Earlier",
             "type": "string"
           },
+          "others": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Others",
+            "type": "array"
+          },
           "rule": {
             "enum": [
               "telehealth_place",
@@ -12993,7 +13080,18 @@
               "nursing_incident_to",
               "initial_visit_repeated",
               "prolonged_medicare",
-              "prolonged_without_visit"
+              "prolonged_without_visit",
+              "split_shared_place",
+              "acp_without_33",
+              "hospice_modifiers_together",
+              "same_day_procedure_reduction",
+              "family_place",
+              "tcm_visit_billed",
+              "tcm_place",
+              "visit_same_day",
+              "admission_same_day",
+              "excludes1_pair",
+              "manifestation_first"
             ],
             "title": "Rule",
             "type": "string"
@@ -13005,6 +13103,10 @@
               "reminder"
             ],
             "title": "Severity",
+            "type": "string"
+          },
+          "suggested": {
+            "title": "Suggested",
             "type": "string"
           }
         },
@@ -14876,27 +14978,21 @@
               "enum": [
                 "time_over_day",
                 "cloned_text",
-                "high_level_share"
+                "high_level_share",
+                "admission_same_day",
+                "visit_same_day"
               ],
               "type": "string"
             },
             "title": "Flags",
             "type": "array"
           },
-          "high_level_share": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "High Level Share"
-          },
-          "high_level_visits": {
-            "title": "High Level Visits",
-            "type": "integer"
+          "level_families": {
+            "items": {
+              "$ref": "#/components/schemas/DayLevelFamily"
+            },
+            "title": "Level Families",
+            "type": "array"
           },
           "levels": {
             "items": {
@@ -14914,6 +15010,13 @@
           },
           "provider": {
             "$ref": "#/components/schemas/DayProvider"
+          },
+          "repeat_visits": {
+            "items": {
+              "$ref": "#/components/schemas/DayRepeatVisit"
+            },
+            "title": "Repeat Visits",
+            "type": "array"
           },
           "service_date": {
             "title": "Service Date",
@@ -14940,8 +15043,8 @@
           "timed_notes",
           "visits",
           "levels",
-          "high_level_visits",
-          "high_level_share",
+          "level_families",
+          "repeat_visits",
           "compared",
           "duplicates",
           "flags"

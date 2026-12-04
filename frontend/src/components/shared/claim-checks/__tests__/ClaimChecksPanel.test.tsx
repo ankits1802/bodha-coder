@@ -86,18 +86,36 @@ describe("claimCheckItems", () => {
     expect(items.map((item) => [item.tone, item.status])).toEqual([
       ["bad", "G2211 replaced by modifier B1"],
       ["warn", "Likely downcode, document MDM"],
-      ["neutral", "No incident-to in a nursing facility"],
+      ["neutral", "No incident-to in a skilled nursing facility"],
     ]);
   });
 
-  it("names the earlier initial visit of the same stay", () => {
+  it("names the earlier initial visit of the same stay and the subsequent code to bill instead", () => {
     const items = claimCheckItems({
       ...CHECKS,
       edits: [],
-      payer_flags: [{ rule: "initial_visit_repeated", severity: "denial", codes: ["99305"], earlier: "2026-11-02" }],
+      payer_flags: [
+        { rule: "initial_visit_repeated", severity: "risk", codes: ["99305"], earlier: "2026-11-02", suggested: "99309" },
+      ],
     });
     expect(items.map((item) => [item.tone, item.status, item.codes, item.detail])).toEqual([
-      ["bad", "Initial visit already billed this stay", ["99305"], "Earlier initial visit 2 Nov 2026"],
+      [
+        "warn",
+        "Initial visit already billed this stay",
+        ["99305"],
+        "Earlier initial visit 2 Nov 2026 · Bill 99309 unless readmitted",
+      ],
+    ]);
+  });
+
+  it("names the visits billed the same day for the same patient", () => {
+    const items = claimCheckItems({
+      ...CHECKS,
+      edits: [],
+      payer_flags: [{ rule: "admission_same_day", severity: "denial", codes: ["99305"], others: ["99214"] }],
+    });
+    expect(items.map((item) => [item.tone, item.status, item.detail])).toEqual([
+      ["bad", "Initial nursing facility visit includes same-day visits", "Also that day: 99214"],
     ]);
   });
 });

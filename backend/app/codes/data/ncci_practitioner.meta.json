@@ -1,73 +1,73 @@
 {
   "schemaVersion": 1,
   "program": "Medicare NCCI, practitioner services",
-  "quarter": "2026Q4",
-  "retrievedOn": "2026-11-27",
+  "quarter": "2027Q1",
+  "retrievedOn": "2026-12-04",
   "servesFrom": "2025-10-01",
-  "servesThrough": "2026-12-31",
+  "servesThrough": "2027-03-31",
   "deletionDate": "the last date of service the edit applies to",
   "policyManual": "https://www.cms.gov/files/document/01-chapter1-ncci-medicare-policy-manual-2026-final.pdf",
   "license": "CPT codes only, copyright American Medical Association; distributed by CMS under the AMA license",
   "ptp": {
-    "version": "v323r0",
-    "effectiveFrom": "2026-10-01",
+    "version": "v330r0",
+    "effectiveFrom": "2027-01-01",
     "sourcePage": "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-procedure-procedure-ptp-edits",
     "sources": [
       {
-        "url": "https://www.cms.gov/files/zip/medicare-ncci-2026q4-practitioner-ptp-edits-ccipra-v323r0-f1.zip",
-        "zipBytes": 20238121,
-        "zipSha256": "40adc15de0b5cf9470f874b4a0183a2edb285783f2c1c3db35ab27e1a0b032e2",
-        "file": "ccipra-v323r0-f1.TXT",
-        "fileSha256": "7793c0b6686c1e2285b160befa1dd189d5896ac8f25a67f53d75a88c6cf77a7d",
-        "records": 675157
+        "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-2027-practitioner-ptp-edits-ccipra-v330r0-f1.zip",
+        "zipBytes": 20203826,
+        "zipSha256": "87e0e6af5deff55cd7b6eb54d4c1e8e0c9a21d381d0d2eb66bfcb6813e41ffe3",
+        "file": "ccipra-v330r0-f1.TXT",
+        "fileSha256": "3a8b2bbe460f4260260fb77147692957a2e01121bd82a0967fe2f8f867f9fca8",
+        "records": 675047
       },
       {
-        "url": "https://www.cms.gov/files/zip/medicare-ncci-2026q4-practitioner-ptp-edits-ccipra-v323r0-f2.zip",
-        "zipBytes": 19186336,
-        "zipSha256": "e0c916cc5b0bf1b7d1dea454a02f024fa1f8b8c819da0f86f144ab1d6ff5343d",
-        "file": "ccipra-v323r0-f2.TXT",
-        "fileSha256": "6d71d935ad87a762ae02e85912964d4c7e3d333fc326bad05a07d188500c1188",
-        "records": 674914
+        "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-2027-practitioner-ptp-edits-ccipra-v330r0-f2.zip",
+        "zipBytes": 19183815,
+        "zipSha256": "a1f660174121ac659b0418f572fd14034f5f656e4e2451dec011bf970a688566",
+        "file": "ccipra-v330r0-f2.TXT",
+        "fileSha256": "2c77289b70d765f86e3bd66c7ad80c600265265bcd4f96598e23f6d4be419cf9",
+        "records": 674880
       },
       {
-        "url": "https://www.cms.gov/files/zip/medicare-ncci-2026q4-practitioner-ptp-edits-ccipra-v323r0-f3.zip",
-        "zipBytes": 19812296,
-        "zipSha256": "79024324e5f2ac9666a5183c9b256a79cd217f1c495d0f69d53c2a1b9d98b208",
-        "file": "ccipra-v323r0-f3.txt",
-        "fileSha256": "34a66d80a16dd1be512b37146a732b4ca4770e230f81469cc2e40b07e12613bf",
-        "records": 675035
+        "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-2027-practitioner-ptp-edits-ccipra-v330r0-f3.zip",
+        "zipBytes": 19222531,
+        "zipSha256": "e0710c82170c28d363987216a8716fafef008b262b741b4df8fb4bfe005d538e",
+        "file": "ccipra-v330r0-f3.txt",
+        "fileSha256": "876a4208258679a2129f80a1507c82a9211f7407eeb9a0b896f1b7fa15095fb8",
+        "records": 675176
       },
       {
-        "url": "https://www.cms.gov/files/zip/medicare-ncci-2026q4-practitioner-ptp-edits-ccipra-v323r0-f4.zip",
-        "zipBytes": 17884951,
-        "zipSha256": "028a6d91e27ab177a70f125db22f3f3e898f66345852e7f5470e2065796ef545",
-        "file": "ccipra-v323r0-f4.txt",
-        "fileSha256": "c895e787d3e1f896fd0ccd16b6b91ea61309e40c7dce1892201162eefa43557b",
-        "records": 612539
+        "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-2027-practitioner-ptp-edits-ccipra-v330r0-f4.zip",
+        "zipBytes": 17907618,
+        "zipSha256": "5d4740595fb731b26c1aea3ff921ee940396c8a4858df04e40faf44110454e62",
+        "file": "ccipra-v330r0-f4.txt",
+        "fileSha256": "8f5547cc158eedc2556450e3de5703b5dfbde0106eea72006a6d4255a42cdf6c",
+        "records": 616753
       }
     ],
-    "sourceRecords": 2637645,
+    "sourceRecords": 2641856,
     "transform": "practitioner PTP edits of all parts combined; column 1, column 2, effective date, deletion date (blank when CMS shows *) and modifier indicator; edits with indicator 9 dropped (never active); edits deleted before 2025-10-01 dropped; sorted by column 1, column 2, effective date",
-    "artefact": "ncci_ptp_2026q4.tsv.gz",
-    "artefactSha256": "4dab90909358e6655fd57512fa5b8982ba24ced4f295390d2dc903ab92c9ab59",
-    "contentSha256": "1ae52a61c760843436ffe5ebbb0219f8d2d4e169ff8b5c394a1083661aebaeee",
-    "rows": 1749750
+    "artefact": "ncci_ptp_2027q1.tsv.gz",
+    "artefactSha256": "ce3753ba2565c2d62f89bb0de4f16e002b8a7ae47d2447c15883aac1d33680f7",
+    "contentSha256": "2a46fb0f2b81c57f23f0a62badfa445ef975b6b741d298cc34cc2fc8c0a693e0",
+    "rows": 1753961
   },
   "aoc": {
-    "effectiveFrom": "2026-10-01",
+    "effectiveFrom": "2027-01-01",
     "sourcePage": "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-add-code-edits",
-    "url": "https://www.cms.gov/files/zip/add-code-edits-medicare-effective-10012026.zip",
-    "zipBytes": 234623,
-    "zipSha256": "5db57504bfb8c1c4d45b901506ba4ac6a9c8990523cfec42ae253e095c041465",
-    "file": "AOC_V2026Q4-F-MCR.txt",
-    "fileSha256": "3c92860fb5001967e5d0aa6193ac17b2f8f1505be7bc03f1e49f113414cc0a68",
-    "records": 9003,
+    "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-add-code-edits-120126.zip",
+    "zipBytes": 241177,
+    "zipSha256": "3646c34b45598bafa58fd89245ce1647f214b4691f0672f1f666e4d5329702d9",
+    "file": "AOC_V2027Q1-F-MCR.txt",
+    "fileSha256": "abf22c07d2e488501d9f4f0dde329ccb1353e68839ff4382444ba2db106944b4",
+    "records": 9192,
     "contractorPrimary": "CCCCC",
     "transform": "add-on code, primary code (CCCCC where the contractor defines the primaries), edit type, effective and deletion dates converted from year and day of year; edits deleted on their effective date dropped (never active); edits deleted before 2025-10-01 dropped; sorted by add-on, primary",
-    "artefact": "ncci_aoc_2026q4.tsv.gz",
-    "artefactSha256": "be6babec31f79ce999ce6a9fbae4f1d7d51d09e637e4d520d4907d28e65de579",
-    "contentSha256": "b509e10d7578dca663d54678c7de6faf4ccbcff69325e7f6f6e5b72b67f452f6",
-    "rows": 7916
+    "artefact": "ncci_aoc_2027q1.tsv.gz",
+    "artefactSha256": "6aea8be4d7a7a133263ffdf3e58970bbcb8dc63c4ad267519a4cfd7a594a5852",
+    "contentSha256": "4a4230ac34b91d772abcea9f8afc145fe7c93cb38dcf337500caa25e39c19d7b",
+    "rows": 8105
   },
   "mue": [
     {
@@ -134,7 +134,7 @@
       "quarter": "2026Q4",
       "effectiveFrom": "2026-10-01",
       "effectiveThrough": "2026-12-31",
-      "sourcePage": "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edits-mues",
+      "sourcePage": "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edit-mue-archive",
       "url": "https://www.cms.gov/files/zip/medicare-ncci-2026-q4-practitioner-services-mue-table.zip",
       "zipBytes": 407831,
       "zipSha256": "4574336755ba4e49b7c8ec07de5b74d3f0b8593e3e6192013631724981180d00",
@@ -144,6 +144,21 @@
       "artefactSha256": "d131adc2f183836e5a6c3b6c8f23e061ebd596847d4cd08a9fa025e67bc1f1eb",
       "contentSha256": "8bf5f875417d7acc89806f1e72b929c21077de98f6955ca7807677ed7886d586",
       "rows": 15212
+    },
+    {
+      "quarter": "2027Q1",
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": "2027-03-31",
+      "sourcePage": "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edits-mues",
+      "url": "https://www.cms.gov/files/zip/medicare-ncci-q1-2027-practitioner-services-mue-table.zip",
+      "zipBytes": 409375,
+      "zipSha256": "7522c68cae17446d1fcc6080ad3433c6fba27afe8562028c6dc45d359c2da254",
+      "file": "MCR_MUE_PractitionerServices_Eff_01-01-2027.csv",
+      "fileSha256": "3a47965f3849f817c709e787a6b25011ca65eae4ba11fc98b1c4a46b321c578c",
+      "artefact": "ncci_mue_2027q1.tsv.gz",
+      "artefactSha256": "9c6154a02677d905ee2231e72883a92556ba70f04eabcf87da918f1b7c0e7327",
+      "contentSha256": "98085e8c8263ca4544ca9b015e7d4bf60181abb060a4a983e784cfd64b92a746",
+      "rows": 15275
     }
   ]
 }

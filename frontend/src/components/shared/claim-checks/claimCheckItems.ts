@@ -28,13 +28,22 @@ function editItem(edit: ClaimEdit, index: number): ClaimCheckItem {
   return { key, tone: "bad", status: WORDS.together, codes, detail: edit.modifier_allowed ? WORDS.modifierAllowed : null };
 }
 
+function flagDetail(flag: PayerFlag): string | null {
+  const parts = [
+    flag.earlier ? WORDS.earlierInitial(formatCalendarDay(flag.earlier, "year")) : null,
+    flag.suggested ? WORDS.suggested(flag.suggested) : null,
+    flag.others && flag.others.length > 0 ? WORDS.others(flag.others.join(", ")) : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 function flagItem(flag: PayerFlag, index: number): ClaimCheckItem {
   return {
     key: `${flag.rule}:${index}`,
     tone: SEVERITY_TONES[flag.severity],
     status: WORDS.rules[flag.rule],
     codes: flag.codes,
-    detail: flag.earlier ? WORDS.earlierInitial(formatCalendarDay(flag.earlier, "year")) : null,
+    detail: flagDetail(flag),
   };
 }
 

@@ -11,16 +11,17 @@
   "sourceFile": "PPRRVU2026_Oct_nonQPP.csv",
   "sourceFileSha256": "4d0d3f19bd954ffc0f5b8439169d267da023d4f6911f4539bb6e98723cb1a626",
   "conversionFactor": "33.4009",
-  "conversionFactorScope": "clinicians who are not Qualifying APM Participants (the nonQPP file)",
+  "conversionFactorScope": "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)",
   "qualifyingApmConversionFactor": "33.5675",
   "payableStatuses": [
     "A",
     "R",
     "T"
   ],
-  "transform": "HCPCS rows of the nonQPP PPRRVU file with a blank modifier: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source) and malpractice RVU, sorted by code",
+  "transform": "HCPCS rows of the PPRRVU file with a blank modifier, nonQPP values: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source), malpractice RVU and global days, sorted by code",
   "artefact": "pfs_rvu_2026.tsv.gz",
-  "artefactSha256": "db4dd69876d502993a2ecc263c7a85812ded79384c8e8fe8e4d8e81e274f2e19",
+  "artefactSha256": "043c479ac5d0d5b57bbed3ae9d0878d706fae4a695be70ed7ef937007d15f4d8",
+  "contentSha256": "fbcdd222f59ee68142c766d9484a4d73e7a01e602215ab7ef07f39a52951870c",
   "totalCodes": 17190,
   "payableCodes": 7745
 }

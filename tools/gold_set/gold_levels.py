@@ -14,6 +14,7 @@ from app.codes.em import (
     mdm_by_two_of_three,
 )
 from app.codes.places import setting_for
+from app.codes.telehealth import SETTING_FAMILIES
 
 __all__ = [
     "TELEHEALTH_MODIFIERS",
@@ -44,7 +45,11 @@ def mdm_level(mdm: Mdm) -> str:
 
 
 def expected_family(case: GoldCase) -> EmFamily | None:
-    family_id = FAMILY_BY_VISIT.get((setting_for(case.visit.place_of_service), case.visit.visit_type))
+    setting = setting_for(case.visit.place_of_service)
+    billed = em_position(first_em(case.billed) or "")
+    if setting == "telehealth" and billed is not None and billed[0].id in SETTING_FAMILIES:
+        return billed[0]
+    family_id = FAMILY_BY_VISIT.get((setting, case.visit.visit_type))
     return next((family for family in EM_FAMILIES if family.id == family_id), None)
 
 

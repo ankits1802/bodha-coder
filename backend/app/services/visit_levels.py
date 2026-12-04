@@ -11,7 +11,7 @@ from app.models import Note
 from app.services.code_sets import latest_codes_for
 from app.services.placement import SETTLED_STATUSES
 
-__all__ = ["is_leveled", "is_top_level", "visit_code", "visit_codes"]
+__all__ = ["TOP_LEVELS", "is_leveled", "visit_code", "visit_codes"]
 
 TOP_LEVELS = 2
 MIN_LEVELS = 3
@@ -24,14 +24,6 @@ def visit_code(codes: Iterable[Code]) -> str | None:
 def is_leveled(code: str) -> bool:
     position = em_position(code)
     return position is not None and len(position[0].levels) >= MIN_LEVELS
-
-
-def is_top_level(code: str) -> bool:
-    position = em_position(code)
-    if position is None or not is_leveled(code):
-        return False
-    family, index = position
-    return index >= len(family.levels) - TOP_LEVELS
 
 
 async def visit_codes(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, str]:

@@ -2656,7 +2656,7 @@
     },
     {
       "id": "GS-27",
-      "title": "Diabetes visit by video with modifier 95 left off, established Medicare patient",
+      "title": "Diabetes visit by video from home, Medicare, place of service 10 without modifier 95",
       "visit": {
         "service_date": "2026-06-16",
         "place_of_service": "10",
@@ -2722,7 +2722,7 @@
       ],
       "expected": {
         "claim": [
-          "99214-95",
+          "99214",
           "G2211",
           "E11.65",
           "Z79.84",
@@ -2735,9 +2735,7 @@
             "I10",
             "Z79.84"
           ],
-          "modifiers": [
-            "95"
-          ]
+          "modifiers": []
         }
       },
       "mdm": {
@@ -2749,16 +2747,14 @@
       "rationale": {
         "level": "MDM moderate. Problems: diabetes above goal (chronic illness with progression) plus stable hypertension. Data: the A1c was ordered at the previous visit and counted there. Risk: moderate (prescription drug management, empagliflozin added). 99214.",
         "codes": {
-          "99214": "Office visit, established patient, moderate MDM, furnished by telehealth.",
+          "99214": "Office visit, established patient, moderate MDM, furnished by telehealth from the patient's home (place of service 10).",
           "G2211": "Medicare visit complexity add-on: primary care here since 2016, the continuing focal point; allowed by telehealth; no modifier 25.",
           "E11.65": "Type 2 diabetes mellitus with hyperglycemia: documented as with hyperglycemia, A1c 8.6%.",
           "Z79.84": "Long term (current) use of oral hypoglycemic drugs (metformin, now with empagliflozin): required by the note at E11.",
           "I10": "Essential (primary) hypertension."
         },
-        "modifiers": {
-          "95": "Synchronous audio-video telehealth; Bodha's Medicare rules and review prompt use 95 with place of service 10 (patient's home) for an audio-video visit."
-        },
-        "billing": "E/M level correct; modifier 95 was left off the telehealth visit."
+        "modifiers": {},
+        "billing": "Billed correctly. Medicare pays a professional telehealth claim by place of service 02 or 10 and does not need modifier 95 with them (CMS MLN901705, Telehealth & Remote Monitoring, professional billing; CMS telehealth FAQ, 2026-10-08, Q8); 95 stays for a practitioner in the hospital with the patient at home (CY 2024 PFS final rule, 88 FR 78876). Decision 0080."
       }
     },
     {
@@ -3956,7 +3952,7 @@
       },
       "total_minutes": 55,
       "rationale": {
-        "level": "Time. MDM is moderate (stroke sequela plus two stable chronic illnesses; external summary and two test results; prescription drug management), which gives 99305. Total time of 55 minutes is above both the CPT threshold for 99306 (45 minutes) and the 50 minutes in Bodha's E/M table: 99306.",
+        "level": "Time. MDM is moderate (stroke sequela plus two stable chronic illnesses; external summary and two test results; prescription drug management), which gives 99305. Total time of 55 minutes reaches the 50 minutes the CPT descriptor sets for 99306 from 2024 (45 minutes in CPT 2023; decision 0080): 99306.",
         "codes": {
           "99306": "Initial nursing facility care, selected on total time (55 minutes).",
           "I69.354": "Hemiplegia and hemiparesis following cerebral infarction affecting left non-dominant side: after discharge from the acute stay the deficit is a sequela (I69); he is right-handed, so the left side is non-dominant.",
@@ -5039,6 +5035,356 @@
         },
         "modifiers": {},
         "billing": "Billed correctly."
+      }
+    },
+    {
+      "id": "GS-61",
+      "title": "Subsequent nursing facility visit by video, place of service 02, billed one level high",
+      "visit": {
+        "service_date": "2026-10-20",
+        "place_of_service": "02",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 86
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "More cough and wheezing, seen by video."
+        },
+        {
+          "heading": "Telehealth",
+          "text": "Real-time audio and video visit. The resident was in her room at Bramblecrest Care Center, where she lives in the nursing facility, with her nurse at the bedside; the physician was at the clinic. She consented to a video visit."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "86-year-old woman, a long-term resident of the nursing facility, with chronic obstructive pulmonary disease on tiotropium daily. For two days she has had more cough with white sputum and wheezing, and has needed her albuterol inhaler four times a day instead of once. No fever. Oxygen saturation 92% on room air per nursing; her usual is 93 to 94%. Eating and drinking well."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Positive for cough and wheezing. Negative for fever, chest pain and leg swelling."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "Source",
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "Facility nurse",
+                "132/78",
+                "88",
+                "20",
+                "98.1 F",
+                "92% room air"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "By video: alert, speaking in full sentences, no accessory muscle use. Her nurse reports scattered wheezes on auscultation."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "Chronic obstructive pulmonary disease with a mild acute exacerbation. Start prednisone 40 mg daily for 5 days, order sent to the facility pharmacy. Continue tiotropium daily and albuterol every 4 hours as needed. Nursing to check oxygen saturation every shift and call if it is below 90%. Video follow-up in 3 days."
+        }
+      ],
+      "billed": [
+        "99310",
+        "J44.1"
+      ],
+      "expected": {
+        "claim": [
+          "99309",
+          "J44.1"
+        ],
+        "scored": {
+          "em": "99309",
+          "icd": [
+            "J44.1"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Straightforward",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM moderate. Problems: COPD with a mild exacerbation (chronic illness with exacerbation). Data: minimal (the nurse's observations are part of the history). Risk: moderate (prescription drug management, prednisone started). 99309.",
+        "codes": {
+          "99309": "Subsequent nursing facility care, moderate MDM, furnished by telehealth. The resident is in the nursing facility, so the nursing facility family is kept (99307-99310 are on the Medicare Telehealth Services List) and the place of service is 02; not an office visit.",
+          "J44.1": "Chronic obstructive pulmonary disease with (acute) exacerbation."
+        },
+        "modifiers": {},
+        "billing": "Billed 99310 (high MDM); a mild exacerbation treated in the facility is moderate: one level too high. Medicare does not need modifier 95 with place of service 02 (decision 0080)."
+      }
+    },
+    {
+      "id": "GS-62",
+      "title": "Nursing facility change in condition with a family meeting, prolonged time on Medicare G0317",
+      "visit": {
+        "service_date": "2026-11-10",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 81
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Poor intake and dark urine for two days; meeting with his daughter."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "81-year-old man, a long-term resident of the nursing facility, with chronic diastolic heart failure and stage 3a chronic kidney disease, on torsemide 20 mg daily. For two days he has been drinking little, with dark urine, and is sleepier than usual. Weight down 2 kg in three days. His daughter, his health care agent, is at the bedside."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Positive for fatigue and poor thirst. Negative for fever, chest pain and cough."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2",
+              "Weight"
+            ],
+            "rows": [
+              [
+                "104/62",
+                "96",
+                "18",
+                "98.0 F",
+                "95%",
+                "70 kg"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Dry mucous membranes, reduced skin turgor. Lungs clear. Heart regular, no gallop. No leg edema. Drowsy but answers questions."
+        },
+        {
+          "heading": "Laboratory results",
+          "table": {
+            "columns": [
+              "Test (today)",
+              "Result"
+            ],
+            "rows": [
+              [
+                "Sodium",
+                "147 mmol/L"
+              ],
+              [
+                "BUN",
+                "48 mg/dL"
+              ],
+              [
+                "Creatinine",
+                "2.1 mg/dL (1.3 in August)"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Today's basic metabolic panel; hospital discharge summary from August (one outside source). Ordered: basic metabolic panel in 48 hours."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Dehydration with acute kidney injury on chronic kidney disease stage 3a, from poor intake on a diuretic. Hold torsemide; oral fluids 1.5 L a day with nursing encouragement; basic metabolic panel in 48 hours.\n2. Chronic diastolic heart failure, compensated: daily weights; restart torsemide when the creatinine returns toward baseline.\nI discussed transfer to the hospital at length with his daughter; they chose treatment in the facility, with transfer only if he worsens."
+        },
+        {
+          "heading": "Time",
+          "text": "Total time on the date of the visit: 92 minutes, including review of the laboratory results and records, examination, a 40-minute meeting with his daughter, orders, coordination with nursing and documentation."
+        }
+      ],
+      "billed": [
+        "99309",
+        "E86.0",
+        "N17.9",
+        "N18.31",
+        "I50.32"
+      ],
+      "expected": {
+        "claim": [
+          "99310",
+          "G0317",
+          "E86.0",
+          "N17.9",
+          "N18.31",
+          "I50.32"
+        ],
+        "scored": {
+          "em": "99310",
+          "icd": [
+            "E86.0",
+            "I50.32",
+            "N17.9",
+            "N18.31"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Moderate",
+        "risk": "High"
+      },
+      "total_minutes": 92,
+      "rationale": {
+        "level": "Time. MDM is moderate (acute illness with systemic symptoms on two chronic illnesses; external summary, one result reviewed and one test ordered; the hospitalization decision is high risk, but only one element reaches high), which gives 99309. Total time of 92 minutes passes the 45 minutes of 99310: 99310.",
+        "codes": {
+          "99310": "Subsequent nursing facility care, selected on total time (92 minutes).",
+          "G0317": "Medicare prolonged nursing facility service: with 99310 the first 15-minute unit starts at 85 minutes (MLN006764, May 2026, table 4); 92 minutes is 1 unit. Medicare counts time from the day before to 3 days after the visit; Bodha uses the total the note documents (decision 0080).",
+          "E86.0": "Dehydration.",
+          "N17.9": "Acute kidney failure, unspecified: creatinine 2.1 from a baseline of 1.3.",
+          "N18.31": "Chronic kidney disease, stage 3a.",
+          "I50.32": "Chronic diastolic (congestive) heart failure."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 on MDM; the documented time supports 99310 and one unit of G0317: one level too low."
+      }
+    },
+    {
+      "id": "GS-63",
+      "title": "Initial skilled nursing visit on readmission after hip surgery by the principal physician",
+      "visit": {
+        "service_date": "2026-11-17",
+        "place_of_service": "31",
+        "visit_type": "New patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 84
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Readmission to the skilled nursing unit after hip surgery."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "84-year-old man readmitted today to the skilled nursing unit of Bramblecrest Care Center after a 4-day hospital stay. He was first admitted here in September for rehabilitation after pneumonia and went home on October 15. On November 12 he fell at home and fractured the neck of his right femur, treated with a right hip hemiarthroplasty on November 13. Pain controlled with oxycodone as needed; enoxaparin for clot prevention for 4 weeks. I am his attending physician for this stay and oversee his care here."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Positive for right hip pain with movement. Negative for chest pain, cough and calf pain."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "128/74",
+                "80",
+                "16",
+                "98.4 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Comfortable at rest. Right hip incision clean and dry, staples in place. Calves soft and not tender. Moves all limbs; stands with a walker and the assistance of one."
+        },
+        {
+          "heading": "Laboratory results",
+          "table": {
+            "columns": [
+              "Test (day of hospital discharge)",
+              "Result"
+            ],
+            "rows": [
+              [
+                "Hemoglobin",
+                "10.9 g/dL"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Hospital discharge summary (one outside source); complete blood count from the day of discharge. Ordered: complete blood count in one week."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "Closed fracture of the neck of the right femur treated with hemiarthroplasty, healing as expected. Weight bearing as tolerated; physical and occupational therapy daily. Oxycodone 5 mg every 6 hours as needed for pain, then acetaminophen. Enoxaparin 40 mg daily to complete 4 weeks. Complete blood count in one week."
+        }
+      ],
+      "billed": [
+        "99305",
+        "S72.001D",
+        "Z96.641"
+      ],
+      "expected": {
+        "claim": [
+          "99305-AI",
+          "S72.001D",
+          "Z96.641"
+        ],
+        "scored": {
+          "em": "99305",
+          "icd": [
+            "S72.001D",
+            "Z96.641"
+          ],
+          "modifiers": [
+            "AI"
+          ]
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Moderate",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM moderate. Problems: an acute complicated injury after surgery. Data: moderate (external summary, one result reviewed, one test ordered). Risk: moderate (prescription drug management of oxycodone and enoxaparin). 99305.",
+        "codes": {
+          "99305": "Initial nursing facility care, moderate MDM. A readmission to a SNF has the same payment policy requirements as an initial admission (Claims Processing Manual ch. 12 §30.6.13), so the first visit of the new stay is an initial visit even though he was seen here in September.",
+          "S72.001D": "Fracture of unspecified part of neck of right femur, subsequent encounter for closed fracture with routine healing: care after the surgery uses the fracture code with 7th character D (guideline I.C.19.a).",
+          "Z96.641": "Presence of right artificial hip joint: the hemiarthroplasty."
+        },
+        "modifiers": {
+          "AI": "Principal physician of record: the note states he is the attending physician who oversees the resident's care for this stay (Claims Processing Manual ch. 12 §30.6.13.A)."
+        },
+        "billing": "Level correct; modifier AI was left off the principal physician's initial visit."
       }
     }
   ]

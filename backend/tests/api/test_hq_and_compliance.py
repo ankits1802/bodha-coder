@@ -15,6 +15,13 @@ async def test_a_place_of_service_without_a_care_setting_is_refused(harness):
     assert "99" in response.json()["message"]
 
 
+async def test_residential_and_intermediate_care_places_can_be_added(harness):
+    hq = await _hq(harness)
+    for code, name in (("33", "Custodial care facility"), ("14", "Group home"), ("54", "Intermediate care facility")):
+        response = await harness.client.put(f"/api/hq/places/{code}", headers=hq, json={"name": name, "active": True})
+        assert response.status_code == 204, response.text
+
+
 async def test_a_practice_needs_a_real_time_zone(harness):
     hq = await _hq(harness)
     response = await harness.client.post(

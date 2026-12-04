@@ -257,6 +257,8 @@ or **Not supported**, and the **Coding review** on the other.
 5. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
 
+**Claim checks** lists what a payer will not pay as billed: NCCI pairs and units, the payer's own rules, an initial nursing facility visit already billed in the same stay (with the subsequent code to bill unless the resident was readmitted), two visits for one patient on one day, an initial nursing facility visit with another visit the same day, a visit code that does not fit the place of service, transitional care billed with its own visit, a manifestation diagnosis listed first and Excludes1 pairs. A resident seen by video is coded in the nursing facility family, not as an office visit. Prolonged time is checked for every visit code that has one: 99417 and 99418 for most payers, G2212, G0316, G0317 and G0318 for Medicare.
+
 When the note needs something only the provider can say, see [Asking the provider](#asking-the-provider).
 When it looks risky, **Flag for compliance** with a reason sends it to the Compliance list.
 
@@ -341,8 +343,10 @@ the note supports, or when it carries a high audit risk.
    is now. A note opens from the list.
 
 Compliance decisions are signed, like approvals. The person who flagged a note cannot clear it. The
-**Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text** and a
-high share of the top visit levels.
+**Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text**,
+**High-level share** (a visit family whose two highest levels are more than 15 points above the CMS share
+for the provider's specialty, with five or more visits), **Admission with another visit** and **Two visits
+for one patient**.
 
 ### More of your work
 
@@ -478,7 +482,8 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   **Closed**. **More** for a practice: **Edit**, **Resend admin invite**, **Send admin password reset**,
   **Add admin** (with a reason), **Renew** (plan and length), **Block** or **Unblock**, **Close practice**
   (records kept) and **Purge records** (type the practice's name to confirm). **Places of service** keeps
-  the list every practice chooses from. A practice's own page has **People**, **Plan & renewal**,
+  the list every practice chooses from: office and outpatient (11, 19, 22), home and residence (12, 13, 14, 33,
+  55), nursing facility (31, 32, 54, 56), hospital (21), emergency (23) and telehealth (02, 10). A practice's own page has **People**, **Plan & renewal**,
   **Spend**, **Activity** and **Places**. **Plan & renewal** shows the service tier, the rate per chart,
   the charts read this month and the amount, with **Change tier** (**Tier**, and **Rate per chart in
   cents**, empty for the tier rate). A lower tier switches off the practice's checks it leaves out.

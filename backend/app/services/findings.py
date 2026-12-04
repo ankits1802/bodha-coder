@@ -1,8 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
-
-from pydantic import BaseModel
 
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.codes.billing_codes import Code, is_known_cpt
@@ -12,62 +11,64 @@ from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.em_support import LEAD_DIRECTIONS, supported_visit, visit_reasoning
-from app.services.finding import Finding
+from app.services.finding import Encounter, Finding
 from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, claim
+from app.services.section_findings import audit_findings, cdi_findings, mips_findings, section_data
+from app.services.telehealth_visits import telehealth_visit
 
 __all__ = [
     "Finding",
-    "audit_findings",
     "build_findings",
-    "cdi_findings",
     "cpt_findings",
     "diagnosis_findings",
     "em_finding",
-    "mips_findings",
     "suggested_claim",
     "visit_findings",
 ]
 
-MIPS_DETAIL_KEYS = (
-    "macro",
-    "status",
-    "reportingCodes",
-    "reportingCodesWithheld",
-    "exceptionExclusion",
-    "addedByOrganization",
-    "practiceMeasure",
-)
 
-
-def build_findings(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease) -> list[Finding]:
+def build_findings(
+    report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease, *, encounter: Encounter | None = None
+) -> list[Finding]:
     verdicts = {item.code.upper(): item for item in (report.code_review.items if report.code_review else [])}
     findings: list[Finding] = []
     timing: VisitTime | None = None
+    place_code = encounter.place_code if encounter else None
     if report.em is not None:
-        findings += visit_findings(report.em, billed, report.code_review)
-        timing = additions.visit_time(report.em, findings[0])
+        em = telehealth_visit(report.em, billed, place_code)
+        findings += visit_findings(em, billed, report.code_review, service_date=_service_date(encounter))
+        timing = additions.visit_time(em, findings[0])
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
     if report.diagnoses is not None:
         findings += diagnosis_findings(report.diagnoses, billed, icd)
     hcc_model = hcc_model_for(report.hcc.paymentYear) if report.hcc is not None else None
-    findings += risk_adjustment_findings(report, billed, icd, hcc_model)
-    findings += cdi_findings(_section(report.cdi), billed)
-    findings += audit_findings(_section(report.audit))
-    findings += mips_findings(_section(report.mips))
+    findings += risk_adjustment_findings(report, billed, icd, hcc_model, place_code=place_code)
+    findings += cdi_findings(section_data(report.cdi), billed)
+    findings += audit_findings(section_data(report.audit))
+    findings += mips_findings(section_data(report.mips))
     return findings
 
 
-def suggested_claim(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease) -> tuple[Code, ...]:
-    findings = build_findings(report, billed, icd)
+def suggested_claim(
+    report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease, *, encounter: Encounter | None = None
+) -> tuple[Code, ...]:
+    findings = build_findings(report, billed, icd, encounter=encounter)
     return claim(billed, findings, choices_for(findings, {}))
 
 
-def visit_findings(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> list[Finding]:
+def visit_findings(
+    em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None, *, service_date: date | None = None
+) -> list[Finding]:
     visit = em_finding(em, billed, review)
     add_ons = additions.add_on_findings(em, billed, visit)
-    return [visit, *additions.modifier_findings(em, billed, visit, add_ons), *add_ons]
+    modifiers = additions.modifier_findings(em, billed, visit, add_ons, service_date=service_date)
+    return [visit, *modifiers, *add_ons]
+
+
+def _service_date(encounter: Encounter | None) -> date | None:
+    return encounter.service_date if encounter else None
 
 
 def em_finding(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None = None) -> Finding:
@@ -285,113 +286,3 @@ def _same_category_documented(
         and found.billable
     ]
     return candidates[0] if len(candidates) == 1 else None
-
-
-def cdi_findings(cdi: dict[str, Any] | None, billed: tuple[Code, ...] = ()) -> list[Finding]:
-    if not cdi:
-        return []
-    billed_codes = {code.code.upper(): code.code for code in billed}
-    gaps = [_gap_finding(gap, billed_codes) for gap in cdi.get("specificityGaps", [])]
-    queries = [_query_finding(query, billed_codes) for query in cdi.get("queryRecommendations", [])]
-    return gaps + queries
-
-
-def _gap_finding(gap: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
-    detail = {
-        "recommendation": gap.get("recommendation"),
-        "suggested_text": gap.get("suggestedText"),
-        "billed_code": _billed_code(gap, billed_codes),
-    }
-    return Finding(
-        "cdi_gap",
-        gap["id"],
-        "info",
-        gap["finding"],
-        gap.get("rationale") or gap.get("recommendation", ""),
-        gap.get("replacesIcdCode") or None,
-        gap.get("suggestedIcdCode") or None,
-        tuple(filter(None, [gap.get("currentDocumentation")])),
-        gap.get("priority"),
-        detail,
-        "keep",
-    )
-
-
-def _query_finding(query: dict[str, Any], billed_codes: dict[str, str]) -> Finding:
-    detail = {
-        "options": query.get("options") or [],
-        "suggested_text": query.get("suggestedText"),
-        "billed_code": _billed_code(query, billed_codes),
-    }
-    evidence = tuple(query.get("evidence") or [])
-    return Finding(
-        "cdi_query",
-        query["id"],
-        "ask",
-        query["query"],
-        query.get("reason", ""),
-        None,
-        None,
-        evidence,
-        None,
-        detail,
-        "ask",
-    )
-
-
-def _billed_code(item: dict[str, Any], billed_codes: dict[str, str]) -> str | None:
-    named = str(item.get("billedCode") or "").strip().upper()
-    return billed_codes.get(named)
-
-
-def audit_findings(audit: dict[str, Any] | None) -> list[Finding]:
-    if not audit:
-        return []
-    risks = [
-        Finding(
-            "audit_risk",
-            risk["id"],
-            "info",
-            risk["risk"],
-            risk.get("recommendation", ""),
-            severity=risk.get("severity"),
-            default_choice="keep",
-        )
-        for risk in audit.get("riskAreas", [])
-    ]
-    notes = [
-        Finding(
-            "audit_finding",
-            finding.get("id") or f"finding:{index}",
-            "info",
-            finding.get("title", ""),
-            finding.get("detail", ""),
-            severity=finding.get("severity"),
-            default_choice="keep",
-        )
-        for index, finding in enumerate(audit.get("findings", []))
-    ]
-    return risks + notes
-
-
-def mips_findings(mips: dict[str, Any] | None) -> list[Finding]:
-    if not mips:
-        return []
-    return [
-        Finding(
-            "mips",
-            f"mips:{measure.get('mipsId')}",
-            "info",
-            measure.get("measureName", ""),
-            measure.get("eligibilityRationale", ""),
-            default_choice="keep",
-            detail={key: measure.get(key) for key in MIPS_DETAIL_KEYS},
-        )
-        for measure in mips.get("eligibleMeasures", [])
-    ]
-
-
-def _section(section: BaseModel | dict[str, Any] | None) -> dict[str, Any] | None:
-    if isinstance(section, BaseModel):
-        return section.model_dump()
-    return section

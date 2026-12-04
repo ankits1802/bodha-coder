@@ -40,7 +40,7 @@ async def test_claim_checks_list_ncci_pairs_and_units_for_the_current_claim(harn
     checks = await _checks(harness, practice, note_id)
 
     assert checks == {
-        "ncci": {"quarter": "2026Q4", "covers": True},
+        "ncci": {"quarter": "2027Q1", "covers": True},
         "edits": [
             {"kind": "ptp", "column1": "20610", "column2": "99214", "modifier_allowed": True, "bypassed_by": None},
             {"kind": "mue", "code": "96127", "units": 5, "limit": 4, "mai": 3},

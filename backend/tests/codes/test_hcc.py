@@ -1,3 +1,4 @@
+import json
 import shutil
 from datetime import date
 
@@ -8,6 +9,7 @@ from app.codes.hcc import (
     HccDataCorrupt,
     HccPatient,
     hcc_model_for,
+    is_disabled,
     load_hcc_model,
     payment_year_age,
     payment_year_for,
@@ -42,6 +44,7 @@ def test_labels_and_relative_factors_come_from_the_cms_tables(model):
     assert model.label("HCC37") == "Diabetes with Chronic Complications"
     assert model.factor("HCC226", "aged") == 0.36
     assert model.factor("HCC226", "disabled") == 0.442
+    assert model.factor("HCC226", "institutional") == 0.217
 
 
 def test_hierarchies_keep_only_the_most_severe_category(model):
@@ -59,6 +62,14 @@ def test_the_score_adds_factors_interactions_and_the_count_variable(model):
     assert model.score({"HCC226", "HCC328"}, "aged") == 0.663
     assert model.score({"HCC1", "HCC48", "HCC81", "HCC107", "HCC201"}, "aged") == 1.483
     assert model.score(set(), "aged") == 0
+
+
+def test_the_institutional_segment_has_its_own_factors_and_disabled_interactions(model):
+    assert model.score({"HCC37", "HCC226"}, "institutional") == 0.706
+    assert model.score({"HCC226", "HCC328"}, "institutional") == 0.362
+    assert model.score({"HCC226"}, "institutional") == 0.217
+    assert model.score({"HCC226"}, "institutional", disabled=True) == 0.705
+    assert model.score({"HCC226"}, "disabled", disabled=True) == 0.442
 
 
 def test_service_dates_feed_the_next_payment_year():
@@ -85,6 +96,9 @@ def test_segments_and_sex_codes():
     assert segment_for(64) == "disabled"
     assert segment_for(65) == "aged"
     assert segment_for(None) is None
+    assert segment_for(80, institutional=True) == "institutional"
+    assert segment_for(None, institutional=True) == "institutional"
+    assert (is_disabled(64), is_disabled(65), is_disabled(None)) == (True, False, False)
     assert (sex_code("Female"), sex_code("M"), sex_code("unknown")) == ("2", "1", None)
 
 
@@ -100,4 +114,15 @@ def test_a_changed_artefact_is_refused(tmp_path):
     artefact.write_bytes(artefact.read_bytes() + b"\0")
 
     with pytest.raises(HccDataCorrupt, match="checksum"):
+        load_hcc_model("2027", data_dir=tmp_path)
+
+
+def test_a_manifest_from_before_the_institutional_segment_is_refused(tmp_path):
+    for path in DATA_DIR.glob("hcc_v28_2027*"):
+        shutil.copy(path, tmp_path / path.name)
+    manifest_path = tmp_path / "hcc_v28_2027.meta.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_path.write_text(json.dumps({**manifest, "schemaVersion": 1}), encoding="utf-8")
+
+    with pytest.raises(HccDataCorrupt, match="schema version 2"):
         load_hcc_model("2027", data_dir=tmp_path)

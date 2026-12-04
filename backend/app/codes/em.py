@@ -154,6 +154,10 @@ class EmComparison:
     level_difference: int = 0
 
 
+def codes_of_families(*family_ids: str) -> frozenset[str]:
+    return frozenset(level.code for family in EM_FAMILIES if family.id in family_ids for level in family.levels)
+
+
 def em_position(code: str) -> tuple[EmFamily, int] | None:
     return _BY_CODE.get(code.strip().upper())
 

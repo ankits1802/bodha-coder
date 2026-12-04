@@ -9,10 +9,18 @@ from app.models import Note
 from tests.builders import marisol_report, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
 
-REPEATED = {"rule": "initial_visit_repeated", "severity": "denial", "codes": ["99305"], "earlier": "2026-11-02"}
+REPEATED = {
+    "rule": "initial_visit_repeated",
+    "severity": "risk",
+    "codes": ["99305"],
+    "earlier": "2026-11-02",
+    "suggested": "99309",
+}
 
 
-async def nursing_note(harness, practice, day: str, billed: str, *, patient: str = "REYES MARISOL") -> str:
+async def nursing_note(
+    harness, practice, day: str, billed: str, *, patient: str = "REYES MARISOL", place: str = "31"
+) -> str:
     cpt = billed.split(",")[0]
     pdf = (f"{day} - {patient} - {cpt} - Visit.pdf", text_pdf(f"Visit {day} {billed}"), "application/pdf")
     upload = await harness.client.post(
@@ -21,7 +29,7 @@ async def nursing_note(harness, practice, day: str, billed: str, *, patient: str
         data={
             "provider_id": practice.provider_id,
             "service_date": day,
-            "place_code": "31",
+            "place_code": place,
             "visit_type": "Nursing facility",
             "details": json.dumps([{"billed": billed}]),
         },
@@ -84,3 +92,25 @@ async def test_a_stated_birth_date_is_kept_on_the_note_unless_it_follows_the_vis
     practice = await practice_with_provider(harness)
     assert await read_with_birth_date(harness, icd_catalog, practice, 1, date(1959, 3, 14)) == date(1959, 3, 14)
     assert await read_with_birth_date(harness, icd_catalog, practice, 2, date(2026, 12, 1)) is None
+
+
+async def test_an_office_visit_on_the_day_of_the_facility_admission_is_named(harness):
+    practice = await practice_with_provider(harness)
+    admitted = await nursing_note(harness, practice, "2026-11-12", "99306, I10")
+    office = await nursing_note(harness, practice, "2026-11-12", "99214, I10", place="11")
+
+    assert await payer_flags(harness, practice, admitted) == [
+        {"rule": "admission_same_day", "severity": "denial", "codes": ["99306"], "others": ["99214"]}
+    ]
+    assert await payer_flags(harness, practice, office) == [
+        {"rule": "admission_same_day", "severity": "denial", "codes": ["99214"], "others": ["99306"]}
+    ]
+
+
+async def test_a_hospital_stay_between_the_visits_is_a_readmission(harness):
+    practice = await practice_with_provider(harness)
+    await nursing_note(harness, practice, "2026-11-02", "99306, I10")
+    await nursing_note(harness, practice, "2026-11-15", "99223, I10", place="21")
+    readmitted = await nursing_note(harness, practice, "2026-11-20", "99305, I10")
+
+    assert await payer_flags(harness, practice, readmitted) == []

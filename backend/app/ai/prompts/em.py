@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from app.ai.prompts.payer import PAYER_STEP
+from app.ai.prompts.payer import PAYER_STEP, render_prolonged
 from app.codes.em import EM_FAMILIES, MDM_LEVELS, EmFamily, EmLevel
 from app.codes.modifiers import PROCEDURE_MODIFIERS, VISIT_MODIFIERS
+from app.codes.prolonged import CPT_PROLONGED
 
 __all__ = ["EM_TASK", "render_em_families", "render_modifier_list"]
 
@@ -52,8 +53,11 @@ Families by the ENCOUNTER CONTEXT's setting, each code with its MDM level and it
 """
 
 _STEP_1_TAIL = """
-- telehealth: the office families above for the visitType, with modifier 95 for an audio-video visit or 93 for an
-  audio-only visit. Place of service 02 or 10 marks a telehealth visit.
+- telehealth (place of service 02 or 10): the family of the setting the patient is in, as if seen in person. A
+  resident of a nursing facility keeps the nursing facility families, a hospital inpatient or observation patient
+  the inpatient families. When billedCodes has an E/M code of a nursing facility, inpatient or home family, keep
+  that family. Otherwise, for a patient at home or elsewhere, the office families for the visitType. Modifier 93
+  marks an audio-only visit and 95 an audio-video visit where the payer needs it (STEP 6).
 
 Notes on the table:
 - The lowest initial, subsequent and same-day nursing facility and inpatient codes cover straightforward or low
@@ -192,9 +196,8 @@ When a documented total time IS available and yields a higher level than MDM, us
 - Use the time of each code in the STEP 1 table. 99211 and the emergency department codes have no time basis.
 - Set basis to "Time", set time_minutes to the documented total, and quote the time statement in evidence. Never
   infer a total from the length of the note.
-- When the documented total time reaches the prolonged service threshold of STEP 4 for the code (75 minutes with
-  99205, 55 with 99215), select the level by time even when MDM supports the same code, so the prolonged service
-  can be reported.
+- When the documented total time reaches the prolonged service threshold of STEP 4 for the code, select the level
+  by time even when MDM supports the same code, so the prolonged service can be reported.
 """
 
 _STEP_4 = """
@@ -227,14 +230,14 @@ Advance care planning:
 - 99497 (first 30 minutes) and 99498 (each additional 30 minutes)
 - Trigger: an advance directive, POLST, code status or goals-of-care discussion documented, with its time
 
-Prolonged service:
-- 99417 (office, each additional 15 minutes; commercial and other non-Medicare payers)
-- Trigger: the code is 99205 or 99215 with basis "Time", and a documented total time of 75 minutes or more with
-  99205, or 55 minutes or more with 99215. Never with another code, and never when the level rests on MDM.
-  Medicare uses G2212 instead, never 99417: 89 minutes or more with 99205, 69 minutes or more with 99215.
-- Units: the first unit at the trigger time and one more for each further full 15 minutes (99417 with 99215:
-  55 minutes is 1 unit, 70 minutes is 2; G2212 with 99215: 69 minutes is 1 unit, 84 minutes is 2)
-- When the ENCOUNTER CONTEXT gives the payer, STEP 6 says which of the two codes it takes.
+Prolonged service (each additional 15 minutes of total time, commercial and other non-Medicare payers):
+{cpt_prolonged}
+- Trigger: the code is one of those visit codes with basis "Time" and a documented total time on the date at or
+  past its threshold. Never with another code, and never when the level rests on MDM. Medicare uses its own codes
+  instead (STEP 6).
+- Units: the first unit at the threshold and one more for each further full 15 minutes (99417 with 99215:
+  55 minutes is 1 unit, 70 minutes is 2)
+- When the ENCOUNTER CONTEXT gives the payer, STEP 6 says which code it takes.
 
 Wound debridement:
 - 97597 and 97598
@@ -348,7 +351,7 @@ EM_TASK = (
     + _STEP_1A
     + _STEP_2
     + _STEP_3
-    + _STEP_4
+    + _STEP_4.replace("{cpt_prolonged}", render_prolonged(CPT_PROLONGED))
     + _STEP_5_HEAD
     + render_modifier_list(VISIT_MODIFIERS)
     + _STEP_5_MIDDLE

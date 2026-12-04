@@ -97,6 +97,15 @@ class EmBenchmarks:
             return None
         return MappingProxyType({level.code: counts.get(level.code, 0.0) / total for level in levels})
 
+    def national_shares(self, family_id: str) -> Mapping[str, float] | None:
+        levels = benchmark_family(family_id).levels
+        totals = {level.code: 0.0 for level in levels}
+        for counts in (counts for (_, family), counts in self.services.items() if family == family_id):
+            for code, services in counts.items():
+                totals[code] += services
+        total = sum(totals.values())
+        return MappingProxyType({code: count / total for code, count in totals.items()}) if total > 0 else None
+
     def specialty_for(self, text: str | None) -> str | None:
         return cms_specialty_for(text, self.specialties())
 

@@ -14,17 +14,17 @@ from app.services.routing import choices_for, open_questions, place
 BILLED = (Code("99214", "CPT"), Code("E11.9", "ICD-10"), Code("I50.22", "ICD-10"))
 
 
-def _factors(aged: float, disabled: float) -> dict[str, float]:
-    return {"aged": aged, "disabled": disabled}
+def _factors(aged: float, disabled: float, institutional: float = 0.0) -> dict[str, float]:
+    return {"aged": aged, "disabled": disabled, "institutional": institutional}
 
 
 @pytest.fixture(scope="module")
 def model() -> HccModel:
     categories = {
         "HCC37": HccCategory("HCC37", "Diabetes with Complications", _factors(0.166, 0.191), ("HCC38",), ("DM",)),
-        "HCC38": HccCategory("HCC38", "Diabetes without Complications", _factors(0.166, 0.191), (), ("DM",)),
+        "HCC38": HccCategory("HCC38", "Diabetes without Complications", _factors(0.166, 0.191, 0.28), (), ("DM",)),
         "HCC48": HccCategory("HCC48", "Morbid Obesity", _factors(0.186, 0.144)),
-        "HCC226": HccCategory("HCC226", "Heart Failure", _factors(0.36, 0.442), (), ("HF",)),
+        "HCC226": HccCategory("HCC226", "Heart Failure", _factors(0.36, 0.442, 0.217), (), ("HF",)),
         "HCC328": HccCategory("HCC328", "Chronic Kidney Disease, Stage 3B", _factors(0.127, 0.179)),
     }
     mappings = {
@@ -39,7 +39,7 @@ def model() -> HccModel:
         mappings,
         categories,
         counts={count: _factors(0, 0) for count in range(1, 11)},
-        interactions=(HccInteraction("DM_HF", _factors(0.112, 0.023), ("DM", "HF")),),
+        interactions=(HccInteraction("DM_HF", _factors(0.112, 0.023, 0.209), ("DM", "HF")),),
     )
 
 
@@ -90,6 +90,14 @@ def test_a_known_birth_date_sets_the_age_on_the_first_of_february_of_the_payment
     detail = _summary(risk_adjustment_findings(report, BILLED, icd, model)).detail
     assert (detail["age"], detail["age_from"], detail["segment"]) == (65, "birth_date", "Community, non-dual, aged")
     assert (detail["score_billed"], detail["score_documented"]) == (0.638, 0.824)
+
+
+def test_a_nursing_facility_resident_is_scored_in_the_estimated_institutional_segment(model, icd):
+    resident = _summary(risk_adjustment_findings(_report(80), BILLED, icd, model, place_code="32")).detail
+    assert resident["segment"] == "Institutional, estimated from the nursing facility place of service"
+    assert (resident["segment_estimated"], resident["score_billed"]) == (True, 0.706)
+    skilled = _summary(risk_adjustment_findings(_report(80), BILLED, icd, model, place_code="31")).detail
+    assert (skilled["segment"], skilled["score_billed"]) == ("Community, non-dual, aged", 0.638)
 
 
 def test_without_a_birth_date_the_age_comes_from_the_note(model, icd):

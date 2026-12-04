@@ -9,18 +9,22 @@ from typing import Any
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.codes.em_benchmarks import default_em_benchmarks
 from app.core.calendar import today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Analysis, Note, NoteText, Provider
 from app.services.audit_log import record_access
+from app.services.day_rules import DayVisit, Shares, benchmark_shares, level_families, repeat_visits
 from app.services.review_actions import note_for
-from app.services.visit_levels import is_leveled, is_top_level, visit_codes
+from app.services.visit_levels import is_leveled, visit_codes
 
 __all__ = [
+    "ADMISSION_SAME_DAY",
     "CLONED_TEXT",
     "HIGH_LEVEL_SHARE",
     "TIME_OVER_DAY",
+    "VISIT_SAME_DAY",
     "DayNote",
     "day_flags",
     "day_summary",
@@ -35,8 +39,6 @@ __all__ = [
 
 PLAUSIBLE_DAY_MINUTES = 16 * 60
 CLONE_SIMILARITY = 0.85
-HIGH_LEVEL_LIMIT = 0.60
-HIGH_LEVEL_MIN_VISITS = 5
 SHINGLE_CHARS = 5
 TRIM_LINES = 3
 SIMILARITY_DECIMALS = 3
@@ -45,6 +47,9 @@ MAX_RANGE_DAYS = 92
 TIME_OVER_DAY = "time_over_day"
 CLONED_TEXT = "cloned_text"
 HIGH_LEVEL_SHARE = "high_level_share"
+ADMISSION_SAME_DAY = "admission_same_day"
+VISIT_SAME_DAY = "visit_same_day"
+REPEAT_FLAGS = (ADMISSION_SAME_DAY, VISIT_SAME_DAY)
 
 
 @dataclass(frozen=True)
@@ -82,22 +87,30 @@ def near_duplicates(texts: Mapping[str, str]) -> tuple[int, list[dict[str, Any]]
     return len(sets), pairs
 
 
-def day_flags(total_minutes: int, share: float | None, visits: int, duplicates: int) -> list[str]:
+def day_flags(
+    total_minutes: int, duplicates: int, families: Sequence[Mapping[str, Any]], repeats: Sequence[Mapping[str, str]]
+) -> list[str]:
     flags = []
     if total_minutes > PLAUSIBLE_DAY_MINUTES:
         flags.append(TIME_OVER_DAY)
     if duplicates:
         flags.append(CLONED_TEXT)
-    if share is not None and visits >= HIGH_LEVEL_MIN_VISITS and share > HIGH_LEVEL_LIMIT:
+    if any(family["flagged"] for family in families):
         flags.append(HIGH_LEVEL_SHARE)
-    return flags
+    rules = {repeat["rule"] for repeat in repeats}
+    return flags + [rule for rule in REPEAT_FLAGS if rule in rules]
 
 
-def day_summary(notes: Sequence[DayNote], texts: Mapping[str, str]) -> dict[str, Any]:
+def day_summary(
+    notes: Sequence[DayNote],
+    texts: Mapping[str, str],
+    *,
+    shares: Shares | None = None,
+    repeats: Sequence[Mapping[str, str]] = (),
+) -> dict[str, Any]:
     timed = [note.minutes for note in notes if note.minutes is not None]
     leveled = [note.em_code for note in notes if note.em_code and is_leveled(note.em_code)]
-    top = sum(1 for code in leveled if is_top_level(code))
-    share = top / len(leveled) if leveled else None
+    families = level_families((note.em_code for note in notes), shares)
     counts: dict[str, int] = {}
     for note in notes:
         if note.em_code:
@@ -109,11 +122,11 @@ def day_summary(notes: Sequence[DayNote], texts: Mapping[str, str]) -> dict[str,
         "timed_notes": len(timed),
         "visits": len(leveled),
         "levels": [{"code": code, "count": count} for code, count in sorted(counts.items())],
-        "high_level_visits": top,
-        "high_level_share": share,
+        "level_families": families,
+        "repeat_visits": list(repeats),
         "compared": compared,
         "duplicates": duplicates,
-        "flags": day_flags(sum(timed), share, len(leveled), len(duplicates)),
+        "flags": day_flags(sum(timed), len(duplicates), families, repeats),
     }
 
 
@@ -122,12 +135,10 @@ async def provider_day(db: AsyncSession, practice_id: str, provider_id: str, ser
     if provider is None or provider.practice_id != practice_id:
         raise NotFound("provider not found")
     rows = await _day_rows(db, practice_id, Note.provider_id == provider_id, Note.service_date == service_date)
-    notes = await _day_notes(db, rows)
-    texts = await _document_texts(db, [note.id for note in notes])
     return {
         "provider": {"id": provider.id, "name": provider.name},
         "service_date": service_date.isoformat(),
-        **day_summary(notes, texts),
+        **await _summary(db, rows, service_date, provider.specialty),
     }
 
 
@@ -145,15 +156,14 @@ async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: 
     groups: dict[tuple[str, date], list[tuple[Any, ...]]] = {}
     for row in rows:
         groups.setdefault((row.provider_id, row.service_date), []).append(row)
-    names = dict(
-        (await db.execute(select(Provider.id, Provider.name).where(Provider.practice_id == actor.practice_id))).all()
-    )
+    named = select(Provider.id, Provider.name, Provider.specialty).where(Provider.practice_id == actor.practice_id)
+    providers = {row.id: row for row in (await db.execute(named)).all()}
     days = []
     for (provider_id, service_date), members in groups.items():
-        notes = await _day_notes(db, members)
-        summary = day_summary(notes, await _document_texts(db, [note.id for note in notes]))
+        known = providers.get(provider_id)
+        summary = await _summary(db, members, service_date, known.specialty if known else None)
         if summary["flags"]:
-            provider = {"id": provider_id, "name": names.get(provider_id, "")}
+            provider = {"id": provider_id, "name": known.name if known else ""}
             days.append({"provider": provider, "service_date": service_date.isoformat(), **summary})
     record_access(db, actor, "listed provider days", detail=f"{len(days)} flagged days from {start} to {end}")
     await db.commit()
@@ -178,6 +188,8 @@ async def _day_rows(db: AsyncSession, practice_id: str, *conditions: ColumnEleme
             Note.provider_id,
             Note.service_date,
             Note.patient_name,
+            Note.patient_birth_date,
+            Note.place_code,
             Note.status,
             Note.lane,
             Analysis.report["em"].label("em"),
@@ -189,11 +201,18 @@ async def _day_rows(db: AsyncSession, practice_id: str, *conditions: ColumnEleme
     return list((await db.execute(query)).all())
 
 
-async def _day_notes(db: AsyncSession, rows: Sequence[Any]) -> list[DayNote]:
+async def _summary(db: AsyncSession, rows: Sequence[Any], service_date: date, specialty: str | None) -> dict[str, Any]:
     codes = await visit_codes(db, [row.id for row in rows])
-    return [
+    notes = [
         DayNote(row.id, row.patient_name, row.status, row.lane, codes.get(row.id), _minutes(row.em)) for row in rows
     ]
+    visits = [
+        DayVisit(row.id, codes.get(row.id), row.place_code, row.provider_id, row.patient_name, row.patient_birth_date)
+        for row in rows
+    ]
+    texts = await _document_texts(db, [note.id for note in notes])
+    shares = benchmark_shares(default_em_benchmarks(), specialty)
+    return day_summary(notes, texts, shares=shares, repeats=repeat_visits(visits, service_date))
 
 
 def _minutes(em: Any) -> int | None:
