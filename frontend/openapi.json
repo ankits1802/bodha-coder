@@ -42810,7 +42810,7 @@
           {
             "in": "cookie",
             "name": "bodha_provider_device",
-            "required": true,
+            "required": false,
             "schema": {
               "anyOf": [
                 {
@@ -42941,7 +42941,7 @@
           {
             "in": "cookie",
             "name": "bodha_provider_device",
-            "required": true,
+            "required": false,
             "schema": {
               "anyOf": [
                 {

@@ -59,7 +59,7 @@ def _moment(moment: datetime | None) -> str | None:
 
 
 @router.post("/open", response_model=RespondLink)
-async def open_link(body: CodeRequestBody, db: Db, request: Request, device: DeviceCookie) -> dict[str, Any]:
+async def open_link(body: CodeRequestBody, db: Db, request: Request, device: DeviceCookie = None) -> dict[str, Any]:
     state = await provider_links.open_link(db, body.token, device, client_of(request))
     return {
         "practice_name": state.practice_name,
@@ -91,7 +91,7 @@ async def renew(actor: ProviderSession) -> dict[str, str]:
 
 
 @router.post("/device/forget", status_code=204)
-async def forget_device(db: Db, actor: ProviderSession, response: Response, device: DeviceCookie) -> None:
+async def forget_device(db: Db, actor: ProviderSession, response: Response, device: DeviceCookie = None) -> None:
     await provider_devices.forget_device(db, actor, device)
     clear_device_cookie(response)
 

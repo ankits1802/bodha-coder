@@ -12,6 +12,7 @@ import { notePath, organizationPath, SECURITY_SETTINGS_PATH, setupSectionPath, T
 import type { Page } from "@playwright/test";
 import { expectAccessible } from "../support/accessibility";
 import { SITE_ORIGIN } from "../support/app";
+import { moveToFinding } from "../support/keyboard";
 import { checkDialog, startingWith, type DialogCase } from "./dialogs";
 import { expect, test } from "./fixtures";
 import { open } from "./visit";
@@ -116,6 +117,7 @@ test("the override reason a coder gives by keyboard", async ({ page, signIn }) =
   const note = world.notes.coder;
   await signIn("coder");
   await open(page, SITE_ORIGIN, { path: notePath(note.id), ready: (shown) => shown.getByRole("heading", { level: 1, name: note.patient }) });
+  await moveToFinding(page, "em");
   await page.keyboard.press("n");
   await expect(page.getByRole("group", { name: startingWith(REVIEW_TEXT.override.label("")) })).toBeVisible();
   await expectAccessible(page);

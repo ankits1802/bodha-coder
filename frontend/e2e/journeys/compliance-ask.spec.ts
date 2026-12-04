@@ -37,5 +37,5 @@ test("compliance asks the provider for an addendum, sees the request wait on the
   await expectAccessible(page);
 
   await page.getByRole("button", { name: REVIEW_TEXT.questions.cancelRequest }).click();
-  await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.cancelled)).toBeVisible();
+  await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.cancelled, { exact: true })).toBeVisible();
 });

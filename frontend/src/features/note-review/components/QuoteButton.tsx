@@ -10,11 +10,11 @@ export function QuoteButton({ quote }: { quote: string }) {
   return (
     <button
       type="button"
+      aria-label={`${REVIEW_TEXT.level.showQuote}: ${text}`}
       aria-pressed={focus.focused === quote}
       onClick={() => focus.focus(quote)}
       className="cursor-pointer border-0 bg-transparent p-0 text-left text-footnote text-secondary underline decoration-dotted underline-offset-2 hover:text-label aria-pressed:text-label"
     >
-      <span className="sr-only">{`${REVIEW_TEXT.level.showQuote}: `}</span>
       {text}
     </button>
   );

@@ -7,50 +7,12 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.core.errors import Conflict
-from app.models import AccessLog, AddendumRequest, Note, NoteText, Practice, User, utcnow
+from app.models import AccessLog, Note, NoteText, Practice, utcnow
 from app.services.query_governance import refuse_repeat_queries, repeat_query_blocked
 from app.services.query_metrics import AskedRequest, metrics_for
 from tests.api.inbox_helpers import QUESTION, ask_provider
+from tests.api.request_rows import SIGNED_TEXT, add_request
 from tests.builders import reviewed_note
-
-ADMIN = "admin@lakeside.example.com"
-OPTIONS = ["Yes", "No", "Clinically undetermined", "Other"]
-SIGNED_TEXT = "Addendum by Elena Varga, MD, 26 Nov 2026.\nWhat stage is the kidney disease? Stage 3b."
-
-
-async def _add_request(
-    note_id: str,
-    *,
-    keys: tuple[str, ...],
-    sent_at: datetime,
-    status: str = "sent",
-    answered_at: datetime | None = None,
-    choices: tuple[str, ...] = (),
-) -> str:
-    async with SessionFactory() as db:
-        note = await db.get_one(Note, note_id)
-        admin = await db.scalar(select(User.id).where(User.email == ADMIN))
-        request = AddendumRequest(
-            practice_id=note.practice_id,
-            note_id=note.id,
-            analysis_id=note.current_analysis_id,
-            provider_id=note.provider_id,
-            questions=[{"key": key, "text": f"Question {key}", "context": [], "options": OPTIONS} for key in keys],
-            answers=[{"key": key, "choice": choice, "comment": None} for key, choice in zip(keys, choices, strict=True)]
-            if choices
-            else None,
-            addendum_text=SIGNED_TEXT if status == "answered" else None,
-            channel="email",
-            expires_at=sent_at + timedelta(hours=72),
-            hold_claim=False,
-            status=status,
-            sent_by=admin,
-            created_at=sent_at,
-            answered_at=answered_at,
-        )
-        db.add(request)
-        await db.commit()
-        return request.id
 
 
 async def _add_text(note_id: str, revision: int, *, source: str, request_id: str | None = None) -> None:
@@ -68,7 +30,7 @@ async def _blocked(note_id: str, keys: list[str]) -> list[str]:
 
 async def test_a_question_asked_before_is_blocked_until_the_note_has_new_text(harness, icd_catalog):
     _, note_id = await reviewed_note(harness, icd_catalog)
-    asked = await _add_request(
+    asked = await add_request(
         note_id,
         keys=("dx:N18.30",),
         sent_at=utcnow(),
@@ -76,7 +38,7 @@ async def test_a_question_asked_before_is_blocked_until_the_note_has_new_text(ha
         answered_at=utcnow(),
         choices=("Clinically undetermined",),
     )
-    await _add_request(note_id, keys=("em",), sent_at=utcnow(), status="cancelled")
+    await add_request(note_id, keys=("em",), sent_at=utcnow(), status="cancelled")
     assert await _blocked(note_id, ["em", "dx:N18.30", "dx:N18.30"]) == ["dx:N18.30"]
 
     await _add_text(note_id, 2, source="addendum", request_id=asked)
@@ -93,16 +55,16 @@ async def test_a_question_asked_before_is_blocked_until_the_note_has_new_text(ha
 
 async def test_an_expired_request_no_longer_blocks_asking_the_same_question(harness, icd_catalog):
     _, note_id = await reviewed_note(harness, icd_catalog)
-    await _add_request(note_id, keys=("dx:N18.30",), sent_at=utcnow() - timedelta(hours=80), status="expired")
-    await _add_request(note_id, keys=("em",), sent_at=utcnow(), status="sent")
+    await add_request(note_id, keys=("dx:N18.30",), sent_at=utcnow() - timedelta(hours=80), status="expired")
+    await add_request(note_id, keys=("em",), sent_at=utcnow(), status="sent")
 
     assert await _blocked(note_id, ["dx:N18.30", "em"]) == ["em"]
 
 
 async def test_a_repeat_question_is_refused_with_the_day_it_was_sent_in_the_practice_calendar(harness, icd_catalog):
     _, note_id = await reviewed_note(harness, icd_catalog)
-    await _add_request(note_id, keys=("dx:N18.30",), sent_at=datetime(2099, 11, 28, 3, 0, tzinfo=UTC))
-    await _add_request(note_id, keys=("em",), sent_at=datetime(2099, 12, 5, 3, 0, tzinfo=UTC))
+    await add_request(note_id, keys=("dx:N18.30",), sent_at=datetime(2099, 11, 28, 3, 0, tzinfo=UTC))
+    await add_request(note_id, keys=("em",), sent_at=datetime(2099, 12, 5, 3, 0, tzinfo=UTC))
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
         assert (await db.get_one(Practice, note.practice_id)).time_zone == "America/Chicago"
@@ -128,7 +90,7 @@ async def test_asking_the_same_questions_again_names_no_internal_id(harness, icd
 async def test_query_metrics_per_provider_over_http(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     sent = utcnow() - timedelta(hours=10)
-    await _add_request(
+    await add_request(
         note_id,
         keys=("dx:N18.30", "em"),
         sent_at=sent,
@@ -136,7 +98,7 @@ async def test_query_metrics_per_provider_over_http(harness, icd_catalog):
         answered_at=sent + timedelta(hours=3),
         choices=("Yes", "No"),
     )
-    await _add_request(note_id, keys=("dx:N18.30",), sent_at=sent + timedelta(hours=5))
+    await add_request(note_id, keys=("dx:N18.30",), sent_at=sent + timedelta(hours=5))
 
     response = await harness.client.get("/api/insights/queries", headers=practice.admin, params={"days": "30"})
 
@@ -184,7 +146,7 @@ async def test_the_signed_addendum_exports_with_its_label(harness, icd_catalog):
     missing = await harness.client.get(f"/api/notes/{note_id}/addendum.txt", headers=practice.admin)
     assert missing.status_code == 404
     signed = datetime(2026, 11, 27, 3, 0, tzinfo=UTC)
-    await _add_request(
+    await add_request(
         note_id,
         keys=("dx:N18.30",),
         sent_at=signed - timedelta(hours=8),

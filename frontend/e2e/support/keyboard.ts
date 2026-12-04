@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 const MAX_TAB_STOPS = 300;
 const MAX_TRAP_STOPS = 40;
+const MAX_FINDING_STEPS = 20;
 const EXTRA_TRAP_STOPS = 2;
 const TABBABLE = [
   "a[href]",
@@ -99,4 +100,15 @@ export async function expectMoving(page: Page): Promise<void> {
       { message: "the page's loops run when the person turned Reduce motion off" },
     )
     .toBeGreaterThan(0);
+}
+
+export async function moveToFinding(page: Page, key: string): Promise<Locator> {
+  const finding = page.locator(`[data-finding-key="${key}"]`);
+  await expect(finding).toBeVisible();
+  for (let step = 0; step < MAX_FINDING_STEPS; step += 1) {
+    if ((await finding.getAttribute("aria-current")) === "true") return finding;
+    await page.keyboard.press("j");
+  }
+  await expect(finding).toHaveAttribute("aria-current", "true");
+  return finding;
 }

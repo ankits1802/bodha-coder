@@ -20335,8 +20335,8 @@ export interface operations {
                 authorization?: string | null;
             };
             path?: never;
-            cookie: {
-                bodha_provider_device: string | null;
+            cookie?: {
+                bodha_provider_device?: string | null;
             };
         };
         requestBody?: never;
@@ -20419,8 +20419,8 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie: {
-                bodha_provider_device: string | null;
+            cookie?: {
+                bodha_provider_device?: string | null;
             };
         };
         requestBody: {

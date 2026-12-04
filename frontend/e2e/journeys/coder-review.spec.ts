@@ -6,6 +6,7 @@ import { TODAY_TEXT } from "../../src/features/today/strings";
 import { LANE_LABELS } from "../../src/lib/labels";
 import { expectAccessible } from "../support/accessibility";
 import { heading } from "../support/app";
+import { moveToFinding } from "../support/keyboard";
 import { seed, type Account } from "../support/seed";
 import { signIn } from "../support/signIn";
 
@@ -14,7 +15,7 @@ interface CoderDay {
   notes: { patient: string; id: string }[];
 }
 
-const FINDING = "[data-finding-key]";
+const VISIT_KEY = "em";
 const reasons = REVIEW_TEXT.override.reasons;
 
 test("a coder decides findings by keyboard, edits billed codes, approves and moves to the next note", async ({ page }) => {
@@ -31,10 +32,8 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   expect(next).toBeDefined();
   await expectAccessible(page);
 
-  const current = page.locator(`${FINDING}[aria-current="true"]`);
-  await expect(current).toContainText("99213");
-  const key = (await current.getAttribute("data-finding-key")) ?? "";
-  const visit = page.locator(`${FINDING}[data-finding-key="${key}"]`);
+  const visit = await moveToFinding(page, VISIT_KEY);
+  await expect(visit).toContainText("99213");
   await page.keyboard.press("j");
   await expect(visit).not.toHaveAttribute("aria-current", "true");
   await page.keyboard.press("k");

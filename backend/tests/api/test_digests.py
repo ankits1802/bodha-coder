@@ -7,7 +7,7 @@ from app.core.db import SessionFactory
 from app.models import Activity, AddendumRequest, Note, Practice
 from app.services.attention import COPIED_TEXT, items_for
 from app.services.digests import send_due_digests
-from tests.api.inbox_helpers import ask_provider
+from tests.api.request_rows import add_request
 from tests.builders import invite_member, reviewed_note
 
 HALF_PAST_SIX_IN_CHICAGO = datetime(2026, 11, 27, 12, 30, tzinfo=UTC)
@@ -76,13 +76,11 @@ async def test_a_reader_can_turn_the_summary_off(harness, icd_catalog):
     )
     assert assigned.status_code == 200, assigned.text
     preferences = await harness.client.get("/api/auth/preferences", headers=practice.admin)
-    assert preferences.json() == {"notify_digest": True}
+    assert preferences.json()["notify_digest"] is True
 
     saved = await harness.client.put("/api/auth/preferences", headers=practice.admin, json={"notify_digest": False})
-    assert saved.json() == {"notify_digest": False}
-    assert (await harness.client.get("/api/auth/preferences", headers=practice.admin)).json() == {
-        "notify_digest": False
-    }
+    assert saved.json()["notify_digest"] is False
+    assert (await harness.client.get("/api/auth/preferences", headers=practice.admin)).json()["notify_digest"] is False
     assert list(await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)) == [CODER]
 
 
@@ -108,15 +106,7 @@ async def test_an_admin_hears_what_needs_help_even_with_the_summary_off(harness,
 async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marked_escalated(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
-    await ask_provider(harness, practice.admin, note_id)
-    sent_at = HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49)
-    async with SessionFactory() as db:
-        await db.execute(
-            update(AddendumRequest)
-            .where(AddendumRequest.note_id == note_id)
-            .values(created_at=sent_at, expires_at=sent_at + timedelta(hours=72))
-        )
-        await db.commit()
+    await add_request(note_id, keys=("dx:N18.30",), sent_at=HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49))
 
     sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
 

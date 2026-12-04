@@ -17,7 +17,7 @@ from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, claim
 from app.services.section_findings import audit_findings, cdi_findings, mips_findings, section_data
-from app.services.telehealth_visits import telehealth_visit
+from app.services.telehealth_visits import telehealth_visit, with_setting_reason
 from app.services.visit_level import em_finding
 
 __all__ = [
@@ -53,6 +53,7 @@ def build_findings(
             templated_time=templated_time,
             service_date=_service_date(encounter),
         )
+        findings[0] = with_setting_reason(findings[0], report.em, em)
         timing = additions.visit_time(em, findings[0])
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
