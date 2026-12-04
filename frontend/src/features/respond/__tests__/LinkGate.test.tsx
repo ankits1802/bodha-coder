@@ -60,7 +60,7 @@ describe("opening the secure link", () => {
     await user.click(screen.getByLabelText("Digit 1", { exact: true }));
     await user.paste("123456");
 
-    await waitFor(() => expect(verifyProviderCode).toHaveBeenCalledWith("link-token", "123456", true));
-    expect(onVerified).toHaveBeenCalledWith("provider-token");
+    await waitFor(() => expect(onVerified).toHaveBeenCalledWith("provider-token"));
+    expect(verifyProviderCode).toHaveBeenCalledWith("link-token", "123456", true);
   });
 });

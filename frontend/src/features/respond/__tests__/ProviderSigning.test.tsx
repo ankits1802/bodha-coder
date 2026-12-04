@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { draftFrom } from "@/components/shared/signature/signatureImage";
@@ -62,6 +62,7 @@ describe("provider signing on the secure link", () => {
     await user.click(screen.getByRole("checkbox", { name: "Remember my signature for this practice" }));
     await user.click(panel.sign());
 
+    await waitFor(() => expect(panel.onSigned).toHaveBeenCalled());
     expect(draftProviderSignature).toHaveBeenCalledWith("provider-token", BODY);
     expect(signProviderRequests).toHaveBeenCalledWith("provider-token", {
       items: ITEMS,
@@ -80,6 +81,7 @@ describe("provider signing on the secure link", () => {
     await confirm(user);
     await user.click(panel.sign());
 
+    await waitFor(() => expect(signProviderRequests).toHaveBeenCalled());
     expect(draftProviderSignature).not.toHaveBeenCalled();
     expect(signProviderRequests).toHaveBeenCalledWith(
       "provider-token",

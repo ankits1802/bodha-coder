@@ -57,10 +57,10 @@ describe("answering every open request in one sitting", () => {
     expect(sign).toBeEnabled();
     await user.click(sign);
 
+    expect(await screen.findByRole("heading", { name: "2 addenda signed" })).toBeInTheDocument();
     expect(signProviderRequests).toHaveBeenCalledTimes(1);
     const body = vi.mocked(signProviderRequests).mock.calls[0]?.[1];
     expect(body?.items.map((item) => item.request_id)).toEqual(["r-1", "r-2"]);
-    expect(await screen.findByRole("heading", { name: "2 addenda signed" })).toBeInTheDocument();
   });
 
   it("lets the provider reword the addendum in their own words and go back to the answers", async () => {
