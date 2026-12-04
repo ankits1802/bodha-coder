@@ -127,7 +127,11 @@ The flag is now `risk`, not `denial`: Bodha cannot see a hospital stay billed by
 subsequent code to bill instead (`suggested`), ported from ChartMate's `nf_initial_visit.py`: 99304 to 99308 (99307
 when the MDM is straightforward), 99305 to 99309, 99306 to 99310; the MDM is the current read's. The claim checks
 show it as "Bill 99309 unless readmitted". It is a suggestion with its reason, never a silent change of the claim.
-The rule now also covers POS 54 and 56, where the nursing facility codes apply (MCPM §30.6.13).
+The rule now also covers POS 54 and 56, where the nursing facility codes apply (MCPM §30.6.13), and a nursing
+facility code billed by telehealth (POS 02 or 10, see above) opens, continues and repeats a stay like an in-person
+one; the same-day admission rule counts it too. The MDM is read from the current visit finding
+(`detail.mdm_level`, the verified count of [0078](0078-evidence-locked-visit-levels.md)), not from the model's answer,
+which no longer carries a level.
 
 ### Same-day visits
 
@@ -167,8 +171,10 @@ with at least five visits in the family. The day response replaces `high_level_v
   principal physician is, and AI is for the principal physician only, so Bodha suggesting it would be a guess. A new
   case, GS-63, documents the attending physician and expects AI.
 - FS only on the hospital, emergency, critical care and nursing facility families, and the Medicare rule
-  `split_shared_place` (denial) flags FS on an office or home code anywhere and on a nursing facility code outside
-  POS 31. MLN006764 pages 18 and 19: SNF visits may be split or shared; "NF visits don't meet the definition of split
+  `split_shared_place` (denial) flags FS on a home code anywhere, on an office code outside a hospital outpatient
+  department (POS 19 or 22) and on a nursing facility code outside POS 31. MLN006764 table 5 lists "Other
+  Outpatient" among the split or shared families and excludes "office visits" (POS 11), where incident-to is
+  available; a hospital outpatient visit billed 99202-99215 with FS is paid. MLN006764 pages 18 and 19: SNF visits may be split or shared; "NF visits don't meet the definition of split
   or shared services because 'incident to' payment is available in the NF setting"; MCPM §30.6.13.H. Sources
   conflicted with the earlier rule, which treated POS 31 and 32 alike; CMS MLN006764 is followed.
 - `nursing_incident_to` (reminder) now applies at POS 31 only: incident-to is prohibited in a facility setting (the

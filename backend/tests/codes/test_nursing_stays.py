@@ -64,6 +64,15 @@ def test_seventy_days_without_a_facility_visit_means_the_stay_has_ended():
     assert _repeated([early, gap]) is None
 
 
+def test_a_facility_visit_by_telehealth_counts_toward_the_stay():
+    by_video = EarlierVisit(date(2026, 11, 2), "02", "99306", SPECIALTY)
+    assert _repeated([by_video])["earlier"] == "2026-11-02"
+    assert _repeated([ADMITTED], place="02")["earlier"] == "2026-11-02"
+    early = EarlierVisit(date(2026, 9, 1), "32", "99304", SPECIALTY)
+    seen_by_video = EarlierVisit(date(2026, 9, 16), "02", "99309", SPECIALTY)
+    assert _repeated([early, seen_by_video])["earlier"] == "2026-09-01"
+
+
 def test_another_setting_specialty_or_day_starts_no_repeat():
     assert _repeated([EarlierVisit(date(2026, 11, 2), "11", "99306", SPECIALTY)]) is None
     assert _repeated([EarlierVisit(date(2026, 11, 2), "31", "99306", "Cardiology")]) is None

@@ -15,9 +15,11 @@ from typing import Literal
 from app.codes.artefacts import read_manifest, verified_bytes
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families
+from app.codes.modifiers import ACO_COMPLEXITY_MODIFIER, COMPLEXITY_MODIFIER, MODIFIER_CODES, MODIFIERS_FROM
 
 __all__ = [
     "CALENDAR_YEARS",
+    "COMPLEXITY_SHARES",
     "FACILITY_PLACES",
     "NON_FACILITY_PLACES",
     "PAYABLE_STATUSES",
@@ -42,6 +44,9 @@ SAME_DAY_REDUCTION_FROM = 2027
 SAME_DAY_REDUCTION = Decimal("0.80")
 ZERO_DAY_GLOBAL = "000"
 OFFICE_VISITS = codes_of_families("office_new", "office_established")
+COMPLEXITY_SHARES = MappingProxyType({COMPLEXITY_MODIFIER: Decimal("0.16"), ACO_COMPLEXITY_MODIFIER: Decimal("0.32")})
+COMPLEXITY_CODES = MODIFIER_CODES[COMPLEXITY_MODIFIER]
+COMPLEXITY_FROM = MODIFIERS_FROM[COMPLEXITY_MODIFIER].year
 PAYABLE_STATUSES = frozenset({"A", "R", "T"})
 PRICE_ADJUSTING_MODIFIERS = frozenset({"26", "TC", "53", "50", "51", "62", "66", "80", "81", "82", "AS"})
 FACILITY_PLACES = frozenset(
@@ -120,10 +125,11 @@ class FeeSchedule:
         return _cents(values.total(setting) * self.conversion_factor)
 
     def line(self, code: Code, setting: RateSetting) -> LineEstimate:
-        if set(code.modifiers) & PRICE_ADJUSTING_MODIFIERS:
+        values = self.relative_values(code.code)
+        if set(code.modifiers) & PRICE_ADJUSTING_MODIFIERS or values is None or not values.is_payable():
             return LineEstimate(code, None)
-        unit = self.unit_amount(code.code, setting)
-        return LineEstimate(code, None if unit is None else unit * code.units)
+        total = values.total(setting) * (1 + self._complexity_share(code))
+        return LineEstimate(code, _cents(total * self.conversion_factor) * code.units)
 
     def is_zero_day_global(self, code: str) -> bool:
         values = self.relative_values(code)
@@ -131,23 +137,31 @@ class FeeSchedule:
 
     def estimate(self, codes: Iterable[Code], setting: RateSetting) -> ClaimEstimate:
         lines = tuple(self.line(code, setting) for code in codes if code.type == "CPT")
-        if not self._reduces_same_day(lines):
+        paired = self._same_day_pair(lines)
+        if not paired:
             return ClaimEstimate(self.release, setting, lines)
-        return ClaimEstimate(self.release, setting, _reduced(lines), same_day_reduction=True)
+        return ClaimEstimate(self.release, setting, _reduced(lines, paired), same_day_reduction=True)
 
-    def _reduces_same_day(self, lines: tuple[LineEstimate, ...]) -> bool:
-        priced = [line.code.code for line in lines if line.amount is not None]
-        visit = any(code in OFFICE_VISITS for code in priced)
-        minor = any(self.is_zero_day_global(code) for code in priced)
-        return self.calendar_year >= SAME_DAY_REDUCTION_FROM and visit and minor
+    def _complexity_share(self, code: Code) -> Decimal:
+        if self.calendar_year < COMPLEXITY_FROM or code.code not in COMPLEXITY_CODES:
+            return Decimal("0")
+        return max((COMPLEXITY_SHARES.get(modifier, Decimal("0")) for modifier in code.modifiers), default=Decimal("0"))
+
+    def _same_day_pair(self, lines: tuple[LineEstimate, ...]) -> frozenset[int]:
+        priced = [(index, line.code.code) for index, line in enumerate(lines) if line.amount is not None]
+        visits = {index for index, code in priced if code in OFFICE_VISITS}
+        minor = {index for index, code in priced if self.is_zero_day_global(code)}
+        if self.calendar_year < SAME_DAY_REDUCTION_FROM or not visits or not minor:
+            return frozenset()
+        return frozenset(visits | minor)
 
 
-def _reduced(lines: tuple[LineEstimate, ...]) -> tuple[LineEstimate, ...]:
-    highest = max(range(len(lines)), key=lambda index: lines[index].amount or Decimal("0"))
+def _reduced(lines: tuple[LineEstimate, ...], paired: frozenset[int]) -> tuple[LineEstimate, ...]:
+    highest = max(sorted(paired), key=lambda index: lines[index].amount or Decimal("0"))
     return tuple(
-        line
-        if index == highest or line.amount is None
-        else LineEstimate(line.code, _cents(line.amount * SAME_DAY_REDUCTION))
+        LineEstimate(line.code, _cents(line.amount * SAME_DAY_REDUCTION))
+        if index in paired and index != highest and line.amount is not None
+        else line
         for index, line in enumerate(lines)
     )
 

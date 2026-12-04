@@ -94,12 +94,13 @@ DOWNCODE_LEVELS = frozenset({"99204", "99205", "99214", "99215", "99244", "99245
 DOWNCODE_EXEMPT_UNDER_AGE = 1
 NON_DISEASE_CHAPTERS = ("R", "Z")
 AUDIO_ONLY_RISK_ADJUSTMENT_FROM = date(2026, 1, 1)
-NOT_SPLIT_SHARED_CODES = codes_of_families("office_new", "office_established", "home_new", "home_established")
+OFFICE_VISIT_CODES = codes_of_families("office_new", "office_established")
+HOME_VISIT_CODES = codes_of_families("home_new", "home_established")
 NURSING_FAMILY_CODES = codes_of_families("nursing_initial", "nursing_subsequent", "nursing_discharge")
 ADVANCE_CARE_PLANNING = frozenset({"99497", "99498"})
 ANNUAL_WELLNESS_VISITS = frozenset({"G0438", "G0439"})
 SAME_DAY_REDUCTION_FROM = date(2027, 1, 1)
-SAME_DAY_VISITS = codes_of_families("office_new", "office_established")
+SAME_DAY_VISITS = OFFICE_VISIT_CODES
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,10 +241,16 @@ def _nursing_incident_to(visit: Visit) -> PayerFlag | None:
 
 def _split_shared_place(visit: Visit) -> PayerFlag | None:
     shared = visit.with_modifier(frozenset({SPLIT_SHARED_MODIFIER}))
-    outside = tuple(code for code in shared if code.code in NOT_SPLIT_SHARED_CODES)
-    nursing = tuple(code for code in shared if code.code in NURSING_FAMILY_CODES)
-    lines = outside + (nursing if visit.place_code != SKILLED_NURSING_PLACE else ())
+    lines = tuple(code for code in shared if not _split_shared_allowed(code.code, visit.place_code))
     return PayerFlag("split_shared_place", "denial", code_labels(lines)) if lines else None
+
+
+def _split_shared_allowed(code: str, place_code: str) -> bool:
+    if code in HOME_VISIT_CODES:
+        return False
+    if code in OFFICE_VISIT_CODES:
+        return place_code in HOSPITAL_OUTPATIENT_PLACES
+    return code not in NURSING_FAMILY_CODES or place_code == SKILLED_NURSING_PLACE
 
 
 def _acp_without_33(visit: Visit) -> PayerFlag | None:
