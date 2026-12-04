@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 
-from app.adapters.mail_headers import MailSender, from_header, reply_to_of
+from app.adapters.mail_headers import MailSender, from_header, reply_to_of, subject_line
 from app.adapters.mail_layout import html_from_text
 from app.adapters.message_errors import MessageNotSent, MessengerNotConfigured
 from app.core.config import Settings
@@ -24,6 +24,7 @@ class SmtpEmail:
         if not settings.smtp_host:
             raise MessengerNotConfigured("email is not set up")
         message = EmailMessage()
+        subject = subject_line(subject)
         message["From"], message["To"], message["Subject"] = from_header(settings.mail_from, sender), to, subject
         reply_to = reply_to_of(sender)
         if reply_to:
@@ -52,6 +53,7 @@ class SesEmail:
         self._client = client or boto3.client("sesv2", region_name=settings.aws_messaging_region)
 
     async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
+        subject = subject_line(subject)
         request: dict[str, Any] = {
             "FromEmailAddress": from_header(self._settings.mail_from, sender),
             "Destination": {"ToAddresses": [to]},

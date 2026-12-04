@@ -125,3 +125,27 @@ async def test_an_expired_request_is_asked_again_with_the_same_questions(harness
         ("sent", expired["questions"]),
     ]
     assert harness.messenger.subjects[-1] == "1 visit note needs your answers - Lakeside"
+
+
+async def test_remind_and_cancel_act_on_the_request_they_name_when_a_note_has_two_open(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _ask(harness, practice, note_id)
+    written = {"written": ["Was the visit by video or in person?"], "channel": "email"}
+    asked = await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=written)
+    assert asked.status_code == 200, asked.text
+    first, second = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["requests"]
+    await _age_messages(25)
+
+    reminded = await harness.client.post(
+        f"/api/notes/{note_id}/remind", headers=practice.admin, json={"request_id": second["id"]}
+    )
+    cancelled = await harness.client.post(
+        f"/api/notes/{note_id}/cancel-request", headers=practice.admin, json={"request_id": second["id"]}
+    )
+
+    assert (reminded.status_code, cancelled.status_code) == (200, 200)
+    requests = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["requests"]
+    assert [(item["id"], item["status"], item["reminders"]) for item in requests] == [
+        (first["id"], "sent", 0),
+        (second["id"], "cancelled", 1),
+    ]

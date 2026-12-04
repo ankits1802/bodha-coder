@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import AddendumRequest, Note, utcnow
+from app.models import Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.compliance_queries import refuse_request_manager
@@ -13,6 +12,7 @@ from app.services.note_change_history import record_note_change
 from app.services.note_voids import refuse_voided
 from app.services.payers import listed_payer
 from app.services.placement import refresh_placement
+from app.services.reminders import open_request_of
 from app.services.review_actions import note_for
 
 EDITABLE = ("queued", "ready", "failed")
@@ -34,13 +34,9 @@ async def change_visit_type(db: AsyncSession, actor: Actor, note_id: str, visit_
     return note
 
 
-async def cancel_request(db: AsyncSession, actor: Actor, note_id: str) -> Note:
+async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_id: str | None = None) -> Note:
     note = await note_for(db, actor, note_id)
-    request = await db.scalar(
-        select(AddendumRequest).where(AddendumRequest.note_id == note.id, AddendumRequest.status == "sent")
-    )
-    if request is None:
-        raise NotFound("no open request for this note")
+    request = await open_request_of(db, note, request_id)
     refuse_request_manager(actor, request)
     request.status, request.cancelled_at = "cancelled", utcnow()
     await db.flush()

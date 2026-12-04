@@ -45,8 +45,8 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
   const toAccept = permissions.decide ? supportedToAccept(groups) : [];
   useFindingKeys({ detail, permissions, focus, prompt, decisions, toAccept, onEditCodes: () => setEditingCodes(true) });
 
-  async function remind(extend: boolean): Promise<void> {
-    setReminded((await actions.remind(extend)).ok);
+  async function remind(requestId: string, extend: boolean): Promise<void> {
+    setReminded((await actions.remind(requestId, extend)).ok);
   }
 
   const decision: DecisionProps = {
@@ -71,10 +71,10 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
     requests: {
       canManage: () => permissions.remind,
       canAskAgain: permissions.askAgain,
-      remind: (extend: boolean) => void remind(extend),
+      remind: (requestId: string, extend: boolean) => void remind(requestId, extend),
       remindPending: actions.remindPending,
       remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
-      cancel: () => void actions.cancelRequest(),
+      cancel: (requestId: string) => void actions.cancelRequest(requestId),
       cancelPending: actions.cancelPending,
       askAgain: (requestId: string) => void actions.askAgain(requestId),
       askAgainPending: actions.askAgainPending,

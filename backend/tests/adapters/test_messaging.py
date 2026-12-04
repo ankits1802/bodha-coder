@@ -53,6 +53,21 @@ def test_the_sender_name_keeps_the_configured_address_and_drops_line_breaks():
     assert from_header(MAIL_FROM, None) == MAIL_FROM
 
 
+async def test_a_subject_naming_a_practice_with_line_breaks_stays_one_header(tmp_path, monkeypatch):
+    subject = "1 visit note needs your answers - Sunrise\r\nBcc: x@evil.example.com"
+    outbox = OutboxMessenger(tmp_path / "outbox", mail_from=MAIL_FROM)
+    await outbox.email("varga@clinic.example.com", subject=subject, body="Hello")
+    smtp, built = SmtpEmail(_settings(smtp_host="smtp.example.com")), []
+    monkeypatch.setattr(smtp, "_send", built.append)
+    await smtp.email("varga@clinic.example.com", subject=subject, body="Hello")
+
+    [text] = [path.read_text(encoding="utf-8") for path in (tmp_path / "outbox").iterdir()]
+    flat = "1 visit note needs your answers - Sunrise Bcc: x@evil.example.com"
+    assert text.splitlines()[1] == f"Subject: {flat}"
+    assert not any(line.startswith("Bcc") for line in text.splitlines())
+    assert (built[0]["Subject"], built[0]["Bcc"]) == (flat, None)
+
+
 async def test_mail_without_a_server_is_reported_as_unavailable():
     with pytest.raises(MessengerNotConfigured) as caught:
         await SmtpEmail(_settings(smtp_host=None)).email("a@lakeside.example.com", subject="s", body="b")

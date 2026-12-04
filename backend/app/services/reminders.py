@@ -67,18 +67,21 @@ async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
     return len(lapsed)
 
 
-async def open_request_of(db: AsyncSession, note: Note) -> AddendumRequest:
-    request = await db.scalar(
-        select(AddendumRequest).where(AddendumRequest.note_id == note.id, AddendumRequest.status == "sent").limit(1)
-    )
+async def open_request_of(db: AsyncSession, note: Note, request_id: str | None = None) -> AddendumRequest:
+    query = select(AddendumRequest).where(AddendumRequest.note_id == note.id, AddendumRequest.status == "sent")
+    if request_id is not None:
+        query = query.where(AddendumRequest.id == request_id)
+    request = await db.scalar(query.order_by(AddendumRequest.created_at).limit(1))
     if request is None:
         raise NotFound("no open request for this note")
     return request
 
 
-async def remind(db: AsyncSession, messenger: Messenger, actor: Actor, note_id: str, *, extend: bool) -> Reminded:
+async def remind(
+    db: AsyncSession, messenger: Messenger, actor: Actor, note_id: str, *, extend: bool, request_id: str | None = None
+) -> Reminded:
     note = await note_for(db, actor, note_id)
-    request = await open_request_of(db, note)
+    request = await open_request_of(db, note, request_id)
     refuse_request_manager(actor, request)
     provider = await db.get_one(Provider, request.provider_id)
     await lock_provider(db, provider.id)

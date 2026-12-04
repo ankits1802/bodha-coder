@@ -21,7 +21,7 @@ from app.api.bodies import (
     VisitTypeBody,
     VoidNotesBody,
 )
-from app.api.request_bodies import AskAgainBody, AskBody, RemindBody
+from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody
 from app.api.responses.base import DocumentLink, ExactRoute
 from app.api.responses.note_actions import (
     ApprovedNotes,
@@ -203,9 +203,12 @@ async def set_payer(
 
 @router.post("/{note_id}/cancel-request", response_model=RequestCancelled)
 async def cancel_request(
-    note_id: str, db: Db, actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))]
+    note_id: str,
+    db: Db,
+    actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))],
+    body: CancelRequestBody | None = None,
 ) -> dict[str, str]:
-    note = await note_changes.cancel_request(db, actor, note_id)
+    note = await note_changes.cancel_request(db, actor, note_id, body.request_id if body else None)
     return {"lane": note.lane or ""}
 
 
@@ -263,7 +266,8 @@ async def remind(
     actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))],
     body: RemindBody | None = None,
 ) -> dict[str, str | bool]:
-    sent = await reminders.remind(db, mail, actor, note_id, extend=body.extend if body else False)
+    chosen = body or RemindBody()
+    sent = await reminders.remind(db, mail, actor, note_id, extend=chosen.extend, request_id=chosen.request_id)
     return {
         "expires_at": sent.expires_at.isoformat(),
         "extended": sent.extended,
