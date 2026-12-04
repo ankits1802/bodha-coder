@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -9,8 +8,8 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.core.errors import Conflict
-from app.models import AccessLog, Activity, AddendumRequest, Note, NoteText, Practice, User, utcnow
-from app.services.query_governance import escalate_unanswered, refuse_repeat_queries, repeat_query_blocked
+from app.models import AccessLog, AddendumRequest, Note, NoteText, Practice, User, utcnow
+from app.services.query_governance import refuse_repeat_queries, repeat_query_blocked
 from app.services.query_metrics import AskedRequest, metrics_for
 from tests.api.inbox_helpers import QUESTION, ask_provider
 from tests.builders import reviewed_note
@@ -28,7 +27,6 @@ async def _add_request(
     status: str = "sent",
     answered_at: datetime | None = None,
     choices: tuple[str, ...] = (),
-    escalated_at: datetime | None = None,
 ) -> str:
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
@@ -51,7 +49,6 @@ async def _add_request(
             sent_by=admin,
             created_at=sent_at,
             answered_at=answered_at,
-            escalated_at=escalated_at,
         )
         db.add(request)
         await db.commit()
@@ -174,52 +171,6 @@ def test_query_metrics_from_hand_counted_requests():
     assert (found.response_rate, found.median_hours, found.agree_rate, found.repeat_rate) == (0.75, 4.0, 0.6667, 0.25)
     empty = metrics_for(0, [])
     assert (empty.per_100_notes, empty.response_rate, empty.median_hours, empty.agree_rate) == (None, None, None, None)
-
-
-async def test_requests_unanswered_for_48_hours_are_escalated_once_without_patient_details(harness, icd_catalog):
-    _, note_id = await reviewed_note(harness, icd_catalog)
-    now = utcnow()
-    late = await _add_request(note_id, keys=("dx:N18.30",), sent_at=now - timedelta(hours=49))
-    await _add_request(note_id, keys=("em",), sent_at=now - timedelta(hours=10))
-    await _add_request(note_id, keys=("em",), sent_at=now - timedelta(hours=50), escalated_at=now - timedelta(hours=1))
-    await _add_request(
-        note_id,
-        keys=("hcc:E11.65",),
-        sent_at=now - timedelta(hours=60),
-        status="answered",
-        answered_at=now - timedelta(hours=55),
-        choices=("Yes",),
-    )
-    before = len(harness.messenger.sent)
-
-    async with SessionFactory() as db:
-        assert await escalate_unanswered(db, harness.messenger, now) == 1
-
-    sent = harness.messenger.sent[before:]
-    assert [to for to, _ in sent] == [ADMIN]
-    body = sent[0][1]
-    assert "Lakeside: 1 provider question request has had no answer for more than 48 hours." in body
-    assert "Reyes" not in body and "Marisol" not in body and "N18" not in body
-    async with SessionFactory() as db:
-        assert (await db.get_one(AddendumRequest, late)).escalated_at == now
-        recorded = await db.scalar(select(Activity.detail).where(Activity.action == "provider requests escalated"))
-        assert recorded == "1 requests, 1 admins"
-        assert await escalate_unanswered(db, harness.messenger, now) == 0
-    assert len(harness.messenger.sent) == before + 1
-
-
-async def test_two_workers_escalating_at_once_send_one_message(harness, icd_catalog):
-    _, note_id = await reviewed_note(harness, icd_catalog)
-    now = utcnow()
-    await _add_request(note_id, keys=("dx:N18.30",), sent_at=now - timedelta(hours=49))
-    before = len(harness.messenger.sent)
-
-    async def escalate() -> int:
-        async with SessionFactory() as db:
-            return await escalate_unanswered(db, harness.messenger, now)
-
-    assert sum(await asyncio.gather(escalate(), escalate())) == 1
-    assert len(harness.messenger.sent) == before + 1
 
 
 async def test_the_signed_addendum_exports_with_its_label(harness, icd_catalog):

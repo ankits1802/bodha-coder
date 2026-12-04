@@ -13,7 +13,16 @@ from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
 from app.core.errors import Unavailable
 from app.core.roles import NOTE_READERS
-from app.models import LANES, Activity, Note, Practice, User
+from app.models import LANES, Activity, Note, Practice, PracticeMembership, User
+from app.services.attention import (
+    ADMIN_INBOX,
+    UNANSWERED,
+    AttentionItem,
+    items_for,
+    mark_escalated,
+    practice_attention,
+    unread_admin_inbox,
+)
 from app.services.audit_log import record_activity
 from app.services.memberships import active_members
 from app.services.worklists import QUEUE_STATUSES, lane_counts
@@ -22,6 +31,7 @@ logger = logging.getLogger("bodha.digests")
 DIGEST_TIME = time(7)
 DIGEST_SENT = "digest sent"
 PREFERENCE_CHANGED = "digest preference"
+HELP_HEADING = "Needs your help"
 LANE_NAMES = {
     "approve": "Ready to approve",
     "coder": "Needs a coder",
@@ -41,6 +51,16 @@ class DigestPractice:
 class Recipient:
     id: str
     email: str
+    role: str
+    wants_summary: bool
+
+
+@dataclass(frozen=True)
+class DigestParts:
+    lanes: dict[str, dict[str, int]]
+    assigned: int
+    help: list[tuple[AttentionItem, int]]
+    summary: bool
 
 
 async def send_due_digests(db: AsyncSession, messenger: Messenger, now: datetime) -> int:
@@ -54,20 +74,34 @@ async def send_due_digests(db: AsyncSession, messenger: Messenger, now: datetime
     return sent
 
 
-def digest_text(practice: DigestPractice, lanes: dict[str, dict[str, int]], assigned: int) -> str:
+def digest_text(practice: DigestPractice, parts: DigestParts) -> str:
+    url = get_settings().app_url
+    lines = [f"{practice.name}, {practice.day.strftime('%A %d %B %Y')}", ""]
+    if parts.help:
+        lines.append(HELP_HEADING)
+        for item, count in parts.help:
+            lines.extend([f"{item.label}: {count}", f"{url}{item.path}"])
+        lines.append("")
+    if parts.summary:
+        lines.extend(_summary_lines(parts.lanes, parts.assigned))
+    lines.append(f"Open Today: {url}/today")
+    return "\n".join(lines)
+
+
+def digest_subject(practice: DigestPractice, parts: DigestParts) -> str:
+    return f"Needs your help at {practice.name}" if parts.help else f"Daily summary for {practice.name}"
+
+
+def _summary_lines(lanes: dict[str, dict[str, int]], assigned: int) -> list[str]:
     waiting = sum(item["total"] for item in lanes.values())
     due_soon = sum(item["due_soon"] for item in lanes.values())
-    lines = [
-        f"{practice.name}, {practice.day.strftime('%A %d %B %Y')}",
-        "",
+    return [
         f"Waiting for review: {waiting}",
         *(f"{LANE_NAMES[lane]}: {lanes[lane]['total']}" for lane in LANES),
         f"Due within 24 hours: {due_soon}",
         f"Assigned to you: {assigned}",
         "",
-        f"Open Today: {get_settings().app_url}/today",
     ]
-    return "\n".join(lines)
 
 
 async def set_digest_preference(db: AsyncSession, actor: Actor, *, enabled: bool) -> bool:
@@ -110,10 +144,20 @@ async def _claim(db: AsyncSession, practice: DigestPractice) -> bool:
 async def _send_practice_digest(db: AsyncSession, messenger: Messenger, practice: DigestPractice, now: datetime) -> int:
     lanes = await lane_counts(db, practice.id, now=now)
     assigned = await _assigned_counts(db, practice.id)
-    subject = f"Daily summary for {practice.name}"
-    sent = 0
-    for person in await _recipients(db, practice.id):
-        sent += await _send(messenger, person, subject, digest_text(practice, lanes, assigned.get(person.id, 0)))
+    counts = await practice_attention(db, practice.id, now=now)
+    people = await _recipients(db, practice.id)
+    inbox = await unread_admin_inbox(db, practice.id, [person.id for person in people if person.role == "admin"])
+    sent, escalated = 0, False
+    for person in people:
+        help_items = items_for(person.role, {**counts, ADMIN_INBOX: inbox.get(person.id, 0)})
+        if not help_items and not person.wants_summary:
+            continue
+        parts = DigestParts(lanes, assigned.get(person.id, 0), help_items, person.wants_summary)
+        delivered = await _send(messenger, person, digest_subject(practice, parts), digest_text(practice, parts))
+        sent += delivered
+        escalated = escalated or bool(delivered and any(item.key == UNANSWERED for item, _ in help_items))
+    if escalated:
+        await mark_escalated(db, practice.id, now=now)
     record_activity(db, None, DIGEST_SENT, practice_id=practice.id, detail=practice.day.isoformat())
     await db.commit()
     return sent
@@ -134,11 +178,11 @@ async def _assigned_counts(db: AsyncSession, practice_id: str) -> dict[str, int]
 
 async def _recipients(db: AsyncSession, practice_id: str) -> list[Recipient]:
     rows = await db.execute(
-        active_members(practice_id, User.id, User.email, roles=NOTE_READERS)
-        .where(User.notify_digest.is_(True))
-        .order_by(User.email)
+        active_members(
+            practice_id, User.id, User.email, PracticeMembership.role, User.notify_digest, roles=NOTE_READERS
+        ).order_by(User.email)
     )
-    return [Recipient(user_id, email) for user_id, email in rows.all()]
+    return [Recipient(user_id, email, role, bool(wants)) for user_id, email, role, wants in rows.all()]
 
 
 async def _send(messenger: Messenger, person: Recipient, subject: str, body: str) -> int:

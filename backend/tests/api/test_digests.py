@@ -1,11 +1,12 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Practice
+from app.models import Activity, AddendumRequest, Note, Practice
 from app.services.digests import send_due_digests
+from tests.api.inbox_helpers import ask_provider
 from tests.builders import invite_member, reviewed_note
 
 HALF_PAST_SIX_IN_CHICAGO = datetime(2026, 11, 27, 12, 30, tzinfo=UTC)
@@ -13,6 +14,7 @@ HALF_PAST_SEVEN_IN_CHICAGO = datetime(2026, 11, 27, 13, 30, tzinfo=UTC)
 NEXT_MORNING_IN_CHICAGO = datetime(2026, 11, 28, 13, 30, tzinfo=UTC)
 ADMIN = "admin@lakeside.example.com"
 CODER = "priya@lakeside.example.com"
+COMPLIANCE = "chen@lakeside.example.com"
 
 
 async def _digests(harness, now: datetime) -> dict[str, str]:
@@ -66,7 +68,12 @@ async def test_each_reader_gets_counts_and_a_link_once_a_practice_day(harness, i
 
 
 async def test_a_reader_can_turn_the_summary_off(harness, icd_catalog):
-    practice, _ = await reviewed_note(harness, icd_catalog)
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    coder_id = await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
+    assigned = await harness.client.post(
+        "/api/notes/assign", headers=practice.admin, json={"note_ids": [note_id], "user_id": coder_id}
+    )
+    assert assigned.status_code == 200, assigned.text
     preferences = await harness.client.get("/api/auth/preferences", headers=practice.admin)
     assert preferences.json() == {"notify_digest": True}
 
@@ -75,4 +82,68 @@ async def test_a_reader_can_turn_the_summary_off(harness, icd_catalog):
     assert (await harness.client.get("/api/auth/preferences", headers=practice.admin)).json() == {
         "notify_digest": False
     }
-    assert await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO) == {}
+    assert list(await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)) == [CODER]
+
+
+async def test_an_admin_hears_what_needs_help_even_with_the_summary_off(harness, icd_catalog):
+    practice, _ = await reviewed_note(harness, icd_catalog)
+    await harness.client.put("/api/auth/preferences", headers=practice.admin, json={"notify_digest": False})
+    url = get_settings().app_url
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    assert sent[ADMIN].splitlines() == [
+        "Lakeside, Friday 27 November 2026",
+        "",
+        "Needs your help",
+        "Notes due within 24 hours with no one assigned: 1",
+        f"{url}/queue?assigned=none&sort=due",
+        "",
+        f"Open Today: {url}/today",
+    ]
+    assert harness.messenger.subjects[-1] == "Needs your help at Lakeside"
+
+
+async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marked_escalated(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
+    await ask_provider(harness, practice.admin, note_id)
+    sent_at = HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49)
+    async with SessionFactory() as db:
+        await db.execute(
+            update(AddendumRequest)
+            .where(AddendumRequest.note_id == note_id)
+            .values(created_at=sent_at, expires_at=sent_at + timedelta(hours=72))
+        )
+        await db.commit()
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    assert "Provider questions with no answer after 48 hours: 1" in sent[ADMIN].splitlines()
+    assert "Needs your help" not in sent[CODER]
+    assert not any(word in body for body in sent.values() for word in ("Marisol", "REYES", "N18", "kidney"))
+    async with SessionFactory() as db:
+        request = await db.scalar(select(AddendumRequest).where(AddendumRequest.note_id == note_id))
+        assert request.escalated_at == HALF_PAST_SEVEN_IN_CHICAGO
+        recorded = await db.scalars(select(Activity.detail).where(Activity.action == "provider requests escalated"))
+        assert list(recorded) == ["1 requests"]
+
+
+async def test_compliance_hears_only_about_its_own_overdue_cases(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await invite_member(harness, practice, name="Chen Wu", email=COMPLIANCE, role="compliance")
+    async with SessionFactory() as db:
+        await db.execute(
+            update(Note)
+            .where(Note.id == note_id)
+            .values(lane="compliance", due_at=HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=1))
+        )
+        await db.commit()
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    compliance = sent[COMPLIANCE].splitlines()
+    expected = ["Needs your help", "Compliance cases past their due time: 1", f"{get_settings().app_url}/compliance"]
+    assert compliance[2:5] == expected
+    assert "Notes due within 24 hours with no one assigned: 1" not in compliance
+    assert "Compliance cases past their due time: 1" in sent[ADMIN].splitlines()

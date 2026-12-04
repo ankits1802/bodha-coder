@@ -3,30 +3,23 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.messenger import Messenger
 from app.core.calendar import zone_named
-from app.core.config import get_settings
-from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
-from app.core.errors import Conflict, NotFound, Unavailable
-from app.core.roles import ADMINS
-from app.models import AddendumRequest, Note, NoteText, Practice, Provider, User
-from app.services.audit_log import record_access, record_activity
-from app.services.memberships import active_members
+from app.core.deps import Actor
+from app.core.errors import Conflict, NotFound
+from app.models import AddendumRequest, Note, NoteText, Practice, Provider
+from app.services.audit_log import record_access
 from app.services.review_actions import note_for
 
 __all__ = [
     "ASKED_STATUSES",
-    "ESCALATE_AFTER",
     "REPEAT_REFUSAL",
     "AddendumExport",
     "addendum_export",
-    "escalate_unanswered",
-    "escalation_text",
     "labelled_addendum",
     "refuse_repeat_queries",
     "repeat_query_blocked",
@@ -34,9 +27,6 @@ __all__ = [
 
 logger = logging.getLogger("bodha.query_governance")
 ASKED_STATUSES = ("sent", "answered", "expired")
-ESCALATE_AFTER = timedelta(hours=48)
-ESCALATION_BATCH = 500
-ESCALATED = "provider requests escalated"
 REPEAT_REFUSAL = "These questions were already sent on {day}; remind the provider instead"
 
 
@@ -82,68 +72,6 @@ async def _blocking_requests(db: AsyncSession, note: Note) -> list[tuple[Addendu
         for request in earlier
         if not any(at > request.created_at and source != request.id for at, source in texts)
     ]
-
-
-async def escalate_unanswered(db: AsyncSession, messenger: Messenger, now: datetime) -> int:
-    if now.tzinfo is None:
-        raise ValueError("now needs a time zone")
-    waiting = (
-        await db.scalars(
-            select(AddendumRequest)
-            .where(
-                AddendumRequest.status == "sent",
-                AddendumRequest.escalated_at.is_(None),
-                AddendumRequest.created_at <= now - ESCALATE_AFTER,
-                AddendumRequest.expires_at > now,
-            )
-            .order_by(AddendumRequest.practice_id, AddendumRequest.created_at)
-            .limit(ESCALATION_BATCH)
-            .with_for_update(skip_locked=True)
-        )
-    ).all()
-    by_practice: dict[str, list[AddendumRequest]] = {}
-    for request in waiting:
-        by_practice.setdefault(request.practice_id, []).append(request)
-    escalated = 0
-    for practice_id, requests in by_practice.items():
-        escalated += await _escalate_practice(db, messenger, practice_id, requests, now)
-    await db.commit()
-    return escalated
-
-
-async def _escalate_practice(
-    db: AsyncSession, messenger: Messenger, practice_id: str, requests: list[AddendumRequest], now: datetime
-) -> int:
-    practice = await db.get_one(Practice, practice_id)
-    if practice.status not in ACTIVE_PRACTICE_STATUSES:
-        return 0
-    admins = (await db.scalars(active_members(practice_id, User.email, roles=ADMINS).order_by(User.email))).all()
-    subject, body = f"Provider questions waiting at {practice.name}", escalation_text(practice.name, len(requests))
-    sent = 0
-    for email in admins:
-        try:
-            await messenger.email(email, subject=subject, body=body)
-            sent += 1
-        except Unavailable as error:
-            logger.warning("escalation for practice %s not sent to one admin: %s", practice_id, error.message)
-    if sent == 0:
-        return 0
-    for request in requests:
-        request.escalated_at = now
-    record_activity(db, None, ESCALATED, practice_id=practice_id, detail=f"{len(requests)} requests, {sent} admins")
-    return len(requests)
-
-
-def escalation_text(practice_name: str, waiting: int) -> str:
-    noun = "request has" if waiting == 1 else "requests have"
-    hours = int(ESCALATE_AFTER.total_seconds() // 3600)
-    return "\n".join(
-        [
-            f"{practice_name}: {waiting} provider question {noun} had no answer for more than {hours} hours.",
-            "",
-            f"Open Waiting on provider: {get_settings().app_url}/queue?lane=provider",
-        ]
-    )
 
 
 async def addendum_export(db: AsyncSession, actor: Actor, note_id: str, *, request_id: str | None) -> AddendumExport:

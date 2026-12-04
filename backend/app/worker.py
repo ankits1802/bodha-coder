@@ -41,7 +41,6 @@ from app.services.intake import poll_intake
 from app.services.job_control import queue_counts, requeue_interrupted
 from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
-from app.services.query_governance import escalate_unanswered
 from app.services.reminders import expire_requests, send_due_reminders
 from app.services.retention import purge_access_logs
 
@@ -54,7 +53,6 @@ PURGE_INTERVAL_SECONDS = 86_400
 INTAKE_INTERVAL_SECONDS = 60
 EHR_INTERVAL_SECONDS = 60
 EVALUATION_INTERVAL_SECONDS = 60
-ESCALATION_INTERVAL_SECONDS = 3_600
 SWEEP_INTERVAL_SECONDS = 86_400
 CHART_REPORT_INTERVAL_SECONDS = 300
 PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
@@ -184,11 +182,6 @@ async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
         await poll_acknowledgments(db, store, link, utcnow())
 
 
-async def escalate_once(messenger: Messenger) -> None:
-    async with SessionFactory() as db:
-        await escalate_unanswered(db, messenger, utcnow())
-
-
 async def notify_plans_ending_once() -> None:
     async with SessionFactory() as db:
         await notify_plans_ending(db, utcnow())
@@ -263,7 +256,6 @@ async def run() -> None:
         every(INTAKE_INTERVAL_SECONDS, "email intake", lambda: poll_email_intake_once(listing, inbound)),
         every(EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp())),
         every(EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps)),
-        every(ESCALATION_INTERVAL_SECONDS, "escalation", lambda: escalate_once(messenger)),
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),

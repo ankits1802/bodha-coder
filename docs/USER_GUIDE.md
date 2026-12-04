@@ -586,7 +586,10 @@ Choose your name at the bottom of the sidebar, then **Account**. It holds:
 - **Signed-in devices**: **Sign out** one device or **Sign out everywhere else**.
 - **Recovery codes**: how many are left, and **New codes** with a current six-digit code.
 - **Appearance**, below.
-- **Email**: **Email me a daily summary**, for everyone who can open notes.
+- **Email**: **Email me a daily summary**, for everyone who can open notes. Admins and compliance
+  still get the 07:00 email on days something needs their help (**Needs your help**): unanswered or
+  expired provider requests, notes due with no one assigned, notes Bodha could not read, compliance
+  cases past due, refused emailed notes, failed EHR pulls and payment, plan, claim or join notices.
 
 ### Appearance
 
