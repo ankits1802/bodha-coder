@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
-from itertools import combinations
 from typing import Any
 
 from sqlalchemy import ColumnElement, select
@@ -12,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.calendar import today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
-from app.models import VOIDED, Analysis, Note, NoteText, Provider
+from app.models import VOIDED, Analysis, Note, Provider
 from app.services.audit_log import record_access
 from app.services.review_actions import note_for
+from app.services.shared_passages import NotePassages, cloned_pairs, note_passage_words
 from app.services.visit_levels import is_leveled, is_top_level, visit_codes
 
 __all__ = [
@@ -25,21 +25,13 @@ __all__ = [
     "day_flags",
     "day_summary",
     "flagged_days",
-    "jaccard",
-    "near_duplicates",
-    "note_body",
     "note_day",
     "provider_day",
-    "shingles",
 ]
 
 PLAUSIBLE_DAY_MINUTES = 16 * 60
-CLONE_SIMILARITY = 0.85
 HIGH_LEVEL_LIMIT = 0.60
 HIGH_LEVEL_MIN_VISITS = 5
-SHINGLE_CHARS = 5
-TRIM_LINES = 3
-SIMILARITY_DECIMALS = 3
 DEFAULT_RANGE_DAYS = 30
 MAX_RANGE_DAYS = 92
 TIME_OVER_DAY = "time_over_day"
@@ -57,31 +49,6 @@ class DayNote:
     minutes: int | None
 
 
-def note_body(text: str) -> str:
-    lines = [line for line in text.splitlines() if line.strip()]
-    kept = lines[TRIM_LINES:-TRIM_LINES] if len(lines) > 2 * TRIM_LINES else []
-    return " ".join(" ".join(kept).split()).casefold()
-
-
-def shingles(text: str) -> frozenset[str]:
-    return frozenset(text[start : start + SHINGLE_CHARS] for start in range(len(text) - SHINGLE_CHARS + 1))
-
-
-def jaccard(first: frozenset[str], second: frozenset[str]) -> float:
-    union = first | second
-    return len(first & second) / len(union) if union else 0.0
-
-
-def near_duplicates(texts: Mapping[str, str]) -> tuple[int, list[dict[str, Any]]]:
-    sets = {note_id: found for note_id, text in texts.items() if (found := shingles(note_body(text)))}
-    pairs = []
-    for (first, first_set), (second, second_set) in combinations(sets.items(), 2):
-        similarity = jaccard(first_set, second_set)
-        if similarity >= CLONE_SIMILARITY:
-            pairs.append({"first": first, "second": second, "similarity": round(similarity, SIMILARITY_DECIMALS)})
-    return len(sets), pairs
-
-
 def day_flags(total_minutes: int, share: float | None, visits: int, duplicates: int) -> list[str]:
     flags = []
     if total_minutes > PLAUSIBLE_DAY_MINUTES:
@@ -93,7 +60,7 @@ def day_flags(total_minutes: int, share: float | None, visits: int, duplicates: 
     return flags
 
 
-def day_summary(notes: Sequence[DayNote], texts: Mapping[str, str]) -> dict[str, Any]:
+def day_summary(notes: Sequence[DayNote], passages: Mapping[str, NotePassages]) -> dict[str, Any]:
     timed = [note.minutes for note in notes if note.minutes is not None]
     leveled = [note.em_code for note in notes if note.em_code and is_leveled(note.em_code)]
     top = sum(1 for code in leveled if is_top_level(code))
@@ -102,7 +69,7 @@ def day_summary(notes: Sequence[DayNote], texts: Mapping[str, str]) -> dict[str,
     for note in notes:
         if note.em_code:
             counts[note.em_code] = counts.get(note.em_code, 0) + 1
-    compared, duplicates = near_duplicates(texts)
+    compared, duplicates = cloned_pairs(passages)
     return {
         "notes": [asdict(note) for note in notes],
         "total_minutes": sum(timed),
@@ -123,11 +90,11 @@ async def provider_day(db: AsyncSession, practice_id: str, provider_id: str, ser
         raise NotFound("provider not found")
     rows = await _day_rows(db, practice_id, Note.provider_id == provider_id, Note.service_date == service_date)
     notes = await _day_notes(db, rows)
-    texts = await _document_texts(db, [note.id for note in notes])
+    passages = await note_passage_words(db, [note.id for note in notes])
     return {
         "provider": {"id": provider.id, "name": provider.name},
         "service_date": service_date.isoformat(),
-        **day_summary(notes, texts),
+        **day_summary(notes, passages),
     }
 
 
@@ -151,7 +118,7 @@ async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: 
     days = []
     for (provider_id, service_date), members in groups.items():
         notes = await _day_notes(db, members)
-        summary = day_summary(notes, await _document_texts(db, [note.id for note in notes]))
+        summary = day_summary(notes, await note_passage_words(db, [note.id for note in notes]))
         if summary["flags"]:
             provider = {"id": provider_id, "name": names.get(provider_id, "")}
             days.append({"provider": provider, "service_date": service_date.isoformat(), **summary})
@@ -199,16 +166,3 @@ async def _day_notes(db: AsyncSession, rows: Sequence[Any]) -> list[DayNote]:
 def _minutes(em: Any) -> int | None:
     value = em.get("time_minutes") if isinstance(em, dict) else None
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
-
-
-async def _document_texts(db: AsyncSession, note_ids: list[str]) -> dict[str, str]:
-    if len(note_ids) < 2:
-        return {}
-    rows = await db.execute(
-        select(NoteText.note_id, NoteText.text)
-        .where(NoteText.note_id.in_(note_ids), NoteText.source == "document")
-        .order_by(NoteText.note_id, NoteText.revision.desc())
-        .distinct(NoteText.note_id)
-    )
-    found = dict(rows.all())
-    return {note_id: found[note_id] for note_id in note_ids if found.get(note_id)}

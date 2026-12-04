@@ -14,30 +14,28 @@ BUSY_DAY = date(2026, 11, 25)
 QUIET_DAY = date(2026, 11, 24)
 FOOTER = ["Electronically signed by Elena Varga, MD", "Lakeside Internal Medicine", "Page 1 of 1"]
 CLONED_BODY = [
-    "Chief complaint: follow-up of hypertension and type 2 diabetes mellitus.",
-    "History: reports good adherence to metformin and lisinopril, no hypoglycemia.",
-    "Exam: lungs clear, heart regular, no edema, monofilament sensation intact in both feet.",
-    "Assessment: hypertension at goal and diabetes controlled with an A1c of 6.9 percent.",
-    "Plan: continue current medicines and repeat a basic metabolic panel in three months.",
+    "History of present illness:",
+    "Follow-up of hypertension and type 2 diabetes mellitus. She reports good adherence to",
+    "metformin and lisinopril, checks her sugars twice a day and has had no hypoglycemia.",
+    "Assessment and plan:",
+    "Hypertension at goal and diabetes controlled with an A1c of 6.9 percent. Continue the",
+    "current medicines, keep walking daily and repeat a basic metabolic panel in three months.",
 ]
 OTHER_BODIES = {
     "C": [
-        "Acute visit for cough for five days with low grade fever.",
-        "Exam shows wheeze on the left base.",
-        "Chest film ordered, started on azithromycin.",
-        "Return if breathing worsens.",
+        "History of present illness:",
+        "Acute visit for cough for five days with low grade fever, worse at night, with green",
+        "sputum and mild shortness of breath on stairs but no chest pain or hemoptysis.",
     ],
     "D": [
-        "Knee pain after a fall on ice two weeks ago.",
-        "Swelling has improved and range of motion is full.",
-        "No laxity on drawer testing.",
-        "Ice, ibuprofen as needed and physical therapy referral.",
+        "History of present illness:",
+        "Knee pain after a fall on ice two weeks ago. Swelling has improved, range of motion is",
+        "full, there is no laxity on drawer testing and she walks without a limp.",
     ],
     "E": [
-        "Annual medication review for hypothyroidism.",
-        "TSH 2.1 on levothyroxine 75 micrograms daily.",
-        "No palpitations, weight stable.",
-        "Continue the same dose and check TSH next year.",
+        "History of present illness:",
+        "Annual medication review for hypothyroidism. TSH 2.1 on levothyroxine 75 micrograms",
+        "daily, no palpitations, weight stable and energy good, wants to keep the same dose.",
     ],
 }
 MINUTES = {"A": 300, "B": 300, "C": 200, "D": 100, "E": 100}
@@ -82,7 +80,7 @@ async def _busy_and_quiet_days(harness, icd_catalog):
     return practice, {key: ids[files[index].name] for index, key in enumerate("ABCDE")}
 
 
-async def test_a_day_with_too_much_time_cloned_text_and_high_levels_is_flagged(harness, icd_catalog):
+async def test_a_day_with_too_much_time_a_shared_passage_and_high_levels_is_flagged(harness, icd_catalog):
     practice, ids = await _busy_and_quiet_days(harness, icd_catalog)
 
     response = await harness.client.get(f"/api/notes/{ids['C']}/day", headers=practice.admin)

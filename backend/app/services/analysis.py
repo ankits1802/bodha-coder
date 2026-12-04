@@ -22,9 +22,11 @@ from app.models import Analysis, Note, NoteText, Practice, Suggestion, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
+from app.services.copied_text import copied_text_findings
 from app.services.findings import Finding, build_findings
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
+from app.services.passage_index import index_note
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
 from app.services.practice_rules import practice_rules, rules_record
@@ -80,9 +82,10 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
         revision = await next_revision(db, NoteText, note.id)
         db.add(NoteText(note_id=note.id, revision=revision, source="document", text=outcome.report.extracted_text))
         analysis.text_revision = revision
-    findings = build_findings(outcome.report, billed, deps.icd.for_service_date(note.service_date))
-    await save_findings(db, analysis, findings)
     _adopt_patient(note, outcome)
+    await index_note(db, note)
+    findings = build_findings(outcome.report, billed, deps.icd.for_service_date(note.service_date))
+    await save_findings(db, analysis, [*findings, *await copied_text_findings(db, note, at=utcnow())])
     await refresh_placement(db, note)
     await db.commit()
 

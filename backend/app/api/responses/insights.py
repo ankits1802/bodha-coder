@@ -45,6 +45,7 @@ class ProviderMonthRow(View):
     flagged: int
     high_risk: int
     straight_to_billing: int
+    copied_text: int
 
 
 class ProviderMonth(View):

@@ -39,6 +39,7 @@ from app.services.evaluation_runs import fail_evaluation, fail_stale_evaluations
 from app.services.file_sweep import sweep_orphan_files
 from app.services.intake import poll_intake
 from app.services.job_control import queue_counts, requeue_interrupted
+from app.services.passage_index import prune_passages
 from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
 from app.services.reminders import expire_requests, send_due_reminders
@@ -54,6 +55,7 @@ INTAKE_INTERVAL_SECONDS = 60
 EHR_INTERVAL_SECONDS = 60
 EVALUATION_INTERVAL_SECONDS = 60
 SWEEP_INTERVAL_SECONDS = 86_400
+PASSAGE_PRUNE_INTERVAL_SECONDS = 86_400
 CHART_REPORT_INTERVAL_SECONDS = 300
 PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
@@ -177,6 +179,11 @@ async def sweep_files_once(store: S3ListingStore) -> None:
         await sweep_orphan_files(db, store, utcnow())
 
 
+async def prune_passages_once() -> None:
+    async with SessionFactory() as db:
+        await prune_passages(db, utcnow().date())
+
+
 async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
     async with SessionFactory() as db:
         await poll_acknowledgments(db, store, link, utcnow())
@@ -257,6 +264,7 @@ async def run() -> None:
         every(EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp())),
         every(EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps)),
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
+        every(PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         every(

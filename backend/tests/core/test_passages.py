@@ -1,0 +1,120 @@
+from app.core.passages import (
+    ASSESSMENT_PLAN,
+    HPI,
+    TIME,
+    name_words,
+    normal_words,
+    note_paragraphs,
+    note_passages,
+    time_statements,
+)
+
+NOTE = (
+    "Lakeside Nursing Center\n"
+    "Patient: Ana Diaz\n"
+    "HPI: Seen for follow-up of dementia. Staff report she eats well\n"
+    "and sleeps through the night with no falls or new behaviours this week.\n"
+    "\n"
+    "Medications: donepezil 10 mg daily, sertraline 50 mg daily\n"
+    "Assessment and plan:\n"
+    "1. Dementia, stable. Continue donepezil and redirection.\n"
+    "2. Depression, improved on sertraline.\n"
+    "Electronically signed by Elena Varga, MD\n"
+)
+HISTORY = (
+    "Seen for follow-up of dementia. Staff report she eats well\n"
+    "and sleeps through the night with no falls or new behaviours this week."
+)
+
+
+def test_headings_start_sections_and_blank_lines_items_and_signatures_end_paragraphs():
+    spans = note_paragraphs(NOTE)
+
+    assert [(span.section, NOTE[span.start : span.end]) for span in spans] == [
+        (None, "Lakeside Nursing Center"),
+        (None, "Ana Diaz"),
+        (HPI, HISTORY),
+        (None, "donepezil 10 mg daily, sertraline 50 mg daily"),
+        (ASSESSMENT_PLAN, "1. Dementia, stable. Continue donepezil and redirection."),
+        (ASSESSMENT_PLAN, "2. Depression, improved on sertraline."),
+        (None, "Electronically signed by Elena Varga, MD"),
+    ]
+    assert spans[2].start == len("Lakeside Nursing Center\n") + len("Patient: Ana Diaz\n") + len("HPI: ")
+
+
+def test_a_passage_is_a_paragraph_of_at_least_twenty_words_in_a_clinical_section():
+    passages = note_passages(NOTE, frozenset({"ana", "diaz"}))
+
+    assert [(passage.section, NOTE[passage.start : passage.end]) for passage in passages] == [(HPI, HISTORY)]
+    assert passages[0].words == (
+        "seen",
+        "for",
+        "follow",
+        "up",
+        "of",
+        "dementia",
+        "staff",
+        "report",
+        "she",
+        "eats",
+        "well",
+        "and",
+        "sleeps",
+        "through",
+        "the",
+        "night",
+        "with",
+        "no",
+        "falls",
+        "or",
+        "new",
+        "behaviours",
+        "this",
+        "week",
+    )
+
+
+def test_words_are_folded_numbers_and_dates_become_one_placeholder_and_names_are_dropped():
+    words = normal_words("Seen on Nov 3, 2026 for BP 130/80 with Ana present.", frozenset({"ana"}))
+
+    assert words == ("seen", "on", "#", "for", "bp", "#", "with", "present")
+
+
+def test_a_month_name_is_a_word_unless_it_sits_beside_a_number():
+    assert normal_words("She may continue; review in May 2027.") == ("she", "may", "continue", "review", "in", "#")
+
+
+def test_time_statements_keep_their_numbers():
+    words = normal_words("Total time spent: 35 minutes, Ana.", frozenset({"ana"}), keep_numbers=True)
+
+    assert words == ("total", "time", "spent", "35", "minutes")
+
+
+def test_a_time_statement_is_a_sentence_with_minutes_and_a_word_about_time_spent():
+    text = "Plan: continue care.\nI spent a total of 35 minutes on the date of the visit. Follow up in 30 days.\n"
+
+    found = time_statements(text)
+
+    assert [(passage.section, text[passage.start : passage.end]) for passage in found] == [
+        (TIME, "I spent a total of 35 minutes on the date of the visit.")
+    ]
+    assert found[0].words == (
+        "i",
+        "spent",
+        "a",
+        "total",
+        "of",
+        "35",
+        "minutes",
+        "on",
+        "the",
+        "date",
+        "of",
+        "the",
+        "visit",
+    )
+
+
+def test_name_words_are_the_letters_of_each_name_part():
+    assert name_words("Diaz, Ana M.") == frozenset({"diaz", "ana", "m"})
+    assert name_words(None) == frozenset()

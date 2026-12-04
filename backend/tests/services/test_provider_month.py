@@ -28,6 +28,7 @@ def _row(provider: tuple[str, str], **counts: int) -> dict:
         "flagged",
         "high_risk",
         "straight_to_billing",
+        "copied_text",
     )
     zero = dict.fromkeys(names, 0)
     return {"provider_id": provider[0], "provider_name": provider[1], **zero, **counts}

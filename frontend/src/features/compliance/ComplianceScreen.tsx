@@ -18,6 +18,7 @@ import { formatCount } from "@/lib/format";
 import { canDo } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { CaseList } from "./components/CaseList";
+import { CopiedTextPanel } from "./components/CopiedTextPanel";
 import { FeaturedCase } from "./components/FeaturedCase";
 import { FlaggedProvidersPanel } from "./components/FlaggedProvidersPanel";
 import { PatternBanner } from "./components/PatternBanner";
@@ -98,6 +99,7 @@ function ComplianceContent({ role }: { role: Role }) {
         )}
       </RemoteView>
       <FlaggedProvidersPanel />
+      <CopiedTextPanel />
       <DayChecksPanel />
     </>
   );

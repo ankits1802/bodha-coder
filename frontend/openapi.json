@@ -4830,6 +4830,281 @@
         "title": "ConnectionCheck",
         "type": "object"
       },
+      "CopiedPattern": {
+        "additionalProperties": false,
+        "properties": {
+          "cluster_id": {
+            "title": "Cluster Id",
+            "type": "integer"
+          },
+          "first_date": {
+            "title": "First Date",
+            "type": "string"
+          },
+          "last_date": {
+            "title": "Last Date",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "patients": {
+            "title": "Patients",
+            "type": "integer"
+          },
+          "section": {
+            "enum": [
+              "hpi",
+              "ros",
+              "exam",
+              "assessment_plan",
+              "time"
+            ],
+            "title": "Section",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "section",
+          "notes",
+          "patients",
+          "first_date",
+          "last_date"
+        ],
+        "title": "CopiedPattern",
+        "type": "object"
+      },
+      "CopiedPatternDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "cluster_id": {
+            "title": "Cluster Id",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedTextNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "passage": {
+            "title": "Passage",
+            "type": "string"
+          },
+          "section": {
+            "enum": [
+              "hpi",
+              "ros",
+              "exam",
+              "assessment_plan",
+              "time"
+            ],
+            "title": "Section",
+            "type": "string"
+          },
+          "source_note_id": {
+            "title": "Source Note Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "section",
+          "passage",
+          "source_note_id",
+          "approved",
+          "notes"
+        ],
+        "title": "CopiedPatternDetail",
+        "type": "object"
+      },
+      "CopiedTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "approved_at": {
+            "title": "Approved At",
+            "type": "string"
+          },
+          "approved_by_name": {
+            "title": "Approved By Name",
+            "type": "string"
+          },
+          "cluster_id": {
+            "title": "Cluster Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "approved_at",
+          "approved_by_name"
+        ],
+        "title": "CopiedTemplate",
+        "type": "object"
+      },
+      "CopiedTextMonth": {
+        "additionalProperties": false,
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedTextProvider"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "providers"
+        ],
+        "title": "CopiedTextMonth",
+        "type": "object"
+      },
+      "CopiedTextNote": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approve",
+                  "coder",
+                  "provider",
+                  "compliance"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane"
+          },
+          "lane_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "flagged",
+                  "levels_too_high",
+                  "audit_risk",
+                  "waiting_on_provider",
+                  "code_changes",
+                  "questions",
+                  "matches",
+                  "returned"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lane Reason"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "reading",
+              "ready",
+              "failed",
+              "approved",
+              "exported",
+              "voided"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_name",
+          "file_name",
+          "service_date",
+          "status",
+          "lane",
+          "lane_reason",
+          "headline"
+        ],
+        "title": "CopiedTextNote",
+        "type": "object"
+      },
+      "CopiedTextProvider": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedPattern"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "provider_name",
+          "notes",
+          "patterns"
+        ],
+        "title": "CopiedTextProvider",
+        "type": "object"
+      },
       "Created": {
         "additionalProperties": false,
         "properties": {
@@ -15211,6 +15486,10 @@
             "title": "Billed Too Low",
             "type": "integer"
           },
+          "copied_text": {
+            "title": "Copied Text",
+            "type": "integer"
+          },
           "flagged": {
             "title": "Flagged",
             "type": "integer"
@@ -15250,7 +15529,8 @@
           "asked",
           "flagged",
           "high_risk",
-          "straight_to_billing"
+          "straight_to_billing",
+          "copied_text"
         ],
         "title": "ProviderMonthRow",
         "type": "object"
@@ -24576,6 +24856,286 @@
         "summary": "Compliance",
         "tags": [
           "work"
+        ]
+      }
+    },
+    "/api/compliance/copied-text": {
+      "get": {
+        "operationId": "copied_text_api_compliance_copied_text_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiedTextMonth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Copied Text",
+        "tags": [
+          "defensibility"
+        ]
+      }
+    },
+    "/api/compliance/copied-text/{cluster_id}": {
+      "get": {
+        "operationId": "copied_pattern_api_compliance_copied_text__cluster_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "title": "Cluster Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider_id",
+            "required": true,
+            "schema": {
+              "title": "Provider Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiedPatternDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Copied Pattern",
+        "tags": [
+          "defensibility"
+        ]
+      }
+    },
+    "/api/compliance/copied-text/{cluster_id}/template": {
+      "post": {
+        "operationId": "approve_template_api_compliance_copied_text__cluster_id__template_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cluster_id",
+            "required": true,
+            "schema": {
+              "title": "Cluster Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiedTemplate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Approve Template",
+        "tags": [
+          "defensibility"
         ]
       }
     },

@@ -14,6 +14,7 @@ from app.core.calendar import month_bounds
 from app.core.errors import NotFound
 from app.models import QUESTIONS_PURPOSE, VOIDED, AddendumRequest, Note, NoteChange, Provider, Suggestion, User
 from app.services.code_sets import latest_codes_for
+from app.services.copied_text_report import copied_text_counts
 from app.services.finding import SEVERE_AUDIT
 from app.services.placement import SETTLED_STATUSES
 from app.services.query_governance import ASKED_STATUSES
@@ -40,6 +41,7 @@ PROVIDER_MONTH_COUNTS = (
     "flagged",
     "high_risk",
     "straight_to_billing",
+    "copied_text",
 )
 
 
@@ -62,7 +64,11 @@ class MonthVisit:
 async def provider_month(db: AsyncSession, practice_id: str, month: str) -> dict[str, Any]:
     first, after = month_bounds(month)
     visits = await _visits(db, practice_id, first, after)
-    return {"month": month, "providers": provider_month_rows(visits)}
+    rows = provider_month_rows(visits)
+    copied = await copied_text_counts(db, practice_id, first, after)
+    for row in rows:
+        row["copied_text"] = copied.get(row["provider_id"], 0)
+    return {"month": month, "providers": rows}
 
 
 def provider_month_rows(visits: Iterable[MonthVisit]) -> list[dict[str, Any]]:

@@ -241,6 +241,23 @@ filter message = "orphan file sweep"
 Do not delete them by hand while they may belong to a record; Object Lock keeps every version for seven
 years in any case.
 
+## Copied-text index: backfill and rebuild
+
+Notes are indexed for copied text when they are read ([0083](decisions/0083-copied-text-across-notes.md)).
+Notes read before migration 0032, and every note after a change of `SECRET_KEY` (the fingerprints are keyed
+from it), are indexed by a one-off task with the API image. Without options it covers every practice and the
+dates of service of the last 180 days:
+
+```
+python -m app.scripts.backfill_passages
+python -m app.scripts.backfill_passages --practice <practice id> --days 60 --batch 200
+```
+
+It prints `N notes read, M indexed` per page and is safe to run again; a note already indexed for its
+current text is left as it is. Patterns it finds keep the time their note was read, so they do not show
+as new in the morning email. The worker removes passages more than 180 days after the date of service,
+and those of voided notes, once a day (`passage prune` in the worker log on failure).
+
 ## Email intake: a message did not arrive
 
 Work from the outside in. Never open a stored message to find out: the records say what happened.

@@ -16,6 +16,10 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
+async def hold_transaction_lock(db: AsyncSession, name: str) -> None:
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(name, 0))))
+
+
 @asynccontextmanager
 async def exclusive_job(db: AsyncSession, name: str) -> AsyncIterator[bool]:
     bound = db.bind

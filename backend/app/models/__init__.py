@@ -100,6 +100,7 @@ from app.models.organizations import (
     Organization,
     OrganizationMembership,
 )
+from app.models.passages import PASSAGE_SECTIONS, SECTIONS, Passage, PassageCluster, PassageNote
 from app.models.practice_measures import (
     MEASURE_IDENTIFIER_LENGTH,
     MEASURE_NAME_LENGTH,
@@ -259,6 +260,7 @@ __all__ = [
     "ORGANIZATION_STATUSES",
     "OVERRIDE_NOTE_LENGTH",
     "OVERRIDE_REASONS",
+    "PASSAGE_SECTIONS",
     "PRACTICE_MEMBER_ROLES",
     "PRACTICE_REALM",
     "PRACTICE_STATUSES",
@@ -271,6 +273,7 @@ __all__ = [
     "REQUEST_PURPOSES",
     "RETURN_REASONS",
     "ROLES",
+    "SECTIONS",
     "SEAL_SCHEMA_VERSION",
     "SENDER_KINDS",
     "SENDER_LENGTH",
@@ -350,6 +353,9 @@ __all__ = [
     "NoteText",
     "Organization",
     "OrganizationMembership",
+    "Passage",
+    "PassageCluster",
+    "PassageNote",
     "PersonTour",
     "PlaceOfService",
     "Practice",

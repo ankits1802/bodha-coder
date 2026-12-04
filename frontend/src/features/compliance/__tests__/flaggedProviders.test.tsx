@@ -30,6 +30,7 @@ function row(provider_id: string, provider_name: string, counts: Partial<Provide
     flagged: 0,
     high_risk: 0,
     straight_to_billing: 0,
+    copied_text: 0,
     ...counts,
   };
 }
