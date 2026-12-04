@@ -21,6 +21,7 @@ from app.models import Analysis, AuditRun, AuditSample, Note, PracticeMembership
 from app.services.agreement import elements_of, summarize, visit_agreement
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes, original_codes
+from app.services.finding import Encounter
 from app.services.findings import suggested_claim
 from app.services.inbox import Notice, notify
 from app.services.memberships import active_members, member_names
@@ -328,7 +329,9 @@ def _new_run(actor: Actor, request: SampleRequest) -> AuditRun:
 async def _reference(db: AsyncSession, note: Note, icd: IcdCatalog) -> dict[str, list[dict[str, object]]]:
     billed = await original_codes(db, note.id, "billed")
     report = await _current_report(db, note)
-    suggested = suggested_claim(report, billed, icd.for_service_date(note.service_date)) if report else billed
+    release = icd.for_service_date(note.service_date)
+    encounter = Encounter(note.place_code, note.service_date)
+    suggested = suggested_claim(report, billed, release, encounter=encounter) if report else billed
     final = await latest_codes(db, note.id, "final")
     return {"bodha": [code.as_json() for code in suggested], "claim": [code.as_json() for code in final]}
 

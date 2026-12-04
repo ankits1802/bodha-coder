@@ -26,7 +26,7 @@ def _context(prompt: str) -> dict:
     return json.loads(found[1])
 
 
-def test_the_prompt_version_moved_with_the_payer_context():
+def test_the_prompt_version_moved_with_the_coding_rule_fixes():
     assert PROMPT_VERSION == "2026.12.1"
 
 
@@ -36,7 +36,8 @@ async def test_an_unknown_payer_is_null_in_the_context_and_the_steps_apply_as_wr
     assert _context(prompt)["payer"] is None
     assert "payer is null when the payer is not known yet" in prompt
     assert "When payer is null the payer is not known yet: apply the steps\nabove as written." in prompt
-    assert "Medicare uses G2212 instead, never 99417" in prompt
+    assert "Medicare uses its own codes\n  instead (STEP 6)." in prompt
+    assert "  - 99418: 99223 at 90 minutes, 99233 at 65 minutes, 99236 at 100 minutes" in prompt
 
 
 @pytest.mark.parametrize(
@@ -55,13 +56,21 @@ async def test_a_known_payer_reaches_the_model_as_its_plan_type_and_family(payer
     assert prompt.index("# STEP 6: THE PAYER") < prompt.index('# OUTPUT: the "em" object')
 
 
-async def test_the_payer_step_gives_medicare_g2212_telehealth_places_and_g2211():
+async def test_the_payer_step_gives_medicare_prolonged_codes_telehealth_places_and_g2211():
     prompt = await _prompt(Payer("medicare"))
 
-    assert 'planType "medicare" (traditional Medicare, Part B):\n- Prolonged service: G2212, never 99417' in prompt
-    assert "Suggest 95 only when the place of service is 02, 10, 19 or 22." in prompt
+    medicare = 'planType "medicare" (traditional Medicare, Part B):\n- Prolonged service: Medicare\'s own codes'
+    assert medicare in prompt
+    assert "  - G0317: 99306 at 95 minutes, 99310 at 85 minutes" in prompt
+    assert "  - G0318: 99345 at 140 minutes, 99350 at 110 minutes" in prompt
+    assert "  - G2212: 99205 at 89 minutes, 99215 at 69 minutes, 99483 at 100 minutes" in prompt
+    assert "does not need 95 with 02 or 10: never suggest 95 with them." in prompt
+    assert "Suggest 95 only with place of service 19 or 22" in prompt
     assert "put G2211 in add_on_codes" in prompt
-    assert 'planType "commercial", "medicaid" or "other":\n- Prolonged service: 99417, never G2212.' in prompt
+    assert "suggest modifier B1 on the office or home E/M instead" in prompt
+    assert "add AI to an initial nursing facility visit (99304-99306)" in prompt
+    others = 'planType "commercial", "medicaid" or "other":\n- Prolonged service: 99417 or 99418 as STEP 4 says'
+    assert others in prompt
 
 
 def test_the_read_records_the_payer_and_reads_it_back():

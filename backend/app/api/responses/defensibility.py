@@ -5,7 +5,7 @@ from pydantic import Field
 from app.api.responses.base import Lane, NoteStatus, View
 from app.api.responses.work import LaneReason
 from app.models import SECTIONS
-from app.services.day_checks import CLONED_TEXT, HIGH_LEVEL_SHARE, TIME_OVER_DAY
+from app.services.day_checks import ADMISSION_SAME_DAY, CLONED_TEXT, HIGH_LEVEL_SHARE, TIME_OVER_DAY, VISIT_SAME_DAY
 
 __all__ = [
     "CopiedPattern",
@@ -16,8 +16,10 @@ __all__ = [
     "CopiedTextProvider",
     "DayDuplicate",
     "DayLevelCount",
+    "DayLevelFamily",
     "DayNote",
     "DayProvider",
+    "DayRepeatVisit",
     "FlaggedDays",
     "NoteDay",
     "ProviderDay",
@@ -45,10 +47,26 @@ class DayLevelCount(View):
     count: int
 
 
+class DayLevelFamily(View):
+    family: str
+    label: str
+    visits: int
+    high_level_visits: int
+    share: float
+    benchmark: float | None
+    flagged: bool
+
+
 class DayDuplicate(View):
     first: str
     second: str
     similarity: float
+
+
+class DayRepeatVisit(View):
+    first: str
+    second: str
+    rule: Literal[ADMISSION_SAME_DAY, VISIT_SAME_DAY]
 
 
 class ProviderDay(View):
@@ -59,11 +77,11 @@ class ProviderDay(View):
     timed_notes: int
     visits: int
     levels: list[DayLevelCount]
-    high_level_visits: int
-    high_level_share: float | None
+    level_families: list[DayLevelFamily]
+    repeat_visits: list[DayRepeatVisit]
     compared: int
     duplicates: list[DayDuplicate]
-    flags: list[Literal[TIME_OVER_DAY, CLONED_TEXT, HIGH_LEVEL_SHARE]]
+    flags: list[Literal[TIME_OVER_DAY, CLONED_TEXT, HIGH_LEVEL_SHARE, ADMISSION_SAME_DAY, VISIT_SAME_DAY]]
 
 
 class NoteDay(ProviderDay):

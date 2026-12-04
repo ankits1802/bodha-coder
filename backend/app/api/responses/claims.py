@@ -61,6 +61,8 @@ class PayerFlag(View):
     severity: Severity
     codes: list[str]
     earlier: Omittable[str] = None
+    suggested: Omittable[str] = None
+    others: Omittable[list[str]] = None
 
 
 class ClaimChecks(View):

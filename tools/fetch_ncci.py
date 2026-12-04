@@ -41,6 +41,7 @@ DAY = re.compile(r"^\d{8}$")
 MAI = re.compile(r"^([123]) ")
 QUARTER = re.compile(r"^(\d{4})Q([1-4])$")
 USER_AGENT = "Mozilla/5.0 (compatible; data-fetch)"
+QUARTER_FIRST_NAMING_FROM = "2027Q1"
 DOWNLOAD_SECONDS = 300
 CPT_NOTICE = "CPT codes only, copyright American Medical Association; distributed by CMS under the AMA license"
 
@@ -95,13 +96,20 @@ def quarters_between(first: date, last_label: str) -> list[str]:
     return labels
 
 
+def quarter_first_name(label: str) -> str | None:
+    year, number = label.split("Q")
+    return f"q{number}-{year}" if label >= QUARTER_FIRST_NAMING_FROM else None
+
+
 def ptp_url(label: str, version: str, part: int) -> str:
-    return f"{CMS_FILES}medicare-ncci-{label.lower()}-practitioner-ptp-edits-ccipra-{version}-f{part}.zip"
+    quarter = quarter_first_name(label) or label.lower()
+    return f"{CMS_FILES}medicare-ncci-{quarter}-practitioner-ptp-edits-ccipra-{version}-f{part}.zip"
 
 
 def mue_url(label: str) -> str:
     year, number = label.split("Q")
-    return f"{CMS_FILES}medicare-ncci-{year}-q{number}-practitioner-services-mue-table.zip"
+    quarter = quarter_first_name(label) or f"{year}-q{number}"
+    return f"{CMS_FILES}medicare-ncci-{quarter}-practitioner-services-mue-table.zip"
 
 
 def fetch(url: str, sources: Path | None) -> Source:

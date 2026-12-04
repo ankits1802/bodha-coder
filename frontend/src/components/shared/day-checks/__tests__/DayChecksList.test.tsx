@@ -19,7 +19,7 @@ describe("DayChecksList", () => {
     const rows = within(screen.getByRole("list", { name: "Flagged provider days" })).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent(/Elena Varga · .*25 Nov 2026/);
-    expect(rows[0]).toHaveTextContent("Time over a plausible dayCloned textHigh-level share");
+    expect(rows[0]).toHaveTextContent("Time over a plausible dayCloned textTwo visits for one patient");
     expect(rows[0]).toHaveTextContent("1 cloned pair");
     expect(within(rows[0]!).getByRole("link")).toHaveAttribute("href", "/notes/a");
     expect(rows[1]).toHaveTextContent(/Omar Haddad · .*24 Nov 2026/);

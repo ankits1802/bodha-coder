@@ -8,14 +8,25 @@ from typing import Any
 from app.ai.contracts import PatientFacts, ReviewReport
 from app.ai.hcc import SuspectedCondition
 from app.codes.billing_codes import Code
-from app.codes.hcc import HCC_MODEL_NAME, HccModel, HccPatient, Segment, payment_year_age, segment_for, sex_code
+from app.codes.hcc import (
+    HCC_MODEL_NAME,
+    HccModel,
+    HccPatient,
+    Segment,
+    is_disabled,
+    payment_year_age,
+    segment_for,
+    sex_code,
+)
 from app.codes.icd import IcdRelease, format_icd
+from app.codes.places import NURSING_FACILITY_PLACE
 from app.services.finding import Finding
 
 __all__ = [
     "AGE_FROM_BIRTH_DATE",
     "AGE_FROM_NOTE",
     "DOCUMENTED_STATUSES",
+    "INSTITUTIONAL_PLACES",
     "RISK_SUMMARY_KEY",
     "SUSPECTED_PREFIX",
     "risk_adjustment_findings",
@@ -27,8 +38,13 @@ RISK_SUMMARY_TITLE = "Risk adjustment"
 DOCUMENTED_STATUSES = ("supported", "needs_specificity")
 AGE_FROM_BIRTH_DATE = "birth_date"
 AGE_FROM_NOTE = "note"
+INSTITUTIONAL_PLACES = frozenset({NURSING_FACILITY_PLACE})
 SEGMENT_LABELS: Mapping[Segment, str] = MappingProxyType(
-    {"aged": "Community, non-dual, aged", "disabled": "Community, non-dual, disabled"}
+    {
+        "aged": "Community, non-dual, aged",
+        "disabled": "Community, non-dual, disabled",
+        "institutional": "Institutional, estimated from the nursing facility place of service",
+    }
 )
 
 
@@ -47,7 +63,12 @@ class _HccSets:
 
 
 def risk_adjustment_findings(
-    report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease, model: HccModel | None
+    report: ReviewReport,
+    billed: tuple[Code, ...],
+    icd: IcdRelease,
+    model: HccModel | None,
+    *,
+    place_code: str | None = None,
 ) -> list[Finding]:
     review = report.hcc
     if review is None:
@@ -63,7 +84,8 @@ def risk_adjustment_findings(
     ]
     known = set(billed_codes) | {format_icd(dx.icd10) for dx in diagnoses if dx.icd10}
     suspected = [_suspected_finding(item, model, patient, icd, known) for item in review.suspected]
-    summary = _summary(model, patient, billed_codes, documented, age=age)
+    institutional = place_code in INSTITUTIONAL_PLACES
+    summary = _summary(model, patient, billed_codes, documented, age=age, institutional=institutional)
     return [summary, *(item for item in suspected if item is not None)]
 
 
@@ -75,12 +97,19 @@ def _hcc_age(patient: PatientFacts, payment_year: str) -> _HccAge:
 
 
 def _summary(
-    model: HccModel, patient: HccPatient, billed: list[str], documented: list[str], *, age: _HccAge
+    model: HccModel,
+    patient: HccPatient,
+    billed: list[str],
+    documented: list[str],
+    *,
+    age: _HccAge,
+    institutional: bool,
 ) -> Finding:
     billed_by = _codes_by_hcc(model, billed, patient)
     documented_by = _codes_by_hcc(model, documented, patient)
     sets = _HccSets(billed_by, documented_by, model.payment_hccs(billed_by), model.payment_hccs(documented_by))
-    segment = segment_for(patient.age)
+    segment = segment_for(patient.age, institutional=institutional)
+    disabled = is_disabled(patient.age)
     detail = {
         "model": HCC_MODEL_NAME,
         "payment_year": model.payment_year,
@@ -88,8 +117,9 @@ def _summary(
         "age": age.years,
         "age_from": age.source,
         "segment": SEGMENT_LABELS[segment] if segment else None,
-        "score_billed": model.score(billed_by, segment) if segment else None,
-        "score_documented": model.score(documented_by, segment) if segment else None,
+        "segment_estimated": institutional,
+        "score_billed": model.score(billed_by, segment, disabled=disabled) if segment else None,
+        "score_documented": model.score(documented_by, segment, disabled=disabled) if segment else None,
         "categories": _category_rows(model, sets, segment),
     }
     return _summary_finding(detail)

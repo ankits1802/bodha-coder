@@ -14,7 +14,9 @@ from typing import Literal
 from app.codes.artefacts import read_manifest, verified_bytes
 
 __all__ = [
+    "DISABLED_TERM",
     "HCC_MODEL_NAME",
+    "MANIFEST_SCHEMA_VERSION",
     "PAYMENT_YEARS",
     "HccCategory",
     "HccDataCorrupt",
@@ -25,6 +27,7 @@ __all__ = [
     "Segment",
     "age_rule_allows",
     "hcc_model_for",
+    "is_disabled",
     "load_hcc_model",
     "payment_year_age",
     "payment_year_for",
@@ -41,9 +44,11 @@ SCORE_DECIMALS = 3
 COUNT_CAP = 10
 HEART_ASSIST_HCC = "HCC223"
 HEART_FAILURE_HCCS = frozenset({"HCC221", "HCC222", "HCC224", "HCC225", "HCC226"})
-Segment = Literal["aged", "disabled"]
+DISABLED_TERM = "DISABL"
+MANIFEST_SCHEMA_VERSION = 2
+Segment = Literal["aged", "disabled", "institutional"]
 
-SEGMENTS: tuple[Segment, ...] = ("aged", "disabled")
+SEGMENTS: tuple[Segment, ...] = ("aged", "disabled", "institutional")
 
 _COMPARISON = re.compile(r"^age\s*(<=|>=|<|>|=)\s*(\d+)$")
 _RANGE = re.compile(r"^(\d+)\s*<=\s*age\s*<=\s*(\d+)$")
@@ -124,17 +129,15 @@ class HccModel:
     def is_trumped(self, hcc: str, by: Iterable[str]) -> bool:
         return any(hcc in self._categories[higher].trumps for higher in by if higher in self._categories)
 
-    def score(self, hccs: Iterable[str], segment: Segment) -> float:
+    def score(self, hccs: Iterable[str], segment: Segment, *, disabled: bool = False) -> float:
         paid = self.payment_hccs(hccs)
+        present = set(paid) | {group for hcc in paid for group in self._categories[hcc].groups}
+        present |= {DISABLED_TERM} if disabled else set()
         total = sum(self._categories[hcc].factors[segment] for hcc in paid)
-        total += sum(item.factors[segment] for item in self._interactions if self._has_terms(item, paid))
+        total += sum(item.factors[segment] for item in self._interactions if set(item.terms) <= present)
         if paid:
             total += self._counts[min(len(paid), COUNT_CAP)][segment]
         return round(total, SCORE_DECIMALS)
-
-    def _has_terms(self, interaction: HccInteraction, paid: frozenset[str]) -> bool:
-        groups = {group for hcc in paid for group in self._categories[hcc].groups}
-        return all(term in paid or term in groups for term in interaction.terms)
 
 
 def payment_year_for(service_date: date) -> str:
@@ -149,10 +152,16 @@ def payment_year_age(birth_date: date, payment_year: str) -> int | None:
     return reference.year - birth_date.year - before_birthday
 
 
-def segment_for(age: int | None) -> Segment | None:
+def segment_for(age: int | None, *, institutional: bool = False) -> Segment | None:
+    if institutional:
+        return "institutional"
     if age is None:
         return None
     return "aged" if age >= AGED_FROM else "disabled"
+
+
+def is_disabled(age: int | None) -> bool:
+    return age is not None and age < AGED_FROM
 
 
 def sex_code(sex: str | None) -> str | None:
@@ -180,6 +189,11 @@ def hcc_model_for(payment_year: str | None, *, data_dir: Path = DATA_DIR) -> Hcc
 
 def load_hcc_model(payment_year: str, *, data_dir: Path = DATA_DIR) -> HccModel:
     manifest = read_manifest(data_dir / f"hcc_v28_{payment_year}.meta.json")
+    if manifest.get("schemaVersion") != MANIFEST_SCHEMA_VERSION:
+        raise HccDataCorrupt(
+            f"HCC {payment_year} manifest is not schema version {MANIFEST_SCHEMA_VERSION}; rebuild it with "
+            "tools/vendor_hcc.py"
+        )
     model_rows = _artefact_rows(data_dir, manifest["modelArtefact"], manifest["modelSha256"])
     categories = _categories(model_rows)
     counts = _counts(model_rows)

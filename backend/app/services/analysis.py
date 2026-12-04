@@ -23,6 +23,7 @@ from app.services.analysis_records import billed_context, keep_run_inputs, recor
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.copied_text import copied_text_findings, is_templated_time
+from app.services.finding import Encounter
 from app.services.findings import Finding, build_findings
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
@@ -86,7 +87,8 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
     icd = deps.icd.for_service_date(note.service_date)
-    findings = build_findings(outcome.report, billed, icd, templated_time=templated)
+    encounter = Encounter(note.place_code, note.service_date)
+    findings = build_findings(outcome.report, billed, icd, encounter=encounter, templated_time=templated)
     await save_findings(db, analysis, [*findings, *await copied_text_findings(db, note, at=utcnow())])
     await refresh_placement(db, note)
     await db.commit()

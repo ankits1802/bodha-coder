@@ -38,7 +38,7 @@ def test_the_gold_set_passes_every_check(code_sets):
 
 def test_the_billing_mix_matches_the_design():
     patterns = Counter(billed_pattern(case) for case in load_gold_set().cases)
-    assert patterns == {"correct": 25, "one_high": 23, "one_low": 9, "two_high": 2, "not_separately_billable": 1}
+    assert patterns == {"correct": 26, "one_high": 24, "one_low": 10, "two_high": 2, "not_separately_billable": 1}
 
 
 def test_every_case_is_visibly_synthetic_and_found_by_its_id():
@@ -103,9 +103,25 @@ def test_a_visit_with_a_procedure_needs_modifier_25_not_an_anatomic_modifier(raw
     assert "GS-23: NCCI pair 20610/99213 is not bypassed by a proper modifier" in problems
 
 
-def test_a_telehealth_visit_without_its_modifier_is_refused(raw, code_sets):
-    problems = problems_after(raw, code_sets, "GS-27", lambda case: case["expected"]["claim"].__setitem__(0, "99214"))
-    assert "GS-27: a telehealth visit carries exactly one of 95 or 93, an in-person visit neither" in problems
+def test_a_telehealth_visit_outside_medicare_without_its_modifier_is_refused(raw, code_sets):
+    problems = problems_after(raw, code_sets, "GS-27", lambda case: case["visit"].update(payer="commercial"))
+    assert "GS-27: a telehealth visit outside Medicare carries exactly one of 95 or 93" in problems
+
+
+def test_a_medicare_telehealth_visit_needs_no_95_and_carries_at_most_one_telehealth_modifier(raw, code_sets):
+    assert problems_after(raw, code_sets, "GS-27", lambda case: None) == []
+    both = problems_after(raw, code_sets, "GS-28", lambda case: case["expected"]["claim"].__setitem__(0, "99213-95-93"))
+    assert "GS-28: a Medicare telehealth visit carries at most one of 95 or 93" in both
+
+
+def test_a_resident_seen_by_telehealth_keeps_the_nursing_facility_family(raw, code_sets):
+    problems = problems_after(raw, code_sets, "GS-61", lambda case: case["expected"]["claim"].__setitem__(0, "99214"))
+    assert "GS-61: MDM and time construct 99309, the expected claim says 99214" in problems
+
+
+def test_g0317_is_due_with_99310_from_85_minutes(raw, code_sets):
+    problems = problems_after(raw, code_sets, "GS-62", lambda case: case["expected"]["claim"].remove("G0317"))
+    assert "GS-62: G0317 is due for 1 units, the expected claim has 0" in problems
 
 
 def test_a_stored_shape_that_differs_from_the_harness_is_refused(raw, code_sets):

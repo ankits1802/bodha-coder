@@ -20,8 +20,8 @@ from app.codes.icd import IcdCatalog, IcdRelease, IcdReleaseUnavailable, load_ca
 from app.codes.modifiers import allowed_modifiers
 from app.codes.ncci import AddOnEdit, NcciTables, PairEdit, ncci_tables
 from app.codes.payer_rules import COMPLEXITY_ADD_ON, Payer, PayerClaim, payer_flags
-from app.codes.places import SETTING_BY_PLACE
-from app.codes.prolonged import COMMERCIAL_PROLONGED, MEDICARE_PROLONGED, prolonged_units
+from app.codes.places import SETTING_BY_PLACE, TELEHEALTH_PLACES
+from app.codes.prolonged import CPT_PROLONGED, MEDICARE_PROLONGED, prolonged_code_for, prolonged_units
 from app.services.agreement import elements_of
 
 __all__ = [
@@ -35,9 +35,8 @@ __all__ = [
 ]
 
 REQUIRED_HEADINGS = ("Chief complaint", "History of present illness", "Physical exam", "Assessment and plan")
-MEDICARE_ONLY = frozenset({COMPLEXITY_ADD_ON, MEDICARE_PROLONGED})
-ADD_ONS = MEDICARE_ONLY | {COMMERCIAL_PROLONGED}
-TELEHEALTH_PLACES = frozenset(place for place, setting in SETTING_BY_PLACE.items() if setting == "telehealth")
+MEDICARE_ONLY = frozenset({COMPLEXITY_ADD_ON, *MEDICARE_PROLONGED})
+ADD_ONS = MEDICARE_ONLY | CPT_PROLONGED
 SEPARATE_VISIT = "25"
 
 
@@ -92,7 +91,7 @@ def case_categories(case: GoldCase) -> tuple[str, ...]:
         found.append("audio_only" if "93" in _modifiers(case.expected) else "audio_video")
     named = {code.code for code in (*case.billed, *case.expected)}
     found += ["g2211"] if COMPLEXITY_ADD_ON in named else []
-    found += ["prolonged"] if named & {MEDICARE_PROLONGED, COMMERCIAL_PROLONGED} else []
+    found += ["prolonged"] if named & (MEDICARE_PROLONGED | CPT_PROLONGED) else []
     if SEPARATE_VISIT in _modifiers(case.billed) | _modifiers(case.expected):
         found.append("modifier_25")
     if _diagnoses(case.billed) != _diagnoses(case.expected):
@@ -156,11 +155,11 @@ def _level_problems(case: GoldCase) -> list[str]:
     built = constructed_code(case, family)
     if built != em:
         problems.append(f"MDM and time construct {built}, the expected claim says {em}")
-    prolonged = MEDICARE_PROLONGED if case.visit.payer == "medicare" else COMMERCIAL_PROLONGED
-    due = prolonged_units(prolonged, em, case.total_minutes)
-    claimed = sum(code.units for code in case.expected if code.code == prolonged)
+    prolonged = prolonged_code_for(em, medicare=case.visit.payer == "medicare")
+    due = prolonged_units(prolonged, em, case.total_minutes) if prolonged else 0
+    claimed = sum(code.units for code in case.expected if code.code in MEDICARE_PROLONGED | CPT_PROLONGED)
     if due != claimed:
-        problems.append(f"{prolonged} is due for {due} units, the expected claim has {claimed}")
+        problems.append(f"{prolonged or 'prolonged time'} is due for {due} units, the expected claim has {claimed}")
     return problems
 
 
@@ -195,13 +194,19 @@ def _visit_modifier_problems(case: GoldCase) -> list[str]:
     if visit is None:
         return []
     problems = []
-    remote = set(visit.modifiers) & TELEHEALTH_MODIFIERS
-    if (case.visit.place_of_service in TELEHEALTH_PLACES) != (len(remote) == 1):
-        problems.append("a telehealth visit carries exactly one of 95 or 93, an in-person visit neither")
+    problems += _telehealth_modifier_problems(case, set(visit.modifiers) & TELEHEALTH_MODIFIERS)
     procedures = [code for code in case.expected if code.type == "CPT" and not is_em_code(code.code)]
     if SEPARATE_VISIT in visit.modifiers and not [code for code in procedures if code.code not in ADD_ONS]:
         problems.append("modifier 25 needs a procedure on the same claim")
     return problems
+
+
+def _telehealth_modifier_problems(case: GoldCase, remote: set[str]) -> list[str]:
+    if case.visit.place_of_service not in TELEHEALTH_PLACES:
+        return ["an in-person visit carries neither 95 nor 93"] if remote else []
+    if case.visit.payer == "medicare":
+        return [] if len(remote) <= 1 else ["a Medicare telehealth visit carries at most one of 95 or 93"]
+    return [] if len(remote) == 1 else ["a telehealth visit outside Medicare carries exactly one of 95 or 93"]
 
 
 def _rationale_problems(case: GoldCase) -> list[str]:

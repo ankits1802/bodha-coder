@@ -23,7 +23,7 @@ PROVISIONAL = (
 )
 LINE_LABELS = (
     ("procedures", "Procedure lines exact"),
-    ("add_ons", "Add-on codes exact (G2211, G2212, 99417)"),
+    ("add_ons", "Add-on codes exact (G2211 and prolonged time)"),
     ("units", "Units on shared lines"),
     ("place_of_service", "Place of service"),
 )

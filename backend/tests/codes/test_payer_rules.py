@@ -3,15 +3,7 @@ from datetime import date
 import pytest
 
 from app.codes.billing_codes import parse_code_list
-from app.codes.payer_rules import (
-    EarlierVisit,
-    Payer,
-    PayerClaim,
-    payer_flags,
-    payer_for,
-    prolonged_without_visit,
-    repeated_initial_visit,
-)
+from app.codes.payer_rules import Payer, PayerClaim, payer_flags, payer_for
 
 MEDICARE = Payer("medicare")
 ADVANTAGE = Payer("medicare_advantage")
@@ -66,7 +58,7 @@ def test_g2211_is_not_paid_when_the_visit_carries_modifier_25():
     assert _flags("99214, G2211, M17.11", MEDICARE) == []
 
 
-@pytest.mark.parametrize("service", ["G0439", "G0402", "90471", "99497", "77067", "Q0091"])
+@pytest.mark.parametrize("service", ["G0439", "G0402", "90471", "99497", "77067", "Q0091", "G0008", "G0009", "G0010"])
 def test_g2211_with_25_is_paid_beside_a_preventive_service_vaccine_or_wellness_visit(service):
     assert _flags(f"99214-25, G2211, {service}, Z00.00", MEDICARE) == []
 
@@ -111,19 +103,21 @@ def test_medicare_advantage_audio_only_diagnoses_do_not_count_for_risk_adjustmen
     assert _flags("99213-93, E11.65", MEDICARE, "10") == []
 
 
-def test_nursing_facility_incident_to_and_no_initial_visit_reminder():
+def test_incident_to_is_a_reminder_in_a_skilled_nursing_facility_only():
     assert _flags("99306, I10", MEDICARE, "31") == []
-    assert _flags("99309, I10", MEDICARE, "32", supervised_nonphysician=True) == [
+    assert _flags("99309, I10", MEDICARE, "31", supervised_nonphysician=True) == [
         ("nursing_incident_to", "reminder", ("99309",))
     ]
+    assert _flags("99309, I10", MEDICARE, "32", supervised_nonphysician=True) == []
     assert _flags("99306, I10", MEDICARE, "11") == []
-    assert _flags("99309, I10", MEDICARE, "32") == []
 
 
-def test_medicare_pays_prolonged_time_as_g2212_never_99417():
+def test_medicare_pays_prolonged_time_with_its_g_codes_never_99417_or_99418():
     assert _flags("99215, 99417x2, I10", MEDICARE) == [("prolonged_medicare", "denial", ("99417 ×2",))]
     assert _flags("99205, 99417, I10", MEDICARE) == [("prolonged_medicare", "denial", ("99417",))]
+    assert _flags("99310, 99418, I10", MEDICARE, "32") == [("prolonged_medicare", "denial", ("99418",))]
     assert _flags("99215, G2212, I10", MEDICARE) == []
+    assert _flags("99310, G0317, I10", MEDICARE, "32") == []
 
 
 def test_medicare_advantage_plans_set_their_own_prolonged_policy_so_99417_is_a_risk():
@@ -135,59 +129,41 @@ def test_99417_raises_no_flag_outside_medicare(payer):
     assert _flags("99215, 99417, I10", payer) == []
 
 
-def _alone(text: str) -> tuple | None:
-    flag = prolonged_without_visit(parse_code_list(text).codes)
-    return None if flag is None else (flag.rule, flag.severity, flag.codes)
-
-
-def test_prolonged_time_without_99205_or_99215_on_the_claim_is_a_denial():
-    assert _alone("99214, 99417, I10") == ("prolonged_without_visit", "denial", ("99417",))
-    assert _alone("99245, 99417x2, I10") == ("prolonged_without_visit", "denial", ("99417 ×2",))
-    assert _alone("99214, G2212, I10") == ("prolonged_without_visit", "denial", ("G2212",))
-    assert _alone("99417") == ("prolonged_without_visit", "denial", ("99417",))
-
-
-def test_prolonged_time_beside_its_visit_or_no_prolonged_time_raises_nothing():
-    assert _alone("99215, 99417x2, I10") is None
-    assert _alone("99205, 99417, I10") is None
-    assert _alone("99205, G2212, G2211, I10") is None
-    assert _alone("99214, 20610, I10") is None
-
-
 def test_an_unknown_plan_has_no_payer_flags():
     assert _flags("99214-25, G2211, 99306", Payer(None), "31") == []
     assert _flags("99214-25, G2211", Payer("medicaid")) == []
 
 
-ADMITTED = EarlierVisit(date(2026, 11, 2), "31", "99306", "Internal medicine")
+def test_from_2027_b2_is_held_to_the_same_modifier_25_limit_as_b1():
+    assert _flags("99214-25-B2, 20610", MEDICARE, day=JANUARY_2027) == [
+        ("complexity_with_25", "denial", ("99214-25-B2",))
+    ]
+    assert _flags("99214-25-B2, G0008", MEDICARE, day=JANUARY_2027) == []
 
 
-def _repeated(history, *, text: str = "99305, I10", place: str = "31", specialty: str | None = "Internal medicine"):
-    flag = repeated_initial_visit(parse_code_list(text).codes, place, NOVEMBER_2026, history, specialty=specialty)
-    return None if flag is None else flag.as_json()
+def test_split_or_shared_visits_belong_to_hospital_emergency_and_skilled_nursing_settings():
+    assert _flags("99309-FS, I10", MEDICARE, "32") == [("split_shared_place", "denial", ("99309-FS",))]
+    assert _flags("99214-FS, I10", MEDICARE, "11") == [("split_shared_place", "denial", ("99214-FS",))]
+    assert _flags("99309-FS, I10", MEDICARE, "31") == []
+    assert _flags("99233-FS, I10", MEDICARE, "21") == []
 
 
-def test_a_second_initial_nursing_visit_in_the_same_stay_names_the_first():
-    assert _repeated([ADMITTED]) == {
-        "rule": "initial_visit_repeated",
-        "severity": "denial",
-        "codes": ["99305"],
-        "earlier": "2026-11-02",
-    }
-    subsequent = EarlierVisit(date(2026, 11, 9), "31", "99309", "Internal medicine")
-    discharged_before = EarlierVisit(date(2026, 10, 30), "31", "99316", "Internal medicine")
-    assert _repeated([ADMITTED, subsequent, discharged_before])["earlier"] == "2026-11-02"
-    earlier_stay = EarlierVisit(date(2026, 9, 1), "32", "99304", "Internal medicine")
-    assert _repeated([earlier_stay, discharged_before, ADMITTED])["earlier"] == "2026-11-02"
-    assert _repeated([EarlierVisit(date(2026, 11, 2), "32", "99304", None)])["earlier"] == "2026-11-02"
+def test_care_planning_with_the_wellness_visit_needs_modifier_33():
+    assert _flags("G0439, 99497, Z00.00", MEDICARE) == [("acp_without_33", "risk", ("99497",))]
+    assert _flags("G0439, 99497-33, Z00.00", MEDICARE) == []
+    assert _flags("99214, 99497, Z71.89", MEDICARE) == []
 
 
-def test_a_discharge_or_another_setting_specialty_or_day_starts_no_repeat():
-    for discharge_day in (date(2026, 11, 2), date(2026, 11, 10), NOVEMBER_2026):
-        assert _repeated([ADMITTED, EarlierVisit(discharge_day, "31", "99315", "Internal medicine")]) is None
-    assert _repeated([EarlierVisit(date(2026, 11, 2), "11", "99306", "Internal medicine")]) is None
-    assert _repeated([EarlierVisit(date(2026, 11, 2), "31", "99306", "Cardiology")]) is None
-    assert _repeated([EarlierVisit(NOVEMBER_2026, "31", "99306", "Internal medicine")]) is None
-    assert _repeated([ADMITTED], place="11") is None
-    assert _repeated([ADMITTED], text="99309, I10") is None
-    assert _repeated([]) is None
+def test_gv_and_gw_never_share_a_line():
+    assert _flags("99309-GV-GW, C34.90", MEDICARE, "32") == [("hospice_modifiers_together", "denial", ("99309-GV-GW",))]
+    assert _flags("99309-GW, I10", MEDICARE, "32") == []
+
+
+def test_from_2027_an_office_visit_beside_a_zero_day_procedure_is_paid_at_80_percent_for_the_lower_service():
+    claim = "99214-25, 20610-RT, M17.11"
+    minor = frozenset({"20610"})
+    assert _flags(claim, MEDICARE, day=JANUARY_2027, zero_day_global=minor) == [
+        ("same_day_procedure_reduction", "risk", ("99214-25", "20610-RT"))
+    ]
+    assert _flags(claim, MEDICARE, day=NOVEMBER_2026, zero_day_global=minor) == []
+    assert _flags("99309, 20610, M17.11", MEDICARE, "32", day=JANUARY_2027, zero_day_global=minor) == []

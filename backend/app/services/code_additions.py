@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 
 from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
@@ -69,7 +70,12 @@ def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -
 
 
 def modifier_findings(
-    em: EmReview, billed: tuple[Code, ...], visit: Finding | None, add_ons: Iterable[Finding]
+    em: EmReview,
+    billed: tuple[Code, ...],
+    visit: Finding | None,
+    add_ons: Iterable[Finding],
+    *,
+    service_date: date | None = None,
 ) -> list[Finding]:
     on_visit = visit_code(visit)
     billed_em = visit.code_before if visit is not None else None
@@ -85,7 +91,9 @@ def modifier_findings(
         billed_as = billed_em if is_visit else target
         if modifier in placed.get(billed_as or "", set()):
             continue
-        finding = _modifier_finding(modifier, target, item, is_visit=is_visit, targets=targets)
+        finding = _modifier_finding(
+            modifier, target, item, is_visit=is_visit, targets=targets, service_date=service_date
+        )
         found.setdefault(finding.key, finding)
     return list(found.values())
 
@@ -127,10 +135,17 @@ def _unconfirmed_add_on(code: str, item: AddOnSuggestion, why: str) -> Finding:
 
 
 def _modifier_finding(
-    modifier: str, target: str | None, item: ModifierSuggestion, *, is_visit: bool, targets: set[str | None]
+    modifier: str,
+    target: str | None,
+    item: ModifierSuggestion,
+    *,
+    is_visit: bool,
+    targets: set[str | None],
+    service_date: date | None,
 ) -> Finding:
     key = f"{MODIFIER_PREFIX}{modifier}" if is_visit else f"{MODIFIER_PREFIX}{target}:{modifier}"
-    meaning = modifier_meaning(target, modifier) if target and MODIFIER_PATTERN.match(modifier) else None
+    readable = target and MODIFIER_PATTERN.match(modifier)
+    meaning = modifier_meaning(target, modifier, service_date=service_date) if readable else None
     if target is None or target not in targets or meaning is None:
         return _unconfirmed_modifier(key, modifier, target, item)
     return Finding(

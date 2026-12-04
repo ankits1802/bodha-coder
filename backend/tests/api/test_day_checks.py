@@ -80,7 +80,7 @@ async def _busy_and_quiet_days(harness, icd_catalog):
     return practice, {key: ids[files[index].name] for index, key in enumerate("ABCDE")}
 
 
-async def test_a_day_with_too_much_time_a_shared_passage_and_high_levels_is_flagged(harness, icd_catalog):
+async def test_a_day_with_too_much_time_and_cloned_text_is_flagged_and_levels_meet_the_benchmark(harness, icd_catalog):
     practice, ids = await _busy_and_quiet_days(harness, icd_catalog)
 
     response = await harness.client.get(f"/api/notes/{ids['C']}/day", headers=practice.admin)
@@ -95,12 +95,24 @@ async def test_a_day_with_too_much_time_a_shared_passage_and_high_levels_is_flag
         {"code": "99214", "count": 2},
         {"code": "99215", "count": 2},
     ]
-    assert (day["visits"], day["high_level_visits"], day["high_level_share"]) == (5, 4, 0.8)
+    assert day["visits"] == 5
+    assert day["level_families"] == [
+        {
+            "family": "office_established",
+            "label": "Office visit, established patient",
+            "visits": 5,
+            "high_level_visits": 4,
+            "share": 0.8,
+            "benchmark": 0.7018,
+            "flagged": False,
+        }
+    ]
+    assert day["repeat_visits"] == []
     assert day["compared"] == 5
     assert [({pair["first"], pair["second"]}, pair["similarity"]) for pair in day["duplicates"]] == [
         ({ids["A"], ids["B"]}, 1.0)
     ]
-    assert day["flags"] == ["time_over_day", "cloned_text", "high_level_share"]
+    assert day["flags"] == ["time_over_day", "cloned_text"]
 
 
 async def test_the_compliance_list_shows_only_flagged_provider_days(harness, icd_catalog):
@@ -114,7 +126,7 @@ async def test_the_compliance_list_shows_only_flagged_provider_days(harness, icd
     body = response.json()
     assert (body["from"], body["to"]) == ("2026-11-01", "2026-11-30")
     assert [(day["service_date"], day["provider"]["name"], day["flags"]) for day in body["days"]] == [
-        ("2026-11-25", "Elena Varga", ["time_over_day", "cloned_text", "high_level_share"])
+        ("2026-11-25", "Elena Varga", ["time_over_day", "cloned_text"])
     ]
     actions = [
         row["action"] for row in (await harness.client.get("/api/access-log", headers=practice.admin)).json()["items"]

@@ -8,7 +8,7 @@ from app.ai.prompts.mips import render_mips_task
 from app.ai.review import review_note
 from app.codes.mips_scope import MipsScope
 from app.codes.practice_measures import PracticeMeasureDefinition
-from app.services.findings import mips_findings
+from app.services.section_findings import mips_findings
 from tests.ai.answers import as_text, eye_exam_measure, mips_answer, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
 

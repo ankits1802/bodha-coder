@@ -18,8 +18,10 @@ describe("DayBannerView", () => {
 
     const banner = screen.getByRole("region", { name: "Same provider, same day" });
     expect(within(banner).getByText("Time over a plausible day")).toBeInTheDocument();
-    expect(within(banner).getByText("High-level share")).toBeInTheDocument();
-    expect(banner).toHaveTextContent("3 notes · 16.7 h documented · 80% at the two highest levels · 1 cloned pair");
+    expect(within(banner).getByText("Two visits for one patient")).toBeInTheDocument();
+    expect(banner).toHaveTextContent(
+      "3 notes · 16.7 h documented · Office visit, established patient 66.7% at the two highest levels (CMS 61.5%) · 1 repeat visit · 1 cloned pair",
+    );
   });
 
   it("shows the summary first and keeps the other notes of the day folded until asked", () => {
@@ -48,6 +50,8 @@ describe("DayBannerView", () => {
     render(<DayBannerView day={QUIET_DAY} noteId="d" />);
 
     expect(screen.getByText("No same-day issues")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Same provider, same day" })).toHaveTextContent("2 notes · 35 min documented · 0%");
+    expect(screen.getByRole("region", { name: "Same provider, same day" })).toHaveTextContent(
+      "2 notes · 35 min documented · Office visit, established patient 0% at the two highest levels (CMS 61.5%)",
+    );
   });
 });

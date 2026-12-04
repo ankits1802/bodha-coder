@@ -15,11 +15,21 @@ export const BUSY_DAY: ProviderDay = {
     { code: "99213", count: 1 },
     { code: "99215", count: 2 },
   ],
-  high_level_visits: 2,
-  high_level_share: 0.8,
+  level_families: [
+    {
+      family: "office_established",
+      label: "Office visit, established patient",
+      visits: 3,
+      high_level_visits: 2,
+      share: 0.6667,
+      benchmark: 0.6152,
+      flagged: false,
+    },
+  ],
+  repeat_visits: [{ first: "a", second: "c", rule: "visit_same_day" }],
   compared: 3,
   duplicates: [{ first: "a", second: "b", similarity: 1 }],
-  flags: ["time_over_day", "cloned_text", "high_level_share"],
+  flags: ["time_over_day", "cloned_text", "visit_same_day"],
 };
 
 export const QUIET_DAY: ProviderDay = {
@@ -30,8 +40,18 @@ export const QUIET_DAY: ProviderDay = {
   total_minutes: 35,
   timed_notes: 2,
   visits: 2,
-  high_level_visits: 0,
-  high_level_share: 0,
+  level_families: [
+    {
+      family: "office_established",
+      label: "Office visit, established patient",
+      visits: 2,
+      high_level_visits: 0,
+      share: 0,
+      benchmark: 0.6152,
+      flagged: false,
+    },
+  ],
+  repeat_visits: [],
   duplicates: [],
   flags: [],
 };

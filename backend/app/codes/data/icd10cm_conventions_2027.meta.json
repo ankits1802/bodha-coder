@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "release": "2027",
+  "sourceUrl": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-table-and-index-2027.zip",
+  "retrievedOn": "2026-12-04",
+  "sourceZipBytes": 20923571,
+  "sourceZipSha256": "99b5c2be16ff53eab861cc0be4b1dacba27f687b8ff4bc700679944355037ee0",
+  "sourceFile": "icd10cm-table-and-index-2027/icd10cm-tabular_-2027.xml",
+  "sourceFileSha256": "d778c97a5bb9da7d71645610e277f8db3bd302befa3b08d71dd5043715a74b2a",
+  "guidelines": "https://www.cms.gov/files/document/fy-2027-icd-10-cm-coding-guidelines.pdf",
+  "transform": "manifestation: every code whose title, or an ancestor code's title, reads 'in ... classified elsewhere' (guideline I.A.13); excludes1: each Excludes1 note of a chapter, section or code with the codes it names in parentheses, as undotted code prefixes or prefix ranges, owned by the code (and its children), the section or the chapter range; a parenthesis with words other than codes ('with fifth character 1') is left out",
+  "artefact": "icd10cm_conventions_2027.tsv.gz",
+  "artefactSha256": "50e5182b774a491618bc9a808415aff4e0ec253bdfb86f665a5a90c3afa8d006",
+  "manifestationCodes": 437,
+  "excludes1Rows": 5235
+}

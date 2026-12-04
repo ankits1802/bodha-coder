@@ -207,8 +207,9 @@ def cms():
     return load_ncci()
 
 
-def test_the_vendored_tables_serve_2025q4_through_2026q4(cms):
-    assert (cms.quarter, cms.serves_from, cms.serves_through) == ("2026Q4", date(2025, 10, 1), date(2026, 12, 31))
+def test_the_vendored_tables_serve_2025q4_through_2027q1(cms):
+    assert (cms.quarter, cms.serves_from, cms.serves_through) == ("2027Q1", date(2025, 10, 1), date(2027, 3, 31))
+    assert cms.covers(date(2027, 1, 1)) and not cms.covers(date(2027, 4, 1))
 
 
 def test_cms_practitioner_edits_and_limits(cms):
@@ -237,12 +238,14 @@ def test_the_cms_20610_edit_with_a_visit_needs_25_and_ignores_rt_or_lt(cms):
 
 def test_the_vendored_manifest_lists_every_source_with_its_checksum():
     manifest = json.loads((DATA_DIR / MANIFEST).read_text(encoding="utf-8"))
-    assert [part["records"] for part in manifest["ptp"]["sources"]] == [675157, 674914, 675035, 612539]
+    assert [part["records"] for part in manifest["ptp"]["sources"]] == [675047, 674880, 675176, 616753]
+    assert manifest["ptp"]["version"] == "v330r0"
     assert all(len(part["zipSha256"]) == 64 and len(part["fileSha256"]) == 64 for part in manifest["ptp"]["sources"])
-    assert [item["quarter"] for item in manifest["mue"]] == ["2025Q4", "2026Q1", "2026Q2", "2026Q3", "2026Q4"]
+    quarters = ["2025Q4", "2026Q1", "2026Q2", "2026Q3", "2026Q4", "2027Q1"]
+    assert [item["quarter"] for item in manifest["mue"]] == quarters
 
 
 def test_the_vendored_artefacts_load_from_a_copy(tmp_path):
     for path in DATA_DIR.glob("ncci_*"):
         shutil.copy(path, tmp_path / path.name)
-    assert load_ncci(data_dir=tmp_path).quarter == "2026Q4"
+    assert load_ncci(data_dir=tmp_path).quarter == "2027Q1"

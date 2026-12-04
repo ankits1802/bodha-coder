@@ -68,10 +68,49 @@ def test_the_place_of_service_picks_the_facility_or_non_facility_rate(place, set
     assert rate_setting_for(place) == setting
 
 
-def test_only_the_vendored_calendar_year_has_a_schedule():
+def test_only_the_vendored_calendar_years_have_a_schedule():
     assert fee_schedule_for(SERVICE_DATE) is not None
     assert fee_schedule_for(date(2025, 12, 31)) is None
-    assert fee_schedule_for(date(2027, 1, 1)) is None
+    assert fee_schedule_for(date(2027, 1, 1)).release == "RVU27A"
+    assert fee_schedule_for(date(2028, 1, 1)) is None
+
+
+@pytest.fixture(scope="module")
+def schedule_2027():
+    return load_fee_schedule("2027")
+
+
+def test_the_2027_schedule_uses_the_final_rule_conversion_factor(schedule_2027):
+    assert schedule_2027.conversion_factor == Decimal("32.6286")
+    assert schedule_2027.unit_amount("99214", "non_facility") == Decimal("131.17")
+
+
+@pytest.mark.parametrize("code", ["99304", "99306", "99309", "99310", "99315", "99316"])
+def test_from_2027_nursing_facility_visits_pay_the_same_in_a_facility_and_outside_one(schedule_2027, code):
+    assert schedule_2027.unit_amount(code, "facility") == schedule_2027.unit_amount(code, "non_facility")
+
+
+def test_in_2026_the_skilled_nursing_rate_was_lower(schedule):
+    assert schedule.unit_amount("99304", "facility") < schedule.unit_amount("99304", "non_facility")
+
+
+def test_global_days_mark_the_minor_procedures(schedule, schedule_2027):
+    assert schedule.is_zero_day_global("20610")
+    assert schedule_2027.is_zero_day_global("69210")
+    assert not schedule.is_zero_day_global("17110")
+    assert not schedule_2027.is_zero_day_global("99214")
+
+
+def test_from_2027_the_lower_service_beside_an_office_visit_and_a_zero_day_procedure_is_paid_at_80_percent(
+    schedule, schedule_2027
+):
+    codes = parse_code_list("99214-25, 20610-RT, M17.11").codes
+    estimate = schedule_2027.estimate(codes, "non_facility")
+    assert [line.amount for line in estimate.lines] == [Decimal("131.17"), Decimal("51.94")]
+    assert estimate.same_day_reduction
+    assert not schedule.estimate(codes, "non_facility").same_day_reduction
+    nursing = schedule_2027.estimate(parse_code_list("99309, 20610").codes, "facility")
+    assert not nursing.same_day_reduction
 
 
 def test_a_changed_artefact_is_refused(tmp_path):
