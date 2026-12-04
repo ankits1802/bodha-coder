@@ -9,11 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note
 from app.services.audit_log import record_activity
+from app.services.copied_text import count_new_patterns
 from app.services.worklists import QUEUE_STATUSES
 
 __all__ = [
     "ADMIN_INBOX",
     "ADMIN_INBOX_KINDS",
+    "COPIED_TEXT",
     "ATTENTION_ITEMS",
     "ESCALATE_AFTER",
     "ESCALATED",
@@ -36,6 +38,7 @@ EXPIRED = "expired_requests"
 UNASSIGNED_DUE = "unassigned_due"
 FAILED_READS = "failed_reads"
 COMPLIANCE_OVERDUE = "compliance_overdue"
+COPIED_TEXT = "copied_text"
 REFUSED_INTAKE = "refused_intake"
 EHR_FAILED = "ehr_failed"
 ADMIN_INBOX = "admin_inbox"
@@ -54,13 +57,14 @@ ATTENTION_ITEMS: tuple[AttentionItem, ...] = (
     AttentionItem(UNASSIGNED_DUE, "Notes due within 24 hours with no one assigned", "/queue?assigned=none&sort=due"),
     AttentionItem(FAILED_READS, "Notes Bodha could not read", "/queue"),
     AttentionItem(COMPLIANCE_OVERDUE, "Compliance cases past their due time", "/compliance"),
+    AttentionItem(COPIED_TEXT, "New copied-text patterns in the last day", "/compliance"),
     AttentionItem(REFUSED_INTAKE, "Emailed notes refused in the last day", "/settings/setup"),
     AttentionItem(EHR_FAILED, "EHR pulls that failed in the last day", "/settings/setup"),
     AttentionItem(ADMIN_INBOX, "Payment, plan, rejected claim and join notices in your Inbox", "/inbox"),
 )
 ROLE_ITEMS: Mapping[str, tuple[str, ...]] = {
     "admin": tuple(item.key for item in ATTENTION_ITEMS),
-    "compliance": (COMPLIANCE_OVERDUE,),
+    "compliance": (COMPLIANCE_OVERDUE, COPIED_TEXT),
 }
 
 
@@ -76,6 +80,7 @@ async def practice_attention(db: AsyncSession, practice_id: str, *, now: datetim
         UNASSIGNED_DUE: await _count(db, Note, _unassigned_due(practice_id, now)),
         FAILED_READS: await _count(db, Note, (Note.practice_id == practice_id, Note.status == "failed")),
         COMPLIANCE_OVERDUE: await _count(db, Note, _compliance_overdue(practice_id, now)),
+        COPIED_TEXT: await count_new_patterns(db, practice_id, since=now - LOOKBACK),
         REFUSED_INTAKE: await _count(db, IntakeMessage, _refused_intake(practice_id, now)),
         EHR_FAILED: await _count(db, EhrPullRun, _failed_pulls(practice_id, now)),
     }

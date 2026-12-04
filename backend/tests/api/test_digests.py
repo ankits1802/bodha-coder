@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Activity, AddendumRequest, Note, Practice
+from app.services.attention import COPIED_TEXT, items_for
 from app.services.digests import send_due_digests
 from tests.api.inbox_helpers import ask_provider
 from tests.builders import invite_member, reviewed_note
@@ -147,3 +148,11 @@ async def test_compliance_hears_only_about_its_own_overdue_cases(harness, icd_ca
     assert compliance[2:5] == expected
     assert "Notes due within 24 hours with no one assigned: 1" not in compliance
     assert "Compliance cases past their due time: 1" in sent[ADMIN].splitlines()
+
+
+def test_copied_text_patterns_reach_admins_and_compliance_but_not_coders():
+    counts = {COPIED_TEXT: 2, "unassigned_due": 0}
+
+    assert [(item.key, count) for item, count in items_for("compliance", counts)] == [(COPIED_TEXT, 2)]
+    assert [(item.key, count) for item, count in items_for("admin", counts)] == [(COPIED_TEXT, 2)]
+    assert items_for("coder", counts) == []

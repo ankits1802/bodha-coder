@@ -24,6 +24,7 @@ emailed notes, a failed EHR pull or a payment, plan, rejected-claim or join noti
   | Notes due within 24 hours with no one assigned | open notes, not waiting on a provider, unassigned, due within 24 hours | admin |
   | Notes Bodha could not read | notes with status `failed` | admin |
   | Compliance cases past their due time | open notes in the compliance lane past `due_at` | admin, compliance |
+  | New copied-text patterns in the last day | `copied_text.count_new_patterns` since 24 hours ago (0083) | admin, compliance |
   | Emailed notes refused in the last day | `intake_messages` refused in the last 24 hours | admin |
   | EHR pulls that failed in the last day | `ehr_pull_runs` failed in the last 24 hours | admin |
   | Payment, plan, rejected claim and join notices | the reader's unread Inbox items of those kinds | admin |
@@ -39,7 +40,7 @@ emailed notes, a failed EHR pull or a payment, plan, rejected-claim or join noti
 
 - An admin gets at most one email a day about the practice's work, instead of a summary plus escalations.
 - Unanswered questions now reach admins at the next 07:00 after 48 hours, not within the hour.
-- Copied-text patterns (0083) join the list for admins and compliance.
+- Copied-text patterns (0083) are in the list for admins and compliance.
 
 Amends [0015](0015-assignment-digests-and-provider-switch.md) (who gets the morning email and what it says)
 and [0017](0017-remittance-intake-query-governance.md) (escalation).

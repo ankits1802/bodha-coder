@@ -43,12 +43,16 @@ MIPS_DETAIL_KEYS = (
 )
 
 
-def build_findings(report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease) -> list[Finding]:
+def build_findings(
+    report: ReviewReport, billed: tuple[Code, ...], icd: IcdRelease, *, templated_time: bool = False
+) -> list[Finding]:
     verdicts = {item.code.upper(): item for item in (report.code_review.items if report.code_review else [])}
     findings: list[Finding] = []
     timing: VisitTime | None = None
     if report.em is not None:
-        findings += visit_findings(report.em, billed, report.code_review, audit=report.audit)
+        findings += visit_findings(
+            report.em, billed, report.code_review, audit=report.audit, templated_time=templated_time
+        )
         timing = additions.visit_time(report.em, findings[0])
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
@@ -74,8 +78,9 @@ def visit_findings(
     review: CodeReview | None = None,
     *,
     audit: AuditChecklistOutput | None = None,
+    templated_time: bool = False,
 ) -> list[Finding]:
-    visit = em_finding(em, billed, review, audit=audit)
+    visit = em_finding(em, billed, review, audit=audit, templated_time=templated_time)
     add_ons = additions.add_on_findings(em, billed, visit)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons)
     return [visit, *modifiers, *add_ons, *level_questions(visit)]

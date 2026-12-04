@@ -102,6 +102,7 @@ NO_DRUG = "no_drug_named"
 NO_DECISION = "no_decision"
 NO_EFFECT = "no_effect_assessed"
 NOT_TOTAL = "not_total_time"
+TEMPLATED_TIME = "templated_time"
 
 
 @dataclass(frozen=True)
@@ -161,12 +162,12 @@ class _DataTally:
         return DataCounts(len(self.tests), len(self.sources), self.historian, self.interpretation, self.discussion)
 
 
-def count_evidence(em: EmReview) -> EvidenceCount:
+def count_evidence(em: EmReview, *, templated_time: bool = False) -> EvidenceCount:
     problems = [_problem(item) for item in em.problems]
     tally = _DataTally()
     data = [_data(item, tally) for item in em.data]
     risk = [_risk(item) for item in em.risk]
-    time = _time(em)
+    time = _time(em, templated=templated_time)
     return EvidenceCount(
         problems=_problems_level(problems),
         data=data_level(tally.counts()),
@@ -304,13 +305,15 @@ def _risk(item: RiskEvidence) -> CountedItem:
     return CountedItem("risk", item.kind, label, quotes, RISK_LEVELS[item.kind], True)
 
 
-def _time(em: EmReview) -> CountedItem | None:
+def _time(em: EmReview, *, templated: bool) -> CountedItem | None:
     if em.time_minutes is None:
         return None
     label = f"{em.time_minutes} minutes"
     quotes = _present(em.time_quote)
     if not is_total_time(em.time_quote, em.time_minutes):
         return CountedItem("time", "total_time", label, quotes, None, False, NOT_TOTAL)
+    if templated:
+        return CountedItem("time", "total_time", label, quotes, None, False, TEMPLATED_TIME)
     return CountedItem("time", "total_time", label, quotes, None, True)
 
 

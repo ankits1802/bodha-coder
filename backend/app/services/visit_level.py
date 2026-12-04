@@ -101,10 +101,11 @@ def em_finding(
     review: CodeReview | None = None,
     *,
     audit: AuditChecklistOutput | None = None,
+    templated_time: bool = False,
 ) -> Finding:
     billed_em = billed_visit(billed)
     verdict = _billed_verdict(review, billed_em)
-    count = count_evidence(em)
+    count = count_evidence(em, templated_time=templated_time)
     level = supported_level(em, count, billed_em, verdict, critical=has_critical_risk(audit))
     action = compare_em(billed_em, level.code).direction if level.code and is_em_code(em.code) else "review"
     because = _because(level, count, em, verdict) if action != "review" else _unconfirmed_because(em, review)

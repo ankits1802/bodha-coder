@@ -47,6 +47,11 @@ the note or a limiting social determinant (Moderate), or a decision about hospit
 
 ## Consequences
 
+- A total-time statement that copied-text detection ([0083](0083-copied-text-across-notes.md)) finds word for
+  word in three or more patients' notes by the same provider within 60 days does not count: the time item is
+  kept with the reason `templated_time` (`copied_text.is_templated_time`, passed to `build_findings` as
+  `templated_time`).
+
 - Fewer 99309s on subsequent nursing facility visits whose plans continue drugs without an assessment, and more
   visits Bodha cannot confirm when the model returns no itemised evidence: those wait for a coder instead of
   taking the model's level.

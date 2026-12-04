@@ -116,6 +116,15 @@ def test_time_counts_only_as_a_total_time_statement_naming_its_minutes():
     assert is_total_time("Total time 40 minutes", 45) is False
 
 
+def test_a_time_statement_repeated_across_patients_does_not_count():
+    total = EmReview(code="99309", time_minutes=35, time_quote="Total time on the date of service: 35 minutes.")
+
+    counted = count_evidence(total, templated_time=True)
+
+    assert counted.minutes is None
+    assert [(item.counted, item.why) for item in counted.items if item.element == "time"] == [(False, "templated_time")]
+
+
 def test_a_named_drug_must_appear_in_its_own_quote():
     assert is_named_drug("Metoprolol", "Increase metoprolol to 50 mg") is True
     assert is_named_drug("metoprolol", "Increase the beta blocker") is False

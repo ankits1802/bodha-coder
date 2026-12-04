@@ -357,6 +357,7 @@ export const REVIEW_TEXT = {
       no_decision: "no decision about the drug",
       no_effect_assessed: "no effect assessed, so low risk",
       not_total_time: "not a total time for the date of service",
+      templated_time: "the same time statement appears in other patients' notes",
     } as Record<string, string>,
     showQuote: "Show in the note",
   },
