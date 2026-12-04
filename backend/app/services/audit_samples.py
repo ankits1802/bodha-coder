@@ -21,6 +21,7 @@ from app.models import Analysis, AuditRun, AuditSample, Note, PracticeMembership
 from app.services.agreement import elements_of, summarize, visit_agreement
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes, original_codes
+from app.services.copied_text import is_templated_time
 from app.services.finding import Encounter
 from app.services.findings import suggested_claim
 from app.services.inbox import Notice, notify
@@ -331,7 +332,10 @@ async def _reference(db: AsyncSession, note: Note, icd: IcdCatalog) -> dict[str,
     report = await _current_report(db, note)
     release = icd.for_service_date(note.service_date)
     encounter = Encounter(note.place_code, note.service_date)
-    suggested = suggested_claim(report, billed, release, encounter=encounter) if report else billed
+    templated = await is_templated_time(db, note.id)
+    suggested = (
+        suggested_claim(report, billed, release, encounter=encounter, templated_time=templated) if report else billed
+    )
     final = await latest_codes(db, note.id, "final")
     return {"bodha": [code.as_json() for code in suggested], "claim": [code.as_json() for code in final]}
 

@@ -49,3 +49,18 @@ def test_a_raise_goes_to_the_coder_and_bodhas_suggested_claim_carries_it(icd_cat
     placed = place(findings, flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
     assert (placed.lane, placed.headline) == ("coder", "Billed too low")
     assert [code.code for code in suggested_claim(REPORT, BILLED, release)] == ["99309", "I10"]
+
+
+def test_bodhas_suggested_claim_leaves_out_a_time_statement_copied_across_patients(icd_catalog):
+    release = icd_catalog.for_service_date(SERVICE_DATE)
+    timed = EmReview(
+        code="99310",
+        basis="Time",
+        problems=[PROGRESSING],
+        time_minutes=45,
+        time_quote="Total time on the date of service: 45 minutes.",
+    )
+    report, billed = ReviewReport(em=timed), (Code("99310", "CPT"), Code("I10", "ICD-10"))
+    assert [code.code for code in suggested_claim(report, billed, release)] == ["99310", "I10"]
+    templated = suggested_claim(report, billed, release, templated_time=True)
+    assert [code.code for code in templated] == ["99307", "I10"]

@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from app.ai.contracts import EmReview
-from app.codes.em import compare_em, em_position, step_up
+from app.codes.em import compare_em, em_position, lower_em, step_up
 from app.codes.mdm import ELEMENTS
 from app.codes.payer_rules import COMPLEXITY_ADD_ON
 from app.codes.prolonged import PROLONGED_CODES
@@ -27,6 +27,8 @@ TELEHEALTH_MODIFIERS = ("95", "93")
 DISTINCT_MODIFIERS = ("59", "XE", "XP", "XS", "XU")
 NOT_REACHED = "Above what the verified evidence supports"
 BELOW = "Below what the verified evidence supports"
+OTHER_FAMILY = "A different family of visit codes from the one the note supports"
+ABOVE_READING = "Within the verified evidence, but above the reading of the note"
 UNCONFIRMED_NEEDS = (
     "an assessment and a plan for each problem addressed, or a total time statement for the date of service"
 )
@@ -94,11 +96,13 @@ def _visit_rules(count: EvidenceCount, em: EmReview, level: dict[str, Any]) -> l
 def _visit_alternatives(em: EmReview, level: dict[str, Any], billed: str | None) -> list[dict[str, str]]:
     final = level.get("code")
     blocked = BLOCKED_WHY.get(level.get("blocked") or "", CAPPED_WHY)
+    reading_capped = final == em.code and level.get("rail") is None
+    within = level.get("evidence") if reading_capped else None
     candidates = (
-        (billed, _relative(final, billed)),
+        (billed, _relative(final, billed, within)),
         (level.get("target"), blocked),
         (em.code, RAIL_WHY.get(level.get("rail") or "") or _relative(final, em.code)),
-        (em.alternative_code, _relative(final, em.alternative_code)),
+        (em.alternative_code, _relative(final, em.alternative_code, within)),
     )
     seen: set[str | None] = {final}
     found: list[dict[str, str]] = []
@@ -109,10 +113,15 @@ def _visit_alternatives(em: EmReview, level: dict[str, Any], billed: str | None)
     return found
 
 
-def _relative(final: str | None, other: str | None) -> str:
+def _relative(final: str | None, other: str | None, within: str | None = None) -> str:
     if final is None or other is None:
         return NOT_REACHED
-    return BELOW if compare_em(final, other).direction == "lower" else NOT_REACHED
+    direction = compare_em(final, other).direction
+    if direction == "replace":
+        return OTHER_FAMILY
+    if direction == "raise" and within is not None and lower_em(within, other) == other:
+        return ABOVE_READING
+    return BELOW if direction == "lower" else NOT_REACHED
 
 
 def _visit_changes(count: EvidenceCount, code: str | None, action: str, gaps: list[Any]) -> list[str]:

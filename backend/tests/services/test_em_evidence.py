@@ -129,3 +129,98 @@ def test_a_named_drug_must_appear_in_its_own_quote():
     assert is_named_drug("Metoprolol", "Increase metoprolol to 50 mg") is True
     assert is_named_drug("metoprolol", "Increase the beta blocker") is False
     assert is_named_drug("medications", "Continue medications") is False
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        "Continue current medications and monitor.",
+        "Will continue to monitor closely.",
+        "Continue current treatment plan, follow up in 2 weeks.",
+        "Continue current meds for hypertension.",
+    ],
+)
+def test_a_plan_of_generic_words_in_any_order_is_not_a_plan_of_its_own(plan):
+    em = EmReview(code="99309", problems=[_problem("Hypertension", "chronic_progressing", plan)])
+    assert (count_evidence(em).problems, _why(em, "problems")[0][2]) == ("Low", "generic_plan")
+    pair = EmReview(
+        code="99309",
+        problems=[_problem("Hypertension", "stable_chronic", plan), _problem("Gout", "stable_chronic", plan)],
+    )
+    assert count_evidence(pair).problems == "Low"
+
+
+def test_the_same_problem_listed_twice_counts_once_at_its_best():
+    listed = _problem("Hypertension", "stable_chronic")
+    planned = _problem("hypertension", "stable_chronic", "continue lisinopril 10 mg daily")
+    em = EmReview(code="99309", problems=[listed, planned, planned])
+    assert count_evidence(em).problems == "Low"
+    assert [(counted, why) for _, counted, why in _why(em, "problems")] == [
+        (False, "counted_once"),
+        (True, ""),
+        (False, "counted_once"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("quote", "minutes", "total"),
+    [
+        ("Total cholesterol 210. Spent 45 minutes counseling on diet.", 45, False),
+        ("Total time 25 minutes; seen 45 minutes after arrival.", 45, False),
+        ("Total time 25 minutes; seen 45 minutes after arrival.", 25, True),
+        ("Total time: 30 minutes, of which 16 minutes counseling.", 16, False),
+        ("I spent 35 minutes in total.", 35, True),
+        ("Total: 35 minutes.", 35, True),
+        ("Total time on the date of the visit: 92 minutes, including review of 3 years of records.", 92, True),
+    ],
+)
+def test_time_counts_only_the_minutes_the_total_time_statement_names(quote, minutes, total):
+    assert is_total_time(quote, minutes) is total
+
+
+@pytest.mark.parametrize("source", ["RN", "LPN on the unit", "DON", "caregiver", "the patient's mother"])
+def test_facility_nurses_and_informal_caregivers_are_not_an_outside_discussion(source):
+    item = DataEvidence(kind="external_discussion", item="plan of care", source=source, quote="Discussed")
+    em = EmReview(code="99309", data=[item])
+    assert (count_evidence(em).data, _why(em, "data")[0][2]) == ("Straightforward", "not_external")
+    outside = item.model_copy(update={"source": "Dr. Patel, cardiology"})
+    assert count_evidence(EmReview(code="99309", data=[outside])).data == "Moderate"
+
+
+def test_the_patient_is_never_an_independent_historian():
+    patient = DataEvidence(kind="independent_historian", item="history", source="patient", quote="Per patient")
+    em = EmReview(code="99309", data=[patient])
+    assert (count_evidence(em).data, _why(em, "data")[0][2]) == ("Straightforward", "patient_history")
+    daughter = patient.model_copy(update={"source": "the patient's daughter"})
+    assert count_evidence(EmReview(code="99309", data=[daughter])).data == "Low"
+
+
+@pytest.mark.parametrize(
+    ("effect", "drug", "decision", "assessed"),
+    [
+        ("Continue sertraline 50 mg daily for anxiety", "sertraline", "continue", False),
+        ("Chronic pain", "gabapentin", "continue", False),
+        ("Seizure disorder", "levetiracetam", "continue", False),
+        ("No seizures since the last visit", "levetiracetam", "continue", True),
+        ("Pain 3/10 on the current dose", "gabapentin", "continue", True),
+        ("Mood stable", "sertraline", "continue", True),
+        ("New burning pain in both feet", "gabapentin", "start", True),
+    ],
+)
+def test_a_continued_drug_needs_its_symptom_assessed_not_only_named(effect, drug, decision, assessed):
+    assert effect_assessed(effect, drug, decision) is assessed
+    item = _drug(drug, decision, f"{decision} {drug}", effect)
+    assert count_evidence(EmReview(code="99309", risk=[item])).risk == ("Moderate" if assessed else "Low")
+
+
+@pytest.mark.parametrize(
+    ("quote", "risk"),
+    [
+        ("Code status: DNR", "Straightforward"),
+        ("Patient remains DNR.", "Straightforward"),
+        ("Goals of care discussed with her daughter, who elected DNR and comfort care.", "High"),
+    ],
+)
+def test_a_code_status_on_record_is_not_a_decision_not_to_resuscitate(quote, risk):
+    em = EmReview(code="99310", risk=[RiskEvidence(kind="dnr_or_deescalation", quote=quote)])
+    assert count_evidence(em).risk == risk

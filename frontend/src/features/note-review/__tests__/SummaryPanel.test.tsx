@@ -22,6 +22,13 @@ describe("the note summary", () => {
     expect(screen.getByText("Medium")).toBeInTheDocument();
   });
 
+  it("never tells the coder to bill a visit level Bodha could not confirm", () => {
+    const unconfirmed = finding({ kind: "em", key: "em", action: "review", code_before: "99309", code_after: null, title: "Visit level could not be confirmed" });
+    render(<SummaryPanel detail={noteDetail([unconfirmed], READ)} />);
+    expect(screen.getByRole("heading", { name: "Billed 99309, the level could not be confirmed" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Bill 99309" })).not.toBeInTheDocument();
+  });
+
   it("says None when the read found no audit risk", () => {
     render(<SummaryPanel detail={noteDetail([KEPT], READ)} />);
     expect(screen.getByText("None")).toBeInTheDocument();

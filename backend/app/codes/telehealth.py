@@ -30,6 +30,5 @@ def setting_family_code(
     family = billed_at[0]
     if family.id not in SETTING_FAMILIES or supported_at[0].id not in OFFICE_FAMILIES:
         return None
-    if by_time and minutes is not None:
-        return code_by_time(family, minutes)
-    return code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None
+    timed = code_by_time(family, minutes) if by_time and minutes is not None else None
+    return timed or (code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None)

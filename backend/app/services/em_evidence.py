@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any
 
@@ -59,11 +59,13 @@ GENERIC_DRUG_WORDS = frozenset(
         "therapy",
     }
 )
-GENERIC_PLAN = re.compile(
-    r"^(continue( (current|same|all|home))?( (medications|meds|medicines|regimen|plan|management|treatment|care))?"
-    r"|no changes?|monitor|continue to monitor|stable"
-    r"|(follow up|return|recheck|see)( (in|next|after))?( (a|an|one|two|three|four|six|\d+))?"
-    r"( (day|days|week|weeks|month|months|year))?( (prn|as needed))?)$"
+GENERIC_PLAN_WORD = re.compile(
+    r"a|above|after|all|also|an|as|back|be|below|by|care|change|changes|clinic|closely|continue|continued|"
+    r"continuing|current|currently|day|days|directed|discussed|dose|doses|follow|followup|for|home|in|it|listed|"
+    r"manage|management|med|meds|monitor|monitored|monitoring|month|months|needed|next|no|now|observe|of|office|"
+    r"on|one|or|order|ordered|orders|outlined|patient|per|plan|plans|prescribed|present|previously|prn|pt|recheck|"
+    r"regimen|return|reviewed|routine|rtc|same|see|six|supportive|the|then|this|three|time|to|today|treatment|two|"
+    r"up|visit|week|weeks|will|with|year"
 )
 STATUS_WORDS = frozenset(
     {"stable", "chronic", "controlled", "unchanged", "improved", "improving", "resolved", "baseline", "at", "is", "and"}
@@ -71,16 +73,31 @@ STATUS_WORDS = frozenset(
 INTERNAL_RECORDS = re.compile(
     r"\b(nursing|nurses?|mar|medication administration|staff|care plan|flow ?sheets?|vital signs? log)\b"
 )
-STAFF = re.compile(r"\b(staff|nurses?|nursing|aides?|cna|lpn|rn)\b")
+STAFF = re.compile(r"\b(staff|nurses?|nursing|aides?|cna|lpn|lvn|rn|don|adon)\b")
 NOT_EXTERNAL_SOURCES = re.compile(
-    r"\b(family|daughter|son|wife|husband|spouse|sister|brother|patient|staff|nurses?|nursing|aides?|cna)\b"
+    r"\b(family|daughter|son|wife|husband|spouse|sister|brother|mother|father|parents?|child|children|grand\w*|"
+    r"niece|nephew|relatives?|friends?|caregivers?|patient|staff|nurses?|nursing|aides?|cna|lpn|lvn|rn|don|adon)\b"
 )
-TOTAL_TIME = re.compile(r"\btotal\b")
+PATIENT_WORDS = frozenset({"patient", "pt", "self", "resident", "the", "s"})
+MINUTE_UNIT = r"(?:min|mins|minute|minutes)"
+TOTAL_STATEMENTS = re.compile(
+    r"\btotal (?:(?:[a-z]+ ){0,8}?time|of)\b\D*?\b(\d+)\b"
+    rf"|\btotal (\d+) {MINUTE_UNIT}\b"
+    rf"|\b(\d+) {MINUTE_UNIT} (?:in )?total\b"
+)
 RESPONSE_WORDS = re.compile(
     r"\b(goal|control|uncontrol|tolerat|side effect|adverse|respon|improv|worse|better|resolv|relie|effective|"
-    r"ineffective|symptom|asymptomatic|upset|nausea|dizz|bleed|rash|drows|sedat|fatigue|cough|edema|swelling|pain|"
-    r"exacerbat|flare|seizure|headache|constipat|diarrh|wheez|dyspnea|shortness of breath|agitat|sleep|mood|anxi|"
-    r"hallucinat|hypoglyc|hyperglyc|episod)"
+    r"ineffective|asymptomatic)"
+)
+SYMPTOM_WORDS = re.compile(
+    r"\b(symptom|upset|nausea|dizz|bleed|rash|drows|sedat|fatigue|cough|edema|swelling|pain|exacerbat|flare|"
+    r"seizure|headache|constipat|diarrh|wheez|dyspnea|shortness of breath|agitat|sleep|mood|anxi|hallucinat|"
+    r"hypoglyc|hyperglyc|episod)"
+)
+SYMPTOM_ASSESSED = re.compile(
+    r"\b(no|not|denies|denied|without|free|none|negative|absent|less|fewer|more|increased|decreased|frequent|"
+    r"occasional|rare|rarely|trace|mild|moderate|severe|persistent|ongoing|stable|well|minimal|recurrent|"
+    r"intermittent)\b|\b\d+ (?:out of )?10\b"
 )
 MEASURES = re.compile(
     r"\b(bp|blood pressure|systolic|diastolic|heart rate|hr|pulse|spo2|oxygen|saturation|temperature|weight|a1c|"
@@ -89,6 +106,11 @@ MEASURES = re.compile(
 DOSE = re.compile(r"\b\d+( \d+)? ?(mg|mcg|g|ml|units?|tablets?|tabs?|capsules?|puffs?|drops?|meq|iu)\b")
 NUMBER = re.compile(r"\b\d+\b")
 TEST_KINDS = ("test_result", "test_ordered")
+DECIDED_KINDS = frozenset({"dnr_or_deescalation"})
+RISK_DECISION = re.compile(
+    r"\b(discuss|decid|decision|elect|chose|choose|agree|declin|refus|recommend|consider|prefer|wish|chang|"
+    r"transition|hospice|comfort|palliative|goals? of care|de ?escalat|withdraw|withhold|stop|forgo)"
+)
 
 NO_ASSESSMENT = "no_assessment"
 NO_PLAN = "no_plan"
@@ -103,6 +125,9 @@ NO_DECISION = "no_decision"
 NO_EFFECT = "no_effect_assessed"
 NOT_TOTAL = "not_total_time"
 TEMPLATED_TIME = "templated_time"
+PATIENT_HISTORY = "patient_history"
+NOT_DECIDED = "not_decided"
+CONTINUE = "continue"
 
 
 @dataclass(frozen=True)
@@ -163,7 +188,7 @@ class _DataTally:
 
 
 def count_evidence(em: EmReview, *, templated_time: bool = False) -> EvidenceCount:
-    problems = [_problem(item) for item in em.problems]
+    problems = _distinct_problems([_problem(item) for item in em.problems])
     tally = _DataTally()
     data = [_data(item, tally) for item in em.data]
     risk = [_risk(item) for item in em.risk]
@@ -184,25 +209,47 @@ def is_named_drug(name: str, quote: str) -> bool:
     return f" {drug} " in f" {folded_text(quote)} "
 
 
-def effect_assessed(effect_quote: str, drug: str) -> bool:
+def effect_assessed(effect_quote: str, drug: str, decision: str = "") -> bool:
     text = folded_text(effect_quote)
     for word in folded_text(drug).split():
         text = re.sub(rf"\b{re.escape(word)}\b", " ", text)
     if RESPONSE_WORDS.search(text):
         return True
-    return bool(MEASURES.search(text)) and bool(NUMBER.search(DOSE.sub(" ", text)))
+    if MEASURES.search(text) and NUMBER.search(DOSE.sub(" ", text)):
+        return True
+    if not SYMPTOM_WORDS.search(text):
+        return False
+    return decision != CONTINUE or bool(SYMPTOM_ASSESSED.search(DOSE.sub(" ", text)))
 
 
 def is_total_time(quote: str, minutes: int) -> bool:
-    text = folded_text(quote)
-    return bool(TOTAL_TIME.search(text)) and str(minutes) in NUMBER.findall(text)
+    stated = {number for found in TOTAL_STATEMENTS.finditer(folded_text(quote)) for number in found.groups()}
+    return str(minutes) in stated
 
 
 def _problems_level(items: list[CountedItem]) -> str | None:
-    known = [item for item in items if item.kind in PROBLEM_CATEGORIES and item.why != NO_ASSESSMENT]
+    known = [item for item in items if item.kind in PROBLEM_CATEGORIES and item.why not in (NO_ASSESSMENT, REPEATED)]
     addressed = [item.kind for item in known if item.counted]
     assessed_only = [item.kind for item in known if not item.counted]
     return problems_level(addressed, assessed_only)
+
+
+def _distinct_problems(items: list[CountedItem]) -> list[CountedItem]:
+    best: dict[str, CountedItem] = {}
+    for item in items:
+        key = folded_text(item.label)
+        if key and (key not in best or _weight(item) > _weight(best[key])):
+            best[key] = item
+    return [
+        item
+        if best.get(folded_text(item.label), item) is item
+        else replace(item, level=None, counted=False, why=REPEATED)
+        for item in items
+    ]
+
+
+def _weight(item: CountedItem) -> tuple[bool, int]:
+    return item.counted, level_rank(item.level) if item.level else -1
 
 
 def _problem(item: ProblemEvidence) -> CountedItem:
@@ -221,10 +268,8 @@ def _problem(item: ProblemEvidence) -> CountedItem:
 
 
 def _generic_plan(item: ProblemEvidence) -> bool:
-    plan = folded_text(item.plan_quote)
-    if GENERIC_PLAN.match(plan):
-        return True
-    return not set(plan.split()) - set(folded_text(item.name).split()) - STATUS_WORDS
+    words = set(folded_text(item.plan_quote).split()) - set(folded_text(item.name).split()) - STATUS_WORDS
+    return all(word in GENERIC_DRUG_WORDS or GENERIC_PLAN_WORD.fullmatch(word) or word.isdigit() for word in words)
 
 
 def _data(item: DataEvidence, tally: _DataTally) -> CountedItem:
@@ -253,6 +298,9 @@ def _external_note(item: DataEvidence, tally: _DataTally) -> str:
 
 
 def _historian(item: DataEvidence, tally: _DataTally) -> str:
+    source = set(folded_text(item.source).split())
+    if source and source <= PATIENT_WORDS:
+        return PATIENT_HISTORY
     if STAFF.search(folded_text(f"{item.source} {item.item}")) and not item.reason_quote.strip():
         return STAFF_HISTORIAN
     if tally.historian:
@@ -294,13 +342,15 @@ def _risk(item: RiskEvidence) -> CountedItem:
     quotes = _present(item.quote, item.effect_quote)
     if item.kind not in RISK_KINDS:
         return CountedItem("risk", item.kind, label, quotes, None, False, UNKNOWN_KIND)
+    if item.kind in DECIDED_KINDS and not RISK_DECISION.search(folded_text(item.quote)):
+        return CountedItem("risk", item.kind, label, quotes, None, False, NOT_DECIDED)
     if item.kind != "prescription_drug":
         return CountedItem("risk", item.kind, label, quotes, RISK_LEVELS[item.kind], True)
     if not is_named_drug(item.drug, item.quote):
         return CountedItem("risk", item.kind, label, quotes, None, False, NO_DRUG)
     if item.decision not in DRUG_DECISIONS:
         return CountedItem("risk", item.kind, label, quotes, None, False, NO_DECISION)
-    if not item.effect_quote.strip() or not effect_assessed(item.effect_quote, item.drug):
+    if not item.effect_quote.strip() or not effect_assessed(item.effect_quote, item.drug, item.decision):
         return CountedItem("risk", item.kind, label, quotes, LOW, True, NO_EFFECT)
     return CountedItem("risk", item.kind, label, quotes, RISK_LEVELS[item.kind], True)
 

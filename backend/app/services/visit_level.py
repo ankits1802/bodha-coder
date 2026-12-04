@@ -52,6 +52,7 @@ BLOCKED_TIME = "time_only"
 TIME_BASIS = "Time"
 MDM_BASIS = "MDM"
 NOTHING_COUNTED = "nothing counted"
+READING_CAP = "the reading of the note gives {code} and its verified evidence reaches {evidence}; the lower one stands."
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,13 @@ def _detail(
 
 
 def _why_facts(level: SupportedLevel) -> dict[str, Any]:
-    return {"code": level.code, "rail": level.rail, "blocked": level.raise_blocked, "target": level.raise_target}
+    return {
+        "code": level.code,
+        "rail": level.rail,
+        "blocked": level.raise_blocked,
+        "target": level.raise_target,
+        "evidence": higher_em(level.by_mdm, level.by_time),
+    }
 
 
 def _within_raise_rules(level: SupportedLevel, billed_em: str | None, *, critical: bool) -> SupportedLevel:
@@ -193,6 +200,9 @@ def _elements(count: EvidenceCount) -> dict[str, Any] | None:
 def _because(level: SupportedLevel, count: EvidenceCount, em: EmReview, verdict: CodeVerdict | None) -> str:
     if level.rail == RAIL_CODE_REVIEW and verdict is not None:
         return verdict.reason
+    evidence = higher_em(level.by_mdm, level.by_time)
+    if level.rail is None and level.code == em.code and evidence is not None and evidence != level.code:
+        return READING_CAP.format(code=level.code, evidence=evidence)
     if level.code == level.by_time and level.by_mdm != level.code:
         return f"the documented total time of {count.minutes} minutes supports {level.code}."
     parts = [

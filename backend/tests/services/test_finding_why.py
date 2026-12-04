@@ -58,6 +58,15 @@ def test_the_visit_level_cites_the_mdm_rows_it_rests_on_and_what_would_support_t
     ]
 
 
+def test_a_billed_code_of_another_family_is_not_called_above_or_below_the_evidence():
+    visit = em_finding(EmReview(code="99309", problems=PROBLEMS, risk=[BARE]), (Code("99213", "CPT"),))
+    assert (visit.action, visit.code_after) == ("replace", "99308")
+    assert visit.detail["why"]["alternatives"] == [
+        {"code": "99213", "why": "A different family of visit codes from the one the note supports"},
+        {"code": "99309", "why": "Above what the verified decision making supports"},
+    ]
+
+
 def test_a_visit_level_that_cannot_be_confirmed_says_what_would_confirm_it():
     visit = em_finding(EmReview(code="99309"), (Code("99309", "CPT"),))
     assert _rule_ids(visit) == ["mdm.two_of_three", "em.nursing_facility", "em.guide"]
