@@ -113,6 +113,22 @@ def test_from_2027_the_lower_service_beside_an_office_visit_and_a_zero_day_proce
     assert not nursing.same_day_reduction
 
 
+def test_the_same_day_reduction_leaves_services_without_a_global_period_alone(schedule_2027):
+    codes = parse_code_list("99214-25, 20610-RT, 96372, M17.11").codes
+    estimate = schedule_2027.estimate(codes, "non_facility")
+    assert [line.amount for line in estimate.lines] == [Decimal("131.17"), Decimal("51.94"), Decimal("14.68")]
+
+
+def test_from_2027_b1_adds_16_percent_and_b2_32_percent_of_the_visit_rvus(schedule, schedule_2027):
+    office = schedule_2027.estimate(parse_code_list("99214-B1, I10").codes, "non_facility")
+    home = schedule_2027.estimate(parse_code_list("99349-B2, I10").codes, "non_facility")
+    nursing = schedule_2027.estimate(parse_code_list("99309-B1, I10").codes, "facility")
+    assert [line.amount for line in (*office.lines, *home.lines)] == [Decimal("152.15"), Decimal("167.11")]
+    assert nursing.lines[0].amount == schedule_2027.unit_amount("99309", "facility")
+    before = schedule.estimate(parse_code_list("99214-B1, I10").codes, "non_facility")
+    assert before.lines[0].amount == schedule.unit_amount("99214", "non_facility")
+
+
 def test_a_changed_artefact_is_refused(tmp_path):
     for path in DATA_DIR.glob("pfs_rvu_2026*"):
         shutil.copy(path, tmp_path / path.name)

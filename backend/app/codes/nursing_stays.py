@@ -8,12 +8,13 @@ from types import MappingProxyType
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families
 from app.codes.payer_rules import PayerFlag, code_labels
-from app.codes.places import NURSING_FACILITY_PLACES
+from app.codes.places import NURSING_FACILITY_PLACES, TELEHEALTH_PLACES
 
 __all__ = [
     "HOSPITAL_STAY_VISITS",
     "NURSING_DISCHARGES",
     "NURSING_INITIAL_VISITS",
+    "STAY_PLACES",
     "STAY_VISIT_GAP_DAYS",
     "SUBSEQUENT_BY_INITIAL",
     "EarlierVisit",
@@ -30,6 +31,7 @@ HOSPITAL_STAY_VISITS = codes_of_families(
     "inpatient_initial", "inpatient_subsequent", "inpatient_same_day", "inpatient_discharge"
 )
 STAY_VISIT_GAP_DAYS = 60 + 10
+STAY_PLACES = NURSING_FACILITY_PLACES | TELEHEALTH_PLACES
 SUBSEQUENT_BY_INITIAL = MappingProxyType({"99304": "99308", "99305": "99309", "99306": "99310"})
 LOWEST_INITIAL = "99304"
 STRAIGHTFORWARD = "Straightforward"
@@ -46,7 +48,7 @@ class EarlierVisit:
 
 
 def initial_nursing_visits(codes: Iterable[Code], place_code: str) -> tuple[Code, ...]:
-    if place_code not in NURSING_FACILITY_PLACES:
+    if place_code not in STAY_PLACES:
         return ()
     return tuple(code for code in codes if code.type == "CPT" and code.code in NURSING_INITIAL_VISITS)
 
@@ -87,7 +89,7 @@ def _stay_opened(visits: tuple[EarlierVisit, ...], before: date, specialty: str 
 
 
 def _opened_stay(visit: EarlierVisit, before: date, specialty: str | None) -> bool:
-    initial = visit.code in NURSING_INITIAL_VISITS and visit.place_code in NURSING_FACILITY_PLACES
+    initial = visit.code in NURSING_INITIAL_VISITS and visit.place_code in STAY_PLACES
     return initial and visit.service_date < before and same_specialty(visit.specialty, specialty)
 
 
@@ -100,8 +102,6 @@ def _stay_ended(visits: tuple[EarlierVisit, ...], opened: date, service_date: da
     seen = [
         visit.service_date
         for visit in between
-        if visit.code in NURSING_VISITS
-        and visit.place_code in NURSING_FACILITY_PLACES
-        and visit.service_date < service_date
+        if visit.code in NURSING_VISITS and visit.place_code in STAY_PLACES and visit.service_date < service_date
     ]
     return (service_date - max(seen, default=opened)).days > STAY_VISIT_GAP_DAYS

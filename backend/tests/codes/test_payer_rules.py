@@ -148,6 +148,12 @@ def test_split_or_shared_visits_belong_to_hospital_emergency_and_skilled_nursing
     assert _flags("99233-FS, I10", MEDICARE, "21") == []
 
 
+def test_an_office_visit_split_or_shared_in_a_hospital_outpatient_department_is_not_flagged():
+    assert _flags("99214-FS, I10", MEDICARE, "22") == []
+    assert _flags("99204-FS, I10", MEDICARE, "19") == []
+    assert _flags("99349-FS, I10", MEDICARE, "22") == [("split_shared_place", "denial", ("99349-FS",))]
+
+
 def test_care_planning_with_the_wellness_visit_needs_modifier_33():
     assert _flags("G0439, 99497, Z00.00", MEDICARE) == [("acp_without_33", "risk", ("99497",))]
     assert _flags("G0439, 99497-33, Z00.00", MEDICARE) == []

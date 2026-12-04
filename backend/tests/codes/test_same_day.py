@@ -30,6 +30,13 @@ def test_an_initial_facility_visit_and_an_office_visit_by_one_practitioner_on_on
     assert _flags("99305, I10", "31", [_visit("99284", "23")])[0]["rule"] == "admission_same_day"
 
 
+def test_an_initial_facility_visit_by_telehealth_and_an_office_visit_on_one_date_is_a_denial():
+    assert _flags("99305, I10", "02", [_visit("99214", "11")]) == [
+        {"rule": "admission_same_day", "severity": "denial", "codes": ["99305"], "others": ["99214"]}
+    ]
+    assert _flags("99214, I10", "11", [_visit("99305", "02")])[0]["rule"] == "admission_same_day"
+
+
 def test_a_hospital_discharge_and_the_facility_admission_on_one_date_are_both_paid():
     assert _flags("99305, I10", "31", [_visit("99238", "21")]) == []
     assert _flags("99239, I10", "21", [_visit("99306", "32")]) == []

@@ -5,9 +5,8 @@ from datetime import date
 
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families, is_em_code
-from app.codes.nursing_stays import NURSING_INITIAL_VISITS, EarlierVisit
+from app.codes.nursing_stays import NURSING_INITIAL_VISITS, STAY_PLACES, EarlierVisit
 from app.codes.payer_rules import PayerFlag, code_labels
-from app.codes.places import NURSING_FACILITY_PLACES
 
 __all__ = ["HOSPITAL_DISCHARGES", "SEPARATE_SAME_DAY", "same_day_flags"]
 
@@ -25,7 +24,7 @@ def same_day_flags(
     specialty: str | None,
 ) -> list[PayerFlag]:
     visits = tuple(code for code in codes if _counted(code.code) and code.type == "CPT")
-    admitted = place_code in NURSING_FACILITY_PLACES and any(code.code in NURSING_INITIAL_VISITS for code in visits)
+    admitted = place_code in STAY_PLACES and any(code.code in NURSING_INITIAL_VISITS for code in visits)
     discharged = any(code.code in HOSPITAL_DISCHARGES for code in visits)
     others = tuple(
         visit
@@ -48,7 +47,7 @@ def _counted(code: str) -> bool:
 
 
 def _admits(visit: EarlierVisit) -> bool:
-    return visit.place_code in NURSING_FACILITY_PLACES and visit.code in NURSING_INITIAL_VISITS
+    return visit.place_code in STAY_PLACES and visit.code in NURSING_INITIAL_VISITS
 
 
 def _admission_conflict(visit: EarlierVisit, provider: str | None, admitted: bool) -> bool:
