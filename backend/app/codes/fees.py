@@ -34,6 +34,7 @@ __all__ = [
     "SAME_DAY_REDUCTION_FROM",
     "ZERO_DAY_GLOBAL",
     "fee_schedule_for",
+    "pays_more",
     "load_fee_schedule",
     "rate_setting_for",
 ]
@@ -218,3 +219,12 @@ def _relative_values(row: Mapping[str, str]) -> RelativeValues:
         Decimal(row["mp_rvu"]),
         row["global_days"],
     )
+
+
+def pays_more(first: str, second: str, *, service_date: date | None) -> bool:
+    schedule = fee_schedule_for(service_date) if service_date else _schedule(CALENDAR_YEARS[0])
+    if schedule is None:
+        return False
+    higher = schedule.unit_amount(first, "non_facility")
+    lower = schedule.unit_amount(second, "non_facility")
+    return higher is not None and lower is not None and higher > lower

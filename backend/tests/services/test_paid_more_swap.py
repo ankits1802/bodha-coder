@@ -1,0 +1,30 @@
+from datetime import date
+
+from app.codes.fees import pays_more
+from app.services.finding import Finding
+from app.services.findings import held_if_paid_more
+
+SERVICE_DATE = date(2026, 11, 20)
+
+
+def _swap(before: str, after: str) -> Finding:
+    return Finding("em", "em", "replace", "Nursing facility, initial", "", before, after, (), None, {}, "accept")
+
+
+def test_a_swap_to_a_code_that_pays_more_waits_for_the_coder_to_choose_it():
+    held = held_if_paid_more(_swap("99308", "99306"), SERVICE_DATE)
+
+    assert held.default_choice == "keep"
+    assert held.detail["pays_more"] is True
+
+
+def test_a_swap_to_a_code_that_pays_less_keeps_bodha_s_suggestion():
+    assert held_if_paid_more(_swap("99306", "99308"), SERVICE_DATE).default_choice == "accept"
+    lowered = Finding("em", "em", "lower", "", "", "99310", "99309", (), None, {}, "accept")
+    assert held_if_paid_more(lowered, SERVICE_DATE) is lowered
+
+
+def test_pays_more_compares_the_medicare_amounts_of_two_codes():
+    assert pays_more("99306", "99308", service_date=SERVICE_DATE) is True
+    assert pays_more("99308", "99306", service_date=SERVICE_DATE) is False
+    assert pays_more("99306", "00000", service_date=SERVICE_DATE) is False

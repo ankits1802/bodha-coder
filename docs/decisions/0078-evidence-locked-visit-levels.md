@@ -70,3 +70,14 @@ the note or a limiting social determinant (Moderate), or a decision about hospit
   statement, a staff historian while the patient can give the history, and a panel read as one test). GS-31 now
   counts staff and family as an independent historian because of dementia (data Low, code unchanged) and GS-49
   counts its two one-line stable problems as Low (code unchanged): 60 cases.
+
+## Amendment, 2026-12-05 (adversarial audit)
+
+- A visit level Bodha could not confirm no longer blocks approval for good: the coder may keep the billed
+  level with an override reason (`approval.is_unconfirmed`; the screen's `isBlocking` agrees). Any other billed
+  code Bodha could not confirm still blocks approval until it is fixed.
+- A suggested swap to a code of another family that pays more under the Medicare fee schedule (billed 99308,
+  read as 99306) is held like a raise: its default is keep and `detail.pays_more` is set, so the coder must
+  choose it with a reason (`findings.held_if_paid_more`, `codes.fees.pays_more`).
+- The visit finding shows only quotes that were checked against the note; when nothing counts it shows none,
+  never the model's own unchecked quotes.

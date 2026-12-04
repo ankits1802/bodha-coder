@@ -113,7 +113,7 @@ def em_finding(
     detail = _detail(em, count, level, billed_em, action)
     title = describe_em(level.code) if level.code and action != "review" else UNCONFIRMED_TITLE
     reasoning = visit_reasoning(billed_em, level.code, action, because)
-    evidence = count.quotes() or tuple(em.evidence)
+    evidence = count.quotes()
     default = "keep" if action in KEEPING_ACTIONS else "accept"
     code_after = level.code if action != "review" else None
     return Finding("em", "em", action, title or "", reasoning, billed_em, code_after, evidence, None, detail, default)

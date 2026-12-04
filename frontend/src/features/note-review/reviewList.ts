@@ -27,9 +27,13 @@ function categoryOf(finding: Finding): ReviewCategory | null {
   return null;
 }
 
+function isKeptWithReason(finding: Finding): boolean {
+  return finding.kind === "em" && finding.choice === "keep" && finding.override !== null;
+}
+
 export function isBlocking(finding: Finding, detail: Pick<NoteDetail, "note">): boolean {
   if (finding.override_needed || finding.decide_again) return true;
-  if (finding.action === "review" && finding.code_before !== null) return true;
+  if (finding.action === "review" && finding.code_before !== null) return !isKeptWithReason(finding);
   return finding.kind === "audit_risk" && finding.severity === COMPLIANCE_SEVERITY && detail.note.lane === "compliance";
 }
 

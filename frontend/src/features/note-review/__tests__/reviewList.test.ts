@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decisionOrder } from "../decisionFlow";
-import { filterCounts, reviewGroups, shownFilters, supportedToAccept, visibleRows, type ReviewFilter } from "../reviewList";
+import { filterCounts, isBlocking, reviewGroups, shownFilters, supportedToAccept, visibleRows, type ReviewFilter } from "../reviewList";
 import { filterChanges, historyChanges, reviewView } from "../reviewView";
 import { finding, noteDetail } from "./fixtures";
 
@@ -68,6 +68,22 @@ describe("one findings list", () => {
   it("puts a finding compliance sent back among the blocking items", () => {
     const groups = reviewGroups(noteDetail([LOWER, { ...ADD_ON, decide_again: true }]));
     expect(groups.blocking.map((row) => row.finding.key)).toEqual(["addon:96127"]);
+  });
+});
+
+describe("a visit level Bodha could not confirm", () => {
+  const visit = finding({ kind: "em", key: "em", action: "review", code_before: "99309", code_after: null, allowed: ["keep"] });
+  const detail = noteDetail([visit]);
+
+  it("stops approval until the coder keeps the billed level with a reason", () => {
+    expect(isBlocking(visit, detail)).toBe(true);
+    expect(isBlocking({ ...visit, choice: "keep", override: null }, detail)).toBe(true);
+    expect(isBlocking({ ...visit, choice: "keep", override: { reason: "documentation", note: null } }, detail)).toBe(false);
+  });
+
+  it("keeps any other unconfirmed billed code blocking even with a reason", () => {
+    const code = finding({ key: "dx:R69", action: "review", code_before: "R69", allowed: ["keep"] });
+    expect(isBlocking({ ...code, choice: "keep", override: { reason: "documentation", note: null } }, detail)).toBe(true);
   });
 });
 

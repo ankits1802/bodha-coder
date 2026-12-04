@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,8 +25,20 @@ from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
 
-__all__ = ["SIGNED_STATEMENTS", "approve", "approve_many", "compliance_decision", "latest_reasoned"]
+__all__ = [
+    "SIGNED_STATEMENTS",
+    "UNCONFIRMED_REFUSAL",
+    "approve",
+    "approve_many",
+    "compliance_decision",
+    "is_unconfirmed",
+    "latest_reasoned",
+]
 
+VISIT_KIND = "em"
+UNCONFIRMED_REFUSAL = (
+    "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"
+)
 MISSING_REASONS = "choose a reason for each choice that departs from Bodha before approving"
 UNDECIDED_RETURN = "decide again on what compliance returned before approving"
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
@@ -121,6 +135,14 @@ async def compliance_decision(
     return await approve(db, messenger, signer, actor, note_id, reason=reason_given, event=COMPLIANCE_EVENT)
 
 
+def is_unconfirmed(finding: Finding, reasoned: Mapping[str, Reasoned]) -> bool:
+    if finding.action != "review" or not finding.code_before:
+        return False
+    decided = reasoned.get(finding.key)
+    kept = decided is not None and decided.choice == "keep" and decided.reason is not None
+    return not (finding.kind == VISIT_KIND and kept)
+
+
 async def latest_reasoned(db: AsyncSession, note_id: str) -> dict[str, Reasoned]:
     rows = await db.execute(
         select(Decision.suggestion_key, Decision.choice, Decision.override_reason)
@@ -131,11 +153,12 @@ async def latest_reasoned(db: AsyncSession, note_id: str) -> dict[str, Reasoned]
 
 
 async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding]) -> None:
-    if any(item.action == "review" and item.code_before for item in findings):
-        raise Conflict("fix the billed codes Bodha could not confirm before approving")
+    reasoned = await latest_reasoned(db, note.id)
+    if any(is_unconfirmed(item, reasoned) for item in findings):
+        raise Conflict(UNCONFIRMED_REFUSAL)
     if await _held_for_provider(db, note.id):
         raise Conflict("this claim is held until the provider answers")
-    missing = missing_reasons(findings, await latest_reasoned(db, note.id))
+    missing = missing_reasons(findings, reasoned)
     if missing:
         raise Conflict(f"{MISSING_REASONS}: {', '.join(missing)}")
     if await undecided_items(db, note, findings):

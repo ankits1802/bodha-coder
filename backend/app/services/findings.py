@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -7,6 +8,7 @@ from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.codes.billing_codes import Code, is_known_cpt
 from app.codes.em import is_em_code
+from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
@@ -89,10 +91,18 @@ def visit_findings(
     templated_time: bool = False,
     service_date: date | None = None,
 ) -> list[Finding]:
-    visit = em_finding(em, billed, review, audit=audit, templated_time=templated_time)
+    visit = held_if_paid_more(em_finding(em, billed, review, audit=audit, templated_time=templated_time), service_date)
     add_ons = additions.add_on_findings(em, billed, visit)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, service_date=service_date)
     return [visit, *modifiers, *add_ons, *level_questions(visit)]
+
+
+def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
+    if visit.action != "replace" or not visit.code_before or not visit.code_after:
+        return visit
+    if not pays_more(visit.code_after, visit.code_before, service_date=service_date):
+        return visit
+    return replace(visit, default_choice="keep", detail={**visit.detail, "pays_more": True})
 
 
 def _service_date(encounter: Encounter | None) -> date | None:
