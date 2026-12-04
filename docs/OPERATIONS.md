@@ -244,8 +244,10 @@ years in any case.
 ## Copied-text index: backfill and rebuild
 
 Notes are indexed for copied text when they are read ([0083](decisions/0083-copied-text-across-notes.md)).
-Notes read before migration 0032, and every note after a change of `SECRET_KEY` (the fingerprints are keyed
-from it), are indexed by a one-off task with the API image. Without options it covers every practice and the
+The worker indexes read notes that have no index yet, 200 every 5 minutes, so notes read before
+migration 0032 need no manual step.
+After a change of `SECRET_KEY` (the fingerprints are keyed from it) every note is indexed again by a one-off
+task with the API image, which can also cover a single practice or a wider range. Without options it covers every practice and the
 dates of service of the last 180 days:
 
 ```

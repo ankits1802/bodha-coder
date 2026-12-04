@@ -6,11 +6,11 @@ from datetime import date
 from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import VOIDED, Analysis, Note
+from app.models import VOIDED, Analysis, Note, NoteText, PassageNote
 from app.services.copied_text import mark_crossings
 from app.services.passage_index import index_note
 
-__all__ = ["BackfillCursor", "backfill_note", "backfill_page"]
+__all__ = ["BackfillCursor", "backfill_note", "backfill_page", "unindexed_notes"]
 
 
 @dataclass(frozen=True)
@@ -39,3 +39,15 @@ async def backfill_note(db: AsyncSession, note_id: str) -> bool:
         await mark_crossings(db, note.id, at=read_at or note.created_at)
     await db.commit()
     return indexed is not None
+
+
+async def unindexed_notes(db: AsyncSession, *, since: date, limit: int) -> list[str]:
+    has_text = select(NoteText.id).where(NoteText.note_id == Note.id, NoteText.source == "document").exists()
+    indexed = select(PassageNote.id).where(PassageNote.note_id == Note.id).exists()
+    query = (
+        select(Note.id)
+        .where(Note.status != VOIDED, Note.service_date >= since, has_text, ~indexed)
+        .order_by(Note.service_date, Note.id)
+        .limit(limit)
+    )
+    return list((await db.scalars(query)).all())

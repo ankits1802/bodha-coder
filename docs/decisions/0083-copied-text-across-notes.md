@@ -130,6 +130,10 @@ on a cluster, the cluster's `flagged_at` is set.
 - `python -m app.scripts.backfill_passages [--practice ID] [--days 180] [--batch 500]` indexes existing notes
   by date of service, one transaction per note, and sets `flagged_at` to the note's read time, so a backfill
   does not appear as new patterns in the morning email. It is safe to run again.
+- The worker also catches up on its own: every 5 minutes it indexes up to 200 read notes of the last 180
+  days that have no `passage_notes` row (`passage_backfill.unindexed_notes`, oldest date of service first,
+  the same `backfill_note`), so notes read before migration 0032 are indexed after a deploy without a
+  one-off task. A note that fails is logged and tried again on the next pass.
 - Changing `SECRET_KEY` changes every fingerprint: run the backfill after a rotation, or old and new
   passages will not match.
 - Sizing at about 15 rows a note: 3,000 notes a day for 180 days is 540,000 notes and about 8 million

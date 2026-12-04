@@ -39,7 +39,8 @@ from app.services.evaluation_runs import fail_evaluation, fail_stale_evaluations
 from app.services.file_sweep import sweep_orphan_files
 from app.services.intake import poll_intake
 from app.services.job_control import queue_counts, requeue_interrupted
-from app.services.passage_index import prune_passages
+from app.services.passage_backfill import backfill_note, unindexed_notes
+from app.services.passage_index import PASSAGE_RETENTION_DAYS, prune_passages
 from app.services.paypal_charges import charge_due_periods
 from app.services.plan_notices import notify_plans_ending
 from app.services.provider_messages import send_due_messages
@@ -57,6 +58,8 @@ EHR_INTERVAL_SECONDS = 60
 EVALUATION_INTERVAL_SECONDS = 60
 SWEEP_INTERVAL_SECONDS = 86_400
 PASSAGE_PRUNE_INTERVAL_SECONDS = 86_400
+PASSAGE_CATCH_UP_INTERVAL_SECONDS = 300
+PASSAGE_CATCH_UP_BATCH = 200
 CHART_REPORT_INTERVAL_SECONDS = 300
 PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
@@ -185,6 +188,18 @@ async def prune_passages_once() -> None:
         await prune_passages(db, utcnow().date())
 
 
+async def index_missing_passages_once() -> None:
+    since = utcnow().date() - timedelta(days=PASSAGE_RETENTION_DAYS)
+    async with SessionFactory() as db:
+        missing = await unindexed_notes(db, since=since, limit=PASSAGE_CATCH_UP_BATCH)
+    for note_id in missing:
+        try:
+            async with SessionFactory() as db:
+                await backfill_note(db, note_id)
+        except Exception:
+            logger.exception("indexing the passages of note %s failed", note_id)
+
+
 async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
     async with SessionFactory() as db:
         await poll_acknowledgments(db, store, link, utcnow())
@@ -266,6 +281,7 @@ async def run() -> None:
         every(EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps)),
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         every(PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
+        every(PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         every(
