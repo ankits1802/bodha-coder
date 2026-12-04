@@ -31,9 +31,9 @@ async def backfill_page(
     return [BackfillCursor(*found) for found in rows.all()]
 
 
-async def backfill_note(db: AsyncSession, note_id: str) -> bool:
+async def backfill_note(db: AsyncSession, note_id: str, *, refresh: bool = False) -> bool:
     note = await db.get_one(Note, note_id)
-    indexed = await index_note(db, note)
+    indexed = await index_note(db, note, refresh=refresh)
     if indexed is not None:
         read_at = await db.scalar(select(Analysis.finished_at).where(Analysis.id == note.current_analysis_id))
         await mark_crossings(db, note.id, at=read_at or note.created_at)

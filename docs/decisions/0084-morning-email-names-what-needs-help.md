@@ -19,7 +19,7 @@ emailed notes, a failed EHR pull or a payment, plan, rejected-claim or join noti
 
   | Item | Counted | Who |
   |---|---|---|
-  | Provider questions with no answer after 48 hours | requests `sent`, sent 48 hours or more ago, link still live | admin |
+  | Provider questions with no answer after 48 hours | requests `sent` whose provider was told 48 hours or more ago (`notify_at`, else when written), link still live | admin |
   | Provider requests that expired in the last day | requests `expired` whose deadline passed in the last 24 hours | admin |
   | Notes due within 24 hours with no one assigned | open notes, not waiting on a provider, unassigned, due within 24 hours | admin |
   | Notes Bodha could not read | notes with status `failed` | admin |

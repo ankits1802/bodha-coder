@@ -25504,6 +25504,8 @@
             "name": "cluster_id",
             "required": true,
             "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Cluster Id",
               "type": "integer"
             }
@@ -25601,6 +25603,8 @@
             "name": "cluster_id",
             "required": true,
             "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
               "title": "Cluster Id",
               "type": "integer"
             }

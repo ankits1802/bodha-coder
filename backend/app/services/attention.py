@@ -125,7 +125,7 @@ def _unanswered(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], .
     return (
         AddendumRequest.practice_id == practice_id,
         AddendumRequest.status == "sent",
-        AddendumRequest.created_at <= now - ESCALATE_AFTER,
+        func.coalesce(AddendumRequest.notify_at, AddendumRequest.created_at) <= now - ESCALATE_AFTER,
         AddendumRequest.expires_at > now,
     )
 

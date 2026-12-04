@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import Response
 
 from app.api.blinding import SightedReader
@@ -22,6 +22,8 @@ from app.services import copied_text_report, day_checks, defense_packet, em_mix
 router = APIRouter(tags=["defensibility"], route_class=ExactRoute)
 ComplianceReader = Annotated[Actor, Depends(require(*COMPLIANCE))]
 COPIED_TEXT = "/compliance/copied-text"
+LARGEST_ID = 2**63 - 1
+ClusterId = Annotated[int, Path(ge=1, le=LARGEST_ID)]
 
 
 def em_benchmark_data() -> EmBenchmarks:
@@ -60,12 +62,12 @@ async def copied_text(db: Db, actor: ComplianceReader, month: str | None = None)
 
 
 @router.get(f"{COPIED_TEXT}/{{cluster_id}}", response_model=CopiedPatternDetail)
-async def copied_pattern(cluster_id: int, provider_id: str, db: Db, actor: ComplianceReader) -> dict[str, Any]:
+async def copied_pattern(cluster_id: ClusterId, provider_id: str, db: Db, actor: ComplianceReader) -> dict[str, Any]:
     return await copied_text_report.copied_pattern(db, actor, cluster_id, provider_id)
 
 
 @router.post(f"{COPIED_TEXT}/{{cluster_id}}/template", response_model=CopiedTemplate)
-async def approve_template(cluster_id: int, db: Db, actor: ComplianceReader) -> dict[str, Any]:
+async def approve_template(cluster_id: ClusterId, db: Db, actor: ComplianceReader) -> dict[str, Any]:
     return await copied_text_report.approve_template(db, actor, cluster_id)
 
 

@@ -1,6 +1,8 @@
 from app.core.passages import (
     ASSESSMENT_PLAN,
+    EXAM,
     HPI,
+    ROS,
     TIME,
     name_words,
     normal_words,
@@ -115,6 +117,35 @@ def test_a_time_statement_is_a_sentence_with_minutes_and_a_word_about_time_spent
     )
 
 
-def test_name_words_are_the_letters_of_each_name_part():
-    assert name_words("Diaz, Ana M.") == frozenset({"diaz", "ana", "m"})
+def test_name_words_are_the_letters_of_each_name_part_without_initials():
+    assert name_words("Diaz, Ana M.") == frozenset({"diaz", "ana"})
     assert name_words(None) == frozenset()
+
+
+def test_a_patients_initials_drop_no_word_from_the_note():
+    words = normal_words("I reviewed a plan with staff", name_words("Smith, John A. I."))
+
+    assert words == ("i", "reviewed", "a", "plan", "with", "staff")
+
+
+def test_a_heading_with_its_abbreviation_or_a_second_heading_starts_its_section():
+    text = (
+        "Chief complaint: follow-up\n"
+        "HISTORY OF PRESENT ILLNESS (HPI):\n"
+        "Seen for dementia.\n"
+        "REVIEW OF SYSTEMS (ROS): negative\n"
+        "CC/HPI: knee pain\n"
+        "Physical Exam (limited by dementia):\n"
+        "Alert.\n"
+        "Plan (see above) was reviewed.\n"
+    )
+
+    spans = [(span.section, text[span.start : span.end]) for span in note_paragraphs(text)]
+
+    assert spans == [
+        (None, "follow-up"),
+        (HPI, "Seen for dementia."),
+        (ROS, "negative"),
+        (HPI, "knee pain"),
+        (EXAM, "Alert.\nPlan (see above) was reviewed."),
+    ]

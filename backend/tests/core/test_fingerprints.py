@@ -105,12 +105,13 @@ def test_a_fingerprint_is_the_exact_hash_the_simhash_of_its_grams_and_their_band
     assert fingerprint(fingerprint_key(SECRET, "practice-1"), words).exact != found.exact
 
 
-def test_the_patient_key_ignores_name_order_case_and_punctuation():
+def test_the_patient_key_ignores_name_order_case_punctuation_and_initials():
     born = date(1940, 5, 2)
     expected = int.from_bytes(_reference_hmac(b"k" * 32, b"patient\x00ana diaz|1940-05-02", 8), "big", signed=True)
 
     assert patient_key(KEY, "Diaz, Ana", born) == expected
     assert patient_key(KEY, "ANA diaz", born) == expected
+    assert patient_key(KEY, "Diaz, Ana M.", born) == expected
     assert patient_key(KEY, "Ana Diaz", date(1940, 5, 3)) != expected
     assert patient_key(KEY, "Ana Diaz", None) != expected
     assert patient_key(KEY, None, born) is None
