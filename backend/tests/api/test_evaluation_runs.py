@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import func, select
 
-from app.ai.contracts import AddOnSuggestion, DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import AddOnSuggestion, DiagnosisFinding, PatientFacts, ReviewReport
 from app.ai.errors import ModelUnavailable
 from app.ai.review import PROMPT_VERSION
 from app.codes.payer_rules import Payer
@@ -14,6 +14,7 @@ from app.services.evaluation_runs import run_evaluation
 from tests.api.payer_helpers import add_payer
 from tests.api.quality_helpers import SequenceReviewer, approved_note, higher_report, read_note
 from tests.builders import DOCUMENTED, analysis_deps, marisol_report, practice_with_provider
+from tests.em_reports import time_statement, timed_em
 from tests.fakes import FailingReviewer, ScriptedReviewer
 
 
@@ -109,12 +110,10 @@ async def test_an_evaluation_reads_the_billed_claim_as_uploaded_not_the_coders_e
 def timed_report() -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(name="Marisol Reyes", age=52, sex="female"),
-        em=EmReview(
-            code="99215",
-            basis="Time",
-            mdm_level="Moderate",
-            time_minutes=70,
-            evidence=["Total time on the date of the encounter: 70 minutes."],
+        em=timed_em(
+            "99215",
+            70,
+            evidence=[time_statement(70)],
             add_on_codes=[
                 AddOnSuggestion(code="96127", name="Depression screening", units=1),
                 AddOnSuggestion(code="99417", name="Prolonged service", units=2),

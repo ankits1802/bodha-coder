@@ -33,6 +33,18 @@ _PATIENT = re.compile(
 _AGE = re.compile(r"\b(\d{1,3})-year-old\b")
 _PLAN_LINE = re.compile(r"^\s*\d+\.\s+\S.*$", re.M)
 _WORD = re.compile(r"[a-z]{4,}")
+_DRUG = re.compile(r"\b(?:increase|add|start|stop|continue|change)\s+([A-Za-z]{4,})", re.I)
+_MEASURE = re.compile(
+    r"\b(?:A1c|BP|blood pressure|heart rate|glucose|INR|TSH|creatinine)\b[^.\n]{0,20}?\d[\d./%]*", re.I
+)
+PROBLEM_NAME = "Problem addressed"
+PROBLEM_BY_LEVEL = {
+    "Straightforward": "self_limited",
+    "Low": "stable_chronic",
+    "Moderate": "chronic_progressing",
+    "High": "threat_to_life",
+}
+RISK_BY_LEVEL = {"Low": "otc_drug", "Moderate": "sdoh_limiting", "High": "hospitalization"}
 
 
 @dataclass(frozen=True)
@@ -112,25 +124,51 @@ def _patient(note: str) -> dict[str, Any]:
 
 def _em(visit: _Visit, note: str) -> dict[str, Any]:
     level = visit.mdm
+    quotes = _plan_quotes(note)
     return {
         "code": visit.code,
         "basis": "MDM",
-        "mdm_level": level,
-        "mdm_elements": _elements(level) if level else None,
+        **_evidence(level, quotes, note),
         "justification": f"Medical decision making is {level.lower()}." if level else "The note supports this visit.",
-        "evidence": _plan_quotes(note)[:1],
+        "evidence": quotes[:1],
         "next_level_needs": [] if level == "High" else list(NEXT_LEVEL_NEEDS),
         "modifiers": [],
         "add_on_codes": [],
     }
 
 
-def _elements(level: str) -> dict[str, Any]:
-    return {
-        "problems": {"level": level, "reason": "Problems addressed in the assessment."},
-        "data": {"level": level, "reason": "Results and records reviewed at the visit."},
-        "risk": {"level": level, "reason": "Management chosen in the plan."},
+def _evidence(level: str | None, quotes: list[str], note: str) -> dict[str, list[dict[str, Any]]]:
+    if level is None or not quotes:
+        return {"problems": [], "data": [], "risk": []}
+    first, plan = quotes[0], quotes[-1]
+    problem = {
+        "name": PROBLEM_NAME,
+        "category": PROBLEM_BY_LEVEL[level],
+        "status": level.lower(),
+        "assessment_quote": first,
+        "plan_quote": plan,
     }
+    return {"problems": [problem], "data": [], "risk": _risk(level, quotes, note)}
+
+
+def _risk(level: str, quotes: list[str], note: str) -> list[dict[str, Any]]:
+    kind = RISK_BY_LEVEL.get(level)
+    if kind is None:
+        return []
+    drug = next(((found[1], quote) for quote in quotes if (found := _DRUG.search(quote))), None)
+    measure = _MEASURE.search(note)
+    if level == "Moderate" and drug is not None and measure is not None:
+        name, quote = drug
+        return [
+            {
+                "kind": "prescription_drug",
+                "drug": name,
+                "decision": "change",
+                "effect_quote": measure[0],
+                "quote": quote,
+            }
+        ]
+    return [{"kind": kind, "drug": "", "decision": "", "effect_quote": "", "quote": quotes[0]}]
 
 
 def _diagnoses(request: DemoRequest, names: dict[str, str]) -> list[dict[str, Any]]:

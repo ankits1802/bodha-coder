@@ -8,6 +8,7 @@ from app.core.db import SessionFactory
 from app.models import AuditRun, AuditSample
 from tests.api.quality_helpers import CODER_EMAIL, SERVICE_DAY, approved_note, note_of_item, read_note, user_id
 from tests.builders import DOCUMENTED, invite_member, practice_with_provider, sign_in
+from tests.em_reports import MARISOL_QUOTES
 
 PERIOD = {"start": SERVICE_DAY, "end": SERVICE_DAY}
 ANSWERS = {
@@ -214,7 +215,7 @@ async def test_a_trainee_codes_blind_then_sees_bodha_the_claim_and_a_running_sco
     assert feedback["bodha"]["em"] == "99214"
     assert feedback["claim"]["em"] == ("99214" if which == "first" else "99215")
     visit = next(row for row in feedback["suggestions"] if row["kind"] == "em")
-    assert (visit["code_before"], visit["code_after"], visit["evidence"]) == ("99215", "99214", ["increase metformin"])
+    assert (visit["code_before"], visit["code_after"], visit["evidence"]) == ("99215", "99214", list(MARISOL_QUOTES))
 
     after = (await harness.client.get("/api/training", headers=coder)).json()
     assert (after["sets"][0]["done"], after["scores"]["claim"]["notes"]) == (1, 1)

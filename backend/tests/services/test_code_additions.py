@@ -2,11 +2,12 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import AddOnSuggestion, EmReview, ModifierSuggestion, ReviewReport
+from app.ai.contracts import AddOnSuggestion, ModifierSuggestion, ReviewReport
 from app.codes.billing_codes import Code
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for, claim, place
+from tests.em_reports import em_at
 
 BILLED = (Code("99215", "CPT"), Code("20610", "CPT"), Code("M17.11", "ICD-10"))
 
@@ -17,7 +18,7 @@ def icd():
 
 
 def _report(code: str, modifiers: list[ModifierSuggestion], add_ons: list[AddOnSuggestion]) -> ReviewReport:
-    return ReviewReport(em=EmReview(code=code, mdm_level="Moderate", modifiers=modifiers, add_on_codes=add_ons))
+    return ReviewReport(em=em_at(code, "Moderate", modifiers=modifiers, add_on_codes=add_ons))
 
 
 def _by_key(findings: list[Finding]) -> dict[str, Finding]:

@@ -11,10 +11,12 @@ each, and map each to the most specific ICD-10-CM code the documentation support
 code from the ENCOUNTER CONTEXT that the note does not document, with status "unsupported".
 
 status, exactly one of:
-- "supported": the note documents the condition and at least one MEAT element for it at THIS encounter (Monitor:
-  symptoms, progression or regression; Evaluate: test results, examination findings, response to treatment;
-  Assess: status, discussion, review of records; Treat: medication, therapy, referral or another modality), and
-  the code you give is as specific as the note allows.
+- "supported": the note documents the condition with an assessment at THIS encounter AND at least one of
+  Monitor, Evaluate or Treat specific to that condition (Monitor: symptoms, progression or regression; Evaluate:
+  test results, examination findings or response to treatment for this condition; Treat: a medication, therapy,
+  referral or other modality for this condition), and the code you give is as specific as the note allows. A
+  status word alone ("stable", "chronic", "controlled", "history of") with no monitoring, evaluation or treatment
+  of the condition is NOT supported: it is "unsupported".
 - "needs_specificity": MEAT is met, but the documentation supports only an unspecified or less specific code than
   the condition usually has (missing type, stage, acuity, laterality, severity, cause or linkage; for example
   "CKD" with no stage, or "diabetes" with no type). Give the code the note supports today, and say in suggestion
@@ -25,8 +27,9 @@ status, exactly one of:
   symptom or abnormal finding the note documents instead (for example R05.9 for a cough with "probable
   pneumonia"), and suggestion says the uncertain condition itself is not coded. This claim is a provider claim, so
   the rule applies in every setting, including inpatient visits.
-- "unsupported": documented without MEAT at this encounter (history or problem list only, a resolved condition) or
-  a billed code the note does not support. It should not be reported for this encounter: say so in suggestion.
+- "unsupported": documented without MEAT at this encounter (history or problem list only, a one-line "stable"
+  with nothing else, a resolved condition) or a billed code the note does not support. It should not be reported
+  for this encounter: say so in suggestion.
 
 For each diagnosis:
 - name: the diagnosis as the note words it (for a billed code the note does not mention, the condition the code

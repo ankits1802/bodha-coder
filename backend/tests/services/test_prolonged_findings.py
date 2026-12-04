@@ -7,8 +7,14 @@ from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for, claim
+from tests.em_reports import em_at
 
-TIME_STATEMENT = "Total time on the date of the encounter: 70 minutes."
+
+def _statement(minutes: int) -> str:
+    return f"Total time on the date of the encounter: {minutes} minutes."
+
+
+TIME_STATEMENT = _statement(70)
 
 
 @pytest.fixture(scope="module")
@@ -17,14 +23,11 @@ def icd():
 
 
 def _em(code: str, *, minutes: int | None = 70, by_time: bool = True, add_ons=()) -> EmReview:
-    return EmReview(
-        code=code,
-        basis="Time" if by_time else "MDM",
-        mdm_level="Moderate",
-        time_minutes=minutes,
-        evidence=[TIME_STATEMENT],
-        add_on_codes=list(add_ons),
-    )
+    timing = {"time_minutes": minutes, "time_quote": _statement(minutes) if minutes is not None else ""}
+    shared = {"evidence": [TIME_STATEMENT], "add_on_codes": list(add_ons), **timing}
+    if by_time:
+        return EmReview(code=code, basis="Time", **shared)
+    return em_at(code, "High", basis="MDM", **shared)
 
 
 def _findings(icd, billed: str, em: EmReview) -> dict[str, Finding]:
@@ -102,7 +105,8 @@ def test_a_billed_99417_without_support_is_suggested_for_removal(icd, em, reason
 
 def test_billed_99417_units_the_time_does_not_give_are_corrected(icd):
     item = _findings(icd, "99215, 99417, I10", _em("99215", minutes=72))["cpt:99417"]
-    assert (item.action, item.code_before, item.code_after, item.detail) == ("replace", "99417", "99417", {"units": 2})
+    assert (item.action, item.code_before, item.code_after, item.detail["units"]) == ("replace", "99417", "99417", 2)
+    assert [rule["id"] for rule in item.detail["why"]["rules"]] == ["addon.prolonged"]
     assert item.reasoning == "72 minutes with 99215 is 2 units of 99417, not 1."
     assert _claim(icd, "99215, 99417, I10", _em("99215", minutes=72)) == ["99215", "99417 ×2", "I10"]
     assert _claim(icd, "99215, 99417, I10", _em("99215", minutes=72), {"cpt:99417": "keep"}) == [

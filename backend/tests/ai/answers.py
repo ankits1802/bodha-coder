@@ -15,6 +15,8 @@ NOTE = (
 )
 PDF = b"%PDF-1.4 scanned note without a text layer"
 BILLED = (BilledCode("99215", "CPT"), BilledCode("E11.9", "ICD-10"))
+METFORMIN_PLAN = "increase metformin to 1000 mg twice daily"
+A1C_RESULT = "A1c 8.4 on 11/02"
 ALL_SECTIONS: tuple[Section, ...] = ("em", "diagnoses", "code_review", "cdi", "audit", "mips", "hcc")
 
 
@@ -49,13 +51,9 @@ def em_answer() -> dict[str, Any]:
     return {
         "code": "99214",
         "basis": "MDM",
-        "mdm_level": "Moderate",
-        "mdm_elements": {
-            "problems": {"level": "Moderate", "reason": "Two chronic illnesses, diabetes not at goal."},
-            "data": {"level": "Low", "reason": "A1c result reviewed."},
-            "risk": {"level": "Moderate", "reason": "Prescription drug management."},
-        },
+        **em_evidence_answer(),
         "time_minutes": None,
+        "time_quote": "",
         "justification": "Two chronic illnesses, A1c reviewed, prescription drug management. Meets 2 of 3 at Moderate.",
         "evidence": ["increase metformin to 1000 mg twice daily"],
         "next_level_needs": ["A chronic illness with severe exacerbation, or extensive data"],
@@ -71,6 +69,30 @@ def em_answer() -> dict[str, Any]:
             }
         ],
     }
+
+
+def em_evidence_answer() -> dict[str, list[dict[str, Any]]]:
+    return {
+        "problems": [
+            _problem("Type 2 diabetes", "chronic_progressing", "Type 2 diabetes with hyperglycemia", METFORMIN_PLAN),
+            _problem("Hypertension", "chronic_progressing", "Hypertension above goal", "start amlodipine 5 mg daily"),
+            _problem("CKD", "stable_chronic", "CKD, stable", ""),
+        ],
+        "data": [{"kind": "test_result", "item": "A1c", "source": "lab", "quote": A1C_RESULT, "reason_quote": ""}],
+        "risk": [
+            {
+                "kind": "prescription_drug",
+                "drug": "metformin",
+                "decision": "change",
+                "effect_quote": A1C_RESULT,
+                "quote": METFORMIN_PLAN,
+            }
+        ],
+    }
+
+
+def _problem(name: str, category: str, assessment: str, plan: str) -> dict[str, str]:
+    return {"name": name, "category": category, "status": "", "assessment_quote": assessment, "plan_quote": plan}
 
 
 def diagnoses_answer() -> list[dict[str, Any]]:

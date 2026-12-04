@@ -6,7 +6,6 @@ from sqlalchemy import select
 
 from app.ai.contracts import (
     DiagnosisFinding,
-    EmReview,
     ModelClient,
     PatientFacts,
     ReviewInputs,
@@ -16,6 +15,7 @@ from app.ai.contracts import (
 from app.core.db import SessionFactory
 from app.models import AuditRun, AuditSample, Note, User, utcnow
 from tests.builders import DOCUMENTED, Harness, Practice, read_next_note, upload_note
+from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT
 
 SERVICE_DAY = "2026-11-25"
@@ -36,7 +36,7 @@ class SequenceReviewer:
 def matching_report() -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(name="Marisol Reyes", age=67, sex="female"),
-        em=EmReview(code="99215", mdm_level="High", justification="High decision-making.", evidence=["A1c 8.4"]),
+        em=em_at("99215", "High", justification="High decision-making.", evidence=["A1c 8.4"]),
         diagnoses=[
             DiagnosisFinding(name="Hypertension", icd10="I10", status="supported", evidence=["Hypertension"]),
             DiagnosisFinding(name="Type 2 diabetes", icd10="E11.9", status="supported", evidence=["type 2 diabetes"]),
@@ -47,7 +47,7 @@ def matching_report() -> ReviewReport:
 
 def higher_report() -> ReviewReport:
     return ReviewReport(
-        em=EmReview(code="99215", mdm_level="High", justification="High decision-making."),
+        em=em_at("99215", "High", justification="High decision-making."),
         diagnoses=[DiagnosisFinding(name="Hypertension", icd10="I10", status="supported")],
     )
 

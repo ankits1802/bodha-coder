@@ -64,7 +64,7 @@ def departs_from_bodha(finding: Finding, choice: str) -> bool:
     if finding.kind not in CHANGE_KINDS or choice not in REJECTING_CHOICES:
         return False
     if finding.action in PROPOSAL_ACTIONS:
-        return True
+        return choice != finding.default_choice
     return finding.action in FLAGGING_ACTIONS and finding.code_before is not None and choice == "keep"
 
 

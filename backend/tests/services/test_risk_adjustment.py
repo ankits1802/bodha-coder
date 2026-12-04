@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.ai.hcc import HccReview, SuspectedCondition
 from app.codes.billing_codes import Code
 from app.codes.hcc import HccCategory, HccInteraction, HccMapping, HccModel
@@ -10,6 +10,7 @@ from app.codes.icd import load_catalog
 from app.services.findings import build_findings
 from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, open_questions, place
+from tests.em_reports import em_at
 
 BILLED = (Code("99214", "CPT"), Code("E11.9", "ICD-10"), Code("I50.22", "ICD-10"))
 
@@ -59,7 +60,7 @@ def _suspected(code: str) -> SuspectedCondition:
 def _report(age: int | None, *suspected: SuspectedCondition, birth_date: date | None = None) -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(age=age, sex="female", birth_date=birth_date),
-        em=EmReview(code="99214", mdm_level="Moderate"),
+        em=em_at("99214", "Moderate"),
         diagnoses=[
             _supported("E11.22", "Type 2 diabetes with diabetic chronic kidney disease"),
             _supported("I50.22", "Chronic systolic heart failure"),
@@ -103,6 +104,16 @@ def test_a_billed_category_without_documentation_is_unsupported(model, icd):
     report = _report(70).model_copy(update={"diagnoses": [_supported("I50.22", "Chronic systolic heart failure")]})
     rows = _summary(risk_adjustment_findings(report, BILLED, icd, model)).detail["categories"]
     assert [(row["hcc"], row["status"]) for row in rows] == [("HCC38", "unsupported"), ("HCC226", "captured")]
+
+
+def test_a_condition_documented_only_as_stable_is_not_captured(model, icd):
+    stable_only = DiagnosisFinding(
+        name="Chronic systolic heart failure", icd10="I50.22", status="unsupported", evidence=["CHF, stable."]
+    )
+    diagnoses = [_supported("E11.9", "Type 2 diabetes"), stable_only]
+    report = _report(70).model_copy(update={"diagnoses": diagnoses})
+    rows = _summary(risk_adjustment_findings(report, BILLED, icd, model)).detail["categories"]
+    assert [(row["hcc"], row["status"]) for row in rows] == [("HCC38", "captured"), ("HCC226", "unsupported")]
 
 
 def test_without_an_age_categories_are_listed_without_scores(model, icd):

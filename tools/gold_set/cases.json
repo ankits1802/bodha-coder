@@ -3084,12 +3084,12 @@
       },
       "mdm": {
         "problems": "Low",
-        "data": "Straightforward",
+        "data": "Low",
         "risk": "Moderate"
       },
       "total_minutes": null,
       "rationale": {
-        "level": "MDM low. Problems: one stable chronic illness. Data: review of external notes from one source, below limited. Risk: moderate (prescription drug management). Low MDM is 99304 (straightforward or low).",
+        "level": "MDM low. Problems: one stable chronic illness. Data: limited: the history comes from staff and family because dementia limits her own history, an assessment requiring an independent historian; the outside neurology notes add one source. Risk: moderate (prescription drug management). Problems and data are low: 99304 (straightforward or low).",
         "codes": {
           "99304": "Initial nursing facility care, low MDM: first visit by this physician after admission to the facility.",
           "G30.1": "Alzheimer's disease with late onset, sequenced first as the etiology.",
@@ -4923,13 +4923,13 @@
         }
       },
       "mdm": {
-        "problems": "Moderate",
+        "problems": "Low",
         "data": "Low",
         "risk": "Low"
       },
       "total_minutes": null,
       "rationale": {
-        "level": "MDM low. Problems: two stable chronic illnesses (moderate). Data: limited (review of the metabolic panel and the A1c results). Risk: low: the plan says continue current medications and names no drug, so there is no prescription drug management. Data and risk are low: 99308.",
+        "level": "MDM low. Problems: hypertension and diabetes are each assessed as stable on one line with no plan of its own (continue current medications names no problem and no drug), so together they count as one low problem. Data: limited (review of the metabolic panel and the A1c results). Risk: low: the plan names no drug, so there is no prescription drug management. 99308.",
         "codes": {
           "99308": "Subsequent nursing facility care, low MDM.",
           "I10": "Essential (primary) hypertension, documented as stable.",
@@ -5039,6 +5039,955 @@
         },
         "modifiers": {},
         "billing": "Billed correctly."
+      }
+    },
+    {
+      "id": "GS-51",
+      "title": "Hypothyroidism and hyperlipidemia with bare continue orders, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-06",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 84
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Routine monthly follow-up."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "84-year-old long-term resident of Bramblecrest Care Center seen for routine follow-up of hypothyroidism and hyperlipidemia. She has no new complaints today and nursing reports no change in her routine."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for chest pain, shortness of breath, fever and new pain."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "126/74",
+                "70",
+                "16",
+                "97.7 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and pleasant, in no distress. Heart regular, no murmur. Lungs clear. No leg edema."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Hypothyroidism, stable: continue levothyroxine 75 mcg daily. 2. Hyperlipidemia, stable: continue atorvastatin 40 mg nightly. Follow up next month."
+        }
+      ],
+      "billed": [
+        "99309",
+        "E03.9",
+        "E78.5"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "E03.9",
+          "E78.5"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "E03.9",
+            "E78.5"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Straightforward",
+        "risk": "Low"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: two stable chronic illnesses, each with its own assessment and plan (moderate). Data: none. Risk: low: each drug is continued without its effect assessed at this visit (no thyroid or lipid result, symptom or side-effect statement), so it is not prescription drug management. Problems moderate, data and risk below moderate: low MDM, 99308.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "E03.9": "Hypothyroidism, unspecified: assessed as stable and treated with levothyroxine.",
+          "E78.5": "Hyperlipidemia, unspecified: assessed as stable and treated with atorvastatin."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 on prescription drug management, but a bare continue order without its effect assessed is low risk. One level too high."
+      }
+    },
+    {
+      "id": "GS-52",
+      "title": "Two one-line stable problems without plans, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-08",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 81
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Follow-up of kidney function and thyroid."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "81-year-old long-term resident of Bramblecrest Care Center seen for follow-up of chronic kidney disease and hypothyroidism after his monthly labs. He has no complaints and is eating and drinking well."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for swelling, change in urination, fatigue and cold intolerance."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "130/76",
+                "68",
+                "16",
+                "97.9 F",
+                "97%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert, in no distress. Heart regular. Lungs clear. No edema."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Facility labs from this week: basic metabolic panel with creatinine 1.3; TSH 2.1."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Chronic kidney disease stage 3a, stable, creatinine 1.3 unchanged. 2. Hypothyroidism, stable, TSH 2.1. Follow up in one month."
+        }
+      ],
+      "billed": [
+        "99309",
+        "N18.31",
+        "E03.9"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "N18.31",
+          "E03.9"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "E03.9",
+            "N18.31"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Low",
+        "data": "Low",
+        "risk": "Straightforward"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: two stable chronic illnesses, each assessed on one line with no plan of its own, count together as one low problem, not as two stable chronic illnesses. Data: limited (the metabolic panel and the TSH result). Risk: minimal, no management decided. Problems and data are low: 99308.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "N18.31": "Chronic kidney disease, stage 3a: assessed with its creatinine evaluated.",
+          "E03.9": "Hypothyroidism, unspecified: assessed with its TSH evaluated."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 as two stable chronic illnesses, but neither has a plan of its own. One level too high."
+      }
+    },
+    {
+      "id": "GS-53",
+      "title": "Venous insufficiency with nursing notes reviewed, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-13",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 88
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Follow-up of leg swelling."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "88-year-old long-term resident of Bramblecrest Care Center seen for follow-up of chronic venous insufficiency. She wears compression stockings during the day and reports mild ankle swelling by evening, unchanged."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for leg pain, redness, skin breakdown and shortness of breath."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "128/72",
+                "74",
+                "16",
+                "97.6 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and oriented. Heart regular. Lungs clear. Trace bilateral ankle edema, skin intact, no ulcers."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Nursing notes and the medication administration record for the past week."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Chronic venous insufficiency of both legs with mild ankle edema, stable: continue knee-high compression stockings during the day and leg elevation when seated."
+        }
+      ],
+      "billed": [
+        "99308",
+        "I87.2"
+      ],
+      "expected": {
+        "claim": [
+          "99307",
+          "I87.2"
+        ],
+        "scored": {
+          "em": "99307",
+          "icd": [
+            "I87.2"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Low",
+        "data": "Straightforward",
+        "risk": "Straightforward"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM straightforward. Problems: one stable chronic illness with its plan (low). Data: none; the facility's own nursing notes and medication administration record are not external notes. Risk: minimal (compression stockings and elevation). Data and risk are straightforward: 99307.",
+        "codes": {
+          "99307": "Subsequent nursing facility care, straightforward MDM.",
+          "I87.2": "Venous insufficiency (chronic) (peripheral): assessed and treated with compression."
+        },
+        "modifiers": {},
+        "billing": "Billed 99308 counting the nursing notes and the administration record as external data. One level too high."
+      }
+    },
+    {
+      "id": "GS-54",
+      "title": "Chronic kidney disease with tests ordered and reviewed the same day, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-15",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 79
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Rising creatinine."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "79-year-old long-term resident of Bramblecrest Care Center with chronic kidney disease stage 3b. His creatinine rose from 1.4 to 1.7 over the past month. He is drinking less according to nursing and has no other complaints."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for swelling, shortness of breath, nausea and change in urination."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "124/70",
+                "78",
+                "16",
+                "97.8 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert, mucous membranes slightly dry. Heart regular. Lungs clear. No edema."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Basic metabolic panel and urinalysis ordered this morning and reviewed this afternoon."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Chronic kidney disease stage 3b with creatinine up from 1.4 to 1.7 over a month: basic metabolic panel ordered this morning and reviewed, creatinine 1.7 and potassium 4.8; urinalysis ordered with it and reviewed, no protein or blood. Encourage oral fluids with each meal and recheck the panel in one week."
+        }
+      ],
+      "billed": [
+        "99309",
+        "N18.32"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "N18.32"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "N18.32"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Low",
+        "risk": "Straightforward"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: one chronic illness with progression (moderate). Data: limited: two unique tests, the metabolic panel and the urinalysis; a test ordered and reviewed counts once, and the recheck is the same panel. Risk: minimal (oral fluids). Problems moderate, data low, risk straightforward: 99308.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "N18.32": "Chronic kidney disease, stage 3b: evaluated with the metabolic panel and managed."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 counting each test once for the order and once for the result. One level too high."
+      }
+    },
+    {
+      "id": "GS-55",
+      "title": "Hypertension above goal with a lisinopril increase billed low, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-20",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 83
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Blood pressure above goal."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "83-year-old long-term resident of Bramblecrest Care Center with hypertension on lisinopril 10 mg daily. The facility blood pressure log for the past week shows systolic readings of 152 to 160. No headache, chest pain or dizziness."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for headache, chest pain, shortness of breath and dizziness."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "156/88",
+                "72",
+                "16",
+                "97.7 F",
+                "97%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and at baseline. Heart regular, no murmur. Lungs clear. No edema."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Hypertension, above goal with systolic readings of 152 to 160 on lisinopril 10 mg: increase lisinopril to 20 mg daily and recheck a basic metabolic panel in one week."
+        }
+      ],
+      "billed": [
+        "99308",
+        "I10"
+      ],
+      "expected": {
+        "claim": [
+          "99309",
+          "I10"
+        ],
+        "scored": {
+          "em": "99309",
+          "icd": [
+            "I10"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Straightforward",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM moderate. Problems: a chronic illness with progression, blood pressure above goal, with its plan (moderate). Data: one test ordered, minimal. Risk: moderate: prescription drug management, lisinopril named, increased at this visit, and its effect assessed against the readings. Problems and risk are moderate: 99309.",
+        "codes": {
+          "99309": "Subsequent nursing facility care, moderate MDM.",
+          "I10": "Essential (primary) hypertension, above goal and treated."
+        },
+        "modifiers": {},
+        "billing": "Billed 99308; every element of moderate MDM is documented with its own words. One level too low."
+      }
+    },
+    {
+      "id": "GS-56",
+      "title": "Diabetes managed and hypertension listed without a plan, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-22",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 80
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Follow-up of diabetes."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "80-year-old long-term resident of Bramblecrest Care Center with type 2 diabetes on metformin 500 mg twice daily and hypertension. She takes metformin without stomach upset. No falls or dizziness."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for increased thirst, urinary symptoms, nausea and dizziness."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "128/74",
+                "70",
+                "16",
+                "97.8 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert, pleasant. Heart regular. Lungs clear. Feet without wounds."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Facility labs from last week: hemoglobin A1c 6.8%."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Type 2 diabetes, A1c 6.8% at goal: continue metformin 500 mg twice daily, tolerating it without stomach upset. 2. Hypertension, stable, BP 128/74 today."
+        }
+      ],
+      "billed": [
+        "99308",
+        "E11.9",
+        "Z79.84",
+        "I10"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "E11.9",
+          "Z79.84",
+          "I10"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "E11.9",
+            "I10",
+            "Z79.84"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Low",
+        "data": "Straightforward",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: one stable chronic illness with its plan; hypertension is assessed but has no plan of its own, so it does not make two stable chronic illnesses (low). Data: one test result (the A1c), minimal. Risk: moderate: metformin named, continued, and its effect assessed (A1c at goal, no stomach upset). Problems low and risk moderate meet low: 99308. The quote that would support a plan for the second problem is not in the note, so the raise to 99309 is not suggested.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "E11.9": "Type 2 diabetes mellitus without complications: no complication is documented.",
+          "Z79.84": "Long term (current) use of oral hypoglycemic drugs: metformin continued.",
+          "I10": "Essential (primary) hypertension: assessed with today's blood pressure."
+        },
+        "modifiers": {},
+        "billing": "Billed correctly."
+      }
+    },
+    {
+      "id": "GS-57",
+      "title": "COPD exacerbation with depression listed only as stable, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-27",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 77
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Cough and wheezing."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "77-year-old long-term resident of Bramblecrest Care Center with chronic obstructive pulmonary disease. Nursing reports increased cough and wheezing for two days, more sputum and oxygen saturation of 91% on room air this morning. No fever."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Positive for cough, sputum and wheezing. Negative for fever, chest pain and leg swelling."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "138/82",
+                "92",
+                "22",
+                "98.4 F",
+                "91%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Mildly short of breath at rest. Scattered expiratory wheezes in both lungs. Heart regular, mildly fast."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. COPD with acute exacerbation, increased cough and wheeze with oxygen saturation 91% on room air: start prednisone 40 mg daily for 5 days and albuterol nebulizer every 6 hours as needed. 2. Major depressive disorder, recurrent, moderate, stable."
+        }
+      ],
+      "billed": [
+        "99309",
+        "J44.1",
+        "F33.1"
+      ],
+      "expected": {
+        "claim": [
+          "99309",
+          "J44.1"
+        ],
+        "scored": {
+          "em": "99309",
+          "icd": [
+            "J44.1"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Straightforward",
+        "risk": "Moderate"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM moderate. Problems: a chronic illness with exacerbation and its plan (moderate). Data: none. Risk: moderate: prednisone and albuterol started for the exacerbation documented with its saturation and wheeze. Problems and risk are moderate: 99309.",
+        "codes": {
+          "99309": "Subsequent nursing facility care, moderate MDM.",
+          "J44.1": "Chronic obstructive pulmonary disease with (acute) exacerbation: evaluated and treated."
+        },
+        "modifiers": {},
+        "billing": "Visit code billed correctly. F33.1 removed: the depression is listed as stable with no monitoring, evaluation or treatment at this visit, so it is not supported and not captured for risk adjustment."
+      }
+    },
+    {
+      "id": "GS-58",
+      "title": "Knee osteoarthritis with a total time statement, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-10-29",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 86
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Knee pain follow-up and family meeting."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "86-year-old long-term resident of Bramblecrest Care Center with osteoarthritis of both knees, comfortable on scheduled acetaminophen. Her daughter asked to review her mobility goals and fall risk during this visit."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for falls, new joint swelling, fever and new pain."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "132/76",
+                "72",
+                "16",
+                "97.6 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and oriented. Both knees with crepitus, no effusion or warmth. Walks with a walker, gait steady."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Bilateral primary osteoarthritis of the knees, stable: continue acetaminophen 650 mg three times daily and physical therapy twice weekly. Counseled the patient and her daughter on fall prevention and walker use. Total time on the date of service: 35 minutes, including counseling, care planning with the daughter and documentation."
+        }
+      ],
+      "billed": [
+        "99309",
+        "M17.0"
+      ],
+      "expected": {
+        "claim": [
+          "99309",
+          "M17.0"
+        ],
+        "scored": {
+          "em": "99309",
+          "icd": [
+            "M17.0"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Low",
+        "data": "Straightforward",
+        "risk": "Low"
+      },
+      "total_minutes": 35,
+      "rationale": {
+        "level": "MDM low (one stable chronic illness with its plan; over-the-counter drug and physical therapy, low risk), which is 99308. The documented total time on the date of service, 35 minutes, reaches 99309 (30 to 44 minutes), so the level is set by time: 99309.",
+        "codes": {
+          "99309": "Subsequent nursing facility care, by a total time of 35 minutes on the date of service.",
+          "M17.0": "Bilateral primary osteoarthritis of knee: assessed and treated."
+        },
+        "modifiers": {},
+        "billing": "Billed correctly, on time."
+      }
+    },
+    {
+      "id": "GS-59",
+      "title": "Staff history while the patient can give it, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-11-03",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "coldbrook",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "male",
+        "age": 88
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Routine follow-up."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "88-year-old long-term resident of Bramblecrest Care Center, alert and oriented to person, place and time, seen for follow-up of diet-controlled type 2 diabetes and prostate enlargement. History from the patient and from the nursing staff, who report no falls and a good appetite."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for increased thirst, urinary frequency, urgency and weak stream."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "130/78",
+                "70",
+                "16",
+                "97.9 F",
+                "96%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert and oriented to person, place and time, answers questions appropriately. Heart regular. Lungs clear. Abdomen soft."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Facility labs from last week: hemoglobin A1c 6.4%."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Type 2 diabetes, diet-controlled, A1c 6.4% at goal: continue the consistent-carbohydrate diet. 2. Benign prostatic hyperplasia without urinary symptoms, stable: continue to monitor voiding with nursing."
+        }
+      ],
+      "billed": [
+        "99308",
+        "E11.9",
+        "N40.0"
+      ],
+      "expected": {
+        "claim": [
+          "99307",
+          "E11.9",
+          "N40.0"
+        ],
+        "scored": {
+          "em": "99307",
+          "icd": [
+            "E11.9",
+            "N40.0"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Straightforward",
+        "risk": "Straightforward"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM straightforward. Problems: two stable chronic illnesses, each with its plan (moderate). Data: one test result (the A1c); the nursing staff are not an independent historian because the patient is alert and oriented and gives his own history (minimal). Risk: minimal (diet and monitoring). Data and risk are straightforward: 99307.",
+        "codes": {
+          "99307": "Subsequent nursing facility care, straightforward MDM.",
+          "E11.9": "Type 2 diabetes mellitus without complications, diet-controlled: no drug code applies.",
+          "N40.0": "Benign prostatic hyperplasia without lower urinary tract symptoms: assessed and monitored."
+        },
+        "modifiers": {},
+        "billing": "Billed 99308 counting the staff as an independent historian. One level too high."
+      }
+    },
+    {
+      "id": "GS-60",
+      "title": "Diabetes with hyperglycemia and a metabolic panel read as one test, subsequent nursing facility visit",
+      "visit": {
+        "service_date": "2026-11-05",
+        "place_of_service": "32",
+        "visit_type": "Established patient",
+        "provider": "quellmont",
+        "payer": "medicare"
+      },
+      "patient": {
+        "sex": "female",
+        "age": 82
+      },
+      "sections": [
+        {
+          "heading": "Chief complaint",
+          "text": "Higher blood sugars."
+        },
+        {
+          "heading": "History of present illness",
+          "text": "82-year-old long-term resident of Bramblecrest Care Center with diet-controlled type 2 diabetes and chronic constipation. Her fasting glucose has risen over the past month. She has a good appetite and regular bowel movements on docusate."
+        },
+        {
+          "heading": "Review of systems",
+          "text": "Negative for increased thirst, urinary symptoms, abdominal pain and nausea."
+        },
+        {
+          "heading": "Vitals",
+          "table": {
+            "columns": [
+              "BP",
+              "HR",
+              "RR",
+              "Temp",
+              "SpO2"
+            ],
+            "rows": [
+              [
+                "128/76",
+                "74",
+                "16",
+                "97.8 F",
+                "97%"
+              ]
+            ]
+          }
+        },
+        {
+          "heading": "Physical exam",
+          "text": "Alert, pleasant. Heart regular. Lungs clear. Abdomen soft, non-tender."
+        },
+        {
+          "heading": "Data reviewed",
+          "text": "Comprehensive metabolic panel this morning: sodium 138, potassium 4.1, creatinine 0.9, glucose 182, liver enzymes normal. CBC: hemoglobin 12.8, white count 6.1."
+        },
+        {
+          "heading": "Assessment and plan",
+          "text": "1. Type 2 diabetes, diet-controlled, with hyperglycemia: fasting glucose 182 on today's comprehensive metabolic panel, up from 140 last month; dietary staff to reinforce the consistent-carbohydrate diet. 2. Chronic constipation, stable: continue docusate 100 mg twice daily."
+        }
+      ],
+      "billed": [
+        "99309",
+        "E11.65",
+        "K59.09"
+      ],
+      "expected": {
+        "claim": [
+          "99308",
+          "E11.65",
+          "K59.09"
+        ],
+        "scored": {
+          "em": "99308",
+          "icd": [
+            "E11.65",
+            "K59.09"
+          ],
+          "modifiers": []
+        }
+      },
+      "mdm": {
+        "problems": "Moderate",
+        "data": "Low",
+        "risk": "Low"
+      },
+      "total_minutes": null,
+      "rationale": {
+        "level": "MDM low. Problems: a chronic illness with progression (rising glucose) and a stable chronic illness, each with its plan (moderate). Data: limited: two unique tests, the comprehensive metabolic panel and the CBC; a panel is one test, not one per analyte. Risk: low (docusate, an over-the-counter drug). Data and risk are low: 99308.",
+        "codes": {
+          "99308": "Subsequent nursing facility care, low MDM.",
+          "E11.65": "Type 2 diabetes mellitus with hyperglycemia: the documented rising glucose.",
+          "K59.09": "Other constipation: chronic constipation treated with docusate."
+        },
+        "modifiers": {},
+        "billing": "Billed 99309 counting each analyte of the panel as a test. One level too high."
       }
     }
   ]

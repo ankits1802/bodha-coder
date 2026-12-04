@@ -3,11 +3,12 @@ from datetime import timedelta
 
 from sqlalchemy import update
 
-from app.ai.contracts import DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note, utcnow
 from tests.api.inbox_helpers import ask_provider
 from tests.builders import BILLED, DOCUMENTED, Harness, Practice, practice_with_provider, read_next_note, reviewed_note
+from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT, text_pdf
 
 IMPACT_99215_TO_99214 = 13_561 - 19_239
@@ -17,7 +18,7 @@ MATCHING_LEVEL = "99214, I10, E11.9, N18.30"
 def questions_report() -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(name="Jonah Pike", age=41, sex="male"),
-        em=EmReview(code="99215", mdm_level="High", justification="High decision-making.", evidence=["A1c 8.4"]),
+        em=em_at("99215", "High", justification="High decision-making.", evidence=["A1c 8.4"]),
         diagnoses=[
             DiagnosisFinding(name="Hypertension", icd10="I10", status="supported", evidence=["Hypertension"]),
             DiagnosisFinding(name="Type 2 diabetes", icd10="E11.9", status="supported", evidence=["type 2 diabetes"]),

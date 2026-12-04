@@ -9,6 +9,7 @@ from app.ai.bundle import bundle_schema, validated_parts
 from app.ai.cdi import stamp_cdi_ids
 from app.ai.contracts import (
     CodeReview,
+    EmReview,
     ModelClient,
     ModelReply,
     ModelRequest,
@@ -19,6 +20,7 @@ from app.ai.contracts import (
     Section,
 )
 from app.ai.errors import ModelError
+from app.ai.evidence import verified_em
 from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
 from app.ai.mips import MipsReview, empty_mips, scope_allows_nothing, scoped_mips
@@ -29,7 +31,7 @@ from app.ai.prompts.frame import render_review_prompt
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.11.11"
+PROMPT_VERSION = "2026.12.1"
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +119,7 @@ def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
     return ReviewReport(
         patient=valid.get("patient") or PatientFacts(),
         extracted_text=valid.get("extracted_text"),
-        em=valid.get("em"),
+        em=_em(valid, inputs),
         diagnoses=valid.get("diagnoses"),
         code_review=_code_review(valid, inputs),
         cdi=stamp_cdi_ids(valid["cdi"]) if "cdi" in valid else None,
@@ -125,6 +127,13 @@ def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
         mips=_mips(valid, inputs),
         hcc=_hcc(valid, inputs),
     )
+
+
+def _em(valid: Mapping[Part, Any], inputs: ReviewInputs) -> EmReview | None:
+    em = valid.get("em")
+    if em is None:
+        return None
+    return verified_em(em, note_text_to_review(inputs) or valid.get("extracted_text"))
 
 
 def _code_review(valid: Mapping[Part, Any], inputs: ReviewInputs) -> CodeReview | None:

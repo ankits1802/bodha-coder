@@ -3,12 +3,13 @@ import io
 
 from sqlalchemy import update
 
-from app.ai.contracts import DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.codes.billing_codes import MAX_MODIFIERS
 from app.core.db import SessionFactory
 from app.models import Note
 from app.services.claim_lines import CLAIM_LINE_COLUMNS
 from tests.builders import DOCUMENTED, reviewed_note
+from tests.em_reports import em_at, time_statement, timed_em
 
 HYPERTENSION = DiagnosisFinding(name="Hypertension", icd10="I10", status="supported", evidence=["Hypertension"])
 
@@ -16,13 +17,8 @@ HYPERTENSION = DiagnosisFinding(name="Hypertension", icd10="I10", status="suppor
 def timed_visit(minutes: int) -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(name="Marisol Reyes", age=52, sex="female"),
-        em=EmReview(
-            code="99215",
-            basis="Time",
-            mdm_level="Moderate",
-            time_minutes=minutes,
-            justification=f"Total time {minutes} minutes.",
-            evidence=[f"Total time on the date of the encounter: {minutes} minutes."],
+        em=timed_em(
+            "99215", minutes, justification=f"Total time {minutes} minutes.", evidence=[time_statement(minutes)]
         ),
         diagnoses=[HYPERTENSION],
     )
@@ -111,7 +107,7 @@ async def test_medicare_claims_are_told_to_use_g2212_instead_of_99417(harness, i
 
 
 async def test_a_99417_kept_beside_a_99214_is_flagged_without_a_payer(harness, icd_catalog):
-    report = ReviewReport(em=EmReview(code="99214", mdm_level="Moderate"), diagnoses=[HYPERTENSION])
+    report = ReviewReport(em=em_at("99214", "Moderate"), diagnoses=[HYPERTENSION])
     practice, note_id = await reviewed_note(harness, icd_catalog, report)
     await _bill(harness, practice, note_id, "99214, 99417, I10")
     assert await _flags(harness, practice, note_id) == []

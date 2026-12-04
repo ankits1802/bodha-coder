@@ -92,3 +92,20 @@ async def test_other_needs_the_provider_s_own_words(harness, icd_catalog):
         },
     )
     assert response.status_code == 422
+
+
+async def test_a_question_about_a_short_visit_element_reaches_the_provider_without_a_code(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+    asked_keys = [item["key"] for item in detail["findings"] if item["kind"] == "cdi_query"]
+    assert sorted(asked_keys) == ["level:data", "level:problems", "level:risk"]
+    body = {"questions": [{"key": "level:risk", "text": ""}], "channel": "email", "hold": False}
+    sent = await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=body)
+    assert sent.status_code == 200, sent.text
+
+    provider = await _provider_session(harness, harness.messenger.last_fragment())
+    [question] = (await harness.client.get("/api/respond", headers=provider)).json()["questions"]
+    assert question["key"] == "level:risk"
+    assert question["context"] == ["increase metformin", "A1c 8.4"]
+    assert question["options"][-2:] == ["Clinically undetermined", "Other"] and len(question["options"]) == 5
+    assert not any(word in question["text"] for word in ("99214", "99215", "level", "$", "pay"))

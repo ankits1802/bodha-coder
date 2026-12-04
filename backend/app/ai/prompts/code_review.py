@@ -36,15 +36,19 @@ elements or by documented total time); "" when no E/M code is billed.
 Rules:
 - Judge an E/M code with the AMA and CMS E/M guidelines: MDM (2 of the 3 elements) or the documented total time on
   the date of service. When in doubt, the lower level.
-- Prescription drug management supports moderate risk only when the note names each drug and the decision made
-  about it at this encounter (started, stopped, dose changed, or continued with its effect assessed). "Continue
-  current medications" or a plan that names no drug is low risk at most.
+- Prescription drug management supports moderate risk only when the note names each drug, the decision made
+  about it at this encounter (started, stopped, dose changed or continued) and its effect assessed at this
+  encounter (a vital sign, lab value, symptom or side-effect statement). A bare "continue <drug>" with no effect
+  assessed, "continue current medications" or a plan that names no drug is low risk at most.
+- A problem counts toward the level only with an assessment and a plan of its own; a listed or one-line "stable"
+  problem with no plan does not make two stable chronic illnesses. The facility's own nursing notes and medication
+  administration record are not external notes, a panel is one test, and a test ordered and reviewed counts once.
 - The billed code is what you are checking, never evidence for itself: a billed E/M level the note does not reach
   is "lower", even when the note is close to it.
 - Judge an ICD-10-CM code with the ICD-10-CM Official Guidelines: MEAT at this encounter, the highest documented
   specificity, and no coding of uncertain diagnoses (probable, suspected, rule out) for provider services.
 - "raise" needs documentation that ALREADY supports the higher code: never suggest raising on documentation that
   would have to be added.
-- When TASK "em" is part of this request, your verdict on the billed E/M code agrees with the code TASK "em"
-  selects. When TASK "diagnoses" is part of this request, your ICD-10-CM verdicts agree with its statuses.
+- Judge the billed E/M code on its own from the note, element by element, without relying on any other task's
+  answer. When TASK "diagnoses" is part of this request, your ICD-10-CM verdicts agree with its statuses.
 """

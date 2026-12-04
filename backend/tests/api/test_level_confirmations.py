@@ -13,9 +13,16 @@ from tests.api.review_helpers import (
     turn_on_level_confirmation,
 )
 from tests.builders import invite_member, reviewed_note, sign_in
+from tests.em_reports import MARISOL_QUOTES
 
-SHOWN = (
-    "Visit of 25 Nov 2026\nBilled level: 99215\nApproved level: 99214\nEvidence from the note:\n“increase metformin”"
+SHOWN = "\n".join(
+    [
+        "Visit of 25 Nov 2026",
+        "Billed level: 99215",
+        "Approved level: 99214",
+        "Evidence from the note:",
+        *(f"“{quote}”" for quote in MARISOL_QUOTES),
+    ]
 )
 
 

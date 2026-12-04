@@ -11,6 +11,7 @@ import type { ReviewActions } from "../useReviewActions";
 import { useDecisions } from "../useDecisions";
 import { CommentsContext, useNoteComments } from "../useNoteComments";
 import { useOverridePrompt } from "../useOverridePrompt";
+import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useReviewShortcuts } from "../useReviewShortcuts";
 import { ClaimBar } from "./ClaimBar";
 import { NoteHeading } from "./NoteHeading";
@@ -43,6 +44,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const decisions = useDecisions(detail, onReplace, props.onDecided);
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
+  const quotes = useFocusedQuote();
   const actions: ReviewActions = {
     ...props.actions,
     approve: async () => {
@@ -68,64 +70,66 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
 
   return (
     <CommentsContext value={comments}>
-      <div data-usage-step="summary" className="mx-auto flex w-full max-w-review flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
-        <NoteHeading note={detail.note} placeLabel={placeLabel} />
-        <NoteTools
-          note={detail.note}
-          permissions={permissions}
-          readAgainPending={actions.pending}
-          onVisitType={(visitType) => void actions.changeVisitType(visitType)}
-          onReadAgain={() => void actions.retry()}
-          onChanged={onReload}
-        />
-        <StatusBanner
-          note={detail.note}
-          reason={detail.failure}
-          onRetry={permissions.retry ? () => void actions.retry() : null}
-          onReopen={permissions.reopen ? () => void actions.reopen() : null}
-          retryPending={actions.pending}
-          canRestore={permissions.restore}
-          onRestored={onReload}
-        />
-        <SummaryPanel detail={detail} />
-        <DayBanner noteId={detail.note.id} />
-        <div className="flex flex-wrap items-start gap-6">
-          <NotePanel texts={detail.texts} findings={detail.findings} />
-          <ReviewPanel
-            detail={detail}
+      <QuoteFocusContext value={quotes.api}>
+        <div data-usage-step="summary" className="mx-auto flex w-full max-w-review flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
+          <NoteHeading note={detail.note} placeLabel={placeLabel} />
+          <NoteTools
+            note={detail.note}
             permissions={permissions}
-            actions={actions}
-            decisions={decisions}
-            prompt={prompt}
-            onReplace={onReplace}
-            onAsk={openAsk}
+            readAgainPending={actions.pending}
+            onVisitType={(visitType) => void actions.changeVisitType(visitType)}
+            onReadAgain={() => void actions.retry()}
+            onChanged={onReload}
           />
+          <StatusBanner
+            note={detail.note}
+            reason={detail.failure}
+            onRetry={permissions.retry ? () => void actions.retry() : null}
+            onReopen={permissions.reopen ? () => void actions.reopen() : null}
+            retryPending={actions.pending}
+            canRestore={permissions.restore}
+            onRestored={onReload}
+          />
+          <SummaryPanel detail={detail} />
+          <DayBanner noteId={detail.note.id} />
+          <div className="flex flex-wrap items-start gap-6">
+            <NotePanel texts={detail.texts} findings={detail.findings} focused={quotes.focused} />
+            <ReviewPanel
+              detail={detail}
+              permissions={permissions}
+              actions={actions}
+              decisions={decisions}
+              prompt={prompt}
+              onReplace={onReplace}
+              onAsk={openAsk}
+            />
+          </div>
         </div>
-      </div>
-      <ClaimBar
-        detail={detail}
-        permissions={permissions}
-        actions={actions}
-        questionCount={questions.length}
-        onAsk={() => setDialog("ask")}
-        onFlag={() => setDialog("flag")}
-        onKeep={() => setDialog("keep")}
-      />
-      <div data-usage-step="dialog" className="contents">
-        <ReviewDialogs
-          open={dialog}
+        <ClaimBar
           detail={detail}
-          questions={questions}
-          onClose={closeDialog}
-          onChanged={() => {
-            closeDialog();
-            onReload();
-          }}
-          onComplianceDone={onComplianceDone}
-          gate={actions.signatureGate}
+          permissions={permissions}
+          actions={actions}
+          questionCount={questions.length}
+          onAsk={() => setDialog("ask")}
+          onFlag={() => setDialog("flag")}
+          onKeep={() => setDialog("keep")}
         />
-        <SignatureGateDialog gate={actions.signatureGate} />
-      </div>
+        <div data-usage-step="dialog" className="contents">
+          <ReviewDialogs
+            open={dialog}
+            detail={detail}
+            questions={questions}
+            onClose={closeDialog}
+            onChanged={() => {
+              closeDialog();
+              onReload();
+            }}
+            onComplianceDone={onComplianceDone}
+            gate={actions.signatureGate}
+          />
+          <SignatureGateDialog gate={actions.signatureGate} />
+        </div>
+      </QuoteFocusContext>
     </CommentsContext>
   );
 }

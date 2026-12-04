@@ -39,6 +39,9 @@ def visit_code(visit: Finding | None) -> str | None:
 
 
 def visit_time(em: EmReview, visit: Finding | None) -> VisitTime:
+    if visit is not None and "time_minutes" in visit.detail:
+        minutes = visit.detail.get("time_minutes")
+        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes)
     return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes)
 
 

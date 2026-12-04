@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.contracts import DiagnosisFinding, EmReview, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.model_prices import PriceBook
@@ -19,6 +19,7 @@ from app.models import Practice as PracticeRow
 from app.models import PracticeMembership, User
 from app.services.analysis import AnalysisDeps, Reviewer
 from app.worker import process_one
+from tests.em_reports import marisol_visit
 from tests.fakes import (
     NOTE_TEXT,
     FakeBillingProvider,
@@ -154,12 +155,7 @@ async def practice_people() -> list[tuple[PracticeRow, User, PracticeMembership]
 def marisol_report() -> ReviewReport:
     return ReviewReport(
         patient=PatientFacts(name="Marisol Reyes", age=67, sex="female"),
-        em=EmReview(
-            code="99214",
-            mdm_level="Moderate",
-            justification="Moderate decision-making.",
-            evidence=["increase metformin"],
-        ),
+        em=marisol_visit(),
         diagnoses=[
             DiagnosisFinding(
                 name="Type 2 diabetes with hyperglycemia", icd10="E11.65", status="supported", evidence=["A1c 8.4"]
