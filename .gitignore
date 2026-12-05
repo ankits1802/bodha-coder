@@ -32,3 +32,4 @@ tools/gold_set/out/
 test-results/
 playwright-report/
 blob-report/
+frontend/public/pdfjs/

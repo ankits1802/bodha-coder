@@ -1,58 +1,66 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { HighlightedText, type MarkHandler } from "@/components/shared/HighlightedText";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { MarkHandler } from "@/components/shared/highlightMarks";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { Finding, NoteText } from "@/lib/api/types";
-import { formatInstantDay } from "@/lib/format";
 import type { Mark } from "@/lib/highlight";
-import { prefersReducedMotion } from "@/lib/media";
 import { marksFor } from "../findings";
-import type { FocusedQuote } from "../quoteFocus";
+import { useQuoteFocus, type FocusedQuote } from "../quoteFocus";
 import type { ShownEntry } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
+import { useNoteView, type NoteView } from "../useNoteView";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
+import { NotePdfView } from "./NotePdfView";
+import { NoteTexts } from "./NoteTexts";
+
+export interface NotePdf {
+  noteId: string;
+  openPending: boolean;
+  onOpen: () => void;
+}
 
 interface NotePanelProps {
   texts: NoteText[];
   findings: Finding[];
+  pdf?: NotePdf;
   focused?: FocusedQuote | null;
   shown?: ReadonlyMap<string, ShownEntry>;
   onShow?: (entry: ShownEntry) => void;
 }
 
-function TextBlock({ text, marks, onMark }: { text: NoteText; marks: Mark[]; onMark?: MarkHandler }) {
-  if (text.source === "document") return <HighlightedText text={text.text} marks={marks} onMark={onMark} />;
-  return (
-    <div className="rounded-field bg-chip px-4 py-3.5">
-      <h3 className="m-0 mb-1 font-sans text-caption font-semibold text-tertiary">
-        {REVIEW_TEXT.addendumHeading(formatInstantDay(text.created_at))}
-      </h3>
-      <HighlightedText text={text.text} marks={marks} onMark={onMark} />
-    </div>
-  );
+const VIEWS = [
+  { value: "text" as const, label: REVIEW_TEXT.noteView.text },
+  { value: "pdf" as const, label: REVIEW_TEXT.noteView.pdf },
+];
+const FOCUSED_OPENER = "[data-focused] [role='button'], [data-focused][role='button']";
+
+function focusMarkIn(body: HTMLElement | null): void {
+  requestAnimationFrame(() => body?.querySelector<HTMLElement>(FOCUSED_OPENER)?.focus());
 }
 
-function useScrollToFocused(focused: FocusedQuote | null | undefined) {
-  const article = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!focused) return;
-    const mark = article.current?.querySelector("[data-focused]");
-    if (!mark || typeof mark.scrollIntoView !== "function") return;
-    mark.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [focused]);
-  return article;
+function useNoteMarks(findings: Finding[], shown: ReadonlyMap<string, ShownEntry> | undefined, focused: FocusedQuote | null): Mark[] {
+  return useMemo<Mark[]>(() => {
+    const evidence = marksFor(findings, shown ? new Set(shown.keys()) : undefined);
+    return focused ? [...evidence, { quote: focused.quote, tone: "ok", focused: true }] : evidence;
+  }, [findings, shown, focused]);
 }
 
-export function NotePanel({ texts, findings, focused = null, shown, onShow }: NotePanelProps) {
-  const article = useScrollToFocused(focused);
+export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow }: NotePanelProps) {
+  const body = useRef<HTMLDivElement>(null);
   const [peek, setPeek] = useState<Peek | null>(null);
   const close = useCallback(() => setPeek(null), []);
-  const evidence = marksFor(findings, shown ? new Set(shown.keys()) : undefined);
-  const marks: Mark[] = focused ? [...evidence, { quote: focused.quote, tone: "ok", focused: true }] : evidence;
-  const ordered = [...texts].sort((a, b) => a.revision - b.revision);
+  const choice = useNoteView();
+  const quotes = useQuoteFocus();
+  const marks = useNoteMarks(findings, shown, focused);
+  const ordered = useMemo(() => [...texts].sort((a, b) => a.revision - b.revision), [texts]);
+  const sources = useMemo(() => ordered.filter((text) => text.source === "document").map((text) => text.text), [ordered]);
+  const revision = ordered.findLast((text) => text.source === "document")?.revision ?? 0;
   const onMark: MarkHandler | undefined = shown && onShow ? (keys, element) => setPeek(peekAt(keys, element)) : undefined;
+  const view: NoteView = pdf ? choice.view : "text";
 
   function showEntry(key: string): void {
     const entry = shown?.get(key);
@@ -60,18 +68,49 @@ export function NotePanel({ texts, findings, focused = null, shown, onShow }: No
     if (entry && onShow) onShow(entry);
   }
 
+  function openQuote(quote: string): void {
+    choice.showText();
+    quotes?.focus(quote);
+    focusMarkIn(body.current);
+  }
+
   return (
     <Panel aria-label={REVIEW_TEXT.notePanel} className="min-w-0 flex-[1_1_31rem]" data-usage-step="note">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
         <h2 className="m-0 font-sans text-body-lg font-semibold">{REVIEW_TEXT.notePanel}</h2>
-        <NoteLegend />
+        <div className="flex flex-wrap items-center gap-3.5">
+          <NoteLegend />
+          {pdf ? <SegmentedControl size="sm" label={REVIEW_TEXT.noteView.label} value={view} segments={VIEWS} onChange={choice.choose} /> : null}
+        </div>
       </div>
-      <article ref={article} className="flex flex-col gap-5 px-6.5 pt-5.5 pb-7 text-body-lg leading-relaxed">
-        {ordered.length === 0 ? <p className="m-0 text-secondary">{REVIEW_TEXT.noText}</p> : null}
-        {ordered.map((text) => (
-          <TextBlock key={text.revision} text={text} marks={marks} onMark={onMark} />
-        ))}
-      </article>
+      <div ref={body}>
+        {choice.failed ? (
+          <div className="px-5 pt-3.5">
+            <InlineAlert tone="bad">{REVIEW_TEXT.pdf.failed}</InlineAlert>
+          </div>
+        ) : null}
+        {pdf && view === "pdf" ? (
+          <NotePdfView
+            key={`${pdf.noteId}-${revision}`}
+            noteId={pdf.noteId}
+            marks={marks}
+            sources={sources}
+            focusTurn={focused?.turn ?? 0}
+            openPending={pdf.openPending}
+            onMark={onMark}
+            onQuote={openQuote}
+            onOpenPdf={pdf.onOpen}
+            onFailed={choice.fail}
+          />
+        ) : null}
+        <NoteTexts
+          texts={view === "pdf" ? ordered.filter((text) => text.source === "addendum") : ordered}
+          marks={marks}
+          focused={focused}
+          showEmpty={view === "text"}
+          onMark={onMark}
+        />
+      </div>
       <FindingPeek peek={peek} findings={findings} onShow={showEntry} onClose={close} />
     </Panel>
   );

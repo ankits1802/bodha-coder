@@ -36,7 +36,7 @@ line; their date is the commit that added them.
 | [0026](0026-self-serve-sign-up.md) | Self-serve sign-up and more sign-in services | 2026-11-27 | amended by [0033](0033-hq-on-its-own-host.md), [0037](0037-multi-practice-membership.md), [0044](0044-organizations-and-domain-join.md), [0048](0048-vercel-retired.md) |
 | [0027](0027-own-select-and-date-picker.md) | Our own select and date picker | 2026-11-27 | current |
 | [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
-| [0029](0029-nonce-content-security-policy.md) | A nonce for every page's scripts | 2026-11-27 | current |
+| [0029](0029-nonce-content-security-policy.md) | A nonce for every page's scripts | 2026-11-27 | amended by [0090](0090-original-pdf-in-note-review.md) |
 | [0030](0030-texts-only-when-set-up.md) | Texts only when they can be sent | 2026-11-27 | current |
 | [0031](0031-pricing-rendered-on-the-server.md) | Pricing rendered on the server | 2026-11-27 | current |
 | [0032](0032-product-name.md) | Product name: Bodha Assure | 2026-11-28 | current |
@@ -95,6 +95,7 @@ line; their date is the commit that added them.
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
 | [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
 | [0087](0087-wider-screens-and-quicker-setup.md) | Wider screens, quicker setup and upload, and highlights that lead to their finding | 2026-12-05 | current |
+| [0090](0090-original-pdf-in-note-review.md) | The original PDF in note review, with the highlights drawn over it | 2026-12-05 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

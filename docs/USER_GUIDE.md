@@ -241,11 +241,18 @@ or **Not supported**, and the **Coding review** on the other. Every marked sente
 the right, and the marks follow **Show findings**. Click a mark (or Tab to it and press Enter) to open the
 finding beside the words, with **Show in findings** to jump to its entry.
 
+The Visit note shows the original **PDF** with the marks drawn on its pages; **Text** shows the words Bodha
+read from it instead, and this device remembers your choice. Above the pages: **Zoom out**, the zoom,
+**Zoom in**, **Fit width**, the page you are on ("Page 3 of 5") and **Open in new tab**. Addenda follow the
+PDF. When a quoted sentence cannot be found on the PDF's pages, "2 quotes could not be placed on the PDF"
+lists them; click one to see it marked in the text. A scanned PDF carries no words to mark, so it says
+"This PDF is a scan, so highlights show in Text view". If the PDF cannot be shown, the note opens as text.
+
 The summary at the top names the billed code, struck through, beside the code the note supports. Below it,
 the **visit level** card gives the verdict: **Level correct** (green), **Billed higher** than the note
 supports (red), **Billed lower** (orange) or **Could not confirm** (grey), and a row each for **Problems**, **Data**, **Risk** and **Time**: what
 the billed level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to
-mark it in the note. Bodha counts only what it finds in the note's own words, and conservatively: a problem
+mark it in the note, on the PDF or in the text. Bodha counts only what it finds in the note's own words, and conservatively: a problem
 needs its own assessment and plan, a drug its decision today and its effect, the facility's own nursing notes
 are not outside records, and time counts only as a total for the date of service. When it cannot confirm a
 level from the note, it says so rather than guessing. For an upcoded visit the card lists what the note

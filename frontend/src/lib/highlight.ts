@@ -118,8 +118,13 @@ function withoutOverlaps(ranges: Range[]): Range[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
+export function quoteFinder(text: string): (quote: string) => boolean {
+  const note = fold(text);
+  return (quote) => spansOf(note, quote).length > 0;
+}
+
 export function containsQuote(text: string, quote: string): boolean {
-  return spansOf(fold(text), quote).length > 0;
+  return quoteFinder(text)(quote);
 }
 
 function keysAt(range: Range, all: Range[]): string[] {

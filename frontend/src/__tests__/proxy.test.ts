@@ -140,6 +140,10 @@ describe("proxy matcher", () => {
     expect(runsOn("/favicon.ico")).toBe(true);
   });
 
+  it("runs on the PDF worker, so the worker runs under the page's policy", () => {
+    expect(runsOn("/pdfjs/6.5.438/pdf.worker.min.mjs")).toBe(true);
+  });
+
   it.each([
     "/api",
     "/api/notes",
@@ -174,4 +178,15 @@ describe("next.config headers", () => {
       expect(response.headers.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
     },
   );
+
+  it("lets the browser keep the PDF viewer's files, whose path names their version", async () => {
+    const response = await unstable_getResponseFromNextConfig({ url: `${SITE}/pdfjs/6.5.438/pdf.worker.min.mjs`, nextConfig });
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("leaves the cache of other files to Next.js", async () => {
+    const response = await unstable_getResponseFromNextConfig({ url: `${SITE}/today`, nextConfig });
+    expect(response.headers.get("cache-control")).toBeNull();
+  });
 });

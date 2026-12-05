@@ -95,7 +95,14 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           <SummaryPanel detail={detail} />
           <DayBanner noteId={detail.note.id} />
           <div className="flex flex-wrap items-start gap-6">
-            <NotePanel texts={detail.texts} findings={detail.findings} focused={quotes.focused} shown={entries.shown} onShow={entries.show} />
+            <NotePanel
+              texts={detail.texts}
+              findings={detail.findings}
+              pdf={{ noteId: detail.note.id, openPending: actions.pdfPending, onOpen: actions.openPdf }}
+              focused={quotes.focused}
+              shown={entries.shown}
+              onShow={entries.show}
+            />
             <ReviewPanel
               detail={detail}
               permissions={permissions}

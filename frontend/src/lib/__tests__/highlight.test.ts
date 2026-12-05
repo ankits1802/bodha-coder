@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { containsQuote, highlightSegments, markedRanges } from "@/lib/highlight";
+import { containsQuote, highlightSegments, markedRanges, quoteFinder } from "@/lib/highlight";
 
 describe("containsQuote", () => {
   it("finds a quote verbatim after folding case and whitespace", () => {
     expect(containsQuote("Assessment:\n  Hypertension above goal.", "hypertension ABOVE goal")).toBe(true);
     expect(containsQuote("Hypertension above goal.", "Hypertension at goal")).toBe(false);
     expect(containsQuote("Hypertension", "   ")).toBe(false);
+  });
+
+  it("answers the same from a finder that folds the text once for many quotes", () => {
+    const found = quoteFinder("Assessment:\n  Hypertension above goal.");
+    expect(found("hypertension ABOVE goal")).toBe(true);
+    expect(found("Hypertension at goal")).toBe(false);
+    expect(found("   ")).toBe(false);
   });
 });
 
