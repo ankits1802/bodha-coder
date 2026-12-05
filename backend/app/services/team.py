@@ -46,6 +46,7 @@ __all__ = [
     "remove_member",
     "resend_invite",
     "reset_mfa",
+    "reset_two_step",
     "send_invite",
     "send_password_reset",
     "team",
@@ -230,9 +231,12 @@ async def remove_member(db: AsyncSession, actor: Actor, user_id: str) -> None:
 
 async def reset_mfa(db: AsyncSession, actor: Actor, user_id: str) -> None:
     found = await member(db, actor, user_id)
-    if await _practices_counted(db, user_id) > 1:
+    await reset_two_step(db, actor, found.person)
+
+
+async def reset_two_step(db: AsyncSession, actor: Actor, person: User) -> None:
+    if await _practices_counted(db, person.id) > 1:
         raise Conflict(OTHER_PRACTICES)
-    person = found.person
     forget_two_step(person)
     await clear_recovery_codes(db, person)
     await record_auth_event(db, "two_step_off", person, AuthEventFacts(actor.client, detail=f"by {actor.user.name}"))

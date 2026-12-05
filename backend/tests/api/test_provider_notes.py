@@ -155,7 +155,7 @@ async def test_a_provider_with_an_account_gets_a_nudge_without_a_link_token(harn
     assert body.splitlines()[:3] == [
         "Hello Elena Varga,",
         "1 visit note needs you at Lakeside.",
-        "Sign in to Bodha Assure: https://app.test/my-notes",
+        f"Sign in to Bodha Assure: https://app.test/my-notes?practice={practice.id}",
     ]
     assert "#" not in body and "/respond" not in body
     assert re.search(r"\b\d{6}\b", body) is None
@@ -183,3 +183,22 @@ async def test_a_provider_without_an_account_keeps_the_link_email(harness, icd_c
     async with SessionFactory() as db:
         [message] = (await db.scalars(select(ProviderMessage))).all()
     assert message.via == "link" and message.token_hash is not None
+
+
+async def test_an_answered_level_stays_on_the_note_page_and_cannot_be_answered_twice(harness, icd_catalog):
+    practice, note_id, provider = await _level_request(harness, icd_catalog)
+    page = await harness.client.get(f"/api/my-notes/notes/{note_id}", headers=provider)
+    [card] = page.json()["requests"]
+    body = {
+        "request_id": card["id"],
+        "answer": "accept",
+        "confirmed": True,
+        "attestation": LEVEL_ATTESTATION,
+        "signature_id": await account_signature(harness, provider),
+    }
+    first = await harness.client.post("/api/my-notes/level-change", headers=provider, json=body)
+    again = await harness.client.post("/api/my-notes/level-change", headers=provider, json=body)
+    reloaded = await harness.client.get(f"/api/my-notes/notes/{note_id}", headers=provider)
+
+    assert (first.status_code, again.status_code) == (200, 409)
+    assert [(item["id"], item["status"]) for item in reloaded.json()["requests"]] == [(card["id"], "answered")]

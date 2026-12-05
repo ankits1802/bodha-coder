@@ -11,7 +11,7 @@ from app.models.accounts import PROVIDER_ROLE
 from app.services.account_lookup import account_by_email, email_in_use, normal_email
 from app.services.audit_log import record_access, record_activity
 from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, enrol, membership_in, retire_legacy_link
-from app.services.team import EMAIL_TAKEN, send_added, send_invite
+from app.services.team import EMAIL_TAKEN, reset_two_step, send_added, send_invite
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -26,12 +26,14 @@ __all__ = [
     "provider_sign_ins",
     "remove_provider_sign_in",
     "resend_provider_invite",
+    "reset_provider_two_step",
     "signed_in_account",
 ]
 
 SIGN_IN_INVITED = "provider invited to sign in"
 SIGN_IN_RESENT = "provider sign-in invite resent"
 SIGN_IN_ENDED = "provider sign-in ended"
+TWO_STEP_RESET = "provider two-step reset"
 ALREADY_SIGNS_IN = "this provider already has a sign-in"
 TEAM_EMAIL = "this email already signs in to this practice"
 NO_EMAIL = "add the provider's email first"
@@ -100,6 +102,15 @@ async def resend_provider_invite(db: AsyncSession, messenger: Messenger, actor: 
     await send_invite(db, messenger, person, team_name=actor.own_practice.name)
     _record(db, actor, SIGN_IN_RESENT, provider)
     await db.commit()
+
+
+async def reset_provider_two_step(db: AsyncSession, actor: Actor, provider_id: str) -> None:
+    provider = await _provider(db, actor, provider_id)
+    membership = await live_provider_membership(db, provider.id)
+    if membership is None:
+        raise NotFound(NO_SIGN_IN)
+    record_access(db, actor, TWO_STEP_RESET, detail=provider.name)
+    await reset_two_step(db, actor, await db.get_one(User, membership.user_id))
 
 
 async def remove_provider_sign_in(db: AsyncSession, actor: Actor, provider_id: str) -> None:

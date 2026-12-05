@@ -3,7 +3,14 @@ from __future__ import annotations
 import secrets
 
 from app.core.config import get_settings
-from tests.e2e_seed.accounts import Account, create_hq_account, enrol_two_step, hq_caller, practice_caller
+from tests.e2e_seed.accounts import (
+    Account,
+    accept_invite,
+    create_hq_account,
+    enrol_two_step,
+    hq_caller,
+    practice_caller,
+)
 from tests.e2e_seed.api import Api, Caller, SeedFailed
 from tests.e2e_seed.practices import (
     HQ_TOUR,
@@ -22,6 +29,7 @@ __all__ = ["EMAIL_DOMAIN", "SeedRun", "refuse_production"]
 EMAIL_DOMAIN = "e2e.example.com"
 MARKER_BYTES = 3
 ADMIN_NAME = "Avery Admin"
+PROVIDER_ROLE = "provider"
 
 
 def refuse_production() -> None:
@@ -83,6 +91,12 @@ class SeedRun:
     async def provider(self, practice: Practice, *, name: str, npi: str) -> Provider:
         local = name.split()[-1].lower()
         return await add_provider(self.api, practice, name=name, npi=npi, email=self.email(f"dr-{local}"))
+
+    async def provider_account(self, practice: Practice, provider: Provider) -> Account:
+        admin = await practice_caller(practice.admin, practice.id)
+        await self.api.send(admin, "POST", f"/api/providers/{provider.id}/sign-in")
+        account = await accept_invite(self.api, name=provider.name, email=provider.email, role=PROVIDER_ROLE)
+        return await enrol_two_step(account)
 
     async def toured(self, account: Account, practice_id: str) -> None:
         caller = await practice_caller(account, practice_id)

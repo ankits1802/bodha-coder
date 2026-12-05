@@ -6,7 +6,7 @@ import { showToast } from "@/components/shared/toast/toastStore";
 import { Button } from "@/components/ui/Button";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
-import { inviteProviderToSignIn, removeProviderSignIn, resendProviderInvite } from "@/lib/api/practice";
+import { inviteProviderToSignIn, removeProviderSignIn, resendProviderInvite, resetProviderTwoStep } from "@/lib/api/practice";
 import type { Provider, ProviderSignIn } from "@/lib/api/types";
 import { PROVIDER_TEXT } from "./strings";
 
@@ -31,11 +31,17 @@ export function ProviderSignInCell({ provider, onChanged }: ProviderSignInCellPr
   const [confirming, setConfirming] = useState(false);
   const send = useAction(() => (step === "resend" ? resendProviderInvite(provider.id) : inviteProviderToSignIn(provider.id)));
   const remove = useAction(() => removeProviderSignIn(provider.id));
+  const reset = useAction(() => resetProviderTwoStep(provider.id));
 
   async function invite(): Promise<void> {
     const outcome = await send.run();
     showToast(outcome.ok ? WORDS.sent(provider.name) : outcome.error);
     if (outcome.ok) onChanged();
+  }
+
+  async function resetTwoStep(): Promise<void> {
+    const outcome = await reset.run();
+    showToast(outcome.ok ? WORDS.twoStepReset(provider.name) : outcome.error);
   }
 
   async function confirmRemove(): Promise<void> {
@@ -58,6 +64,11 @@ export function ProviderSignInCell({ provider, onChanged }: ProviderSignInCellPr
           onClick={() => void invite()}
         >
           {step === "resend" ? WORDS.resend : WORDS.invite}
+        </Button>
+      ) : null}
+      {provider.sign_in === "active" ? (
+        <Button variant="plain" size="sm" pending={reset.pending} aria-label={WORDS.resetTwoStepFor(provider.name)} onClick={() => void resetTwoStep()}>
+          {WORDS.resetTwoStep}
         </Button>
       ) : null}
       {provider.sign_in ? (

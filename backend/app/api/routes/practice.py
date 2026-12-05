@@ -177,6 +177,11 @@ async def resend_provider_invite(provider_id: str, db: Db, mail: Mail, actor: Ad
     await provider_accounts.resend_provider_invite(db, mail, actor, provider_id)
 
 
+@router.post("/providers/{provider_id}/sign-in/reset-two-step", status_code=204)
+async def reset_provider_two_step(provider_id: str, db: Db, actor: Admin) -> None:
+    await provider_accounts.reset_provider_two_step(db, actor, provider_id)
+
+
 @router.delete("/providers/{provider_id}/sign-in", status_code=204)
 async def remove_provider_sign_in(provider_id: str, db: Db, actor: Admin) -> None:
     await provider_accounts.remove_provider_sign_in(db, actor, provider_id)

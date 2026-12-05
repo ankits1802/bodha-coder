@@ -14,9 +14,10 @@ from tests.api.provider_account_helpers import (
     ask_questions,
     provider_account,
     provider_memberships,
+    sign_in_path,
 )
 from tests.api.test_hq_admins import appoint, hq_of
-from tests.builders import practice_with_provider, reviewed_note
+from tests.builders import PASSWORD, practice_with_provider, reviewed_note
 
 STALE = timedelta(hours=13)
 
@@ -99,3 +100,14 @@ async def test_hq_cannot_make_a_provider_sign_in_an_admin(harness):
             await db.scalars(select(PracticeMembership.role).where(PracticeMembership.provider_id.is_not(None)))
         )
     assert roles == ["provider"]
+
+
+async def test_an_admin_resets_a_providers_two_step(harness):
+    practice = await practice_with_provider(harness)
+    await provider_account(harness, practice)
+
+    reset = await harness.client.post(sign_in_path(practice.provider_id, "/reset-two-step"), headers=practice.admin)
+
+    assert reset.status_code == 204, reset.text
+    login = await harness.client.post("/api/auth/login", json={"email": VARGA, "password": PASSWORD})
+    assert login.json()["mfa"] == "setup"

@@ -147,6 +147,9 @@ export const PROVIDER_TEXT = {
     resendFor: (name: string) => `Resend invite to ${name}`,
     remove: "Remove sign-in",
     removeFor: (name: string) => `Remove sign-in for ${name}`,
+    resetTwoStep: "Reset two-step",
+    resetTwoStepFor: (name: string) => `Reset two-step for ${name}`,
+    twoStepReset: (name: string) => `${name} sets up two-step again at their next sign-in`,
     sent: (name: string) => `Invite sent to ${name}`,
     confirm: {
       title: (name: string) => `Remove sign-in for ${name}?`,

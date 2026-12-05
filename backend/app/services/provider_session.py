@@ -9,9 +9,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import zone_named
-from app.core.deps import ProviderActor
+from app.core.deps import PROVIDER_SESSION_LIMIT, ProviderActor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import (
+    LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
     AddendumDraft,
     AddendumRequest,
@@ -164,12 +165,26 @@ async def _card(
 
 async def _signed_requests(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:
     if actor.link_id is None:
-        return await waiting_requests(db, actor.provider_id, actor.practice_id)
+        waiting = await waiting_requests(db, actor.provider_id, actor.practice_id)
+        return [*waiting, *await _recent_level_answers(db, actor)]
     return [
         item
         for item in await link_requests(db, actor.link_id)
         if item.status == "answered" and item.provider_id == actor.provider_id
     ]
+
+
+async def _recent_level_answers(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:
+    rows = await db.scalars(
+        select(AddendumRequest).where(
+            AddendumRequest.provider_id == actor.provider_id,
+            AddendumRequest.practice_id == actor.practice_id,
+            AddendumRequest.purpose == LEVEL_CHANGE_PURPOSE,
+            AddendumRequest.status == "answered",
+            AddendumRequest.answered_at >= utcnow() - PROVIDER_SESSION_LIMIT,
+        )
+    )
+    return list(rows.all())
 
 
 def _mark_seen(requests: Sequence[AddendumRequest], now: datetime) -> None:

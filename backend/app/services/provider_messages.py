@@ -60,6 +60,7 @@ logger = logging.getLogger("bodha.provider_messages")
 MESSAGED = "provider messaged"
 PHONE_DIGITS = 10
 MY_NOTES_PATH = "/my-notes"
+PRACTICE_PARAM = "practice"
 REQUESTS_NOTICE = "provider_requests"
 
 
@@ -160,7 +161,8 @@ async def deliver_plan(db: AsyncSession, messenger: Messenger, provider: Provide
     token = None if account is not None else random_token()
     message = await _new_message(db, provider, plan, token)
     _link_requests(db, message, plan)
-    link = f"{get_settings().app_url}{MY_NOTES_PATH}" if token is None else f"{get_settings().app_url}/respond#{token}"
+    base = get_settings().app_url
+    link = f"{base}{MY_NOTES_PATH}?{PRACTICE_PARAM}={practice.id}" if token is None else f"{base}/respond#{token}"
     bundle = await _bundle(db, practice, provider, plan, link=link)
     sender = MailSender(practice.name, await _reply_to(db, plan.mailed[-1]))
     if account is None:

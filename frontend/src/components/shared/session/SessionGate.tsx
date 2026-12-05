@@ -9,6 +9,7 @@ import { messageOf } from "@/lib/api/errors";
 import { canOpenPath, homeFor } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { SHARED_TEXT } from "../strings";
+import { usePracticeLink } from "./practiceLink";
 import { useIdleSignOut } from "./useIdleSignOut";
 
 export type SessionScope = "practice" | "hq";
@@ -24,7 +25,8 @@ export function SessionGate({ scope, children }: SessionGateProps) {
   const pathname = usePathname();
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const admitted = user !== null && (user.role === "hq") === (scope === "hq") && canOpenPath(user, pathname);
+  const switching = usePracticeLink(user);
+  const admitted = !switching && user !== null && (user.role === "hq") === (scope === "hq") && canOpenPath(user, pathname);
 
   useEffect(() => {
     if (user) return;
@@ -43,8 +45,8 @@ export function SessionGate({ scope, children }: SessionGateProps) {
   }, [user, attempt]);
 
   useEffect(() => {
-    if (user && !admitted) router.replace(homeFor(user));
-  }, [user, admitted, router]);
+    if (user && !admitted && !switching) router.replace(homeFor(user));
+  }, [user, admitted, switching, router]);
 
   useIdleSignOut(user);
 

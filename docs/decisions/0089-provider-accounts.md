@@ -87,10 +87,15 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   adds `provider` to every two-step policy and makes the practice purge end provider memberships before it
   deletes the providers. The downgrade refuses once a provider account, account message, account statement
   or provider notice exists.
-- A provider who loses their phone uses a recovery code; the team's two-step reset does not reach provider
-  accounts. An admin can remove the sign-in and invite again, which keeps the account's two-step.
-- A note page whose requests are all closed answers 404; the page then says "Nothing on this note needs you
-  now." with My notes beside it.
+- A provider who loses their phone uses a recovery code, or an admin uses **Reset two-step** beside the
+  provider's sign-in (`POST /api/providers/{id}/sign-in/reset-two-step`, the team's reset: refused when the
+  person also belongs to another practice, ends every session and clears the recovery codes).
+- A level request the provider answered from their account stays on its note page for 12 hours with its
+  answer, as a link session keeps it, and answering it again is refused (409). A note page with nothing
+  left for the provider answers 404; the page then says "Nothing on this note needs you now." with My
+  notes beside it.
+- The nudge links to `/my-notes?practice=<id>`; a person who works in several practices is switched to that
+  practice before the page opens (`components/shared/session/practiceLink.ts`).
 - Amends [0037](0037-multi-practice-membership.md) (a role beyond staff; seats count staff),
   [0044](0044-organizations-and-domain-join.md) ("Get access" never grants the provider role),
   [0064](0064-everyone-uploads.md) (every staff role uploads; providers do not) and

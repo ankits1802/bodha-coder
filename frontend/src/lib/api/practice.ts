@@ -77,6 +77,10 @@ export function resendProviderInvite(providerId: string): Promise<void> {
   return requestNothing(`${signInPath(providerId)}/resend`, { method: "POST" });
 }
 
+export function resetProviderTwoStep(providerId: string): Promise<void> {
+  return requestNothing(`${signInPath(providerId)}/reset-two-step`, { method: "POST" });
+}
+
 export function removeProviderSignIn(providerId: string): Promise<void> {
   return requestNothing(signInPath(providerId), { method: "DELETE" });
 }

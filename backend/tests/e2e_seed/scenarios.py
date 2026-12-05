@@ -9,7 +9,7 @@ from tests.e2e_seed.accounts import practice_caller
 from tests.e2e_seed.notes import SyntheticNote, upload_notes, write_pdfs
 from tests.e2e_seed.organizations import create_organization
 from tests.e2e_seed.practices import VARGA_NPI
-from tests.e2e_seed.review import adopt_signature, approve, assign, verification_code
+from tests.e2e_seed.review import adopt_signature, approve, ask_provider, assign, verification_code
 from tests.e2e_seed.run import SeedRun
 from tests.e2e_seed.sweep import sweep_day
 
@@ -62,6 +62,22 @@ async def provider_day(run: SeedRun) -> dict[str, Any]:
         "practice": practice.name,
         "coder": coder.view(),
         "provider": provider.view(),
+        "note": {"patient": note.patient, "id": ids[note.patient]},
+    }
+
+
+async def provider_account_day(run: SeedRun) -> dict[str, Any]:
+    practice = await run.practice("Signed-in Clinic")
+    coder = await run.member(practice, name="Casey Coder", role="coder")
+    provider = await run.provider(practice, name="Elena Varga", npi=VARGA_NPI)
+    account = await run.provider_account(practice, provider)
+    note = SyntheticNote("Nadia", "Brennan", "cdi_query", provider)
+    caller = await practice_caller(coder, practice.id)
+    ids = await upload_notes(run.api, caller, [note])
+    await ask_provider(run.api, caller, ids[note.patient])
+    return {
+        "practice": practice.name,
+        "provider": account.view(),
         "note": {"patient": note.patient, "id": ids[note.patient]},
     }
 
@@ -142,6 +158,7 @@ SCENARIOS: dict[str, Scenario] = {
     "upload-day": upload_day,
     "coder-day": coder_day,
     "provider-day": provider_day,
+    "provider-account-day": provider_account_day,
     "compliance-day": compliance_day,
     "biller-day": biller_day,
     "organization-day": organization_day,
