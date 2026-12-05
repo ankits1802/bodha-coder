@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { SHARED_TEXT } from "../strings";
@@ -32,11 +32,12 @@ export function ReasonPicker<R extends string>(props: ReasonPickerProps<R>) {
   const group = useRef<HTMLDivElement>(null);
   const problem = reasonProblem(value);
 
-  useEffect(() => {
-    if (!autoFocus) return;
-    const radios = group.current?.querySelectorAll<HTMLInputElement>("input[type=radio]");
-    const checked = Array.from(radios ?? []).find((radio) => radio.checked);
-    (checked ?? radios?.[0])?.focus();
+  useLayoutEffect(() => {
+    const shown = group.current;
+    if (!autoFocus || !shown) return;
+    const radios = Array.from(shown.querySelectorAll<HTMLInputElement>("input[type=radio]"));
+    (radios.find((radio) => radio.checked) ?? radios[0])?.focus({ preventScroll: true });
+    if (typeof shown.scrollIntoView === "function") shown.scrollIntoView({ block: "nearest" });
   }, [autoFocus]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -56,7 +57,7 @@ export function ReasonPicker<R extends string>(props: ReasonPickerProps<R>) {
   }
 
   return (
-    <div ref={group} role="group" aria-label={label} onKeyDown={onKeyDown} className="flex flex-col gap-3">
+    <div ref={group} role="group" aria-label={label} onKeyDown={onKeyDown} className="flex scroll-mt-16 scroll-mb-32 flex-col gap-3">
       <div role="radiogroup" aria-label={WORDS.reason} className="grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">
         {reasons.map((reason, index) => (
           <label key={reason} className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-subhead hover:bg-row-hover">

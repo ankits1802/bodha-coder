@@ -68,6 +68,9 @@ separately once decided):
 
 ## Follows
 
+- The reason picker (overrides and returns) takes focus before it is painted and scrolls itself clear of
+  the sticky claim bar, so a reason key pressed at once lands and the focused reason is never hidden.
+
 - 0079's verdict words and colours change as above; 0071's tier name changes, not its price or checks.
 - 0065: Appearance is also reached from the account menu.
 - Not in this record: sampling of level-correct and billed-lower notes, the provider's two choices for
