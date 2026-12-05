@@ -176,16 +176,15 @@ def test_a_value_saved_before_facility_rounds_existed_reads_with_them_left_out()
         repeat_settings(Practice(id="p1", setup={"repeat_visits": {**second, "include_facility_rounds": "yes"}}))
 
 
-def test_inpatient_and_nursing_facility_visits_skip_windows_of_a_week_or_less_unless_rounds_are_included():
+def test_hospital_visits_skip_windows_of_a_week_or_less_unless_rounds_are_included_and_facilities_never_do():
     day = RepeatWindow(days=1, visits=2)
     windows = (day, WEEK, MONTH, QUARTER)
     left_out = RepeatSettings(windows, (), include_facility_rounds=False)
     included = RepeatSettings(windows, (), include_facility_rounds=True)
 
-    for place in ("21", "31", "32"):
-        assert windows_for(left_out, place) == (MONTH, QUARTER)
-        assert windows_for(included, place) == windows
-    for place in ("11", "12", "54"):
+    assert windows_for(left_out, "21") == (MONTH, QUARTER)
+    assert windows_for(included, "21") == windows
+    for place in ("11", "12", "31", "32", "54"):
         assert windows_for(left_out, place) == windows
 
 
