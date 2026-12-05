@@ -48,7 +48,7 @@ test("a coder drops the day's notes, page one matches them, and the queue opens 
       UPLOAD_TEXT.plan.providerOption(day.provider.name, "MD"),
     );
   }
-  await expect(page.getByText(UPLOAD_TEXT.files.ready(2))).toBeVisible();
+  await expect(page.getByText(UPLOAD_TEXT.files.ready(2), { exact: true })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: UPLOAD_TEXT.bar.start(2) }).click();
   await expect(page.getByRole("status").filter({ hasText: UPLOAD_TEXT.done.accepted(2) })).toBeVisible();

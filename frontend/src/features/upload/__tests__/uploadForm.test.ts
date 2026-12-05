@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { FilePreview, Provider } from "@/lib/api/types";
 import {
-  applyPreview,
+  blockers,
+  blockingField,
   canStartUpload,
-  entryStatus,
   makeUploadForm,
   newEntry,
-  placed,
+  readyEntries,
   sharedValue,
   withDuplicates,
-  type References,
   type UploadEntry,
 } from "../uploadEntries";
 
@@ -21,54 +19,6 @@ const PLACED = { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11
 
 function entry(file: File, id: string, change: Partial<UploadEntry> = {}): UploadEntry {
   return { ...newEntry(file, id), ...PLACED, ...change };
-}
-
-function provider(id: string, placeCode: string | null, payer: string | null = null): Provider {
-  return {
-    id,
-    name: `Provider ${id}`,
-    credential: "MD",
-    specialty: null,
-    npi: null,
-    place_code: placeCode,
-    payer,
-    email: null,
-    phone: null,
-    channel: "email",
-    active: true,
-    details: {},
-  } as Provider;
-}
-
-const REFERENCES: References = {
-  providers: [provider("prov-1", "11", "payer-medicare"), provider("prov-2", "31", "payer-retired"), provider("prov-3", "99")],
-  places: [
-    { code: "11", name: "Office" },
-    { code: "31", name: "Skilled nursing facility" },
-  ],
-  payers: [
-    { id: "payer-medicare", name: "Medicare Part B", plan_type: "medicare" },
-    { id: "payer-aetna", name: "Aetna", plan_type: "commercial" },
-  ],
-};
-
-function preview(change: Partial<FilePreview>): FilePreview {
-  return {
-    file_name: "a.pdf",
-    cpt: null,
-    duplicate: false,
-    provider_id: null,
-    service_date: null,
-    place_code: null,
-    patient_name: null,
-    confidence: { provider: 0, service_date: 0, place: 0, patient: 0 },
-    overall: 0,
-    check: true,
-    payer_id: null,
-    payer_confidence: 0,
-    payer_confident: false,
-    ...change,
-  };
 }
 
 describe("makeUploadForm", () => {
@@ -110,35 +60,7 @@ describe("makeUploadForm", () => {
   });
 });
 
-describe("applyPreview", () => {
-  it("fills provider, date, place, patient and codes from page 1 and marks a low-confidence file to check", () => {
-    const rows = [newEntry(pdf("a.pdf"), "1"), newEntry(pdf("b.pdf", "%PDF b"), "2")];
-    const read = applyPreview(rows, ["1", "2"], [
-      preview({ provider_id: "prov-2", service_date: "2026-11-24", place_code: "31", patient_name: "Ruth Abernathy", cpt: "99309", overall: 0.95, check: false }),
-      preview({ provider_id: "prov-1", service_date: null, place_code: "11", overall: 0, check: true, duplicate: true }),
-    ], REFERENCES);
-    expect(read[0]).toMatchObject({ providerId: "prov-2", serviceDate: "2026-11-24", placeCode: "31", patientName: "Ruth Abernathy", billed: "99309", check: false });
-    expect(read[1]).toMatchObject({ providerId: "prov-1", serviceDate: "", check: true, serverDuplicate: true });
-    expect(read.map(entryStatus)).toEqual(["ready", "uploaded"]);
-    expect(read.map((row) => entryStatus({ ...row, serverDuplicate: false }))).toEqual(["ready", "check"]);
-  });
-
-  it("never overwrites what the user already chose", () => {
-    const chosen = newEntry(pdf("a.pdf"), "1");
-    const edited = { ...chosen, providerId: "prov-3", billed: "99213" };
-    const [read] = applyPreview([edited], ["1"], [preview({ provider_id: "prov-1", cpt: "99215", service_date: "2026-11-20" })], REFERENCES);
-    expect(read).toMatchObject({ providerId: "prov-3", billed: "99213", serviceDate: "2026-11-20" });
-  });
-});
-
-describe("per-file placement", () => {
-  it("takes the place from the chosen provider when it is an active place, and clears Check", () => {
-    const row = entry(pdf("a.pdf"), "1", { placeCode: "11", check: true });
-    expect(placed(row, { providerId: "prov-2" }, REFERENCES)).toMatchObject({ providerId: "prov-2", placeCode: "31", check: false });
-    expect(placed(row, { providerId: "prov-3" }, REFERENCES)).toMatchObject({ providerId: "prov-3", placeCode: "11" });
-    expect(placed(row, { providerId: "prov-2", placeCode: "11" }, REFERENCES).placeCode).toBe("11");
-  });
-
+describe("sharedValue", () => {
   it("shows the shared value of all files, or nothing when they differ", () => {
     const rows = [entry(pdf("a.pdf"), "1"), entry(pdf("b.pdf", "%PDF b"), "2", { placeCode: "31" })];
     expect(sharedValue(rows, "providerId")).toBe("prov-1");
@@ -147,13 +69,33 @@ describe("per-file placement", () => {
 });
 
 describe("canStartUpload", () => {
-  it("refuses while a file has no provider, date or place, or a billed code is invalid", () => {
+  it("refuses while a file has no provider, date or place, a billed code is invalid or a value is still to check", () => {
     const valid = [entry(pdf("a.pdf"), "1", { billed: "99213" })];
     expect(canStartUpload(valid)).toBe(true);
     expect(canStartUpload([...valid, entry(pdf("b.pdf", "%PDF b"), "2", { providerId: "" })])).toBe(false);
     expect(canStartUpload([entry(pdf("a.pdf"), "1", { serviceDate: "2026-02-30" })])).toBe(false);
     expect(canStartUpload([entry(pdf("a.pdf"), "1", { placeCode: "" })])).toBe(false);
     expect(canStartUpload([entry(pdf("a.pdf"), "1", { billed: "9921" })])).toBe(false);
-    expect(canStartUpload([entry(pdf("a.pdf"), "1", { check: true })])).toBe(true);
+    expect(canStartUpload([entry(pdf("a.pdf"), "1", { toCheck: ["placeCode"], guessed: ["placeCode"] })])).toBe(false);
+  });
+});
+
+describe("blockers", () => {
+  const rows = [
+    entry(pdf("ready.pdf"), "1", { billed: "99213" }),
+    entry(pdf("guess.pdf", "%PDF guess"), "2", { toCheck: ["serviceDate", "placeCode"] }),
+    entry(pdf("blank.pdf", "%PDF blank"), "3", { serviceDate: "" }),
+    entry(pdf("code.pdf", "%PDF code"), "4", { billed: "9921" }),
+    entry(pdf("old.pdf", "%PDF old"), "5", { serverDuplicate: true, toCheck: ["providerId"] }),
+  ];
+
+  it("lists rows to place, to check and to fix, and counts only the rest as ready", () => {
+    const blocked = blockers(rows);
+    expect([blocked.placement, blocked.check, blocked.fix].map((list) => list.map((row) => row.id))).toEqual([["3"], ["2"], ["4"]]);
+    expect(readyEntries(rows).map((row) => row.id)).toEqual(["1"]);
+  });
+
+  it("names the field Show goes to: the missing one, then the billed codes, then the first to check", () => {
+    expect(rows.map(blockingField)).toEqual([null, "serviceDate", "serviceDate", "billed", "providerId"]);
   });
 });

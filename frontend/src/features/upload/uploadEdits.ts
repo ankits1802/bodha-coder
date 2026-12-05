@@ -1,0 +1,81 @@
+import type { FilePreview } from "@/lib/api/types";
+import {
+  isStated,
+  PLACEMENT_FIELDS,
+  usualPlace,
+  withFields,
+  withoutFields,
+  type EntryEdit,
+  type Placement,
+  type PlacementField,
+  type References,
+  type UploadEntry,
+} from "./uploadEntries";
+import { previewPayer, providerPayer } from "./uploadPayers";
+import { visitTypeFor } from "./visitTypes";
+
+type PageOneField = FilePreview["to_check"][number];
+
+const PAGE_ONE_FIELDS: Record<PlacementField, PageOneField> = { providerId: "provider", serviceDate: "service_date", placeCode: "place" };
+
+function pageOneValues(preview: FilePreview): Placement {
+  return {
+    providerId: preview.provider_id ?? "",
+    serviceDate: preview.service_date ?? "",
+    placeCode: preview.place_read ? (preview.place_code ?? "") : "",
+  };
+}
+
+function withPageOne(entry: UploadEntry, preview: FilePreview): UploadEntry {
+  const found = pageOneValues(preview);
+  const taken = PLACEMENT_FIELDS.filter((field) => found[field] && !isStated(entry, field));
+  const unsure = taken.filter((field) => preview.to_check.includes(PAGE_ONE_FIELDS[field]));
+  const next = { ...entry, guessed: withoutFields(entry.guessed, taken), toCheck: withFields(withoutFields(entry.toCheck, taken), unsure) };
+  for (const field of taken) next[field] = found[field];
+  return next;
+}
+
+export function applyPreview(entries: UploadEntry[], ids: string[], previews: FilePreview[], references: References): UploadEntry[] {
+  const byId = new Map(ids.map((id, index) => [id, previews[index]]));
+  return entries.map((entry) => {
+    const preview = byId.get(entry.id);
+    if (!preview) return entry;
+    const read = withPageOne(entry, preview);
+    const billed = entry.billed ?? preview.cpt;
+    return {
+      ...read,
+      ...previewPayer(entry, preview, read.providerId, references),
+      patientName: entry.patientName ?? preview.patient_name,
+      billed,
+      visitType: entry.visitTypeChosen ? entry.visitType : visitTypeFor(billed),
+      read: true,
+      serverDuplicate: preview.duplicate,
+    };
+  });
+}
+
+function followingPlace(entry: UploadEntry, providerId: string, references: References): Partial<UploadEntry> {
+  const usual = usualPlace(providerId, references);
+  if (!usual || isStated(entry, "placeCode")) return {};
+  return { placeCode: usual, guessed: withFields(entry.guessed, ["placeCode"]), toCheck: withoutFields(entry.toCheck, ["placeCode"]) };
+}
+
+export function placed(entry: UploadEntry, change: Partial<Placement>, references: References): UploadEntry {
+  const fields = PLACEMENT_FIELDS.filter((field) => change[field] !== undefined);
+  const next = { ...entry, ...change, guessed: withoutFields(entry.guessed, fields), toCheck: withoutFields(entry.toCheck, fields) };
+  if (change.providerId === undefined) return next;
+  const payer = providerPayer(entry, change.providerId, references);
+  if (change.placeCode !== undefined) return { ...next, ...payer };
+  return { ...next, ...payer, ...followingPlace(next, change.providerId, references) };
+}
+
+export function edited(entry: UploadEntry, change: EntryEdit): UploadEntry {
+  const next = { ...entry, ...change };
+  if (change.visitType !== undefined) return { ...next, visitTypeChosen: true };
+  if (change.billed === undefined || entry.visitTypeChosen) return next;
+  return { ...next, visitType: visitTypeFor(change.billed) };
+}
+
+export function confirmed(entry: UploadEntry): UploadEntry {
+  return { ...entry, guessed: [], toCheck: [] };
+}

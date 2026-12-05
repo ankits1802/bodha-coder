@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import type { FilePreview, Provider } from "@/lib/api/types";
+import { applyPreview, confirmed, edited, placed } from "../uploadEdits";
+import { entryStatus, newEntry, type References, type UploadEntry } from "../uploadEntries";
+
+function pdf(name: string): File {
+  return new File([`%PDF ${name}`], name, { type: "application/pdf" });
+}
+
+function provider(id: string, placeCode: string | null): Provider {
+  return { id, name: `Provider ${id}`, credential: "MD", place_code: placeCode, payer: null, active: true } as Provider;
+}
+
+const REFERENCES: References = {
+  providers: [provider("prov-1", "11"), provider("prov-2", "31"), provider("prov-3", "99")],
+  places: [
+    { code: "11", name: "Office" },
+    { code: "31", name: "Skilled nursing facility" },
+  ],
+  payers: [],
+};
+
+function entry(id: string, change: Partial<UploadEntry> = {}): UploadEntry {
+  return { ...newEntry(pdf(`${id}.pdf`), id), ...change };
+}
+
+function placedEntry(change: Partial<UploadEntry> = {}): UploadEntry {
+  return entry("1", { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", read: true, ...change });
+}
+
+function preview(change: Partial<FilePreview>): FilePreview {
+  return {
+    file_name: "a.pdf",
+    cpt: null,
+    duplicate: false,
+    provider_id: null,
+    service_date: null,
+    place_code: null,
+    place_read: false,
+    patient_name: null,
+    confidence: { provider: 0, service_date: 0, place: 0, patient: 0 },
+    overall: 0,
+    to_check: [],
+    payer_id: null,
+    payer_confidence: 0,
+    payer_confident: false,
+    ...change,
+  };
+}
+
+function readOne(row: UploadEntry, change: Partial<FilePreview>): UploadEntry {
+  const [read] = applyPreview([row], [row.id], [preview(change)], REFERENCES);
+  if (!read) throw new Error("no entry");
+  return read;
+}
+
+describe("applyPreview", () => {
+  it("fills provider, date, place, patient and codes from page one and marks each field read without confidence to check", () => {
+    const found = { provider_id: "prov-2", service_date: "2026-11-24", place_code: "31", place_read: true };
+    const sure = readOne(entry("1"), { ...found, patient_name: "Ruth Abernathy", cpt: "99309" });
+    expect(sure).toMatchObject({ providerId: "prov-2", serviceDate: "2026-11-24", placeCode: "31", patientName: "Ruth Abernathy", billed: "99309", toCheck: [], read: true });
+    expect(entryStatus(sure)).toBe("ready");
+    const unsure = readOne(entry("2"), { ...found, service_date: null, to_check: ["provider", "service_date"], duplicate: true });
+    expect(unsure).toMatchObject({ providerId: "prov-2", serviceDate: "", toCheck: ["providerId"], serverDuplicate: true });
+    expect(entryStatus(unsure)).toBe("uploaded");
+    expect(entryStatus({ ...unsure, serverDuplicate: false, serviceDate: "2026-11-24" })).toBe("check");
+  });
+
+  it("takes no place from page one unless the page names it", () => {
+    expect(readOne(entry("1"), { provider_id: "prov-2", place_code: "31", place_read: false }).placeCode).toBe("");
+  });
+
+  it("never overwrites what a person chose, and replaces a guess with what page one reads", () => {
+    const chosen = readOne(entry("1", { providerId: "prov-3", billed: "99213" }), { provider_id: "prov-1", cpt: "99215", service_date: "2026-11-20" });
+    expect(chosen).toMatchObject({ providerId: "prov-3", billed: "99213", serviceDate: "2026-11-20" });
+    const guess = readOne(entry("2", { providerId: "prov-1", guessed: ["providerId"] }), { provider_id: "prov-2" });
+    expect(guess).toMatchObject({ providerId: "prov-2", guessed: [] });
+  });
+
+  it("sets the visit type from the billed code, unless someone chose one", () => {
+    expect(readOne(entry("1"), { cpt: "99203" }).visitType).toBe("New patient");
+    const chosen = entry("2", { visitType: "Established patient", visitTypeChosen: true });
+    expect(readOne(chosen, { cpt: "99203" }).visitType).toBe("Established patient");
+  });
+});
+
+describe("placed", () => {
+  it("clears the check of the field a person changed and keeps the others", () => {
+    const row = placedEntry({ guessed: ["serviceDate", "placeCode"], toCheck: ["serviceDate", "placeCode"] });
+    expect(placed(row, { serviceDate: "2026-11-26" }, REFERENCES)).toMatchObject({ serviceDate: "2026-11-26", guessed: ["placeCode"], toCheck: ["placeCode"] });
+  });
+
+  it("brings the chosen provider's usual place in place of a guessed one", () => {
+    const row = placedEntry({ guessed: ["placeCode"], toCheck: ["placeCode"] });
+    expect(placed(row, { providerId: "prov-2" }, REFERENCES)).toMatchObject({ providerId: "prov-2", placeCode: "31", guessed: ["placeCode"], toCheck: [] });
+    expect(placed(row, { providerId: "prov-3" }, REFERENCES)).toMatchObject({ providerId: "prov-3", placeCode: "11", toCheck: ["placeCode"] });
+  });
+
+  it("never replaces a place page one read or a person chose", () => {
+    expect(placed(placedEntry(), { providerId: "prov-2" }, REFERENCES).placeCode).toBe("11");
+    expect(placed(placedEntry(), { providerId: "prov-2", placeCode: "31" }, REFERENCES).placeCode).toBe("31");
+  });
+});
+
+describe("edited", () => {
+  it("lets the visit type follow the billed codes until someone chooses one", () => {
+    const row = placedEntry({ visitType: "Established patient" });
+    expect(edited(row, { billed: "99203" }).visitType).toBe("New patient");
+    expect(edited(row, { billed: "99309" }).visitType).toBeNull();
+    const chosen = edited(row, { visitType: "Established patient" });
+    expect(edited(chosen, { billed: "99203" })).toMatchObject({ visitType: "Established patient", visitTypeChosen: true });
+  });
+});
+
+describe("confirmed", () => {
+  it("turns every guess into a confirmed value", () => {
+    const row = confirmed(placedEntry({ guessed: ["providerId", "placeCode"], toCheck: ["placeCode"] }));
+    expect(row).toMatchObject({ guessed: [], toCheck: [] });
+    expect(entryStatus(row)).toBe("ready");
+  });
+});

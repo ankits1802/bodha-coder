@@ -5491,7 +5491,6 @@ export interface components {
             units: number;
         };
         FilePreview: {
-            check: boolean;
             confidence: components["schemas"]["MatchConfidence"];
             cpt: string | null;
             duplicate: boolean;
@@ -5502,8 +5501,10 @@ export interface components {
             payer_confident: boolean;
             payer_id: string | null;
             place_code: string | null;
+            place_read: boolean;
             provider_id: string | null;
             service_date: string | null;
+            to_check: ("provider" | "service_date" | "place")[];
         };
         Finding: {
             action: "keep" | "lower" | "raise" | "replace" | "add" | "remove" | "review" | "ask" | "info" | "not_applicable";
@@ -7496,7 +7497,7 @@ export interface components {
         };
         UploadResult: {
             accepted: string[];
-            batch_id: string;
+            batch_id: string | null;
             batch_ids: string[];
             duplicates: string[];
         };

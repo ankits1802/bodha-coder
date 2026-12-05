@@ -3,12 +3,13 @@ import { Select } from "@/components/ui/Select";
 import { Td } from "@/components/ui/Table";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
-import { invalidCodes, type UploadEntry } from "../uploadEntries";
+import { invalidCodes, type EntryEdit, type UploadEntry } from "../uploadEntries";
+import { fieldId } from "./rowFields";
 
 interface FileRowInputsProps {
   entry: UploadEntry;
   name: string;
-  onUpdate: (id: string, change: Partial<Pick<UploadEntry, "billed" | "visitType">>) => void;
+  onUpdate: (id: string, change: EntryEdit) => void;
 }
 
 export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
@@ -16,9 +17,10 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
   const invalid = invalidCodes(entry);
   const errorId = `${entry.id}-error`;
   return (
-    <>
-      <Td className="min-w-40 align-top">
+    <Td className="align-top">
+      <div className="flex w-32 flex-col gap-2">
         <Input
+          id={fieldId(entry.id, "billed")}
           aria-label={words.billedLabel(name)}
           aria-invalid={invalid.length > 0 ? true : undefined}
           aria-describedby={invalid.length > 0 ? errorId : undefined}
@@ -28,19 +30,17 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
           className="font-medium tabular-nums"
         />
         {invalid.length > 0 ? (
-          <span id={errorId} className="mt-1.5 block text-footnote text-bad-text">
+          <span id={errorId} className="text-footnote break-words text-bad-text">
             {words.invalid(invalid.join(", "))}
           </span>
         ) : null}
-      </Td>
-      <Td className="align-top">
         <Select
           label={words.visitLabel(name)}
           value={entry.visitType ?? ""}
           options={[{ value: "", label: words.sameAsBatch }, ...VISIT_TYPES.map((type) => ({ value: type, label: type }))]}
           onChange={(visitType) => onUpdate(entry.id, { visitType: visitType || null })}
         />
-      </Td>
-    </>
+      </div>
+    </Td>
   );
 }

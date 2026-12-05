@@ -697,18 +697,24 @@ upload**) to be taken there with the files.
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code. The rest fills itself where it can: a practice with one provider gives
    every file that provider and its usual payor; a file page one says nothing about takes the provider,
-   date or place that more than half the files share and none contradicts (marked **Check**), else the
-   provider's usual place; and the visit type follows the billed code (99202 to 99205 is a new patient,
-   99211 to 99215 established). The place is never assumed before page one is read.
+   date or place that more than half the files read or were given and none contradicts (marked **Check**),
+   else the provider's usual place (marked **Check** when most files read another place); and the visit
+   type follows the billed code (99202 to 99205 is a new patient, 99211 to 99215 established), also when
+   you change the code, until you choose a visit type. The place is never assumed before page one is read,
+   and choosing a provider never replaces a place page one read or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
    **Payor for all** (recommended, never required) and **Visit type** in one go.
-4. Check each row's **Status**: **Ready**, **Check** (Bodha was not sure; look and **Confirm**), **Fix
-   code** (a billed code is not valid), **Duplicate** (the same file twice; **Keep** to upload it anyway),
-   **Already uploaded** (left out) or **Optional** (no billed codes). **Confirm all N** confirms every
-   row to check at once. **Add files** below the table adds more.
+4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
+   **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
+   file twice; **Keep** to upload it anyway), **Already uploaded** (left out) or **Optional** (no billed
+   codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
+   to check at once. Each row shows the payor under the place and the visit type under the billed codes.
+   **Add files** below the table adds more.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
-   place or a code fixed, and **Show** goes to the first. The page then confirms how many are being read;
-   **Open in the review queue** (one batch) or **Go to Today**, or **Upload more**.
+   place, how many are to check and how many have a code to fix, and **Show** goes to the field that holds
+   back the first such file. The page then confirms how many are being read; **Open in the review queue**
+   (one batch) or **Go to Today**, or **Upload more**. When every file was already uploaded, only **Upload
+   more** is offered.
 
 **Recent uploads** lists every batch with who uploaded it, how many notes it holds and whether they have
 been read, including batches from email, the watched folder and the EHR connection. If no provider has

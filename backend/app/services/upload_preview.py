@@ -13,11 +13,12 @@ from app.codes.billing_codes import FilenameFacts, parse_note_filename
 from app.core.calendar import today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid
-from app.models import VOIDED, Note, PlaceOfService, Provider
+from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
 from app.services.note_files import read_note_file
 from app.services.payer_matching import confident_payer, payer_in, payer_refs
 from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file
+from app.services.uploads import held_digests
 
 __all__ = ["MAX_PREVIEW_FILES", "PreviewFile", "active_places", "active_providers", "first_page_text", "preview_files"]
 
@@ -44,7 +45,7 @@ async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile])
     providers = await active_providers(db, actor.practice_id)
     places = await active_places(db)
     payers = payer_refs(actor.own_practice)
-    held = await _held(db, actor.practice_id, [file.sha256 for file in files])
+    held = await held_digests(db, actor.practice_id, [file.sha256 for file in files])
     today = today_in(actor.zone)
     previews = []
     for file in files:
@@ -79,15 +80,6 @@ async def active_providers(db: AsyncSession, practice_id: str) -> list[ProviderR
     return [ProviderRef(*row) for row in rows.tuples()]
 
 
-async def _held(db: AsyncSession, practice_id: str, digests: list[str]) -> set[str]:
-    rows = await db.scalars(
-        select(Note.file_sha256).where(
-            Note.practice_id == practice_id, Note.file_sha256.in_(digests), Note.status != VOIDED
-        )
-    )
-    return set(rows.all())
-
-
 def _view(file: PreviewFile, facts: FilenameFacts, match: FileMatch, *, duplicate: bool) -> dict[str, Any]:
     return {
         "file_name": file.name,
@@ -104,7 +96,8 @@ def _view(file: PreviewFile, facts: FilenameFacts, match: FileMatch, *, duplicat
             "patient": match.patient.confidence,
         },
         "overall": match.confidence,
-        "check": match.needs_check,
+        "to_check": match.to_check,
+        "place_read": match.place_read,
     }
 
 
