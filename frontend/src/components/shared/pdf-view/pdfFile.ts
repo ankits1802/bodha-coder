@@ -1,0 +1,37 @@
+export interface PageFrame {
+  width: number;
+  height: number;
+  transform: readonly number[];
+}
+
+export interface PdfTextRun {
+  text: string;
+  transform: readonly number[];
+  width: number;
+  height: number;
+  endsLine: boolean;
+}
+
+export interface PageText {
+  frame: PageFrame;
+  runs: readonly PdfTextRun[];
+}
+
+export interface PdfRender {
+  done: Promise<void>;
+  cancel: () => void;
+}
+
+export interface PdfPageSource {
+  frame: PageFrame;
+  text: () => Promise<PdfTextRun[]>;
+  render: (canvas: HTMLCanvasElement, scale: number) => PdfRender;
+}
+
+export interface PdfFile {
+  pageCount: number;
+  page: (pageNumber: number) => Promise<PdfPageSource>;
+  destroy: () => Promise<void>;
+}
+
+export type OpenPdf = (data: ArrayBuffer) => Promise<PdfFile>;

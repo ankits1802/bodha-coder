@@ -9,6 +9,8 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+const pdfAssetHeaders = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -20,7 +22,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${backendUrl()}/api/:path*` }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/pdfjs/:version/:path*", headers: pdfAssetHeaders },
+    ];
   },
 };
 

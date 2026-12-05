@@ -25,6 +25,12 @@ interface Range extends Span {
   keys: readonly string[];
 }
 
+export interface MarkedRange extends Span {
+  tone: HighlightTone;
+  focused: boolean;
+  keys: string[];
+}
+
 interface FoldedText {
   source: string;
   text: string;
@@ -112,31 +118,38 @@ function withoutOverlaps(ranges: Range[]): Range[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
+export function quoteFinder(text: string): (quote: string) => boolean {
+  const note = fold(text);
+  return (quote) => spansOf(note, quote).length > 0;
+}
+
 export function containsQuote(text: string, quote: string): boolean {
-  return spansOf(fold(text), quote).length > 0;
+  return quoteFinder(text)(quote);
 }
 
 function keysAt(range: Range, all: Range[]): string[] {
   return [...new Set(all.filter((other) => other.start < range.end && range.start < other.end).flatMap((other) => other.keys))];
 }
 
-function markedSegment(text: string, range: Range, all: Range[]): Segment {
-  const keys = keysAt(range, all);
-  const marked: Segment = { text: text.slice(range.start, range.end), tone: range.tone };
-  return { ...marked, ...(range.focused ? { focused: true } : {}), ...(keys.length > 0 ? { keys } : {}) };
-}
-
-export function highlightSegments(text: string, marks: Mark[]): Segment[] {
+export function markedRanges(text: string, marks: readonly Mark[]): MarkedRange[] {
   const note = fold(text);
   const all = marks.flatMap((mark) =>
     spansOf(note, mark.quote).map((span) => ({ ...span, tone: mark.tone, focused: mark.focused === true, keys: mark.keys ?? [] })),
   );
-  const ranges = withoutOverlaps(all);
+  return withoutOverlaps(all).map((range) => ({ ...range, keys: keysAt(range, all) }));
+}
+
+function markedSegment(text: string, range: MarkedRange): Segment {
+  const marked: Segment = { text: text.slice(range.start, range.end), tone: range.tone };
+  return { ...marked, ...(range.focused ? { focused: true } : {}), ...(range.keys.length > 0 ? { keys: range.keys } : {}) };
+}
+
+export function highlightSegments(text: string, marks: Mark[]): Segment[] {
   const segments: Segment[] = [];
   let cursor = 0;
-  for (const range of ranges) {
+  for (const range of markedRanges(text, marks)) {
     if (range.start > cursor) segments.push({ text: text.slice(cursor, range.start), tone: null });
-    segments.push(markedSegment(text, range, all));
+    segments.push(markedSegment(text, range));
     cursor = range.end;
   }
   if (cursor < text.length) segments.push({ text: text.slice(cursor), tone: null });

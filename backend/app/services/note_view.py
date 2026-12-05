@@ -33,6 +33,12 @@ PROVIDER_FIELDS = ("id", "name", "credential", "specialty", "channel")
 
 
 @dataclass(frozen=True)
+class NotePdf:
+    content: bytes
+    file_name: str
+
+
+@dataclass(frozen=True)
 class FindingMarks:
     latest: Mapping[str, Decision]
     again: set[str]
@@ -229,7 +235,17 @@ def _moment(moment: datetime | None) -> str | None:
 
 
 async def pdf_link(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> str:
+    note = await _opened_pdf(db, actor, note_id)
+    return await store.signed_url(note.file_key, seconds=get_settings().pdf_link_seconds)
+
+
+async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> NotePdf:
+    note = await _opened_pdf(db, actor, note_id)
+    return NotePdf(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}.pdf")
+
+
+async def _opened_pdf(db: AsyncSession, actor: Actor, note_id: str) -> Note:
     note = await note_for(db, actor, note_id)
     record_access(db, actor, "opened PDF", note_id=note.id)
     await db.commit()
-    return await store.signed_url(note.file_key, seconds=get_settings().pdf_link_seconds)
+    return note

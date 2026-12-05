@@ -1,21 +1,11 @@
-import { Fragment, type KeyboardEvent, type ReactNode } from "react";
-import { highlightSegments, type HighlightTone, type Mark, type Segment } from "@/lib/highlight";
-
-const TONES: Record<HighlightTone, string> = {
-  ok: "hl-ok",
-  warn: "hl-warn",
-  bad: "hl-bad",
-};
-
-const FOCUSED = "hl-focus";
-const OPENER = "cursor-pointer rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
+import { Fragment, type ReactNode } from "react";
+import { highlightSegments, type Mark, type Segment } from "@/lib/highlight";
+import { FOCUSED_HIGHLIGHT, HIGHLIGHT_OPENER, HIGHLIGHT_TONES, opensOnKey, type MarkHandler } from "./highlightMarks";
 
 export interface MarkLabels {
   start: string;
   end: string;
 }
-
-export type MarkHandler = (keys: string[], element: HTMLElement) => void;
 
 interface HighlightedTextProps {
   text: string;
@@ -36,13 +26,8 @@ function MarkContent({ segment, labels, onMark }: { segment: Segment; labels?: M
   const keys = segment.keys ?? [];
   if (!onMark || keys.length === 0) return content;
   const open = (element: HTMLElement) => onMark(keys, element);
-  const onKey = (event: KeyboardEvent<HTMLSpanElement>) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    open(event.currentTarget);
-  };
   return (
-    <span role="button" tabIndex={0} aria-haspopup="dialog" className={OPENER} onClick={(event) => open(event.currentTarget)} onKeyDown={onKey}>
+    <span role="button" tabIndex={0} aria-haspopup="dialog" className={HIGHLIGHT_OPENER} onClick={(event) => open(event.currentTarget)} onKeyDown={opensOnKey(open)}>
       {content}
     </span>
   );
@@ -57,7 +42,7 @@ export function HighlightedText({ text, marks, labels, className = "", onMark }:
           <mark
             key={index}
             data-focused={segment.focused ? "" : undefined}
-            className={`text-label ${TONES[segment.tone]} ${segment.focused ? FOCUSED : ""}`}
+            className={`text-label ${HIGHLIGHT_TONES[segment.tone]} ${segment.focused ? FOCUSED_HIGHLIGHT : ""}`}
           >
             <MarkContent segment={segment} labels={labels} onMark={onMark} />
           </mark>

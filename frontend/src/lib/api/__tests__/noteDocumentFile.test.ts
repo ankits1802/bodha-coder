@@ -1,0 +1,24 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getNoteDocumentFile } from "@/lib/api/notes";
+
+const PDF_START = [0x25, 0x50, 0x44, 0x46];
+
+describe("getNoteDocumentFile", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the note's PDF through the API, never from a signed link", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(PDF_START), { status: 200, headers: { "Content-Type": "application/pdf" } }));
+
+    const bytes = await getNoteDocumentFile("note/1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/notes/note%2F1/document/file");
+    expect([...new Uint8Array(bytes)]).toEqual(PDF_START);
+  });
+});

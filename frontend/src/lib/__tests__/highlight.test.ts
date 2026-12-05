@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { containsQuote, highlightSegments } from "@/lib/highlight";
+import { containsQuote, highlightSegments, markedRanges, quoteFinder } from "@/lib/highlight";
 
 describe("containsQuote", () => {
   it("finds a quote verbatim after folding case and whitespace", () => {
     expect(containsQuote("Assessment:\n  Hypertension above goal.", "hypertension ABOVE goal")).toBe(true);
     expect(containsQuote("Hypertension above goal.", "Hypertension at goal")).toBe(false);
     expect(containsQuote("Hypertension", "   ")).toBe(false);
+  });
+
+  it("answers the same from a finder that folds the text once for many quotes", () => {
+    const found = quoteFinder("Assessment:\n  Hypertension above goal.");
+    expect(found("hypertension ABOVE goal")).toBe(true);
+    expect(found("Hypertension at goal")).toBe(false);
+    expect(found("   ")).toBe(false);
   });
 });
 
@@ -115,5 +122,21 @@ describe("highlightSegments", () => {
     ]);
     const marked = segments.filter((segment) => segment.tone !== null);
     expect(marked).toEqual([{ text: "Blood pressure 150/90", tone: "ok", keys: ["em", "icd:I10"] }]);
+  });
+});
+
+describe("markedRanges", () => {
+  it("gives the source offsets of each kept highlight, the one matcher the text and PDF views share", () => {
+    const text = "Blood pressure 150/90 on losartan 50 mg daily.";
+    const ranges = markedRanges(text, [
+      { quote: "Blood pressure 150/90", tone: "ok", keys: ["em"] },
+      { quote: "150/90 on losartan", tone: "warn", keys: ["icd:I10"] },
+      { quote: "50 mg daily", tone: "bad", focused: true },
+    ]);
+
+    expect(ranges).toEqual([
+      { start: 0, end: 21, tone: "ok", focused: false, keys: ["em", "icd:I10"] },
+      { start: 34, end: 45, tone: "bad", focused: true, keys: [] },
+    ]);
   });
 });

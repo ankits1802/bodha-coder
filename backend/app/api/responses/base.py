@@ -31,6 +31,7 @@ __all__ = [
     "View",
     "attachment",
     "file_download",
+    "inline_file",
 ]
 
 T = TypeVar("T")
@@ -44,6 +45,7 @@ Channel = Literal["email", "sms"]
 TextSource = Literal["document", "addendum"]
 RequestStatus = Literal["sent", "answered", "expired", "cancelled"]
 PlanType = Literal[PLAN_TYPES]
+PRIVATE_NO_STORE = "no-store, private"
 
 
 def _optional_key(schema: dict[str, Any]) -> None:
@@ -75,3 +77,8 @@ def file_download(media_type: str) -> dict[str, Any]:
 def attachment(content: bytes, media_type: str, file_name: str) -> Response:
     disposition = f'attachment; filename="{file_name}"'
     return Response(content, media_type=media_type, headers={"Content-Disposition": disposition})
+
+
+def inline_file(content: bytes, media_type: str, file_name: str) -> Response:
+    headers = {"Content-Disposition": f'inline; filename="{file_name}"', "Cache-Control": PRIVATE_NO_STORE}
+    return Response(content, media_type=media_type, headers=headers)
