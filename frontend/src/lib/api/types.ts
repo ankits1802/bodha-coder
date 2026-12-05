@@ -220,6 +220,7 @@ export type MipsOverview = Schemas["MipsOverview"];
 export type MipsChoice = Schemas["MipsChoice"];
 export type PracticeMeasure = Schemas["PracticeMeasureView"];
 export type PracticeMeasureInput = Schemas["PracticeMeasureBody"];
+export type RepeatVisits = Schemas["RepeatVisits"];
 export type AccessLogEntry = Schemas["AccessLogEntry"];
 export type AccessLogPage = Schemas["AccessLogPage"];
 export type AccessLogPerson = Schemas["AccessLogPerson"];

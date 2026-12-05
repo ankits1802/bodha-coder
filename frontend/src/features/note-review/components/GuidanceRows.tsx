@@ -1,6 +1,6 @@
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import type { Finding } from "@/lib/api/types";
-import { severityTone, textValue } from "../findings";
+import { patternSource, severityTone, textValue } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 
 const ROW = "flex scroll-mt-16 scroll-mb-32 flex-col gap-1.5 border-t border-hairline px-5 py-4 first:border-t-0";
@@ -37,8 +37,10 @@ function marker(finding: Finding): { tone: StatusTone; label: string } | null {
 export function GuidanceRow({ finding }: { finding: Finding }) {
   const shown = marker(finding);
   const gap = finding.kind === "cdi_gap";
+  const source = patternSource(finding);
   return (
     <li data-finding-key={finding.key} className={ROW}>
+      {source ? <span className="text-footnote text-secondary">{REVIEW_TEXT.audit.sources[source]}</span> : null}
       <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="font-medium">{finding.title}</span>
         {shown ? <StatusDot tone={shown.tone}>{shown.label}</StatusDot> : null}

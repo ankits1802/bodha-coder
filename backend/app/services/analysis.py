@@ -31,6 +31,7 @@ from app.services.passage_index import index_note
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
 from app.services.practice_rules import practice_rules, rules_record
+from app.services.repeat_visits import repeat_visit_findings
 from app.services.service_tiers import checks_in_tier
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": "audit", "mips": "mips", "hcc": "hcc"}
@@ -89,7 +90,8 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     icd = deps.icd.for_service_date(note.service_date)
     encounter = Encounter(note.place_code, note.service_date)
     findings = build_findings(outcome.report, billed, icd, encounter=encounter, templated_time=templated)
-    await save_findings(db, analysis, [*findings, *await copied_text_findings(db, note, at=utcnow())])
+    patterns = [*await copied_text_findings(db, note, at=utcnow()), *await repeat_visit_findings(db, note, billed)]
+    await save_findings(db, analysis, [*findings, *patterns])
     await refresh_placement(db, note)
     await db.commit()
 

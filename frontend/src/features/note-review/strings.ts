@@ -192,6 +192,7 @@ export const REVIEW_TEXT = {
     compliant: "Meets",
     notCompliant: "Does not meet",
     severity: (value: string) => `${value} risk`,
+    sources: { copied_text: "Copied text", repeat_visit: "Repeat visits" },
     mips: "Quality measures",
     measureStatus: { met: "Met", missing: "Missing", not_applicable: "Not applicable" },
     practiceMeasure: (identifier: string | null) => (identifier ? `Practice measure · ${identifier}` : "Practice measure"),

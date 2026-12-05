@@ -13,6 +13,7 @@ import type {
   PracticeSetup,
   ProviderInput,
   ProviderRemoval,
+  RepeatVisits,
   ReviewSettings,
   SecuritySettings,
   SetupSectionKey,
@@ -40,6 +41,16 @@ export function dismissFirstRun(): Promise<void> {
 
 export function saveReviewSettings(settings: ReviewSettings): Promise<ReviewSettings> {
   return request<ReviewSettings>("/api/practice/review-settings", { method: "PUT", body: settings });
+}
+
+const REPEAT_VISITS = "/api/practice/repeat-visits";
+
+export function getRepeatVisits(): Promise<RepeatVisits> {
+  return request<RepeatVisits>(REPEAT_VISITS);
+}
+
+export function saveRepeatVisits(settings: RepeatVisits): Promise<RepeatVisits> {
+  return request<RepeatVisits>(REPEAT_VISITS, { method: "PUT", body: settings });
 }
 
 export function addProvider(provider: ProviderInput): Promise<Created> {
