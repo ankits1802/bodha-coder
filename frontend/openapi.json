@@ -16079,7 +16079,7 @@
         "properties": {
           "outcome": {
             "enum": [
-              "deleted",
+              "removed",
               "deactivated"
             ],
             "title": "Outcome",

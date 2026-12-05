@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 
 from app.core.db import SessionFactory
-from app.models import Activity, Note
+from app.models import Activity, Note, Provider
 from tests.api.billing_helpers import add_provider, practice_on_plan
 from tests.builders import practice_with_provider, upload_note
 
@@ -17,16 +17,24 @@ async def actions(practice_id: str) -> list[str]:
         return list(rows)
 
 
-async def test_a_provider_added_by_mistake_is_deleted_and_frees_the_trial_seat(harness):
+async def test_a_provider_added_by_mistake_leaves_the_list_and_frees_the_trial_seat_but_stays_on_record(harness):
     practice = await practice_on_plan(harness, "trial")
     first = await add_provider(harness, practice)
     assert (await add_provider(harness, practice)).status_code == 200
     assert (await add_provider(harness, practice)).status_code == 409
     removed = await harness.client.delete(f"/api/providers/{first.json()['id']}", headers=practice.admin)
-    assert (removed.status_code, removed.json()) == (200, {"outcome": "deleted"})
+    assert (removed.status_code, removed.json()) == (200, {"outcome": "removed"})
     assert len(await active_by_name(harness, practice)) == 1
     assert (await add_provider(harness, practice)).status_code == 200
-    assert "provider deleted" in await actions(practice.id)
+    assert "provider removed" in await actions(practice.id)
+    async with SessionFactory() as db:
+        kept = await db.get(Provider, first.json()["id"])
+    assert kept is not None and kept.removed_at is not None and not kept.active
+    again = await harness.client.delete(f"/api/providers/{first.json()['id']}", headers=practice.admin)
+    assert again.status_code == 404
+    back = {"name": "Back", "credential": "MD", "email": "back@clinic.example.com"}
+    edited = await harness.client.put(f"/api/providers/{first.json()['id']}", headers=practice.admin, json=back)
+    assert edited.status_code == 404
 
 
 async def test_a_provider_with_notes_is_made_inactive_and_the_notes_stay(harness):

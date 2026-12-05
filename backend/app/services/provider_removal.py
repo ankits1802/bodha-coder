@@ -7,31 +7,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import NotFound
-from app.models import Base, Practice, Provider
+from app.models import Base, Practice, Provider, utcnow
 from app.services.audit_log import record_activity
 from app.services.intake_settings import intake_config
 
-__all__ = ["DEACTIVATED", "DELETED", "PROVIDER_DEACTIVATED", "PROVIDER_DELETED", "remove_provider"]
+__all__ = ["DEACTIVATED", "PROVIDER_DEACTIVATED", "PROVIDER_REMOVED", "REMOVED", "remove_provider"]
 
-DELETED, DEACTIVATED = "deleted", "deactivated"
-PROVIDER_DELETED = "provider deleted"
+REMOVED, DEACTIVATED = "removed", "deactivated"
+PROVIDER_REMOVED = "provider removed"
 PROVIDER_DEACTIVATED = "provider made inactive"
 
 
 async def remove_provider(db: AsyncSession, actor: Actor, provider_id: str) -> str:
     provider = await db.get(Provider, provider_id, with_for_update=True)
-    if provider is None or provider.practice_id != actor.practice_id:
+    if provider is None or provider.practice_id != actor.practice_id or provider.removed_at is not None:
         raise NotFound("provider not found")
+    provider.active = False
     if await _has_history(db, provider.id):
-        provider.active = False
         record_activity(db, actor, PROVIDER_DEACTIVATED, practice_id=provider.practice_id, detail=provider.name)
         await db.commit()
         return DEACTIVATED
     await _forget_folders(db, provider)
-    await db.delete(provider)
-    record_activity(db, actor, PROVIDER_DELETED, practice_id=provider.practice_id, detail=provider.name)
+    provider.removed_at = utcnow()
+    record_activity(db, actor, PROVIDER_REMOVED, practice_id=provider.practice_id, detail=provider.name)
     await db.commit()
-    return DELETED
+    return REMOVED
 
 
 def _provider_columns() -> list[Column]:

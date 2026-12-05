@@ -6421,7 +6421,7 @@ export interface components {
             specialty: string | null;
         };
         ProviderRemoval: {
-            outcome: "deleted" | "deactivated";
+            outcome: "removed" | "deactivated";
         };
         ProviderRequest: {
             addendum_text: string | null;

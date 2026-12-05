@@ -102,9 +102,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
   specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
   and **Send questions by** (email or text), and an **Active** switch; **More** holds credentialing
-  details. A provider without an NPI shows **Add NPI**. **Remove** on a row deletes a provider who has no
-  notes yet (one added by mistake frees its place on the plan at once); a provider with notes is made
-  inactive instead and keeps every note. The count beside **Providers** counts active providers, and
+  details. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
+  notes yet off the list (one added by mistake frees its place on the plan at once; Bodha keeps the record);
+  a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
   inactive ones are listed last.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
   code). Only active payors can be chosen at upload.

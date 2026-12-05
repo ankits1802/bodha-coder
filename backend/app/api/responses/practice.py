@@ -122,7 +122,7 @@ class ImportedProviders(View):
 
 
 class ProviderRemoval(View):
-    outcome: Literal["deleted", "deactivated"]
+    outcome: Literal["removed", "deactivated"]
 
 
 class Place(View):

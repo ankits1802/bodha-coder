@@ -24,10 +24,13 @@ separately once decided):
 - **Full width.** The shell and note review lose their width caps (`--container-content`,
   `--container-review`), and so do the panels on Account, Help, Single sign-on and the HQ places panel.
   Dialogs, drawers, sign-in and the provider page keep theirs.
-- **Removing a provider.** `DELETE /api/providers/{id}` (admins). A provider nothing points at is
-  deleted, with its intake folders; any other is made inactive, keeping its notes, claims, requests and
-  signatures. What "points at" means comes from the foreign keys in the model metadata, so a new table is
-  covered without a list to maintain. Activity: `provider deleted` or `provider made inactive`. The Active
+- **Removing a provider.** `DELETE /api/providers/{id}` (admins). `providers` is a retained table that
+  refuses DELETE (0038), and that guard stays. So a provider nothing points at is removed, not deleted:
+  made inactive, stamped `removed_at` (migration 0034, never active again), its intake folders dropped,
+  and left out of the providers list for good. Any other provider is made inactive, keeping its notes,
+  claims, requests and signatures. What "points at" means comes from the foreign keys in the model
+  metadata, so a new table is covered without a list to maintain. Activity: `provider removed` or
+  `provider made inactive`. The Active
   switch moves out of More, each row gets Remove, and the count counts active providers.
 - **Words.** "Payor" in everything a person reads: screens, the guide and the messages the API returns
   (`choose an active payor`, `payor not found`, ...). Field names, routes, stored data, activity names,

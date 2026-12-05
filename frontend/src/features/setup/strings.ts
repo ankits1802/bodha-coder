@@ -114,7 +114,7 @@ export const PROVIDER_TEXT = {
     cancel: "Cancel",
   },
   removed: {
-    deleted: (name: string) => `${name} removed`,
+    removed: (name: string) => `${name} removed`,
     deactivated: (name: string) => `${name} has notes, so is now inactive`,
   } satisfies Record<RemovalOutcome, (name: string) => string>,
   dialog: {

@@ -115,7 +115,8 @@ async def remove_payer(payer_key: str, db: Db, actor: Admin) -> None:
 
 @router.get("/providers", response_model=list[ProviderView])
 async def providers(db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]) -> list[dict[str, Any]]:
-    rows = await db.scalars(select(Provider).where(Provider.practice_id == actor.practice_id).order_by(Provider.name))
+    listed = select(Provider).where(Provider.practice_id == actor.practice_id, Provider.removed_at.is_(None))
+    rows = await db.scalars(listed.order_by(Provider.name))
     return [
         {
             **{

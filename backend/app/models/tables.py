@@ -190,7 +190,10 @@ class PlaceOfService(Base):
 
 class Provider(IdMixin, Base):
     __tablename__ = "providers"
-    __table_args__ = (one_of("channel", ("email", "sms")),)
+    __table_args__ = (
+        one_of("channel", ("email", "sms")),
+        CheckConstraint("removed_at IS NULL OR NOT active", name="removed_inactive"),
+    )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     credential: Mapped[str] = mapped_column(String(16))
@@ -204,6 +207,7 @@ class Provider(IdMixin, Base):
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     auto_approve: Mapped[bool] = mapped_column(Boolean, default=False)
     payer: Mapped[str | None] = mapped_column(String(64))
+    removed_at: Mapped[datetime | None] = timestamp()
 
 
 class Batch(LedgerMixin, Base):
