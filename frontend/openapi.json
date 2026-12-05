@@ -1368,7 +1368,11 @@
             "enum": [
               "signed",
               "confirm",
-              "disagree"
+              "disagree",
+              "accept",
+              "addendum",
+              "approve",
+              "keep"
             ],
             "title": "Answer",
             "type": "string"
@@ -2578,6 +2582,20 @@
           "items"
         ],
         "title": "ChargeList",
+        "type": "object"
+      },
+      "CheckBody": {
+        "additionalProperties": false,
+        "properties": {
+          "agreed": {
+            "title": "Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agreed"
+        ],
+        "title": "CheckBody",
         "type": "object"
       },
       "CheckTiers": {
@@ -4721,6 +4739,22 @@
             ],
             "title": "Lane Reason"
           },
+          "level_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Group"
+          },
           "patient_name": {
             "anyOf": [
               {
@@ -4788,6 +4822,7 @@
           "status",
           "lane",
           "lane_reason",
+          "level_group",
           "headline",
           "place_code",
           "visit_type",
@@ -6083,6 +6118,24 @@
           "wording"
         ],
         "title": "DraftView",
+        "type": "object"
+      },
+      "DrawBody": {
+        "additionalProperties": false,
+        "properties": {
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level_group"
+        ],
+        "title": "DrawBody",
         "type": "object"
       },
       "EhrCheckStepView": {
@@ -8589,6 +8642,66 @@
         "title": "ForgotBody",
         "type": "object"
       },
+      "GroupCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "billed_higher": {
+            "$ref": "#/components/schemas/LaneCount"
+          },
+          "billed_lower": {
+            "$ref": "#/components/schemas/LaneCount"
+          },
+          "level_correct": {
+            "$ref": "#/components/schemas/LaneCount"
+          }
+        },
+        "required": [
+          "level_correct",
+          "billed_lower",
+          "billed_higher"
+        ],
+        "title": "GroupCounts",
+        "type": "object"
+      },
+      "GroupRound": {
+        "additionalProperties": false,
+        "properties": {
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoundDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_group",
+          "percent",
+          "waiting",
+          "round"
+        ],
+        "title": "GroupRound",
+        "type": "object"
+      },
       "Health": {
         "additionalProperties": false,
         "properties": {
@@ -10909,8 +11022,10 @@
         "properties": {
           "answer": {
             "enum": [
-              "confirm",
-              "disagree"
+              "accept",
+              "addendum",
+              "approve",
+              "keep"
             ],
             "title": "Answer",
             "type": "string"
@@ -10980,8 +11095,10 @@
         "properties": {
           "answer": {
             "enum": [
-              "confirm",
-              "disagree"
+              "accept",
+              "addendum",
+              "approve",
+              "keep"
             ],
             "title": "Answer",
             "type": "string"
@@ -11007,6 +11124,19 @@
       "LevelChangeView": {
         "additionalProperties": false,
         "properties": {
+          "answers": {
+            "items": {
+              "enum": [
+                "accept",
+                "addendum",
+                "approve",
+                "keep"
+              ],
+              "type": "string"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
           "approved": {
             "anyOf": [
               {
@@ -11029,6 +11159,14 @@
             ],
             "title": "Billed"
           },
+          "direction": {
+            "enum": [
+              "lower",
+              "raise"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
           "shown": {
             "title": "Shown",
             "type": "string"
@@ -11037,7 +11175,9 @@
         "required": [
           "billed",
           "approved",
-          "shown"
+          "shown",
+          "direction",
+          "answers"
         ],
         "title": "LevelChangeView",
         "type": "object"
@@ -12111,6 +12251,16 @@
             "title": "Requests",
             "type": "array"
           },
+          "sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteSample"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "texts": {
             "items": {
               "$ref": "#/components/schemas/NoteText"
@@ -12128,7 +12278,8 @@
           "claim",
           "estimate",
           "history",
-          "requests"
+          "requests",
+          "sample"
         ],
         "title": "NoteDetail",
         "type": "object"
@@ -12310,6 +12461,22 @@
             ],
             "title": "Lane Reason"
           },
+          "level_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Group"
+          },
           "patient_age": {
             "anyOf": [
               {
@@ -12415,6 +12582,7 @@
           "status",
           "lane",
           "lane_reason",
+          "level_group",
           "headline",
           "place_code",
           "visit_type",
@@ -12555,6 +12723,45 @@
         "title": "NotePayer",
         "type": "object"
       },
+      "NoteSample": {
+        "additionalProperties": false,
+        "properties": {
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "agreed",
+                  "changed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "round_id": {
+            "title": "Round Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round_id",
+          "level_group",
+          "result"
+        ],
+        "title": "NoteSample",
+        "type": "object"
+      },
       "NoteState": {
         "additionalProperties": false,
         "properties": {
@@ -12675,6 +12882,22 @@
             ],
             "title": "Lane Reason"
           },
+          "level_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Group"
+          },
           "patient_name": {
             "anyOf": [
               {
@@ -12735,6 +12958,7 @@
           "status",
           "lane",
           "lane_reason",
+          "level_group",
           "headline",
           "place_code",
           "visit_type",
@@ -14904,6 +15128,14 @@
       "PracticeSummary": {
         "additionalProperties": false,
         "properties": {
+          "ask_lower_acceptance": {
+            "title": "Ask Lower Acceptance",
+            "type": "boolean"
+          },
+          "ask_raise_approval": {
+            "title": "Ask Raise Approval",
+            "type": "boolean"
+          },
           "can_ask_providers": {
             "title": "Can Ask Providers",
             "type": "boolean"
@@ -14957,7 +15189,9 @@
           "can_ask_providers",
           "can_send_texts",
           "idle_minutes",
-          "time_zone"
+          "time_zone",
+          "ask_lower_acceptance",
+          "ask_raise_approval"
         ],
         "title": "PracticeSummary",
         "type": "object"
@@ -15886,6 +16120,10 @@
             "title": "High Risk",
             "type": "integer"
           },
+          "kept_billed": {
+            "title": "Kept Billed",
+            "type": "integer"
+          },
           "matched": {
             "title": "Matched",
             "type": "integer"
@@ -15918,7 +16156,8 @@
           "flagged",
           "high_risk",
           "straight_to_billing",
-          "copied_text"
+          "copied_text",
+          "kept_billed"
         ],
         "title": "ProviderMonthRow",
         "type": "object"
@@ -16659,6 +16898,9 @@
             "title": "Failed",
             "type": "integer"
           },
+          "groups": {
+            "$ref": "#/components/schemas/GroupCounts"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/QueueRow"
@@ -16685,6 +16927,7 @@
           "items",
           "lanes",
           "provider_reasons",
+          "groups",
           "total",
           "all_total",
           "failed",
@@ -16839,6 +17082,22 @@
             ],
             "title": "Lane Reason"
           },
+          "level_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Group"
+          },
           "patient_name": {
             "anyOf": [
               {
@@ -16906,6 +17165,7 @@
           "status",
           "lane",
           "lane_reason",
+          "level_group",
           "headline",
           "place_code",
           "visit_type",
@@ -18234,18 +18494,33 @@
       "ReviewSettings": {
         "additionalProperties": false,
         "properties": {
-          "confirm_level_changes": {
-            "title": "Confirm Level Changes",
+          "ask_lower_acceptance": {
+            "title": "Ask Lower Acceptance",
             "type": "boolean"
           },
-          "hold_until_confirmed": {
-            "title": "Hold Until Confirmed",
+          "ask_raise_approval": {
+            "title": "Ask Raise Approval",
             "type": "boolean"
+          },
+          "sample_pass_percent": {
+            "title": "Sample Pass Percent",
+            "type": "integer"
+          },
+          "sample_percent_correct": {
+            "title": "Sample Percent Correct",
+            "type": "integer"
+          },
+          "sample_percent_lower": {
+            "title": "Sample Percent Lower",
+            "type": "integer"
           }
         },
         "required": [
-          "confirm_level_changes",
-          "hold_until_confirmed"
+          "ask_raise_approval",
+          "ask_lower_acceptance",
+          "sample_percent_correct",
+          "sample_percent_lower",
+          "sample_pass_percent"
         ],
         "title": "ReviewSettings",
         "type": "object"
@@ -18253,20 +18528,173 @@
       "ReviewSettingsBody": {
         "additionalProperties": false,
         "properties": {
-          "confirm_level_changes": {
-            "title": "Confirm Level Changes",
+          "ask_lower_acceptance": {
+            "title": "Ask Lower Acceptance",
             "type": "boolean"
           },
-          "hold_until_confirmed": {
-            "title": "Hold Until Confirmed",
+          "ask_raise_approval": {
+            "title": "Ask Raise Approval",
+            "type": "boolean"
+          },
+          "sample_pass_percent": {
+            "maximum": 100.0,
+            "minimum": 50.0,
+            "title": "Sample Pass Percent",
+            "type": "integer"
+          },
+          "sample_percent_correct": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sample Percent Correct",
+            "type": "integer"
+          },
+          "sample_percent_lower": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sample Percent Lower",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ask_raise_approval",
+          "ask_lower_acceptance",
+          "sample_percent_correct",
+          "sample_percent_lower",
+          "sample_pass_percent"
+        ],
+        "title": "ReviewSettingsBody",
+        "type": "object"
+      },
+      "RoundApproved": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approved",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "approved",
+          "skipped"
+        ],
+        "title": "RoundApproved",
+        "type": "object"
+      },
+      "RoundDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/RoundSample"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "checking",
+              "approvable",
+              "approved",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "widened": {
+            "title": "Widened",
             "type": "boolean"
           }
         },
         "required": [
-          "confirm_level_changes",
-          "hold_until_confirmed"
+          "id",
+          "status",
+          "widened",
+          "notes",
+          "samples"
         ],
-        "title": "ReviewSettingsBody",
+        "title": "RoundDetail",
+        "type": "object"
+      },
+      "RoundSample": {
+        "additionalProperties": false,
+        "properties": {
+          "assigned_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned To"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "agreed",
+                  "changed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_id",
+          "patient_name",
+          "provider_name",
+          "service_date",
+          "assigned_to",
+          "result"
+        ],
+        "title": "RoundSample",
         "type": "object"
       },
       "SampleBody": {
@@ -20461,6 +20889,9 @@
             "title": "Due Soon",
             "type": "integer"
           },
+          "groups": {
+            "$ref": "#/components/schemas/GroupCounts"
+          },
           "lanes": {
             "$ref": "#/components/schemas/LaneCounts"
           },
@@ -20484,6 +20915,7 @@
           "due_soon",
           "lanes",
           "provider_reasons",
+          "groups",
           "next_up",
           "batches"
         ],
@@ -30810,6 +31242,27 @@
                 }
               ],
               "title": "Provider Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "level_correct",
+                    "billed_lower",
+                    "billed_higher"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
             }
           },
           {
@@ -43621,6 +44074,382 @@
         "summary": "Verify",
         "tags": [
           "provider"
+        ]
+      }
+    },
+    "/api/rounds": {
+      "post": {
+        "operationId": "draw_api_rounds_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Draw",
+        "tags": [
+          "rounds"
+        ]
+      }
+    },
+    "/api/rounds/{level_group}": {
+      "get": {
+        "operationId": "group_round_api_rounds__level_group__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "level_group",
+            "required": true,
+            "schema": {
+              "enum": [
+                "level_correct",
+                "billed_lower"
+              ],
+              "title": "Level Group",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Group Round",
+        "tags": [
+          "rounds"
+        ]
+      }
+    },
+    "/api/rounds/{round_id}/approve": {
+      "post": {
+        "operationId": "approve_api_rounds__round_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundApproved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "rounds"
+        ]
+      }
+    },
+    "/api/rounds/{round_id}/samples/{note_id}": {
+      "post": {
+        "operationId": "check_api_rounds__round_id__samples__note_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "title": "Round Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRound"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "rounds"
         ]
       }
     },

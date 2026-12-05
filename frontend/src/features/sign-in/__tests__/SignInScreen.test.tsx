@@ -45,7 +45,7 @@ const ADMIN: User = {
   practice: {
     id: "practice-1", name: "Lakeside Primary Care",
     checks: { em: true, icd: true, cdi: true, audit: true, mips: false, hcc: false }, ...COMPLETE_TIER,
-    can_send_texts: true, idle_minutes: 15, time_zone: "America/Chicago",
+    can_send_texts: true, idle_minutes: 15, time_zone: "America/Chicago", ask_lower_acceptance: true, ask_raise_approval: false,
   },
   practices: [],
 };

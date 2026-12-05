@@ -5,6 +5,8 @@ import { KeyHint } from "@/components/shared/shortcuts/KeyHint";
 import { Button } from "@/components/ui/Button";
 import type { NoteDetail } from "@/lib/api/types";
 import type { ReviewPermissions } from "../permissions";
+import { useSession } from "@/lib/session/useSession";
+import { providerStepLine } from "../providerStep";
 import { REVIEW_TEXT } from "../strings";
 import { APPROVE_TARGET } from "../useFindingFocus";
 import type { ReviewActions } from "../useReviewActions";
@@ -72,6 +74,8 @@ function CoderButtons(props: Omit<ClaimBarProps, "onFlag" | "onKeep">) {
 
 export function ClaimBar(props: ClaimBarProps) {
   const { detail, permissions, actions, onFlag } = props;
+  const { user } = useSession();
+  const step = permissions.approve ? providerStepLine(detail, user?.practice ?? null) : null;
   let buttons: ReactNode = null;
   if (permissions.compliance) buttons = <ComplianceButtons {...props} />;
   else if (permissions.approve || permissions.ask) buttons = <CoderButtons {...props} />;
@@ -93,6 +97,7 @@ export function ClaimBar(props: ClaimBarProps) {
             )}
           </div>
           {detail.estimate ? <EstimateSummary estimate={detail.estimate} /> : null}
+          {step ? <span className="text-footnote text-secondary">{step}</span> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions.error ? <span role="alert" className="text-footnote text-bad-text">{actions.error}</span> : null}

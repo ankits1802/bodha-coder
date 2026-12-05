@@ -1,0 +1,37 @@
+from typing import Literal
+
+from app.api.responses.base import View
+from app.models.review_rounds import ROUND_STATUSES, SAMPLE_RESULTS, SAMPLED_GROUPS
+
+__all__ = ["GroupRound", "RoundApproved", "RoundDetail", "RoundSample", "SampledGroup"]
+
+SampledGroup = Literal[SAMPLED_GROUPS]
+
+
+class RoundSample(View):
+    note_id: str
+    patient_name: str | None
+    provider_name: str
+    service_date: str
+    assigned_to: str | None
+    result: Literal[SAMPLE_RESULTS] | None
+
+
+class RoundDetail(View):
+    id: str
+    status: Literal[ROUND_STATUSES]
+    widened: bool
+    notes: int
+    samples: list[RoundSample]
+
+
+class GroupRound(View):
+    level_group: SampledGroup
+    percent: int
+    waiting: int
+    round: RoundDetail | None
+
+
+class RoundApproved(View):
+    approved: list[str]
+    skipped: list[str]

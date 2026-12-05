@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CodeList } from "@/components/shared/CodeList";
 import { noteStatus } from "@/components/shared/noteStatus";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { LEVEL_GROUP_LABELS, LEVEL_GROUP_TONES } from "@/lib/labels";
 import { TextButton } from "@/components/ui/TextButton";
 import { Td, Tr } from "@/components/ui/Table";
 import type { Lane, LaneReason, QueueRow } from "@/lib/api/types";
@@ -98,7 +99,14 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
         <ImpactLine cents={row.impact_cents} />
       </Td>
       <Td>
-        <StatusCell row={row} controls={controls} />
+        <span className="flex flex-col items-start gap-1">
+          <StatusCell row={row} controls={controls} />
+          {row.level_group ? (
+            <StatusDot tone={LEVEL_GROUP_TONES[row.level_group]} className="text-footnote">
+              {LEVEL_GROUP_LABELS[row.level_group]}
+            </StatusDot>
+          ) : null}
+        </span>
       </Td>
       <Td className="w-12">
         <AssigneeChip name={row.assignee_name} />

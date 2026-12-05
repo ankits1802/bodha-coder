@@ -111,9 +111,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
 - **Payments**: **Charges** (**Add charge** or **Import**) gives the charge for each CPT or HCPCS code,
   which claims sent to a clearinghouse need.
 - **Features**: choose which features Bodha runs and **Save features**. A feature your service tier does not
-  include is off and cannot be switched on, with the tier that includes it beside it. Under **Level changes**, **Ask the
-  provider to confirm E/M level changes** sends the provider a confirmation when an approved claim changes
-  the visit level, and **Hold the claim until confirmed** keeps it out of billing until they answer.
+  include is off and cannot be switched on, with the tier that includes it beside it. **Review workflow**
+  holds **Ask the provider to accept a lower visit level** (on to begin with), **Ask the provider to approve
+  a higher visit level** (off), **Sample of level-correct notes, %** (5), **Sample of billed-lower notes, %**
+  (10) and **Pass mark, %** (95); see [Sampled approval](#sampled-approval).
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -225,12 +226,15 @@ list, and **Up next** lists the notes due soonest.
   **Waiting on provider** or **Compliance**, each with its count.
 - **Views**: your built-in view is **My work** (notes assigned to you). **Save view** keeps the current
   filters under a name; **Saved views** deletes one.
-- Filters: **Search**, **Provider**, **Assigned** (**Anyone**, **Mine**, **Unassigned**) and **Sort**
-  (**Due date** or **Dollar impact**).
+- Filters: **Search**, **Visit level** (**Every level**, **Level correct** in green, **Billed lower** in
+  orange, **Billed higher** in red, each with its count), **Provider**, **Assigned** (**Anyone**, **Mine**,
+  **Unassigned**) and **Sort** (**Due date** or **Dollar impact**). Each row shows its colour under the
+  status, and Today counts each colour under **By visit level**.
 - **Review next** opens the first note ready to review. In **Ready to approve**, **Approve all N**
   approves every note on the page whose codes match the note.
 - Tick notes to act on several at once: **Approve N**, **Assign to…** (to yourself), **Void N** (notes
   Bodha has not read) and **Clear**. **Undo** in the message puts approved notes back.
+- **Level correct** and **Billed lower** show the sample panel; see [Sampled approval](#sampled-approval).
 - **Read N again** sends notes that could not be read to be read again. **Remind** on a note waiting on
   the provider sends them a reminder, at most once a day.
 
@@ -480,7 +484,8 @@ notes** and **Insights**, with **Help**.
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
   **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
   **High risk** (a critical audit risk in the current reading), **Straight to billing** (approved as
-  billed, never asked or flagged) and **Copied text** (visits that hold a passage listed under Copied
+  billed, never asked or flagged), **Kept the lower level** (visits where the provider kept a billed
+  level lower than the note supports) and **Copied text** (visits that hold a passage listed under Copied
   text on the Compliance page). These figures are not links.
 
 What you cannot do: open notes or the Review queue (the provider names in **Recent uploads** link there,
@@ -603,8 +608,12 @@ flowchart LR
    signature for this practice** if you like), tick **This is clinically accurate** and **Sign N addenda**
    (or **Sign and add to note** for one). Each note still gets its own signed, sealed addendum.
 
-A **Visit level change** request asks you to **Confirm** or **Disagree** with a changed visit level; a
-disagreement needs a comment. Then **Send**.
+A **Visit level change** request shows the billed and approved levels and the evidence. When the approved
+level is lower, choose **Accept 99214** or **Add an addendum**: the addendum opens the questions about what
+the note is missing, to answer and sign as usual, and Bodha reads the note again. After one addendum only
+**Accept** is offered. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
+is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
+approved and a higher one goes back to the coder.
 
 A reminder never replaces the earlier link: every link keeps working until its requests close. A closed link
 says so at once, without a code: **Answered on**, **Cancelled by the practice on** or **Expired on** and the
@@ -643,6 +652,28 @@ upload**) to be taken there with the files.
 been read, including batches from email, the watched folder and the EHR connection. If no provider has
 been added yet the page says **Add a provider in Practice setup first.**, and an admin sees **Open
 Practice setup**.
+
+### Sampled approval
+
+Every note is coloured by its visit level: **Level correct** (green), **Billed lower** (orange: the note
+supports more than was billed) and **Billed higher** (red). Notes that need nothing else can be approved in a
+round instead of one by one.
+
+1. In the queue, pick **Visit level** **Level correct** (or **Billed lower**). The panel says how many notes
+   wait and what share is sampled. **Draw a sample** puts every waiting note of that colour in a round and
+   picks the sample: the admin's share, at least 5 notes, spread across visit codes, plus one note of each
+   top visit level and one of each provider new to Bodha. Sampled notes are assigned to the coders.
+2. Open each sampled note and mark **Bodha is right** or **Not right** in its **Sample check** bar (or in the
+   panel). A note marked not right leaves the round to be reviewed on its own.
+3. When the share marked right reaches the **Pass mark**, the panel offers **Approve N notes**, which approves
+   every note left in the round with your signature. Below the pass mark Bodha samples the same number again
+   once; still below, the round ends and its notes are reviewed one by one.
+
+Billed-higher notes are never sampled. Approving one at the lower level asks the provider to accept it or add
+an addendum (unless an admin turned that off), and the claim bar says so before you approve. A billed-lower
+note bills as billed unless you accept the higher level; with **Ask the provider to approve a higher visit
+level** on, that asks the provider first, and a round of billed-lower notes is approved at the higher level
+and asked of each provider.
 
 ### Inbox
 

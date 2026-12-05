@@ -213,6 +213,8 @@ async def user_view(db: AsyncSession, user: User, standing: PracticeAccess) -> d
             "can_send_texts": get_settings().can_send_texts,
             "idle_minutes": practice.idle_minutes,
             "time_zone": practice.time_zone,
+            "ask_lower_acceptance": practice.ask_lower_acceptance,
+            "ask_raise_approval": practice.ask_raise_approval,
         },
         "practices": [
             {"id": choice.id, "name": choice.name, "role": choice.role} for choice in await practices_of(db, user)

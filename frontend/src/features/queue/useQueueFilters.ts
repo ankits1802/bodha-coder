@@ -1,14 +1,15 @@
 "use client";
 
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
-import type { Lane, LaneReason, QueueQuery, QueueSort } from "@/lib/api/types";
-import { isLane, isLaneReason } from "@/lib/labels";
+import type { Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
+import { isLane, isLaneReason, isLevelGroup } from "@/lib/labels";
 
 export type AssignedFilter = "" | "me" | "none";
 
 export interface QueueFilters {
   lane: Lane | undefined;
   reason: LaneReason | undefined;
+  group: LevelGroup | undefined;
   search: string;
   providerId: string;
   batchId: string;
@@ -39,6 +40,8 @@ export function useQueueFilters(): QueueFilters {
   const reasonParam = params.get("reason");
   const lane = isLane(laneParam) ? laneParam : undefined;
   const reason = isLaneReason(reasonParam) ? reasonParam : undefined;
+  const groupParam = params.get("group");
+  const group = isLevelGroup(groupParam) ? groupParam : undefined;
   const search = params.get("search") ?? "";
   const providerId = params.get("provider_id") ?? "";
   const batchId = params.get("batch") ?? "";
@@ -49,6 +52,7 @@ export function useQueueFilters(): QueueFilters {
   const query: QueueQuery = {
     lane,
     reason,
+    group,
     search: search || undefined,
     provider_id: providerId || undefined,
     batch_id: batchId || undefined,
@@ -60,6 +64,7 @@ export function useQueueFilters(): QueueFilters {
   return {
     lane,
     reason,
+    group,
     search,
     providerId,
     batchId,

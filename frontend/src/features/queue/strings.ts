@@ -1,4 +1,6 @@
-import type { BuiltinViewKey, QueueSort } from "@/lib/api/types";
+import type { BuiltinViewKey, GroupRound, QueueSort, RoundSample } from "@/lib/api/types";
+
+type SampleResult = NonNullable<RoundSample["result"]>;
 
 export const QUEUE_TEXT = {
   title: "Review queue",
@@ -14,6 +16,32 @@ export const QUEUE_TEXT = {
   search: "Search",
   provider: "Provider",
   allProviders: "All providers",
+  groupFilter: "Visit level",
+  allGroups: "Every level",
+  round: {
+    label: (group: string) => `${group} sample`,
+    loading: "Loading the sample",
+    retry: "Try again",
+    unnamed: "Patient not read",
+    sampleLine: (provider: string, day: string) => `${provider} · ${day}`,
+    results: { agreed: "Right", changed: "Not right" } satisfies Record<SampleResult, string>,
+    right: "Bodha is right",
+    wrong: "Not right",
+    rightFor: (name: string) => `Bodha is right for ${name}`,
+    wrongFor: (name: string) => `Not right for ${name}`,
+    waiting: "Not checked",
+    draw: "Draw a sample",
+    approve: (count: number) => (count === 1 ? "Approve 1 note" : `Approve ${count} notes`),
+    summary: (view: GroupRound): string => {
+      if (view.round?.status === "approvable") return `The sample passed. ${view.round.notes} notes can be approved together`;
+      if (view.round) {
+        const checked = view.round.samples.filter((sample) => sample.result !== null).length;
+        return `${checked} of ${view.round.samples.length} sampled notes checked, of ${view.round.notes} in the round`;
+      }
+      if (view.percent === 0) return "Sampling is off for this level";
+      return `${view.waiting} notes waiting · ${view.percent}% are sampled`;
+    },
+  },
   assignedFilter: "Assigned",
   anyone: "Anyone",
   mine: "Mine",

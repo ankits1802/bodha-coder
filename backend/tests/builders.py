@@ -138,7 +138,14 @@ async def new_practice(
     )
     assert response.status_code == 200, response.text
     await accept_invite(harness)
+    await without_level_steps(response.json()["id"])
     return response.json()["id"]
+
+
+async def without_level_steps(practice_id: str) -> None:
+    async with SessionFactory() as db:
+        await db.execute(update(PracticeRow).where(PracticeRow.id == practice_id).values(ask_lower_acceptance=False))
+        await db.commit()
 
 
 async def practice_people() -> list[tuple[PracticeRow, User, PracticeMembership]]:

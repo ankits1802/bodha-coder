@@ -81,7 +81,7 @@ async def test_a_remembered_signature_is_offered_and_used_on_the_next_request(ha
     assert (await _sign(harness, provider, signature_id=signature_id, remember_signature=True)).status_code == 200
 
     await read_next_note(harness, icd_catalog)
-    assert (await turn_on_level_confirmation(harness, practice, hold=True)).status_code == 200
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
     await keep_i10_with_reason(harness, practice, note_id)
     assert (await approve(harness, practice, note_id)).status_code == 200
     second = await provider_session(harness, harness.messenger.last_fragment())
@@ -90,7 +90,7 @@ async def test_a_remembered_signature_is_offered_and_used_on_the_next_request(ha
     answered = await harness.client.post(
         "/api/respond/level-change",
         headers=second,
-        json={"request_id": level["id"], "answer": "confirm", "confirmed": True, "attestation": LEVEL_ATTESTATION},
+        json={"request_id": level["id"], "answer": "accept", "confirmed": True, "attestation": LEVEL_ATTESTATION},
     )
 
     assert (shown["signature"]["id"], shown["signature"]["image"]) == (signature_id, signature_data_url())

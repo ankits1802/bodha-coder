@@ -24,6 +24,7 @@ export interface SessionHandle {
   providerToken: string;
   onExpired: () => void;
   onActivity: () => void;
+  reload: () => void;
 }
 
 export function useSessionRenewal(providerToken: string, onRenewed: (token: string) => void, onExpired: () => void): () => void {

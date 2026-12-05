@@ -160,19 +160,29 @@ async def save_security(
     await db.commit()
 
 
-def review_settings(practice: Practice) -> dict[str, bool]:
+def review_settings(practice: Practice) -> dict[str, Any]:
     return {
-        "confirm_level_changes": practice.confirm_level_changes,
-        "hold_until_confirmed": practice.confirm_level_changes and practice.hold_until_confirmed,
+        "ask_raise_approval": practice.ask_raise_approval,
+        "ask_lower_acceptance": practice.ask_lower_acceptance,
+        "sample_percent_correct": practice.sample_percent_correct,
+        "sample_percent_lower": practice.sample_percent_lower,
+        "sample_pass_percent": practice.sample_pass_percent,
     }
 
 
-async def save_review_settings(db: AsyncSession, actor: Actor, *, confirm: bool, hold: bool) -> dict[str, bool]:
+async def save_review_settings(db: AsyncSession, actor: Actor, values: dict[str, Any]) -> dict[str, Any]:
     practice = actor.own_practice
-    practice.confirm_level_changes, practice.hold_until_confirmed = confirm, confirm and hold
+    practice.ask_raise_approval = bool(values["ask_raise_approval"])
+    practice.ask_lower_acceptance = bool(values["ask_lower_acceptance"])
+    practice.sample_percent_correct = int(values["sample_percent_correct"])
+    practice.sample_percent_lower = int(values["sample_percent_lower"])
+    practice.sample_pass_percent = int(values["sample_pass_percent"])
     saved = review_settings(practice)
     detail = (
-        f"confirm level changes {'on' if confirm else 'off'}; hold {'on' if saved['hold_until_confirmed'] else 'off'}"
+        f"ask provider for a higher level {'on' if saved['ask_raise_approval'] else 'off'}; "
+        f"for a lower level {'on' if saved['ask_lower_acceptance'] else 'off'}; "
+        f"sample {saved['sample_percent_correct']}% level correct, {saved['sample_percent_lower']}% billed lower, "
+        f"pass at {saved['sample_pass_percent']}%"
     )
     record_activity(db, actor, "review settings changed", practice_id=practice.id, detail=detail)
     await db.commit()

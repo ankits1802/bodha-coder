@@ -11,7 +11,7 @@ describe("inbox sentences", () => {
   it("says what happened for each kind, with who did it", () => {
     expect(sentence({ kind: "provider_answered", payload: { questions: 3 } })).toBe("Elena Varga answered 3 questions");
     expect(sentence({ kind: "provider_answered", payload: { questions: 1 } })).toBe("Elena Varga answered 1 question");
-    expect(sentence({ kind: "level_disagreed" })).toBe("Elena Varga disagreed with a visit level you approved");
+    expect(sentence({ kind: "level_disagreed" })).toBe("Elena Varga answered a visit level you approved, and it is back for review");
     expect(sentence({ kind: "request_expired", actor_name: "Bodha", payload: { purpose: "questions" } })).toBe("A provider request expired");
     expect(sentence({ kind: "request_expired", actor_name: "Bodha", payload: { purpose: "level_change" } })).toBe("A visit level request expired");
     expect(sentence({ kind: "mentioned", actor_name: "Priya Nair", payload: { comment_id: "c-1", on: "note" } })).toBe("Priya Nair mentioned you");

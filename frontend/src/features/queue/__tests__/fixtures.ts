@@ -15,6 +15,8 @@ export const CODER: User = {
     can_send_texts: true,
     idle_minutes: 15,
     time_zone: "America/Chicago",
+    ask_lower_acceptance: true,
+    ask_raise_approval: false,
   },
   practices: [{ id: "practice-1", name: "Lakeside Primary Care", role: "coder" }],
 };
@@ -39,6 +41,7 @@ export const ROW: QueueRow = {
   status: "ready",
   lane: "coder",
   lane_reason: "code_changes",
+  level_group: "billed_higher",
   headline: "Billed too high",
   place_code: "11",
   visit_type: "Established patient",
@@ -55,6 +58,8 @@ export const ROW: QueueRow = {
   impact_cents: -4_211,
 };
 
+export const GROUPS = { level_correct: { total: 0, due_soon: 0 }, billed_lower: { total: 0, due_soon: 0 }, billed_higher: { total: 1, due_soon: 0 } };
+
 export function page(items: QueueRow[], failed = 0): QueuePage {
-  return { items, lanes: LANES, provider_reasons: PROVIDER_REASONS, total: 10, all_total: 12, failed, page_size: 50 };
+  return { items, lanes: LANES, provider_reasons: PROVIDER_REASONS, groups: GROUPS, total: 10, all_total: 12, failed, page_size: 50 };
 }

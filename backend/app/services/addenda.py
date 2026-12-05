@@ -29,7 +29,16 @@ from app.services.routing import choices_for, open_questions
 from app.services.service_tiers import refuse_provider_query
 from app.services.written_questions import WrittenInput, refuse_leading_wording, written_questions
 
-__all__ = ["NO_QUESTION", "NOT_EXPIRED", "Outgoing", "QuestionEdit", "ask_again", "create_request", "send_request"]
+__all__ = [
+    "NO_QUESTION",
+    "NOT_EXPIRED",
+    "Outgoing",
+    "QuestionEdit",
+    "ask_again",
+    "create_request",
+    "question_payload",
+    "send_request",
+]
 
 NO_QUESTION = "choose or write at least one question"
 NOT_EXPIRED = "only an expired request can be asked again"
@@ -142,10 +151,10 @@ async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEd
     open_items = {item.key: item for item in open_questions(findings, choices)}
     if any(edit.key not in open_items for edit in edits):
         raise Invalid("choose at least one open question")
-    return [_question(open_items[edit.key], edit.text) for edit in edits]
+    return [question_payload(open_items[edit.key], edit.text) for edit in edits]
 
 
-def _question(finding: Any, text: str) -> dict[str, Any]:
+def question_payload(finding: Any, text: str) -> dict[str, Any]:
     wording = " ".join(text.split()) or finding.title
     if wording not in {" ".join(str(own).split()) for own in (finding.title, finding.reasoning)}:
         refuse_leading_wording(wording)

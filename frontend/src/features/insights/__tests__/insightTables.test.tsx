@@ -69,6 +69,7 @@ describe("ProviderTable", () => {
             high_risk: 4,
             straight_to_billing: 780,
             copied_text: 12,
+            kept_billed: 0,
           },
           {
             provider_id: "p2",
@@ -82,6 +83,7 @@ describe("ProviderTable", () => {
             high_risk: 0,
             straight_to_billing: 2,
             copied_text: 0,
+            kept_billed: 0,
           },
         ]}
       />,

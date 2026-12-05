@@ -3663,6 +3663,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draw_api_rounds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rounds/{level_group}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["group_round_api_rounds__level_group__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rounds/{round_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_api_rounds__round_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rounds/{round_id}/samples/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["check_api_rounds__round_id__samples__note_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -4247,7 +4311,7 @@ export interface components {
             practice_id: string;
         };
         AttestationRecord: {
-            answer: "signed" | "confirm" | "disagree";
+            answer: "signed" | "confirm" | "disagree" | "accept" | "addendum" | "approve" | "keep";
             at: string;
             comment: string | null;
             id: string;
@@ -4425,6 +4489,9 @@ export interface components {
         };
         ChargeList: {
             items: components["schemas"]["Charge"][];
+        };
+        CheckBody: {
+            agreed: boolean;
         };
         CheckTiers: {
             audit: "coding" | "queries" | "complete";
@@ -4723,6 +4790,7 @@ export interface components {
             impact_cents: number | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
             place_code: string;
@@ -4913,6 +4981,9 @@ export interface components {
         DraftView: {
             answers: components["schemas"]["AddendumAnswer"][];
             wording: string | null;
+        };
+        DrawBody: {
+            level_group: "level_correct" | "billed_lower";
         };
         EhrCheckStepView: {
             detail: string;
@@ -5298,6 +5369,17 @@ export interface components {
         ForgotBody: {
             email: string;
         };
+        GroupCounts: {
+            billed_higher: components["schemas"]["LaneCount"];
+            billed_lower: components["schemas"]["LaneCount"];
+            level_correct: components["schemas"]["LaneCount"];
+        };
+        GroupRound: {
+            level_group: "level_correct" | "billed_lower";
+            percent: number;
+            round: components["schemas"]["RoundDetail"] | null;
+            waiting: number;
+        };
         Health: {
             status: "ok";
         };
@@ -5669,7 +5751,7 @@ export interface components {
             provider: components["schemas"]["LaneCount"];
         };
         LevelChangeBody: {
-            answer: "confirm" | "disagree";
+            answer: "accept" | "addendum" | "approve" | "keep";
             attestation?: string | null;
             comment?: string | null;
             confirmed: boolean;
@@ -5678,12 +5760,14 @@ export interface components {
             signature_id?: string | null;
         };
         LevelChangeResult: {
-            answer: "confirm" | "disagree";
+            answer: "accept" | "addendum" | "approve" | "keep";
             status: "sent" | "answered" | "expired" | "cancelled";
         };
         LevelChangeView: {
+            answers: ("accept" | "addendum" | "approve" | "keep")[];
             approved: string | null;
             billed: string | null;
+            direction: "lower" | "raise";
             shown: string;
         };
         LevelMix: {
@@ -5864,6 +5948,7 @@ export interface components {
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
+            sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
         };
         NoteExportRecord: {
@@ -5890,6 +5975,7 @@ export interface components {
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_age: number | null;
             patient_name: string | null;
             patient_sex: string | null;
@@ -5919,6 +6005,11 @@ export interface components {
         NotePayer: {
             payer: string | null;
         };
+        NoteSample: {
+            level_group: "level_correct" | "billed_lower";
+            result: ("agreed" | "changed") | null;
+            round_id: string;
+        };
         NoteState: {
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
         };
@@ -5932,6 +6023,7 @@ export interface components {
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
             place_code: string;
@@ -6257,6 +6349,8 @@ export interface components {
             unpriced_analyses: number;
         };
         PracticeSummary: {
+            ask_lower_acceptance: boolean;
+            ask_raise_approval: boolean;
             can_ask_providers: boolean;
             can_send_texts: boolean;
             check_tiers: components["schemas"]["CheckTiers"];
@@ -6392,6 +6486,7 @@ export interface components {
             copied_text: number;
             flagged: number;
             high_risk: number;
+            kept_billed: number;
             matched: number;
             notes: number;
             provider_id: string;
@@ -6511,6 +6606,7 @@ export interface components {
         QueuePage: {
             all_total: number;
             failed: number;
+            groups: components["schemas"]["GroupCounts"];
             items: components["schemas"]["QueueRow"][];
             lanes: components["schemas"]["LaneCounts"];
             page_size: number;
@@ -6531,6 +6627,7 @@ export interface components {
             impact_cents: number | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
             place_code: string;
@@ -6725,12 +6822,37 @@ export interface components {
             reason: "level_not_supported" | "documentation_missing" | "coding_error" | "ask_provider" | "payer_policy" | "other";
         };
         ReviewSettings: {
-            confirm_level_changes: boolean;
-            hold_until_confirmed: boolean;
+            ask_lower_acceptance: boolean;
+            ask_raise_approval: boolean;
+            sample_pass_percent: number;
+            sample_percent_correct: number;
+            sample_percent_lower: number;
         };
         ReviewSettingsBody: {
-            confirm_level_changes: boolean;
-            hold_until_confirmed: boolean;
+            ask_lower_acceptance: boolean;
+            ask_raise_approval: boolean;
+            sample_pass_percent: number;
+            sample_percent_correct: number;
+            sample_percent_lower: number;
+        };
+        RoundApproved: {
+            approved: string[];
+            skipped: string[];
+        };
+        RoundDetail: {
+            id: string;
+            notes: number;
+            samples: components["schemas"]["RoundSample"][];
+            status: "checking" | "approvable" | "approved" | "ended";
+            widened: boolean;
+        };
+        RoundSample: {
+            assigned_to: string | null;
+            note_id: string;
+            patient_name: string | null;
+            provider_name: string;
+            result: ("agreed" | "changed") | null;
+            service_date: string;
         };
         SampleBody: {
             end: string;
@@ -7075,6 +7197,7 @@ export interface components {
         TodaySummary: {
             batches: components["schemas"]["BatchProgress"][];
             due_soon: number;
+            groups: components["schemas"]["GroupCounts"];
             lanes: components["schemas"]["LaneCounts"];
             next_up: components["schemas"]["QueueRow"][];
             provider_reasons: components["schemas"]["ProviderReasonCounts"];
@@ -12838,6 +12961,7 @@ export interface operations {
                 reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
                 search?: string | null;
                 provider_id?: string | null;
+                group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
                 batch_id?: string | null;
                 assigned?: string | null;
                 overdue?: boolean;
@@ -20796,6 +20920,233 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderToken"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draw_api_rounds_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRound"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    group_round_api_rounds__level_group__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                level_group: "level_correct" | "billed_lower";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRound"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_api_rounds__round_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                round_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundApproved"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_api_rounds__round_id__samples__note_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                round_id: string;
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRound"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             422: {

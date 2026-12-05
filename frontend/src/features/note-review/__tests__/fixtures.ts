@@ -30,6 +30,7 @@ export function noteDetail(findings: Finding[], overrides: Partial<NoteDetail> =
     note: { id: "note-1", status: "ready", lane: "coder", lane_reason: "code_changes", returned: null, flag_reason: null },
     findings,
     requests: [],
+    sample: null,
     texts: [],
     claim: [],
     estimate: null,
@@ -46,5 +47,6 @@ export function queueTotals(lanes: Partial<Record<keyof QueuePage["lanes"], numb
   return {
     lanes: { approve: count(lanes.approve), coder: count(lanes.coder), provider: count(lanes.provider), compliance: count(lanes.compliance) },
     provider_reasons: { questions: count(reasons.questions), waiting_on_provider: count(reasons.waiting_on_provider) },
+    groups: { level_correct: NO_WORK, billed_lower: NO_WORK, billed_higher: NO_WORK },
   };
 }

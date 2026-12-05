@@ -12,8 +12,6 @@ import { ProviderSignature } from "./ProviderSignature";
 import { RESPOND_TEXT } from "./strings";
 import { useProviderSigning, type ProviderSigning } from "./useProviderSigning";
 
-const ANSWERS: readonly LevelAnswer[] = ["confirm", "disagree"];
-
 export type LevelReply = Pick<LevelChangeBody, "answer" | "comment" | "confirmed" | "attestation">;
 
 interface LevelChangeFormProps {
@@ -28,8 +26,16 @@ interface LevelChangeFormProps {
 
 export function levelReply(answer: LevelAnswer | null, comment: string, confirmed: boolean, attestation: string): LevelReply | null {
   const said = comment.trim();
-  if (answer === null || !confirmed || (answer === "disagree" && said === "")) return null;
+  if (answer === null || !confirmed) return null;
   return { answer, comment: said === "" ? null : said, confirmed, attestation };
+}
+
+export function answerLabel(answer: LevelAnswer, change: LevelChangeView): string {
+  const words = RESPOND_TEXT.levelAnswers;
+  if (answer === "accept") return words.accept(change.approved ?? RESPOND_TEXT.noLevel);
+  if (answer === "approve") return words.approve(change.approved ?? RESPOND_TEXT.noLevel);
+  if (answer === "keep") return words.keep(change.billed ?? RESPOND_TEXT.noLevel);
+  return words.addendum;
 }
 
 export function LevelChangeForm(props: LevelChangeFormProps) {
@@ -40,25 +46,20 @@ export function LevelChangeForm(props: LevelChangeFormProps) {
   const [confirmed, setConfirmed] = useState(false);
   const signing = useProviderSigning(remembered, providerName);
   const reply = signing.ready ? levelReply(answer, comment, confirmed, attestation) : null;
-  const missingComment = answer === "disagree" && comment.trim() === "";
 
   return (
     <Panel aria-label={RESPOND_TEXT.levelLabel} className="flex flex-col gap-4 px-5 py-4.5">
       <p className="m-0 text-body-lg whitespace-pre-line">{change.shown}</p>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-subhead font-semibold">{RESPOND_TEXT.levelAnswer}</legend>
-        {ANSWERS.map((option) => (
+        {change.answers.map((option) => (
           <RadioOption key={option} name={name} value={option} checked={answer === option} onSelect={() => setAnswer(option)}>
-            {RESPOND_TEXT.levelAnswers[option]}
+            {answerLabel(option, change)}
           </RadioOption>
         ))}
       </fieldset>
-      <Field
-        label={RESPOND_TEXT.levelComment}
-        optional={answer === "disagree" ? undefined : RESPOND_TEXT.optional}
-        error={missingComment ? RESPOND_TEXT.levelCommentRequired : null}
-      >
-        {(control) => <TextArea {...control} required={answer === "disagree"} value={comment} onChange={(event) => setComment(event.target.value)} />}
+      <Field label={RESPOND_TEXT.levelComment} optional={RESPOND_TEXT.optional}>
+        {(control) => <TextArea {...control} value={comment} onChange={(event) => setComment(event.target.value)} />}
       </Field>
       <ProviderSignature signing={signing} disabled={pending} />
       <label className="flex cursor-pointer items-center gap-3 text-body">

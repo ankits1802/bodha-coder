@@ -32,6 +32,7 @@ const QUIET: TodaySummary = {
   due_soon: 0,
   lanes: { approve: ZERO, coder: ZERO, provider: ZERO, compliance: ZERO },
   provider_reasons: { questions: ZERO, waiting_on_provider: ZERO },
+  groups: { level_correct: ZERO, billed_lower: ZERO, billed_higher: ZERO },
   next_up: [],
   batches: [],
 };

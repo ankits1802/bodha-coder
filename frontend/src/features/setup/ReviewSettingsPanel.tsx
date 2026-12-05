@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { Input } from "@/components/ui/Input";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { Toggle } from "@/components/ui/Toggle";
 import { useAction } from "@/hooks/useAction";
 import { saveReviewSettings } from "@/lib/api/practice";
 import type { ReviewSettings } from "@/lib/api/types";
+import { PERCENT_FIELDS, SWITCH_FIELDS, percentDraft, settingsFrom, type PercentDraft } from "./reviewSettingsForm";
 import { SETUP_TEXT } from "./strings";
 
 const WORDS = SETUP_TEXT.review;
@@ -18,22 +21,22 @@ interface ReviewSettingsPanelProps {
 }
 
 export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelProps) {
-  const [draft, setDraft] = useState<ReviewSettings>(settings);
+  const [draft, setDraft] = useState<PercentDraft>(() => percentDraft(settings));
   const [saved, setSaved] = useState(false);
   const save = useAction(saveReviewSettings);
-  const dirty =
-    draft.confirm_level_changes !== settings.confirm_level_changes ||
-    draft.hold_until_confirmed !== settings.hold_until_confirmed;
+  const checked = settingsFrom(draft);
+  const dirty = checked.settings !== null && JSON.stringify(checked.settings) !== JSON.stringify(percentSettings(settings));
 
-  function change(next: ReviewSettings): void {
+  function change(next: PercentDraft): void {
     setSaved(false);
-    setDraft({ ...next, hold_until_confirmed: next.confirm_level_changes && next.hold_until_confirmed });
+    setDraft(next);
   }
 
   async function submit(): Promise<void> {
-    const outcome = await save.run(draft);
+    if (!checked.settings) return;
+    const outcome = await save.run(checked.settings);
     if (!outcome.ok) return;
-    setDraft(outcome.value);
+    setDraft(percentDraft(outcome.value));
     setSaved(true);
     onSaved();
   }
@@ -41,22 +44,26 @@ export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelPr
   return (
     <Panel aria-label={WORDS.title}>
       <PanelHeader title={WORDS.title} />
-      <div className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline px-4 text-body">
-        <span>{WORDS.confirm}</span>
-        <Toggle
-          label={WORDS.confirm}
-          checked={draft.confirm_level_changes}
-          onChange={(on) => change({ ...draft, confirm_level_changes: on })}
-        />
-      </div>
-      <div className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline px-4 text-body">
-        <span className={draft.confirm_level_changes ? "" : "text-tertiary"}>{WORDS.hold}</span>
-        <Toggle
-          label={WORDS.hold}
-          checked={draft.hold_until_confirmed}
-          disabled={!draft.confirm_level_changes}
-          onChange={(on) => change({ ...draft, hold_until_confirmed: on })}
-        />
+      {SWITCH_FIELDS.map((field) => (
+        <div key={field} className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline px-4 text-body">
+          <span>{WORDS.switches[field]}</span>
+          <Toggle label={WORDS.switches[field]} checked={draft[field]} onChange={(on) => change({ ...draft, [field]: on })} />
+        </div>
+      ))}
+      <div className="grid gap-4 border-t border-hairline px-4 py-4 sm:grid-cols-3">
+        {PERCENT_FIELDS.map((field) => (
+          <Field key={field} label={WORDS.percents[field]} error={checked.errors[field] ?? null}>
+            {(control) => (
+              <Input
+                {...control}
+                inputMode="numeric"
+                value={draft[field]}
+                onChange={(event) => change({ ...draft, [field]: event.target.value })}
+                className="tabular-nums"
+              />
+            )}
+          </Field>
+        ))}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline px-4 py-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
@@ -71,4 +78,8 @@ export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelPr
       </div>
     </Panel>
   );
+}
+
+function percentSettings(settings: ReviewSettings): ReviewSettings {
+  return settingsFrom(percentDraft(settings)).settings ?? settings;
 }

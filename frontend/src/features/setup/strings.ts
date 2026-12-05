@@ -83,9 +83,17 @@ export const SETUP_TEXT = {
     phone: "Enter a 10-digit phone number",
   } as Record<string, string>,
   review: {
-    title: "Level changes",
-    confirm: "Ask the provider to confirm E/M level changes",
-    hold: "Hold the claim until confirmed",
+    title: "Review workflow",
+    switches: {
+      ask_lower_acceptance: "Ask the provider to accept a lower visit level",
+      ask_raise_approval: "Ask the provider to approve a higher visit level",
+    },
+    percents: {
+      sample_percent_correct: "Sample of level-correct notes, %",
+      sample_percent_lower: "Sample of billed-lower notes, %",
+      sample_pass_percent: "Pass mark, %",
+    },
+    range: (low: number, high: number) => `Use a whole number from ${low} to ${high}`,
     save: "Save",
     saved: "Saved",
   },

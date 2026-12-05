@@ -8,7 +8,7 @@ from itertools import count
 from httpx import Response
 
 from app.adapters.billing_contract import ProcessorSubscription
-from tests.builders import Harness, Practice, accept_invite, create_hq_user, sign_in
+from tests.builders import Harness, Practice, accept_invite, create_hq_user, sign_in, without_level_steps
 
 TODAY_UTC = datetime.now(UTC).date()
 PERIOD_END = datetime.combine(TODAY_UTC + timedelta(days=60), time(18, 0), tzinfo=UTC)
@@ -29,6 +29,7 @@ async def practice_on_plan(harness: Harness, plan: str, *, seats: int = 10, name
     assert created.status_code == 200, created.text
     await accept_invite(harness)
     admin = await sign_in(harness.client, admin_email, secret_box=secrets)
+    await without_level_steps(created.json()["id"])
     return Practice(created.json()["id"], admin, "", secrets)
 
 

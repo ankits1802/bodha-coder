@@ -25,7 +25,7 @@ export function SessionView({ providerToken, hidden, onExpired, onRenewed }: Ses
   const onActivity = useSessionRenewal(providerToken, onRenewed, onExpired);
   const forget = useAction(() => watchExpiry(forgetProviderDevice(providerToken), onExpired));
   const [forgotten, setForgotten] = useState(false);
-  const session: SessionHandle = { providerToken, onExpired, onActivity };
+  const session: SessionHandle = { providerToken, onExpired, onActivity, reload: remote.reload };
   const data = remote.state.status === "success" ? remote.state.data : null;
 
   return (

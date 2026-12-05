@@ -11,6 +11,7 @@ function row(id: string, laneReason: LaneReason | null, headline: string): Compl
     status: "ready",
     lane: "compliance",
     lane_reason: laneReason,
+    level_group: null,
     headline,
     place_code: "31",
     visit_type: "Established patient",

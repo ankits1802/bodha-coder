@@ -33,7 +33,7 @@ QUESTIONS_PURPOSE = "questions"
 LEVEL_CHANGE_PURPOSE = "level_change"
 REQUEST_PURPOSES = (QUESTIONS_PURPOSE, LEVEL_CHANGE_PURPOSE)
 EXPORT_FORMATS = ("csv", "claim_lines_csv", "claim_lines_json")
-ATTESTATION_ANSWERS = ("signed", "confirm", "disagree")
+ATTESTATION_ANSWERS = ("signed", "confirm", "disagree", "accept", "addendum", "approve", "keep")
 COMMENT_LENGTH = 2000
 SNAPSHOT_SCHEMA_VERSION = 1
 

@@ -8,7 +8,8 @@ from app.services.auto_approval import auto_approve, auto_approve_eligible
 from app.services.code_sets import latest_codes
 from app.services.estimates import impact_cents
 from app.services.findings import Finding
-from app.services.routing import choices_for, claim, has_diagnosis_codes, place
+from app.services.round_members import leave_if_moved
+from app.services.routing import choices_for, claim, has_diagnosis_codes, is_sampleable, level_group, place
 
 SETTLED_STATUSES = ("approved", "exported")
 FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED)
@@ -56,15 +57,19 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
         return
     findings = await current_findings(db, note)
     billed = await latest_codes(db, note.id, "billed")
+    diagnoses = has_diagnosis_codes(billed)
     placement = place(
         findings,
         flagged=note.flag_reason is not None,
         cleared=note.compliance_cleared_by is not None,
         awaiting_provider=await awaiting_provider(db, note.id),
-        billed_diagnoses=has_diagnosis_codes(billed),
+        billed_diagnoses=diagnoses,
         returned=note.returned_at is not None,
     )
     note.lane, note.lane_reason, note.headline = placement.lane, placement.reason, placement.headline
+    note.level_group = level_group(findings)
+    note.sampleable = is_sampleable(findings, placement, billed_diagnoses=diagnoses)
+    await leave_if_moved(db, note)
     derived = claim(billed, findings, choices_for(findings, await current_decisions(db, note.id)))
     note.impact_cents = impact_cents(derived, billed, note.place_code, note.service_date)
     note.status = "ready"

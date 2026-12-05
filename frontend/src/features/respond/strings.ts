@@ -1,4 +1,4 @@
-import type { ClosedStatus } from "@/lib/api/types";
+import type { ClosedStatus, LevelAnswer } from "@/lib/api/types";
 
 export const RESPOND_TEXT = {
   pageTitle: "Questions about visit notes",
@@ -60,12 +60,21 @@ export const RESPOND_TEXT = {
   signedFor: (day: string) => `Added to the note for ${day}`,
   levelLabel: "Visit level change",
   levelAnswer: "Your answer",
-  levelAnswers: { confirm: "Confirm", disagree: "Disagree" },
+  levelAnswers: {
+    accept: (code: string) => `Accept ${code}`,
+    addendum: "Add an addendum",
+    approve: (code: string) => `Approve ${code}`,
+    keep: (code: string) => `Keep ${code}`,
+  },
+  noLevel: "no visit code",
   levelComment: "Comment",
-  levelCommentRequired: "Say why you disagree.",
   levelSend: "Send",
-  levelConfirmed: "Level confirmed",
-  levelDisagreed: "Disagreement sent",
+  levelDone: {
+    accept: "Level accepted",
+    addendum: "Your questions are below",
+    approve: "Higher level approved",
+    keep: "Your billed level is kept",
+  } satisfies Record<LevelAnswer, string>,
   newSignature: "Use a new signature",
   savedSignature: "Use my saved signature",
   rememberSignature: "Remember my signature for this practice",

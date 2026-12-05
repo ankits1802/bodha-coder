@@ -8,6 +8,7 @@ export const TODAY_TEXT = {
     billing: "Start billing",
   },
   waitingLabel: "Waiting for review",
+  groupsLabel: "By visit level",
   dueSoon: (count: string) => `${count} due within a day`,
   upNext: "Up next",
   seeAll: "See all",

@@ -1,6 +1,7 @@
 from typing import Literal
 
 from app.api.responses.base import Lane, NoteStatus, View
+from app.models.review_rounds import LEVEL_GROUPS
 from app.models.tables import LANE_REASONS
 from app.services.queue_views import BUILTIN_KEYS
 from app.services.worklists import QUEUE_SORTS
@@ -13,9 +14,11 @@ __all__ = [
     "EmAction",
     "FlaggedNote",
     "FlaggedNotes",
+    "GroupCounts",
     "LaneCount",
     "LaneCounts",
     "LaneReason",
+    "LevelGroup",
     "BuiltinView",
     "NoteSummary",
     "ProviderReasonCounts",
@@ -30,6 +33,7 @@ __all__ = [
 ]
 
 LaneReason = Literal[LANE_REASONS]
+LevelGroup = Literal[LEVEL_GROUPS]
 QueueSort = Literal[QUEUE_SORTS]
 EmAction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable", "review"]
 
@@ -42,6 +46,7 @@ class NoteSummary(View):
     status: NoteStatus
     lane: Lane | None
     lane_reason: LaneReason | None
+    level_group: LevelGroup | None
     headline: str | None
     place_code: str
     visit_type: str
@@ -73,6 +78,12 @@ class LaneCounts(View):
     compliance: LaneCount
 
 
+class GroupCounts(View):
+    level_correct: LaneCount
+    billed_lower: LaneCount
+    billed_higher: LaneCount
+
+
 class ProviderReasonCounts(View):
     questions: LaneCount
     waiting_on_provider: LaneCount
@@ -91,6 +102,7 @@ class TodaySummary(View):
     due_soon: int
     lanes: LaneCounts
     provider_reasons: ProviderReasonCounts
+    groups: GroupCounts
     next_up: list[QueueRow]
     batches: list[BatchProgress]
 
@@ -99,6 +111,7 @@ class QueuePage(View):
     items: list[QueueRow]
     lanes: LaneCounts
     provider_reasons: ProviderReasonCounts
+    groups: GroupCounts
     total: int
     all_total: int
     failed: int

@@ -40,6 +40,8 @@ const COMPLIANCE: User = {
     can_send_texts: true,
     idle_minutes: 15,
     time_zone: "America/Chicago",
+    ask_lower_acceptance: true,
+    ask_raise_approval: false,
   },
   practices: [],
 };

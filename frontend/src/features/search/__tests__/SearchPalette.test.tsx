@@ -27,6 +27,8 @@ function signIn(role: Role, { billingOnly = false }: { billingOnly?: boolean } =
       can_send_texts: true,
       idle_minutes: 15,
       time_zone: "America/Chicago",
+    ask_lower_acceptance: true,
+    ask_raise_approval: false,
     },
     practices: [],
   };
@@ -42,6 +44,7 @@ function note(id: string, patient: string, status: NoteSummary["status"]): NoteS
     status,
     lane: null,
     lane_reason: null,
+    level_group: null,
     headline: null,
     place_code: "11",
     visit_type: "Established patient",

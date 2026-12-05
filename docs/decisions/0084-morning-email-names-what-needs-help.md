@@ -45,3 +45,5 @@ emailed notes, a failed EHR pull or a payment, plan, rejected-claim or join noti
 
 Amends [0015](0015-assignment-digests-and-provider-switch.md) (who gets the morning email and what it says)
 and [0017](0017-remittance-intake-query-governance.md) (escalation).
+
+Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): Today and the queue count the colour groups.

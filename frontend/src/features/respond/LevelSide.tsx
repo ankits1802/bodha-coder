@@ -25,7 +25,7 @@ function Answered({ result }: { result: LevelChangeResult }) {
   return (
     <Panel role="status" className="flex flex-col items-center gap-3 px-7 py-9 text-center">
       <h3 className="m-0 font-sans text-title3 font-semibold tracking-headline">
-        {result.answer === "confirm" ? RESPOND_TEXT.levelConfirmed : RESPOND_TEXT.levelDisagreed}
+        {RESPOND_TEXT.levelDone[result.answer]}
       </h3>
     </Panel>
   );
@@ -43,7 +43,9 @@ export function LevelSide({ request, change, remembered, providerName, session }
 
   async function submit(reply: LevelReply, signing: ProviderSigning): Promise<void> {
     const outcome = await send.run(reply, signing);
-    if (outcome.ok) setResult(outcome.value);
+    if (!outcome.ok) return;
+    setResult(outcome.value);
+    if (outcome.value.answer === "addendum") session.reload();
   }
 
   return (

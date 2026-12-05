@@ -19,8 +19,9 @@ from app.services.findings import Finding
 from app.services.level_changes import ask_level_confirmation
 from app.services.note_returns import ReturnReason, return_to_coder, undecided_items
 from app.services.override_reasons import OTHER_REASON, OverrideReason, Reasoned, checked_reason, missing_reasons
-from app.services.placement import current_findings
+from app.services.placement import current_decisions, current_findings
 from app.services.review_actions import current_claim, new_decision, note_for, open_note
+from app.services.round_members import on_approved
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
@@ -78,9 +79,15 @@ async def approve(
     await seal_snapshot(db, signer, signed_by, snapshot, event=event, statement=SIGNED_STATEMENTS[reason])
     detail = f"{format_code_list(codes)} · snapshot {snapshot.revision}"
     record_access(db, actor, "approved", note_id=note.id, detail=detail[:300])
+    await on_approved(db, note, agreed=await _agrees_with_bodha(db, note.id, findings))
     await ask_level_confirmation(db, messenger, actor, note, snapshot=snapshot, findings=findings)
     await db.commit()
     return note
+
+
+async def _agrees_with_bodha(db: AsyncSession, note_id: str, findings: list[Finding]) -> bool:
+    decisions = await current_decisions(db, note_id)
+    return all(decisions.get(item.key, item.default_choice) == item.default_choice for item in findings)
 
 
 async def approve_many(

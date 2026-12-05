@@ -56,6 +56,12 @@ export type NoteSummary = Schemas["NoteSummary"];
 export type NoteStatus = NoteSummary["status"];
 export type Lane = NonNullable<NoteSummary["lane"]>;
 export type LaneReason = NonNullable<NoteSummary["lane_reason"]>;
+export type LevelGroup = NonNullable<NoteSummary["level_group"]>;
+export type GroupCounts = Schemas["GroupCounts"];
+export type GroupRound = Schemas["GroupRound"];
+export type RoundSample = Schemas["RoundSample"];
+export type RoundApproved = Schemas["RoundApproved"];
+export type SampledGroup = GroupRound["level_group"];
 export type LaneCount = Schemas["LaneCount"];
 export type LaneCounts = Schemas["LaneCounts"];
 export type QueueRow = Schemas["QueueRow"];
@@ -503,6 +509,7 @@ export interface MdmElements {
 export interface QueueQuery {
   lane?: Lane;
   reason?: LaneReason;
+  group?: LevelGroup;
   search?: string;
   provider_id?: string;
   batch_id?: string;

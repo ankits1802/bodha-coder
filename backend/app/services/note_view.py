@@ -25,6 +25,7 @@ from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.review_actions import allowed_choices, current_claim, note_for
+from app.services.round_members import live_membership
 from app.services.routing import choices_for
 from app.services.worklists import assignee_name, summary
 
@@ -63,7 +64,16 @@ async def note_detail(db: AsyncSession, actor: Actor, note_id: str) -> dict[str,
         "estimate": await note_estimate(db, note, claim) if analysis else None,
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
         "requests": await _requests(db, note.id),
+        "sample": await _sample(db, note.id),
     }
+
+
+async def _sample(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
+    found = await live_membership(db, note_id)
+    if found is None or not found[0].sampled:
+        return None
+    member, round_ = found
+    return {"round_id": round_.id, "level_group": round_.level_group, "result": member.result}
 
 
 async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str, Any]:

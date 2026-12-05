@@ -88,9 +88,9 @@ async def test_an_answer_emails_the_asker_only_while_the_preference_is_on(harnes
     assert entries(await inbox_of(harness, practice.admin))[0][0] == "provider_answered"
 
 
-async def test_a_level_disagreement_tells_the_approver_and_still_emails_them(harness, icd_catalog):
+async def test_a_provider_choosing_an_addendum_tells_the_approver_and_still_emails_them(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
-    assert (await turn_on_level_confirmation(harness, practice, hold=True)).status_code == 200
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
     await keep_i10_with_reason(harness, practice, note_id)
     assert (await approve(harness, practice, note_id)).status_code == 200
     provider = await provider_session(harness, harness.messenger.last_fragment())
@@ -101,7 +101,7 @@ async def test_a_level_disagreement_tells_the_approver_and_still_emails_them(har
         headers=provider,
         json={
             "request_id": level["id"],
-            "answer": "disagree",
+            "answer": "addendum",
             "comment": "Time supports 99215.",
             "confirmed": True,
             "signature_id": await provider_signature(harness, provider),

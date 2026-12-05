@@ -119,10 +119,13 @@ class CommentPerson(View):
 
 
 class ReviewSettings(View):
-    confirm_level_changes: bool
-    hold_until_confirmed: bool
+    ask_raise_approval: bool
+    ask_lower_acceptance: bool
+    sample_percent_correct: int
+    sample_percent_lower: int
+    sample_pass_percent: int
 
 
 class LevelChangeResult(View):
     status: Literal["sent", "answered", "expired", "cancelled"]
-    answer: Literal["confirm", "disagree"]
+    answer: Literal["accept", "addendum", "approve", "keep"]

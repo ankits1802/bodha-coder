@@ -21,6 +21,7 @@ import { NotePanel } from "./NotePanel";
 import { ReviewDialogs, type OpenDialog } from "./ReviewDialogs";
 import { ReviewPanel } from "./ReviewPanel";
 import { StatusBanner } from "./StatusBanner";
+import { SampleBar } from "./SampleBar";
 import { SummaryPanel } from "./SummaryPanel";
 import { DayBanner } from "@/components/shared/day-checks/DayBanner";
 import { SignatureGateDialog } from "@/components/shared/signature/SignatureDialog";
@@ -92,6 +93,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
             canRestore={permissions.restore}
             onRestored={onReload}
           />
+          <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
           <SummaryPanel detail={detail} />
           <DayBanner noteId={detail.note.id} />
           <div className="flex flex-wrap items-start gap-6">

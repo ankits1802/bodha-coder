@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
+from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, Finding
 
 __all__ = [
@@ -17,6 +18,8 @@ __all__ = [
     "choices_for",
     "claim",
     "has_diagnosis_codes",
+    "is_sampleable",
+    "level_group",
     "open_questions",
     "place",
 ]
@@ -27,6 +30,7 @@ CHANGE_KINDS = ("em", "diagnosis", "code_review", "modifier")
 REPLACING_KINDS = ("em", "diagnosis", "code_review")
 ACCEPTING_CHOICES = ("accept", "add")
 RETURNED_LANE_REASON = "returned"
+LEVEL_GROUP_OF = {"keep": LEVEL_CORRECT, "raise": BILLED_LOWER, "lower": BILLED_HIGHER, "replace": BILLED_HIGHER}
 ADDED_HEADLINES = (
     ("em", "Visit code missing"),
     ("diagnosis", "Diagnosis missing"),
@@ -88,6 +92,23 @@ def place(
     if any(_is_diagnosis_add(item) for item in findings):
         return Placement("approve", "matches", "Diagnoses added from the note")
     return Placement("approve", "matches", "Matches the note")
+
+
+def level_group(findings: Iterable[Finding]) -> str | None:
+    em = next((item for item in findings if item.kind == "em"), None)
+    return LEVEL_GROUP_OF.get(em.action) if em is not None else None
+
+
+def is_sampleable(findings: list[Finding], placement: Placement, *, billed_diagnoses: bool) -> bool:
+    group = level_group(findings)
+    if group == LEVEL_CORRECT:
+        return placement.lane == "approve" and placement.reason == "matches"
+    if group != BILLED_LOWER or placement.lane != "coder" or placement.reason != "code_changes":
+        return False
+    changes = [item for item in findings if _needs_coder(item, billed_diagnoses=billed_diagnoses)]
+    if any(item.kind != "em" for item in changes):
+        return False
+    return not open_questions(findings, choices_for(findings, {}))
 
 
 def _needs_coder(item: Finding, *, billed_diagnoses: bool) -> bool:

@@ -22,6 +22,7 @@ import { LaneCells } from "./components/LaneCells";
 import { TodayActions } from "./components/TodayActions";
 import { UpNext } from "./components/UpNext";
 import { TODAY_TEXT } from "./strings";
+import { GroupCells } from "./components/GroupCells";
 import { startFor } from "./todayStart";
 
 const REMOTE_TEXT = { loading: TODAY_TEXT.loading, empty: TODAY_TEXT.empty, retry: TODAY_TEXT.retry };
@@ -32,6 +33,7 @@ function TodayBody({ data, user }: { data: TodaySummary; user: User }) {
   return (
     <>
       <LaneCells counts={data.lanes} reasons={data.provider_reasons} user={user} />
+      <GroupCells counts={data.groups} user={user} />
       <div className="flex flex-wrap items-start gap-6">
         {canUse(role, "queue") ? <UpNext rows={data.next_up} placeNames={placeNames} /> : null}
         <BeingRead

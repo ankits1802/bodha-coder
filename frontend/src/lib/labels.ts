@@ -1,4 +1,5 @@
-import type { Channel, Lane, LaneReason, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier } from "@/lib/api/types";
+import type { StatusTone } from "@/components/ui/StatusDot";
+import type { Channel, Lane, LaneReason, LevelGroup, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier } from "@/lib/api/types";
 
 export const ROLE_LABELS: Record<Role, string> = {
   hq: "Platform admin",
@@ -10,6 +11,24 @@ export const ROLE_LABELS: Record<Role, string> = {
   viewer: "Viewer",
   organization: "Organization admin",
 };
+
+export const LEVEL_GROUPS: readonly LevelGroup[] = ["level_correct", "billed_lower", "billed_higher"];
+
+export const LEVEL_GROUP_LABELS: Record<LevelGroup, string> = {
+  level_correct: "Level correct",
+  billed_lower: "Billed lower",
+  billed_higher: "Billed higher",
+};
+
+export const LEVEL_GROUP_TONES: Record<LevelGroup, StatusTone> = {
+  level_correct: "ok",
+  billed_lower: "warn",
+  billed_higher: "bad",
+};
+
+export function isLevelGroup(value: string | null): value is LevelGroup {
+  return value !== null && (LEVEL_GROUPS as readonly string[]).includes(value);
+}
 
 export const LANE_LABELS: Record<Lane, string> = {
   approve: "Ready to approve",

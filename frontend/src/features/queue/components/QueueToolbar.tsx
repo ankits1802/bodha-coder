@@ -2,8 +2,8 @@
 
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
-import type { LaneCounts, Provider, ProviderReasonCounts, QueueSort } from "@/lib/api/types";
-import { LANE_VIEWS } from "@/lib/labels";
+import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueSort } from "@/lib/api/types";
+import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS, LEVEL_GROUP_TONES } from "@/lib/labels";
 import { laneChanges, laneChoice, type LaneChoice } from "../queueViews";
 import { QUEUE_TEXT } from "../strings";
 import type { QueueFilters } from "../useQueueFilters";
@@ -12,6 +12,7 @@ import { QueueSearch } from "./QueueSearch";
 export interface QueueCounts {
   lanes: LaneCounts;
   provider_reasons: ProviderReasonCounts;
+  groups: GroupCounts;
   all_total: number;
 }
 
@@ -46,6 +47,20 @@ export function QueueToolbar({ filters, counts, providers }: QueueToolbarProps) 
       />
       <div className="flex flex-wrap items-center gap-2">
         <QueueSearch value={filters.search} onSearch={(search) => update({ search, offset: null })} />
+        <Select<LevelGroup | "">
+          variant="filter"
+          label={QUEUE_TEXT.groupFilter}
+          value={filters.group ?? ""}
+          options={[
+            { value: "", label: QUEUE_TEXT.allGroups },
+            ...LEVEL_GROUPS.map((group) => ({
+              value: group,
+              label: counts ? `${LEVEL_GROUP_LABELS[group]} (${counts.groups[group].total})` : LEVEL_GROUP_LABELS[group],
+              tone: LEVEL_GROUP_TONES[group],
+            })),
+          ]}
+          onChange={(group) => update({ group: group || null, offset: null })}
+        />
         <Select
           variant="filter"
           label={QUEUE_TEXT.provider}

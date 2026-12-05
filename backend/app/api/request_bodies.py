@@ -103,7 +103,7 @@ class SignBody(ProviderSigningBody):
 
 class LevelChangeBody(ProviderSigningBody):
     request_id: str = Field(min_length=1, max_length=ID_LENGTH)
-    answer: Literal["confirm", "disagree"]
+    answer: Literal["accept", "addendum", "approve", "keep"]
     comment: str | None = Field(default=None, max_length=COMMENT_LENGTH)
     confirmed: bool
     attestation: str | None = Field(default=None, max_length=300)

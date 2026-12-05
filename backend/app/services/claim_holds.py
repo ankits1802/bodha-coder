@@ -10,7 +10,7 @@ from app.services.claim_snapshots import latest_snapshots
 
 __all__ = ["UNCONFIRMED_STATUSES", "held_for_confirmation"]
 
-UNCONFIRMED_STATUSES = ("sent", "expired")
+UNCONFIRMED_STATUSES = ("sent",)
 
 
 async def held_for_confirmation(db: AsyncSession, note_ids: Sequence[str]) -> set[str]:

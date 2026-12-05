@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code
 from app.core.calendar import today_in
 from app.models import LANES, VOIDED, Batch, CodeSet, Note, Provider, Suggestion, User, utcnow
+from app.models.review_rounds import LEVEL_GROUPS
 
 PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
@@ -35,6 +36,7 @@ class QueueFilter:
     reason: str | None = None
     search: str | None = None
     provider_id: str | None = None
+    group: str | None = None
     batch_id: str | None = None
     assigned: str | None = None
     overdue: bool = False
@@ -43,6 +45,10 @@ class QueueFilter:
 
 async def lane_counts(db: AsyncSession, practice_id: str, *, now: datetime | None = None) -> dict[str, dict[str, int]]:
     return await _ready_counts(db, practice_id, Note.lane, LANES, now=now)
+
+
+async def group_counts(db: AsyncSession, practice_id: str, *, now: datetime | None = None) -> dict[str, dict[str, int]]:
+    return await _ready_counts(db, practice_id, Note.level_group, LEVEL_GROUPS, now=now)
 
 
 async def provider_reason_counts(
@@ -89,6 +95,8 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
         found.append(Note.lane_reason == wanted.reason)
     if wanted.provider_id:
         found.append(Note.provider_id == wanted.provider_id)
+    if wanted.group:
+        found.extend((Note.status == "ready", Note.level_group == wanted.group))
     if wanted.batch_id:
         found.append(Note.batch_id == wanted.batch_id)
     if wanted.overdue:
@@ -144,6 +152,7 @@ def summary(note: Note, provider_name: str) -> dict[str, Any]:
         "status": note.status,
         "lane": note.lane,
         "lane_reason": note.lane_reason,
+        "level_group": note.level_group,
         "headline": note.headline,
         "place_code": note.place_code,
         "visit_type": note.visit_type,
@@ -233,6 +242,7 @@ async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str,
         "due_soon": due_soon,
         "lanes": lanes,
         "provider_reasons": await provider_reason_counts(db, practice_id),
+        "groups": await group_counts(db, practice_id),
         "next_up": next_up,
         "batches": sorted(batches.values(), key=lambda item: item["service_date"], reverse=True),
     }

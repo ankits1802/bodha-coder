@@ -15,6 +15,7 @@ from app.models import AddendumRequest, Note, Provider, utcnow
 from app.services.audit_log import record_access, record_activity
 from app.services.compliance_queries import refuse_request_manager
 from app.services.inbox import Notice, notify
+from app.services.level_followups import on_level_expired
 from app.services.placement import refresh_placement
 from app.services.provider_messages import Plan, deliver_plan, lock_provider, plan_for
 from app.services.provider_session import drop_closed_drafts
@@ -60,6 +61,7 @@ async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
         request.status = "expired"
         await db.flush()
         await refresh_placement(db, await db.get_one(Note, request.note_id))
+        await on_level_expired(db, request)
         record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
         expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
         await notify(db, request.practice_id, [request.sent_by], expired)

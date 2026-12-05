@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, TEXT_SIZES, THEMES
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp, utcnow
 from app.models.review_audit import OVERRIDE_NOTE_LENGTH, override_checks
+from app.models.review_rounds import LEVEL_GROUPS
 from app.models.service_tiers import CHART_RATE_RANGE, NEW_PRACTICE_TIER, NEW_TIER_SQL, SERVICE_TIERS
 
 DEFAULT_CHECKS = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": False, "hcc": False}
@@ -63,6 +65,9 @@ LANE_REASONS = (
     "returned",
 )
 DEFAULT_TIME_ZONE = "America/Chicago"
+DEFAULT_SAMPLE_CORRECT = 5
+DEFAULT_SAMPLE_LOWER = 10
+DEFAULT_PASS_PERCENT = 95
 
 
 class Practice(IdMixin, Base):
@@ -77,6 +82,9 @@ class Practice(IdMixin, Base):
         CheckConstraint("NOT combined_billing OR organization_id IS NOT NULL", name="combined_in_organization"),
         one_of("service_tier", SERVICE_TIERS),
         CheckConstraint(CHART_RATE_RANGE, name="chart_rate_range"),
+        CheckConstraint("sample_percent_correct BETWEEN 0 AND 100", name="sample_percent_correct_range"),
+        CheckConstraint("sample_percent_lower BETWEEN 0 AND 100", name="sample_percent_lower_range"),
+        CheckConstraint("sample_pass_percent BETWEEN 50 AND 100", name="sample_pass_percent_range"),
     )
     name: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(16), default="trial")
@@ -95,8 +103,11 @@ class Practice(IdMixin, Base):
     closed_at: Mapped[datetime | None] = timestamp()
     closed_by: Mapped[str | None] = mapped_column(String(36))
     purged_at: Mapped[datetime | None] = timestamp()
-    confirm_level_changes: Mapped[bool] = mapped_column(Boolean, default=False)
-    hold_until_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    ask_raise_approval: Mapped[bool] = mapped_column(Boolean, default=False)
+    ask_lower_acceptance: Mapped[bool] = mapped_column(Boolean, default=True)
+    sample_percent_correct: Mapped[int] = mapped_column(SmallInteger, default=DEFAULT_SAMPLE_CORRECT)
+    sample_percent_lower: Mapped[int] = mapped_column(SmallInteger, default=DEFAULT_SAMPLE_LOWER)
+    sample_pass_percent: Mapped[int] = mapped_column(SmallInteger, default=DEFAULT_PASS_PERCENT)
     organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"), index=True)
     combined_billing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     service_tier: Mapped[str] = mapped_column(String(16), default=NEW_PRACTICE_TIER, server_default=NEW_TIER_SQL)
@@ -239,6 +250,7 @@ class Note(IdMixin, Base):
             "lane_reason IS NULL OR lane_reason IN (" + ", ".join(f"'{item}'" for item in LANE_REASONS) + ")",
             name="lane_reason_allowed",
         ),
+        one_of("level_group", LEVEL_GROUPS),
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
@@ -259,6 +271,8 @@ class Note(IdMixin, Base):
     lane: Mapped[str | None] = mapped_column(String(16))
     lane_reason: Mapped[str | None] = mapped_column(String(24))
     headline: Mapped[str | None] = mapped_column(String(120))
+    level_group: Mapped[str | None] = mapped_column(String(16))
+    sampleable: Mapped[bool] = mapped_column(Boolean, default=False)
     flag_reason: Mapped[str | None] = mapped_column(Text)
     flagged_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     compliance_cleared_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))

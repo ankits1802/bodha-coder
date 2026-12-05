@@ -81,7 +81,7 @@ async def test_questions_cannot_be_answered_as_a_level_confirmation(harness, icd
     refused = await harness.client.post(
         "/api/respond/level-change",
         headers=provider,
-        json={"request_id": opened["id"], "answer": "confirm", "confirmed": True},
+        json={"request_id": opened["id"], "answer": "accept", "confirmed": True},
     )
 
     assert refused.status_code == 409

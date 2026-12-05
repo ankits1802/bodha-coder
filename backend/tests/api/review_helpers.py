@@ -50,12 +50,23 @@ async def access_rows(harness: Harness, practice: Practice) -> list[dict]:
     return (await harness.client.get("/api/access-log", headers=practice.admin)).json()["items"]
 
 
-async def turn_on_level_confirmation(harness: Harness, practice: Practice, *, hold: bool) -> Response:
+REVIEW_SETTINGS = {
+    "ask_raise_approval": False,
+    "ask_lower_acceptance": True,
+    "sample_percent_correct": 5,
+    "sample_percent_lower": 10,
+    "sample_pass_percent": 95,
+}
+
+
+async def review_settings(harness: Harness, practice: Practice, **changes) -> Response:
     return await harness.client.put(
-        "/api/practice/review-settings",
-        headers=practice.admin,
-        json={"confirm_level_changes": True, "hold_until_confirmed": hold},
+        "/api/practice/review-settings", headers=practice.admin, json={**REVIEW_SETTINGS, **changes}
     )
+
+
+async def turn_on_level_confirmation(harness: Harness, practice: Practice) -> Response:
+    return await review_settings(harness, practice)
 
 
 async def provider_session(harness: Harness, link_token: str, *, wrong_first: bool = False) -> dict[str, str]:

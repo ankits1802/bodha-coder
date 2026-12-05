@@ -81,3 +81,5 @@ the note or a limiting social determinant (Moderate), or a decision about hospit
   choose it with a reason (`findings.held_if_paid_more`, `codes.fees.pays_more`).
 - The visit finding shows only quotes that were checked against the note; when nothing counts it shows none,
   never the model's own unchecked quotes.
+
+Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the provider step for a raise is the practice's choice (`ask_raise_approval`), and a raise accepted in a sampled round of billed-lower notes is asked of the provider when it is on.

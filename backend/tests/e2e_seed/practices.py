@@ -57,12 +57,14 @@ async def create_practice(api: Api, hq: Caller, *, name: str, admin_name: str, a
     body = {"name": name, "admin_name": admin_name, "admin_email": admin_email, "plan": PLAN, "seats": SEATS}
     created = await api.send(hq, "POST", "/api/hq/practices", json={**body, "time_zone": TIME_ZONE})
     admin = await accept_invite(api, name=admin_name, email=admin_email, role="admin")
+    await _without_level_steps(created["id"])
     return Practice(created["id"], name, admin)
 
 
 async def add_practice_for(api: Api, hq: Caller, *, name: str, admin: Account) -> Practice:
     body = {"name": name, "admin_name": admin.name, "admin_email": admin.email, "plan": PLAN, "seats": SEATS}
     created = await api.send(hq, "POST", "/api/hq/practices", json={**body, "time_zone": TIME_ZONE})
+    await _without_level_steps(created["id"])
     return Practice(created["id"], name, admin)
 
 
@@ -98,4 +100,11 @@ async def end_plan(practice: Practice) -> None:
     async with SessionFactory() as db:
         row = await db.get_one(PracticeRow, practice.id)
         row.renews_on = today_in(zone_named(row.time_zone)) - timedelta(days=1)
+        await db.commit()
+
+
+async def _without_level_steps(practice_id: str) -> None:
+    async with SessionFactory() as db:
+        practice = await db.get_one(PracticeRow, practice_id)
+        practice.ask_lower_acceptance = False
         await db.commit()

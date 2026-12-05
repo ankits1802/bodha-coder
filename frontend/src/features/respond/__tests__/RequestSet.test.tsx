@@ -13,7 +13,7 @@ vi.mock("@/lib/api/respond", () => ({
   renewProviderSession: vi.fn(),
 }));
 
-const SESSION = { providerToken: "provider-token", onExpired: vi.fn(), onActivity: vi.fn() };
+const SESSION = { providerToken: "provider-token", onExpired: vi.fn(), onActivity: vi.fn(), reload: vi.fn() };
 const PREVIEW = "Late entry by Elena Varga, MD on 4 Dec 2026 for the visit of 25 Nov 2026:\nCKD, stable: Stage 3a.";
 const FIRST = providerRequest({ id: "r-1" });
 const SECOND = providerRequest({ id: "r-2", service_date: "2026-11-26", patient: { name: "Pike Jonah", age: 54, sex: "male" } });

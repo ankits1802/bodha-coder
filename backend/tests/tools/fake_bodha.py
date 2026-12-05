@@ -99,7 +99,15 @@ class FakeBodha:
         method, path = request.method, request.url.path
         static = {
             "/api/signature": {"signature": {"id": "signature-1"}},
-            "/api/practice/setup": {"review": {"confirm_level_changes": False, "hold_until_confirmed": False}},
+            "/api/practice/setup": {
+                "review": {
+                    "ask_raise_approval": False,
+                    "ask_lower_acceptance": False,
+                    "sample_percent_correct": 5,
+                    "sample_percent_lower": 10,
+                    "sample_pass_percent": 95,
+                }
+            },
             "/api/places": [{"code": code, "name": code} for code in ("02", "10", "11", "31", "32")],
             "/api/providers": self.providers,
             "/api/payers": self.payers,

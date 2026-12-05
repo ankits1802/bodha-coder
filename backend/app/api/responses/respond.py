@@ -53,6 +53,8 @@ class LevelChangeView(View):
     billed: str | None
     approved: str | None
     shown: str
+    direction: Literal["lower", "raise"]
+    answers: list[Literal["accept", "addendum", "approve", "keep"]]
 
 
 class DraftView(View):

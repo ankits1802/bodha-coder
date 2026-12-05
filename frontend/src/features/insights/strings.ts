@@ -39,6 +39,7 @@ export const INSIGHTS_TEXT = {
     matched: "Matched",
     billed_too_high: "Billed too high",
     billed_too_low: "Billed too low",
+    kept_billed: "Kept the lower level",
     asked: "Sent to provider",
     flagged: "Flagged",
     high_risk: "High risk",

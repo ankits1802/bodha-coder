@@ -57,6 +57,8 @@ class PracticeSummary(View):
     can_send_texts: bool
     idle_minutes: int
     time_zone: str
+    ask_lower_acceptance: bool
+    ask_raise_approval: bool
 
 
 class PracticeChoice(View):

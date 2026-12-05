@@ -7,34 +7,44 @@ from datetime import date, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.message_errors import MessageNotSent
 from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code
-from app.codes.em import is_em_code
+from app.codes.em import higher_em, is_em_code
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
-from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Practice, Provider, User, utcnow
+from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
 from app.services.attestations import LEVEL_ATTESTATION, Statement, checked_wording, record_attestation
 from app.services.audit_log import record_access, record_provider_access
 from app.services.claim_snapshots import snapshot_codes
 from app.services.finding import Finding
-from app.services.inbox import Notice, notify
-from app.services.placement import refresh_placement
+from app.services.level_followups import (
+    ADDENDUM,
+    LOWER,
+    RAISE,
+    addendum_already_added,
+    ask_for_addendum,
+    direction_of,
+    reopen_for_review,
+    tell_approver,
+)
 from app.services.provider_channels import require_channel, usable_channel
 from app.services.provider_links import is_open
-from app.services.provider_mail import next_daily_send
 from app.services.provider_messages import send_now
 from app.services.provider_session import session_request
 from app.services.sealing import provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
 __all__ = [
+    "ANSWERS_BY_DIRECTION",
     "LEVEL_ANSWERS",
     "LEVEL_KEY",
+    "LOWER",
+    "RAISE",
     "LevelAnswer",
     "answer_level_change",
+    "answers_for",
     "ask_level_confirmation",
     "level_change",
     "level_text",
@@ -44,10 +54,20 @@ __all__ = [
 
 logger = logging.getLogger("bodha.levels")
 LEVEL_KEY = "level_change"
-LEVEL_ANSWERS = {"confirm": "Confirm", "disagree": "Disagree"}
+ANSWERS_BY_DIRECTION = {
+    LOWER: {"accept": "Accept the approved level", "addendum": "Add an addendum"},
+    RAISE: {"approve": "Approve the higher level", "keep": "Keep the billed level"},
+}
+LEVEL_ANSWERS = {**ANSWERS_BY_DIRECTION[LOWER], **ANSWERS_BY_DIRECTION[RAISE]}
 NO_LEVEL = "none"
-ACTIONS = {"confirm": "confirmed visit level", "disagree": "disagreed with visit level"}
-DISAGREED = "level_disagreed"
+ACTIONS = {
+    "accept": "accepted the approved visit level",
+    "addendum": "chose to add an addendum",
+    "approve": "approved the higher visit level",
+    "keep": "kept the billed visit level",
+}
+RAISING_ACTIONS = ("raise",)
+LOWERING_ACTIONS = ("lower", "replace")
 
 
 @dataclass(frozen=True)
@@ -85,7 +105,19 @@ async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, st
     snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
     billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
     before, after = level_change(billed, snapshot_codes(snapshot)) or (None, None)
-    return {"billed": before, "approved": after, "shown": shown_text(request)}
+    return {
+        "billed": before,
+        "approved": after,
+        "shown": shown_text(request),
+        "direction": direction_of(request),
+        "answers": list(answers_for(request)),
+    }
+
+
+def answers_for(request: AddendumRequest) -> dict[str, str]:
+    capped = bool(request.questions and request.questions[0].get("addendum_used"))
+    allowed = ANSWERS_BY_DIRECTION[direction_of(request)]
+    return {key: label for key, label in allowed.items() if not (capped and key == ADDENDUM)}
 
 
 async def ask_level_confirmation(
@@ -100,40 +132,53 @@ async def ask_level_confirmation(
     practice = actor.own_practice
     billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
     change = level_change(billed, snapshot_codes(snapshot))
-    if not practice.confirm_level_changes or change is None:
+    if change is None:
+        return None
+    direction = _direction(change, findings)
+    if not (practice.ask_raise_approval if direction == RAISE else practice.ask_lower_acceptance):
         return None
     provider = await db.get_one(Provider, note.provider_id)
     channel = usable_channel(provider.channel, name=provider.name, email=provider.email)
     require_channel(provider, channel)
     now = utcnow()
-    request = _level_request(note, practice, provider, snapshot=snapshot, findings=findings, change=change)
-    request.channel, request.sent_by = channel, actor.user.id
-    request.notify_at = now if request.hold_claim else next_daily_send(now, actor.zone)
+    request = _level_request(note, provider, snapshot=snapshot, findings=findings, change=change, direction=direction)
+    request.questions = [{**request.questions[0], "addendum_used": await addendum_already_added(db, note.id)}]
+    request.channel, request.sent_by, request.notify_at = channel, actor.user.id, now
     db.add(request)
     await db.flush()
-    if request.hold_claim:
-        await send_now(db, messenger, provider, now)
+    await send_now(db, messenger, provider, now)
     before, after = change
     detail = f"{before or NO_LEVEL} to {after or NO_LEVEL}"
-    record_access(db, actor, "asked provider to confirm level", note_id=note.id, detail=detail)
+    record_access(db, actor, "asked provider about the visit level", note_id=note.id, detail=detail)
     return request
+
+
+def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -> str:
+    em = next((item for item in findings if item.kind == "em"), None)
+    if em is not None and em.action in RAISING_ACTIONS:
+        return RAISE
+    if em is not None and em.action in LOWERING_ACTIONS:
+        return LOWER
+    before, after = change
+    return RAISE if before and after and higher_em(before, after) == after else LOWER
 
 
 def _level_request(
     note: Note,
-    practice: Practice,
     provider: Provider,
     *,
     snapshot: ApprovedClaim,
     findings: list[Finding],
     change: tuple[str | None, str | None],
+    direction: str,
 ) -> AddendumRequest:
     em = next((item for item in findings if item.kind == "em"), None)
     question = {
         "key": LEVEL_KEY,
         "text": level_text(change[0], change[1], note.service_date),
         "context": list(em.evidence) if em else [],
-        "options": list(LEVEL_ANSWERS.values()),
+        "options": list(ANSWERS_BY_DIRECTION[direction].values()),
+        "direction": direction,
     }
     return AddendumRequest(
         practice_id=note.practice_id,
@@ -142,7 +187,7 @@ def _level_request(
         provider_id=provider.id,
         questions=[question],
         expires_at=utcnow() + timedelta(hours=get_settings().addendum_link_hours),
-        hold_claim=practice.hold_until_confirmed,
+        hold_claim=True,
         purpose=LEVEL_CHANGE_PURPOSE,
         approved_claim_id=snapshot.id,
     )
@@ -157,7 +202,7 @@ async def answer_level_change(
     if not is_open(request, utcnow()):
         raise Conflict("this request was already answered")
     note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
-    comment = _checked_reply(reply)
+    comment = _checked_reply(reply, answers_for(request))
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
     signature = await provider_signature(db, actor, reply.signature)
     request.answers = [{"key": LEVEL_KEY, "choice": LEVEL_ANSWERS[reply.answer], "comment": comment}]
@@ -166,47 +211,34 @@ async def answer_level_change(
     attestation = await record_attestation(db, actor, request, statement)
     await seal_attestation(db, signer, provider_signer(actor, provider, signature), attestation, note)
     record_provider_access(db, actor, provider.name, ACTIONS[reply.answer], note_id=note.id)
-    if reply.answer == "disagree":
-        await _reopen_for_review(db, actor, note, provider)
-        await _notify_approver(db, messenger, note, request, provider)
+    await _follow_up(db, messenger, actor, (note, provider, request), reply.answer)
     await db.commit()
     return request
 
 
-def _checked_reply(reply: LevelAnswer) -> str | None:
-    if reply.answer not in LEVEL_ANSWERS:
-        raise Invalid("answer confirm or disagree")
+async def _follow_up(
+    db: AsyncSession,
+    messenger: Messenger,
+    actor: ProviderActor,
+    subject: tuple[Note, Provider, AddendumRequest],
+    answer: str,
+) -> None:
+    note, provider, request = subject
+    if answer not in ("keep", "addendum"):
+        return
+    view = await level_view(db, request)
+    await reopen_for_review(db, actor, note, provider)
+    if answer == "addendum":
+        await ask_for_addendum(db, note, request, view["billed"] if view else None)
+    await tell_approver(db, messenger, note, request, provider, answer=answer)
+
+
+def _checked_reply(reply: LevelAnswer, allowed: dict[str, str]) -> str | None:
+    if reply.answer not in allowed:
+        raise Invalid(f"answer {' or '.join(allowed)}")
     if not reply.confirmed:
         raise Invalid("confirm you reviewed the levels and the evidence")
-    comment = (reply.comment or "").strip() or None
-    if reply.answer == "disagree" and comment is None:
-        raise Invalid("say why you disagree")
-    return comment
-
-
-async def _reopen_for_review(db: AsyncSession, actor: ProviderActor, note: Note, provider: Provider) -> None:
-    if note.status != "approved":
-        return
-    note.status, note.approved_by, note.approved_at = "ready", None, None
-    await refresh_placement(db, note)
-    record_provider_access(db, actor, provider.name, "reopened after disagreement", note_id=note.id)
-
-
-async def _notify_approver(
-    db: AsyncSession, messenger: Messenger, note: Note, request: AddendumRequest, provider: Provider
-) -> None:
-    snapshot = await db.get(ApprovedClaim, request.approved_claim_id) if request.approved_claim_id else None
-    approver = await db.get(User, snapshot.approved_by) if snapshot and snapshot.approved_by else None
-    if approver is None or approver.status != "active":
-        return
-    await notify(db, note.practice_id, [approver.id], Notice(DISAGREED, provider.name, note_id=note.id))
-    practice = await db.get_one(Practice, note.practice_id)
-    link = f"{get_settings().app_url}/notes/{note.id}?history=1"
-    body = f"{practice.name}: a provider disagreed with a visit level you approved. Open: {link}"
-    try:
-        await messenger.email(approver.email, subject=f"Visit level disagreement at {practice.name}", body=body)
-    except MessageNotSent:
-        logger.warning("approver of note %s was not told of a level disagreement", note.id)
+    return (reply.comment or "").strip() or None
 
 
 def _visit_code(codes: Sequence[Code]) -> str | None:

@@ -238,8 +238,11 @@ class CommentBody(Body):
 
 
 class ReviewSettingsBody(Body):
-    confirm_level_changes: bool
-    hold_until_confirmed: bool
+    ask_raise_approval: bool
+    ask_lower_acceptance: bool
+    sample_percent_correct: int = Field(ge=0, le=100)
+    sample_percent_lower: int = Field(ge=0, le=100)
+    sample_pass_percent: int = Field(ge=50, le=100)
 
 
 class PracticeBody(Body):

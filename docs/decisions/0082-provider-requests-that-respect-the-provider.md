@@ -113,3 +113,5 @@ expired request no longer blocks a repeat).
 - Draft answers are working rows, never the record: each expiry pass of the worker (every 5 minutes) deletes
   the drafts of requests that are no longer open, whether answered, expired or cancelled
   (`provider_session.drop_closed_drafts`). Signing still deletes its own draft at once.
+
+Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): a level request is answered with the provider's two choices, holds the claim while open, and an expired one releases a lower level or reopens a higher one.

@@ -11,7 +11,7 @@ export const INBOX_TEXT = {
   sentences: {
     providerAnswered: (actor: string, questions: number) =>
       questions === 1 ? `${actor} answered 1 question` : `${actor} answered ${questions} questions`,
-    levelDisagreed: (actor: string) => `${actor} disagreed with a visit level you approved`,
+    levelDisagreed: (actor: string) => `${actor} answered a visit level you approved, and it is back for review`,
     requestExpired: "A provider request expired",
     levelRequestExpired: "A visit level request expired",
     mentioned: (actor: string) => `${actor} mentioned you`,

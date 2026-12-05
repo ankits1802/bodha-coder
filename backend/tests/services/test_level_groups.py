@@ -1,0 +1,34 @@
+from app.services.findings import Finding
+from app.services.routing import is_sampleable, level_group, place
+
+
+def _placed(findings: list[Finding]):
+    return place(findings, flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
+
+
+def _visit(action: str, before: str, after: str, default: str = "accept") -> Finding:
+    return Finding("em", "em", action, "Office visit", "", before, after, default_choice=default)
+
+
+def test_the_visit_level_decides_the_colour():
+    assert level_group([_visit("keep", "99214", "99214", "keep")]) == "level_correct"
+    assert level_group([_visit("raise", "99213", "99214", "keep")]) == "billed_lower"
+    assert level_group([_visit("lower", "99215", "99214")]) == "billed_higher"
+    assert level_group([_visit("replace", "99214", "99309")]) == "billed_higher"
+    assert level_group([_visit("review", "99214", None)]) is None
+    assert level_group([]) is None
+
+
+def test_a_matching_note_and_a_raise_alone_can_be_sampled_but_not_a_lower_level():
+    green = [_visit("keep", "99214", "99214", "keep")]
+    orange = [_visit("raise", "99213", "99214", "keep")]
+    red = [_visit("lower", "99215", "99214")]
+    for findings, expected in ((green, True), (orange, True), (red, False)):
+        assert is_sampleable(findings, _placed(findings), billed_diagnoses=True) is expected
+
+
+def test_a_raise_with_another_code_change_is_left_for_a_coder():
+    removed = Finding("diagnosis", "dx:E11.9", "remove", "Diabetes", "", "E11.9", None)
+    findings = [_visit("raise", "99213", "99214", "keep"), removed]
+    assert level_group(findings) == "billed_lower"
+    assert not is_sampleable(findings, _placed(findings), billed_diagnoses=True)

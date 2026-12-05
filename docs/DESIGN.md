@@ -169,6 +169,18 @@ sweep visits every screen for every role that can open it, in light, dark and La
 keyboard reach, the focus indicator and dialog focus as well ([0062](decisions/0062-accessibility-sweep-of-every-screen.md);
 how it runs: [ARCHITECTURE.md](ARCHITECTURE.md#browser-journeys-and-the-production-canary)).
 
+## Visit-level groups and sampled approval
+
+[0088](decisions/0088-colour-groups-sampling-and-provider-level-steps.md).
+
+| Rule | How |
+|---|---|
+| Colours | Level correct green (`ok`), Billed lower orange (`warn`), Billed higher red (`bad`), always with the word beside the dot. Queue rows show the group under the status; the queue's Visit level filter lists each group with its count and dot; Today adds a By visit level row of three tiles, each opening the queue filtered to it |
+| Round panel | Shown in the queue when Visit level is Level correct or Billed lower: the group as a coloured title, a secondary line ("12 notes waiting · 5% are sampled", "3 of 6 sampled notes checked, of 40 in the round", "The sample passed. 40 notes can be approved together" or "Sampling is off for this level"), Draw a sample (secondary) when there is none, Approve N notes (primary) once it passed, and one row per sampled note: the patient as a link, provider and date in secondary text, and Bodha is right (secondary) and Not right (plain), or the result as a dot |
+| Sample check | On a sampled note, a bar above the summary: "In the level correct sample" with its dot and the same two buttons, or the result |
+| Claim bar line | When approving will ask the provider, a secondary line under the claim says so: "Approving asks the provider to accept 99214 or add an addendum. The claim waits for the answer." |
+| Settings | Features holds a Review workflow panel: two switch rows (accept a lower level, approve a higher level) and three numeric fields in a row (the two sample percentages and the pass mark) with their range error beside the field; Save is on only for a valid change |
+
 ## Claims to the clearinghouse
 
 Shown only once the practice has a clearinghouse ([0051](decisions/0051-clearinghouse-837p.md)); without
@@ -206,6 +218,7 @@ The secure link at `/respond`, built for a phone first ([0082](decisions/0082-pr
 | Notes | Every open request, one after another, each a region headed "Visit 25 Nov 2026" with the patient line, who asked, Answer by, Open PDF (secondary), Your note folded in a disclosure, the questions (Belongs in and the quote in secondary text) and the Addendum preview |
 | Preview | The late entry as the server wrote it, a Saved, Saving or Not saved status word, and Edit wording (text button), which turns the statements into a field with Use my answers (text button) |
 | Signing | One panel after the last note; "1 note still needs answers" while any is unanswered; after signing, "2 addenda signed" and each addendum. Signed lists what was signed earlier on the same link; Forget this device (plain) closes the page |
+| Visit level | The request's text and evidence, then the answers as radio options named with the codes: Accept 99214 and Add an addendum for a lower level (only Accept after one addendum), Approve 99215 and Keep 99214 for a higher one; an optional Comment, the signature, the confirmation box and Send. After Add an addendum the page reloads with the questions ([0088](decisions/0088-colour-groups-sampling-and-provider-level-steps.md)) |
 
 ## Tour
 

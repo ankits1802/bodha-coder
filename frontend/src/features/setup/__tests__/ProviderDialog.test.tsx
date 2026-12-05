@@ -53,7 +53,7 @@ function signIn(canSendTexts: boolean): void {
       ...COMPLETE_TIER,
       can_send_texts: canSendTexts,
       idle_minutes: 15,
-      time_zone: "America/Chicago",
+      time_zone: "America/Chicago", ask_lower_acceptance: true, ask_raise_approval: false,
     },
     practices: [],
   };

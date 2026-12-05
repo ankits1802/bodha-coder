@@ -13,6 +13,7 @@ from app.api.responses.work import NoteSummary
 from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
+from app.models.review_rounds import SAMPLE_RESULTS, SAMPLED_GROUPS
 
 __all__ = [
     "AddendumAnswer",
@@ -312,6 +313,12 @@ class AddendumRequestView(View):
     cancelled_at: str | None
 
 
+class NoteSample(View):
+    round_id: str
+    level_group: Literal[SAMPLED_GROUPS]
+    result: Literal[SAMPLE_RESULTS] | None
+
+
 class NoteDetail(View):
     note: NoteHeader
     failure: str | None
@@ -322,3 +329,4 @@ class NoteDetail(View):
     estimate: ClaimEstimates | None
     history: NoteHistory
     requests: list[AddendumRequestView]
+    sample: NoteSample | None

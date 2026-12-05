@@ -21,6 +21,7 @@ import { Pager } from "./components/Pager";
 import { QueueFiltersBar } from "./components/QueueFiltersBar";
 import { QueueTable } from "./components/QueueTable";
 import { QueueViewsBar } from "./components/QueueViewsBar";
+import { RoundPanel } from "./components/RoundPanel";
 import { isApprovable, noteHref, selectsRows } from "./queueRules";
 import { QUEUE_TEXT } from "./strings";
 import { useQueueActions } from "./useQueueActions";
@@ -90,6 +91,9 @@ function QueueContent({ user }: { user: User }) {
       <PageHeader title={QUEUE_TEXT.title} subtitle={page ? QUEUE_TEXT.subtitle(formatCount(page.total), filters.sort) : undefined} actions={header} />
       <QueueViewsBar filters={filters} />
       <QueueFiltersBar filters={filters} counts={page} />
+      {filters.group === "level_correct" || filters.group === "billed_lower" ? (
+        <RoundPanel group={filters.group} canAct={canDo(user.role, "approve")} onApproved={queue.reload} />
+      ) : null}
       {filters.batchId ? (
         <div className="flex items-center justify-between gap-3 rounded-panel bg-surface px-4 py-2 text-subhead shadow-panel">
           <span>{QUEUE_TEXT.oneBatch}</span>
