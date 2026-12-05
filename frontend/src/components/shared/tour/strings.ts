@@ -18,6 +18,7 @@ export const TOUR_TEXT = {
   areas: {
     today: "Notes due today and what to review next.",
     inbox: "Answers, mentions and assignments meant for you.",
+    myNotes: "Visit notes that need your answer or signature.",
     upload: "Add visit-note PDFs with the codes you billed.",
     queue: "Every open note, sorted into lanes by due time.",
     compliance: "Notes held for a compliance decision.",

@@ -7103,6 +7103,7 @@
               "server_error",
               "unavailable",
               "plan_ended",
+              "sign_in_again",
               "signature_required",
               "sso_required"
             ],

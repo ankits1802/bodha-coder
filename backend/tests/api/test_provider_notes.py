@@ -80,7 +80,7 @@ async def test_a_provider_sees_only_their_own_open_requests(harness, icd_catalog
 
     assert (home["practice_name"], home["provider_name"]) == ("Lakeside", "Elena Varga, MD")
     assert [(row["note_id"], row["purpose"], row["questions"]) for row in home["needs_you"]] == [(mine, "questions", 1)]
-    assert home["needs_you"][0]["patient"]["name"] == "Marisol Reyes"
+    assert home["needs_you"][0]["patient"]["name"] == "Reyes Marisol"
     assert home["waiting"] == []
     assert (refused_note.status_code, refused_pdf.status_code, refused_detail.status_code) == (404, 404, 403)
 
