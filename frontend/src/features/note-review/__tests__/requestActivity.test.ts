@@ -54,7 +54,7 @@ describe("what the asker sees about a request", () => {
       `Answer by ${formatDateTime(DUE)}, extended`,
     ]);
     expect(requestActivity(request({ emailed_at: SENT }))).toContain("Not opened yet");
-    expect(requestActivity(request({ emailed_at: SENT, opened_at: SENT }))).toContain("Link opened");
+    expect(requestActivity(request({ emailed_at: SENT, opened_at: SENT }))).toContain("Opened");
   });
 
   it("names the day a request was cancelled and nothing for an answered one", () => {
