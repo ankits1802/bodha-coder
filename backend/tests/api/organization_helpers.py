@@ -38,7 +38,9 @@ async def organization_of_two(harness: Harness, *, plan: str = "per_chart") -> G
         )
         assert attached.status_code == 204, attached.text
     added = await harness.client.post(
-        f"/api/hq/organizations/{group.id}/admins", headers=hq, json={"email": ORG_ADMIN, "reason": "Group office"}
+        f"/api/hq/organizations/{group.id}/admins",
+        headers=hq,
+        json={"name": "Group Admin", "email": ORG_ADMIN, "reason": "Group office"},
     )
     assert added.status_code == 200, added.text
     return group

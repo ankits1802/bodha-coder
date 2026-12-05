@@ -6,7 +6,8 @@ Context: a session belongs to one practice. Once a plan ends, `ensure_session_al
 practice's admins in, as a billing-only session. An organization admin pays for combined practices from
 the organization's plan page, but may hold only a coder or viewer membership in those practices (0044).
 When the organization's plan ended, that person could not sign in at all, so only HQ could renew. The
-owner chose to loosen the rule.
+owner chose to loosen the rule. An organization admin with no practice to sign in through is covered by
+[0086](0086-organization-only-sign-in.md).
 
 ## Choice
 

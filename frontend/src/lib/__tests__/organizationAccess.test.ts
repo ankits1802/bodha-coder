@@ -15,6 +15,17 @@ describe("organization access", () => {
     expect(homeFor({ role: "coder", billing_only: true })).toBe("/settings/plan");
   });
 
+  it("keeps an organization-only session inside its organizations and starts it there", () => {
+    const organizationOnly: SessionUser = { role: "organization", billing_only: false, organizations: ORGANIZATIONS };
+    expect(homeFor(organizationOnly)).toBe("/organizations/org-1");
+    expect(canOpenPath(organizationOnly, "/organizations/org-1")).toBe(true);
+    expect(canOpenPath(organizationOnly, "/organizations/org-1/plan")).toBe(true);
+    expect(canOpenPath(organizationOnly, "/organizations/org-10")).toBe(false);
+    expect(canOpenPath(organizationOnly, "/organizations/org-2")).toBe(false);
+    expect(canOpenPath(organizationOnly, "/today")).toBe(false);
+    expect(canOpenPath(organizationOnly, "/settings/plan")).toBe(false);
+  });
+
   it("knows which organizations a person runs", () => {
     expect(isOrganizationAdmin(BILLING_ONLY_COORDINATOR, "org-1")).toBe(true);
     expect(isOrganizationAdmin(BILLING_ONLY_COORDINATOR, "org-2")).toBe(false);

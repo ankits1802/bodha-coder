@@ -53,6 +53,7 @@ class CombinedBillingBody(Body):
 
 
 class OrganizationAdminBody(Body):
+    name: str = Field(min_length=1, max_length=120)
     email: EmailStr
     reason: str = Field(min_length=3, max_length=200)
 

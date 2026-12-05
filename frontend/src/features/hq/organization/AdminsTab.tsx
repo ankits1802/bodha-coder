@@ -17,10 +17,6 @@ import { AddOrganizationAdminDialog } from "./AddOrganizationAdminDialog";
 const words = HQ_TEXT.organization.admins;
 const notices = HQ_TEXT.organization.notices;
 
-function memberFacts(admin: HqOrganizationAdmin) {
-  return { ...admin, status: "active" as const };
-}
-
 function AdminsTable({ admins, onRemove }: { admins: HqOrganizationAdmin[]; onRemove: ((admin: HqOrganizationAdmin) => void) | null }) {
   return (
     <Table label={words.tableLabel} minWidth="md">
@@ -38,14 +34,12 @@ function AdminsTable({ admins, onRemove }: { admins: HqOrganizationAdmin[]; onRe
         {admins.map((admin) => (
           <Tr key={admin.id}>
             <Td>
-              <MemberIdentity member={memberFacts(admin)} isSelf={false} />
+              <MemberIdentity member={admin} isSelf={false} />
             </Td>
             <Td>
-              <MemberTwoStep member={memberFacts(admin)} />
+              <MemberTwoStep member={admin} />
             </Td>
-            <Td>
-              <MemberLastSeen member={memberFacts(admin)} />
-            </Td>
+            <Td>{admin.status === "invited" ? <span className="text-secondary">{words.invited}</span> : <MemberLastSeen member={admin} />}</Td>
             <Td className="text-right">
               {onRemove ? (
                 <TextButton aria-label={words.removeFor(admin.name)} onClick={() => onRemove(admin)}>

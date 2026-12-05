@@ -484,10 +484,17 @@ and the page answers **Your role can't open this page.**), search, use the Inbox
 
 ## Organization admin
 
-An organization groups practices. Bodha HQ makes someone an organization admin; that person also holds a
-role in at least one of the practices, which is how they sign in. Open the organization from the account
-menu (your name at the bottom of the sidebar), where it is listed as the organization's name followed by
-**Organization**. It has five tabs.
+An organization groups practices. Bodha HQ makes someone an organization admin by email. Someone new
+to Bodha gets an email to set a password. Someone who already has a role in a practice gets an email
+saying they are now an admin, and opens the organization from the account menu (your name at the bottom
+of the sidebar), where it is listed as the organization's name followed by **Organization**.
+
+An organization admin with no role in any practice, or whose practices are all closed, still signs in.
+They go straight to the organization, which the sidebar lists under **Organizations**. Two-step
+verification is always required for this kind of sign-in, so the first sign-in sets it up. The account
+menu offers only **Sign out**. To work in a practice, use **Get access** or **Open** on **Practices**.
+
+The organization has five tabs.
 
 - **Practices**: each practice with its plan, **Combined billing**, users and active providers.
   - Turn **Combined billing** on to bill a practice through the organization's plan.
@@ -505,8 +512,8 @@ menu (your name at the bottom of the sidebar), where it is listed as the organiz
 - **Single sign-on**: the same settings as on a practice's Security tab, covering the organization's
   practices.
 
-When the organization's plan ends you can still sign in, but only the organization's **Plan** opens, and
-the account menu offers only the organization and **Sign out**, until the plan is renewed.
+When the organization's plan ends and you sign in through a practice, only the organization's **Plan**
+opens, and the account menu offers only the organization and **Sign out**, until the plan is renewed.
 
 What you cannot do: open a practice's notes without a role there (use **Get access**, which is
 recorded), add or remove organization admins, or take a practice out of the organization. Bodha HQ does
@@ -539,8 +546,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   practice's admin sees in Setup; a check outside the tier shows locked with the tier that includes it.
   Each change is in **Activity** with what was switched.
 - **Organizations**: **Add organization**. An organization's page has **Practices** (**Add practice**,
-  bill a practice with the organization, **Remove from organization**), **Admins** (**Add admin** with an
-  email and a reason, **Remove**), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close
+  bill a practice with the organization, **Remove from organization**), **Admins** (**Add admin** with a
+  name, an email and a reason, **Remove**; someone without an account gets an invite to set a password
+  and shows as **Invited** until they do), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close
   organization** and **Purge records**.
 - **Spend**: model cost by practice and provider for a range (**This month**, **Last month**, **Last 30
   days**, **This year**, or your own dates), with **Download CSV**.

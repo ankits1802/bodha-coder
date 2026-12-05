@@ -18,7 +18,7 @@ from app.api.wiring import (
     user_view,
 )
 from app.core.db import SessionFactory
-from app.core.deps import Actor, Db, PracticeAccess, session_actor
+from app.core.deps import Actor, Db, session_actor
 from app.core.errors import Unauthorized
 from app.core.realms import CurrentSite
 from app.services import auth, password_reset
@@ -89,4 +89,4 @@ async def _send_reset(mail: Messenger, email: str, realms: tuple[str, ...]) -> N
 
 @router.get("/me", response_model=User)
 async def me(db: Db, actor: Annotated[Actor, Depends(session_actor)]) -> dict[str, Any]:
-    return await user_view(db, actor.user, PracticeAccess(actor.practice, actor.membership))
+    return await user_view(db, actor.user, actor.access)

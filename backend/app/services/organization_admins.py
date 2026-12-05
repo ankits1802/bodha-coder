@@ -7,10 +7,12 @@ from app.adapters.messenger import Messenger
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import PRACTICE_REALM, OrganizationMembership, User, utcnow
-from app.services.account_lookup import account_by_email
+from app.models import PRACTICE_REALM, Organization, OrganizationMembership, User, utcnow
+from app.services.account_lookup import account_by_email, email_in_use, normal_email
 from app.services.audit_log import record_activity
 from app.services.hq_organizations import hq_organization
+from app.services.memberships import BLOCKED, INVITED
+from app.services.team import EMAIL_TAKEN, send_invite
 
 __all__ = [
     "ORGANIZATION_ADMIN_ADDED",
@@ -22,17 +24,16 @@ __all__ = [
 ORGANIZATION_ADMIN_ADDED = "organization admin added"
 ORGANIZATION_ADMIN_REMOVED = "organization admin removed"
 ADMIN_ROLE = "admin"
-NO_ACCOUNT = "this email has no practice account; add the person to a practice first"
+ACCOUNT_ROLE = "viewer"
 ALREADY_ADMIN = "this person is already an admin of the organization"
+BLOCKED_ACCOUNT = "this account is blocked"
 
 
 async def add_organization_admin(
-    db: AsyncSession, messenger: Messenger, actor: Actor, organization_id: str, *, email: str, reason: str
+    db: AsyncSession, messenger: Messenger, actor: Actor, organization_id: str, *, name: str, email: str, reason: str
 ) -> User:
     organization = await hq_organization(db, organization_id)
-    person = await account_by_email(db, email, (PRACTICE_REALM,))
-    if person is None:
-        raise NotFound(NO_ACCOUNT)
+    person = await _admin_account(db, name=name, email=email)
     membership = await _membership(db, person.id, organization.id)
     if membership is not None and membership.ended_at is None:
         raise Conflict(ALREADY_ADMIN)
@@ -42,7 +43,30 @@ async def add_organization_admin(
     membership.ended_at, membership.added_by, membership.role = None, actor.user.id, ADMIN_ROLE
     detail = f"{person.name} in {organization.name}: {reason}"
     record_activity(db, actor, ORGANIZATION_ADMIN_ADDED, practice_id=None, detail=detail)
+    if person.status == INVITED:
+        await send_invite(db, messenger, person, team_name=organization.name)
+        await db.commit()
+        return person
     await db.commit()
+    await _send_appointed(messenger, person, organization)
+    return person
+
+
+async def _admin_account(db: AsyncSession, *, name: str, email: str) -> User:
+    address = normal_email(email)
+    person = await account_by_email(db, address, (PRACTICE_REALM,))
+    if person is None:
+        if await email_in_use(db, address, PRACTICE_REALM):
+            raise Conflict(EMAIL_TAKEN)
+        person = User(email=address, name=name.strip(), role=ACCOUNT_ROLE, status=INVITED)
+        db.add(person)
+        await db.flush()
+    if person.status == BLOCKED:
+        raise Conflict(BLOCKED_ACCOUNT)
+    return person
+
+
+async def _send_appointed(messenger: Messenger, person: User, organization: Organization) -> None:
     await messenger.email(
         person.email,
         subject=f"You're an admin of {organization.name}",
@@ -51,7 +75,6 @@ async def add_organization_admin(
             f"Sign in: {get_settings().app_url}/sign-in"
         ),
     )
-    return person
 
 
 async def remove_organization_admin(db: AsyncSession, actor: Actor, organization_id: str, user_id: str) -> None:

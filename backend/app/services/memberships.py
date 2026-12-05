@@ -6,7 +6,14 @@ from typing import Any
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import HQ_ACCESS, Client, PracticeAccess, ensure_practice_open
+from app.core.deps import (
+    HQ_ACCESS,
+    ORGANIZATION_ACCESS,
+    Client,
+    PracticeAccess,
+    administers_organization,
+    ensure_practice_open,
+)
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.roles import ADMINS
 from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
@@ -116,12 +123,13 @@ async def landing_access(db: AsyncSession, user: User) -> PracticeAccess:
             .order_by(*order)
         )
     ).all()
-    if not rows:
-        raise Unauthorized(NO_PRACTICE)
     for membership, practice in rows:
         if await _session_allowed(db, user, membership.role, practice):
             return PracticeAccess(practice, membership)
-    await ensure_practice_open(db, user, rows[0][0].role, rows[0][1])
+    if await administers_organization(db, user):
+        return ORGANIZATION_ACCESS
+    if rows:
+        await ensure_practice_open(db, user, rows[0][0].role, rows[0][1])
     raise Unauthorized(NO_PRACTICE)
 
 

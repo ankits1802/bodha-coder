@@ -51,7 +51,7 @@ line; their date is the commit that added them.
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md) |
-| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
+| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | current |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
@@ -64,7 +64,7 @@ line; their date is the commit that added them.
 | [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md) |
 | [0055](0055-evaluations-score-claim-lines.md) | Evaluation runs score procedure lines, add-ons, units and place of service | 2026-11-28 | current |
 | [0056](0056-hq-plan-on-renewal-and-status-follows-plan.md) | HQ sets the plan with the renewal, and a practice's status follows its plan | 2026-11-28 | current |
-| [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | current |
+| [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | amended by [0086](0086-organization-only-sign-in.md) |
 | [0058](0058-figures-open-their-records.md) | A dashboard figure opens the records it counts | 2026-11-28 | current |
 | [0059](0059-payer-known-when-the-note-is-read.md) | The payer is known when the note is read | 2026-11-28 | amended by [0080](0080-coding-rule-fixes.md) |
 | [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | current |
@@ -93,6 +93,7 @@ line; their date is the commit that added them.
 | [0083](0083-copied-text-across-notes.md) | Copied text across notes: passage fingerprints, patterns on Compliance and the same-day clone check | 2026-12-04 | current |
 | [0084](0084-morning-email-names-what-needs-help.md) | The morning email names what needs an admin's help | 2026-12-04 | current |
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
+| [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

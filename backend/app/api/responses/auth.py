@@ -1,7 +1,7 @@
 from typing import Literal
 
 from app.adapters.oidc_providers import PROVIDER_NAMES
-from app.api.responses.base import Omittable, PracticeRole, Role, View
+from app.api.responses.base import Omittable, PracticeRole, SessionRole, View
 from app.models import MOTION_CHOICES, ORGANIZATION_ROLES, SERVICE_TIERS, TEXT_SIZES, THEMES
 
 __all__ = [
@@ -75,7 +75,7 @@ class User(View):
     id: str
     name: str
     email: str
-    role: Role
+    role: SessionRole
     billing_only: bool
     practice: PracticeSummary | None
     practices: list[PracticeChoice]

@@ -126,6 +126,7 @@ async def organization_page(db: AsyncSession, organization_id: str) -> dict[str,
                 "id": admin.id,
                 "name": admin.name,
                 "email": admin.email,
+                "status": admin.status,
                 "mfa_enabled": admin.mfa_enabled,
                 "last_active_at": admin.last_active_at.isoformat() if admin.last_active_at else None,
             }

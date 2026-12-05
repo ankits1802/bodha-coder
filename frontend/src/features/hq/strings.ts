@@ -18,6 +18,11 @@ type AuditProblem = NonNullable<AuditChain["problem"]>;
 
 export const HQ_TEXT = {
   retry: "Try again",
+  adminInvite: {
+    reason: "Reason",
+    reasonError: "Enter a reason",
+    submit: "Add admin",
+  },
   usage: {
     title: "Usage",
     loading: "Loading usage",
@@ -142,9 +147,6 @@ export const HQ_TEXT = {
     },
     appoint: {
       title: (name: string) => `Add an admin to ${name}`,
-      reason: "Reason",
-      reasonError: "Enter a reason",
-      submit: "Add admin",
     },
     notices: {
       adminAppointed: (name: string) => `Admin added to ${name}`,
@@ -302,11 +304,7 @@ export const HQ_TEXT = {
       remove: "Remove",
       removeTitle: (name: string) => `Remove ${name} as an admin?`,
       addTitle: (name: string) => `Add an admin to ${name}`,
-      email: "Email",
-      emailError: "Enter a valid email",
-      reason: "Reason",
-      reasonError: "Enter a reason",
-      submit: "Add admin",
+      invited: "Invited",
     },
     plan: {
       label: "Plan & renewal",

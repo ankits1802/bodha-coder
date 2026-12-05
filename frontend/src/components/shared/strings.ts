@@ -62,6 +62,7 @@ export const SHARED_TEXT = {
   },
   nav: {
     groups: { work: "Work", practice: "Practice", platform: "Platform" },
+    organizationsGroup: "Organizations",
     mainLabel: "Main",
     platformLabel: "Platform",
     today: "Today",

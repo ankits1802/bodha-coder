@@ -46,6 +46,25 @@ describe("Sidebar", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.signOut]);
   });
 
+  it("shows an organization-only admin their organizations and only sign out in the menu", async () => {
+    const organizations = [
+      { id: "org-1", name: "Acme Health", role: "admin" as const },
+      { id: "org-2", name: "Beta Care", role: "admin" as const },
+    ];
+    const finance = { ...CODER, role: "organization" as const, practice: null, practices: [], organizations };
+    render(<Sidebar user={finance} collapsed={false} onToggle={() => undefined} onNavigate={() => undefined} />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Acme Health", "/organizations/org-1"],
+      ["Beta Care", "/organizations/org-2"],
+    ]);
+    expect(screen.getByRole("link", { name: SHARED_TEXT.brand })).toHaveAttribute("href", "/organizations/org-1");
+    expect(screen.getByText("Acme Health, Beta Care")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Priya Nair, Organization admin" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.signOut]);
+  });
+
   it("offers to collapse when expanded and reports the toggle", async () => {
     const onToggle = vi.fn();
     render(<Sidebar user={CODER} collapsed={false} onToggle={onToggle} onNavigate={() => undefined} />);

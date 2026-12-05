@@ -72,22 +72,17 @@ async def test_a_practice_belongs_to_one_organization_at_a_time(harness):
     assert (await stored_practice(group.lakeside.id)).organization_id is None
 
 
-async def test_hq_adds_only_existing_practice_accounts_as_organization_admins_and_can_remove_them(harness):
+async def test_hq_makes_an_existing_practice_account_an_organization_admin_once_and_can_remove_them(harness):
     group = await organization_of_two(harness)
     path = f"/api/hq/organizations/{group.id}/admins"
+    body = {"name": "Riverbend Admin", "email": RIVERBEND_ADMIN, "reason": "Second office"}
 
-    unknown = await harness.client.post(
-        path, headers=group.hq, json={"email": "nobody@acme.example.com", "reason": "Ops"}
-    )
-    added = await harness.client.post(
-        path, headers=group.hq, json={"email": RIVERBEND_ADMIN, "reason": "Second office"}
-    )
-    again = await harness.client.post(
-        path, headers=group.hq, json={"email": RIVERBEND_ADMIN, "reason": "Second office"}
-    )
+    added = await harness.client.post(path, headers=group.hq, json=body)
+    again = await harness.client.post(path, headers=group.hq, json=body)
 
-    assert (unknown.status_code, added.status_code, again.status_code) == (404, 200, 409)
+    assert (added.status_code, again.status_code) == (200, 409)
     assert harness.messenger.sent[-1][0] == RIVERBEND_ADMIN
+    assert "/set-password" not in harness.messenger.sent[-1][1]
     assert [choice["id"] for choice in (await me(harness, group.riverbend.admin))["organizations"]] == [group.id]
     removed = await harness.client.delete(f"{path}/{added.json()['id']}", headers=group.hq)
     assert removed.status_code == 204
@@ -142,7 +137,7 @@ async def test_purging_a_practice_keeps_an_organization_admin_who_belonged_only_
     await harness.client.post(
         f"/api/hq/organizations/{group.id}/admins",
         headers=group.hq,
-        json={"email": RIVERBEND_ADMIN, "reason": "Office"},
+        json={"name": "Riverbend Admin", "email": RIVERBEND_ADMIN, "reason": "Office"},
     )
     claim = await harness.client.post(
         f"/api/organizations/{group.id}/domains",

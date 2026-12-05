@@ -15,9 +15,10 @@ from app.core.calendar import today_in, zone_named
 from app.core.db import get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.realms import request_site
-from app.core.roles import HQ, HQ_ROLE, PLAN_MANAGERS
+from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS
 from app.core.security import TokenError, read_token
-from app.models import HQ_REALM, OrganizationMembership, Practice, PracticeMembership, User, utcnow
+from app.models import HQ_REALM, Organization, OrganizationMembership, Practice, PracticeMembership, User, utcnow
+from app.models.organizations import ACTIVE_ORGANIZATION
 
 ACTIVE_PRACTICE_STATUSES = ("trial", "active")
 ACTIVE_MEMBERSHIP = "active"
@@ -63,6 +64,12 @@ class Actor:
     def client(self) -> Client:
         return Client(self.ip, self.user_agent)
 
+    @property
+    def access(self) -> PracticeAccess:
+        if self.membership is None and self.user.realm != HQ_REALM:
+            return ORGANIZATION_ACCESS
+        return PracticeAccess(self.practice, self.membership)
+
 
 @dataclass(frozen=True)
 class Client:
@@ -97,10 +104,11 @@ def plan_ended_on(practice: Practice | None) -> date | None:
 class PracticeAccess:
     practice: Practice | None
     membership: PracticeMembership | None
+    standing_role: str = HQ_ROLE
 
     @property
     def role(self) -> str:
-        return self.membership.role if self.membership is not None else HQ_ROLE
+        return self.membership.role if self.membership is not None else self.standing_role
 
     @property
     def practice_id(self) -> str | None:
@@ -108,6 +116,7 @@ class PracticeAccess:
 
 
 HQ_ACCESS = PracticeAccess(None, None)
+ORGANIZATION_ACCESS = PracticeAccess(None, None, ORGANIZATION_ROLE)
 
 
 def role_of(user: User, membership: PracticeMembership | None) -> str:
@@ -145,7 +154,7 @@ def billing_only_since(role: str, practice: Practice | None) -> date | None:
 
 
 def needs_two_step(access: PracticeAccess) -> bool:
-    if access.role in HQ:
+    if access.role in ALWAYS_TWO_STEP:
         return True
     return access.practice is not None and access.role in access.practice.mfa_roles
 
@@ -161,9 +170,26 @@ async def active_membership(db: AsyncSession, user_id: str, practice_id: str) ->
     )
 
 
+async def administers_organization(db: AsyncSession, user: User) -> bool:
+    found = await db.scalar(
+        select(OrganizationMembership.id)
+        .join(Organization, Organization.id == OrganizationMembership.organization_id)
+        .where(
+            OrganizationMembership.user_id == user.id,
+            OrganizationMembership.role == ORGANIZATION_ADMIN,
+            OrganizationMembership.ended_at.is_(None),
+            Organization.status == ACTIVE_ORGANIZATION,
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 async def practice_access(db: AsyncSession, user: User, practice_id: str | None) -> PracticeAccess:
     if user.realm == HQ_REALM:
         return HQ_ACCESS
+    if practice_id is None and await administers_organization(db, user):
+        return ORGANIZATION_ACCESS
     membership = await active_membership(db, user.id, practice_id) if practice_id else None
     if membership is None:
         raise Unauthorized(SESSION_ENDED)

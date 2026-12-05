@@ -26,7 +26,9 @@ async def test_an_organization_admin_without_a_practice_admin_role_keeps_billing
     await invite_member(harness, group.lakeside, name="Dana Ruiz", email=OFFICE, role="viewer")
     await invite_member(harness, group.lakeside, name="Lee Chen", email=VIEWER, role="viewer")
     added = await harness.client.post(
-        f"/api/hq/organizations/{group.id}/admins", headers=group.hq, json={"email": OFFICE, "reason": "Billing office"}
+        f"/api/hq/organizations/{group.id}/admins",
+        headers=group.hq,
+        json={"name": "Dana Ruiz", "email": OFFICE, "reason": "Billing office"},
     )
     assert added.status_code == 200, added.text
     await _end_plan(group)

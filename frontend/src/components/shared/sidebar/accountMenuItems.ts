@@ -3,7 +3,7 @@ import { NEW_PRACTICE_PATH } from "@/lib/api/auth";
 import type { PracticeChoice, User } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
 import { ACCOUNT_PATH, organizationPath, type OrganizationTab } from "@/lib/paths";
-import { canReach } from "@/lib/roles";
+import { canReach, isOrganizationOnly } from "@/lib/roles";
 import { PRACTICE_TEXT } from "../practices/strings";
 import { SHARED_TEXT } from "../strings";
 import { TOUR_TEXT } from "../tour/strings";
@@ -44,6 +44,7 @@ function organizationItems(user: User, handlers: AccountHandlers, tab?: Organiza
 export function accountMenuItems(user: User, handlers: AccountHandlers): MenuItem[] {
   const signOut: MenuItem = { key: "signOut", label: SHARED_TEXT.signOut, onSelect: handlers.signOut };
   if (user.billing_only) return [...organizationItems(user, handlers, "plan"), signOut];
+  if (isOrganizationOnly(user)) return [signOut];
   const tour: MenuItem = { key: "tour", label: TOUR_TEXT.take, onSelect: handlers.tour };
   if (!canReach(user, "account")) return [tour, signOut];
   const account: MenuItem = { key: "account", label: SHARED_TEXT.account.page, onSelect: () => handlers.open(ACCOUNT_PATH) };

@@ -3,6 +3,7 @@ from typing import Literal
 from app.api.responses.base import PracticeRole, View
 from app.api.responses.insights import Outcomes
 from app.api.responses.plan import PayerOrganization, PlanKey, PlanSubscription
+from app.api.responses.team import MemberStatus
 from app.models import (
     BILLING_INTERVALS,
     BILLING_PROVIDERS,
@@ -179,6 +180,7 @@ class HqOrganizationAdmin(View):
     id: str
     name: str
     email: str
+    status: MemberStatus
     mfa_enabled: bool
     last_active_at: str | None
 

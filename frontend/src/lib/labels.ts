@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   compliance: "Compliance",
   biller: "Biller",
   viewer: "Viewer",
+  organization: "Organization admin",
 };
 
 export const LANE_LABELS: Record<Lane, string> = {

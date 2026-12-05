@@ -57,12 +57,15 @@ describe("HqOrganizationScreen tabs", () => {
     const user = userEvent.setup();
     render(<HqOrganizationScreen organizationId="o1" />);
     expect(await screen.findByText("dana@acme.example.com")).toBeInTheDocument();
+    const invited = screen.getByText("casey@acme.example.com").closest("tr");
+    expect(within(invited as HTMLElement).getByText("Invited")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add admin" }));
     const dialog = await screen.findByRole("dialog", { name: "Add an admin to Acme Health" });
+    await user.type(within(dialog).getByLabelText("Name"), "Lee Park");
     await user.type(within(dialog).getByLabelText("Email"), "lee@acme.example.com");
     await user.type(within(dialog).getByLabelText("Reason"), "Runs the group");
     await user.click(within(dialog).getByRole("button", { name: "Add admin" }));
-    await waitFor(() => expect(addOrganizationAdmin).toHaveBeenCalledWith("o1", { email: "lee@acme.example.com", reason: "Runs the group" }));
+    await waitFor(() => expect(addOrganizationAdmin).toHaveBeenCalledWith("o1", { name: "Lee Park", email: "lee@acme.example.com", reason: "Runs the group" }));
     await user.click(await screen.findByRole("button", { name: "Remove Dana Fox" }));
     const confirm = await screen.findByRole("dialog", { name: "Remove Dana Fox as an admin?" });
     await user.click(within(confirm).getByRole("button", { name: "Remove" }));

@@ -6,7 +6,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.accounts import PRACTICE_MEMBER_ROLES
 from app.models.base import Base, LedgerMixin, one_of, timestamp
 
-ORGANIZATION_STATUSES = ("active", "closed", "purged")
+ACTIVE_ORGANIZATION = "active"
+ORGANIZATION_STATUSES = (ACTIVE_ORGANIZATION, "closed", "purged")
 ORGANIZATION_CLOSED_STATUSES = ("closed", "purged")
 ORGANIZATION_ROLES = ("admin",)
 DOMAIN_LENGTH = 253
@@ -25,7 +26,7 @@ class Organization(LedgerMixin, Base):
         ),
     )
     name: Mapped[str] = mapped_column(String(200))
-    status: Mapped[str] = mapped_column(String(16), default="active")
+    status: Mapped[str] = mapped_column(String(16), default=ACTIVE_ORGANIZATION)
     plan: Mapped[str] = mapped_column(String(16), default="trial")
     renews_on: Mapped[date | None] = mapped_column(Date)
     closed_at: Mapped[datetime | None] = timestamp()

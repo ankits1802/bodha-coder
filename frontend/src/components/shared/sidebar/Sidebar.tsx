@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@/lib/api/types";
-import { canReach, canSearch, canSearchPlatform, homeFor } from "@/lib/roles";
+import { canReach, canSearch, canSearchPlatform, homeFor, isOrganizationOnly } from "@/lib/roles";
 import { openOverlay } from "../overlays";
 import { SHARED_TEXT } from "../strings";
 import { AccountMenu } from "./AccountMenu";
 import { ActionEntry, NavEntry } from "./NavEntry";
 import { NavIcon } from "./NavIcon";
 import { NAV_GROUP_ORDER, isActive, navFor, type NavItem } from "./navItems";
+import { OrganizationNav } from "./OrganizationNav";
 import { PracticeSwitcher, hasPracticeChoice } from "./PracticeSwitcher";
 import { useInboxCount } from "./inboxCount";
 import { useNavCounts, type NavCounts } from "./useNavCounts";
@@ -23,6 +24,12 @@ interface SidebarProps {
 
 function countFor(item: NavItem, counts: NavCounts): number | undefined {
   return item.count ? counts[item.count] : undefined;
+}
+
+function placeName(user: User): string {
+  if (user.practice) return user.practice.name;
+  if (isOrganizationOnly(user)) return (user.organizations ?? []).map((choice) => choice.name).join(", ");
+  return SHARED_TEXT.platformAdministration;
 }
 
 function Header({ user, collapsed, onToggle, onNavigate }: SidebarProps) {
@@ -60,7 +67,7 @@ function Header({ user, collapsed, onToggle, onNavigate }: SidebarProps) {
         {hasPracticeChoice(user) ? (
           <PracticeSwitcher user={user} collapsed={false} />
         ) : (
-          <span className="truncate text-footnote text-secondary">{user.practice?.name ?? SHARED_TEXT.platformAdministration}</span>
+          <span className="truncate text-footnote text-secondary">{placeName(user)}</span>
         )}
       </div>
       {toggle}
@@ -114,6 +121,9 @@ export function Sidebar(props: SidebarProps) {
             </ul>
           </div>
         ))}
+        {isOrganizationOnly(user) ? (
+          <OrganizationNav organizations={user.organizations ?? []} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
+        ) : null}
       </nav>
       <div className="mt-auto flex flex-col gap-2 pt-6">
         {canReach(user, "help") ? (

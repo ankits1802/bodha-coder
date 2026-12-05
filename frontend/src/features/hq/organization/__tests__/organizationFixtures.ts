@@ -46,7 +46,10 @@ export const ACME_PAGE: HqOrganizationPage = {
       open: true,
     },
   ],
-  admins: [{ id: "u1", name: "Dana Fox", email: "dana@acme.example.com", mfa_enabled: true, last_active_at: null }],
+  admins: [
+    { id: "u1", name: "Dana Fox", email: "dana@acme.example.com", status: "active", mfa_enabled: true, last_active_at: null },
+    { id: "u3", name: "Casey Fox", email: "casey@acme.example.com", status: "invited", mfa_enabled: false, last_active_at: null },
+  ],
   plan: {
     plan: "per_chart",
     standing: "active",

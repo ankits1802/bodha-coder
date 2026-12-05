@@ -83,7 +83,7 @@ async def add_admin(
     organization_id: str, body: OrganizationAdminBody, db: Db, mail: Mail, actor: HqActor
 ) -> dict[str, str]:
     person = await organization_admins.add_organization_admin(
-        db, mail, actor, organization_id, email=str(body.email), reason=body.reason
+        db, mail, actor, organization_id, name=body.name, email=str(body.email), reason=body.reason
     )
     return {"id": person.id}
 

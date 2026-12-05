@@ -17,6 +17,7 @@ from app.models import (
     Provider,
     User,
 )
+from app.models.organizations import ACTIVE_ORGANIZATION
 from app.services.memberships import ACTIVE_MEMBER, SEAT_HOLDING
 
 __all__ = [
@@ -34,7 +35,6 @@ __all__ = [
     "practice_rows",
 ]
 
-ACTIVE_ORGANIZATION = "active"
 NOT_FOUND = "organization not found"
 PRACTICE_NOT_FOUND = "practice not found in this organization"
 LIVE_ADMIN = (OrganizationMembership.ended_at.is_(None), OrganizationMembership.role == "admin")

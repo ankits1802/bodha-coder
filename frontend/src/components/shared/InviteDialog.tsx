@@ -20,7 +20,7 @@ interface InviteDialogProps {
   formId: string;
   invite: (person: InvitedPerson) => Promise<unknown>;
   onClose: () => void;
-  onInvited: () => void;
+  onInvited: (person: InvitedPerson) => void;
   children?: ReactNode;
   submitLabel?: string;
   ready?: () => boolean;
@@ -42,8 +42,9 @@ export function InviteDialog(props: InviteDialogProps) {
     setTouched(["name", "email"]);
     const extrasReady = ready();
     if (!name.trim() || !isEmail(email) || !extrasReady) return;
-    const outcome = await sending.run({ name: name.trim(), email: email.trim() });
-    if (outcome.ok) onInvited();
+    const person = { name: name.trim(), email: email.trim() };
+    const outcome = await sending.run(person);
+    if (outcome.ok) onInvited(person);
   }
 
   return (

@@ -9001,12 +9001,22 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
           "email",
+          "status",
           "mfa_enabled",
           "last_active_at"
         ],
@@ -12843,6 +12853,12 @@
             "title": "Email",
             "type": "string"
           },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
           "reason": {
             "maxLength": 200,
             "minLength": 3,
@@ -12851,6 +12867,7 @@
           }
         },
         "required": [
+          "name",
           "email",
           "reason"
         ],
@@ -21323,7 +21340,8 @@
               "cdi",
               "compliance",
               "biller",
-              "viewer"
+              "viewer",
+              "organization"
             ],
             "title": "Role",
             "type": "string"

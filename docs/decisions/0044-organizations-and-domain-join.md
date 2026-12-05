@@ -146,5 +146,7 @@ managed as one organization with one combined pool, and colleagues to join by th
   adding a column would leave it outside the activity hash chain until a new content version.
 - An organization admin who holds no admin membership in any combined practice cannot sign in once the
   organization's plan has ended (non-admin roles are refused as before); HQ can renew the organization.
+  Lifted by [0057](0057-organization-admins-keep-billing-access.md) and
+  [0086](0086-organization-only-sign-in.md), which also lets HQ add a new email as an organization admin.
 - Production SES must be able to deliver to the domain's admin mailboxes; the API's tasks resolve TXT
   records through the VPC resolver.

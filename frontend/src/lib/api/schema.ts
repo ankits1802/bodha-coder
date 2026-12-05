@@ -5343,6 +5343,7 @@ export interface components {
             last_active_at: string | null;
             mfa_enabled: boolean;
             name: string;
+            status: "invited" | "active" | "blocked";
         };
         HqOrganizationHit: {
             id: string;
@@ -5941,6 +5942,7 @@ export interface components {
         };
         OrganizationAdminBody: {
             email: string;
+            name: string;
             reason: string;
         };
         OrganizationAdminRow: {
@@ -7188,7 +7190,7 @@ export interface components {
             organizations?: components["schemas"]["OrganizationChoice"][];
             practice: components["schemas"]["PracticeSummary"] | null;
             practices: components["schemas"]["PracticeChoice"][];
-            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "organization";
         };
         VerifiedDomain: {
             domain: string;

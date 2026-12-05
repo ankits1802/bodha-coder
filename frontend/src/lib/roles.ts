@@ -126,15 +126,26 @@ export function isOrganizationAdmin(user: SessionUser | null | undefined, organi
   return user?.organizations?.some((choice) => choice.id === organizationId) ?? false;
 }
 
+export function isOrganizationOnly(user: SessionUser): boolean {
+  return user.role === "organization";
+}
+
+function isWithin(base: string, pathname: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
 export function canOpenPath(user: SessionUser, pathname: string): boolean {
+  const organizations = user.organizations ?? [];
+  if (isOrganizationOnly(user)) return organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
   if (!user.billing_only || pathname === PLAN_PATH) return true;
-  return (user.organizations ?? []).some((choice) => pathname === organizationPath(choice.id, "plan"));
+  return organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
 }
 
 const HOMES: Partial<Record<Role, string>> = { hq: "/hq", biller: "/billing", compliance: "/compliance" };
 
 export function homeFor(user: SessionUser): string {
   const paying = user.organizations?.[0];
+  if (isOrganizationOnly(user) && paying) return organizationPath(paying.id);
   if (user.billing_only && user.role !== "admin" && paying) return organizationPath(paying.id, "plan");
   if (user.billing_only) return PLAN_PATH;
   return HOMES[user.role] ?? "/today";

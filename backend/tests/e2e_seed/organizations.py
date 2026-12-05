@@ -25,5 +25,7 @@ async def create_organization(
     path = f"/api/hq/organizations/{created['id']}"
     for practice in practices:
         await api.send(hq, "POST", f"{path}/practices", json={"practice_id": practice.id})
-    await api.send(hq, "POST", f"{path}/admins", json={"email": admin.email, "reason": ADMIN_REASON})
+    await api.send(
+        hq, "POST", f"{path}/admins", json={"name": admin.name, "email": admin.email, "reason": ADMIN_REASON}
+    )
     return Organization(created["id"], name)
