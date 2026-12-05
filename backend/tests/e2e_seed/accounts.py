@@ -45,7 +45,7 @@ async def create_hq_account(name: str, email: str, *, two_step: bool) -> Account
     password = new_password()
     async with SessionFactory() as db:
         user = User(email=email, name=name, role=HQ_ROLE, status="active", password_hash=hash_password(password))
-        secret = enrol_secret(user) if two_step else None
+        secret = enrol_secret(user, secrets.token_urlsafe(16)) if two_step else None
         user.mfa_enabled = two_step
         db.add(user)
         await db.commit()
@@ -55,7 +55,7 @@ async def create_hq_account(name: str, email: str, *, two_step: bool) -> Account
 async def enrol_two_step(account: Account) -> Account:
     async with SessionFactory() as db:
         user = await db.get_one(User, account.id)
-        secret = enrol_secret(user)
+        secret = enrol_secret(user, secrets.token_urlsafe(16))
         user.mfa_enabled = True
         await db.commit()
     return replace(account, two_step_secret=secret)
