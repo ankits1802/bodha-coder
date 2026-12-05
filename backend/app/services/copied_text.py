@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import hold_transaction_lock
 from app.core.passages import ASSESSMENT_PLAN, EXAM, HPI, ROS, TIME
 from app.models import Note, NoteText, Passage, PassageCluster, PassageNote, Provider
-from app.services.finding import Finding
+from app.services.finding import COPIED_TEXT_SOURCE, Finding
 from app.services.passage_index import LOCK_PREFIX
 
 __all__ = [
@@ -43,7 +43,7 @@ SAME_PASSAGE, CARRIED_FORWARD, TIME_STATEMENT = "same_passage", "carried_forward
 HIGH, MEDIUM = "High", "Medium"
 HIGH_SECTIONS = (HPI, ASSESSMENT_PLAN)
 CARRIED_SECTIONS = (HPI, ASSESSMENT_PLAN)
-FINDING_SOURCE = "copied_text"
+FINDING_SOURCE = COPIED_TEXT_SOURCE
 SECTION_WORDS = {
     HPI: "history of present illness",
     ROS: "review of systems",

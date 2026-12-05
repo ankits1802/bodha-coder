@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Input } from "@/components/ui/Input";
+import { TextArea } from "@/components/ui/Input";
+import { Toggle } from "@/components/ui/Toggle";
 import { useAction } from "@/hooks/useAction";
 import { saveRepeatVisits } from "@/lib/api/practice";
 import type { RepeatVisits } from "@/lib/api/types";
@@ -89,8 +90,9 @@ export function RepeatVisitsForm({ stored, onSaved }: RepeatVisitsFormProps) {
       </div>
       <Field label={WORDS.specialties} error={specialtyError(draft.specialties)} className={ROW}>
         {(control) => (
-          <Input
+          <TextArea
             {...control}
+            rows={3}
             autoComplete="off"
             placeholder={WORDS.specialtiesExample}
             value={draft.specialties}
@@ -98,6 +100,12 @@ export function RepeatVisitsForm({ stored, onSaved }: RepeatVisitsFormProps) {
           />
         )}
       </Field>
+      <div className={`flex items-center justify-between gap-4 ${ROW}`}>
+        <span aria-hidden="true" className="text-body">
+          {WORDS.facilityRounds}
+        </span>
+        <Toggle label={WORDS.facilityRounds} checked={draft.facilityRounds} onChange={(facilityRounds) => change({ ...draft, facilityRounds })} />
+      </div>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline px-4 py-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
         {saved && !changed ? (

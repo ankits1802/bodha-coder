@@ -242,7 +242,7 @@ export const REVIEW_TEXT = {
     finalKind: "Final claim",
     by: (name: string) => `by ${name}`,
     system: "Bodha",
-    reason: { upload: "Uploaded", retry: "Read again", payer: "Read again with the payor", visit_type: "Visit type changed", addendum: "After addendum", billed_codes: "Billed codes changed", edited: "Edited", approved: "Approved" } as Record<string, string>,
+    reason: { upload: "Uploaded", retry: "Read again", payer: "Read again with the payor", visit_type: "Visit type changed", addendum: "After addendum", billed_codes: "Billed codes changed", repeat_visits: "Repeat visits checked again", edited: "Edited", approved: "Approved" } as Record<string, string>,
     analysisStatus: { queued: "Waiting", running: "Reading", succeeded: "Done", failed: "Failed", superseded: "Replaced" },
     none: "Nothing yet.",
     chose: (choice: string) => `Chose ${choice}`,

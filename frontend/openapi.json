@@ -18360,6 +18360,10 @@
       "RepeatVisits": {
         "additionalProperties": false,
         "properties": {
+          "include_facility_rounds": {
+            "title": "Include Facility Rounds",
+            "type": "boolean"
+          },
           "skip_specialties": {
             "items": {
               "type": "string"
@@ -18377,7 +18381,8 @@
         },
         "required": [
           "windows",
-          "skip_specialties"
+          "skip_specialties",
+          "include_facility_rounds"
         ],
         "title": "RepeatVisits",
         "type": "object"
@@ -18385,6 +18390,10 @@
       "RepeatVisitsBody": {
         "additionalProperties": false,
         "properties": {
+          "include_facility_rounds": {
+            "title": "Include Facility Rounds",
+            "type": "boolean"
+          },
           "skip_specialties": {
             "items": {
               "maxLength": 80,
@@ -18406,7 +18415,8 @@
         },
         "required": [
           "windows",
-          "skip_specialties"
+          "skip_specialties",
+          "include_facility_rounds"
         ],
         "title": "RepeatVisitsBody",
         "type": "object"

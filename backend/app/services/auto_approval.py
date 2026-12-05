@@ -11,7 +11,7 @@ from app.services.audit_log import SystemActor, record_system_access
 from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import latest_codes, next_revision
-from app.services.finding import SEVERE_AUDIT
+from app.services.finding import SEVERE_AUDIT, is_pattern_risk
 from app.services.routing import choices_for, claim, open_questions
 
 __all__ = [
@@ -91,6 +91,8 @@ async def _clean_findings(db: AsyncSession, note: Note) -> bool:
     if any(item.action in HELD_ACTIONS for item in findings):
         return False
     if any(item.kind == "audit_risk" and item.severity in SEVERE_AUDIT for item in findings):
+        return False
+    if any(is_pattern_risk(item) for item in findings):
         return False
     decisions = await placement.current_decisions(db, note.id)
     return not open_questions(findings, choices_for(findings, decisions))

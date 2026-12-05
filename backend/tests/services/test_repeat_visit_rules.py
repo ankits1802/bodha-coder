@@ -13,6 +13,8 @@ from app.services.repeat_visit_settings import (
     days_text,
     is_skipped,
     repeat_settings,
+    settings_detail,
+    windows_for,
 )
 from app.services.repeat_visits import (
     PlanPassage,
@@ -24,9 +26,9 @@ from app.services.repeat_visits import (
     same_plan,
 )
 
-WEEK, MONTH, QUARTER = RepeatWindow(days=7, visits=3), RepeatWindow(days=30, visits=6), RepeatWindow(days=90, visits=10)
+WEEK, MONTH, QUARTER = RepeatWindow(days=7, visits=4), RepeatWindow(days=30, visits=6), RepeatWindow(days=90, visits=10)
 DEFAULTS = (WEEK, MONTH, QUARTER)
-TODAY = Visit(9, date(2026, 11, 6), "R42")
+TODAY = Visit(9, date(2026, 11, 8), "R42")
 
 
 def test_the_primary_diagnosis_is_the_first_billed_icd_10_code():
@@ -37,28 +39,33 @@ def test_the_primary_diagnosis_is_the_first_billed_icd_10_code():
     assert primary_diagnosis([Code("99213", "CPT")]) is None
 
 
-def test_three_visits_in_a_week_for_the_same_problem_reach_the_week_window():
+def test_a_fourth_visit_in_a_week_for_the_same_problem_reaches_the_week_window():
     earlier = [
         Visit(1, date(2026, 11, 2), "R42"),
         Visit(4, date(2026, 11, 4), "R42"),
         Visit(5, date(2026, 11, 5), "I10"),
+        Visit(6, date(2026, 11, 6), "R42"),
     ]
 
     found = repeat_signal(TODAY, earlier, DEFAULTS)
 
     assert found == RepeatSignal(
         "R42",
-        (WindowCount(WEEK, 3), WindowCount(MONTH, 3), WindowCount(QUARTER, 3)),
-        WindowCount(WEEK, 3),
-        (date(2026, 11, 2), date(2026, 11, 4), date(2026, 11, 6)),
+        (WindowCount(WEEK, 4), WindowCount(MONTH, 4), WindowCount(QUARTER, 4)),
+        WindowCount(WEEK, 4),
+        (date(2026, 11, 2), date(2026, 11, 4), date(2026, 11, 6), date(2026, 11, 8)),
+        Visit(6, date(2026, 11, 6), "R42"),
+    )
+
+
+def test_three_visits_in_a_week_are_not_more_than_three_and_reach_no_window():
+    earlier = [
         Visit(4, date(2026, 11, 4), "R42"),
-    )
+        Visit(5, date(2026, 11, 5), "I10"),
+        Visit(6, date(2026, 11, 6), "R42"),
+    ]
 
-
-def test_two_visits_with_the_same_problem_reach_no_window():
-    assert (
-        repeat_signal(TODAY, [Visit(4, date(2026, 11, 4), "R42"), Visit(5, date(2026, 11, 5), "I10")], DEFAULTS) is None
-    )
+    assert repeat_signal(TODAY, earlier, DEFAULTS) is None
 
 
 def test_a_window_of_seven_days_holds_the_visit_day_and_the_six_days_before_it():
@@ -86,10 +93,15 @@ def test_a_monthly_visitor_reaches_only_the_month_window():
 
 
 def test_visits_after_the_note_and_a_visit_without_a_diagnosis_do_not_count():
-    later = [Visit(1, date(2026, 11, 2), "R42"), Visit(2, date(2026, 11, 7), "R42"), Visit(3, date(2026, 11, 8), "R42")]
+    visits = [
+        Visit(1, date(2026, 11, 2), "R42"),
+        Visit(2, date(2026, 11, 7), "R42"),
+        Visit(3, date(2026, 11, 9), "R42"),
+        Visit(4, date(2026, 11, 10), "R42"),
+    ]
 
-    assert repeat_signal(TODAY, later, DEFAULTS) is None
-    assert repeat_signal(Visit(9, date(2026, 11, 6), None), later, DEFAULTS) is None
+    assert repeat_signal(TODAY, visits, DEFAULTS) is None
+    assert repeat_signal(Visit(9, date(2026, 11, 8), None), visits, DEFAULTS) is None
 
 
 PLAN = PlanPassage(0, 120, 11, 0b1111_0000)
@@ -113,9 +125,9 @@ def test_a_passage_added_or_dropped_changes_the_plan():
 
 
 def test_settings_keep_the_windows_by_days_and_refuse_what_cannot_be_checked():
-    saved = checked_settings([QUARTER, WEEK], [" Cardiology "])
+    saved = checked_settings([QUARTER, WEEK], [" Surgery, General "], include_facility_rounds=True)
 
-    assert saved == RepeatSettings((WEEK, QUARTER), ("Cardiology",))
+    assert saved == RepeatSettings((WEEK, QUARTER), ("Surgery, General",), include_facility_rounds=True)
     for windows, specialties, message in (
         ([WEEK, RepeatWindow(days=7, visits=4)], [], "each window needs its own number of days"),
         ([RepeatWindow(days=day, visits=3) for day in range(1, 7)], [], "check at most 5 windows"),
@@ -127,7 +139,7 @@ def test_settings_keep_the_windows_by_days_and_refuse_what_cannot_be_checked():
         ([WEEK], ["  "], "a specialty is 1 to 80 characters"),
     ):
         with pytest.raises(Invalid) as refused:
-            checked_settings(windows, specialties)
+            checked_settings(windows, specialties, include_facility_rounds=False)
         assert refused.value.message == message
 
 
@@ -136,19 +148,54 @@ def test_a_window_of_one_day_reads_in_the_singular():
 
 
 def test_a_listed_specialty_is_matched_in_any_case():
-    settings = RepeatSettings(DEFAULTS, ("Cardiology",))
+    settings = RepeatSettings(DEFAULTS, ("Cardiology",), include_facility_rounds=False)
 
     assert is_skipped(settings, "  cardiology ") is True
     assert is_skipped(settings, "Internal medicine") is False
     assert is_skipped(settings, None) is False
 
 
-def test_a_practice_without_a_stored_value_checks_the_three_default_windows():
-    stored = {"version": 1, "windows": [{"visits": 4, "days": 14}], "skip_specialties": ["Nephrology"]}
+def test_a_practice_without_a_stored_value_checks_more_than_three_a_week_except_cardiology():
+    defaults = RepeatSettings(DEFAULTS, ("Cardiology",), include_facility_rounds=False)
 
-    assert repeat_settings(Practice(id="p1", setup={})) == DEFAULT_REPEAT_SETTINGS == RepeatSettings(DEFAULTS, ())
-    assert repeat_settings(Practice(id="p1", setup={"repeat_visits": stored})) == RepeatSettings(
-        (RepeatWindow(days=14, visits=4),), ("Nephrology",)
+    assert repeat_settings(Practice(id="p1", setup={})) == DEFAULT_REPEAT_SETTINGS == defaults
+    assert is_skipped(DEFAULT_REPEAT_SETTINGS, "cardiology") is True
+
+
+def test_a_value_saved_before_facility_rounds_existed_reads_with_them_left_out():
+    first = {"version": 1, "windows": [{"visits": 4, "days": 14}], "skip_specialties": ["Nephrology"]}
+    second = {**first, "version": 2, "include_facility_rounds": True}
+
+    assert repeat_settings(Practice(id="p1", setup={"repeat_visits": first})) == RepeatSettings(
+        (RepeatWindow(days=14, visits=4),), ("Nephrology",), include_facility_rounds=False
     )
+    assert repeat_settings(Practice(id="p1", setup={"repeat_visits": second})).include_facility_rounds is True
     with pytest.raises(ValueError, match="unknown version"):
-        repeat_settings(Practice(id="p1", setup={"repeat_visits": {**stored, "version": 2}}))
+        repeat_settings(Practice(id="p1", setup={"repeat_visits": {**second, "version": 3}}))
+    with pytest.raises(ValueError, match="facility rounds"):
+        repeat_settings(Practice(id="p1", setup={"repeat_visits": {**second, "include_facility_rounds": "yes"}}))
+
+
+def test_inpatient_and_nursing_facility_visits_skip_windows_of_a_week_or_less_unless_rounds_are_included():
+    day = RepeatWindow(days=1, visits=2)
+    windows = (day, WEEK, MONTH, QUARTER)
+    left_out = RepeatSettings(windows, (), include_facility_rounds=False)
+    included = RepeatSettings(windows, (), include_facility_rounds=True)
+
+    for place in ("21", "31", "32"):
+        assert windows_for(left_out, place) == (MONTH, QUARTER)
+        assert windows_for(included, place) == windows
+    for place in ("11", "12", "54"):
+        assert windows_for(left_out, place) == windows
+
+
+def test_the_saved_settings_read_as_one_line_for_the_activity_log():
+    settings = RepeatSettings((WEEK, MONTH), ("Cardiology", "Surgery, General"), include_facility_rounds=False)
+
+    assert settings_detail(settings) == (
+        "windows: 4 in 7 days, 6 in 30 days; specialties not checked: Cardiology, Surgery, General; "
+        "facility rounds: not included"
+    )
+    assert settings_detail(RepeatSettings((), (), include_facility_rounds=True)) == (
+        "windows: none; specialties not checked: none; facility rounds: included"
+    )

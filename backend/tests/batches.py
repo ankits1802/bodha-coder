@@ -47,7 +47,13 @@ async def add_provider(harness: Harness, practice: Practice, *, name: str, speci
 
 
 async def upload_batch(
-    harness: Harness, practice: Practice, provider_id: str, service_date: date, files: list[NoteFile]
+    harness: Harness,
+    practice: Practice,
+    provider_id: str,
+    service_date: date,
+    files: list[NoteFile],
+    *,
+    place_code: str = "11",
 ) -> None:
     response = await harness.client.post(
         "/api/uploads",
@@ -55,7 +61,7 @@ async def upload_batch(
         data={
             "provider_id": provider_id,
             "service_date": service_date.isoformat(),
-            "place_code": "11",
+            "place_code": place_code,
             "visit_type": "Established patient",
             "details": json.dumps([{"billed": item.billed} for item in files]),
         },

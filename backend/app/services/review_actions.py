@@ -11,24 +11,26 @@ from app.codes.icd import IcdCatalog, format_icd
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
-from app.services.analysis import latest_codes, next_revision, request_analysis, save_findings
-from app.services.analysis_records import billed_context
+from app.services.analysis import latest_codes, next_revision, request_analysis
+from app.services.analysis_records import billed_context, derive_analysis, save_findings
 from app.services.audit_log import record_access
-from app.services.copied_text import copied_text_findings, is_templated_time
+from app.services.copied_text import is_templated_time
 from app.services.finding import Encounter
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
+from app.services.pattern_findings import pattern_findings
 from app.services.payers import payer_changed
 from app.services.placement import current_decisions, current_findings, refresh_placement
 from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
-from app.services.repeat_visits import repeat_visit_findings
+from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.routing import choices_for, claim
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
 RETRY_LIMIT = 500
 PAYER_READ = "payer"
 OVERRIDE_ACTION = "override reason"
+BILLED_REASON = "billed_codes"
 
 
 def allowed_choices(finding: Finding) -> tuple[str, ...]:
@@ -176,25 +178,8 @@ async def update_billed(
 
 
 async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tuple[Code, ...], icd: IcdCatalog) -> None:
-    revision = await next_revision(db, Analysis, note.id)
-    current.status = "superseded"
-    derived = Analysis(
-        note_id=note.id,
-        revision=revision,
-        reason="billed_codes",
-        status="succeeded",
-        text_revision=current.text_revision,
-        context={**current.context, "billed": billed_context(billed)},
-        model=current.model,
-        prompt_version=current.prompt_version,
-        response_key=current.response_key,
-        report=current.report,
-        started_at=utcnow(),
-        finished_at=utcnow(),
-    )
-    db.add(derived)
-    await db.flush()
-    note.current_analysis_id = derived.id
+    context = {**current.context, "billed": billed_context(billed)}
+    derived = await derive_analysis(db, note, current, reason=BILLED_REASON, context=context)
     findings = build_findings(
         ReviewReport.model_validate(current.report),
         billed,
@@ -202,10 +187,11 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
         encounter=Encounter(note.place_code, note.service_date),
         templated_time=await is_templated_time(db, note.id),
     )
-    patterns = [*await copied_text_findings(db, note, at=utcnow()), *await repeat_visit_findings(db, note, billed)]
-    await save_findings(db, derived, [*findings, *patterns])
+    patterns = await pattern_findings(db, note, derived, billed, at=utcnow())
+    save_findings(db, derived, [*findings, *patterns])
     await db.flush()
     await refresh_placement(db, note)
+    await refresh_later_visits(db, note)
 
 
 async def retry(db: AsyncSession, actor: Actor, note_id: str) -> Note:

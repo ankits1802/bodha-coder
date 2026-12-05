@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, Finding
+from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, Finding, is_pattern_risk
 
 __all__ = [
     "ACCEPTING_CHOICES",
@@ -104,6 +104,8 @@ def level_group(findings: Iterable[Finding]) -> str | None:
 
 
 def is_sampleable(findings: list[Finding], placement: Placement, *, billed_diagnoses: bool) -> bool:
+    if any(is_pattern_risk(item) for item in findings):
+        return False
     group = level_group(findings)
     if group == LEVEL_CORRECT:
         return placement.lane == "approve" and placement.reason == "matches"

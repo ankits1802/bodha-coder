@@ -6977,10 +6977,12 @@ export interface components {
             reopened: string[];
         };
         RepeatVisits: {
+            include_facility_rounds: boolean;
             skip_specialties: string[];
             windows: components["schemas"]["RepeatWindowView"][];
         };
         RepeatVisitsBody: {
+            include_facility_rounds: boolean;
             skip_specialties: string[];
             windows: components["schemas"]["RepeatWindowBody"][];
         };

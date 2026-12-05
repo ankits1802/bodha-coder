@@ -4,12 +4,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.core.deps import Actor
+from app.codes.places import INPATIENT_PLACE, NURSING_FACILITY_PLACE, SKILLED_NURSING_PLACE
 from app.core.errors import Invalid
 from app.models import Practice, Provider
-from app.services.audit_log import record_activity
 
 __all__ = [
     "DEFAULT_REPEAT_SETTINGS",
@@ -19,6 +16,9 @@ __all__ = [
     "MAX_WINDOWS",
     "MIN_DAYS",
     "MIN_VISITS",
+    "ROUNDING_PLACES",
+    "ROUNDING_WINDOW_DAYS",
+    "SETTINGS_VERSION",
     "SETUP_KEY",
     "SPECIALTY_LENGTH",
     "RepeatSettings",
@@ -26,19 +26,24 @@ __all__ = [
     "checked_settings",
     "days_text",
     "is_skipped",
+    "longest_days",
     "repeat_settings",
-    "save_repeat_settings",
+    "settings_detail",
     "settings_view",
+    "stored_settings",
+    "windows_for",
 ]
 
 SETUP_KEY = "repeat_visits"
-SETTINGS_VERSION = 1
+FIRST_VERSION = 1
+SETTINGS_VERSION = 2
 MAX_WINDOWS = 5
 MIN_DAYS, MAX_DAYS = 1, 365
 MIN_VISITS, MAX_VISITS = 2, 50
 MAX_SPECIALTIES = 20
 SPECIALTY_LENGTH: int = Provider.__table__.c.specialty.type.length
-SAVED = "repeat visits saved"
+ROUNDING_PLACES = frozenset({INPATIENT_PLACE, SKILLED_NURSING_PLACE, NURSING_FACILITY_PLACE})
+ROUNDING_WINDOW_DAYS = 7
 
 
 @dataclass(frozen=True, order=True)
@@ -51,10 +56,13 @@ class RepeatWindow:
 class RepeatSettings:
     windows: tuple[RepeatWindow, ...]
     skip_specialties: tuple[str, ...]
+    include_facility_rounds: bool
 
 
 DEFAULT_REPEAT_SETTINGS = RepeatSettings(
-    (RepeatWindow(days=7, visits=3), RepeatWindow(days=30, visits=6), RepeatWindow(days=90, visits=10)), ()
+    (RepeatWindow(days=7, visits=4), RepeatWindow(days=30, visits=6), RepeatWindow(days=90, visits=10)),
+    ("Cardiology",),
+    include_facility_rounds=False,
 )
 
 
@@ -62,20 +70,27 @@ def repeat_settings(practice: Practice) -> RepeatSettings:
     stored = practice.setup.get(SETUP_KEY)
     if stored is None:
         return DEFAULT_REPEAT_SETTINGS
-    if not isinstance(stored, Mapping) or stored.get("version") != SETTINGS_VERSION:
+    if not isinstance(stored, Mapping) or stored.get("version") not in (FIRST_VERSION, SETTINGS_VERSION):
         raise ValueError(f"practice {practice.id} has repeat visit settings of an unknown version")
+    rounds = stored["include_facility_rounds"] if stored["version"] == SETTINGS_VERSION else False
+    if not isinstance(rounds, bool):
+        raise ValueError(f"practice {practice.id} has repeat visit settings with an unreadable facility rounds value")
     windows = [RepeatWindow(days=int(item["days"]), visits=int(item["visits"])) for item in stored["windows"]]
-    return checked_settings(windows, [str(name) for name in stored["skip_specialties"]])
+    names = [str(name) for name in stored["skip_specialties"]]
+    return checked_settings(windows, names, include_facility_rounds=rounds)
 
 
-def checked_settings(windows: Sequence[RepeatWindow], skip_specialties: Sequence[str]) -> RepeatSettings:
+def checked_settings(
+    windows: Sequence[RepeatWindow], skip_specialties: Sequence[str], *, include_facility_rounds: bool
+) -> RepeatSettings:
     if len(windows) > MAX_WINDOWS:
         raise Invalid(f"check at most {MAX_WINDOWS} windows")
     for window in windows:
         _check_window(window)
     if len({window.days for window in windows}) != len(windows):
         raise Invalid("each window needs its own number of days")
-    return RepeatSettings(tuple(sorted(windows)), _checked_specialties(skip_specialties))
+    specialties = _checked_specialties(skip_specialties)
+    return RepeatSettings(tuple(sorted(windows)), specialties, include_facility_rounds=include_facility_rounds)
 
 
 def is_skipped(settings: RepeatSettings, specialty: str | None) -> bool:
@@ -84,22 +99,39 @@ def is_skipped(settings: RepeatSettings, specialty: str | None) -> bool:
     return specialty.strip().casefold() in {name.casefold() for name in settings.skip_specialties}
 
 
+def windows_for(settings: RepeatSettings, place_code: str) -> tuple[RepeatWindow, ...]:
+    if settings.include_facility_rounds or place_code not in ROUNDING_PLACES:
+        return settings.windows
+    return tuple(window for window in settings.windows if window.days > ROUNDING_WINDOW_DAYS)
+
+
+def longest_days(windows: Sequence[RepeatWindow]) -> int:
+    if not windows:
+        raise ValueError("no repeat visit window to measure")
+    return max(window.days for window in windows)
+
+
 def settings_view(settings: RepeatSettings) -> dict[str, Any]:
     return {
         "windows": [{"visits": window.visits, "days": window.days} for window in settings.windows],
         "skip_specialties": list(settings.skip_specialties),
+        "include_facility_rounds": settings.include_facility_rounds,
     }
 
 
-async def save_repeat_settings(
-    db: AsyncSession, actor: Actor, *, windows: Sequence[RepeatWindow], skip_specialties: Sequence[str]
-) -> dict[str, Any]:
-    settings = checked_settings(windows, skip_specialties)
-    practice = await db.get_one(Practice, actor.practice_id, with_for_update=True, populate_existing=True)
-    practice.setup = {**practice.setup, SETUP_KEY: {"version": SETTINGS_VERSION, **settings_view(settings)}}
-    record_activity(db, actor, SAVED, practice_id=practice.id, detail=_detail(settings))
-    await db.commit()
-    return settings_view(settings)
+def stored_settings(settings: RepeatSettings) -> dict[str, Any]:
+    return {"version": SETTINGS_VERSION, **settings_view(settings)}
+
+
+def settings_detail(settings: RepeatSettings) -> str:
+    windows = ", ".join(f"{window.visits} in {days_text(window.days)}" for window in settings.windows) or "none"
+    skipped = ", ".join(settings.skip_specialties) or "none"
+    rounds = "included" if settings.include_facility_rounds else "not included"
+    return f"windows: {windows}; specialties not checked: {skipped}; facility rounds: {rounds}"
+
+
+def days_text(days: int) -> str:
+    return "1 day" if days == 1 else f"{days} days"
 
 
 def _check_window(window: RepeatWindow) -> None:
@@ -118,13 +150,3 @@ def _checked_specialties(names: Sequence[str]) -> tuple[str, ...]:
     if len({name.casefold() for name in cleaned}) != len(cleaned):
         raise Invalid("each specialty is listed once")
     return cleaned
-
-
-def days_text(days: int) -> str:
-    return "1 day" if days == 1 else f"{days} days"
-
-
-def _detail(settings: RepeatSettings) -> str:
-    windows = ", ".join(f"{window.visits} in {days_text(window.days)}" for window in settings.windows) or "none"
-    skipped = ", ".join(settings.skip_specialties) or "none"
-    return f"windows: {windows}; specialties not checked: {skipped}"
