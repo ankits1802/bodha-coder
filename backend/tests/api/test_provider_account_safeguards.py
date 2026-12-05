@@ -18,8 +18,10 @@ from tests.api.provider_account_helpers import (
 )
 from tests.api.test_hq_admins import appoint, hq_of
 from tests.builders import PASSWORD, practice_with_provider, reviewed_note
+from tests.fakes import signature_data_url
 
 STALE = timedelta(hours=13)
+SIGNATURE = {"source": "typed", "typed_name": "Elena Varga", "image": signature_data_url()}
 
 
 def _signed_in_long_ago(headers: dict[str, str]) -> dict[str, str]:
@@ -29,14 +31,14 @@ def _signed_in_long_ago(headers: dict[str, str]) -> dict[str, str]:
     return {"Authorization": f"Bearer {issue_token('access', claims['sub'], 15, **kept)}"}
 
 
-async def _sign(harness, provider, request_id):
+async def _sign(harness, signer, request_id, signature_id):
     body = {
         "items": [{"request_id": request_id, "answers": ANSWERS}],
         "confirmed": True,
         "attestation": ADDENDUM_ATTESTATION,
-        "signature_id": await account_signature(harness, provider),
+        "signature_id": signature_id,
     }
-    return await harness.client.post("/api/my-notes/sign", headers=provider, json=body)
+    return await harness.client.post("/api/my-notes/sign", headers=signer, json=body)
 
 
 async def test_signing_from_an_account_needs_a_sign_in_from_the_last_twelve_hours(harness, icd_catalog):
@@ -44,9 +46,14 @@ async def test_signing_from_an_account_needs_a_sign_in_from_the_last_twelve_hour
     provider = await provider_account(harness, practice)
     request_id = await ask_questions(harness, practice, note_id)
 
-    refused = await _sign(harness, _signed_in_long_ago(provider), request_id)
+    signature_id = await account_signature(harness, provider)
+    stale = _signed_in_long_ago(provider)
+
+    refused = await _sign(harness, stale, request_id, signature_id)
+    drafted = await harness.client.post("/api/my-notes/signature/drafts", headers=stale, json=SIGNATURE)
 
     assert (refused.status_code, refused.json()["error"]) == (403, "sign_in_again")
+    assert drafted.status_code == 403
     async with SessionFactory() as db:
         assert await db.scalar(select(ProviderAttestation)) is None
 
@@ -56,7 +63,7 @@ async def test_an_account_statement_names_the_login_that_signed_it(harness, icd_
     provider = await provider_account(harness, practice)
     request_id = await ask_questions(harness, practice, note_id)
 
-    signed = await _sign(harness, provider, request_id)
+    signed = await _sign(harness, provider, request_id, await account_signature(harness, provider))
 
     assert signed.status_code == 200, signed.text
     [membership] = await provider_memberships()

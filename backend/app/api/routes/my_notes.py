@@ -47,7 +47,7 @@ async def save_draft(request_id: str, body: DraftBody, db: Db, actor: Account) -
 
 
 @router.post("/signature/drafts", response_model=SignatureView)
-async def signature_draft(body: SignatureDraftBody, db: Db, tools: SigningTools, actor: Account) -> dict[str, Any]:
+async def signature_draft(body: SignatureDraftBody, db: Db, tools: SigningTools, actor: Signer) -> dict[str, Any]:
     return await provider_replies.draft_signature(db, tools, actor, body)
 
 

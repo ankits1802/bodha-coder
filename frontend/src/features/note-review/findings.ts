@@ -39,10 +39,14 @@ export function patternSource(finding: Pick<Finding, "kind" | "detail">): Patter
   return PATTERN_SOURCES.find((source) => source === finding.detail.source) ?? null;
 }
 
+export function markTone(finding: Pick<Finding, "kind" | "action" | "detail">): HighlightTone | null {
+  return patternSource(finding) ? PATTERN_TONE : highlightTone(finding);
+}
+
 export function marksFor(findings: Finding[], shown?: ReadonlySet<string>): Mark[] {
   return findings.flatMap((finding) => {
     if (shown && !shown.has(finding.key)) return [];
-    const tone = patternSource(finding) ? PATTERN_TONE : highlightTone(finding);
+    const tone = markTone(finding);
     return tone ? finding.evidence.map((quote) => ({ quote, tone, keys: [finding.key] })) : [];
   });
 }

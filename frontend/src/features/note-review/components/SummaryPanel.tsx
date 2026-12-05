@@ -64,7 +64,7 @@ export function SummaryPanel({ detail }: { detail: NoteDetail }) {
             <EmHeadline em={em} />
           </h2>
         ) : null}
-        {em?.reasoning && !level ? <p className="m-0 max-w-170 text-secondary">{em.reasoning}</p> : null}
+        {em?.reasoning && !level ? <p className="m-0 text-secondary">{em.reasoning}</p> : null}
       </div>
       <dl className="m-0 flex flex-auto flex-wrap gap-y-3 overflow-hidden">
         <Figure label={words.changes} value={codeChangeCount(detail.findings)} />

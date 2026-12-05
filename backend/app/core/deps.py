@@ -102,6 +102,7 @@ class ProviderActor:
     verified_at: datetime
     via: str = VIA_LINK
     user_id: str | None = None
+    user_email: str | None = None
 
     @property
     def signed_in(self) -> bool:
@@ -298,7 +299,15 @@ async def provider_account(db: Db, actor: Annotated[Actor, Depends(provider_memb
         raise Unauthorized(SESSION_ENDED)
     agent = actor.user_agent
     return ProviderActor(
-        provider.id, provider.practice_id, None, actor.ip, agent, actor.signed_in_at, VIA_ACCOUNT, actor.user.id
+        provider_id=provider.id,
+        practice_id=provider.practice_id,
+        link_id=None,
+        ip=actor.ip,
+        user_agent=agent,
+        verified_at=actor.signed_in_at,
+        via=VIA_ACCOUNT,
+        user_id=actor.user.id,
+        user_email=actor.user.email,
     )
 
 

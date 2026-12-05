@@ -13,7 +13,8 @@ export const SIGN_IN_TEXT = {
   verifyPrompt: (email: string) => `Enter the 6-digit code from your authenticator app for ${email}`,
   verifyPromptPlain: "Enter the 6-digit code from your authenticator app",
   setupTitle: "Set up two-step verification",
-  setupPrompt: "Scan with your authenticator app, then enter the 6-digit code.",
+  setupPrompt:
+    "Open Google Authenticator or Microsoft Authenticator, tap + and choose Scan a QR code, then enter the 6-digit code it shows.",
   qrAlt: "QR code for your authenticator app",
   secretLabel: "Setup key",
   codeLabel: "Six-digit code",

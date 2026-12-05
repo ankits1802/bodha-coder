@@ -32,6 +32,7 @@ from app.services.plan_limits import ensure_provider_room
 from app.services.provider_accounts import end_provider_sign_in
 from app.services.provider_channels import CHANNELS, CONTACT_FIELDS, EMAIL, TEXT, usable_channel
 from app.services.provider_details import DETAIL_FIELDS, validated_details
+from app.services.provider_removal import forget_folders
 from app.services.service_tiers import refuse_out_of_tier
 
 SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
@@ -217,6 +218,7 @@ async def save_provider(db: AsyncSession, actor: Actor, values: dict[str, Any], 
         await ensure_provider_room(db, actor.own_practice, 1)
     if provider.active and not clean["active"]:
         await end_provider_sign_in(db, actor, provider)
+        await forget_folders(db, provider)
     for field, value in clean.items():
         setattr(provider, field, value)
     db.add(provider)

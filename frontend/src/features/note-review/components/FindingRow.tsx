@@ -7,6 +7,7 @@ import { formatMoneyChange } from "@/lib/format";
 import { codeAfterLabel, findingStatus, quoteStatus, stringList, type QuoteCheck } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 import { EmDetails } from "./EmDetails";
+import { FindingEvidence } from "./FindingEvidence";
 import { WhyPanel } from "./WhyPanel";
 
 interface FindingRowProps {
@@ -50,6 +51,7 @@ export function FindingRow({ finding, decision, quote = null, current = false, c
         </div>
         {decision}
       </div>
+      <FindingEvidence finding={finding} />
       {finding.kind === "em" ? <EmDetails finding={finding} /> : null}
       {options.length > 0 ? (
         <span className="flex flex-wrap items-center gap-2 text-callout text-secondary">

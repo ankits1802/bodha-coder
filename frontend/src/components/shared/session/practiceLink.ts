@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { switchPractice } from "@/lib/api/auth";
 import type { User } from "@/lib/api/types";
+import { MY_NOTES_PATH } from "@/lib/paths";
 import { enterPractice } from "@/lib/session/practiceEntry";
 
 export const PRACTICE_PARAM = "practice";
@@ -16,7 +17,8 @@ export function linkedPractice(user: LinkUser, search: string): string | null {
 }
 
 function currentSearch(): string {
-  return typeof window === "undefined" ? "" : window.location.search;
+  if (typeof window === "undefined" || !window.location.pathname.startsWith(MY_NOTES_PATH)) return "";
+  return window.location.search;
 }
 
 export function usePracticeLink(user: LinkUser | null): boolean {

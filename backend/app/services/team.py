@@ -37,6 +37,7 @@ __all__ = [
     "ALREADY_MEMBER",
     "EMAIL_TAKEN",
     "PROVIDER_SIGN_IN",
+    "PROVIDER_SIGN_IN_FOR_HQ",
     "Arrival",
     "Member",
     "Newcomer",
@@ -57,7 +58,10 @@ EMAIL_TAKEN = "someone already uses that email"
 ALREADY_MEMBER = "this person is already on the team"
 OWN_ACCESS = "you can't change your own access"
 SIGNS_IN_WITH_SSO = "this person signs in with single sign-on"
-PROVIDER_SIGN_IN = "this person signs in as a provider; remove their sign-in under Settings, Providers first"
+PROVIDER_SIGN_IN = "this person signs in here as a provider; remove that sign-in under Settings, Providers first"
+PROVIDER_SIGN_IN_FOR_HQ = (
+    "this person signs in to the practice as a provider; the practice's admin removes that sign-in first"
+)
 OTHER_PRACTICES = "this person also works in another practice; they reset two-step with a recovery code"
 MEMBER_INVITED = "member invited"
 MEMBER_ADDED = "member added"
@@ -116,7 +120,7 @@ async def bring_in(
         raise Conflict(EMAIL_TAKEN)
     current = await membership_in(db, person.id, practice.id) if person is not None else None
     if current is not None and current.ended_at is None:
-        raise Conflict(ALREADY_MEMBER)
+        raise Conflict(PROVIDER_SIGN_IN if current.provider_id else ALREADY_MEMBER)
     await ensure_user_room(db, practice)
     if person is None:
         person = User(email=address, name=newcomer.name.strip(), role=newcomer.role, status=INVITED)

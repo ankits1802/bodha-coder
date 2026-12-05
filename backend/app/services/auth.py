@@ -46,6 +46,7 @@ from app.services.user_sessions import end_all_sessions
 
 MFA_TOKEN_MINUTES = 5
 MFA_SETUP_MINUTES = 15
+VERSION_CLAIM = "ver"
 INVITE_PURPOSE = "invite"
 TOKEN_HOURS = {INVITE_PURPOSE: 72, "reset": 1}
 PASSWORD_EVENTS = {"invite": "password_set", "reset": "password_changed"}
@@ -143,7 +144,12 @@ async def sign_in_user(
 
 def two_step_challenge(user: User, method: str, standing: PracticeAccess) -> MfaChallenge:
     step = "verify" if user.mfa_enabled else "setup"
-    claims = {"via": method, PRACTICE_CLAIM: standing.practice_id, "attempt": secrets.token_urlsafe(9)}
+    claims = {
+        "via": method,
+        PRACTICE_CLAIM: standing.practice_id,
+        "attempt": secrets.token_urlsafe(9),
+        VERSION_CLAIM: user.token_version,
+    }
     minutes = MFA_TOKEN_MINUTES if user.mfa_enabled else MFA_SETUP_MINUTES
     return MfaChallenge(step, issue_token("mfa", user.id, minutes, **claims))
 
@@ -159,6 +165,8 @@ async def _pending(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) ->
         raise Unauthorized(SIGN_IN_AGAIN) from error
     user = await db.get(User, claims["sub"])
     if user is None or user.status != "active" or user.realm not in realms:
+        raise Unauthorized(SIGN_IN_AGAIN)
+    if claims.get(VERSION_CLAIM) != user.token_version:
         raise Unauthorized(SIGN_IN_AGAIN)
     standing = await _standing(db, user, claims.get(PRACTICE_CLAIM))
     return PendingSignIn(user, str(claims.get("via", PASSWORD_METHOD)), standing)
@@ -184,6 +192,7 @@ async def mfa_verify(db: AsyncSession, mfa_token: str, code: str, *, realms: tup
     if user.mfa_enabled:
         return await start_session(db, user, pending.standing, method=pending.method, client=client)
     user.mfa_enabled = True
+    user.token_version += 1
     await record_auth_event(db, "two_step_on", user, AuthEventFacts(client))
     codes = await replace_recovery_codes(db, user)
     tokens = await start_session(db, user, pending.standing, method=pending.method, client=client)
@@ -231,7 +240,7 @@ async def start_session(
 def access_token_for(user: User, standing: PracticeAccess, *, signed_in_at: datetime) -> str:
     minutes = get_settings().access_token_minutes
     claims = {
-        "ver": user.token_version,
+        VERSION_CLAIM: user.token_version,
         PRACTICE_CLAIM: standing.practice_id,
         ROLE_CLAIM: standing.role,
         SIGNED_IN_CLAIM: int(signed_in_at.timestamp()),

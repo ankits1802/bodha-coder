@@ -16,7 +16,7 @@ export interface NoteEntries {
 
 export function useNoteEntries(detail: NoteDetail): NoteEntries {
   const query = useQueryParams();
-  const [supportedOpen, setSupportedOpen] = useState(false);
+  const [supportedOpen, setSupportedOpen] = useState(true);
   const filter = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") }).filter;
   const shown = useMemo(() => shownEntries(reviewGroups(detail), filter), [detail, filter]);
   return {

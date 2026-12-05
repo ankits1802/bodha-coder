@@ -128,11 +128,11 @@ describe("AccountMenu", () => {
     expect(navigation.push).toHaveBeenCalledWith("/organizations/org-1/plan");
   });
 
-  it("gives an HQ account the tour and sign out only", async () => {
+  it("gives an HQ account appearance, the tour and sign out only", async () => {
     const hq: User = { ...CODER, role: "hq", practice: null, practices: [] };
     const events = userEvent.setup();
     render(<AccountMenu user={hq} collapsed onNavigate={vi.fn()} />);
     await events.click(screen.getByRole("button", { name: "Priya Nair, Platform admin" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Take the tour", "Sign out"]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Appearance", "Take the tour", "Sign out"]);
   });
 });

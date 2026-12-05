@@ -258,7 +258,9 @@ list, and **Up next** lists the notes due soonest.
 The note opens with the **Visit note** on one side, its sentences marked **Supported**, **Needs detail**
 or **Not supported**, and the **Coding review** on the other. Every marked sentence belongs to a finding on
 the right, and the marks follow **Show findings**. Click a mark (or Tab to it and press Enter) to open the
-finding beside the words, with **Show in findings** to jump to its entry.
+finding beside the words, with **Show in findings** to jump to its entry. The other way round, each
+finding lists its **Evidence in the note**, tinted as in the note; click a quote to mark it in the note.
+The supported codes are listed open, each with the sentences that support it.
 
 The Visit note shows the original **PDF** with the marks drawn on its pages; **Text** shows the words Bodha
 read from it instead, and this device remembers your choice. Above the pages: **Zoom out**, the zoom,
@@ -350,8 +352,8 @@ anything is open the provider gets one reminder each morning; the deadline is th
 
 **Sent to the provider** shows each request as **Waiting for answer**, **Answered**, **Expired** or
 **Cancelled**, with what has happened: **Emails** and the time (still waiting for the morning email),
-**Emailed**, the reminders sent and the last one, **Link not opened**, **Link opened** or **Link opened and
-verified**, and **Answer by** with the deadline. **Remind** sends a reminder now, at most once a day
+**Emailed**, the reminders sent and the last one, **Not opened yet**, **Opened** or **Opened and verified**
+(through the emailed link and its code, or signed in), and **Answer by** with the deadline. **Remind** sends a reminder now, at most once a day
 (until then it reads **Remind after** and the time); **Remind and extend 2 days** also moves the deadline,
 once per request. **Cancel request** withdraws it, and the provider's next email says so. An **Expired**
 request offers **Ask again**, which sends the same questions in a new request. When the provider signs,
@@ -643,7 +645,7 @@ flowchart LR
 
 1. Open the link. The page names the practice and how many visit notes need your answers, and asks you to
    **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
-   **Remember this device for 30 days** (ticked) lets this device skip the code next time; **Forget this
+   **Remember this device for 30 days** (not ticked; tick it only on a device that is yours) lets this device skip the code next time; **Forget this
    device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
 2. Every note waiting on you at that practice is listed, each headed **Visit** and its date. Open **Your
    note** (or **Open PDF** for the original) and read the **Questions**; each quotes the part of the note

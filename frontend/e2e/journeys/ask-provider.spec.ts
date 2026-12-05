@@ -54,7 +54,9 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expectAccessible(provider);
   await provider.getByRole("button", { name: RESPOND_TEXT.sendCode }).click();
   const codeMessage = await nextMessage(day.provider.email, (message) => message.subject === "Your verification code");
-  await expect(provider.getByRole("checkbox", { name: RESPOND_TEXT.rememberDevice })).toBeChecked();
+  const remember = provider.getByRole("checkbox", { name: RESPOND_TEXT.rememberDevice });
+  await expect(remember).not.toBeChecked();
+  await remember.check();
   await provider.getByLabel(RESPOND_TEXT.digitLabel(1), { exact: true }).fill(codeMessage.body.match(CODE)?.[1] ?? "");
 
   const visit = provider.getByRole("region", { name: /^Visit / });

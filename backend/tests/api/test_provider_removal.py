@@ -55,3 +55,24 @@ async def test_only_an_admin_of_the_same_practice_removes_a_provider(harness):
     missing = await harness.client.delete(f"/api/providers/{practice.provider_id}", headers=other.admin)
     assert missing.status_code == 404
     assert await active_by_name(harness, practice) == {"Elena Varga": True}
+
+
+async def test_removing_a_provider_with_notes_unmaps_their_intake_folder_and_logs_once(harness):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice)).status_code == 200
+    intake = {
+        "enabled": True,
+        "prefix": "inbox",
+        "provider_by_folder": {"varga": practice.provider_id},
+        "place_code": "11",
+        "visit_type": "Established patient",
+    }
+    assert (await harness.client.put("/api/practice/intake", headers=practice.admin, json=intake)).status_code == 200
+
+    for _ in range(2):
+        removed = await harness.client.delete(f"/api/providers/{practice.provider_id}", headers=practice.admin)
+        assert removed.json() == {"outcome": "deactivated"}
+
+    stored = (await harness.client.get("/api/practice/intake", headers=practice.admin)).json()
+    assert stored["provider_by_folder"] == {}
+    assert (await actions(practice.id)).count("provider made inactive") == 1

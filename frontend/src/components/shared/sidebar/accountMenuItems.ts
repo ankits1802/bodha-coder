@@ -2,7 +2,7 @@ import type { MenuItem } from "@/components/ui/MenuButton";
 import { NEW_PRACTICE_PATH } from "@/lib/api/auth";
 import type { PracticeChoice, User } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { ACCOUNT_PATH, APPEARANCE_PATH, organizationPath, type OrganizationTab } from "@/lib/paths";
+import { ACCOUNT_PATH, APPEARANCE_PATH, HQ_APPEARANCE_PATH, organizationPath, type OrganizationTab } from "@/lib/paths";
 import { canReach, isOrganizationOnly, isProvider } from "@/lib/roles";
 import { PRACTICE_TEXT } from "../practices/strings";
 import { SHARED_TEXT } from "../strings";
@@ -48,6 +48,7 @@ export function accountMenuItems(user: User, handlers: AccountHandlers): MenuIte
   const appearance: MenuItem = { key: "appearance", label: SHARED_TEXT.account.appearance, onSelect: () => handlers.open(APPEARANCE_PATH) };
   if (isOrganizationOnly(user) || isProvider(user)) return [account, appearance, signOut];
   const tour: MenuItem = { key: "tour", label: TOUR_TEXT.take, onSelect: handlers.tour };
-  if (!canReach(user, "account")) return [tour, signOut];
+  const hqAppearance: MenuItem = { key: "appearance", label: SHARED_TEXT.account.appearance, onSelect: () => handlers.open(HQ_APPEARANCE_PATH) };
+  if (!canReach(user, "account")) return user.role === "hq" ? [hqAppearance, tour, signOut] : [tour, signOut];
   return [account, appearance, ...practiceItems(user, handlers), ...organizationItems(user, handlers), tour, signOut];
 }

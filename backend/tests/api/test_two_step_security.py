@@ -168,3 +168,19 @@ async def test_an_admin_two_step_reset_also_clears_recovery_codes(harness):
     assert len(await stored_code_hashes(email)) == 10
     assert await unused_code_count(email) == 0
     assert (await login(harness, email))["mfa"] == "setup"
+
+
+async def test_the_setup_token_stops_working_once_two_step_is_on(harness):
+    await create_hq_user()
+    challenge = await login(harness)
+    token = {"mfa_token": challenge["mfa_token"]}
+    secret = (await harness.client.post("/api/auth/mfa/setup", json=token)).json()["secret"]
+    verified = await harness.client.post("/api/auth/mfa/verify", json={**token, "code": pyotp.TOTP(secret).now()})
+    assert verified.status_code == 200, verified.text
+
+    setup_again = await harness.client.post("/api/auth/mfa/setup", json=token)
+    recover_again = await harness.client.post(
+        "/api/auth/mfa/recover", json={**token, "recovery_code": verified.json()["recovery_codes"][0]}
+    )
+
+    assert (setup_again.status_code, recover_again.status_code) == (401, 401)

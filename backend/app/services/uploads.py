@@ -230,7 +230,7 @@ async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, op
 
 
 async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> None:
-    provider = await db.get(Provider, plan.provider_id)
+    provider = await db.get(Provider, plan.provider_id, with_for_update=True, populate_existing=True)
     if provider is None or provider.practice_id != practice_id or not provider.active:
         raise NotFound("provider not found")
     place = await db.get(PlaceOfService, plan.place_code)

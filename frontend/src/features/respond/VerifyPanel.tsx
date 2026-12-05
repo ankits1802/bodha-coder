@@ -21,7 +21,7 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [incomplete, setIncomplete] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
 
   async function requestCode(): Promise<void> {
     verify.clearError();

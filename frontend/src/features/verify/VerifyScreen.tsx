@@ -36,7 +36,7 @@ export function VerifyScreen() {
 
   return (
     <main className="min-h-screen bg-page px-4 py-12">
-      <div className="mx-auto flex w-full max-w-150 flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <PageHeader title={VERIFY_TEXT.title} />
         <Panel className="px-5 py-4.5">
           <form className="flex flex-wrap items-start gap-3" noValidate onSubmit={submit}>

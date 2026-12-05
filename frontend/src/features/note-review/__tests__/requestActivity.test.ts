@@ -53,7 +53,7 @@ describe("what the asker sees about a request", () => {
       "Opened and verified",
       `Answer by ${formatDateTime(DUE)}, extended`,
     ]);
-    expect(requestActivity(request({ emailed_at: SENT }))).toContain("Link not opened");
+    expect(requestActivity(request({ emailed_at: SENT }))).toContain("Not opened yet");
     expect(requestActivity(request({ emailed_at: SENT, opened_at: SENT }))).toContain("Link opened");
   });
 
