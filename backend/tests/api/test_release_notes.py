@@ -1,3 +1,6 @@
+import tomllib
+from pathlib import Path
+
 import pytest
 from sqlalchemy import select
 
@@ -46,3 +49,13 @@ def test_every_shipped_release_note_parses_and_names_no_patient():
     for note in shipped:
         assert note.subject and note.body
         assert "Patient" not in note.body and "DOB" not in note.body
+
+
+def test_the_release_notes_ship_inside_the_installed_package():
+    project = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "release_notes/*.txt" in project["tool"]["setuptools"]["package-data"]["app"]
+
+
+def test_a_build_without_the_release_notes_folder_says_so(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        release_notes(tmp_path / "missing")

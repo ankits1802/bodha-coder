@@ -38,6 +38,8 @@ def parse_notes(release: str, text: str) -> ReleaseNotes:
 
 
 def release_notes(directory: Path = NOTES_DIR) -> list[ReleaseNotes]:
+    if not directory.is_dir():
+        raise FileNotFoundError(f"the release notes folder {directory} is missing from this build")
     files = sorted(directory.glob(f"*{NOTES_SUFFIX}"))
     return [parse_notes(path.stem, path.read_text(encoding="utf-8")) for path in files]
 
