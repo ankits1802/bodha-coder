@@ -1,6 +1,6 @@
 from typing import Literal
 
-from app.api.responses.base import PracticeRole, View
+from app.api.responses.base import StaffRole, View
 from app.models import USAGE_STEPS, USAGE_TASKS
 
 __all__ = ["HqUsageFigures", "UsageFigures", "UsageSpread", "UsageStallFigures", "UsageTaskFigures"]
@@ -17,7 +17,7 @@ class UsageSpread(View):
 
 class UsageTaskFigures(View):
     task: UsageTask
-    role: PracticeRole
+    role: StaffRole
     tasks: int
     completed: int
     people: int
@@ -31,7 +31,7 @@ class UsageTaskFigures(View):
 class UsageStallFigures(View):
     task: UsageTask
     step: UsageStep
-    role: PracticeRole
+    role: StaffRole
     stalls: int
     people: int
     duration: UsageSpread | None

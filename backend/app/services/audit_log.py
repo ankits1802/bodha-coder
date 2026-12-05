@@ -9,6 +9,7 @@ from app.core.deps import Actor, Client, ProviderActor
 from app.models import ACCESS_DETAIL_LENGTH, AccessLog, Activity, User
 
 AGENT_LENGTH = 300
+SIGNED_IN_DETAIL = "signed in to Bodha Assure"
 
 
 @dataclass(frozen=True)
@@ -53,8 +54,15 @@ def record_practice_access(
 
 
 def record_provider_access(
-    db: AsyncSession, actor: ProviderActor, provider_name: str, action: str, *, note_id: str | None
+    db: AsyncSession,
+    actor: ProviderActor,
+    provider_name: str,
+    action: str,
+    *,
+    note_id: str | None,
+    detail: str | None = None,
 ) -> None:
+    via = SIGNED_IN_DETAIL if actor.signed_in else None
     db.add(
         AccessLog(
             practice_id=actor.practice_id,
@@ -63,6 +71,7 @@ def record_provider_access(
             actor_name=provider_name,
             action=action,
             note_id=note_id,
+            detail="; ".join(part for part in (detail, via) if part) or None,
             ip=actor.ip,
             user_agent=(actor.user_agent or "")[:AGENT_LENGTH] or None,
         )

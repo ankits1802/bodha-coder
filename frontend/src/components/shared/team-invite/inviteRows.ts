@@ -1,4 +1,4 @@
-import type { PracticeRole } from "@/lib/api/types";
+import type { StaffRole } from "@/lib/api/types";
 import { isEmail } from "@/lib/validation";
 import { INVITE_ROWS_TEXT } from "./strings";
 
@@ -6,7 +6,7 @@ export interface InviteRow {
   id: number;
   name: string;
   email: string;
-  role: PracticeRole;
+  role: StaffRole;
   failure: string | null;
 }
 
@@ -16,7 +16,7 @@ export interface RowErrors {
 }
 
 export const FIRST_ROWS = 3;
-const DEFAULT_ROLE: PracticeRole = "coder";
+const DEFAULT_ROLE: StaffRole = "coder";
 
 export function blankRow(id: number): InviteRow {
   return { id, name: "", email: "", role: DEFAULT_ROLE, failure: null };

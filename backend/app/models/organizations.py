@@ -3,7 +3,7 @@ from datetime import date, datetime
 from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.accounts import PRACTICE_MEMBER_ROLES
+from app.models.accounts import STAFF_MEMBER_ROLES
 from app.models.base import Base, LedgerMixin, one_of, timestamp
 
 ACTIVE_ORGANIZATION = "active"
@@ -63,7 +63,7 @@ class DomainClaim(LedgerMixin, Base):
         Index("ix_domain_claims_practice", "practice_id"),
         Index("ix_domain_claims_organization", "organization_id"),
         one_of("join_mode", JOIN_MODES),
-        one_of("join_role", PRACTICE_MEMBER_ROLES),
+        one_of("join_role", STAFF_MEMBER_ROLES),
         CheckConstraint(
             f"verified_via IS NULL OR verified_via IN ({', '.join(repr(item) for item in VERIFICATION_METHODS)})",
             name="verified_via_allowed",
@@ -99,7 +99,7 @@ class DomainJoinRequest(LedgerMixin, Base):
         Index("ix_domain_join_requests_practice", "practice_id", "status", "created_at"),
         one_of("status", JOIN_REQUEST_STATUSES),
         CheckConstraint(
-            f"role IS NULL OR role IN ({', '.join(repr(item) for item in PRACTICE_MEMBER_ROLES)})",
+            f"role IS NULL OR role IN ({', '.join(repr(item) for item in STAFF_MEMBER_ROLES)})",
             name="role_allowed",
         ),
     )

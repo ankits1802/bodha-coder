@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import EmailStr, Field
 
 from app.api.bodies import Body
-from app.core.roles import PRACTICE_ROLES
+from app.core.roles import STAFF_ROLES
 from app.models import DOMAIN_LENGTH, JOIN_MODES
 from app.services.email_domains import ADMIN_MAILBOXES
 from app.services.plans import PLAN_KEYS
@@ -30,7 +30,7 @@ __all__ = [
     "PlacementBody",
 ]
 
-PracticeRoleName = Literal[PRACTICE_ROLES]
+StaffRoleName = Literal[STAFF_ROLES]
 TOKEN_LENGTH = 2000
 
 
@@ -65,13 +65,13 @@ class LocationBody(Body):
 
 
 class AccessBody(Body):
-    role: PracticeRoleName
+    role: StaffRoleName
     reason: str = Field(min_length=3, max_length=200)
 
 
 class PlacementBody(Body):
     practice_id: str = Field(min_length=1, max_length=36)
-    role: PracticeRoleName
+    role: StaffRoleName
 
 
 class OrganizationPersonBody(Body):
@@ -91,7 +91,7 @@ class DomainEmailBody(Body):
 
 class DomainJoinBody(Body):
     mode: Literal[JOIN_MODES]
-    role: PracticeRoleName = "viewer"
+    role: StaffRoleName = "viewer"
 
 
 class DomainLinkBody(Body):
@@ -99,7 +99,7 @@ class DomainLinkBody(Body):
 
 
 class JoinApprovalBody(Body):
-    role: PracticeRoleName
+    role: StaffRoleName
 
 
 class JoinTicketBody(Body):

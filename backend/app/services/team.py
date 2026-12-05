@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor, Client
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.realms import realm_url
-from app.core.roles import INVITABLE_ROLES
+from app.core.roles import INVITABLE_ROLES, STAFF_ROLES
 from app.models import PRACTICE_REALM, Practice, PracticeMembership, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, normal_email
 from app.services.audit_log import record_access, record_activity, record_practice_access
@@ -88,7 +88,7 @@ async def team(db: AsyncSession, actor: Actor) -> list[Member]:
     rows = await db.execute(
         select(User, PracticeMembership)
         .join(PracticeMembership, PracticeMembership.user_id == User.id)
-        .where(PracticeMembership.practice_id == actor.practice_id, LIVE)
+        .where(PracticeMembership.practice_id == actor.practice_id, LIVE, PracticeMembership.role.in_(STAFF_ROLES))
         .order_by(User.name, User.id)
     )
     return [Member(person, membership) for person, membership in rows.tuples()]
@@ -165,7 +165,7 @@ async def send_added(messenger: Messenger, user: User, *, practice_name: str) ->
 async def member(db: AsyncSession, actor: Actor, user_id: str) -> Member:
     person = await db.get(User, user_id)
     membership = await membership_in(db, user_id, actor.practice_id) if person is not None else None
-    if person is None or membership is None or membership.ended_at is not None:
+    if person is None or membership is None or membership.ended_at is not None or membership.role not in STAFF_ROLES:
         raise NotFound("member not found")
     return Member(person, membership)
 

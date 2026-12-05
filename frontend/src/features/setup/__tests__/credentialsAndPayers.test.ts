@@ -58,6 +58,7 @@ describe("credentialing details", () => {
       email: "okafor@clinic.example.com",
       phone: null,
       channel: "email",
+      sign_in: null,
       active: true,
       details: { ...detailsFrom(EMPTY), bills_under: "group", group_npi: "1234567893" },
     };

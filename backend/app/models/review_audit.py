@@ -34,6 +34,9 @@ LEVEL_CHANGE_PURPOSE = "level_change"
 REQUEST_PURPOSES = (QUESTIONS_PURPOSE, LEVEL_CHANGE_PURPOSE)
 EXPORT_FORMATS = ("csv", "claim_lines_csv", "claim_lines_json")
 ATTESTATION_ANSWERS = ("signed", "confirm", "disagree", "accept", "addendum", "approve", "keep")
+VIA_LINK = "link"
+VIA_ACCOUNT = "account"
+PROVIDER_VIAS = (VIA_LINK, VIA_ACCOUNT)
 COMMENT_LENGTH = 2000
 SNAPSHOT_SCHEMA_VERSION = 1
 
@@ -101,6 +104,7 @@ class ProviderAttestation(LedgerMixin, Base):
         one_of("answer", ATTESTATION_ANSWERS),
         CheckConstraint("confirmed", name="confirmed_ticked"),
         Index("ix_provider_attestations_note", "note_id", "created_at"),
+        one_of("via", PROVIDER_VIAS),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"))
@@ -116,6 +120,7 @@ class ProviderAttestation(LedgerMixin, Base):
     comment: Mapped[str | None] = mapped_column(String(COMMENT_LENGTH))
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+    via: Mapped[str] = mapped_column(String(8), default=VIA_LINK, server_default=VIA_LINK)
 
 
 class ReviewComment(LedgerMixin, Base):

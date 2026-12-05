@@ -18,6 +18,7 @@ INBOX_KINDS = (
     "compliance_returned",
     "join_requested",
     "claim_rejected",
+    "provider_requests",
 )
 INBOX_KIND_LENGTH = 24
 QUEUE_VIEW_NAME_LENGTH = 60

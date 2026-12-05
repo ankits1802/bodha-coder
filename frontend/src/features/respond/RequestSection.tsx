@@ -3,13 +3,12 @@
 import { useId } from "react";
 import { Panel } from "@/components/ui/Panel";
 import { useAction } from "@/hooks/useAction";
-import { getProviderDocument } from "@/lib/api/respond";
 import type { ProviderRequest } from "@/lib/api/types";
 import { openDocument } from "@/lib/openDocument";
 import { AddendumPreview } from "./AddendumPreview";
 import { draftFor, type AnswerDraft, type RequestDraft } from "./answers";
 import { NotePanel } from "./NotePanel";
-import { useDraftAutosave, watchExpiry, type SessionHandle } from "./providerSession";
+import { useDraftAutosave, type SessionHandle } from "./providerSession";
 import { QuestionCard } from "./QuestionCard";
 import { RequestHeader } from "./RequestHeader";
 import { RESPOND_TEXT } from "./strings";
@@ -22,7 +21,7 @@ interface RequestSectionProps {
 }
 
 export function usePdf(session: SessionHandle, requestId: string) {
-  return useAction(() => openDocument(() => watchExpiry(getProviderDocument(session.providerToken, requestId), session.onExpired)));
+  return useAction(() => openDocument(() => session.channel.document(requestId)));
 }
 
 export function RequestSection({ request, draft, session, onChange }: RequestSectionProps) {

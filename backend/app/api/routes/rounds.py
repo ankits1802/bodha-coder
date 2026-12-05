@@ -9,11 +9,11 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.rounds import GroupRound, RoundApproved, SampledGroup
 from app.api.wiring import Mail, Sealer
 from app.core.deps import Actor, Db, require
-from app.core.roles import APPROVERS, PRACTICE_ROLES
+from app.core.roles import APPROVERS, STAFF_ROLES
 from app.services import review_rounds
 
 router = APIRouter(prefix="/rounds", tags=["rounds"], route_class=ExactRoute)
-Reader = Annotated[Actor, Depends(require(*PRACTICE_ROLES))]
+Reader = Annotated[Actor, Depends(require(*STAFF_ROLES))]
 Approver = Annotated[Actor, Depends(require(*APPROVERS))]
 
 

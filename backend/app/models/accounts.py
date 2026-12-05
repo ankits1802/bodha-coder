@@ -1,11 +1,15 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp
 
-PRACTICE_MEMBER_ROLES = ("admin", "coder", "cdi", "compliance", "biller", "viewer")
+STAFF_MEMBER_ROLES = ("admin", "coder", "cdi", "compliance", "biller", "viewer")
+PROVIDER_ROLE = "provider"
+PRACTICE_MEMBER_ROLES = (*STAFF_MEMBER_ROLES, PROVIDER_ROLE)
+PROVIDER_LINK = f"(role = '{PROVIDER_ROLE}') = (provider_id IS NOT NULL)"
+LIVE_PROVIDER_LINK = "provider_id IS NOT NULL AND ended_at IS NULL"
 MEMBERSHIP_STATUSES = ("invited", "active", "blocked")
 THEMES = ("system", "light", "dark")
 TEXT_SIZES = ("default", "large", "larger")
@@ -35,6 +39,14 @@ class PracticeMembership(IdMixin, Base):
         ForeignKeyConstraint(["user_id", "realm"], ["users.id", "users.realm"]),
         CheckConstraint("realm = 'practice'", name="realm_practice"),
         Index("ix_practice_memberships_practice_role", "practice_id", "role", "status"),
+        Index(
+            "uq_practice_memberships_live_provider",
+            "provider_id",
+            unique=True,
+            postgresql_where=text(LIVE_PROVIDER_LINK),
+        ),
+        ForeignKeyConstraint(["provider_id", "practice_id"], ["providers.id", "providers.practice_id"]),
+        CheckConstraint(PROVIDER_LINK, name="provider_link"),
         one_of("role", PRACTICE_MEMBER_ROLES),
         one_of("status", MEMBERSHIP_STATUSES),
     )
@@ -44,6 +56,7 @@ class PracticeMembership(IdMixin, Base):
     role: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="invited")
     invited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    provider_id: Mapped[str | None] = mapped_column(String(36))
     ended_at: Mapped[datetime | None] = timestamp()
 
 

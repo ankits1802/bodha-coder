@@ -1,7 +1,7 @@
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.accounts import PRACTICE_MEMBER_ROLES
+from app.models.accounts import STAFF_MEMBER_ROLES
 from app.models.base import Base, LedgerMixin, one_of
 
 USAGE_KINDS = ("task", "stall")
@@ -26,7 +26,7 @@ USAGE_COUNTS_CHECK = " AND ".join(f"{name} >= 0" for name in USAGE_COUNTS)
 class UsageEvent(LedgerMixin, Base):
     __tablename__ = "usage_events"
     __table_args__ = (
-        one_of("role", PRACTICE_MEMBER_ROLES),
+        one_of("role", STAFF_MEMBER_ROLES),
         one_of("kind", USAGE_KINDS),
         one_of("task", USAGE_TASKS),
         one_of("step", USAGE_STEPS),

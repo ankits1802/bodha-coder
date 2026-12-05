@@ -17,3 +17,5 @@ the Upload screen the only way to add more was a small button in the table heade
   primary Choose files button. On touch screens, where nothing can be dragged, the drop line is hidden and
   the button remains. Once files are added, a compact drop strip with Add files sits below the table.
 - An empty queue offers Upload notes to anyone who can upload.
+
+Amended by [0089](0089-provider-accounts.md): every staff role uploads; a provider account does not.

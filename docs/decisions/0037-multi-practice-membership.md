@@ -117,3 +117,5 @@ and `users.status`.
   role and Leave, and links to `/practices/new`.
 - Deleting a practice deletes its memberships, its sessions and its auth events, and deletes only the
   people with no membership in any other practice.
+
+Amended by [0089](0089-provider-accounts.md): providers sign in with a role of their own, which is not a staff role and holds no seat.

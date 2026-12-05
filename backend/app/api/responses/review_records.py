@@ -2,6 +2,7 @@ from typing import Literal
 
 from app.api.responses.base import View
 from app.models import ATTESTATION_ANSWERS, EXPORT_FORMATS, OVERRIDE_REASONS, REQUEST_PURPOSES
+from app.models.review_audit import PROVIDER_VIAS
 
 __all__ = [
     "AttestationRecord",
@@ -83,6 +84,7 @@ class AttestationRecord(View):
     text_revisions: int
     ip: str | None
     user_agent: str | None
+    via: Literal[PROVIDER_VIAS]
 
 
 class CommentMention(View):

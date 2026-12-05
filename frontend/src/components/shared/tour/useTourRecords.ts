@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import { useRemote } from "@/hooks/useRemote";
 import { messageOf } from "@/lib/api/errors";
 import { getTours, saveTour } from "@/lib/api/tours";
+import { hasTour } from "@/lib/roles";
 import type { TourKey, TourOutcome, TourRecord, User } from "@/lib/api/types";
 import { openOverlay } from "../overlays";
 import { showToast } from "../toast/toastStore";
@@ -24,7 +25,7 @@ function recordOf(tour: TourKey, outcome: TourOutcome): TourRecord {
 
 export function useTourRecords(user: User): (outcome: TourOutcome) => void {
   const tour = tourKeyFor(user);
-  const { state, replace } = useRemote(user.billing_only ? null : TOURS_KEY, getTours, TOURS_SECONDS);
+  const { state, replace } = useRemote(hasTour(user) ? TOURS_KEY : null, getTours, TOURS_SECONDS);
   const records = state.status === "success" ? state.data : null;
   const due = records !== null && isTourDue(records, tour);
 

@@ -3,13 +3,13 @@ import { MenuButton, type MenuItem } from "@/components/ui/MenuButton";
 import { Select } from "@/components/ui/Select";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Td, Tr } from "@/components/ui/Table";
-import type { PracticeRole, TeamMember } from "@/lib/api/types";
+import type { StaffRole, TeamMember } from "@/lib/api/types";
 import { MEMBER_STATUS_LABELS, ROLE_LABELS } from "@/lib/labels";
-import { PRACTICE_ROLES } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 import { TEAM_TEXT, type ConfirmKind, type SendKind } from "./strings";
 
 export interface MemberActions {
-  onRole: (member: TeamMember, role: PracticeRole) => void;
+  onRole: (member: TeamMember, role: StaffRole) => void;
   onConfirm: (kind: ConfirmKind, member: TeamMember) => void;
   onSend: (kind: SendKind, member: TeamMember) => void;
   onActivity: (member: TeamMember) => void;
@@ -49,11 +49,11 @@ export function MemberRow({ member, isSelf, onRole, onConfirm, onSend, onActivit
       </Td>
       <Td>
         {editable ? (
-          <Select<PracticeRole>
+          <Select<StaffRole>
             variant="inline"
             label={TEAM_TEXT.roleFor(member.name)}
-            value={member.role as PracticeRole}
-            options={PRACTICE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+            value={member.role as StaffRole}
+            options={STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
             onChange={(role) => onRole(member, role)}
           />
         ) : (

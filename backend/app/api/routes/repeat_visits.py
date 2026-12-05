@@ -9,7 +9,7 @@ from app.api.bodies import Body
 from app.api.responses.base import ExactRoute
 from app.api.responses.repeat_visits import RepeatVisits
 from app.core.deps import Actor, Db, require
-from app.core.roles import ADMINS, PRACTICE_ROLES
+from app.core.roles import ADMINS, STAFF_ROLES
 from app.services import repeat_visit_settings
 from app.services.repeat_visit_settings import (
     MAX_DAYS,
@@ -24,7 +24,7 @@ from app.services.repeat_visit_settings import (
 
 router = APIRouter(tags=["practice"], route_class=ExactRoute)
 Admin = Annotated[Actor, Depends(require(*ADMINS))]
-Member = Annotated[Actor, Depends(require(*PRACTICE_ROLES))]
+Member = Annotated[Actor, Depends(require(*STAFF_ROLES))]
 SpecialtyText = Annotated[str, StringConstraints(min_length=1, max_length=SPECIALTY_LENGTH)]
 
 

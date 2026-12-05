@@ -15,16 +15,27 @@ from app.core.calendar import today_in, zone_named
 from app.core.db import get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.realms import request_site
-from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS
+from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS, PROVIDERS
 from app.core.security import TokenError, read_token
-from app.models import HQ_REALM, Organization, OrganizationMembership, Practice, PracticeMembership, User, utcnow
+from app.models import (
+    HQ_REALM,
+    Organization,
+    OrganizationMembership,
+    Practice,
+    PracticeMembership,
+    Provider,
+    User,
+    utcnow,
+)
 from app.models.organizations import ACTIVE_ORGANIZATION
+from app.models.review_audit import VIA_ACCOUNT, VIA_LINK
 
 ACTIVE_PRACTICE_STATUSES = ("trial", "active")
 ACTIVE_MEMBERSHIP = "active"
 ACTIVITY_WRITE_INTERVAL = timedelta(minutes=1)
 NO_ROLE = ""
 SESSION_ENDED = "session ended"
+ROLE_REFUSED = "your role cannot do this"
 PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
 ROLE_CLAIM = "rol"
@@ -81,10 +92,15 @@ class Client:
 class ProviderActor:
     provider_id: str
     practice_id: str
-    link_id: str
+    link_id: str | None
     ip: str | None
     user_agent: str | None
     verified_at: datetime
+    via: str = VIA_LINK
+
+    @property
+    def signed_in(self) -> bool:
+        return self.via == VIA_ACCOUNT
 
 
 class PlanEnded(Forbidden):
@@ -251,8 +267,20 @@ def require_for_billing(*roles: str) -> Callable[..., Awaitable[Actor]]:
 
 def _in_role(actor: Actor, roles: tuple[str, ...]) -> Actor:
     if actor.role not in roles:
-        raise Forbidden("your role cannot do this")
+        raise Forbidden(ROLE_REFUSED)
     return actor
+
+
+provider_member = require(*PROVIDERS)
+
+
+async def provider_account(db: Db, actor: Annotated[Actor, Depends(provider_member)]) -> ProviderActor:
+    membership = actor.membership
+    provider = await db.get(Provider, membership.provider_id) if membership and membership.provider_id else None
+    if provider is None or provider.practice_id != actor.practice_id or not provider.active or provider.removed_at:
+        raise Forbidden(ROLE_REFUSED)
+    agent = actor.user_agent
+    return ProviderActor(provider.id, provider.practice_id, None, actor.ip, agent, utcnow(), VIA_ACCOUNT)
 
 
 async def current_provider(request: Request, authorization: Annotated[str | None, Header()] = None) -> ProviderActor:

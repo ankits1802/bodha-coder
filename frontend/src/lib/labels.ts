@@ -9,6 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   compliance: "Compliance",
   biller: "Biller",
   viewer: "Viewer",
+  provider: "Provider",
   organization: "Organization admin",
 };
 

@@ -3,23 +3,23 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
-import type { JoinRequestRow, PracticeRole } from "@/lib/api/types";
+import type { JoinRequestRow, StaffRole } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { PRACTICE_ROLES } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 import { TEAM_TEXT } from "./strings";
 
 interface JoinRequestItemProps {
   request: JoinRequestRow;
   busy: boolean;
-  onApprove: (request: JoinRequestRow, role: PracticeRole) => void;
+  onApprove: (request: JoinRequestRow, role: StaffRole) => void;
   onDecline: (request: JoinRequestRow) => void;
 }
 
 const words = TEAM_TEXT.requests;
-const ROLE_OPTIONS = PRACTICE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+const ROLE_OPTIONS = STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
 export function JoinRequestItem({ request, busy, onApprove, onDecline }: JoinRequestItemProps) {
-  const [role, setRole] = useState<PracticeRole>(request.suggested_role);
+  const [role, setRole] = useState<StaffRole>(request.suggested_role);
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline px-4 py-3">
       <div className="flex min-w-0 flex-col">

@@ -1,5 +1,5 @@
 import type { Role } from "@/lib/api/types";
-import { ACCESS_LOG_PATH, SECURITY_SETTINGS_PATH, SETUP_PATH, TEAM_PATH, USAGE_PATH } from "@/lib/paths";
+import { ACCESS_LOG_PATH, MY_NOTES_PATH, SECURITY_SETTINGS_PATH, SETUP_PATH, TEAM_PATH, USAGE_PATH } from "@/lib/paths";
 import { PLAN_PATH, canReach, type Area, type SessionUser } from "@/lib/roles";
 import { SHARED_TEXT } from "../strings";
 import type { NavIconName } from "./NavIcon";
@@ -50,6 +50,7 @@ const SETTINGS_TABS: readonly NavTab[] = [
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "today", area: "today", href: "/today", label: words.today, icon: "calendar", group: "work" },
+  { key: "myNotes", area: "myNotes", href: MY_NOTES_PATH, label: words.myNotes, icon: "list", group: "work" },
   { key: "inbox", area: "inbox", href: "/inbox", label: words.inbox, icon: "bell", group: "work", count: "inbox" },
   { key: "upload", area: "upload", href: "/upload", label: words.upload, icon: "upload", group: "work" },
   { key: "queue", area: "queue", href: "/queue", label: words.queue, icon: "list", group: "work", count: "queue", hiddenFor: ["biller"] },

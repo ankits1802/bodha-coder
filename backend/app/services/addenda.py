@@ -38,11 +38,17 @@ __all__ = [
     "create_request",
     "question_payload",
     "send_request",
+    "shown_questions",
 ]
 
 NO_QUESTION = "choose or write at least one question"
 NOT_EXPIRED = "only an expired request can be asked again"
 DIAGNOSIS = "diagnosis"
+SHOWN_QUESTION_FIELDS = ("key", "text", "topic", "section", "context", "options")
+
+
+def shown_questions(questions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{field: question[field] for field in SHOWN_QUESTION_FIELDS if field in question} for question in questions]
 
 
 @dataclass(frozen=True)

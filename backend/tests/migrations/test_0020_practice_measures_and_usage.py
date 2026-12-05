@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from app.models import USAGE_COUNTS, USAGE_KINDS, USAGE_OUTCOMES, USAGE_STEPS, USAGE_TASKS
-from app.models.accounts import PRACTICE_MEMBER_ROLES
+from app.models.accounts import STAFF_MEMBER_ROLES
 
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 
@@ -45,7 +45,7 @@ def test_the_downgrade_takes_back_only_the_new_steps():
 
 def test_the_migration_allows_exactly_the_vocabulary_the_models_name():
     module = _migration()
-    assert module.PRACTICE_ROLES == PRACTICE_MEMBER_ROLES
+    assert module.PRACTICE_ROLES == STAFF_MEMBER_ROLES
     assert (module.KINDS, module.TASKS, module.OUTCOMES, module.STEPS) == (
         USAGE_KINDS,
         USAGE_TASKS,

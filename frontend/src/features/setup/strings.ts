@@ -1,4 +1,4 @@
-import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, RemovalOutcome, SetupSectionKey } from "@/lib/api/types";
+import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, ProviderSignIn, RemovalOutcome, SetupSectionKey } from "@/lib/api/types";
 
 export type SetupNavKey = SetupSectionKey | "providers" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips";
 
@@ -138,7 +138,24 @@ export const PROVIDER_TEXT = {
   needNpi: (count: number) => (count === 1 ? "1 provider needs an NPI" : `${count} providers need an NPI`),
   show: "Show",
   showAll: "Show all",
-  columns: { name: "Name", specialty: "Specialty", npi: "NPI", place: "Usual place", channel: "Questions by", edit: "Edit" },
+  columns: { name: "Name", specialty: "Specialty", npi: "NPI", place: "Usual place", channel: "Questions by", signIn: "Sign-in", edit: "Edit" },
+  signIn: {
+    states: { invited: "Invited", active: "Signs in", blocked: "Blocked" } satisfies Record<ProviderSignIn, string>,
+    invite: "Invite to sign in",
+    inviteFor: (name: string) => `Invite to sign in for ${name}`,
+    resend: "Resend invite",
+    resendFor: (name: string) => `Resend invite to ${name}`,
+    remove: "Remove sign-in",
+    removeFor: (name: string) => `Remove sign-in for ${name}`,
+    sent: (name: string) => `Invite sent to ${name}`,
+    confirm: {
+      title: (name: string) => `Remove sign-in for ${name}?`,
+      description: "Their requests go back to the emailed link.",
+      action: "Remove sign-in",
+      cancel: "Cancel",
+    },
+    removed: (name: string) => `${name} no longer signs in`,
+  },
   editFor: (name: string) => `Edit ${name}`,
   remove: "Remove",
   removeFor: (name: string) => `Remove ${name}`,

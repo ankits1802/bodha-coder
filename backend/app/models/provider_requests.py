@@ -1,17 +1,18 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, IdMixin, one_of, timestamp
-from app.models.review_audit import REQUEST_PURPOSES
+from app.models.review_audit import PROVIDER_VIAS, REQUEST_PURPOSES, VIA_LINK
 
 REQUEST_STATUSES = ("sent", "answered", "expired", "cancelled")
 REQUEST_CHANNELS = ("email", "sms")
 MESSAGE_KINDS = ("asked", "reminder")
 MESSAGE_ROLES = ("asked", "reminder", "withdrawn")
+MESSAGE_LINK = f"(via = '{VIA_LINK}') = (token_hash IS NOT NULL)"
 DEVICE_AGENT_LENGTH = 300
 DEVICE_ADDRESS_LENGTH = 64
 
@@ -52,13 +53,16 @@ class ProviderMessage(IdMixin, Base):
     __table_args__ = (
         one_of("kind", MESSAGE_KINDS),
         one_of("channel", REQUEST_CHANNELS),
+        one_of("via", PROVIDER_VIAS),
+        CheckConstraint(MESSAGE_LINK, name="link_has_token"),
         Index("ix_provider_messages_provider", "provider_id", "practice_id", "created_at"),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     provider_id: Mapped[str] = mapped_column(ForeignKey("providers.id"))
     kind: Mapped[str] = mapped_column(String(12))
     channel: Mapped[str] = mapped_column(String(8))
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    via: Mapped[str] = mapped_column(String(8), default=VIA_LINK, server_default=VIA_LINK)
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     code_hash: Mapped[str | None] = mapped_column(String(64))
     code_expires_at: Mapped[datetime | None] = timestamp()
     code_attempts: Mapped[int] = mapped_column(Integer, default=0)

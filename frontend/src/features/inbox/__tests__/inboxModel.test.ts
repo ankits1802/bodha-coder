@@ -33,6 +33,8 @@ describe("inbox sentences", () => {
     expect(sentence({ kind: "claim_rejected", actor_name: "Bodha", note_id: null, payload: { source: "999", claims: 3 } })).toBe(
       "3 claims were rejected",
     );
+    expect(sentence({ kind: "provider_requests", actor_name: "Lakeside", note_id: null, payload: { notes: 1 } })).toBe("1 note needs you");
+    expect(sentence({ kind: "provider_requests", actor_name: "Lakeside", note_id: null, payload: { notes: 3 } })).toBe("3 notes need you");
   });
 
   it("names the patient and the visit day only when the note is known", () => {
@@ -51,6 +53,7 @@ describe("inbox targets", () => {
     expect(inboxTarget(inboxEntry({ kind: "join_requested", note_id: null }))).toBe("/settings/team");
     expect(inboxTarget(inboxEntry({ kind: "claim_rejected", note_id: null }))).toBe("/billing");
     expect(inboxTarget(inboxEntry({ kind: "claim_rejected" }))).toBe("/billing");
+    expect(inboxTarget(inboxEntry({ kind: "provider_requests", note_id: null, patient_name: null }))).toBe("/my-notes");
     expect(inboxTarget(inboxEntry({ kind: "level_disagreed", note_id: null }))).toBeNull();
   });
 });

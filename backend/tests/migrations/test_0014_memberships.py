@@ -2,7 +2,7 @@ import importlib.util
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app.core.roles import PRACTICE_ROLES
+from app.core.roles import STAFF_ROLES
 from app.models import AUTH_EVENT_KINDS, MEMBERSHIP_STATUSES
 
 MIGRATION = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0014_practice_memberships.py"
@@ -80,7 +80,7 @@ def test_downgrade_blocks_a_user_blocked_in_their_practice_and_detaches_one_who_
 
 def test_the_migration_names_the_same_roles_statuses_and_event_kinds_as_the_models():
     module = migration()
-    assert module.PRACTICE_MEMBER_ROLES == PRACTICE_ROLES
+    assert module.PRACTICE_MEMBER_ROLES == STAFF_ROLES
     assert module.MEMBERSHIP_STATUSES == MEMBERSHIP_STATUSES
     assert AUTH_EVENT_KINDS[: len(module.AUTH_EVENT_KINDS)] == module.AUTH_EVENT_KINDS
     assert module.revision == "0014"

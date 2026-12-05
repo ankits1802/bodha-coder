@@ -27,7 +27,10 @@ __all__ = [
     "SecuritySettings",
     "SetupSection",
     "SetupSections",
+    "SignInStatus",
 ]
+
+SignInStatus = Literal["invited", "active", "blocked"]
 
 
 class SetupSection(View):
@@ -115,6 +118,7 @@ class Provider(View):
     active: bool
     details: ProviderDetails
     payer: str | None
+    sign_in: SignInStatus | None
 
 
 class ImportedProviders(View):

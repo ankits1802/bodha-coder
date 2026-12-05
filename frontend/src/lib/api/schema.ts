@@ -1631,6 +1631,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/my-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["my_notes_api_my_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/level-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answer_level_change_api_my_notes_level_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["note_api_my_notes_notes__note_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/requests/{request_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["document_api_my_notes_requests__request_id__document_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/requests/{request_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["save_draft_api_my_notes_requests__request_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sign_api_my_notes_sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my-notes/signature/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signature_draft_api_my_notes_signature_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes": {
         parameters: {
             query?: never;
@@ -3263,6 +3375,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/providers/{provider_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invite_provider_api_providers__provider_id__sign_in_post"];
+        delete: operations["remove_provider_sign_in_api_providers__provider_id__sign_in_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/providers/{provider_id}/sign-in/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resend_provider_invite_api_providers__provider_id__sign_in_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quality/eval-cases": {
         parameters: {
             query?: never;
@@ -4353,6 +4497,7 @@ export interface components {
             shown: string;
             text_revisions: number;
             user_agent: string | null;
+            via: "link" | "account";
             wording: string;
         };
         AuditChain: {
@@ -5505,13 +5650,13 @@ export interface components {
             last_active_at: string | null;
             mfa_enabled: boolean;
             name: string;
-            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider";
             status: "invited" | "active" | "blocked";
         };
         HqPersonPractice: {
             id: string;
             name: string;
-            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider";
         };
         HqPlace: {
             active: boolean;
@@ -5629,7 +5774,7 @@ export interface components {
             actor_name: string;
             created_at: string;
             id: string;
-            kind: "provider_answered" | "level_disagreed" | "request_expired" | "mentioned" | "training_assigned" | "payment_failed" | "plan_ending" | "compliance_returned" | "join_requested" | "claim_rejected";
+            kind: "provider_answered" | "level_disagreed" | "request_expired" | "mentioned" | "training_assigned" | "payment_failed" | "plan_ending" | "compliance_returned" | "join_requested" | "claim_rejected" | "provider_requests";
             note_id: string | null;
             patient_name: string | null;
             payload: components["schemas"]["InboxPayload"];
@@ -5910,10 +6055,29 @@ export interface components {
             mai: number;
             units: number;
         };
+        MyNoteRow: {
+            answered_at: string | null;
+            expires_at: string;
+            note_id: string;
+            patient: components["schemas"]["RequestPatient"];
+            place_name: string | null;
+            purpose: "questions" | "level_change";
+            questions: number;
+            request_id: string;
+            service_date: string;
+            visit_type: string;
+        };
+        MyNotes: {
+            done_this_month: number;
+            needs_you: components["schemas"]["MyNoteRow"][];
+            practice_name: string;
+            provider_name: string;
+            waiting: components["schemas"]["MyNoteRow"][];
+        };
         MyOrganizationPractice: {
             combined_billing: boolean;
             id: string;
-            my_role: ("admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer") | null;
+            my_role: ("admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider") | null;
             name: string;
             open: boolean;
             plan: "trial" | "per_chart" | "enterprise";
@@ -6078,7 +6242,7 @@ export interface components {
         OptionReviewer: {
             id: string;
             name: string;
-            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider";
         };
         OrganizationAdminBody: {
             email: string;
@@ -6305,7 +6469,7 @@ export interface components {
         PracticeChoice: {
             id: string;
             name: string;
-            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider";
         };
         PracticeInsight: {
             approved: number;
@@ -6436,6 +6600,7 @@ export interface components {
             payer: string | null;
             phone: string | null;
             place_code: string | null;
+            sign_in: ("invited" | "active" | "blocked") | null;
             specialty: string | null;
         };
         ProviderAgreement: {
@@ -6507,6 +6672,13 @@ export interface components {
             notes: number;
             provider_name: string;
         };
+        ProviderLevelRow: {
+            element: "problems" | "data" | "risk" | "time";
+            met: boolean | null;
+            needed: string | number | null;
+            quotes: string[];
+            shown: string | number | null;
+        };
         ProviderMonth: {
             month: string;
             providers: components["schemas"]["ProviderMonthRow"][];
@@ -6558,6 +6730,7 @@ export interface components {
             expires_at: string;
             id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
+            level_rows: components["schemas"]["ProviderLevelRow"][] | null;
             patient: components["schemas"]["RequestPatient"];
             place_code: string;
             place_name: string | null;
@@ -6986,7 +7159,7 @@ export interface components {
         SecuritySettings: {
             access_log_years: 7 | 8 | 9 | 10;
             idle_minutes: 15 | 30 | 60 | 240 | 480 | 1440 | 10080;
-            mfa_roles: ("admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer")[];
+            mfa_roles: ("admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider")[];
         };
         SenderBody: {
             sender: string;
@@ -7225,7 +7398,7 @@ export interface components {
             last_active_at: string | null;
             mfa_enabled: boolean;
             name: string;
-            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer";
+            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider";
             status: "invited" | "active" | "blocked";
         };
         TextRevision: {
@@ -7380,7 +7553,7 @@ export interface components {
             organizations?: components["schemas"]["OrganizationChoice"][];
             practice: components["schemas"]["PracticeSummary"] | null;
             practices: components["schemas"]["PracticeChoice"][];
-            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "organization";
+            role: "hq" | "admin" | "coder" | "cdi" | "compliance" | "biller" | "viewer" | "provider" | "organization";
         };
         VerifiedDomain: {
             domain: string;
@@ -12967,6 +13140,391 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    my_notes_api_my_notes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNotes"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_level_change_api_my_notes_level_change_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelChangeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LevelChangeResult"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    note_api_my_notes_notes__note_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderRequests"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    document_api_my_notes_requests__request_id__document_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLink"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_draft_api_my_notes_requests__request_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftSaved"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sign_api_my_notes_sign_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedSet"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    signature_draft_api_my_notes_signature_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignatureDraftBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureView"];
+                };
             };
             401: {
                 headers: {
@@ -19458,6 +20016,165 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProviderRemoval"];
                 };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invite_provider_api_providers__provider_id__sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_provider_sign_in_api_providers__provider_id__sign_in_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resend_provider_invite_api_providers__provider_id__sign_in_resend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: {
                 headers: {

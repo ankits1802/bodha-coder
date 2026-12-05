@@ -31,16 +31,26 @@ from app.api.responses.practice import (
 )
 from app.api.responses.practice import Provider as ProviderView
 from app.api.responses.review_records import ReviewSettings
+from app.api.wiring import Mail
 from app.core.deps import Actor, Db, require
-from app.core.roles import ADMINS, COMPLIANCE, PRACTICE_ROLES
+from app.core.roles import ADMINS, COMPLIANCE, STAFF_ROLES
 from app.models import PlaceOfService, Provider, utcnow
-from app.services import access_log_reports, first_run, mips_lists, payers, practice_setup, provider_removal
+from app.services import (
+    access_log_reports,
+    first_run,
+    mips_lists,
+    payers,
+    practice_setup,
+    provider_accounts,
+    provider_removal,
+)
 from app.services.access_log_reports import AccessLogFilter
 from app.services.provider_details import details_view
 
 router = APIRouter(tags=["practice"], route_class=ExactRoute)
 Admin = Annotated[Actor, Depends(require(*ADMINS))]
 Auditor = Annotated[Actor, Depends(require(*COMPLIANCE))]
+Staff = Annotated[Actor, Depends(require(*STAFF_ROLES))]
 
 
 @router.get("/practice/setup", response_model=PracticeSetup)
@@ -85,7 +95,7 @@ async def save_review_settings(body: ReviewSettingsBody, db: Db, actor: Admin) -
 
 
 @router.get("/payers", response_model=list[PayerOption])
-async def active_payers(actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]) -> list[dict[str, Any]]:
+async def active_payers(actor: Staff) -> list[dict[str, Any]]:
     practice = actor.practice
     listed = payers.payer_list(practice) if practice is not None else []
     return [
@@ -112,9 +122,10 @@ async def remove_payer(payer_key: str, db: Db, actor: Admin) -> None:
 
 
 @router.get("/providers", response_model=list[ProviderView])
-async def providers(db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]) -> list[dict[str, Any]]:
+async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
     listed = select(Provider).where(Provider.practice_id == actor.practice_id, Provider.removed_at.is_(None))
     rows = await db.scalars(listed.order_by(Provider.name))
+    sign_ins = await provider_accounts.provider_sign_ins(db, actor.practice_id)
     return [
         {
             **{
@@ -134,6 +145,7 @@ async def providers(db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_RO
                 )
             },
             "details": details_view(row.details or {}),
+            "sign_in": sign_ins.get(row.id),
         }
         for row in rows
     ]
@@ -155,6 +167,21 @@ async def remove_provider(provider_id: str, db: Db, actor: Admin) -> dict[str, s
     return {"outcome": await provider_removal.remove_provider(db, actor, provider_id)}
 
 
+@router.post("/providers/{provider_id}/sign-in", status_code=204)
+async def invite_provider(provider_id: str, db: Db, mail: Mail, actor: Admin) -> None:
+    await provider_accounts.invite_provider(db, mail, actor, provider_id)
+
+
+@router.post("/providers/{provider_id}/sign-in/resend", status_code=204)
+async def resend_provider_invite(provider_id: str, db: Db, mail: Mail, actor: Admin) -> None:
+    await provider_accounts.resend_provider_invite(db, mail, actor, provider_id)
+
+
+@router.delete("/providers/{provider_id}/sign-in", status_code=204)
+async def remove_provider_sign_in(provider_id: str, db: Db, actor: Admin) -> None:
+    await provider_accounts.remove_provider_sign_in(db, actor, provider_id)
+
+
 @router.post("/providers/import", response_model=ImportedProviders)
 async def import_providers(body: ImportBody, db: Db, actor: Admin) -> dict[str, int]:
     imported = await practice_setup.import_providers(db, actor, body.csv)
@@ -162,7 +189,7 @@ async def import_providers(body: ImportBody, db: Db, actor: Admin) -> dict[str, 
 
 
 @router.get("/places", response_model=list[Place])
-async def places(db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]) -> list[dict[str, str]]:
+async def places(db: Db, actor: Staff) -> list[dict[str, str]]:
     rows = await db.scalars(select(PlaceOfService).where(PlaceOfService.active.is_(True)).order_by(PlaceOfService.code))
     return [{"code": row.code, "name": row.name} for row in rows]
 

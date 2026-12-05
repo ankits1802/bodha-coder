@@ -6,6 +6,7 @@ import { signProviderRequests } from "@/lib/api/respond";
 import { draftProviderSignature } from "@/lib/api/signatures";
 import type { SignatureView } from "@/lib/api/types";
 import type { RequestDrafts } from "../answers";
+import { linkChannel } from "../providerSession";
 import { SignAllPanel } from "../SignAllPanel";
 import { providerRequest } from "./requestFixture";
 import { SAVED_SIGNATURE } from "./signatureFixture";
@@ -20,7 +21,7 @@ vi.mock("@/components/shared/signature/signatureImage", async (importOriginal) =
 const BODY = { source: "typed" as const, typed_name: "Elena Varga", image: SAVED_SIGNATURE.image };
 const ANSWERED: RequestDrafts = { "request-1": { answers: { "dx:N18.30": { choice: "Stage 3a", comment: "" } }, wording: null } };
 const ITEMS = [{ request_id: "request-1", answers: [{ key: "dx:N18.30", choice: "Stage 3a", comment: null }], wording: null }];
-const SESSION = { providerToken: "provider-token", onExpired: vi.fn(), onActivity: vi.fn(), reload: vi.fn() };
+const SESSION = { channel: linkChannel("provider-token", vi.fn()), onActivity: vi.fn(), reload: vi.fn() };
 
 function renderPanel(remembered: SignatureView | null = SAVED_SIGNATURE, drafts: RequestDrafts = ANSWERED) {
   const onSigned = vi.fn();

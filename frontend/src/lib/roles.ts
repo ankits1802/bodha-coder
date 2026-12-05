@@ -1,15 +1,19 @@
-import type { PracticeRole, Role, User } from "@/lib/api/types";
-import { ACCOUNT_PATH, organizationPath } from "@/lib/paths";
+import type { PracticeRole, Role, StaffRole, User } from "@/lib/api/types";
+import { ACCOUNT_PATH, INBOX_PATH, MY_NOTES_PATH, organizationPath } from "@/lib/paths";
 
 export type SessionUser = Pick<User, "role" | "billing_only" | "organizations">;
 
 export const PLAN_PATH = "/settings/plan";
 
-export const PRACTICE_ROLES: readonly PracticeRole[] = ["admin", "coder", "cdi", "compliance", "biller", "viewer"];
+export const STAFF_ROLES: readonly StaffRole[] = ["admin", "coder", "cdi", "compliance", "biller", "viewer"];
+export const PROVIDER_ROLE = "provider" satisfies PracticeRole;
+export const PRACTICE_ROLES: readonly PracticeRole[] = [...STAFF_ROLES, PROVIDER_ROLE];
+const PROVIDERS: readonly Role[] = [PROVIDER_ROLE];
 const HQ: readonly Role[] = ["hq"];
 const ADMINS: readonly Role[] = ["admin"];
 const NOTE_KEEPERS: readonly Role[] = ["admin", "coder"];
 const NOTE_READERS: readonly Role[] = ["admin", "coder", "cdi", "compliance", "biller"];
+const INBOX_READERS: readonly Role[] = [...NOTE_READERS, PROVIDER_ROLE];
 const DECIDERS: readonly Role[] = ["admin", "coder", "cdi", "compliance"];
 const APPROVERS: readonly Role[] = ["admin", "coder", "compliance"];
 const ASKERS: readonly Role[] = ["admin", "coder", "cdi"];
@@ -36,6 +40,7 @@ export type Area =
   | "usage"
   | "account"
   | "help"
+  | "myNotes"
   | "hq";
 
 export type Action =
@@ -57,9 +62,9 @@ export type Action =
   | "setPayer";
 
 const AREA_ROLES: Record<Area, readonly Role[]> = {
-  today: PRACTICE_ROLES,
-  inbox: NOTE_READERS,
-  upload: PRACTICE_ROLES,
+  today: STAFF_ROLES,
+  inbox: INBOX_READERS,
+  upload: STAFF_ROLES,
   queue: NOTE_READERS,
   compliance: COMPLIANCE,
   billing: BILLERS,
@@ -72,7 +77,8 @@ const AREA_ROLES: Record<Area, readonly Role[]> = {
   accessLog: COMPLIANCE,
   usage: ADMINS,
   account: [...PRACTICE_ROLES, "organization"],
-  help: PRACTICE_ROLES,
+  help: STAFF_ROLES,
+  myNotes: PROVIDERS,
   hq: HQ,
 };
 
@@ -130,17 +136,27 @@ export function isOrganizationOnly(user: SessionUser): boolean {
   return user.role === "organization";
 }
 
+export function isProvider(user: SessionUser | null | undefined): boolean {
+  return user?.role === PROVIDER_ROLE;
+}
+
+export function hasTour(user: SessionUser): boolean {
+  return !user.billing_only && !isProvider(user);
+}
+
 function isWithin(base: string, pathname: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+const PROVIDER_PATHS: readonly string[] = [MY_NOTES_PATH, INBOX_PATH, ACCOUNT_PATH];
+
 export function canOpenPath(user: SessionUser, pathname: string): boolean {
   const organizations = user.organizations ?? [];
-  if (isOrganizationOnly(user)) {
-    return pathname === ACCOUNT_PATH || organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
-  }
-  if (!user.billing_only || pathname === PLAN_PATH) return true;
-  return organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
+  const inOrganization = organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
+  if (isOrganizationOnly(user)) return pathname === ACCOUNT_PATH || inOrganization;
+  if (user.billing_only) return pathname === PLAN_PATH || organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
+  if (isProvider(user)) return inOrganization || PROVIDER_PATHS.some((base) => isWithin(base, pathname));
+  return true;
 }
 
 const HOMES: Partial<Record<Role, string>> = { hq: "/hq", biller: "/billing", compliance: "/compliance" };
@@ -150,6 +166,7 @@ export function homeFor(user: SessionUser): string {
   if (isOrganizationOnly(user) && paying) return organizationPath(paying.id);
   if (user.billing_only && user.role !== "admin" && paying) return organizationPath(paying.id, "plan");
   if (user.billing_only) return PLAN_PATH;
+  if (isProvider(user)) return MY_NOTES_PATH;
   return HOMES[user.role] ?? "/today";
 }
 

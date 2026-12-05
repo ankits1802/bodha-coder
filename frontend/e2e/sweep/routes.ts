@@ -1,6 +1,6 @@
 import { NAV_ITEMS, type NavItem } from "../../src/components/shared/sidebar/navItems";
-import type { PracticeRole } from "../../src/lib/api/types";
-import { PRACTICE_ROLES, canUse, type Area } from "../../src/lib/roles";
+import type { StaffRole } from "../../src/lib/api/types";
+import { STAFF_ROLES, canUse, type Area } from "../../src/lib/roles";
 import type { Who } from "./world";
 
 export interface Route {
@@ -28,5 +28,5 @@ export const PRACTICE_ROUTES: readonly Route[] = [
 export const HQ_ROUTES: readonly string[] = NAV_ITEMS.filter((item) => item.group === "platform").map((item) => item.href);
 
 export function rolesFor(area: Area): Who[] {
-  return PRACTICE_ROLES.filter((role: PracticeRole) => canUse(role, area));
+  return STAFF_ROLES.filter((role: StaffRole) => canUse(role, area));
 }

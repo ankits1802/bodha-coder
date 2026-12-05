@@ -4,10 +4,10 @@ from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, Str
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.accounts import PRACTICE_MEMBER_ROLES
+from app.models.accounts import STAFF_MEMBER_ROLES
 from app.models.base import Base, LedgerMixin, timestamp
 
-SSO_NEW_PERSON_ROLES = tuple(role for role in PRACTICE_MEMBER_ROLES if role != "admin")
+SSO_NEW_PERSON_ROLES = tuple(role for role in STAFF_MEMBER_ROLES if role != "admin")
 SSO_ENTITY_ID_LENGTH = 1024
 SSO_URL_LENGTH = 2048
 SSO_ATTRIBUTE_LENGTH = 255

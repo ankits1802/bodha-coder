@@ -7,8 +7,9 @@ sentence in the note behind every suggested change. Each note is then put in fro
 ready to approve, needs a coder, a question for the provider, or a compliance decision. Approved claims
 are exported for your billing system or sent to your clearinghouse.
 
-Practice staff sign in at www.bodhaai.co. Bodha HQ staff sign in at admin.bodhaai.co. A provider who is
-asked a question does not sign in: they answer through a secure link. How signing in works, and what
+Practice staff sign in at www.bodhaai.co. Bodha HQ staff sign in at admin.bodhaai.co. A provider the
+practice invited signs in at www.bodhaai.co too and sees [their notes](#provider-signed-in); a provider
+without an account answers through a secure link. How signing in works, and what
 everyone shares, is in [Shared by everyone](#shared-by-everyone).
 
 ## Roles at a glance
@@ -23,12 +24,14 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 | Viewer | Follows the practice's figures and uploads notes; cannot open notes | Today, Upload notes, Insights |
 | Organization admin | Looks after a group of practices: practices, people, combined billing, sign-in | The organization's Practices, Insights, Plan, Domains, Single sign-on |
 | Platform admin (Bodha HQ) | Bodha staff who run the platform | Overview, Practices, Organizations, Spend, Usage, Activity log, Demo requests, Team, Security |
-| Provider (no account) | Answers questions about their own visit notes and signs the addenda | Questions about visit notes, opened from the secure link |
+| Provider (signed in) | Answers questions about their own visit notes and signs the addenda, from their account | My notes, Inbox |
+| Provider (no account) | The same, through the emailed link | Questions about visit notes, opened from the secure link |
 
-Every practice role can [upload notes](#uploading-notes), open [Help](#getting-help) and use their own
+Every staff role (all but Provider) can [upload notes](#uploading-notes), open [Help](#getting-help) and use their own
 [Account page](#your-account-page); these, with appearance, signing in and switching practices, are
 described once in [Shared by everyone](#shared-by-everyone). After signing in, billers start on
-**Billing**, compliance on **Compliance**, HQ on **Overview**, and everyone else on **Today**.
+**Billing**, compliance on **Compliance**, providers on **My notes**, HQ on **Overview**, and everyone else on
+**Today**.
 
 ## How a note moves
 
@@ -105,7 +108,12 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   details. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
   notes yet off the list (one added by mistake frees its place on the plan at once; Bodha keeps the record);
   a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
-  inactive ones are listed last.
+  inactive ones are listed last. The **Sign-in** column offers **Invite to sign in** for an active provider
+  with an email: they get an email to set a password and then sign in to see their own notes
+  ([Provider signed in](#provider-signed-in)). The column then shows **Invited** with **Resend invite**, or
+  **Signs in**; **Remove sign-in** (confirmed) ends it. Making the provider inactive or removing them ends
+  the sign-in too. An email that already signs in to the practice, as a team member or another provider,
+  is refused. Provider accounts do not use seats and are not listed under Team.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
   code). Only active payors can be chosen at upload.
 - **Payments**: **Charges** (**Add charge** or **Import**) gives the charge for each CPT or HCPCS code,
@@ -196,7 +204,7 @@ it, **Service tier** shows your tier (**Coding**, **Coding and feedback** or **C
 ### Settings, Security
 
 - **Two-step verification required for**: the roles that must enter a six-digit code at sign-in. New
-  practices start with Admin and Compliance.
+  practices start with Admin, Compliance and Provider.
 - **Sign out after inactivity**: 15 minutes, 30 minutes, 1 hour, 4 hours, 8 hours, 1 day or 7 days (the
   default).
 - **Keep the access log for**: 7 to 10 years.
@@ -594,9 +602,28 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
 
 The account menu has **Take the tour** and **Sign out**. HQ has no Help page.
 
+## Provider signed in
+
+A provider the practice invited from **Settings**, **Setup**, **Providers** sets a password from the email,
+sets up two-step (the practice asks for it unless it turned it off) and signs in at www.bodhaai.co. The
+sidebar holds **My notes** and **Inbox**; the account menu holds **Account**, **Appearance** and **Sign out**.
+Nothing else of the practice opens: no queue, upload, billing, insights or settings, no other provider's
+notes, and no money, audit risk or reviewers' notes.
+
+- **My notes** has three parts. **Needs you** lists every open question and visit level request for you at
+  this practice, each with the visit date, the patient, what is asked (**2 questions** or **Visit level**) and
+  **Answer by** with the deadline. **Waiting** lists the notes you signed an addendum for while Bodha reads
+  them again. **Done this month** counts your notes this month whose visit level was correct.
+- Open a note to answer it exactly as on the secure link below: your note, the questions, the addendum
+  preview, your signature and **Sign and add to note**. A visit level request also lists, for **Problems**,
+  **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
+  the quotes.
+- Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with **Sign in to
+  Bodha Assure**. It carries no link to the requests and no code. The **Inbox** shows "3 notes need you".
+
 ## Provider answering through the secure link
 
-Providers do not have an account. When a coder, CDI specialist, compliance or an admin asks a question, the
+Providers who were not invited to sign in answer through a link. When a coder, CDI specialist, compliance or an admin asks a question, the
 provider gets an email from "{Practice} via Bodha Assure", replying to the person who asked. It greets them
 by name, says who asked, how many notes and questions and about how long they take, the deadline, that the
 answers become a signed addendum in their own words, how to reach the practice and why they received it. It
@@ -647,7 +674,7 @@ provider sees only their own requests at that practice and cannot change codes.
 
 ### Uploading notes
 
-Every practice role can upload. Open **Upload notes**, or drag notes onto any page (**Drop notes to
+Every staff role can upload. Open **Upload notes**, or drag notes onto any page (**Drop notes to
 upload**) to be taken there with the files.
 
 1. Drop the files on **Drop visit notes here** or use **Choose files**. Only PDF and Word (`.docx`)

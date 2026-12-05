@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
 import { useAction } from "@/hooks/useAction";
-import { signProviderRequests } from "@/lib/api/respond";
 import type { ProviderRequest, SignatureView, SignedAddendum } from "@/lib/api/types";
 import { isComplete, signItems, type RequestDrafts } from "./answers";
-import { watchExpiry, type SessionHandle } from "./providerSession";
+import type { SessionHandle } from "./providerSession";
 import { ProviderSignature } from "./ProviderSignature";
 import { RESPOND_TEXT } from "./strings";
 import { useProviderSigning } from "./useProviderSigning";
@@ -32,9 +31,8 @@ export function SignAllPanel({ requests, drafts, providerName, remembered, sessi
   const attestation = requests[0]?.attestation ?? "";
   const missing = unansweredCount(requests, drafts);
   const sign = useAction(async () => {
-    const choice = await watchExpiry(signing.choose(session.providerToken), session.onExpired);
-    const body = { items: signItems(requests, drafts), confirmed: true, attestation, ...choice };
-    return watchExpiry(signProviderRequests(session.providerToken, body), session.onExpired);
+    const choice = await signing.choose(session.channel);
+    return session.channel.sign({ items: signItems(requests, drafts), confirmed: true, attestation, ...choice });
   });
   const ready = missing === 0 && confirmed && signing.ready;
 

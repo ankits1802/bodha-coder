@@ -1,0 +1,48 @@
+import { request } from "./client";
+import type {
+  DocumentLink,
+  DraftBody,
+  DraftSaved,
+  LevelChangeBody,
+  LevelChangeResult,
+  MyNotes,
+  ProviderRequests,
+  SignBody,
+  SignatureDraftBody,
+  SignatureView,
+  SignedSet,
+} from "./types";
+
+const BASE = "/api/my-notes";
+
+function requestPath(requestId: string, tail: string): string {
+  return `${BASE}/requests/${encodeURIComponent(requestId)}/${tail}`;
+}
+
+export function getMyNotes(): Promise<MyNotes> {
+  return request<MyNotes>(BASE);
+}
+
+export function getMyNote(noteId: string): Promise<ProviderRequests> {
+  return request<ProviderRequests>(`${BASE}/notes/${encodeURIComponent(noteId)}`);
+}
+
+export function getMyNoteDocument(requestId: string): Promise<DocumentLink> {
+  return request<DocumentLink>(requestPath(requestId, "document"));
+}
+
+export function saveMyNoteDraft(requestId: string, body: DraftBody): Promise<DraftSaved> {
+  return request<DraftSaved>(requestPath(requestId, "draft"), { method: "PUT", body });
+}
+
+export function signMyNotes(body: SignBody): Promise<SignedSet> {
+  return request<SignedSet>(`${BASE}/sign`, { body });
+}
+
+export function answerMyLevel(body: LevelChangeBody): Promise<LevelChangeResult> {
+  return request<LevelChangeResult>(`${BASE}/level-change`, { body });
+}
+
+export function draftMySignature(body: SignatureDraftBody): Promise<SignatureView> {
+  return request<SignatureView>(`${BASE}/signature/drafts`, { body });
+}

@@ -159,6 +159,7 @@ export type Place = Schemas["Place"];
 export type ImportedProviders = Schemas["ImportedProviders"];
 export type ProviderRemoval = Schemas["ProviderRemoval"];
 export type RemovalOutcome = ProviderRemoval["outcome"];
+export type ProviderSignIn = NonNullable<Provider["sign_in"]>;
 
 export type BillingRow = Schemas["BillingRow"];
 export type BillingSummary = Schemas["BillingSummary"];
@@ -213,6 +214,7 @@ export type SetupSection = Schemas["SetupSection"];
 export type SetupSectionKey = Exclude<keyof Schemas["SetupSections"], "providers">;
 export type SecuritySettings = Schemas["SecuritySettings"];
 export type PracticeRole = SecuritySettings["mfa_roles"][number];
+export type StaffRole = Exclude<PracticeRole, "provider">;
 export type IdleMinutes = SecuritySettings["idle_minutes"];
 export type AccessLogYears = SecuritySettings["access_log_years"];
 export type Payer = Schemas["Payer"];
@@ -269,6 +271,9 @@ export type LevelChangeBody = Schemas["LevelChangeBody"];
 export type LevelAnswer = LevelChangeBody["answer"];
 export type LevelChangeResult = Schemas["LevelChangeResult"];
 export type ProviderRequests = Schemas["ProviderRequests"];
+export type ProviderLevelRow = Schemas["ProviderLevelRow"];
+export type MyNotes = Schemas["MyNotes"];
+export type MyNoteRow = Schemas["MyNoteRow"];
 export type RespondLink = Schemas["RespondLink"];
 export type ClosedRequest = Schemas["ClosedRequest"];
 export type ClosedStatus = ClosedRequest["status"];
@@ -492,7 +497,7 @@ export type DemoRequest = Schemas["DemoBody"];
 export type SampleInput = Schemas["SampleBody"];
 export type TrainingInput = Schemas["TrainingBody"];
 export type PayerInput = Omit<Payer, "id">;
-export type ProviderInput = Omit<Provider, "id" | "channel"> & { channel: Channel | null };
+export type ProviderInput = Omit<Provider, "id" | "channel" | "sign_in"> & { channel: Channel | null };
 
 export type MdmLevel = "Straightforward" | "Low" | "Moderate" | "High";
 
@@ -543,11 +548,11 @@ export type RemittanceFilter = "all" | "downcoded" | "denied" | "unmatched";
 export interface InviteBody {
   name: string;
   email: string;
-  role: PracticeRole;
+  role: StaffRole;
 }
 
 export interface MemberUpdate {
-  role?: PracticeRole;
+  role?: StaffRole;
   blocked?: boolean;
 }
 

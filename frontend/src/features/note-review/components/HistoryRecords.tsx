@@ -79,7 +79,7 @@ export function AttestationHistory({ attestations }: { attestations: Attestation
               <span className="text-footnote text-secondary">{words.answer[record.answer]}</span>
             </>
           }
-          meta={joinMeta([record.provider, words.confirmed(record.wording), record.ip ? words.from(record.ip) : null])}
+          meta={joinMeta([record.provider, words.via[record.via], words.confirmed(record.wording), record.ip ? words.from(record.ip) : null])}
         >
           <p className="m-0 text-callout whitespace-pre-wrap">{record.shown}</p>
           {record.comment ? <p className="m-0 text-callout">{record.comment}</p> : null}
