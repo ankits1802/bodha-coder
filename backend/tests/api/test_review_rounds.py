@@ -36,7 +36,7 @@ async def test_a_round_samples_at_least_five_and_one_click_approves_the_rest(har
 
     approved = await harness.client.post(f"{ROUNDS}/{round_['id']}/approve", headers=practice.admin)
 
-    assert approved.json() == {"approved": sorted(ids), "skipped": []}
+    assert approved.json() == {"approved": sorted(ids), "skipped": [], "more": False}
     for note_id in ids:
         assert (await note_detail(harness, practice, note_id))["note"]["status"] == "approved"
     assert (await harness.client.get(f"{ROUNDS}/level_correct", headers=practice.admin)).json()["round"] is None

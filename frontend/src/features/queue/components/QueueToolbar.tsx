@@ -4,6 +4,7 @@ import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueSort } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
 import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { laneChanges, laneChoice, type LaneChoice } from "../queueViews";
 import { QUEUE_TEXT } from "../strings";
@@ -56,7 +57,7 @@ export function QueueToolbar({ filters, counts, providers }: QueueToolbarProps) 
             { value: "", label: QUEUE_TEXT.allGroups },
             ...LEVEL_GROUPS.map((group) => ({
               value: group,
-              label: counts ? `${LEVEL_GROUP_LABELS[group]} (${counts.groups[group].total})` : LEVEL_GROUP_LABELS[group],
+              label: counts ? QUEUE_TEXT.groupOption(LEVEL_GROUP_LABELS[group], formatCount(counts.groups[group].total)) : LEVEL_GROUP_LABELS[group],
               tone: LEVEL_GROUP_TONES[group],
             })),
           ]}

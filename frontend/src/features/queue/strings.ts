@@ -21,6 +21,7 @@ export const QUEUE_TEXT = {
   allProviders: "All providers",
   groupFilter: "Visit level",
   allGroups: "Every level",
+  groupOption: (group: string, count: string) => `${group} (${count})`,
   round: {
     label: (group: string) => `${group} sample`,
     loading: "Loading the sample",

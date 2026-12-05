@@ -112,7 +112,7 @@ async def advance(db: AsyncSession, round_: ReviewRound) -> None:
     elif _can_recover(round_, members, len(sampled), misses) and await _widen(db, round_, members, len(sampled)):
         round_.status = CHECKING
     else:
-        await _end(round_, members)
+        await _end(db, round_, members)
 
 
 def _can_recover(round_: ReviewRound, members: list[RoundNote], count: int, misses: int) -> bool:
@@ -121,10 +121,12 @@ def _can_recover(round_: ReviewRound, members: list[RoundNote], count: int, miss
     return not round_.widened and more > 0 and passes(count + more, misses, round_.pass_percent)
 
 
-async def _end(round_: ReviewRound, members: list[RoundNote]) -> None:
+async def _end(db: AsyncSession, round_: ReviewRound, members: list[RoundNote]) -> None:
     now = utcnow()
     for member in members:
-        member.released_at = member.released_at or now
+        if member.released_at is None:
+            member.released_at = now
+            (await db.get_one(Note, member.note_id)).sampleable = False
     round_.status = ENDED
 
 
