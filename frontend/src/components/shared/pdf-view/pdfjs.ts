@@ -1,6 +1,6 @@
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import type { TextItem, TextMarkedContent } from "pdfjs-dist/types/src/display/api";
-import type { OpenPdf, PdfFile, PdfPageSource, PdfTextRun } from "./pdfFile";
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
+import type { TextItem, TextMarkedContent, TextStyle } from "pdfjs-dist/types/src/display/api";
+import type { OpenPdf, PdfFile, PdfPageSource, PdfRender, PdfTextRun } from "./pdfFile";
 
 export const PDF_ASSET_ROOT = "/pdfjs";
 const WORKER_FILE = "pdf.worker.min.mjs";
@@ -21,23 +21,40 @@ function isTextItem(item: TextItem | TextMarkedContent): item is TextItem {
   return "str" in item;
 }
 
-function runOf(item: TextItem): PdfTextRun {
-  return { text: item.str, transform: item.transform, width: item.width, height: item.height, endsLine: item.hasEOL };
+function runOf(item: TextItem, styles: Record<string, TextStyle>): PdfTextRun {
+  const font = styles[item.fontName]?.fontFamily ?? "";
+  return { text: item.str, transform: item.transform, width: item.width, height: item.height, font, endsLine: item.hasEOL };
+}
+
+async function textOf(page: PDFPageProxy): Promise<PdfTextRun[]> {
+  const content = await page.getTextContent();
+  return content.items.filter(isTextItem).map((item) => runOf(item, content.styles));
 }
 
 function pageOf(pdfjs: PdfLibrary, page: PDFPageProxy): PdfPageSource {
   const viewport = page.getViewport({ scale: 1 });
+  let drawing: RenderTask | null = null;
   const cancelled = (error: unknown) => {
     if (!(error instanceof pdfjs.RenderingCancelledException)) throw error;
   };
-  return {
-    frame: { width: viewport.width, height: viewport.height, transform: viewport.transform },
-    text: async () => (await page.getTextContent()).items.filter(isTextItem).map(runOf),
-    render: (canvas, scale) => {
-      const task = page.render({ canvas, viewport: page.getViewport({ scale }) });
-      return { done: task.promise.catch(cancelled), cancel: () => task.cancel() };
-    },
+  const render = (canvas: HTMLCanvasElement, scale: number): PdfRender => {
+    const task = page.render({ canvas, viewport: page.getViewport({ scale }) });
+    drawing = task;
+    const settle = () => {
+      if (drawing === task) drawing = null;
+    };
+    const done = task.promise.then(settle, (error: unknown) => {
+      settle();
+      cancelled(error);
+    });
+    return { done, cancel: () => task.cancel() };
   };
+  const release = () => {
+    drawing?.cancel();
+    drawing = null;
+    page.cleanup();
+  };
+  return { frame: { width: viewport.width, height: viewport.height, transform: viewport.transform }, text: () => textOf(page), render, release };
 }
 
 function fileOf(pdfjs: PdfLibrary, document: PDFDocumentProxy, destroy: () => Promise<void>): PdfFile {
@@ -47,7 +64,7 @@ function fileOf(pdfjs: PdfLibrary, document: PDFDocumentProxy, destroy: () => Pr
 export const openPdf: OpenPdf = async (data) => {
   const pdfjs = await library();
   const task = pdfjs.getDocument({
-    data: new Uint8Array(data),
+    data: new Uint8Array(data.slice(0)),
     useWasm: false,
     wasmUrl: pdfAssetUrl(pdfjs.version, "wasm/"),
     standardFontDataUrl: pdfAssetUrl(pdfjs.version, "standard_fonts/"),

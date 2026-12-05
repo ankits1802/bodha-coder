@@ -6,11 +6,12 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { Finding, NoteText } from "@/lib/api/types";
-import type { Mark } from "@/lib/highlight";
+import { containsQuote, type Mark } from "@/lib/highlight";
 import { marksFor } from "../findings";
 import { useQuoteFocus, type FocusedQuote } from "../quoteFocus";
 import type { ShownEntry } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
+import { useNotePdfFile } from "../useNotePdfFile";
 import { useNoteView, type NoteView } from "../useNoteView";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
@@ -58,8 +59,10 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
   const marks = useNoteMarks(findings, shown, focused);
   const ordered = useMemo(() => [...texts].sort((a, b) => a.revision - b.revision), [texts]);
   const sources = useMemo(() => ordered.filter((text) => text.source === "document").map((text) => text.text), [ordered]);
+  const addenda = useMemo(() => ordered.filter((text) => text.source === "addendum"), [ordered]);
   const revision = ordered.findLast((text) => text.source === "document")?.revision ?? 0;
-  const onMark: MarkHandler | undefined = shown && onShow ? (keys, element) => setPeek(peekAt(keys, element)) : undefined;
+  const loadPdf = useNotePdfFile(pdf?.noteId ?? "", revision);
+  const onMark: MarkHandler | undefined = shown && onShow ? (keys, element, opener) => setPeek(peekAt(keys, element, opener)) : undefined;
   const view: NoteView = pdf ? choice.view : "text";
 
   function showEntry(key: string): void {
@@ -72,6 +75,12 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
     choice.showText();
     quotes?.focus(quote);
     focusMarkIn(body.current);
+  }
+
+  function openMissedFocus(): void {
+    const quote = focused?.quote;
+    if (!quote || addenda.some((text) => containsQuote(text.text, quote)) || !sources.some((text) => containsQuote(text, quote))) return;
+    openQuote(quote);
   }
 
   return (
@@ -92,19 +101,20 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
         {pdf && view === "pdf" ? (
           <NotePdfView
             key={`${pdf.noteId}-${revision}`}
-            noteId={pdf.noteId}
+            load={loadPdf}
             marks={marks}
             sources={sources}
             focusTurn={focused?.turn ?? 0}
             openPending={pdf.openPending}
             onMark={onMark}
             onQuote={openQuote}
+            onFocusMissed={openMissedFocus}
             onOpenPdf={pdf.onOpen}
             onFailed={choice.fail}
           />
         ) : null}
         <NoteTexts
-          texts={view === "pdf" ? ordered.filter((text) => text.source === "addendum") : ordered}
+          texts={view === "pdf" ? addenda : ordered}
           marks={marks}
           focused={focused}
           showEmpty={view === "text"}

@@ -31,8 +31,8 @@ export function getNoteDocument(noteId: string): Promise<DocumentLink> {
   return request<DocumentLink>(notePath(noteId, "/document"));
 }
 
-export async function getNoteDocumentFile(noteId: string): Promise<ArrayBuffer> {
-  const { blob } = await requestFile(notePath(noteId, "/document/file"));
+export async function getNoteDocumentFile(noteId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const { blob } = await requestFile(notePath(noteId, "/document/file"), { signal });
   return blob.arrayBuffer();
 }
 

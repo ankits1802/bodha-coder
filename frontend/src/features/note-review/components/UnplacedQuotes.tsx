@@ -1,3 +1,6 @@
+"use client";
+
+import { useId, useState } from "react";
 import { TextButton } from "@/components/ui/TextButton";
 import { REVIEW_TEXT } from "../strings";
 
@@ -6,14 +9,20 @@ interface UnplacedQuotesProps {
   onQuote: (quote: string) => void;
 }
 
+export const FIRST_UNPLACED = 3;
+
 export function UnplacedQuotes({ quotes, onQuote }: UnplacedQuotesProps) {
+  const [all, setAll] = useState(false);
+  const list = useId();
   if (quotes.length === 0) return null;
   const heading = REVIEW_TEXT.pdf.unplaced(quotes.length);
+  const folds = quotes.length > FIRST_UNPLACED;
+  const listed = all || !folds ? quotes : quotes.slice(0, FIRST_UNPLACED);
   return (
     <section aria-label={heading} className="flex flex-col gap-1.5 border-b border-hairline px-5 py-2.5 text-subhead">
       <p className="m-0 text-secondary">{heading}</p>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {quotes.map((quote) => (
+      <ul id={list} className={`m-0 flex list-none flex-col gap-1 p-0 ${all ? "max-h-48 overflow-y-auto" : ""}`}>
+        {listed.map((quote) => (
           <li key={quote} className="min-w-0">
             <TextButton className="max-w-full truncate text-left" onClick={() => onQuote(quote)}>
               {quote}
@@ -21,6 +30,11 @@ export function UnplacedQuotes({ quotes, onQuote }: UnplacedQuotesProps) {
           </li>
         ))}
       </ul>
+      {folds ? (
+        <TextButton className="self-start" aria-expanded={all} aria-controls={list} onClick={() => setAll(!all)}>
+          {all ? REVIEW_TEXT.pdf.showFewer : REVIEW_TEXT.pdf.showAll(quotes.length)}
+        </TextButton>
+      ) : null}
     </section>
   );
 }

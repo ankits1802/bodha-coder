@@ -9,6 +9,7 @@ export interface PdfTextRun {
   transform: readonly number[];
   width: number;
   height: number;
+  font: string;
   endsLine: boolean;
 }
 
@@ -26,6 +27,7 @@ export interface PdfPageSource {
   frame: PageFrame;
   text: () => Promise<PdfTextRun[]>;
   render: (canvas: HTMLCanvasElement, scale: number) => PdfRender;
+  release: () => void;
 }
 
 export interface PdfFile {

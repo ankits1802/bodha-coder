@@ -1,47 +1,64 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { OpenPdf, PageText, PdfFile, PdfPageSource } from "./pdfFile";
+import type { OpenPdf, PageFrame, PageText, PdfFile, PdfPageSource, PdfTextRun } from "./pdfFile";
 import { openPdf } from "./pdfjs";
 
 export interface LoadedPage {
-  source: PdfPageSource;
-  text: PageText;
+  source: PdfPageSource | null;
+  frame: PageFrame;
 }
 
-export type PdfDocumentState = { status: "loading" } | { status: "failed" } | { status: "ready"; pages: LoadedPage[] };
+export type LoadPdf = (signal: AbortSignal) => Promise<ArrayBuffer>;
+
+export type PdfDocumentState =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; pages: LoadedPage[]; texts: PageText[] | null };
 
 async function loadedPages(file: PdfFile): Promise<LoadedPage[]> {
   const numbers = Array.from({ length: file.pageCount }, (_, index) => index + 1);
-  return Promise.all(
-    numbers.map(async (pageNumber) => {
-      const source = await file.page(pageNumber);
-      return { source, text: { frame: source.frame, runs: await source.text() } };
-    }),
-  );
+  const settled = await Promise.allSettled(numbers.map((pageNumber) => file.page(pageNumber)));
+  const sources = settled.map((result) => (result.status === "fulfilled" ? result.value : null));
+  const known = sources.find((source) => source !== null);
+  if (!known) throw new Error(`none of the ${file.pageCount} pages of the PDF could be read`);
+  return sources.map((source) => ({ source, frame: source?.frame ?? known.frame }));
 }
 
-export function usePdfDocument(load: () => Promise<ArrayBuffer>, open: OpenPdf = openPdf): PdfDocumentState {
+async function pageTexts(pages: readonly LoadedPage[]): Promise<PageText[]> {
+  const empty: PdfTextRun[] = [];
+  const settled = await Promise.allSettled(pages.map((page) => (page.source ? page.source.text() : Promise.resolve(empty))));
+  return pages.map((page, index) => {
+    const result = settled[index];
+    return { frame: page.frame, runs: result?.status === "fulfilled" ? result.value : empty };
+  });
+}
+
+export function usePdfDocument(load: LoadPdf, open: OpenPdf = openPdf): PdfDocumentState {
   const [state, setState] = useState<PdfDocumentState>({ status: "loading" });
 
   useEffect(() => {
-    let live = true;
+    const download = new AbortController();
+    const live = () => !download.signal.aborted;
     let opened: PdfFile | null = null;
     async function read(): Promise<void> {
-      const file = await open(await load());
+      const file = await open(await load(download.signal));
       opened = file;
-      if (!live) {
+      if (!live()) {
         await file.destroy();
         return;
       }
       const pages = await loadedPages(file);
-      if (live) setState({ status: "ready", pages });
+      if (!live()) return;
+      setState({ status: "ready", pages, texts: null });
+      const texts = await pageTexts(pages);
+      if (live()) setState({ status: "ready", pages, texts });
     }
     read().catch(() => {
-      if (live) setState({ status: "failed" });
+      if (live()) setState({ status: "failed" });
     });
     return () => {
-      live = false;
+      download.abort();
       void opened?.destroy();
     };
   }, [load, open]);

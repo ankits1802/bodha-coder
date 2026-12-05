@@ -16,7 +16,7 @@ export function PdfToolbar({ zoom, page, pageCount, children }: PdfToolbarProps)
       <Button variant="plain" size="sm" aria-label={PDF_VIEW_TEXT.zoomOut} disabled={!zoom.zoomOut} onClick={zoom.zoomOut ?? undefined}>
         <span aria-hidden="true">−</span>
       </Button>
-      <output className="min-w-12 text-center text-subhead tabular-nums">{PDF_VIEW_TEXT.percent(Math.round(zoom.percent))}</output>
+      <span className="min-w-12 text-center text-subhead tabular-nums">{PDF_VIEW_TEXT.percent(Math.round(zoom.percent))}</span>
       <Button variant="plain" size="sm" aria-label={PDF_VIEW_TEXT.zoomIn} disabled={!zoom.zoomIn} onClick={zoom.zoomIn ?? undefined}>
         <span aria-hidden="true">+</span>
       </Button>

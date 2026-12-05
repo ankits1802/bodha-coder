@@ -11,16 +11,17 @@ import { REVIEW_TEXT } from "../strings";
 export interface Peek {
   keys: string[];
   anchor: HTMLElement;
+  opener: HTMLElement;
   style: FloatingStyle;
 }
 
 const ROOM = 240;
 const WIDTH = 360;
 
-export function peekAt(keys: string[], anchor: HTMLElement): Peek {
+export function peekAt(keys: string[], anchor: HTMLElement, opener: HTMLElement = anchor): Peek {
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const style = floatingStyle(anchor.getBoundingClientRect(), viewport, ROOM);
-  return { keys, anchor, style: { ...style, maxWidth: Math.min(style.maxWidth, WIDTH) } };
+  return { keys, anchor, opener, style: { ...style, maxWidth: Math.min(style.maxWidth, WIDTH) } };
 }
 
 interface FindingPeekProps {
@@ -34,11 +35,12 @@ function useDismiss(peek: Peek | null, card: RefObject<HTMLDivElement | null>, o
   useEffect(() => {
     if (!peek) return;
     card.current?.focus({ preventScroll: true });
-    const inside = (target: EventTarget | null) => target instanceof Node && (card.current?.contains(target) || peek.anchor.contains(target));
+    const inside = (target: EventTarget | null) =>
+      target instanceof Node && (card.current?.contains(target) || peek.anchor.contains(target) || peek.opener.contains(target));
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       onClose();
-      peek.anchor.focus();
+      peek.opener.focus();
     };
     const onPointer = (event: MouseEvent) => {
       if (!inside(event.target)) onClose();

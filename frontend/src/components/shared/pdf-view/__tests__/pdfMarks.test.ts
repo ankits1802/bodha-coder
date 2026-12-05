@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Mark } from "@/lib/highlight";
 import { hasTextLayer, pdfText, placeMarks, unplacedQuotes, type MarkBox } from "../pdfMarks";
 import { page, run } from "./fakePdf";
@@ -116,10 +116,31 @@ describe("placeMarks", () => {
   });
 });
 
+describe("placeMarks with the run's font measured", () => {
+  const narrow = new Set(["i", "l", "t", " "]);
+  const glyphs = (text: string) => [...text].reduce((sum, char) => sum + (narrow.has(char) ? 1 : 2), 0);
+
+  it("places the characters by their measured widths scaled to the run, not by even shares", () => {
+    const measure = vi.fn(glyphs);
+    const [boxes] = placeMarks([page(run("Hypertension above goal", 100, 700, { font: "serif" }))], [mark("above")], measure);
+    expect(boxes).toHaveLength(1);
+    expectPlaced(boxes?.[0], { left: (100 + (230 * 23) / 41) / 600, top: 92 / 800, width: (230 * 10) / 41 / 600, height: 10 / 800 });
+    expect(measure).toHaveBeenCalledWith("Hypertension above goal", "serif");
+  });
+
+  it("falls back to even shares when the measure has nothing to say", () => {
+    const [boxes] = placeMarks([page(run("Hypertension above goal", 100, 700))], [mark("above goal")], () => 0);
+    expectPlaced(boxes?.[0], { left: 230 / 600, top: 92 / 800, width: 100 / 600, height: 10 / 800 });
+  });
+});
+
 describe("hasTextLayer", () => {
-  it("is false for a scan, whose pages carry no text or only spaces", () => {
+  it("treats a PDF with under 100 characters of text as a scan, as the backend's text reader does", () => {
     expect(hasTextLayer([page(), page(run("   ", 0, 0))])).toBe(false);
-    expect(hasTextLayer([page(), page(run("A1c 8.4", 0, 0))])).toBe(true);
+    expect(hasTextLayer([page(), page(run("A1c 8.4", 0, 0))])).toBe(false);
+    expect(hasTextLayer([page(run("x".repeat(99), 0, 0))])).toBe(false);
+    expect(hasTextLayer([page(run("x".repeat(100), 0, 0))])).toBe(true);
+    expect(hasTextLayer([page(run("x".repeat(50), 0, 0, { endsLine: true }), run("x".repeat(49), 0, 0))])).toBe(true);
   });
 });
 
@@ -129,5 +150,14 @@ describe("unplacedQuotes", () => {
     const sources = ["Blood pressure 150/90 today. Knee pain on both sides."];
     const marks = [mark("blood pressure"), mark("Knee pain on both sides"), mark("Knee pain on both sides", ["cdiq-1"]), mark("not in the note")];
     expect(unplacedQuotes(pages, marks, sources)).toEqual(["Knee pain on both sides"]);
+  });
+
+  it("lists a quote whose words the PDF holds in runs no box can be drawn for", () => {
+    const flat = { ...run("Knee pain on both sides", 50, 700, { endsLine: true }), width: 0 };
+    const upright = { ...run("Left knee", 50, 600), transform: [0, 10, -10, 0, 50, 600], width: 0 };
+    const pages = [page(run("Blood pressure 150/90 today.", 50, 720, { endsLine: true }), flat, upright)];
+    const sources = ["Blood pressure 150/90 today. Knee pain on both sides. Left knee"];
+    const marks = [mark("blood pressure"), mark("Knee pain on both sides"), mark("left knee")];
+    expect(unplacedQuotes(pages, marks, sources)).toEqual(["Knee pain on both sides", "left knee"]);
   });
 });

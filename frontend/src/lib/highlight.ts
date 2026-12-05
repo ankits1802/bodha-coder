@@ -14,7 +14,7 @@ export interface Segment {
   keys?: string[];
 }
 
-interface Span {
+export interface Span {
   start: number;
   end: number;
 }
@@ -43,42 +43,55 @@ const LEADING_MARKS = /^[^\p{L}\p{N}]+/u;
 const TRAILING_MARKS = /[^\p{L}\p{N}]+$/u;
 const LINE_HYPHEN = /^-[ \t]*\r?\n[ \t]*(?=[\p{L}\p{N}])/u;
 const LINE_HYPHEN_REACH = 64;
+const COMBINING_MARKS = /\p{M}+/uy;
+const ASCII_END = 0x80;
 
 function lineHyphen(text: string, index: number, folded: string): number {
   if (text[index] !== "-" || folded === "" || folded.endsWith(" ")) return 0;
   return LINE_HYPHEN.exec(text.slice(index, index + LINE_HYPHEN_REACH))?.[0].length ?? 0;
 }
 
+function unitEnd(text: string, index: number): number {
+  const end = index + String.fromCodePoint(text.codePointAt(index) ?? 0).length;
+  COMBINING_MARKS.lastIndex = end;
+  return COMBINING_MARKS.test(text) ? COMBINING_MARKS.lastIndex : end;
+}
+
+function compatible(unit: string): string {
+  return unit.length === 1 && unit.charCodeAt(0) < ASCII_END ? unit : unit.normalize("NFKC");
+}
+
+function append(folded: FoldedText, char: string, start: number, end: number): void {
+  if (WORD_CHARACTER.test(char)) {
+    const lower = char.toLowerCase();
+    folded.text += lower;
+    for (let unit = 0; unit < lower.length; unit += 1) {
+      folded.starts.push(start);
+      folded.ends.push(end);
+    }
+  } else if (folded.text.endsWith(" ")) {
+    folded.ends[folded.ends.length - 1] = end;
+  } else {
+    folded.text += " ";
+    folded.starts.push(start);
+    folded.ends.push(end);
+  }
+}
+
 function fold(text: string): FoldedText {
-  let folded = "";
-  const starts: number[] = [];
-  const ends: number[] = [];
+  const folded: FoldedText = { source: text, text: "", starts: [], ends: [] };
   let index = 0;
   while (index < text.length) {
-    const joined = lineHyphen(text, index, folded);
+    const joined = lineHyphen(text, index, folded.text);
     if (joined > 0) {
       index += joined;
       continue;
     }
-    const char = String.fromCodePoint(text.codePointAt(index) ?? 0);
-    const end = index + char.length;
-    if (WORD_CHARACTER.test(char)) {
-      const lower = char.toLowerCase();
-      folded += lower;
-      for (let unit = 0; unit < lower.length; unit += 1) {
-        starts.push(index);
-        ends.push(end);
-      }
-    } else if (folded.endsWith(" ")) {
-      ends[ends.length - 1] = end;
-    } else {
-      folded += " ";
-      starts.push(index);
-      ends.push(end);
-    }
+    const end = unitEnd(text, index);
+    for (const char of compatible(text.slice(index, end))) append(folded, char, index, end);
     index = end;
   }
-  return { source: text, text: folded, starts, ends };
+  return folded;
 }
 
 function widened(span: Span, source: string, lead: string, tail: string): Span {
@@ -118,9 +131,14 @@ function withoutOverlaps(ranges: Range[]): Range[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
-export function quoteFinder(text: string): (quote: string) => boolean {
+export function quoteSpans(text: string): (quote: string) => Span[] {
   const note = fold(text);
-  return (quote) => spansOf(note, quote).length > 0;
+  return (quote) => spansOf(note, quote);
+}
+
+export function quoteFinder(text: string): (quote: string) => boolean {
+  const spans = quoteSpans(text);
+  return (quote) => spans(quote).length > 0;
 }
 
 export function containsQuote(text: string, quote: string): boolean {

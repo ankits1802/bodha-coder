@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { containsQuote, highlightSegments, markedRanges, quoteFinder } from "@/lib/highlight";
+import { containsQuote, highlightSegments, markedRanges, quoteFinder, quoteSpans } from "@/lib/highlight";
 
 describe("containsQuote", () => {
   it("finds a quote verbatim after folding case and whitespace", () => {
     expect(containsQuote("Assessment:\n  Hypertension above goal.", "hypertension ABOVE goal")).toBe(true);
     expect(containsQuote("Hypertension above goal.", "Hypertension at goal")).toBe(false);
     expect(containsQuote("Hypertension", "   ")).toBe(false);
+  });
+
+  it("folds compatibility forms as the backend's NFKC does: ligatures, full-width digits and accents typed in two parts", () => {
+    expect(containsQuote("Patient ﬁnished the course.", "finished the course")).toBe(true);
+    expect(containsQuote("BP １５０/９０ today", "BP 150/90")).toBe(true);
+    expect(containsQuote("Café au lait spots", "café au lait")).toBe(true);
+    expect(highlightSegments("Patient ﬁnished the course.", [{ quote: "finished", tone: "ok" }])).toEqual([
+      { text: "Patient ", tone: null },
+      { text: "ﬁnished", tone: "ok" },
+      { text: " the course.", tone: null },
+    ]);
   });
 
   it("answers the same from a finder that folds the text once for many quotes", () => {
@@ -122,6 +133,16 @@ describe("highlightSegments", () => {
     ]);
     const marked = segments.filter((segment) => segment.tone !== null);
     expect(marked).toEqual([{ text: "Blood pressure 150/90", tone: "ok", keys: ["em", "icd:I10"] }]);
+  });
+});
+
+describe("quoteSpans", () => {
+  it("gives the source offsets of every place a quote is found", () => {
+    expect(quoteSpans("CKD, stable. CKD stage?")("ckd")).toEqual([
+      { start: 0, end: 3 },
+      { start: 13, end: 16 },
+    ]);
+    expect(quoteSpans("CKD, stable.")("eGFR")).toEqual([]);
   });
 });
 
