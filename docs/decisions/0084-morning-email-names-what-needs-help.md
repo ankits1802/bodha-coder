@@ -27,6 +27,7 @@ emailed notes, a failed EHR pull or a payment, plan, rejected-claim or join noti
   | New copied-text patterns in the last day | `copied_text.count_new_patterns` since 24 hours ago (0083) | admin, compliance |
   | Emailed notes refused in the last day | `intake_messages` refused in the last 24 hours | admin |
   | EHR pulls that failed in the last day | `ehr_pull_runs` failed in the last 24 hours | admin |
+  | Invites that expired before the person joined | live `invited` memberships whose person's latest invite link has expired, until the invite is sent again or removed (added by [0086](0086-organization-only-sign-in.md)) | admin |
   | Payment, plan, rejected claim and join notices | the reader's unread Inbox items of those kinds | admin |
 
 - **Help is not optional; the summary is.** An admin or compliance reader with the summary turned off

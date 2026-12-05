@@ -492,7 +492,8 @@ of the sidebar), where it is listed as the organization's name followed by **Org
 An organization admin with no role in any practice, or whose practices are all closed, still signs in.
 They go straight to the organization, which the sidebar lists under **Organizations**. Two-step
 verification is always required for this kind of sign-in, so the first sign-in sets it up. The account
-menu offers only **Sign out**. To work in a practice, use **Get access** or **Open** on **Practices**.
+menu offers **Account** (signed-in devices, recovery codes and appearance) and **Sign out**. To work in a
+practice, use **Get access** or **Open** on **Practices**.
 
 The organization has five tabs.
 
@@ -548,7 +549,7 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
 - **Organizations**: **Add organization**. An organization's page has **Practices** (**Add practice**,
   bill a practice with the organization, **Remove from organization**), **Admins** (**Add admin** with a
   name, an email and a reason, **Remove**; someone without an account gets an invite to set a password
-  and shows as **Invited** until they do), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close
+  and shows as **Invited**, with **Resend invite**, until they do), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close
   organization** and **Purge records**.
 - **Spend**: model cost by practice and provider for a range (**This month**, **Last month**, **Last 30
   days**, **This year**, or your own dates), with **Download CSV**.
@@ -665,7 +666,8 @@ Choose your name at the bottom of the sidebar, then **Account**. It holds:
   (both on to begin with), for everyone who can open notes. Admins and compliance still get the 07:00
   email on days something needs their help (**Needs your help**): unanswered or expired provider
   requests, notes due with no one assigned, notes Bodha could not read, compliance cases past due,
-  refused emailed notes, failed EHR pulls and payment, plan, claim or join notices.
+  refused emailed notes, failed EHR pulls, invites that expired before the person joined (resend them
+  from Team), and payment, plan, claim or join notices.
 
 ### Appearance
 

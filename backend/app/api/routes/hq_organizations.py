@@ -93,6 +93,11 @@ async def remove_admin(organization_id: str, user_id: str, db: Db, actor: HqActo
     await organization_admins.remove_organization_admin(db, actor, organization_id, user_id)
 
 
+@router.post(f"{ORGANIZATION}/admins/{{user_id}}/resend-invite", status_code=204)
+async def resend_admin_invite(organization_id: str, user_id: str, db: Db, mail: Mail, actor: HqActor) -> None:
+    await organization_admins.resend_organization_invite(db, mail, actor, organization_id, user_id)
+
+
 @router.post(f"{ORGANIZATION}/close", status_code=204)
 async def close(organization_id: str, body: ConfirmPracticeBody, db: Db, actor: HqActor) -> None:
     await organization_retention.close_organization(db, actor, organization_id, confirm_name=body.confirm_name)

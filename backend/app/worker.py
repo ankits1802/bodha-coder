@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
@@ -61,6 +62,7 @@ SWEEP_INTERVAL_SECONDS = 86_400
 PASSAGE_PRUNE_INTERVAL_SECONDS = 86_400
 PASSAGE_CATCH_UP_INTERVAL_SECONDS = 300
 PASSAGE_CATCH_UP_BATCH = 200
+PASSAGE_CATCH_UP_SECONDS = 120
 CHART_REPORT_INTERVAL_SECONDS = 300
 PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
@@ -190,16 +192,31 @@ async def prune_passages_once() -> None:
         await prune_passages(db, utcnow().date())
 
 
-async def index_missing_passages_once() -> None:
+async def index_missing_passages_once(
+    *, batch: int = PASSAGE_CATCH_UP_BATCH, seconds: float = PASSAGE_CATCH_UP_SECONDS
+) -> int:
+    stop_at = time.monotonic() + seconds
+    total = 0
+    while True:
+        indexed = await _index_passage_batch(batch)
+        total += indexed
+        if indexed < batch or time.monotonic() >= stop_at:
+            return total
+
+
+async def _index_passage_batch(batch: int) -> int:
     since = utcnow().date() - timedelta(days=PASSAGE_RETENTION_DAYS)
     async with SessionFactory() as db:
-        missing = await unindexed_notes(db, since=since, limit=PASSAGE_CATCH_UP_BATCH)
+        missing = await unindexed_notes(db, since=since, limit=batch)
+    indexed = 0
     for note_id in missing:
         try:
             async with SessionFactory() as db:
                 await backfill_note(db, note_id)
+            indexed += 1
         except Exception:
             logger.exception("indexing the passages of note %s failed", note_id)
+    return indexed
 
 
 async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:

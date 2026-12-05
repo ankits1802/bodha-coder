@@ -1,5 +1,5 @@
 import type { PracticeRole, Role, User } from "@/lib/api/types";
-import { organizationPath } from "@/lib/paths";
+import { ACCOUNT_PATH, organizationPath } from "@/lib/paths";
 
 export type SessionUser = Pick<User, "role" | "billing_only" | "organizations">;
 
@@ -71,7 +71,7 @@ const AREA_ROLES: Record<Area, readonly Role[]> = {
   security: ADMINS,
   accessLog: COMPLIANCE,
   usage: ADMINS,
-  account: PRACTICE_ROLES,
+  account: [...PRACTICE_ROLES, "organization"],
   help: PRACTICE_ROLES,
   hq: HQ,
 };
@@ -136,7 +136,9 @@ function isWithin(base: string, pathname: string): boolean {
 
 export function canOpenPath(user: SessionUser, pathname: string): boolean {
   const organizations = user.organizations ?? [];
-  if (isOrganizationOnly(user)) return organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
+  if (isOrganizationOnly(user)) {
+    return pathname === ACCOUNT_PATH || organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
+  }
   if (!user.billing_only || pathname === PLAN_PATH) return true;
   return organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
 }

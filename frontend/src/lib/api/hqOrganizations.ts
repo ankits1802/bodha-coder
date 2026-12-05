@@ -59,6 +59,10 @@ export function removeOrganizationAdmin(organizationId: string, userId: string):
   return requestNothing(memberPath(organizationId, "admins", userId), { method: "DELETE" });
 }
 
+export function resendOrganizationAdminInvite(organizationId: string, userId: string): Promise<void> {
+  return requestNothing(memberPath(organizationId, "admins", userId, "/resend-invite"), { method: "POST" });
+}
+
 export function closeOrganization(organizationId: string, confirmName: string): Promise<void> {
   return requestNothing(organizationPath(organizationId, "/close"), { method: "POST", body: { confirm_name: confirmName } });
 }

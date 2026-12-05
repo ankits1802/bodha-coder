@@ -22,6 +22,7 @@ describe("organization access", () => {
     expect(canOpenPath(organizationOnly, "/organizations/org-1/plan")).toBe(true);
     expect(canOpenPath(organizationOnly, "/organizations/org-10")).toBe(false);
     expect(canOpenPath(organizationOnly, "/organizations/org-2")).toBe(false);
+    expect(canOpenPath(organizationOnly, "/account")).toBe(true);
     expect(canOpenPath(organizationOnly, "/today")).toBe(false);
     expect(canOpenPath(organizationOnly, "/settings/plan")).toBe(false);
   });

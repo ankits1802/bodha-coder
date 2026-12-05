@@ -14,7 +14,7 @@ from app.core.roles import INVITABLE_ROLES
 from app.models import PRACTICE_REALM, Practice, PracticeMembership, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, normal_email
 from app.services.audit_log import record_access, record_activity, record_practice_access
-from app.services.auth import issue_user_token
+from app.services.auth import INVITE_PURPOSE, issue_user_token
 from app.services.auth_events import AuthEventFacts, record_auth_event
 from app.services.memberships import (
     ACTIVE,
@@ -131,7 +131,7 @@ async def send_invite(db: AsyncSession, messenger: Messenger, user: User, *, tea
     if await signs_in_with_sso(db, user):
         await _send_sso_invite(messenger, user, team_name=team_name)
         return
-    token = await issue_user_token(db, user, "invite")
+    token = await issue_user_token(db, user, INVITE_PURPOSE)
     link = f"{realm_url(user.realm)}/set-password#{token}"
     await messenger.email(
         user.email,

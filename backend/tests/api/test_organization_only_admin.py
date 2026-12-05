@@ -7,7 +7,8 @@ from tests.builders import PASSWORD, invite_member, sign_in
 
 NEW_ADMIN = "casey@acme.example.com"
 OFFICE = "dana@lakeside.example.com"
-PRACTICE_ROUTES = ("/api/today", "/api/team", "/api/plan", "/api/notes")
+PRACTICE_ROUTES = ("/api/today", "/api/team", "/api/plan", "/api/notes", "/api/auth/preferences")
+ACCOUNT_ROUTES = ("/api/auth/sessions", "/api/auth/recovery-codes", "/api/auth/appearance")
 
 
 async def _add_admin(group: Group, harness, *, name: str, email: str) -> str:
@@ -44,6 +45,8 @@ async def test_hq_invites_a_new_person_who_then_signs_in_to_the_organization_alo
     for path in (organization_path(group), organization_path(group, "/plan"), organization_path(group, "/insights")):
         opened = await harness.client.get(path, headers=headers)
         assert opened.status_code == 200, (path, opened.text)
+    for path in ACCOUNT_ROUTES:
+        assert (await harness.client.get(path, headers=headers)).status_code == 200, path
     for path in PRACTICE_ROUTES:
         assert (await harness.client.get(path, headers=headers)).status_code == 403, path
 
@@ -69,3 +72,22 @@ async def test_an_organization_admin_whose_only_practice_has_ended_still_reaches
     assert (me["role"], me["practice"]) == ("organization", None)
     assert (await harness.client.get(organization_path(group), headers=office)).status_code == 200
     assert (await harness.client.get("/api/today", headers=office)).status_code == 403
+
+
+async def test_hq_resends_an_organization_admin_invite_only_while_it_is_pending(harness):
+    group = await organization_of_two(harness)
+    admin_id = await _add_admin(group, harness, name="Casey Fox", email=NEW_ADMIN)
+    first = harness.messenger.last_fragment()
+    path = f"/api/hq/organizations/{group.id}/admins/{admin_id}/resend-invite"
+
+    resent = await harness.client.post(path, headers=group.hq)
+
+    assert resent.status_code == 204
+    assert harness.messenger.sent[-1][0] == NEW_ADMIN
+    second = harness.messenger.last_fragment()
+    assert second != first
+    accepted = await harness.client.post("/api/auth/password", json={"token": second, "password": PASSWORD})
+    assert accepted.status_code == 200, accepted.text
+    again = await harness.client.post(path, headers=group.hq)
+    unknown = await harness.client.post(path.replace(admin_id, "nobody"), headers=group.hq)
+    assert (again.status_code, unknown.status_code) == (409, 404)

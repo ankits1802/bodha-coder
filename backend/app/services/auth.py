@@ -36,7 +36,8 @@ from app.services.two_step import accept_code, enrol_secret
 from app.services.user_sessions import end_all_sessions
 
 MFA_TOKEN_MINUTES = 5
-TOKEN_HOURS = {"invite": 72, "reset": 1}
+INVITE_PURPOSE = "invite"
+TOKEN_HOURS = {INVITE_PURPOSE: 72, "reset": 1}
 PASSWORD_EVENTS = {"invite": "password_set", "reset": "password_changed"}
 SIGN_IN_REFUSED = "email or password is not correct"
 SIGN_IN_AGAIN = "sign in again"

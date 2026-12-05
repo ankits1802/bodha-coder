@@ -46,7 +46,7 @@ describe("Sidebar", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.signOut]);
   });
 
-  it("shows an organization-only admin their organizations and only sign out in the menu", async () => {
+  it("shows an organization-only admin their organizations, and the account page and sign out in the menu", async () => {
     const organizations = [
       { id: "org-1", name: "Acme Health", role: "admin" as const },
       { id: "org-2", name: "Beta Care", role: "admin" as const },
@@ -62,7 +62,7 @@ describe("Sidebar", () => {
     expect(screen.getByText("Acme Health, Beta Care")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Priya Nair, Organization admin" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.signOut]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.account.page, SHARED_TEXT.signOut]);
   });
 
   it("offers to collapse when expanded and reports the toggle", async () => {

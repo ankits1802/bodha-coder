@@ -4,8 +4,8 @@ from sqlalchemy import select, update
 
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Activity, AddendumRequest, Note, Practice
-from app.services.attention import COPIED_TEXT, items_for
+from app.models import Activity, AddendumRequest, Note, Practice, UserToken
+from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, items_for, practice_attention
 from app.services.digests import send_due_digests
 from tests.api.request_rows import add_request
 from tests.builders import invite_member, reviewed_note
@@ -101,6 +101,27 @@ async def test_an_admin_hears_what_needs_help_even_with_the_summary_off(harness,
         f"Open Today: {url}/today",
     ]
     assert harness.messenger.subjects[-1] == "Needs your help at Lakeside"
+
+
+async def test_an_admin_hears_about_an_invite_that_expired_until_it_is_sent_again(harness, icd_catalog):
+    practice, _ = await reviewed_note(harness, icd_catalog)
+    body = {"name": "Sam Lee", "email": "sam@lakeside.example.com", "role": "coder"}
+    invited = await harness.client.post("/api/team", headers=practice.admin, json=body)
+    assert invited.status_code == 200, invited.text
+    person_id = invited.json()["id"]
+    async with SessionFactory() as db:
+        lapsed = HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=1)
+        await db.execute(update(UserToken).where(UserToken.user_id == person_id).values(expires_at=lapsed))
+        await db.commit()
+
+    lines = (await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO))[ADMIN].splitlines()
+
+    assert "Invites that expired before the person joined: 1" in lines
+    assert f"{get_settings().app_url}/settings/team" in lines
+    resent = await harness.client.post(f"/api/team/{person_id}/resend-invite", headers=practice.admin)
+    assert resent.status_code == 204
+    async with SessionFactory() as db:
+        assert (await practice_attention(db, practice.id, now=HALF_PAST_SEVEN_IN_CHICAGO))[EXPIRED_INVITES] == 0
 
 
 async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marked_escalated(harness, icd_catalog):

@@ -2,7 +2,13 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getHqExpenditure, getHqPractices } from "@/lib/api/hq";
-import { addOrganizationAdmin, getHqOrganizationPage, removeOrganizationAdmin, renewOrganization } from "@/lib/api/hqOrganizations";
+import {
+  addOrganizationAdmin,
+  getHqOrganizationPage,
+  removeOrganizationAdmin,
+  renewOrganization,
+  resendOrganizationAdminInvite,
+} from "@/lib/api/hqOrganizations";
 import { QUIET_SPEND } from "../../practice/__tests__/practiceFixtures";
 import { HqOrganizationScreen } from "../HqOrganizationScreen";
 import { ACME_PAGE, ELSEWHERE, UNATTACHED } from "./organizationFixtures";
@@ -22,6 +28,7 @@ vi.mock("@/lib/api/hqOrganizations", () => ({
   attachPractice: vi.fn(),
   addOrganizationAdmin: vi.fn(),
   removeOrganizationAdmin: vi.fn(),
+  resendOrganizationAdminInvite: vi.fn(),
   renewOrganization: vi.fn(),
   updateOrganization: vi.fn(),
   addOrganization: vi.fn(),
@@ -59,6 +66,10 @@ describe("HqOrganizationScreen tabs", () => {
     expect(await screen.findByText("dana@acme.example.com")).toBeInTheDocument();
     const invited = screen.getByText("casey@acme.example.com").closest("tr");
     expect(within(invited as HTMLElement).getByText("Invited")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resend invite to Dana Fox" })).not.toBeInTheDocument();
+    vi.mocked(resendOrganizationAdminInvite).mockResolvedValue(undefined);
+    await user.click(screen.getByRole("button", { name: "Resend invite to Casey Fox" }));
+    await waitFor(() => expect(resendOrganizationAdminInvite).toHaveBeenCalledWith("o1", "u3"));
     await user.click(screen.getByRole("button", { name: "Add admin" }));
     const dialog = await screen.findByRole("dialog", { name: "Add an admin to Acme Health" });
     await user.type(within(dialog).getByLabelText("Name"), "Lee Park");

@@ -1,12 +1,14 @@
 from datetime import date
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app.core.db import SessionFactory
-from app.models import NoteText, Passage, PassageNote
+from app.models import Note, NoteText, Passage, PassageNote, utcnow
 from app.services.code_sets import next_revision
 from app.services.passage_backfill import backfill_note, unindexed_notes
-from tests.builders import reviewed_note
+from app.worker import index_missing_passages_once
+from tests.api.review_helpers import read_note_for
+from tests.builders import practice_with_provider, reviewed_note
 
 SINCE = date(2026, 1, 1)
 
@@ -45,5 +47,20 @@ async def test_a_document_without_text_replaces_the_old_passages_and_is_not_pick
         assert await unindexed_notes(db, since=SINCE, limit=10) == [note_id]
     async with SessionFactory() as db:
         await backfill_note(db, note_id)
+    async with SessionFactory() as db:
+        assert await unindexed_notes(db, since=SINCE, limit=10) == []
+
+
+async def test_one_pass_keeps_indexing_while_each_batch_comes_back_full(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    names = [f"2026-11-2{day} - REYES MARISOL - 99215 - Progress.pdf" for day in (3, 4, 5)]
+    note_ids = [await read_note_for(harness, icd_catalog, practice, name) for name in names]
+    async with SessionFactory() as db:
+        await db.execute(update(Note).where(Note.id.in_(note_ids)).values(service_date=utcnow().date()))
+        await db.execute(delete(PassageNote).where(PassageNote.note_id.in_(note_ids)))
+        await db.commit()
+
+    assert await index_missing_passages_once(batch=2, seconds=60) == 3
+
     async with SessionFactory() as db:
         assert await unindexed_notes(db, since=SINCE, limit=10) == []

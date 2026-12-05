@@ -44,9 +44,9 @@ function organizationItems(user: User, handlers: AccountHandlers, tab?: Organiza
 export function accountMenuItems(user: User, handlers: AccountHandlers): MenuItem[] {
   const signOut: MenuItem = { key: "signOut", label: SHARED_TEXT.signOut, onSelect: handlers.signOut };
   if (user.billing_only) return [...organizationItems(user, handlers, "plan"), signOut];
-  if (isOrganizationOnly(user)) return [signOut];
+  const account: MenuItem = { key: "account", label: SHARED_TEXT.account.page, onSelect: () => handlers.open(ACCOUNT_PATH) };
+  if (isOrganizationOnly(user)) return [account, signOut];
   const tour: MenuItem = { key: "tour", label: TOUR_TEXT.take, onSelect: handlers.tour };
   if (!canReach(user, "account")) return [tour, signOut];
-  const account: MenuItem = { key: "account", label: SHARED_TEXT.account.page, onSelect: () => handlers.open(ACCOUNT_PATH) };
   return [account, ...practiceItems(user, handlers), ...organizationItems(user, handlers), tour, signOut];
 }

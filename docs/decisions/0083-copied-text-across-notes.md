@@ -136,10 +136,12 @@ on a cluster, the cluster's `flagged_at` is set.
   existing notes by date of service, one transaction per note, and sets `flagged_at` to the note's read time,
   so a backfill does not appear as new patterns in the morning email. It is safe to run again. A note already
   indexed from its current text is left alone unless `--refresh` asks for its fingerprints again.
-- The worker also catches up on its own: every 5 minutes it indexes up to 200 read notes of the last 180
+- The worker also catches up on its own: every 5 minutes it indexes read notes of the last 180
   days that have no `passage_notes` row (`passage_backfill.unindexed_notes`, oldest date of service first,
   the same `backfill_note`), so notes read before migration 0032 are indexed after a deploy without a
-  one-off task. A note that fails is logged and tried again on the next pass.
+  one-off task. It takes batches of 200 and keeps going for up to 2 minutes while each batch is indexed in
+  full, so a large backlog clears in about a day rather than ten (amended 2026-12-05). A note that fails is
+  logged, ends that pass, and is tried again on the next one.
 - Changing `SECRET_KEY` changes every fingerprint: run the backfill with `--refresh` after a rotation, or old
   and new passages will not match. Refreshed passages form new clusters, so approved templates need
   approving again.

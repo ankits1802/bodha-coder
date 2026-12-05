@@ -39,10 +39,12 @@ billing access after the plan ended. Two gaps were left, both of which the owner
   fixes the realm. It gets the team set-password invite naming the organization, or the single sign-on
   invite where the domain requires it. A blocked account is refused (409), as is an email another realm uses
   when realms share one account space. The HQ admins list shows `status`, so an invite not yet accepted reads
-  **Invited**; removing and adding the person again sends a fresh invite.
+  **Invited**, with **Resend invite** (`POST /api/hq/organizations/{id}/admins/{user_id}/resend-invite`,
+  409 once the person has set a password, recorded as `organization admin invite resent`).
 - **Web.** The role `organization` starts on its first organization (`homeFor`) and opens only those
-  organizations' pages (`canOpenPath`). The sidebar lists the organizations and names them under the brand,
-  and the account menu offers only **Sign out**. HQ's two admin dialogs, for a practice and for an
+  organizations' pages and the account page (`canOpenPath`): signed-in devices, recovery codes and
+  appearance, which use `session_actor` and need no practice. The sidebar lists the organizations and names
+  them under the brand, and the account menu offers **Account** and **Sign out**. HQ's two admin dialogs, for a practice and for an
   organization, now share `features/hq/AdminInviteDialog` (name, email, reason).
 
 ## Follows
@@ -52,5 +54,7 @@ billing access after the plan ended. Two gaps were left, both of which the owner
 - The organization purge already deletes the accounts of people who belong to no practice and no other
   organization (`bodha_purge_organization`, 0044), which now includes these accounts. The practice purge
   already keeps an organization admin's account.
-- An organization-only session has no account page (devices, recovery codes, appearance). Password changes
-  use **Forgot password**; recovery codes are shown once at two-step setup.
+- Two follow-ups from the earlier reviews shipped with this record. The admin morning email (0084) lists
+  invites that expired before the person joined, until the invite is sent again or removed; an invited
+  membership holds a seat, so a forgotten one costs the practice. The copied-text catch-up (0083) keeps
+  indexing for up to 2 minutes while it has a full backlog.

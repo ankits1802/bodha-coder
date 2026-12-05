@@ -7,9 +7,11 @@ from datetime import datetime, timedelta
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note
+from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note, PracticeMembership, UserToken
 from app.services.audit_log import record_activity
+from app.services.auth import INVITE_PURPOSE
 from app.services.copied_text import count_new_patterns
+from app.services.memberships import INVITED
 from app.services.worklists import QUEUE_STATUSES
 
 __all__ = [
@@ -19,6 +21,7 @@ __all__ = [
     "ATTENTION_ITEMS",
     "ESCALATE_AFTER",
     "ESCALATED",
+    "EXPIRED_INVITES",
     "ROLE_ITEMS",
     "UNANSWERED",
     "AttentionItem",
@@ -41,6 +44,7 @@ COMPLIANCE_OVERDUE = "compliance_overdue"
 COPIED_TEXT = "copied_text"
 REFUSED_INTAKE = "refused_intake"
 EHR_FAILED = "ehr_failed"
+EXPIRED_INVITES = "expired_invites"
 ADMIN_INBOX = "admin_inbox"
 
 
@@ -60,6 +64,7 @@ ATTENTION_ITEMS: tuple[AttentionItem, ...] = (
     AttentionItem(COPIED_TEXT, "New copied-text patterns in the last day", "/compliance"),
     AttentionItem(REFUSED_INTAKE, "Emailed notes refused in the last day", "/settings/setup"),
     AttentionItem(EHR_FAILED, "EHR pulls that failed in the last day", "/settings/setup"),
+    AttentionItem(EXPIRED_INVITES, "Invites that expired before the person joined", "/settings/team"),
     AttentionItem(ADMIN_INBOX, "Payment, plan, rejected claim and join notices in your Inbox", "/inbox"),
 )
 ROLE_ITEMS: Mapping[str, tuple[str, ...]] = {
@@ -83,6 +88,7 @@ async def practice_attention(db: AsyncSession, practice_id: str, *, now: datetim
         COPIED_TEXT: await count_new_patterns(db, practice_id, since=now - LOOKBACK),
         REFUSED_INTAKE: await _count(db, IntakeMessage, _refused_intake(practice_id, now)),
         EHR_FAILED: await _count(db, EhrPullRun, _failed_pulls(practice_id, now)),
+        EXPIRED_INVITES: await _count(db, PracticeMembership, _expired_invites(practice_id, now)),
     }
 
 
@@ -171,4 +177,19 @@ def _failed_pulls(practice_id: str, now: datetime) -> tuple[ColumnElement[bool],
         EhrPullRun.practice_id == practice_id,
         EhrPullRun.outcome == "failed",
         EhrPullRun.created_at >= now - LOOKBACK,
+    )
+
+
+def _expired_invites(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:
+    latest_invite = (
+        select(func.max(UserToken.expires_at))
+        .where(UserToken.user_id == PracticeMembership.user_id, UserToken.purpose == INVITE_PURPOSE)
+        .correlate(PracticeMembership)
+        .scalar_subquery()
+    )
+    return (
+        PracticeMembership.practice_id == practice_id,
+        PracticeMembership.status == INVITED,
+        PracticeMembership.ended_at.is_(None),
+        latest_invite <= now,
     )

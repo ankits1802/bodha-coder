@@ -17,12 +17,17 @@ from app.services.team import EMAIL_TAKEN, send_invite
 __all__ = [
     "ORGANIZATION_ADMIN_ADDED",
     "ORGANIZATION_ADMIN_REMOVED",
+    "ORGANIZATION_INVITE_RESENT",
     "add_organization_admin",
     "remove_organization_admin",
+    "resend_organization_invite",
 ]
 
 ORGANIZATION_ADMIN_ADDED = "organization admin added"
 ORGANIZATION_ADMIN_REMOVED = "organization admin removed"
+ORGANIZATION_INVITE_RESENT = "organization admin invite resent"
+ADMIN_NOT_FOUND = "organization admin not found"
+NOT_PENDING = "only pending invitations can be resent"
 ADMIN_ROLE = "admin"
 ACCOUNT_ROLE = "viewer"
 ALREADY_ADMIN = "this person is already an admin of the organization"
@@ -79,15 +84,35 @@ async def _send_appointed(messenger: Messenger, person: User, organization: Orga
 
 async def remove_organization_admin(db: AsyncSession, actor: Actor, organization_id: str, user_id: str) -> None:
     organization = await hq_organization(db, organization_id)
-    membership = await _membership(db, user_id, organization.id)
-    person = await db.get(User, user_id)
-    if membership is None or membership.ended_at is not None or person is None:
-        raise NotFound("organization admin not found")
+    membership, person = await _live_admin(db, organization, user_id)
     membership.ended_at = utcnow()
     record_activity(
         db, actor, ORGANIZATION_ADMIN_REMOVED, practice_id=None, detail=f"{person.name} from {organization.name}"
     )
     await db.commit()
+
+
+async def resend_organization_invite(
+    db: AsyncSession, messenger: Messenger, actor: Actor, organization_id: str, user_id: str
+) -> None:
+    organization = await hq_organization(db, organization_id)
+    _, person = await _live_admin(db, organization, user_id)
+    if person.status != INVITED:
+        raise Conflict(NOT_PENDING)
+    await send_invite(db, messenger, person, team_name=organization.name)
+    detail = f"{person.name} for {organization.name}"
+    record_activity(db, actor, ORGANIZATION_INVITE_RESENT, practice_id=None, detail=detail)
+    await db.commit()
+
+
+async def _live_admin(
+    db: AsyncSession, organization: Organization, user_id: str
+) -> tuple[OrganizationMembership, User]:
+    membership = await _membership(db, user_id, organization.id)
+    person = await db.get(User, user_id)
+    if membership is None or membership.ended_at is not None or person is None:
+        raise NotFound(ADMIN_NOT_FOUND)
+    return membership, person
 
 
 async def _membership(db: AsyncSession, user_id: str, organization_id: str) -> OrganizationMembership | None:

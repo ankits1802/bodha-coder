@@ -305,6 +305,8 @@ export const HQ_TEXT = {
       removeTitle: (name: string) => `Remove ${name} as an admin?`,
       addTitle: (name: string) => `Add an admin to ${name}`,
       invited: "Invited",
+      resend: "Resend invite",
+      resendFor: (name: string) => `Resend invite to ${name}`,
     },
     plan: {
       label: "Plan & renewal",
@@ -342,6 +344,7 @@ export const HQ_TEXT = {
       removed: (name: string) => `${name} removed from the organization`,
       adminAdded: (email: string) => `${email} is now an admin`,
       adminRemoved: (name: string) => `${name} is no longer an admin`,
+      inviteResent: (email: string) => `Invite sent again to ${email}`,
       closed: (name: string) => `${name} closed`,
       purged: (name: string, rows: string) => `${name} purged · ${rows} records removed`,
     },
