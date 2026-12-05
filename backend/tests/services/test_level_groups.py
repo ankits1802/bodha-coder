@@ -1,4 +1,5 @@
 from app.services.findings import Finding
+from app.services.override_reasons import agrees_with_bodha
 from app.services.routing import is_sampleable, level_group, place
 
 
@@ -59,3 +60,13 @@ def test_a_note_with_a_copied_text_or_repeat_visit_risk_is_never_sampled_nor_sen
             assert _placed(findings).lane != "compliance"
     read_risk = [*green, Finding("audit_risk", "risk-1", "info", "Thin history", "", severity="Medium")]
     assert is_sampleable(read_risk, _placed(read_risk), billed_diagnoses=True) is True
+
+
+def test_accepting_or_keeping_a_higher_level_agrees_with_bodha_but_keeping_a_lowered_one_does_not():
+    raised = _visit("raise", "99213", "99214", "keep")
+    lowered = _visit("lower", "99215", "99214")
+    removed = Finding("diagnosis", "dx:E11.9", "remove", "Diabetes", "", "E11.9", None)
+    assert agrees_with_bodha([raised], {"em": "accept"}) is True
+    assert agrees_with_bodha([raised], {}) is True
+    assert agrees_with_bodha([lowered], {"em": "keep"}) is False
+    assert agrees_with_bodha([raised, removed], {"em": "accept", "dx:E11.9": "keep"}) is False

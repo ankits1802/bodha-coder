@@ -125,4 +125,13 @@ describe("approving every matching note", () => {
     await waitFor(() => expect(reopenNotes).toHaveBeenCalledWith(["note-1"]));
     await waitFor(() => expect(currentToast()?.message).toBe("1 back in the queue"));
   });
+
+  it("says how many notes were left for review one by one", async () => {
+    search.value = "lane=approve";
+    vi.mocked(getQueue).mockResolvedValue(page([{ ...ROW, lane: "approve", lane_reason: "matches" }]));
+    vi.mocked(approveNotes).mockResolvedValue({ approved: [] });
+    render(<QueueScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve all 1" }));
+    await waitFor(() => expect(currentToast()?.message).toBe("0 approved · 1 left for review one by one"));
+  });
 });

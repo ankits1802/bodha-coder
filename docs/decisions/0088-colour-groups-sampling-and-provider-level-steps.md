@@ -76,3 +76,54 @@ owner asked Bodha to make the remaining choices, and the product team's workflow
   provider first. Switching would mean asking on placement instead of on approval.
 - Diagnoses keep their present flow: a coder accepts or keeps each change and may ask the provider.
 - Rounds and their notes are work records: the practice purge deletes them (`bodha_purge_practice`).
+
+## Amended 2026-12-06: review findings on rounds and the provider's level steps
+
+A review found gaps between this decision and the code; each is closed as follows.
+
+- **The level asked about is read from the billed codes as uploaded.** A coder who edited 99213 to 99214
+  made the note green and approvable without the provider. `level_changes.level_request` now compares the
+  approved visit code with the snapshot's `billed_original`, and reads the direction from the visit-level
+  finding only when it speaks of that original code (else from the E/M ladder). A note whose billed codes
+  were edited is never sampleable.
+- **Only a person's single approval checks a sample.** Approving notes together (`approve_many`) and auto
+  approval leave out notes in a live round and notes whose reading is closed (missed, skipped or in an
+  ended round), so a round cannot pass itself and an ended round's notes are reviewed one by one. The
+  signed round statement says "whose random sample I checked" only when the approver checked one;
+  otherwise "whose random sample was checked and found right".
+- **Leaving a round.** A sampled note leaves with "not right" only when its coder departed from Bodha
+  (`override_reasons.agrees_with_bodha`: accepting Bodha's higher level agrees). A note that moves for
+  another reason, or whose reading is no longer the one drawn, leaves without a result and another note of
+  the round is sampled in its place; the pass mark counts checked samples only.
+- **A round always finishes.** Approve N takes the next 200 notes; a note that can no longer be approved
+  together (or whose provider cannot be reached when the higher level needs the provider) is released at
+  once as `skipped` (`review_round_notes.skipped`, migration 0037), so the next click moves on, the panel's
+  counts are what was released, and a skipped reading is not drawn again until Bodha reads the note anew.
+  The button says "Approve next 200 of N" when one click approves part; the panel says when the last round
+  ended.
+- **No provider means no question, never an error mid-round.** `provider_channels.reachable_channel`
+  answers whether a message can go (a text-preferring provider without an email while texts cannot be sent
+  has none). A lower level then goes on with the access-log line; a higher level is refused for a single
+  note, because a higher level is never billed without the provider, and skipped in a round. Note detail
+  carries `provider.reachable` so the claim bar promises no question.
+- **One message per provider for a round.** A round approval creates the level requests and sends one
+  bundled message per provider after its page.
+- **Keep is binding.** The provider's Keep records a `keep` decision on the visit level with
+  `actor_role` `provider` (`decisions.actor_id` may be empty only for a provider, migration 0037), so
+  approving again bills the billed level. A coder who accepts the higher level again asks the provider
+  again; nothing asks without a coder's deliberate choice, so there is no loop.
+- **Locks.** Every path takes the note before its round, and a round step never waits on another note:
+  ending a round no longer touches notes (the closed reading is a query, `round_members.reading_closed`),
+  and sample assignment skips notes locked elsewhere. Membership is loaded afresh after the round is locked.
+- **Closing a practice** cancels each open request through `level_followups.cancel_open_request`, the same
+  path as a coder's cancel, so a raised claim is reopened rather than left approved and unheld.
+- **The daily draw.** From 07:00 to 08:00 practice time the worker draws a round of each sampled group,
+  once a day, when sampling is on, no round is open and at least 5 notes wait; the round has no drawer and
+  the activity entry ends "drawn automatically".
+- **Migration 0037** backfills `level_group` as `routing.level_group` defines it (an add or a swap that pays
+  more is billed lower), makes ready orange notes whose only change is the raise sampleable (conservatively:
+  any other change, question, departing decision, edit, provider keep or closed reading keeps a note out),
+  holds the level requests still open from before 0035, marks the unapproved notes of approved rounds as
+  skipped, and makes a round note's result and checker and a round's approver written once
+  (`bodha_write_once`). 0035 has run in production and is not edited; 0037's downgrade refuses while
+  providers have answered with the new choices, which 0035's downgrade could not keep.

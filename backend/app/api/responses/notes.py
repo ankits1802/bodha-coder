@@ -62,6 +62,7 @@ class ProviderRef(View):
     credential: str
     specialty: str | None
     channel: Channel
+    reachable: bool
 
 
 class VoidInfo(View):

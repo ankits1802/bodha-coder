@@ -139,3 +139,17 @@ async def test_a_flagged_or_switched_off_note_waits_for_a_person(harness, icd_ca
     assert flagged.status_code == 200, flagged.text
     async with SessionFactory() as db:
         assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False
+
+
+async def test_a_note_in_an_open_review_round_waits_for_the_round(harness, icd_catalog, monkeypatch):
+    practice, note_id, reviewer_id = await matching_note(harness, icd_catalog)
+    await seed_audit(note_id, reviewer_id, ["match"] * 35)
+    await harness.client.put(
+        f"/api/quality/providers/{practice.provider_id}/auto-approve", headers=practice.admin, json={"on": True}
+    )
+    monkeypatch.setattr(auto_approval, "held_for_quality_check", lambda note_id: False)
+    drawn = await harness.client.post("/api/rounds", headers=practice.admin, json={"level_group": "level_correct"})
+    assert drawn.status_code == 200, drawn.text
+
+    async with SessionFactory() as db:
+        assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False

@@ -742,21 +742,34 @@ round instead of one by one.
 1. In the queue, pick **Visit level** **Level correct** (or **Billed lower**). The panel says how many notes
    wait and what share is sampled. **Draw a sample** puts every waiting note of that colour in a round and
    picks the sample: the admin's share, at least 5 notes, spread across visit codes, plus one note of each
-   top visit level and one of each provider new to Bodha. Sampled notes are assigned to the coders.
+   top visit level and one of each provider new to Bodha. Sampled notes are assigned to the coders. With
+   sampling on, Bodha also draws a round of each colour by itself at 7 in the morning when no round is open
+   and at least 5 notes wait.
 2. Open each sampled note and mark **Bodha is right** or **Not right** in its **Sample check** bar (or in the
-   panel). A note marked not right leaves the round to be reviewed on its own.
-3. When the share marked right reaches the **Pass mark**, the panel offers **Approve N notes**, which approves
-   every note left in the round with your signature. Below the pass mark Bodha samples the same number again
-   once; still below, the round ends and its notes are reviewed one by one.
+   panel). Approving a sampled note on its own counts as **Bodha is right** when you kept every choice Bodha
+   made (accepting a higher level Bodha found counts too). A note marked not right, or whose choices you
+   changed, leaves the round to be reviewed on its own; a note that moves for another reason (read again,
+   flagged, sent to the provider) leaves without a check and another note of the round is sampled instead.
+3. When the share marked right reaches the **Pass mark**, the panel offers **Approve N notes** (**Approve next
+   200 of N** for a larger round), which approves the notes with your signature. Notes that can no longer be
+   approved together, or whose provider cannot be reached when the higher level needs the provider, leave the
+   round and are reviewed one by one; the panel says how many. Below the pass mark Bodha samples the same
+   number again once; still below, the round ends, the panel says **The sample missed; these notes go back for
+   one-by-one review**, and those notes stay out of **Approve all** and later rounds until Bodha reads them
+   again. **Approve all** in the queue also leaves out notes that are in a round.
 
 How often the checked samples were right, per colour and over any dates, is on **Insights**, **Quality**,
 under **Sampled rounds** (admins and compliance).
 
 Billed-higher notes, and notes with a **Copied text** or **Repeat visits** risk, are never sampled. Approving one at the lower level asks the provider to accept it or add
-an addendum (unless an admin turned that off), and the claim bar says so before you approve. A billed-lower
-note bills as billed unless you accept the higher level; with **Ask the provider to approve a higher visit
-level** on, that asks the provider first, and a round of billed-lower notes is approved at the higher level
-and asked of each provider.
+an addendum (unless an admin turned that off), and the claim bar says so before you approve; a provider with
+no email or phone on file is not asked and the claim goes on. A billed-lower note bills as billed unless you
+accept the higher level; with **Ask the provider to approve a higher visit level** on, that asks the provider
+first (a provider with no email or phone on file must be given one, or the billed level kept), and a round of
+billed-lower notes is approved at the higher level and asked of each provider in one message. When the
+provider keeps the billed level, the note comes back with the billed level chosen. The level is compared with
+the codes as uploaded, so editing the billed codes up to the level Bodha found still asks the provider, and an
+edited note is never sampled.
 
 ### Inbox
 

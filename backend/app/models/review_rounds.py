@@ -58,3 +58,4 @@ class RoundNote(IdMixin, Base):
     checked_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     checked_at: Mapped[datetime | None] = timestamp()
     released_at: Mapped[datetime | None] = timestamp()
+    skipped: Mapped[bool] = mapped_column(Boolean, default=False)

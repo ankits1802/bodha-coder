@@ -30,7 +30,8 @@ export const QUEUE_TEXT = {
     sampleLine: (provider: string, day: string) => `${provider} · ${day}`,
     waiting: "Not checked",
     draw: "Draw a sample",
-    approve: (count: number) => (count === 1 ? "Approve 1 note" : `Approve ${formatCount(count)} notes`),
+    approve: (next: number, total: number) => (next < total ? `Approve next ${formatCount(next)} of ${formatCount(total)}` : `Approve ${notes(total)}`),
+    ended: "The sample missed; these notes go back for one-by-one review",
     approved: (done: RoundApproved): string => {
       const approved = done.approved.length === 1 ? "1 note approved" : `${formatCount(done.approved.length)} notes approved`;
       const skipped = done.skipped.length === 0 ? "" : ` · ${formatCount(done.skipped.length)} left for review one by one`;
@@ -97,7 +98,7 @@ export const QUEUE_TEXT = {
   allMatch: "all match the note",
   clear: "Clear",
   approve: (count: string) => `Approve ${count}`,
-  approved: (count: string) => `${count} approved`,
+  approved: (count: string, left: number) => (left > 0 ? `${count} approved · ${formatCount(left)} left for review one by one` : `${count} approved`),
   approveAll: (count: string) => `Approve all ${count}`,
   undo: "Undo",
   reopened: (count: string) => `${count} back in the queue`,

@@ -24,6 +24,7 @@ from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
+from app.services.provider_channels import reachable_channel
 from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.round_members import live_membership
@@ -89,7 +90,10 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
         "assignee_name": await assignee_name(db, note),
         "patient_age": note.patient_age,
         "patient_sex": note.patient_sex,
-        "provider": {key: getattr(provider, key) for key in PROVIDER_FIELDS},
+        "provider": {
+            **{key: getattr(provider, key) for key in PROVIDER_FIELDS},
+            "reachable": reachable_channel(provider) is not None,
+        },
         "voided": await _voided(db, note),
         "returned": await _returned(db, note),
     }

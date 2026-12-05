@@ -6,8 +6,9 @@ from httpx import Response
 from sqlalchemy import func, select, update
 
 from app.core.calendar import zone_named
+from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import AddendumRequest, ProviderMessage, utcnow
+from app.models import AddendumRequest, Provider, ProviderMessage, utcnow
 from app.models import Practice as PracticeRow
 from app.services.attestations import LEVEL_ATTESTATION
 from app.services.provider_mail import next_daily_send
@@ -16,6 +17,29 @@ from tests.builders import DOCUMENTED, Harness, Practice, maintenance, read_next
 from tests.fakes import NOTE_TEXT, signature_data_url
 
 KEEP_I10 = {"choices": {"dx:I10": "keep"}}
+TEXT_ONLY_PHONE = "+15555550142"
+TWILIO = {
+    "twilio_account_sid": "AC00000000000000000000000000000000",
+    "twilio_auth_token": "test-only",
+    "twilio_from": "+18885550100",
+}
+
+
+def texts_on(monkeypatch) -> None:
+    for name, value in {"app_environment": "production", "sms_transport": "twilio", **TWILIO}.items():
+        monkeypatch.setattr(get_settings(), name, value)
+
+
+def texts_off(monkeypatch) -> None:
+    for name, value in {"app_environment": "production", "sms_transport": "outbox"}.items():
+        monkeypatch.setattr(get_settings(), name, value)
+
+
+async def text_only_provider(provider_id: str) -> None:
+    async with SessionFactory() as db:
+        changed = {"channel": "sms", "phone": TEXT_ONLY_PHONE, "email": None}
+        await db.execute(update(Provider).where(Provider.id == provider_id).values(**changed))
+        await db.commit()
 
 
 def bearer(token: str) -> dict[str, str]:

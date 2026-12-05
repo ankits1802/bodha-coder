@@ -4,15 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import Note, utcnow
+from app.models import Note
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.compliance_queries import refuse_request_manager
-from app.services.level_followups import on_level_closed
+from app.services.level_followups import cancel_open_request
 from app.services.note_change_history import record_note_change
 from app.services.note_voids import refuse_voided
 from app.services.payers import listed_payer
-from app.services.placement import refresh_placement
 from app.services.reminders import open_request_of
 from app.services.review_actions import note_for
 
@@ -39,10 +38,7 @@ async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_i
     note = await note_for(db, actor, note_id)
     request = await open_request_of(db, note, request_id)
     refuse_request_manager(actor, request)
-    request.status, request.cancelled_at = "cancelled", utcnow()
-    await db.flush()
-    await refresh_placement(db, note)
-    await on_level_closed(db, request)
+    await cancel_open_request(db, request)
     record_access(db, actor, "cancelled provider request", note_id=note.id)
     await db.commit()
     return note

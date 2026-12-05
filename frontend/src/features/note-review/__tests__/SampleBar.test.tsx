@@ -23,7 +23,7 @@ describe("sample bar", () => {
 
   it("checks a sampled note and tells the screen to reload", async () => {
     const onChecked = vi.fn();
-    vi.mocked(checkSample).mockResolvedValue({ level_group: "billed_lower", percent: 10, waiting: 0, round: null });
+    vi.mocked(checkSample).mockResolvedValue({ level_group: "billed_lower", percent: 10, waiting: 0, ended: false, round: null });
     render(<SampleBar detail={sampled(null)} canCheck onChecked={onChecked} />);
     expect(screen.getByRole("region", { name: "Sample check" })).toHaveTextContent("In the billed-lower sample");
     await userEvent.click(screen.getByRole("button", { name: "Bodha is right for Ana Diaz" }));

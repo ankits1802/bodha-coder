@@ -248,7 +248,9 @@ def sign_in_page(fragment: str) -> str:
     return f"{get_settings().app_url}/sign-in#{fragment}"
 
 
-async def upload_note(harness: Harness, practice: Practice, *, file_name: str = FILE_NAME, body: str = NOTE_TEXT):
+async def upload_note(
+    harness: Harness, practice: Practice, *, file_name: str = FILE_NAME, body: str = NOTE_TEXT, billed: str = BILLED
+):
     return await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
@@ -257,7 +259,7 @@ async def upload_note(harness: Harness, practice: Practice, *, file_name: str = 
             "service_date": "2026-11-25",
             "place_code": "11",
             "visit_type": "Established patient",
-            "details": json.dumps([{"billed": BILLED}]),
+            "details": json.dumps([{"billed": billed}]),
         },
         files=[("files", (file_name, text_pdf(body), "application/pdf"))],
     )

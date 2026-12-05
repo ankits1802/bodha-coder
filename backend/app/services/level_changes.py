@@ -17,7 +17,7 @@ from app.core.errors import Conflict, Invalid
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
 from app.services.attestations import LEVEL_ATTESTATION, Statement, checked_wording, record_attestation
 from app.services.audit_log import record_access, record_provider_access
-from app.services.claim_snapshots import snapshot_codes
+from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import Finding
 from app.services.level_followups import (
     ADDENDUM,
@@ -26,12 +26,12 @@ from app.services.level_followups import (
     addendum_already_added,
     ask_for_addendum,
     direction_of,
+    keep_billed_level,
     reopen_for_review,
     tell_approver,
 )
-from app.services.provider_channels import CONTACT_FIELDS, require_channel, usable_channel
+from app.services.provider_channels import reachable_channel
 from app.services.provider_links import is_open
-from app.services.provider_messages import send_now
 from app.services.provider_session import session_request
 from app.services.sealing import provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
@@ -45,8 +45,8 @@ __all__ = [
     "LevelAnswer",
     "answer_level_change",
     "answers_for",
-    "ask_level_confirmation",
     "level_change",
+    "level_request",
     "level_text",
     "level_view",
     "shown_text",
@@ -68,6 +68,8 @@ ACTIONS = {
 }
 RAISING_ACTIONS = ("raise", "add")
 LOWERING_ACTIONS = ("lower", "replace")
+NOT_ASKED = "provider not asked: no contact on file"
+UNREACHABLE = "the provider has no email or phone on file; add one or keep the billed level"
 
 
 @dataclass(frozen=True)
@@ -103,8 +105,7 @@ async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, st
     if request.purpose != LEVEL_CHANGE_PURPOSE or request.approved_claim_id is None:
         return None
     snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
-    billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
-    before, after = level_change(billed, snapshot_codes(snapshot)) or (None, None)
+    before, after = level_change(original_billed(snapshot), snapshot_codes(snapshot)) or (None, None)
     direction = await direction_of(db, request)
     return {
         "billed": before,
@@ -121,9 +122,8 @@ def answers_for(request: AddendumRequest, direction: str) -> dict[str, str]:
     return {key: label for key, label in allowed.items() if not (capped and key == ADDENDUM)}
 
 
-async def ask_level_confirmation(
+async def level_request(
     db: AsyncSession,
-    messenger: Messenger,
     actor: Actor,
     note: Note,
     *,
@@ -131,37 +131,41 @@ async def ask_level_confirmation(
     findings: list[Finding],
 ) -> AddendumRequest | None:
     practice = actor.own_practice
-    billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
-    change = level_change(billed, snapshot_codes(snapshot))
+    change = level_change(original_billed(snapshot), snapshot_codes(snapshot))
     if change is None:
         return None
     direction = _direction(change, findings)
     if not (practice.ask_raise_approval if direction == RAISE else practice.ask_lower_acceptance):
         return None
     provider = await db.get_one(Provider, note.provider_id)
-    channel = usable_channel(provider.channel, name=provider.name, email=provider.email)
-    if direction == LOWER and not getattr(provider, CONTACT_FIELDS[channel], None):
-        record_access(db, actor, "provider not asked: no contact on file", note_id=note.id)
+    channel = reachable_channel(provider)
+    if channel is None:
+        _not_asked(db, actor, note, direction)
         return None
-    require_channel(provider, channel)
-    now = utcnow()
     request = _level_request(note, provider, snapshot=snapshot, findings=findings, change=change, direction=direction)
     request.questions = [{**request.questions[0], "addendum_used": await addendum_already_added(db, note.id)}]
-    request.channel, request.sent_by, request.notify_at = channel, actor.user.id, now
+    request.channel, request.sent_by, request.notify_at = channel, actor.user.id, utcnow()
     db.add(request)
     await db.flush()
-    await send_now(db, messenger, provider, now)
     before, after = change
     detail = f"{before or NO_LEVEL} to {after or NO_LEVEL}"
     record_access(db, actor, "asked provider about the visit level", note_id=note.id, detail=detail)
     return request
 
 
+def _not_asked(db: AsyncSession, actor: Actor, note: Note, direction: str) -> None:
+    if direction == RAISE:
+        raise Conflict(UNREACHABLE)
+    record_access(db, actor, NOT_ASKED, note_id=note.id)
+
+
 def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -> str:
     em = next((item for item in findings if item.kind == "em"), None)
-    if em is not None and (em.action in RAISING_ACTIONS or em.detail.get("pays_more")):
+    if em is None or em.code_before != change[0]:
+        return change_direction(change)
+    if em.action in RAISING_ACTIONS or em.detail.get("pays_more"):
         return RAISE
-    if em is not None and em.action in LOWERING_ACTIONS:
+    if em.action in LOWERING_ACTIONS:
         return LOWER
     return change_direction(change)
 
@@ -237,6 +241,8 @@ async def _follow_up(
     note, provider, request = subject
     if answer not in ("keep", "addendum"):
         return
+    if answer == "keep":
+        await keep_billed_level(db, actor, note)
     await reopen_for_review(db, actor, note, provider)
     if answer == "addendum":
         await ask_for_addendum(db, note, request)
