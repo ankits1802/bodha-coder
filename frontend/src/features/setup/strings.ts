@@ -97,6 +97,33 @@ export const SETUP_TEXT = {
     save: "Save",
     saved: "Saved",
   },
+  repeatVisits: {
+    title: "Repeat visits",
+    loading: "Loading repeat visits",
+    empty: "No repeat visit settings",
+    retry: "Try again",
+    windowsLabel: "Windows",
+    visitsFor: (row: number) => `Visits, window ${row}`,
+    daysFor: (row: number) => `Days, window ${row}`,
+    visitsWithin: "visits within",
+    days: "days",
+    remove: "Remove",
+    removeFor: (row: number) => `Remove window ${row}`,
+    add: "Add window",
+    none: "Repeat visits are not checked",
+    specialties: "Specialties not checked",
+    specialtiesExample: "Cardiology, Nephrology",
+    save: "Save",
+    saved: "Saved",
+    errors: {
+      visits: "2 to 50 visits",
+      days: "1 to 365 days",
+      sameDays: "Another window has these days",
+      repeatedSpecialty: "List each specialty once",
+      longSpecialty: "Keep each specialty to 80 characters",
+      manySpecialties: "List up to 20 specialties",
+    },
+  },
 } as const;
 
 export const PROVIDER_TEXT = {

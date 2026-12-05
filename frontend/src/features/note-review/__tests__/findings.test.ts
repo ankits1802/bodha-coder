@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { openQuestions } from "@/components/shared/noteQuestions";
-import { highlightTone, isCopiedText, marksFor } from "../findings";
+import { highlightTone, marksFor, patternSource } from "../findings";
 import { finding } from "./fixtures";
 
 describe("highlightTone", () => {
@@ -60,14 +60,36 @@ describe("copied text", () => {
   });
 
   it("knows a copied-text audit risk by its source", () => {
-    expect(isCopiedText(copied)).toBe(true);
-    expect(isCopiedText(finding({ key: "risk-1", kind: "audit_risk", action: "info" }))).toBe(false);
-    expect(isCopiedText(finding({ kind: "diagnosis", detail: { source: "copied_text" } }))).toBe(false);
+    expect(patternSource(copied)).toBe("copied_text");
+    expect(patternSource(finding({ key: "risk-1", kind: "audit_risk", action: "info" }))).toBeNull();
+    expect(patternSource(finding({ kind: "diagnosis", detail: { source: "copied_text" } }))).toBeNull();
   });
 
   it("highlights the copied passage in the note as needing a look", () => {
     const other = finding({ key: "risk-1", kind: "audit_risk", action: "info", evidence: ["ignored"] });
     expect(marksFor([copied, other])).toEqual([{ quote: passage, tone: "warn", keys: ["copied_text:same_passage:41"] }]);
+  });
+});
+
+describe("repeat visits", () => {
+  const plan = "Dizziness without vertigo, continue meclizine as needed and return if symptoms worsen";
+  const repeat = finding({
+    key: "repeat_visit:R42",
+    kind: "audit_risk",
+    action: "info",
+    severity: "Medium",
+    title: "Seen 3 times in 7 days for R42 with the same plan",
+    evidence: [plan],
+    detail: { source: "repeat_visit", code: "R42", days: 7, seen: 3 },
+  });
+
+  it("knows a repeat-visit audit risk by its source and only as an audit risk", () => {
+    expect(patternSource(repeat)).toBe("repeat_visit");
+    expect(patternSource(finding({ kind: "cdi_gap", detail: { source: "repeat_visit" } }))).toBeNull();
+  });
+
+  it("highlights the unchanged plan in the note as needing a look", () => {
+    expect(marksFor([repeat])).toEqual([{ quote: plan, tone: "warn", keys: ["repeat_visit:R42"] }]);
   });
 });
 

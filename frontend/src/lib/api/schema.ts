@@ -3055,6 +3055,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/repeat-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["repeat_visits_api_practice_repeat_visits_get"];
+        put: operations["save_repeat_visits_api_practice_repeat_visits_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/review-settings": {
         parameters: {
             query?: never;
@@ -6770,6 +6786,22 @@ export interface components {
         };
         ReopenedNotes: {
             reopened: string[];
+        };
+        RepeatVisits: {
+            skip_specialties: string[];
+            windows: components["schemas"]["RepeatWindowView"][];
+        };
+        RepeatVisitsBody: {
+            skip_specialties: string[];
+            windows: components["schemas"]["RepeatWindowBody"][];
+        };
+        RepeatWindowBody: {
+            days: number;
+            visits: number;
+        };
+        RepeatWindowView: {
+            days: number;
+            visits: number;
         };
         RequestCancelled: {
             lane: string;
@@ -18417,6 +18449,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    repeat_visits_api_practice_repeat_visits_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatVisits"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_repeat_visits_api_practice_repeat_visits_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepeatVisitsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatVisits"];
+                };
             };
             401: {
                 headers: {

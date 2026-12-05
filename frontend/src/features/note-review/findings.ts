@@ -30,17 +30,19 @@ export function highlightTone(finding: Pick<Finding, "kind" | "action">): Highli
   return null;
 }
 
-const COPIED_TEXT_SOURCE = "copied_text";
-const COPIED_TEXT_TONE: HighlightTone = "warn";
+const PATTERN_SOURCES = ["copied_text", "repeat_visit"] as const;
+export type PatternSource = (typeof PATTERN_SOURCES)[number];
+const PATTERN_TONE: HighlightTone = "warn";
 
-export function isCopiedText(finding: Pick<Finding, "kind" | "detail">): boolean {
-  return finding.kind === "audit_risk" && finding.detail.source === COPIED_TEXT_SOURCE;
+export function patternSource(finding: Pick<Finding, "kind" | "detail">): PatternSource | null {
+  if (finding.kind !== "audit_risk") return null;
+  return PATTERN_SOURCES.find((source) => source === finding.detail.source) ?? null;
 }
 
 export function marksFor(findings: Finding[], shown?: ReadonlySet<string>): Mark[] {
   return findings.flatMap((finding) => {
     if (shown && !shown.has(finding.key)) return [];
-    const tone = isCopiedText(finding) ? COPIED_TEXT_TONE : highlightTone(finding);
+    const tone = patternSource(finding) ? PATTERN_TONE : highlightTone(finding);
     return tone ? finding.evidence.map((quote) => ({ quote, tone, keys: [finding.key] })) : [];
   });
 }

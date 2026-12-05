@@ -56,6 +56,7 @@ from app.api.routes.practice_measures import router as practice_measures_router
 from app.api.routes.quality import router as quality_router
 from app.api.routes.query_governance import router as query_governance_router
 from app.api.routes.remittances import router as remittances_router
+from app.api.routes.repeat_visits import router as repeat_visits_router
 from app.api.routes.review_records import router as review_records_router
 from app.api.routes.saml import router as saml_router
 from app.api.routes.sso import router as sso_router
@@ -135,6 +136,7 @@ app.include_router(practice_measures_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
 app.include_router(saml_router, prefix="/api")
 app.include_router(sso_router, prefix="/api")
+app.include_router(repeat_visits_router, prefix="/api")
 
 
 @app.exception_handler(AppError)

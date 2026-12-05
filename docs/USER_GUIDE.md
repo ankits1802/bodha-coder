@@ -114,7 +114,13 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   include is off and cannot be switched on, with the tier that includes it beside it. **Review workflow**
   holds **Ask the provider to accept a lower visit level** (on to begin with), **Ask the provider to approve
   a higher visit level** (off), **Sample of level-correct notes, %** (5), **Sample of billed-lower notes, %**
-  (10) and **Pass mark, %** (95); see [Sampled approval](#sampled-approval).
+  (10) and **Pass mark, %** (95); see [Sampled approval](#sampled-approval). Under
+  **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
+  **3** visits within **7** days. Bodha checks every window on every note: out of the box 3 visits in 7 days,
+  6 in 30 days and 10 in 90 days. **Add window** adds a row (up to five, 1 to 365 days and 2 to 50 visits,
+  each window with its own days), **Remove** takes one away, and with no rows repeat visits are not checked.
+  **Specialties not checked** takes names separated by commas (Cardiology, Nephrology); a provider with one of
+  those specialties, in any case, is never checked. **Save** keeps the change.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -295,7 +301,15 @@ Elena Varga since 3 Nov 2026" when the provider used the same passage for three 
 repeats across the patient's last three visits, and "This time statement appears word for word" when the
 same total-time sentence, minutes included, is in three patients' notes. The passage is marked in the
 note as **Needs detail**. Check that it describes this visit; the risk is High or Medium and never sends
-the note to Compliance by itself.
+the note to Compliance by itself. These risks are labelled **Copied text**.
+
+**Audit risk** labelled **Repeat visits** reads "Seen 3 times in 7 days for R42 with the same plan" when the
+provider saw the same patient for the same first billed diagnosis at least as many times as one of the
+practice's repeat visit windows names, counting this visit, and the assessment and plan is the same as at
+the previous of those visits. The assessment and plan is marked in the note. The risk is Medium and never sends
+the note to Compliance by itself: check that the note shows why this visit was needed, and use **Flag for
+compliance** when it does not. A plan too short for Bodha to compare, a voided visit and a visit by another
+provider never count.
 
 ### Asking the provider
 

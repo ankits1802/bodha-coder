@@ -22,6 +22,7 @@ from app.services.override_reasons import OverrideReason, departs_from_bodha, re
 from app.services.payers import payer_changed
 from app.services.placement import current_decisions, current_findings, refresh_placement
 from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
+from app.services.repeat_visits import repeat_visit_findings
 from app.services.routing import choices_for, claim
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
@@ -201,7 +202,8 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
         encounter=Encounter(note.place_code, note.service_date),
         templated_time=await is_templated_time(db, note.id),
     )
-    await save_findings(db, derived, [*findings, *await copied_text_findings(db, note, at=utcnow())])
+    patterns = [*await copied_text_findings(db, note, at=utcnow()), *await repeat_visit_findings(db, note, billed)]
+    await save_findings(db, derived, [*findings, *patterns])
     await db.flush()
     await refresh_placement(db, note)
 

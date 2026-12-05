@@ -9,6 +9,7 @@ import { EhrConnectionPanel } from "./ehr/EhrConnectionPanel";
 import { MipsSection } from "./MipsSection";
 import { PayersPanel } from "./PayersPanel";
 import { ProvidersSection } from "./ProvidersSection";
+import { RepeatVisitsPanel } from "./RepeatVisitsPanel";
 import { ReviewSettingsPanel } from "./ReviewSettingsPanel";
 import { SectionForm } from "./SectionForm";
 import type { SetupNavKey } from "./strings";
@@ -50,6 +51,7 @@ export function SectionContent(props: SectionContentProps) {
       <>
         <ChecksPanel checks={setup.checks} onSaved={onSaved} />
         <ReviewSettingsPanel settings={setup.review} onSaved={onSaved} />
+        <RepeatVisitsPanel />
       </>
     );
   }
