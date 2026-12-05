@@ -47,7 +47,7 @@ test("a coder reads the original PDF beside the findings, drawn by the worker th
   await expect(page.getByText(REVIEW_TEXT.pdf.failed)).toHaveCount(0);
   await expectAccessible(page);
 
-  const shown = page.getByRole("group", { name: PDF_VIEW_TEXT.controls }).locator("output");
+  const shown = page.getByRole("group", { name: PDF_VIEW_TEXT.controls }).getByText(/^\d+%$/);
   const fitted = Number.parseInt((await shown.textContent()) ?? "", 10);
   const larger = ZOOM_STEPS.find((step) => step > fitted + 0.5);
   await page.getByRole("button", { name: PDF_VIEW_TEXT.zoomIn }).click();
