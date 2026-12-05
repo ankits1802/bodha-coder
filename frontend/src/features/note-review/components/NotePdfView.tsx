@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { MarkHandler } from "@/components/shared/highlightMarks";
+import type { PageText } from "@/components/shared/pdf-view/pdfFile";
 import { PAGE_GUTTER, PdfDocument } from "@/components/shared/pdf-view/PdfDocument";
-import { hasTextLayer, placeMarks, unplacedQuotes } from "@/components/shared/pdf-view/pdfMarks";
+import { hasTextLayer, placeMarks, unplacedQuotes, type MarkBox } from "@/components/shared/pdf-view/pdfMarks";
 import { PdfToolbar } from "@/components/shared/pdf-view/PdfToolbar";
-import { usePdfDocument, type LoadedPage } from "@/components/shared/pdf-view/usePdfDocument";
+import { canvasTextMeasure } from "@/components/shared/pdf-view/textMeasure";
+import { usePdfDocument, type LoadPdf, type LoadedPage } from "@/components/shared/pdf-view/usePdfDocument";
 import { useZoom } from "@/components/shared/pdf-view/useZoom";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { getNoteDocumentFile } from "@/lib/api/notes";
 import type { Mark } from "@/lib/highlight";
 import { REVIEW_TEXT } from "../strings";
 import { UnplacedQuotes } from "./UnplacedQuotes";
@@ -21,26 +22,55 @@ interface PdfMarkingProps {
   openPending: boolean;
   onMark?: MarkHandler;
   onQuote: (quote: string) => void;
+  onFocusMissed: () => void;
   onOpenPdf: () => void;
 }
 
 interface NotePdfViewProps extends PdfMarkingProps {
-  noteId: string;
+  load: LoadPdf;
   onFailed: () => void;
 }
 
-function widestPage(pages: readonly LoadedPage[]): number {
-  return Math.max(0, ...pages.map((page) => page.text.frame.width));
+interface NotePdfPagesProps extends PdfMarkingProps {
+  pages: readonly LoadedPage[];
+  texts: readonly PageText[] | null;
+  openedAt: number;
 }
 
-function NotePdfPages({ pages, ...props }: PdfMarkingProps & { pages: readonly LoadedPage[] }) {
-  const { marks, sources, focusTurn, openPending, onMark, onQuote, onOpenPdf } = props;
+interface Marking {
+  scan: boolean;
+  boxes: MarkBox[][];
+  unplaced: string[];
+}
+
+const NO_BOXES: MarkBox[][] = [];
+
+function widestPage(pages: readonly LoadedPage[]): number {
+  return Math.max(0, ...pages.map((page) => page.frame.width));
+}
+
+function useMarking(texts: readonly PageText[] | null, marks: Mark[], sources: readonly string[]): Marking | null {
+  const measure = useMemo(() => canvasTextMeasure(), []);
+  return useMemo(() => {
+    if (!texts) return null;
+    if (!hasTextLayer(texts)) return { scan: true, boxes: texts.map(() => []), unplaced: [] };
+    return { scan: false, boxes: placeMarks(texts, marks, measure), unplaced: unplacedQuotes(texts, marks, sources) };
+  }, [texts, marks, sources, measure]);
+}
+
+function useMissedFocus(marking: Marking | null, turn: number, openedAt: number, onMissed: () => void): void {
+  useEffect(() => {
+    if (!marking || turn <= openedAt) return;
+    if (!marking.boxes.some((page) => page.some((box) => box.focused))) onMissed();
+  }, [marking, turn, openedAt, onMissed]);
+}
+
+function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
+  const { marks, sources, focusTurn, openPending, onMark, onQuote, onFocusMissed, onOpenPdf } = props;
   const zoom = useZoom(widestPage(pages), PAGE_GUTTER);
   const [page, setPage] = useState(1);
-  const texts = useMemo(() => pages.map((loaded) => loaded.text), [pages]);
-  const scan = useMemo(() => !hasTextLayer(texts), [texts]);
-  const boxes = useMemo(() => placeMarks(texts, marks), [texts, marks]);
-  const unplaced = useMemo(() => (scan ? [] : unplacedQuotes(texts, marks, sources)), [scan, texts, marks, sources]);
+  const marking = useMarking(texts, marks, sources);
+  useMissedFocus(marking, focusTurn, openedAt, onFocusMissed);
   return (
     <>
       <PdfToolbar zoom={zoom} page={page} pageCount={pages.length}>
@@ -48,21 +78,29 @@ function NotePdfPages({ pages, ...props }: PdfMarkingProps & { pages: readonly L
           {REVIEW_TEXT.pdf.openInNewTab}
         </Button>
       </PdfToolbar>
-      {scan ? (
+      {marking?.scan ? (
         <p role="status" className="m-0 border-b border-hairline px-5 py-2.5 text-subhead text-secondary">
           {REVIEW_TEXT.pdf.scan}
         </p>
       ) : (
-        <UnplacedQuotes quotes={unplaced} onQuote={onQuote} />
+        <UnplacedQuotes quotes={marking?.unplaced ?? []} onQuote={onQuote} />
       )}
-      <PdfDocument pages={pages} boxes={boxes} zoom={zoom} label={REVIEW_TEXT.pdf.pages} focusTurn={focusTurn} onPage={setPage} onMark={onMark} />
+      <PdfDocument
+        pages={pages}
+        boxes={marking?.boxes ?? NO_BOXES}
+        zoom={zoom}
+        label={REVIEW_TEXT.pdf.pages}
+        focusTurn={focusTurn}
+        onPage={setPage}
+        onMark={onMark}
+      />
     </>
   );
 }
 
-export function NotePdfView({ noteId, onFailed, ...props }: NotePdfViewProps) {
-  const load = useCallback(() => getNoteDocumentFile(noteId), [noteId]);
+export function NotePdfView({ load, onFailed, ...props }: NotePdfViewProps) {
   const pdf = usePdfDocument(load);
+  const [openedAt] = useState(props.focusTurn);
   const failed = pdf.status === "failed";
 
   useEffect(() => {
@@ -71,5 +109,5 @@ export function NotePdfView({ noteId, onFailed, ...props }: NotePdfViewProps) {
 
   if (pdf.status === "loading") return <LoadingState label={REVIEW_TEXT.pdf.loading} />;
   if (pdf.status === "failed") return null;
-  return <NotePdfPages pages={pdf.pages} {...props} />;
+  return <NotePdfPages pages={pdf.pages} texts={pdf.texts} openedAt={openedAt} {...props} />;
 }

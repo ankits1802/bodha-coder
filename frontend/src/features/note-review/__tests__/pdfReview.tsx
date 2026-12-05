@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { fakePdf, page, run, type FakePdf } from "@/components/shared/pdf-view/__tests__/fakePdf";
+import { fakePdf, page, run, type FakePdf, type FakePdfOptions } from "@/components/shared/pdf-view/__tests__/fakePdf";
 import type { PageText } from "@/components/shared/pdf-view/pdfFile";
 import { openPdf } from "@/components/shared/pdf-view/pdfjs";
 import { getNoteDocumentFile } from "@/lib/api/notes";
@@ -18,7 +18,9 @@ export const TEXT = {
 
 export const ADDENDUM = { revision: 2, source: "addendum", text: "Stage 3 confirmed.", created_at: "2026-11-27T09:00:00Z" } as NoteText;
 
-const PDF_PAGE = page(run("Hypertension, blood pressure 150/90 today.", 50, 700));
+const PLAN = "Plan: continue lisinopril 20 mg daily and recheck blood pressure in two weeks.";
+export const PDF_PAGE = page(run("Hypertension, blood pressure 150/90 today.", 50, 700, { endsLine: true }), run(PLAN, 50, 686));
+export const WRAPPED_PAGE = page(run("Hypertension, blood pressure", 50, 700, { endsLine: true }), run(`150/90 today. ${PLAN}`, 50, 686));
 const PRESSURE = finding({ key: "dx:I10", action: "keep", title: "Hypertension", reasoning: "Monitored with vitals", evidence: ["blood pressure 150/90"] });
 const KNEE = finding({ key: "cdiq-1", kind: "cdi_query", action: "ask", title: "Which knee", evidence: ["Knee pain on both sides"] });
 const SHOWN = new Map<string, ShownEntry>([
@@ -26,22 +28,33 @@ const SHOWN = new Map<string, ShownEntry>([
   ["cdiq-1", { row: "cdiq-1", supported: false }],
 ]);
 
-export const FOCUS_PRESSURE = "Focus the pressure quote";
+export const PRESSURE_QUOTE = "blood pressure 150/90";
+export const KNEE_QUOTE = "Knee pain on both sides";
+export const focusLabel = (quote: string): string => `Focus ${quote}`;
+export const FOCUS_PRESSURE = focusLabel(PRESSURE_QUOTE);
 
-export function withPdf(pages: PageText[] = [PDF_PAGE]): FakePdf {
-  const pdf = fakePdf(pages);
+export function withPdf(pages: PageText[] = [PDF_PAGE], options: FakePdfOptions = {}): FakePdf {
+  const pdf = fakePdf(pages, options);
   vi.mocked(openPdf).mockImplementation(pdf.open);
   vi.mocked(getNoteDocumentFile).mockResolvedValue(new ArrayBuffer(8));
   return pdf;
 }
 
-export function Review({ texts = [TEXT], onShow = vi.fn() }: { texts?: NoteText[]; onShow?: (entry: ShownEntry) => void }) {
+interface ReviewProps {
+  texts?: NoteText[];
+  focusable?: string[];
+  onShow?: (entry: ShownEntry) => void;
+}
+
+export function Review({ texts = [TEXT], focusable = [PRESSURE_QUOTE], onShow = vi.fn() }: ReviewProps) {
   const quotes = useFocusedQuote();
   return (
     <QuoteFocusContext value={quotes.api}>
-      <button type="button" onClick={() => quotes.api.focus("blood pressure 150/90")}>
-        {FOCUS_PRESSURE}
-      </button>
+      {focusable.map((quote) => (
+        <button key={quote} type="button" onClick={() => quotes.api.focus(quote)}>
+          {focusLabel(quote)}
+        </button>
+      ))}
       <NotePanel
         texts={texts}
         findings={[PRESSURE, KNEE]}

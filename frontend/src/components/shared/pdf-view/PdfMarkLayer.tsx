@@ -28,8 +28,8 @@ function MarkRect({ box, onMark }: { box: MarkBox; onMark?: MarkHandler }) {
   if (!onMark || box.keys.length === 0) return <span aria-hidden="true" className={tone} {...shared} />;
   const open = (element: HTMLElement) => onMark(box.keys, element);
   if (!box.first) {
-    const openStart = (event: MouseEvent<HTMLSpanElement>) => open(startOf(event.currentTarget, box.highlight));
-    return <span aria-hidden="true" className={`${tone} cursor-pointer`} onClick={openStart} {...shared} />;
+    const openHere = (event: MouseEvent<HTMLSpanElement>) => onMark(box.keys, event.currentTarget, startOf(event.currentTarget, box.highlight));
+    return <span aria-hidden="true" className={`${tone} cursor-pointer`} onClick={openHere} {...shared} />;
   }
   return (
     <span

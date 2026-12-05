@@ -65,6 +65,8 @@ export const REVIEW_TEXT = {
     failed: "The PDF could not be shown.",
     scan: "This PDF is a scan, so highlights show in Text view",
     unplaced: (count: number) => (count === 1 ? "1 quote could not be placed on the PDF" : `${count} quotes could not be placed on the PDF`),
+    showAll: (count: number) => `Show all ${count}`,
+    showFewer: "Show fewer",
   },
   legend: { ok: "Supported", warn: "Needs detail", bad: "Not supported" },
   reviewLabel: "Coding review",

@@ -1,15 +1,28 @@
 import { vi } from "vitest";
-import type { OpenPdf, PageFrame, PageText, PdfFile, PdfTextRun } from "../pdfFile";
+import type { OpenPdf, PageFrame, PageText, PdfFile, PdfPageSource, PdfTextRun } from "../pdfFile";
 
 export const LETTER: PageFrame = { width: 600, height: 800, transform: [1, 0, 0, -1, 0, 800] };
 
-export function run(text: string, x: number, y: number, options: { size?: number; endsLine?: boolean } = {}): PdfTextRun {
+interface RunOptions {
+  size?: number;
+  endsLine?: boolean;
+  font?: string;
+}
+
+export function run(text: string, x: number, y: number, options: RunOptions = {}): PdfTextRun {
   const size = options.size ?? 10;
-  return { text, transform: [size, 0, 0, size, x, y], width: text.length * size, height: size, endsLine: options.endsLine ?? false };
+  const font = options.font ?? "sans-serif";
+  return { text, transform: [size, 0, 0, size, x, y], width: text.length * size, height: size, font, endsLine: options.endsLine ?? false };
 }
 
 export function page(...runs: PdfTextRun[]): PageText {
   return { frame: LETTER, runs };
+}
+
+export interface FakePdfOptions {
+  brokenPages?: number[];
+  brokenTexts?: number[];
+  textRead?: Promise<void>;
 }
 
 export interface FakePdf {
@@ -17,27 +30,41 @@ export interface FakePdf {
   file: PdfFile;
   destroyed: () => boolean;
   rendered: number[];
+  released: number[];
 }
 
-export function fakePdf(pages: PageText[]): FakePdf {
+type Drawing = Pick<FakePdf, "rendered" | "released">;
+
+function sourceOf(text: PageText, pageNumber: number, drawing: Drawing, options: FakePdfOptions): PdfPageSource {
+  return {
+    frame: text.frame,
+    text: async () => {
+      await options.textRead;
+      if (options.brokenTexts?.includes(pageNumber)) throw new Error(`the text of page ${pageNumber} is unreadable`);
+      return [...text.runs];
+    },
+    render: () => {
+      drawing.rendered.push(pageNumber);
+      return { done: Promise.resolve(), cancel: vi.fn() };
+    },
+    release: () => {
+      drawing.released.push(pageNumber);
+    },
+  };
+}
+
+export function fakePdf(pages: PageText[], options: FakePdfOptions = {}): FakePdf {
   let destroyed = false;
-  const rendered: number[] = [];
+  const drawing: Drawing = { rendered: [], released: [] };
   const file: PdfFile = {
     pageCount: pages.length,
     page: async (pageNumber) => {
-      const text = pages[pageNumber - 1] ?? page();
-      return {
-        frame: text.frame,
-        text: async () => [...text.runs],
-        render: () => {
-          rendered.push(pageNumber);
-          return { done: Promise.resolve(), cancel: vi.fn() };
-        },
-      };
+      if (options.brokenPages?.includes(pageNumber)) throw new Error(`page ${pageNumber} is unreadable`);
+      return sourceOf(pages[pageNumber - 1] ?? page(), pageNumber, drawing, options);
     },
     destroy: async () => {
       destroyed = true;
     },
   };
-  return { open: vi.fn(async () => file), file, destroyed: () => destroyed, rendered };
+  return { open: vi.fn(async () => file), file, destroyed: () => destroyed, ...drawing };
 }

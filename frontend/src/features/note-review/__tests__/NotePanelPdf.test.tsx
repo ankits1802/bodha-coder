@@ -49,6 +49,19 @@ describe("NotePanel's Text and PDF views", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("keeps the downloaded PDF while the review is open, so switching views fetches it once", async () => {
+    withPdf();
+    const user = userEvent.setup();
+    render(<Review />);
+    await screen.findByRole("img", { name: "Page 1 of 1" });
+
+    await user.click(screen.getByRole("radio", { name: "Text" }));
+    await user.click(screen.getByRole("radio", { name: "PDF" }));
+
+    expect(await screen.findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
+    expect(getNoteDocumentFile).toHaveBeenCalledTimes(1);
+  });
+
   it("remembers the chosen view on this device", async () => {
     withPdf();
     const user = userEvent.setup();

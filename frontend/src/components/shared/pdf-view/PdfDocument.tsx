@@ -46,13 +46,13 @@ export function PdfDocument({ pages, boxes, zoom, label, focusTurn, onPage, onMa
       aria-label={label}
       tabIndex={0}
       {...{ [PAGES_ATTRIBUTE]: "" }}
-      className="max-h-[calc(100dvh-13rem)] min-h-80 overflow-auto bg-page px-4 py-4 focus-visible:outline-offset-[-2px]"
+      className="max-h-[calc(100dvh-13rem)] min-h-80 overflow-auto bg-page px-4 py-4 [scrollbar-gutter:stable] focus-visible:outline-offset-[-2px]"
     >
       <div className="flex w-max min-w-full flex-col items-center gap-4">
         {pages.map((page, index) => (
           <PdfPage
             key={index}
-            source={page.source}
+            page={page}
             number={index + 1}
             count={pages.length}
             scale={zoom.scale}

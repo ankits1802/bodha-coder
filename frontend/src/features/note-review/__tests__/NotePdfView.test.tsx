@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "@/components/shared/pdf-view/__tests__/fakePdf";
 import { getNoteDocumentFile } from "@/lib/api/notes";
-import { ADDENDUM, FOCUS_PRESSURE, Review, TEXT, withPdf } from "./pdfReview";
+import { ADDENDUM, FOCUS_PRESSURE, PDF_PAGE, Review, TEXT, withPdf } from "./pdfReview";
 
 vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn() }));
 vi.mock("@/components/shared/pdf-view/pdfjs", () => ({ openPdf: vi.fn() }));
@@ -18,12 +18,12 @@ describe("the note's PDF in note review", () => {
     render(<Review onShow={onShow} />);
 
     expect(await screen.findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
-    expect(getNoteDocumentFile).toHaveBeenCalledWith("note-1");
+    expect(getNoteDocumentFile).toHaveBeenCalledWith("note-1", expect.any(AbortSignal));
     expect(screen.getByRole("radio", { name: "PDF" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "blood pressure 150/90" }));
+    await user.click(await screen.findByRole("button", { name: "blood pressure 150/90" }));
     const card = screen.getByRole("dialog", { name: "Finding" });
     expect(within(card).getByText("Hypertension")).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Show in findings" }));
@@ -42,12 +42,13 @@ describe("the note's PDF in note review", () => {
     expect(screen.getByRole("dialog", { name: "Finding" })).toHaveTextContent("Monitored with vitals");
   });
 
-  it("zooms in steps and back to the page width", async () => {
+  it("zooms in steps and back to the page width, without announcing every change of width", async () => {
     withPdf();
     const user = userEvent.setup();
     render(<Review />);
     const canvas = await screen.findByRole("img", { name: "Page 1 of 1" });
     expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(screen.getByText("100%").closest("output, [aria-live], [role='status']")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Zoom in" }));
 
@@ -63,19 +64,38 @@ describe("the note's PDF in note review", () => {
     const user = userEvent.setup();
     render(<Review />);
     const pages = await screen.findByRole("region", { name: "PDF pages" });
+    await screen.findByRole("button", { name: "blood pressure 150/90" });
 
     await user.click(screen.getByRole("button", { name: FOCUS_PRESSURE }));
 
     expect(pages.querySelector("[data-focused]")).toHaveAttribute("aria-label", "blood pressure 150/90");
+    expect(screen.getByRole("radio", { name: "PDF" })).toBeChecked();
   });
 
   it("says when the PDF is a scan and leaves the highlights to the text", async () => {
     withPdf([page()]);
+    const user = userEvent.setup();
     render(<Review />);
 
     expect(await screen.findByText("This PDF is a scan, so highlights show in Text view")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "blood pressure 150/90" })).not.toBeInTheDocument();
     expect(screen.queryByText(/could not be placed/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: FOCUS_PRESSURE }));
+
+    expect(await screen.findByRole("radio", { name: "Text", checked: true })).toBeInTheDocument();
+    expect(document.querySelector("[data-focused]")).toHaveTextContent("blood pressure 150/90");
+  });
+
+  it("shows the pages it could read and says which one it could not", async () => {
+    withPdf([PDF_PAGE, PDF_PAGE], { brokenPages: [2] });
+    render(<Review />);
+
+    expect(await screen.findByRole("img", { name: "Page 1 of 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Page 2 of 2" })).not.toBeInTheDocument();
+    expect(screen.getByText("This page could not be shown")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "blood pressure 150/90" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the addenda below the PDF with their highlights", async () => {

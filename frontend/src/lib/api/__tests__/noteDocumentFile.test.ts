@@ -21,4 +21,13 @@ describe("getNoteDocumentFile", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/notes/note%2F1/document/file");
     expect([...new Uint8Array(bytes)]).toEqual(PDF_START);
   });
+
+  it("hands the caller's abort signal to the download, so leaving the view stops it", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(PDF_START), { status: 200, headers: { "Content-Type": "application/pdf" } }));
+    const download = new AbortController();
+
+    await getNoteDocumentFile("note-1", download.signal);
+
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(download.signal);
+  });
 });

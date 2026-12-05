@@ -1,5 +1,9 @@
-import { markedRanges, quoteFinder, type HighlightTone, type Mark, type MarkedRange } from "@/lib/highlight";
+import { markedRanges, quoteFinder, quoteSpans, type HighlightTone, type Mark, type MarkedRange, type Span } from "@/lib/highlight";
 import type { PageFrame, PageText, PdfTextRun } from "./pdfFile";
+
+export type MeasureText = (text: string, font: string) => number;
+
+export const MIN_TEXT_LAYER_CHARS = 100;
 
 export interface MarkBox {
   key: string;
@@ -35,6 +39,8 @@ interface Box {
   height: number;
 }
 
+type Characters = readonly [number, number];
+
 const LINE_BREAK = "\n";
 const ASCENT = 0.8;
 const DESCENT = 0.2;
@@ -58,7 +64,20 @@ function applied(matrix: readonly number[], x: number, y: number): [number, numb
   return [a * x + c * y + e, b * x + d * y + f];
 }
 
-function boxOf(page: number, run: PdfTextRun, frame: PageFrame, span: readonly [number, number]): Box | null {
+function evenOffsets(run: PdfTextRun, characters: Characters): [number, number] {
+  const advance = run.width / run.text.length;
+  return [characters[0] * advance, characters[1] * advance];
+}
+
+function offsetsOf(run: PdfTextRun, characters: Characters, measure?: MeasureText): [number, number] {
+  const whole = measure?.(run.text, run.font) ?? 0;
+  if (!measure || !(whole > 0)) return evenOffsets(run, characters);
+  const at = (index: number) => (run.width * measure(run.text.slice(0, index), run.font)) / whole;
+  return [at(characters[0]), at(characters[1])];
+}
+
+function boxOf(piece: Piece, frame: PageFrame, characters: Characters, measure?: MeasureText): Box | null {
+  const { run } = piece;
   const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = run.transform;
   const forward = Math.hypot(a, b);
   const up = Math.hypot(c, d);
@@ -66,15 +85,13 @@ function boxOf(page: number, run: PdfTextRun, frame: PageFrame, span: readonly [
   if (forward === 0 || size <= 0 || run.width <= 0 || run.text.length === 0) return null;
   const [ux, uy] = [a / forward, b / forward];
   const [vx, vy] = up > 0 ? [c / up, d / up] : [-uy, ux];
-  const advance = run.width / run.text.length;
-  const offsets = [span[0] * advance, span[1] * advance];
-  const corners = offsets.flatMap((x) =>
+  const corners = offsetsOf(run, characters, measure).flatMap((x) =>
     [-DESCENT, ASCENT].map((y) => applied(frame.transform, e + ux * x + vx * y * size, f + uy * x + vy * y * size)),
   );
   const xs = corners.map(([x]) => x);
   const ys = corners.map(([, y]) => y);
   const [left, top] = [Math.min(...xs), Math.min(...ys)];
-  return { page, x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+  return { page: piece.page, x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
 }
 
 function sameLine(last: Box, next: Box): boolean {
@@ -101,12 +118,12 @@ function lines(boxes: Box[]): Box[] {
   return kept;
 }
 
-function boxesOf(range: MarkedRange, layout: Layout, pages: readonly PageText[]): Box[] {
+function boxesOf(span: Span, layout: Layout, pages: readonly PageText[], measure?: MeasureText): Box[] {
   const found = layout.pieces.flatMap((piece) => {
-    const from = Math.max(range.start, piece.start) - piece.start;
-    const to = Math.min(range.end, piece.end) - piece.start;
+    const from = Math.max(span.start, piece.start) - piece.start;
+    const to = Math.min(span.end, piece.end) - piece.start;
     const frame = pages[piece.page]?.frame;
-    const box = frame && from < to ? boxOf(piece.page, piece.run, frame, [from, to]) : null;
+    const box = frame && from < to ? boxOf(piece, frame, [from, to], measure) : null;
     return box ? [box] : [];
   });
   return lines(found);
@@ -129,15 +146,15 @@ export function pdfText(pages: readonly PageText[]): string {
 }
 
 export function hasTextLayer(pages: readonly PageText[]): boolean {
-  return pages.some((page) => page.runs.some((run) => run.text.trim() !== ""));
+  return pdfText(pages).trim().length >= MIN_TEXT_LAYER_CHARS;
 }
 
-export function placeMarks(pages: readonly PageText[], marks: readonly Mark[]): MarkBox[][] {
+export function placeMarks(pages: readonly PageText[], marks: readonly Mark[], measure?: MeasureText): MarkBox[][] {
   const layout = layoutOf(pages);
   const placed: MarkBox[][] = pages.map(() => []);
   markedRanges(layout.text, marks).forEach((range, highlight) => {
     const text = layout.text.slice(range.start, range.end).replace(SPACES, " ").trim();
-    boxesOf(range, layout, pages).forEach((box, index) => {
+    boxesOf(range, layout, pages, measure).forEach((box, index) => {
       const frame = pages[box.page]?.frame;
       if (!frame) return;
       placed[box.page]?.push({ ...markBox(box, frame, range, text), key: `${highlight}-${index}`, highlight, first: index === 0 });
@@ -147,8 +164,10 @@ export function placeMarks(pages: readonly PageText[], marks: readonly Mark[]): 
 }
 
 export function unplacedQuotes(pages: readonly PageText[], marks: readonly Mark[], sources: readonly string[]): string[] {
-  const onPdf = quoteFinder(pdfText(pages));
+  const layout = layoutOf(pages);
+  const onPdf = quoteSpans(layout.text);
   const inSources = sources.map(quoteFinder);
+  const placed = (quote: string) => onPdf(quote).some((span) => boxesOf(span, layout, pages).length > 0);
   const quotes = [...new Set(marks.map((mark) => mark.quote))];
-  return quotes.filter((quote) => inSources.some((found) => found(quote)) && !onPdf(quote));
+  return quotes.filter((quote) => inSources.some((found) => found(quote)) && !placed(quote));
 }

@@ -14,6 +14,7 @@ export interface RequestOptions {
   query?: Record<string, QueryValue>;
   auth?: Auth;
   keepalive?: boolean;
+  signal?: AbortSignal;
 }
 
 export interface DownloadedFile {
@@ -74,7 +75,7 @@ function send(path: string, options: RequestOptions, auth: Auth): Promise<Respon
     body = JSON.stringify(options.body);
   }
   const method = options.method ?? (body === undefined ? "GET" : "POST");
-  const init: RequestInit = { method, headers, body, credentials: "same-origin", cache: "no-store" };
+  const init: RequestInit = { method, headers, body, credentials: "same-origin", cache: "no-store", ...(options.signal ? { signal: options.signal } : {}) };
   return fetch(urlFor(path, options.query), options.keepalive ? { ...init, keepalive: true } : init);
 }
 

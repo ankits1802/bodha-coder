@@ -24,13 +24,19 @@ export interface FloatingStyle {
   maxWidth: number;
 }
 
-export function floatingStyle(anchor: Anchor, viewport: Viewport, height: number, align: FloatAlign = "auto"): FloatingStyle {
+function verticalStyle(anchor: Anchor, viewport: Viewport, height: number): Pick<FloatingStyle, "top" | "bottom" | "maxHeight"> {
   const below = viewport.height - anchor.bottom - FLOAT_GAP - FLOAT_EDGE;
   const above = anchor.top - FLOAT_GAP - FLOAT_EDGE;
-  const vertical =
-    below >= height || below >= above
-      ? { top: anchor.bottom + FLOAT_GAP, maxHeight: Math.max(below, 0) }
-      : { bottom: viewport.height - anchor.top + FLOAT_GAP, maxHeight: above };
+  if (below >= height || below >= above) {
+    const top = Math.max(anchor.bottom + FLOAT_GAP, FLOAT_EDGE);
+    return { top, maxHeight: Math.max(viewport.height - top - FLOAT_EDGE, 0) };
+  }
+  const bottom = Math.max(viewport.height - anchor.top + FLOAT_GAP, FLOAT_EDGE);
+  return { bottom, maxHeight: Math.max(viewport.height - bottom - FLOAT_EDGE, 0) };
+}
+
+export function floatingStyle(anchor: Anchor, viewport: Viewport, height: number, align: FloatAlign = "auto"): FloatingStyle {
+  const vertical = verticalStyle(anchor, viewport, height);
   const startRoom = viewport.width - anchor.left - FLOAT_EDGE;
   const endRoom = anchor.right - FLOAT_EDGE;
   const horizontal =
