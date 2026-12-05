@@ -1,6 +1,10 @@
+from typing import Literal
+
 from app.api.responses.base import NoteStatus, View
 
 __all__ = ["BatchPage", "FilePreview", "MatchConfidence", "UploadResult", "UploadedBatch"]
+
+PlacementField = Literal["provider", "service_date", "place"]
 
 
 class MatchConfidence(View):
@@ -20,14 +24,15 @@ class FilePreview(View):
     patient_name: str | None
     confidence: MatchConfidence
     overall: float
-    check: bool
+    to_check: list[PlacementField]
+    place_read: bool
     payer_id: str | None
     payer_confidence: float
     payer_confident: bool
 
 
 class UploadResult(View):
-    batch_id: str
+    batch_id: str | None
     batch_ids: list[str]
     accepted: list[str]
     duplicates: list[str]

@@ -12,22 +12,21 @@ interface UploadDoneProps {
 
 export function UploadDone({ result, onMore }: UploadDoneProps) {
   const words = UPLOAD_TEXT.done;
-  const [only] = result.batch_ids.length === 1 ? result.batch_ids : [];
+  const accepted = result.accepted.length;
+  const [only] = accepted > 0 && result.batch_ids.length === 1 ? result.batch_ids : [];
   return (
     <section className="flex flex-col gap-4">
-      <InlineAlert tone="ok">{words.accepted(result.accepted.length)}</InlineAlert>
+      {accepted > 0 ? <InlineAlert tone="ok">{words.accepted(accepted)}</InlineAlert> : null}
       {result.duplicates.length > 0 ? <InlineAlert tone="warn">{words.duplicates(result.duplicates.join(", "))}</InlineAlert> : null}
       <div className="flex flex-wrap gap-2.5">
-        {only ? (
-          <ButtonLink href={batchQueueHref(only)} variant="primary">
-            {words.queue}
+        {accepted > 0 ? (
+          <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">
+            {only ? words.queue : words.today}
           </ButtonLink>
-        ) : (
-          <ButtonLink href="/today" variant="primary">
-            {words.today}
-          </ButtonLink>
-        )}
-        <Button onClick={onMore}>{words.more}</Button>
+        ) : null}
+        <Button variant={accepted > 0 ? "secondary" : "primary"} onClick={onMore}>
+          {words.more}
+        </Button>
       </div>
     </section>
   );

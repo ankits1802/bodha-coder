@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -70,8 +71,8 @@ class UploadResult:
     duplicates: list[str]
 
     @property
-    def batch_id(self) -> str:
-        return self.batch_ids[0]
+    def batch_id(self) -> str | None:
+        return self.batch_ids[0] if self.batch_ids else None
 
     def detail(self) -> str:
         if len(self.batch_ids) == 1:
@@ -170,7 +171,7 @@ async def _store_batches(
     for plan, files in batches:
         usual = await _usual_payer(db, practice, plan.provider_id)
         stored = await _store_batch(db, store, uploader, (plan, files), opened, usual=usual)
-        batch_ids.append(stored.batch_id)
+        batch_ids += stored.batch_ids
         accepted += stored.accepted
         duplicates += stored.duplicates
     return UploadResult(batch_ids, accepted, duplicates)
@@ -202,6 +203,9 @@ async def _store_batch(
     usual: str | None,
 ) -> UploadResult:
     plan, files = planned
+    digests = {file_digest(file) for file in files}
+    if not digests - await held_digests(db, uploader.practice_id, digests):
+        return UploadResult([], [], [file.name for file in files])
     batch = await _open_batch(db, uploader, plan, opened)
     accepted, duplicates = [], []
     for file in files:
@@ -242,13 +246,8 @@ async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> N
 async def _add_note(
     db: AsyncSession, store: ObjectStore, uploader: Uploader, batch: Batch, file: UploadFile, *, payer: str | None
 ) -> Note | None:
-    sha256 = hashlib.sha256(file.data).hexdigest()
-    held = await db.scalar(
-        select(Note.id).where(
-            Note.practice_id == uploader.practice_id, Note.file_sha256 == sha256, Note.status != VOIDED
-        )
-    )
-    if held is not None:
+    sha256 = file_digest(file)
+    if await held_digests(db, uploader.practice_id, {sha256}):
         return None
     billed = billed_codes_for(file)
     facts = parse_note_filename(file.name)
@@ -278,6 +277,19 @@ async def _add_note(
     db.add(_billed_set(note_id, uploader, billed))
     await request_analysis(db, note, reason="upload")
     return note
+
+
+def file_digest(file: UploadFile) -> str:
+    return hashlib.sha256(file.data).hexdigest()
+
+
+async def held_digests(db: AsyncSession, practice_id: str, digests: Collection[str]) -> set[str]:
+    rows = await db.scalars(
+        select(Note.file_sha256).where(
+            Note.practice_id == practice_id, Note.file_sha256.in_(sorted(digests)), Note.status != VOIDED
+        )
+    )
+    return set(rows.all())
 
 
 def _billed_set(note_id: str, uploader: Uploader, billed: tuple[Code, ...]) -> CodeSet:

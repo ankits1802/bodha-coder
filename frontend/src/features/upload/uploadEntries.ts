@@ -1,8 +1,8 @@
 import { buildUploadForm } from "@/lib/api/uploads";
-import type { FileDetail, FilePreview, PayerOption, Place, Provider } from "@/lib/api/types";
+import type { FileDetail, PayerOption, Place, Provider } from "@/lib/api/types";
 import { isIsoDate } from "@/lib/dates";
 import { parseCodeList } from "@/lib/validation";
-import { previewPayer, providerPayer, type PayerSource } from "./uploadPayers";
+import type { PayerSource } from "./uploadPayers";
 
 export interface UploadEntry {
   id: string;
@@ -10,20 +10,24 @@ export interface UploadEntry {
   patientName: string | null;
   billed: string | null;
   visitType: string | null;
+  visitTypeChosen: boolean;
   providerId: string;
   serviceDate: string;
   placeCode: string;
+  guessed: readonly PlacementField[];
+  toCheck: readonly PlacementField[];
+  read: boolean;
   payerId: string;
   payerSource: PayerSource | null;
   suggestedPayer: string | null;
-  check: boolean;
-  confidence: number | null;
   serverDuplicate: boolean;
   duplicate: boolean;
   keep: boolean;
 }
 
 export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeCode">;
+export type PlacementField = keyof Placement;
+export type EntryField = PlacementField | "billed";
 export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep">>;
 export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "noCodes";
 
@@ -32,6 +36,14 @@ export interface References {
   places: Place[];
   payers: PayerOption[];
 }
+
+export interface Blockers {
+  placement: UploadEntry[];
+  check: UploadEntry[];
+  fix: UploadEntry[];
+}
+
+export const PLACEMENT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate", "placeCode"];
 
 const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded"];
 
@@ -42,18 +54,32 @@ export function newEntry(file: File, id: string): UploadEntry {
     patientName: null,
     billed: null,
     visitType: null,
+    visitTypeChosen: false,
     providerId: "",
     serviceDate: "",
     placeCode: "",
+    guessed: [],
+    toCheck: [],
+    read: false,
     payerId: "",
     payerSource: null,
     suggestedPayer: null,
-    check: false,
-    confidence: null,
     serverDuplicate: false,
     duplicate: false,
     keep: false,
   };
+}
+
+export function withFields(fields: readonly PlacementField[], added: readonly PlacementField[]): PlacementField[] {
+  return PLACEMENT_FIELDS.filter((field) => fields.includes(field) || added.includes(field));
+}
+
+export function withoutFields(fields: readonly PlacementField[], removed: readonly PlacementField[]): PlacementField[] {
+  return fields.filter((field) => !removed.includes(field));
+}
+
+export function isStated(entry: UploadEntry, field: PlacementField): boolean {
+  return Boolean(entry[field]) && !entry.guessed.includes(field);
 }
 
 export function withDuplicates(entries: UploadEntry[]): UploadEntry[] {
@@ -66,47 +92,39 @@ export function withDuplicates(entries: UploadEntry[]): UploadEntry[] {
   });
 }
 
-export function applyPreview(entries: UploadEntry[], ids: string[], previews: FilePreview[], references: References): UploadEntry[] {
-  const byId = new Map(ids.map((id, index) => [id, previews[index]]));
-  return entries.map((entry) => {
-    const preview = byId.get(entry.id);
-    if (!preview) return entry;
-    const providerId = entry.providerId || (preview.provider_id ?? "");
-    return {
-      ...entry,
-      ...previewPayer(entry, preview, providerId, references),
-      patientName: entry.patientName ?? preview.patient_name,
-      billed: entry.billed ?? preview.cpt,
-      providerId,
-      serviceDate: entry.serviceDate || (preview.service_date ?? ""),
-      placeCode: entry.placeCode || (preview.place_code ?? ""),
-      check: preview.check,
-      confidence: preview.overall,
-      serverDuplicate: preview.duplicate,
-    };
-  });
-}
-
 export function usualPlace(providerId: string, references: References): string | null {
   const provider = references.providers.find((item) => item.id === providerId);
   const code = provider?.place_code ?? null;
   return code && references.places.some((place) => place.code === code) ? code : null;
 }
 
-export function placed(entry: UploadEntry, change: Partial<Placement>, references: References): UploadEntry {
-  const next = { ...entry, ...change, check: false };
-  if (change.providerId === undefined) return next;
-  const payer = providerPayer(entry, change.providerId, references);
-  if (change.placeCode !== undefined) return { ...next, ...payer };
-  return { ...next, ...payer, placeCode: usualPlace(change.providerId, references) ?? entry.placeCode };
+export function missingField(entry: UploadEntry): PlacementField | null {
+  if (!entry.providerId) return "providerId";
+  if (!isIsoDate(entry.serviceDate)) return "serviceDate";
+  return entry.placeCode ? null : "placeCode";
 }
 
 export function hasPlacement(entry: UploadEntry): boolean {
-  return Boolean(entry.providerId && entry.placeCode) && isIsoDate(entry.serviceDate);
+  return missingField(entry) === null;
 }
 
 export function invalidCodes(entry: UploadEntry): string[] {
   return parseCodeList(entry.billed ?? "").invalid;
+}
+
+export function needsConfirm(entry: UploadEntry): boolean {
+  return hasPlacement(entry) && entry.toCheck.length > 0;
+}
+
+export function isReady(entry: UploadEntry): boolean {
+  return hasPlacement(entry) && !needsConfirm(entry) && invalidCodes(entry).length === 0;
+}
+
+export function blockingField(entry: UploadEntry): EntryField | null {
+  const missing = missingField(entry);
+  if (missing) return missing;
+  if (invalidCodes(entry).length > 0) return "billed";
+  return entry.toCheck[0] ?? null;
 }
 
 export function entryStatus(entry: UploadEntry): EntryStatus {
@@ -114,12 +132,30 @@ export function entryStatus(entry: UploadEntry): EntryStatus {
   if (entry.serverDuplicate) return "uploaded";
   const parsed = parseCodeList(entry.billed ?? "");
   if (parsed.invalid.length > 0) return "fix";
-  if (entry.check || !hasPlacement(entry)) return "check";
+  if (entry.toCheck.length > 0 || !hasPlacement(entry)) return "check";
   return parsed.codes.length > 0 ? "ready" : "noCodes";
 }
 
 export function includedEntries(entries: UploadEntry[]): UploadEntry[] {
   return entries.filter((entry) => !LEFT_OUT.includes(entryStatus(entry)));
+}
+
+export function blockers(entries: UploadEntry[]): Blockers {
+  const included = includedEntries(entries);
+  return {
+    placement: included.filter((entry) => !hasPlacement(entry)),
+    check: included.filter(needsConfirm),
+    fix: included.filter((entry) => invalidCodes(entry).length > 0),
+  };
+}
+
+export function readyEntries(entries: UploadEntry[]): UploadEntry[] {
+  return includedEntries(entries).filter(isReady);
+}
+
+export function canStartUpload(entries: UploadEntry[]): boolean {
+  const included = includedEntries(entries);
+  return included.length > 0 && included.every(isReady);
 }
 
 export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
@@ -133,11 +169,6 @@ export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
   }));
 }
 
-export function canStartUpload(entries: UploadEntry[]): boolean {
-  const included = includedEntries(entries);
-  return included.length > 0 && included.every((entry) => hasPlacement(entry) && entryStatus(entry) !== "fix");
-}
-
 export function makeUploadForm(visitType: string, entries: UploadEntry[]): FormData {
   const included = includedEntries(entries);
   return buildUploadForm(visitType, included.map((entry) => entry.file), uploadDetails(entries));
@@ -149,7 +180,7 @@ export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, numbe
   return counts;
 }
 
-export function sharedValue(entries: UploadEntry[], key: keyof Placement): string {
+export function sharedValue(entries: UploadEntry[], key: PlacementField): string {
   const values = new Set(includedEntries(entries).map((entry) => entry[key]));
   const [only] = values;
   return values.size === 1 && only ? only : "";

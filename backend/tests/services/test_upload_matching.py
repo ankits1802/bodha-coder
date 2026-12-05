@@ -126,4 +126,16 @@ def test_a_whole_page_is_matched_and_its_confidence_is_the_weakest_of_provider_d
         "31",
         "Jonah Pike",
     )
-    assert (found.confidence, found.needs_check) == (0.6, True)
+    assert (found.confidence, found.to_check, found.place_read) == (0.6, ["provider"], False)
+
+
+def test_only_a_place_the_page_labels_counts_as_read():
+    labelled = match_file("Seen by Dr. Haddad. POS: 11", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    usual = match_file("Seen by Dr. Haddad", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    blank = match_file("Scanned page", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    assert [(found.place.value, found.place_read) for found in (labelled, usual, blank)] == [
+        ("11", True),
+        ("31", False),
+        (None, False),
+    ]
+    assert blank.to_check == ["provider", "service_date", "place"]

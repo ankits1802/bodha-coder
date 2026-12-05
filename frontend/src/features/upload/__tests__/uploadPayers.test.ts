@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilePreview, Provider } from "@/lib/api/types";
-import { applyPreview, newEntry, placed, type References, type UploadEntry } from "../uploadEntries";
+import { applyPreview, placed } from "../uploadEdits";
+import { newEntry, type References, type UploadEntry } from "../uploadEntries";
 import { MIXED_PAYER, batchPayerOptions, chosenPayer, payerOptions, sharedPayer, usualPayer } from "../uploadPayers";
 
 const MEDICARE = { id: "payer-medicare", name: "Medicare Part B", plan_type: "medicare" } as const;
@@ -31,7 +32,8 @@ function preview(change: Partial<FilePreview>): FilePreview {
     patient_name: null,
     confidence: { provider: 0.99, service_date: 0.95, place: 0.95, patient: 0 },
     overall: 0.95,
-    check: false,
+    to_check: [],
+    place_read: true,
     payer_id: null,
     payer_confidence: 0,
     payer_confident: false,

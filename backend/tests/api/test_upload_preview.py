@@ -1,5 +1,9 @@
 import json
 
+from sqlalchemy import func, select
+
+from app.core.db import SessionFactory
+from app.models import Batch
 from tests.api.review_helpers import access_rows
 from tests.batches import add_provider, lines_pdf
 from tests.builders import practice_with_provider, upload_note
@@ -25,7 +29,14 @@ async def preview(harness, practice, parts):
 
 
 def matched(row: dict) -> tuple:
-    return (row["provider_id"], row["service_date"], row["place_code"], row["patient_name"], row["check"])
+    return (
+        row["provider_id"],
+        row["service_date"],
+        row["place_code"],
+        row["patient_name"],
+        row["to_check"],
+        row["place_read"],
+    )
 
 
 async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(harness):
@@ -43,13 +54,14 @@ async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(
 
     rows = await preview(harness, practice, parts)
 
+    nothing_read = ["provider", "service_date", "place"]
     assert [matched(row) for row in rows] == [
-        (practice.provider_id, "2026-11-24", "11", "Marisol Reyes", False),
-        (haddad, "2026-11-23", "11", "Jonah Pike", False),
-        (practice.provider_id, "2026-11-22", "11", "Gray Anna", True),
-        (None, None, None, None, True),
-        (practice.provider_id, "2026-11-20", "11", "Pike Jonah", True),
-        (None, None, None, None, True),
+        (practice.provider_id, "2026-11-24", "11", "Marisol Reyes", [], True),
+        (haddad, "2026-11-23", "11", "Jonah Pike", [], False),
+        (practice.provider_id, "2026-11-22", "11", "Gray Anna", ["provider"], False),
+        (None, None, None, None, nothing_read, False),
+        (practice.provider_id, "2026-11-20", "11", "Pike Jonah", ["service_date"], False),
+        (None, None, None, None, nothing_read, False),
     ]
     assert rows[0]["confidence"] == {"provider": 0.99, "service_date": 0.95, "place": 0.95, "patient": 0.9}
     assert [(row["overall"], row["cpt"]) for row in rows[:3]] == [(0.95, None), (0.8, None), (0.6, "99213")]
@@ -142,3 +154,26 @@ async def test_the_same_file_is_still_refused_as_a_duplicate_across_batches(harn
     )
     assert again.status_code == 200, again.text
     assert (again.json()["accepted"], again.json()["duplicates"]) == ([], ["renamed.pdf"])
+
+
+async def test_an_upload_of_only_files_already_uploaded_opens_no_batch(harness):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice)).status_code == 200
+    details = [detail(practice.provider_id, "2026-11-20", "31", "99214")]
+
+    again = await harness.client.post(
+        "/api/uploads",
+        headers=practice.admin,
+        data={"visit_type": "Established patient", "details": json.dumps(details)},
+        files=[pdf_part("again.pdf", text_pdf(NOTE_TEXT))],
+    )
+
+    assert again.status_code == 200, again.text
+    assert {key: again.json()[key] for key in ("batch_id", "batch_ids", "accepted")} == {
+        "batch_id": None,
+        "batch_ids": [],
+        "accepted": [],
+    }
+    async with SessionFactory() as db:
+        batches = await db.scalar(select(func.count()).select_from(Batch).where(Batch.practice_id == practice.id))
+    assert batches == 1

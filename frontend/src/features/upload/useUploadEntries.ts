@@ -4,17 +4,9 @@ import { useRef, useState } from "react";
 import { useAction } from "@/hooks/useAction";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
-import { previewDefaults, startingEntry } from "./uploadDefaults";
-import {
-  applyPreview,
-  hasPlacement,
-  placed,
-  withDuplicates,
-  type EntryEdit,
-  type Placement,
-  type References,
-  type UploadEntry,
-} from "./uploadEntries";
+import { startingEntry, withBatchDefaults } from "./uploadDefaults";
+import { applyPreview, confirmed, edited, placed } from "./uploadEdits";
+import { includedEntries, needsConfirm, withDuplicates, type EntryEdit, type Placement, type References, type UploadEntry } from "./uploadEntries";
 import { chosenPayer } from "./uploadPayers";
 
 export interface UploadEntries {
@@ -34,9 +26,15 @@ export interface UploadEntries {
   reset: () => void;
 }
 
+function confirmedAll(entries: UploadEntry[]): UploadEntry[] {
+  const included = new Set(includedEntries(entries));
+  return entries.map((entry) => (included.has(entry) && needsConfirm(entry) ? confirmed(entry) : entry));
+}
+
 export function useUploadEntries(references: References): UploadEntries {
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [reading, setReading] = useState(0);
   const sequence = useRef(0);
   const preview = useAction(previewFiles);
 
@@ -49,10 +47,12 @@ export function useUploadEntries(references: References): UploadEntries {
       return startingEntry(file, `file-${sequence.current}`, references);
     });
     setEntries((current) => withDuplicates([...current, ...added]));
+    setReading((count) => count + 1);
     const outcome = await preview.run(notes);
+    setReading((count) => count - 1);
     if (!outcome.ok) return;
     const ids = added.map((entry) => entry.id);
-    setEntries((current) => previewDefaults(applyPreview(current, ids, outcome.value, references), ids, references));
+    setEntries((current) => withBatchDefaults(applyPreview(current, ids, outcome.value, references), references));
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {
@@ -72,16 +72,16 @@ export function useUploadEntries(references: References): UploadEntries {
   return {
     entries,
     skipped,
-    previewing: preview.pending,
+    previewing: reading > 0,
     previewError: preview.error,
     addFiles,
-    update: (id, change) => edit(id, (entry) => ({ ...entry, ...change })),
+    update: (id, change) => edit(id, (entry) => edited(entry, change)),
     place: (id, change) => edit(id, (entry) => placed(entry, change, references)),
     placeAll: (change) => setEntries((current) => current.map((entry) => placed(entry, change, references))),
     choosePayer: (id, payerId) => edit(id, (entry) => chosenPayer(entry, payerId)),
     choosePayerAll: (payerId) => setEntries((current) => current.map((entry) => chosenPayer(entry, payerId))),
-    confirm: (id) => edit(id, (entry) => ({ ...entry, check: false })),
-    confirmAll: () => setEntries((current) => current.map((entry) => (hasPlacement(entry) ? { ...entry, check: false } : entry))),
+    confirm: (id) => edit(id, confirmed),
+    confirmAll: () => setEntries(confirmedAll),
     remove,
     reset,
   };

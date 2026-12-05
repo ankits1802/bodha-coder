@@ -132,8 +132,13 @@ class FileMatch:
         return min(self.provider.confidence, self.service_date.confidence, self.place.confidence)
 
     @property
-    def needs_check(self) -> bool:
-        return self.confidence < CHECK_BELOW
+    def to_check(self) -> list[str]:
+        placement = {"provider": self.provider, "service_date": self.service_date, "place": self.place}
+        return [name for name, found in placement.items() if found.confidence < CHECK_BELOW]
+
+    @property
+    def place_read(self) -> bool:
+        return self.place.confidence == LABELLED_PLACE
 
 
 def match_file(

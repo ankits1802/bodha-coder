@@ -8101,10 +8101,6 @@
       "FilePreview": {
         "additionalProperties": false,
         "properties": {
-          "check": {
-            "title": "Check",
-            "type": "boolean"
-          },
           "confidence": {
             "$ref": "#/components/schemas/MatchConfidence"
           },
@@ -8172,6 +8168,10 @@
             ],
             "title": "Place Code"
           },
+          "place_read": {
+            "title": "Place Read",
+            "type": "boolean"
+          },
           "provider_id": {
             "anyOf": [
               {
@@ -8193,6 +8193,18 @@
               }
             ],
             "title": "Service Date"
+          },
+          "to_check": {
+            "items": {
+              "enum": [
+                "provider",
+                "service_date",
+                "place"
+              ],
+              "type": "string"
+            },
+            "title": "To Check",
+            "type": "array"
           }
         },
         "required": [
@@ -8205,7 +8217,8 @@
           "patient_name",
           "confidence",
           "overall",
-          "check",
+          "to_check",
+          "place_read",
           "payer_id",
           "payer_confidence",
           "payer_confident"
@@ -21585,8 +21598,15 @@
             "type": "array"
           },
           "batch_id": {
-            "title": "Batch Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
           },
           "batch_ids": {
             "items": {

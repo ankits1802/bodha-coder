@@ -72,6 +72,9 @@ separately once decided):
   the sticky claim bar, so a reason key pressed at once lands and the focused reason is never hidden.
 
 - 0079's verdict words and colours change as above; 0071's tier name changes, not its price or checks.
+- [0092](0092-upload-guesses.md) keeps the upload guesses per field: the place most files share comes before
+  the provider's usual place, only values page one read or a person chose vote, Check holds back Start reading,
+  and the visit type follows every edit of the billed codes until someone chooses one.
 - 0065: Appearance is also reached from the account menu.
 - Not in this record: sampling of level-correct and billed-lower notes, the provider's two choices for
   billed-higher notes, provider accounts, the original PDF beside the findings, Roof intake and the

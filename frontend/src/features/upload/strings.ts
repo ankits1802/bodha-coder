@@ -29,6 +29,8 @@ export const UPLOAD_TEXT = {
     uploaded: (count: number) => `${count} already uploaded`,
     noCodes: (count: number) => `${count} without codes`,
     reading: "Reading files",
+    announce: (files: number, ready: number, check: number, fix: number) =>
+      `${files === 1 ? "1 file" : `${files} files`}: ${ready} ready, ${check} to check, ${fix} to fix`,
     confirmAll: (count: number) => `Confirm all ${count}`,
     add: "Add files",
     drop: "Drop visit notes here",
@@ -88,6 +90,7 @@ export const UPLOAD_TEXT = {
     start: (count: number) => (count === 1 ? "Start reading 1 note" : `Start reading ${count} notes`),
     needsPlacement: (count: number) =>
       count === 1 ? "1 file needs a provider, date and place" : `${count} files need a provider, date and place`,
+    needsCheck: (count: number) => (count === 1 ? "1 file to check" : `${count} files to check`),
     needsFix: (count: number) => (count === 1 ? "1 file has a code to fix" : `${count} files have a code to fix`),
     show: "Show",
   },
