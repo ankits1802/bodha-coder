@@ -1,0 +1,24 @@
+Bodha Assure: colour groups, sampled approval and provider sign-in
+Hello from Bodha Assure. This release builds what was agreed in the 5 December meeting with the practice's physicians, and the product team's workflow notes.
+
+Every note has a colour
+Each note now carries its visit-level group: green when the billed level is correct, orange when the provider billed lower than the note supports, red when they billed higher. The queue filters by colour, and each row and Today show it.
+
+Approve the green and orange notes after a sampled check
+Admins set the share to check under Features: 5% of green notes and 10% of orange notes by default, and a pass mark of 95%. A coder draws a round; Bodha picks at least five notes at random, spread across visit codes, plus one of each top visit level and one from each provider still new to Bodha. The coder marks each sampled note right or not right, and when the sample passes, one click approves the rest with their signature and the access log. A sample below the pass mark is widened once when that could still pass; otherwise every note in the round goes back for one-by-one review.
+
+The provider's two choices on a changed level
+A red note approved at the lower level goes to the provider, with the claim held: accept the lower code, or add an addendum, which reopens the note with neutral questions. One addendum per note; after it the provider can only accept. There is no override. An orange note stays at the billed code unless someone accepts the higher one; a practice can choose to ask the provider to approve that too. Insights counts each provider's kept levels.
+
+Providers can sign in
+From Settings, Providers, an admin can invite a provider to sign in. A provider sees only My notes (what needs them, what is waiting, and this month's level-correct notes), their inbox and their account; never money, audit risk, other providers or the queue. Instead of a link they get a daily nudge to sign in. Signing needs a sign-in from the last 12 hours, and every statement records the login that signed it. Provider accounts hold no seats and use two-step by default.
+
+The original PDF in note review
+Note review can show the uploaded PDF itself with the highlights drawn over it, zoomed to the page width. As in the text view, each underlined phrase opens its entry on the right.
+
+Repeat visits
+Practices can set repeat-visit windows, and Bodha flags a repeat visit for one problem with an unchanged plan.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
