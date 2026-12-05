@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import secrets
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import NoReturn
@@ -36,6 +37,7 @@ from app.services.two_step import accept_code, enrol_secret
 from app.services.user_sessions import end_all_sessions
 
 MFA_TOKEN_MINUTES = 5
+MFA_SETUP_MINUTES = 15
 INVITE_PURPOSE = "invite"
 TOKEN_HOURS = {INVITE_PURPOSE: 72, "reset": 1}
 PASSWORD_EVENTS = {"invite": "password_set", "reset": "password_changed"}
@@ -133,8 +135,9 @@ async def sign_in_user(
 
 def two_step_challenge(user: User, method: str, standing: PracticeAccess) -> MfaChallenge:
     step = "verify" if user.mfa_enabled else "setup"
-    claims = {"via": method, PRACTICE_CLAIM: standing.practice_id}
-    return MfaChallenge(step, issue_token("mfa", user.id, MFA_TOKEN_MINUTES, **claims))
+    claims = {"via": method, PRACTICE_CLAIM: standing.practice_id, "attempt": secrets.token_urlsafe(9)}
+    minutes = MFA_TOKEN_MINUTES if user.mfa_enabled else MFA_SETUP_MINUTES
+    return MfaChallenge(step, issue_token("mfa", user.id, minutes, **claims))
 
 
 async def _standing(db: AsyncSession, user: User, practice_id: str | None) -> PracticeAccess:
@@ -157,7 +160,7 @@ async def mfa_enrol(db: AsyncSession, mfa_token: str, realms: tuple[str, ...]) -
     user = (await _pending(db, mfa_token, realms)).user
     if user.mfa_enabled:
         raise Invalid("two-step verification is already set up")
-    secret = enrol_secret(user)
+    secret = enrol_secret(user, mfa_token)
     await db.commit()
     uri = mfa_uri(secret, user.email)
     svg = qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathImage).to_string()

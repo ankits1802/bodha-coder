@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import secrets
@@ -71,8 +72,10 @@ def read_token(token: str, typ: str) -> dict[str, Any]:
     return payload
 
 
-def new_mfa_secret() -> str:
-    return pyotp.random_base32()
+def mfa_setup_secret(setup_token: str) -> str:
+    key = get_settings().secret_key.encode()
+    digest = hmac.new(key, f"mfa-setup:{setup_token}".encode(), hashlib.sha256).digest()
+    return base64.b32encode(digest[:20]).decode()
 
 
 def mfa_uri(secret: str, email: str) -> str:

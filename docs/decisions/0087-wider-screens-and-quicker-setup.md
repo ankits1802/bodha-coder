@@ -50,6 +50,13 @@ separately once decided):
   under the chosen filter (`reviewList.shownEntries`), so every highlight has its entry. A highlight is a
   keyboard-reachable button that opens a card beside the words with the finding and Show in findings,
   which opens the folded supported group when needed and focuses the entry.
+- **Two-step setup.** Each time the setup step opened, Bodha made a new secret, so a code already
+  scanned stopped working, and the 5-minute hand-off ran out mid-setup ("Sign in again"). The setup
+  secret is now derived from the sign-in hand-off (HMAC of the server key over it, 20 bytes as base32),
+  so it stays the same however often the step is reopened within one sign-in, and a new sign-in still
+  gets a new one; a secret is never carried across sign-ins, so a password alone cannot plant one. The
+  hand-off lasts 15 minutes during setup (5 for the code itself), and each sign-in attempt carries its
+  own random `attempt` value so two in the same second still differ.
 - **Visit level.** Verdicts read Level correct (green), Billed higher (red), Billed lower (orange) and
   Could not confirm (grey); "Upcoded" and "Downcoded" leave the screen until the practice's counsel
   advises on wording. The summary strikes through the billed code beside the supported one. The refined

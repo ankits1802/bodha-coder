@@ -694,7 +694,8 @@ device remembers them for the sign-in page. HQ finds Appearance on its **Securit
 - If your email's domain uses single sign-on, **Continue with single sign-on** appears. When single
   sign-on is required the password field is hidden; break-glass admins choose **Use a password**.
 - **Two-step verification**: enter the six-digit code from your authenticator app. The first time,
-  **Set up two-step verification** shows a QR code to scan, then **Save your recovery codes**. If you lose
+  **Set up two-step verification** shows a QR code to scan (the same code until you sign in again, and
+  you have 15 minutes), then **Save your recovery codes**. If you lose
   your phone, **Use a recovery code**; if you lose both, ask an admin to **Reset two-step**.
 - A new team member opens the invite email, chooses a password (**Set password**) and is signed in. A new
   practice starts from **Start a free trial**.

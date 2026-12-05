@@ -651,7 +651,7 @@ set or a two-step reset bumps the version and revokes refresh sessions, and ever
 membership, so a block or removal in one practice ends access there at once and a role change answers
 401 until the client refreshes. Refresh tokens rotate on every use,
 are stored hashed, and expire after 7 days unused (`SESSION_IDLE_MINUTES`) or 30 days in all (`REFRESH_TOKEN_DAYS`); the browser signs out after the practice's chosen inactivity, 15 minutes to 7 days (7 days by default and for HQ; [0063](decisions/0063-longer-sign-in.md)). Two-step verification (TOTP) is required for HQ and
-for the roles each practice chooses (admins and compliance by default, `practices.mfa_roles`). Every route states the roles it accepts; every practice query
+for the roles each practice chooses (admins and compliance by default, `practices.mfa_roles`). The sign-in hand-off to two-step lasts 5 minutes, or 15 while two-step is being set up; each sign-in attempt carries its own `attempt` value, and `core.security.mfa_setup_secret` derives the setup secret from that hand-off, so reopening the setup step shows the same QR code and a new sign-in a new one ([0087](decisions/0087-wider-screens-and-quicker-setup.md)). Every route states the roles it accepts; every practice query
 filters by the caller's practice. Provider sessions are a separate token type for one provider at one practice and the link they came from, valid two hours and renewed while the provider works, for at most 12 hours after the code.
 
 ```mermaid

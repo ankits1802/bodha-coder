@@ -1,6 +1,7 @@
 import re
 import time
 
+import jwt
 import pyotp
 from cryptography.fernet import Fernet
 from sqlalchemy import select, update
@@ -72,6 +73,20 @@ async def test_setting_up_two_step_returns_ten_codes_stored_only_as_hashes(harne
     hashes = await stored_code_hashes(HQ)
     assert len(hashes) == 10
     assert not set(hashes) & {code.replace("-", "") for code in codes} and not set(hashes) & set(codes)
+
+
+async def test_the_setup_code_stays_the_same_within_one_sign_in_and_changes_with_the_next(harness):
+    await create_hq_user()
+    challenge = await login(harness)
+    setup = {"mfa_token": challenge["mfa_token"]}
+    first = (await harness.client.post("/api/auth/mfa/setup", json=setup)).json()["secret"]
+    again = (await harness.client.post("/api/auth/mfa/setup", json=setup)).json()["secret"]
+    assert first == again
+    next_sign_in = {"mfa_token": (await login(harness))["mfa_token"]}
+    later = (await harness.client.post("/api/auth/mfa/setup", json=next_sign_in)).json()
+    assert later["secret"] != first
+    expires = jwt.decode(challenge["mfa_token"], options={"verify_signature": False})["exp"]
+    assert expires - time.time() > 14 * 60
 
 
 async def test_a_recovery_code_works_once_in_place_of_the_six_digits(harness):

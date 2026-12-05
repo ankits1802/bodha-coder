@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from app.core.security import mfa_secret_is_current, mfa_step_for, new_mfa_secret, open_mfa_secret, seal_mfa_secret
+from app.core.security import mfa_secret_is_current, mfa_setup_secret, mfa_step_for, open_mfa_secret, seal_mfa_secret
 from app.models import User
 
 
-def enrol_secret(user: User) -> str:
-    secret = new_mfa_secret()
+def enrol_secret(user: User, setup_token: str) -> str:
+    secret = mfa_setup_secret(setup_token)
     user.mfa_secret, user.mfa_last_step = seal_mfa_secret(secret), None
     return secret
 
