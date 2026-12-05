@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 import jwt
@@ -11,7 +11,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.db import SessionFactory
 from app.main import app
 from app.models import AccessLog, EhrConnection, EhrKey
-from tests.api.ehr_helpers import API, SCOPES, TODAY, connected, settings_body
+from tests.api.ehr_helpers import API, CHICAGO, SCOPES, connected, settings_body
 from tests.builders import invite_member, practice_with_provider, sign_in
 from tests.ehr_fakes import BASE, TOKEN_URL, resolving_to, smart_configuration
 
@@ -159,11 +159,12 @@ async def test_the_base_url_must_be_public_https_with_a_smart_configuration(harn
 
 async def test_the_settings_are_checked_before_anything_is_saved(harness, ehr):
     practice = await practice_with_provider(harness)
+    today = datetime.now(CHICAGO).date()
     cases = [
         (settings_body(scopes=["system/DocumentReference.read"]), "Encounter, Practitioner"),
         (settings_body(scopes=["patient/DocumentReference.read"]), "only system scopes"),
-        (settings_body(start_date=(TODAY + timedelta(days=1)).isoformat()), "cannot be in the future"),
-        (settings_body(start_date=(TODAY - timedelta(days=800)).isoformat()), "at most 730 days ago"),
+        (settings_body(start_date=(today + timedelta(days=1)).isoformat()), "cannot be in the future"),
+        (settings_body(start_date=(today - timedelta(days=800)).isoformat()), "at most 730 days ago"),
         (settings_body(client_id="has a space"), "no spaces"),
         (settings_body(base_url=f"{BASE}?tenant=1"), "without a query"),
     ]
