@@ -8,7 +8,7 @@ export const VISITS_RANGE = { min: 2, max: 50 } as const;
 export const DAYS_RANGE = { min: 1, max: 365 } as const;
 const MAX_SPECIALTIES = 20;
 const SPECIALTY_LENGTH = 80;
-const LIST_SEPARATOR = /[,\n]/;
+const LINE_BREAK = /\r?\n/;
 
 export type WindowField = "visits" | "days";
 export type WindowErrors = Partial<Record<WindowField, string>>;
@@ -27,12 +27,14 @@ export interface WindowDraft {
 export interface RepeatDraft {
   windows: WindowDraft[];
   specialties: string;
+  facilityRounds: boolean;
 }
 
 export function draftFrom(settings: RepeatVisits): RepeatDraft {
   return {
     windows: settings.windows.map((window, index) => ({ id: index, visits: String(window.visits), days: String(window.days) })),
-    specialties: settings.skip_specialties.join(", "),
+    specialties: settings.skip_specialties.join("\n"),
+    facilityRounds: settings.include_facility_rounds,
   };
 }
 
@@ -64,7 +66,7 @@ export function windowErrors(windows: readonly WindowDraft[]): Map<number, Windo
 
 export function specialtyList(text: string): string[] {
   return text
-    .split(LIST_SEPARATOR)
+    .split(LINE_BREAK)
     .map((name) => name.trim())
     .filter((name) => name !== "");
 }
@@ -82,11 +84,12 @@ export function settingsFrom(draft: RepeatDraft): RepeatVisits | null {
   return {
     windows: draft.windows.map((row) => ({ visits: Number(row.visits.trim()), days: Number(row.days.trim()) })),
     skip_specialties: specialtyList(draft.specialties),
+    include_facility_rounds: draft.facilityRounds,
   };
 }
 
 function draftKey(draft: RepeatDraft): string {
-  return JSON.stringify([draft.windows.map((row) => [row.visits.trim(), row.days.trim()]), specialtyList(draft.specialties)]);
+  return JSON.stringify([draft.windows.map((row) => [row.visits.trim(), row.days.trim()]), specialtyList(draft.specialties), draft.facilityRounds]);
 }
 
 export function isChanged(draft: RepeatDraft, stored: RepeatVisits): boolean {

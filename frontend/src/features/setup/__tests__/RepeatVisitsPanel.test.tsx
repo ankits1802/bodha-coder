@@ -8,11 +8,12 @@ vi.mock("@/lib/api/practice", () => ({ getRepeatVisits: vi.fn(), saveRepeatVisit
 
 const DEFAULTS = {
   windows: [
-    { visits: 3, days: 7 },
+    { visits: 4, days: 7 },
     { visits: 6, days: 30 },
     { visits: 10, days: 90 },
   ],
-  skip_specialties: [],
+  skip_specialties: ["Cardiology"],
+  include_facility_rounds: false,
 };
 
 describe("repeat visits panel", () => {
@@ -20,25 +21,42 @@ describe("repeat visits panel", () => {
     vi.mocked(saveRepeatVisits).mockReset();
   });
 
-  it("shows the three default windows and saves a fourth with a skipped specialty", async () => {
+  it("shows the three default windows and saves a fourth with a specialty named with a comma", async () => {
     const user = userEvent.setup();
-    const chosen = { windows: [...DEFAULTS.windows, { visits: 2, days: 1 }], skip_specialties: ["Cardiology"] };
+    const specialties = ["Cardiology", "Surgery, General"];
+    const chosen = { ...DEFAULTS, windows: [...DEFAULTS.windows, { visits: 2, days: 1 }], skip_specialties: specialties };
     vi.mocked(getRepeatVisits).mockResolvedValue(DEFAULTS);
-    vi.mocked(saveRepeatVisits).mockResolvedValue({ windows: [{ visits: 2, days: 1 }, ...DEFAULTS.windows], skip_specialties: ["Cardiology"] });
+    vi.mocked(saveRepeatVisits).mockResolvedValue({ ...chosen, windows: [{ visits: 2, days: 1 }, ...DEFAULTS.windows] });
     render(<RepeatVisitsPanel />);
 
     expect(await screen.findByRole("spinbutton", { name: "Days, window 3" })).toHaveValue(90);
+    expect(screen.getByRole("textbox", { name: "Specialties not checked" })).toHaveValue("Cardiology");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Add window" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.type(screen.getByRole("spinbutton", { name: "Visits, window 4" }), "2");
     await user.type(screen.getByRole("spinbutton", { name: "Days, window 4" }), "1");
-    await user.type(screen.getByRole("textbox", { name: "Specialties not checked" }), "Cardiology");
+    await user.type(screen.getByRole("textbox", { name: "Specialties not checked" }), "{Enter}Surgery, General");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith(chosen));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
     expect(screen.getByRole("spinbutton", { name: "Days, window 1" })).toHaveValue(1);
+  });
+
+  it("includes facility rounds when the switch is turned on", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getRepeatVisits).mockResolvedValue(DEFAULTS);
+    vi.mocked(saveRepeatVisits).mockResolvedValue({ ...DEFAULTS, include_facility_rounds: true });
+    render(<RepeatVisitsPanel />);
+
+    const rounds = await screen.findByRole("switch", { name: "Include facility rounds" });
+    expect(rounds).toHaveAttribute("aria-checked", "false");
+    await user.click(rounds);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith({ ...DEFAULTS, include_facility_rounds: true }));
+    expect(screen.getByRole("switch", { name: "Include facility rounds" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("says why a window cannot be saved and allows at most five", async () => {
@@ -61,14 +79,15 @@ describe("repeat visits panel", () => {
 
   it("can turn the check off by removing every window", async () => {
     const user = userEvent.setup();
-    vi.mocked(getRepeatVisits).mockResolvedValue({ windows: [{ visits: 3, days: 7 }], skip_specialties: [] });
-    vi.mocked(saveRepeatVisits).mockResolvedValue({ windows: [], skip_specialties: [] });
+    const one = { windows: [{ visits: 4, days: 7 }], skip_specialties: [], include_facility_rounds: false };
+    vi.mocked(getRepeatVisits).mockResolvedValue(one);
+    vi.mocked(saveRepeatVisits).mockResolvedValue({ ...one, windows: [] });
     render(<RepeatVisitsPanel />);
 
     await user.click(await screen.findByRole("button", { name: "Remove window 1" }));
     expect(screen.getByText("Repeat visits are not checked")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith({ windows: [], skip_specialties: [] }));
+    await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith({ ...one, windows: [] }));
   });
 });

@@ -125,11 +125,15 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   a higher visit level** (off), **Sample of level-correct notes, %** (5), **Sample of billed-lower notes, %**
   (10) and **Pass mark, %** (95); see [Sampled approval](#sampled-approval). Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
-  **3** visits within **7** days. Bodha checks every window on every note: out of the box 3 visits in 7 days,
-  6 in 30 days and 10 in 90 days. **Add window** adds a row (up to five, 1 to 365 days and 2 to 50 visits,
-  each window with its own days), **Remove** takes one away, and with no rows repeat visits are not checked.
-  **Specialties not checked** takes names separated by commas (Cardiology, Nephrology); a provider with one of
-  those specialties, in any case, is never checked. **Save** keeps the change.
+  **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
+  (more than three a week), 6 in 30 days and 10 in 90 days, with Cardiology not checked. **Add window** adds a
+  row (up to five, 1 to 365 days and 2 to 50 visits, each window with its own days), **Remove** takes one
+  away, and with no rows repeat visits are not checked. **Specialties not checked** takes one name per line
+  (Cardiology, or Surgery, General); a provider with one of those specialties, in any case, is never checked.
+  A visit in a hospital (place of service 21) or a nursing facility (31 or 32) is not checked against windows
+  of 7 days or fewer, because daily rounds are routine, unless **Include facility rounds** is on. **Save**
+  keeps the change and checks the notes still waiting again, so a removed window or a skipped specialty
+  clears their repeat visit risks.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -321,13 +325,19 @@ same total-time sentence, minutes included, is in three patients' notes. The pas
 note as **Needs detail**. Check that it describes this visit; the risk is High or Medium and never sends
 the note to Compliance by itself. These risks are labelled **Copied text**.
 
-**Audit risk** labelled **Repeat visits** reads "Seen 3 times in 7 days for R42 with the same plan" when the
+**Audit risk** labelled **Repeat visits** reads "Seen 4 times in 7 days for R42 with the same plan" when the
 provider saw the same patient for the same first billed diagnosis at least as many times as one of the
 practice's repeat visit windows names, counting this visit, and the assessment and plan is the same as at
 the previous of those visits. The assessment and plan is marked in the note. The risk is Medium and never sends
 the note to Compliance by itself: check that the note shows why this visit was needed, and use **Flag for
 compliance** when it does not. A plan too short for Bodha to compare, a voided visit and a visit by another
-provider never count.
+provider never count. When an earlier visit is read later, or its billed codes change, Bodha checks the later
+visits still waiting again, so the order the notes are read in does not matter; the note's history then shows
+**Repeat visits checked again**.
+
+Copied text and repeat visits belong to the audit feature under **Features**: with it off, Bodha raises
+neither. A note with either risk is never approved by Bodha on its own or sampled in a round, so a person
+opens it.
 
 ### Asking the provider
 
@@ -721,7 +731,7 @@ round instead of one by one.
    every note left in the round with your signature. Below the pass mark Bodha samples the same number again
    once; still below, the round ends and its notes are reviewed one by one.
 
-Billed-higher notes are never sampled. Approving one at the lower level asks the provider to accept it or add
+Billed-higher notes, and notes with a **Copied text** or **Repeat visits** risk, are never sampled. Approving one at the lower level asks the provider to accept it or add
 an addendum (unless an admin turned that off), and the claim bar says so before you approve. A billed-lower
 note bills as billed unless you accept the higher level; with **Ask the provider to approve a higher visit
 level** on, that asks the provider first, and a round of billed-lower notes is approved at the higher level

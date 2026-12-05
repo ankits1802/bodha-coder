@@ -3,22 +3,24 @@ import { draftFrom, isChanged, settingsFrom, specialtyError, specialtyList, wind
 
 const DEFAULTS = {
   windows: [
-    { visits: 3, days: 7 },
+    { visits: 4, days: 7 },
     { visits: 6, days: 30 },
     { visits: 10, days: 90 },
   ],
-  skip_specialties: ["Cardiology"],
+  skip_specialties: ["Cardiology", "Surgery, General"],
+  include_facility_rounds: false,
 };
 
 describe("repeat visit windows", () => {
-  it("reads the saved windows as rows and the specialties as one list", () => {
+  it("reads the saved windows as rows and the specialties one per line", () => {
     const draft = draftFrom(DEFAULTS);
     expect(draft.windows).toEqual([
-      { id: 0, visits: "3", days: "7" },
+      { id: 0, visits: "4", days: "7" },
       { id: 1, visits: "6", days: "30" },
       { id: 2, visits: "10", days: "90" },
     ]);
-    expect(draft.specialties).toBe("Cardiology");
+    expect(draft.specialties).toBe("Cardiology\nSurgery, General");
+    expect(draft.facilityRounds).toBe(false);
     expect(isChanged(draft, DEFAULTS)).toBe(false);
   });
 
@@ -46,19 +48,24 @@ describe("repeat visit windows", () => {
     });
   });
 
-  it("splits specialties on commas and lines and refuses one listed twice in any case", () => {
-    expect(specialtyList(" Cardiology,\nNephrology , ,")).toEqual(["Cardiology", "Nephrology"]);
-    expect(specialtyError("Cardiology, Nephrology")).toBeNull();
-    expect(specialtyError("Cardiology, cardiology")).toBe("List each specialty once");
+  it("takes one specialty per line, keeps a comma inside a name and refuses one listed twice in any case", () => {
+    expect(specialtyList(" Cardiology\r\nSurgery, General \n\n")).toEqual(["Cardiology", "Surgery, General"]);
+    expect(specialtyError("Cardiology\nNephrology")).toBeNull();
+    expect(specialtyError("Cardiology\ncardiology")).toBe("List each specialty once");
     expect(specialtyError("x".repeat(81))).toBe("Keep each specialty to 80 characters");
-    expect(specialtyError(Array.from({ length: 21 }, (_, index) => `Specialty ${index}`).join(", "))).toBe("List up to 20 specialties");
+    expect(specialtyError(Array.from({ length: 21 }, (_, index) => `Specialty ${index}`).join("\n"))).toBe("List up to 20 specialties");
   });
 
   it("builds the settings to save only when every row is valid", () => {
-    const draft = { windows: [{ id: 0, visits: " 4 ", days: "14" }], specialties: "Cardiology, Nephrology" };
-    expect(settingsFrom(draft)).toEqual({ windows: [{ visits: 4, days: 14 }], skip_specialties: ["Cardiology", "Nephrology"] });
+    const draft = { windows: [{ id: 0, visits: " 4 ", days: "14" }], specialties: "Cardiology\nSurgery, General", facilityRounds: true };
+    expect(settingsFrom(draft)).toEqual({
+      windows: [{ visits: 4, days: 14 }],
+      skip_specialties: ["Cardiology", "Surgery, General"],
+      include_facility_rounds: true,
+    });
     expect(settingsFrom({ ...draft, windows: [{ id: 0, visits: "", days: "14" }] })).toBeNull();
-    expect(settingsFrom({ windows: [], specialties: "" })).toEqual({ windows: [], skip_specialties: [] });
+    expect(settingsFrom({ windows: [], specialties: "", facilityRounds: false })).toEqual({ windows: [], skip_specialties: [], include_facility_rounds: false });
     expect(isChanged(draft, DEFAULTS)).toBe(true);
+    expect(isChanged({ ...draftFrom(DEFAULTS), facilityRounds: true }, DEFAULTS)).toBe(true);
   });
 });

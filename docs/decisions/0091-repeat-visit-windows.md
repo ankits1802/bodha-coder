@@ -77,3 +77,60 @@ after the note is indexed when it is read, and again when its billed codes are e
   later visit raises its own.
 - `passage_notes` keeps 180 days ([0083](0083-copied-text-across-notes.md)), so a window longer than that sees
   only the last 180 days of visits.
+
+## Amended 2026-12-06
+
+A review of the first build found four faults, and the owner answered the open question on the audit switch
+(P2). This section replaces the rules above where they differ.
+
+- **More than three a week.** The meeting of 5 December asked for "more than three a week, except
+  cardiology", and a window is reached at its visit number, so the default week window is `4 visits in 7
+  days`: the fourth visit raises the finding, not the third. 30 and 90 days are unchanged. `Cardiology` is a
+  default specialty not checked (specialties are free text on the provider, matched ignoring case). Both
+  apply only to a practice with no saved value; a saved value is never rewritten.
+- **Facility rounds.** Daily rounds in a hospital or nursing facility are routine, so a note whose place of
+  service is inpatient (21), skilled nursing (31) or nursing facility (32) is not checked against windows of
+  7 days or fewer (`ROUNDING_WINDOW_DAYS`) unless the practice turns on **Include facility rounds**; longer
+  windows still apply. The setting is version 2 of `practices.setup["repeat_visits"]`, adding
+  `include_facility_rounds` (default off). A version 1 value, saved before the setting existed, reads with it
+  off; any other version, or a value that is not true or false, fails loudly. A save writes version 2. GET and
+  PUT carry `include_facility_rounds`, and PUT requires it. No migration: the setting lives in the setup JSON.
+- **Specialties one per line.** The panel split names on commas, so "Surgery, General" could not be listed. It
+  takes one name per line; the API was already a list.
+- **Order no longer matters.** A note's finding counts the visits dated on or before it, and it used to be
+  built only when the note was read or its billed codes edited, so a backlog read Friday, Wednesday, Monday
+  raised nothing. Now, after a note is indexed on its read and after its billed codes are edited,
+  `services.repeat_visit_refresh.refresh_later_visits` derives the repeat-visit finding again for the
+  provider's other notes of the same keyed patient dated from this note's date through the longest window
+  after it, any diagnosis, that are still `ready`. Notes being read are left alone: their read indexes under
+  the same per-practice lock and derives its own finding after this one commits. Approved, exported and
+  voided notes keep the finding they had. A note whose finding changes is locked, checked again and given a
+  new analysis revision with reason `repeat_visits` that copies the read's report and every other finding
+  (findings are append-only), then placed again; a note whose finding is unchanged gets nothing new.
+- **Saving the settings** derives the finding again the same way for every `ready` note of the practice, in
+  the save's transaction, so a removed window, a skipped specialty or facility rounds clear old findings and
+  an added window raises new ones on notes still waiting.
+- **The audit switch (P2).** Copied-text and repeat-visit findings are audit findings. They are added only when
+  the read asked for the audit section (`"audit"` in the analysis `context.sections`, which follows the audit
+  feature under Features and the service tier), as the model's audit risks are; a billed-code edit or a
+  derivation from another note keeps the read's choice (`services.pattern_findings`). With audit off the
+  copied-text index is still built and a crossed pattern still marked, so Compliance, Copied text and the
+  morning email are unchanged.
+- **Held from bulk approval.** The Medium severity never stopped auto-approval or sampling. A note carrying a
+  copied-text or repeat-visit audit risk (`detail.source`, `services.finding.is_pattern_risk`) is now never
+  auto-approved and never sampled for a review round (`routing.is_sampleable`), so a coder opens it; it still
+  never sends a note to compliance by itself. This replaces "`services/routing.py` is unchanged" above.
+- **Not changed: the copied-text window.** Making the 60-day window of [0083](0083-copied-text-across-notes.md)
+  follow a longer repeat-visit window was considered and left. The 60 days are shared by the note's
+  copied-text signals, Compliance, Copied text and its month list, Providers by month and the E/M engine's
+  templated-time check; following a practice setting means passing it to all of them, beyond this change.
+
+What follows:
+
+- The bullet above on an earlier visit read after this note holds only once the note is approved, exported or
+  voided.
+- A read or a billed-code edit derives the few visits of one patient by one provider within the longest
+  window, about five queries each. A settings save derives every ready note of the practice, about five
+  queries each, and writes only where the finding changed.
+- A derived revision changes the note's current analysis, as a billed-code edit does, so a note that left an
+  ended review round and then loses its finding can be sampled again.

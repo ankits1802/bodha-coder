@@ -10,7 +10,7 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.repeat_visits import RepeatVisits
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, STAFF_ROLES
-from app.services import repeat_visit_settings
+from app.services import repeat_visit_refresh, repeat_visit_settings
 from app.services.repeat_visit_settings import (
     MAX_DAYS,
     MAX_SPECIALTIES,
@@ -36,6 +36,7 @@ class RepeatWindowBody(Body):
 class RepeatVisitsBody(Body):
     windows: list[RepeatWindowBody] = Field(max_length=MAX_WINDOWS)
     skip_specialties: list[SpecialtyText] = Field(max_length=MAX_SPECIALTIES)
+    include_facility_rounds: bool
 
 
 @router.get("/practice/repeat-visits", response_model=RepeatVisits)
@@ -46,6 +47,10 @@ async def repeat_visits(actor: Member) -> dict[str, Any]:
 @router.put("/practice/repeat-visits", response_model=RepeatVisits)
 async def save_repeat_visits(body: RepeatVisitsBody, db: Db, actor: Admin) -> dict[str, Any]:
     windows = [RepeatWindow(days=window.days, visits=window.visits) for window in body.windows]
-    return await repeat_visit_settings.save_repeat_settings(
-        db, actor, windows=windows, skip_specialties=body.skip_specialties
+    return await repeat_visit_refresh.save_repeat_settings(
+        db,
+        actor,
+        windows=windows,
+        skip_specialties=body.skip_specialties,
+        include_facility_rounds=body.include_facility_rounds,
     )

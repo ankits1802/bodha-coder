@@ -4,6 +4,7 @@ from typing import Literal
 
 __all__ = [
     "HOME_PLACES",
+    "INPATIENT_PLACE",
     "NURSING_FACILITY_PLACE",
     "NURSING_FACILITY_PLACES",
     "SETTING_BY_PLACE",
@@ -17,6 +18,7 @@ __all__ = [
 Setting = Literal["office", "nursing_facility", "inpatient", "emergency", "home", "telehealth"]
 
 TELEHEALTH_PLACES = frozenset({"02", "10"})
+INPATIENT_PLACE = "21"
 SKILLED_NURSING_PLACE = "31"
 NURSING_FACILITY_PLACE = "32"
 NURSING_FACILITY_PLACES = frozenset({SKILLED_NURSING_PLACE, NURSING_FACILITY_PLACE, "54", "56"})

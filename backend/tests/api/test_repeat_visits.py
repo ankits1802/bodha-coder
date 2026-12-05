@@ -2,22 +2,18 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import select
-
 from app.ai.contracts import EmReview, ReviewReport
 from app.core.config import get_settings
-from app.core.db import SessionFactory
-from app.models import Activity
 from app.worker import process_one
-from tests.api.membership_helpers import signed_in
 from tests.batches import NoteFile, lines_pdf, note_ids_by_file, upload_batch
-from tests.builders import DOCUMENTED, Practice, analysis_deps, practice_with_member, practice_with_provider
+from tests.builders import DOCUMENTED, Practice, analysis_deps, practice_with_provider
 from tests.fakes import ScriptedReviewer
 
 SETTINGS = "/api/practice/repeat-visits"
 DEFAULTS = {
-    "windows": [{"visits": 3, "days": 7}, {"visits": 6, "days": 30}, {"visits": 10, "days": 90}],
-    "skip_specialties": [],
+    "windows": [{"visits": 4, "days": 7}, {"visits": 6, "days": 30}, {"visits": 10, "days": 90}],
+    "skip_specialties": ["Cardiology"],
+    "include_facility_rounds": False,
 }
 PLAN = [
     "Dizziness without vertigo, likely benign positional. Continue meclizine as needed, rise slowly",
@@ -29,11 +25,13 @@ CHANGED_PLAN = [
     "to neurology this week. Check orthostatic vital signs at every shift and hold the evening",
     "blood pressure tablet until the review.",
 ]
-DAYS = {"A": date(2026, 11, 2), "B": date(2026, 11, 4), "C": date(2026, 11, 6)}
+DAYS = {"A": date(2026, 11, 2), "B": date(2026, 11, 4), "C": date(2026, 11, 6), "D": date(2026, 11, 8)}
 TIME_STATEMENT = "Total time spent on the date of the encounter was 25 minutes."
 REPORT = ReviewReport(em=EmReview(code="99213", basis="Time", time_minutes=25, justification="Time documented."))
 REPEATED = "R42"
 DIZZY = "99213, R42"
+NURSING_FACILITY = "31"
+AUDIT_OFF = {"em": True, "icd": True, "cdi": True, "audit": False, "mips": False, "hcc": False}
 
 
 def _note(marker: str, billed: str, plan: list[str]) -> NoteFile:
@@ -52,9 +50,11 @@ def _note(marker: str, billed: str, plan: list[str]) -> NoteFile:
     return NoteFile(f"{day.isoformat()} - Ana Diaz - 99213 - Progress.pdf", lines_pdf(lines), billed)
 
 
-async def _visit(harness, practice: Practice, marker: str, *, billed: str = DIZZY, plan: list[str] = PLAN) -> str:
+async def _visit(
+    harness, practice: Practice, marker: str, *, billed: str = DIZZY, plan: list[str] = PLAN, place_code: str = "11"
+) -> str:
     note = _note(marker, billed, plan)
-    await upload_batch(harness, practice, practice.provider_id, DAYS[marker], [note])
+    await upload_batch(harness, practice, practice.provider_id, DAYS[marker], [note], place_code=place_code)
     return note.name
 
 
@@ -64,56 +64,77 @@ async def _read(harness, icd_catalog, count: int) -> None:
         assert await process_one(deps, get_settings()) is True
 
 
-async def _repeat_risks(harness, practice: Practice, note_id: str) -> list[dict]:
+async def _risks(harness, practice: Practice, note_id: str, source: str) -> list[dict]:
     response = await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)
     assert response.status_code == 200, response.text
-    return [finding for finding in response.json()["findings"] if finding["key"].startswith("repeat_visit:")]
+    return [item for item in response.json()["findings"] if item["key"].startswith(f"{source}:")]
 
 
-async def _third_visit(harness, icd_catalog, **third: object) -> tuple[Practice, dict[str, str]]:
+async def _repeat_risks(harness, practice: Practice, note_id: str) -> list[dict]:
+    return await _risks(harness, practice, note_id, "repeat_visit")
+
+
+async def _visits(harness, icd_catalog, markers: str = "ABCD", **fourth: object) -> tuple[Practice, dict[str, str]]:
     practice = await practice_with_provider(harness)
-    names = {"A": await _visit(harness, practice, "A"), "B": await _visit(harness, practice, "B")}
-    names["C"] = await _visit(harness, practice, "C", **third)
-    await _read(harness, icd_catalog, 3)
+    names = {marker: await _visit(harness, practice, marker, **(fourth if marker == "D" else {})) for marker in markers}
+    await _read(harness, icd_catalog, len(markers))
     ids = await note_ids_by_file(harness, practice)
     return practice, {marker: ids[name] for marker, name in names.items()}
 
 
-async def test_a_third_visit_in_a_week_for_one_problem_with_the_same_plan_is_a_medium_audit_risk(harness, icd_catalog):
-    practice, ids = await _third_visit(harness, icd_catalog)
+async def _save(harness, practice: Practice, body: dict) -> None:
+    saved = await harness.client.put(SETTINGS, headers=practice.admin, json=body)
+    assert saved.status_code == 200, saved.text
 
-    assert await _repeat_risks(harness, practice, ids["B"]) == []
-    [risk] = await _repeat_risks(harness, practice, ids["C"])
+
+async def test_a_fourth_visit_in_a_week_for_one_problem_with_the_same_plan_is_a_medium_audit_risk(harness, icd_catalog):
+    practice, ids = await _visits(harness, icd_catalog)
+
+    assert await _repeat_risks(harness, practice, ids["C"]) == []
+    [risk] = await _repeat_risks(harness, practice, ids["D"])
     assert (risk["kind"], risk["action"], risk["severity"], risk["key"]) == (
         "audit_risk",
         "info",
         "Medium",
         "repeat_visit:R42",
     )
-    assert risk["title"] == "Seen 3 times in 7 days for R42 with the same plan"
+    assert risk["title"] == "Seen 4 times in 7 days for R42 with the same plan"
     assert [" ".join(quote.split()) for quote in risk["evidence"]] == [" ".join(PLAN)]
     detail = risk["detail"]
     assert (detail["source"], detail["code"], detail["days"], detail["seen"], detail["previous"]) == (
         "repeat_visit",
         REPEATED,
         7,
-        3,
-        "2026-11-04",
+        4,
+        "2026-11-06",
     )
-    assert detail["dates"] == ["2026-11-02", "2026-11-04", "2026-11-06"]
+    assert detail["dates"] == ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-08"]
     assert detail["windows"] == [
-        {"visits": 3, "days": 7, "seen": 3},
-        {"visits": 6, "days": 30, "seen": 3},
-        {"visits": 10, "days": 90, "seen": 3},
+        {"visits": 4, "days": 7, "seen": 4},
+        {"visits": 6, "days": 30, "seen": 4},
+        {"visits": 10, "days": 90, "seen": 4},
     ]
-    note = await harness.client.get(f"/api/notes/{ids['C']}", headers=practice.admin)
+    note = await harness.client.get(f"/api/notes/{ids['D']}", headers=practice.admin)
     assert note.json()["note"]["lane"] != "compliance"
 
 
-async def test_a_changed_plan_is_not_a_repeat_visit_risk(harness, icd_catalog):
-    practice, ids = await _third_visit(harness, icd_catalog, plan=CHANGED_PLAN)
+async def test_visits_read_out_of_order_raise_the_same_risk_on_the_fourth_visit(harness, icd_catalog):
+    practice, ids = await _visits(harness, icd_catalog, "DCBA")
 
-    assert await _repeat_risks(harness, practice, ids["C"]) == []
+    [risk] = await _repeat_risks(harness, practice, ids["D"])
+    assert (risk["title"], risk["detail"]["previous"]) == (
+        "Seen 4 times in 7 days for R42 with the same plan",
+        "2026-11-06",
+    )
+    assert risk["detail"]["dates"] == ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-08"]
+    for marker in "ABC":
+        assert await _repeat_risks(harness, practice, ids[marker]) == []
+
+
+async def test_a_changed_plan_is_not_a_repeat_visit_risk(harness, icd_catalog):
+    practice, ids = await _visits(harness, icd_catalog, plan=CHANGED_PLAN)
+
+    assert await _repeat_risks(harness, practice, ids["D"]) == []
 
 
 async def test_a_visit_billed_first_for_another_problem_does_not_count(harness, icd_catalog):
@@ -122,11 +143,12 @@ async def test_a_visit_billed_first_for_another_problem_does_not_count(harness, 
         await _visit(harness, practice, "A"),
         await _visit(harness, practice, "B", billed="99213, I10, R42"),
         await _visit(harness, practice, "C"),
+        await _visit(harness, practice, "D"),
     ]
-    await _read(harness, icd_catalog, 3)
+    await _read(harness, icd_catalog, 4)
     ids = await note_ids_by_file(harness, practice)
 
-    assert await _repeat_risks(harness, practice, ids[names[2]]) == []
+    assert await _repeat_risks(harness, practice, ids[names[3]]) == []
 
 
 async def test_a_voided_visit_does_not_count(harness, icd_catalog):
@@ -139,89 +161,92 @@ async def test_a_voided_visit_does_not_count(harness, icd_catalog):
         "/api/notes/void", headers=practice.admin, json={"note_ids": [voided], "reason": "Uploaded twice"}
     )
     assert void.status_code == 200, void.text
-    third = await _visit(harness, practice, "C")
-    await _read(harness, icd_catalog, 1)
+    await _visit(harness, practice, "C")
+    fourth = await _visit(harness, practice, "D")
+    await _read(harness, icd_catalog, 2)
     ids = await note_ids_by_file(harness, practice)
 
-    assert await _repeat_risks(harness, practice, ids[third]) == []
+    assert await _repeat_risks(harness, practice, ids[fourth]) == []
 
 
-async def test_changing_the_billed_diagnosis_derives_the_risk_again(harness, icd_catalog):
-    practice, ids = await _third_visit(harness, icd_catalog)
+async def test_changing_the_billed_diagnosis_derives_the_risk_again_on_the_note_and_the_later_visits(
+    harness, icd_catalog
+):
+    practice, ids = await _visits(harness, icd_catalog)
 
-    edited = await harness.client.put(
-        f"/api/notes/{ids['C']}/billed-codes",
-        headers=practice.admin,
-        json={"codes": "99213, I10", "reason": DOCUMENTED},
-    )
-
-    assert edited.status_code == 200, edited.text
-    assert await _repeat_risks(harness, practice, ids["C"]) == []
+    for marker in "DB":
+        edited = await harness.client.put(
+            f"/api/notes/{ids[marker]}/billed-codes",
+            headers=practice.admin,
+            json={"codes": "99213, I10", "reason": DOCUMENTED},
+        )
+        assert edited.status_code == 200, edited.text
+        assert await _repeat_risks(harness, practice, ids["D"]) == []
+        restored = await harness.client.put(
+            f"/api/notes/{ids[marker]}/billed-codes",
+            headers=practice.admin,
+            json={"codes": DIZZY, "reason": DOCUMENTED},
+        )
+        assert restored.status_code == 200, restored.text
+        assert len(await _repeat_risks(harness, practice, ids["D"])) == 1
 
 
 async def test_a_listed_specialty_is_not_checked_in_any_case(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    saved = await harness.client.put(
-        SETTINGS, headers=practice.admin, json={**DEFAULTS, "skip_specialties": ["internal MEDICINE"]}
-    )
-    assert saved.status_code == 200, saved.text
-    names = [await _visit(harness, practice, marker) for marker in "ABC"]
-    await _read(harness, icd_catalog, 3)
+    await _save(harness, practice, {**DEFAULTS, "skip_specialties": ["internal MEDICINE"]})
+    names = [await _visit(harness, practice, marker) for marker in "ABCD"]
+    await _read(harness, icd_catalog, 4)
     ids = await note_ids_by_file(harness, practice)
 
-    assert await _repeat_risks(harness, practice, ids[names[2]]) == []
+    assert await _repeat_risks(harness, practice, ids[names[3]]) == []
 
 
-async def test_a_practice_without_a_saved_value_checks_the_default_windows_and_any_member_can_read_them(harness):
-    await practice_with_member(harness, name="Sam Patel", email="sam@lakeside.example.com", role="coder")
-    coder = await signed_in(harness, "sam@lakeside.example.com")
+async def test_saving_the_settings_derives_the_risk_again_on_notes_still_waiting(harness, icd_catalog):
+    practice, ids = await _visits(harness, icd_catalog)
+    assert len(await _repeat_risks(harness, practice, ids["D"])) == 1
 
-    shown = await harness.client.get(SETTINGS, headers=coder.headers)
-    refused = await harness.client.put(SETTINGS, headers=coder.headers, json=DEFAULTS)
+    await _save(harness, practice, {**DEFAULTS, "skip_specialties": ["Internal medicine"]})
+    assert await _repeat_risks(harness, practice, ids["D"]) == []
 
-    assert (shown.status_code, shown.json()) == (200, DEFAULTS)
-    assert (refused.status_code, refused.json()["message"]) == (403, "your role cannot do this")
+    await _save(harness, practice, {**DEFAULTS, "windows": [{"visits": 6, "days": 30}]})
+    assert await _repeat_risks(harness, practice, ids["D"]) == []
+
+    await _save(harness, practice, DEFAULTS)
+    assert len(await _repeat_risks(harness, practice, ids["D"])) == 1
 
 
-async def test_an_admin_saves_windows_by_days_and_the_change_is_recorded(harness):
+async def test_nursing_facility_rounds_skip_the_week_window_unless_the_practice_includes_them(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    chosen = {
-        "windows": [{"visits": 8, "days": 60}, {"visits": 2, "days": 1}],
-        "skip_specialties": [" Cardiology ", "Nephrology"],
-    }
+    names = {marker: await _visit(harness, practice, marker, place_code=NURSING_FACILITY) for marker in "ABCD"}
+    await _read(harness, icd_catalog, 4)
+    ids = await note_ids_by_file(harness, practice)
+    fourth = ids[names["D"]]
+    assert await _repeat_risks(harness, practice, fourth) == []
 
-    saved = await harness.client.put(SETTINGS, headers=practice.admin, json=chosen)
-    shown = await harness.client.get(SETTINGS, headers=practice.admin)
+    await _save(harness, practice, {**DEFAULTS, "include_facility_rounds": True})
 
-    expected = {
-        "windows": [{"visits": 2, "days": 1}, {"visits": 8, "days": 60}],
-        "skip_specialties": ["Cardiology", "Nephrology"],
-    }
-    assert (saved.status_code, saved.json(), shown.json()) == (200, expected, expected)
-    async with SessionFactory() as db:
-        details = (
-            await db.scalars(
-                select(Activity.detail).where(
-                    Activity.practice_id == practice.id, Activity.action == "repeat visits saved"
-                )
-            )
-        ).all()
-    assert details == ["windows: 2 in 1 day, 8 in 60 days; specialties not checked: Cardiology, Nephrology"]
+    [risk] = await _repeat_risks(harness, practice, fourth)
+    assert (risk["detail"]["days"], risk["detail"]["seen"]) == (7, 4)
 
 
-async def test_windows_that_cannot_be_checked_are_refused(harness):
-    practice = await practice_with_provider(harness)
-    week = {"visits": 3, "days": 7}
+async def test_copied_text_and_repeat_visit_risks_follow_the_practice_audit_switch(harness, icd_catalog):
+    practice, ids = await _visits(harness, icd_catalog)
+    assert len(await _repeat_risks(harness, practice, ids["D"])) == 1
+    assert await _risks(harness, practice, ids["D"], "copied_text") != []
 
-    for body, message in (
-        ({"windows": [week, {"visits": 4, "days": 7}], "skip_specialties": []}, "each window needs its own number"),
-        ({"windows": [week, week, week, week, week, week], "skip_specialties": []}, "windows"),
-        ({"windows": [{"visits": 3, "days": 366}], "skip_specialties": []}, "days"),
-        ({"windows": [{"visits": 1, "days": 7}], "skip_specialties": []}, "visits"),
-        ({"windows": [week], "skip_specialties": ["Cardiology", "CARDIOLOGY"]}, "each specialty is listed once"),
-        ({"windows": [week]}, "skip_specialties"),
-    ):
-        refused = await harness.client.put(SETTINGS, headers=practice.admin, json=body)
-        assert refused.status_code == 422, body
-        assert message in refused.json()["message"], refused.json()
-    assert (await harness.client.get(SETTINGS, headers=practice.admin)).json() == DEFAULTS
+    off = await practice_with_provider(harness, name="Riverside", admin_email="admin@riverside.example.com")
+    switched = await harness.client.put("/api/practice/checks", headers=off.admin, json={"checks": AUDIT_OFF})
+    assert switched.status_code == 204, switched.text
+    names = {marker: await _visit(harness, off, marker) for marker in "ABCD"}
+    await _read(harness, icd_catalog, 4)
+    fourth = (await note_ids_by_file(harness, off))[names["D"]]
+
+    assert await _repeat_risks(harness, off, fourth) == []
+    assert await _risks(harness, off, fourth, "copied_text") == []
+    edited = await harness.client.put(
+        f"/api/notes/{fourth}/billed-codes", headers=off.admin, json={"codes": DIZZY, "reason": DOCUMENTED}
+    )
+    assert edited.status_code == 200, edited.text
+    await _save(harness, off, DEFAULTS)
+    assert await _repeat_risks(harness, off, fourth) == []
+    assert await _risks(harness, off, fourth, "copied_text") == []

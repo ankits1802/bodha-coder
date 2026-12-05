@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families, is_em_code
 from app.codes.payer_rules import PayerFlag, code_labels
-from app.codes.places import HOME_PLACES, NURSING_FACILITY_PLACES, TELEHEALTH_PLACES
+from app.codes.places import HOME_PLACES, INPATIENT_PLACE, NURSING_FACILITY_PLACES, TELEHEALTH_PLACES
 from app.codes.prolonged import FIRST_UNIT_MINUTES, PROLONGED_CODES
 
 __all__ = [
@@ -22,7 +22,7 @@ __all__ = [
 NURSING_VISITS = codes_of_families("nursing_initial", "nursing_subsequent", "nursing_discharge")
 HOME_VISITS = codes_of_families("home_new", "home_established")
 TRANSITIONAL_CARE = frozenset({"99495", "99496"})
-FACILITY_STAY_PLACES = NURSING_FACILITY_PLACES | {"21", "23"}
+FACILITY_STAY_PLACES = NURSING_FACILITY_PLACES | {INPATIENT_PLACE, "23"}
 PLACES_BY_VISITS: tuple[tuple[frozenset[str], frozenset[str]], ...] = (
     (NURSING_VISITS, NURSING_FACILITY_PLACES | TELEHEALTH_PLACES),
     (HOME_VISITS, HOME_PLACES | TELEHEALTH_PLACES),

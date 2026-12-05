@@ -112,7 +112,8 @@ export const SETUP_TEXT = {
     add: "Add window",
     none: "Repeat visits are not checked",
     specialties: "Specialties not checked",
-    specialtiesExample: "Cardiology, Nephrology",
+    specialtiesExample: "Cardiology\nSurgery, General",
+    facilityRounds: "Include facility rounds",
     save: "Save",
     saved: "Saved",
     errors: {

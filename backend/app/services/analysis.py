@@ -18,23 +18,24 @@ from app.codes.billing_codes import Code
 from app.codes.icd import IcdCatalog
 from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
-from app.models import Analysis, Note, NoteText, Practice, Suggestion, utcnow
-from app.services.analysis_records import billed_context, keep_run_inputs, record_failure
+from app.models import Analysis, Note, NoteText, Practice, utcnow
+from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
-from app.services.copied_text import copied_text_findings, is_templated_time
+from app.services.copied_text import is_templated_time
 from app.services.finding import Encounter
-from app.services.findings import Finding, build_findings
+from app.services.findings import build_findings
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
+from app.services.pattern_findings import AUDIT_SECTION, pattern_findings
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
 from app.services.practice_rules import practice_rules, rules_record
-from app.services.repeat_visits import repeat_visit_findings
+from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.service_tiers import checks_in_tier
 
-SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": "audit", "mips": "mips", "hcc": "hcc"}
+SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
 Reviewer = Callable[[ModelClient, ReviewInputs], Awaitable[ReviewOutcome]]
 
 
@@ -90,9 +91,10 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     icd = deps.icd.for_service_date(note.service_date)
     encounter = Encounter(note.place_code, note.service_date)
     findings = build_findings(outcome.report, billed, icd, encounter=encounter, templated_time=templated)
-    patterns = [*await copied_text_findings(db, note, at=utcnow()), *await repeat_visit_findings(db, note, billed)]
-    await save_findings(db, analysis, [*findings, *patterns])
+    patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
+    save_findings(db, analysis, [*findings, *patterns])
     await refresh_placement(db, note)
+    await refresh_later_visits(db, note)
     await db.commit()
 
 
@@ -180,26 +182,6 @@ async def _store_outcome(
     analysis.price_snapshot = costing.snapshot if costing else None
     analysis.context = {**analysis.context, "failed_sections": sorted(outcome.failed_sections)}
     note.current_analysis_id = analysis.id
-
-
-async def save_findings(db: AsyncSession, analysis: Analysis, findings: list[Finding]) -> None:
-    for finding in findings:
-        db.add(
-            Suggestion(
-                analysis_id=analysis.id,
-                note_id=analysis.note_id,
-                kind=finding.kind,
-                key=finding.key,
-                code_before=finding.code_before,
-                code_after=finding.code_after,
-                action=finding.action,
-                title=finding.title[:300],
-                reasoning=finding.reasoning,
-                evidence=list(finding.evidence),
-                severity=finding.severity,
-                detail={**finding.detail, "default_choice": finding.default_choice},
-            )
-        )
 
 
 def _adopt_patient(note: Note, outcome: ReviewOutcome) -> None:

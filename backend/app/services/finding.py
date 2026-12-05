@@ -4,10 +4,22 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-__all__ = ["CODE_CHANGE_ACTIONS", "SEVERE_AUDIT", "Encounter", "Finding"]
+__all__ = [
+    "CODE_CHANGE_ACTIONS",
+    "COPIED_TEXT_SOURCE",
+    "PATTERN_SOURCES",
+    "REPEAT_VISIT_SOURCE",
+    "SEVERE_AUDIT",
+    "Encounter",
+    "Finding",
+    "is_pattern_risk",
+]
 
 CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
 SEVERE_AUDIT = ("Critical",)
+COPIED_TEXT_SOURCE = "copied_text"
+REPEAT_VISIT_SOURCE = "repeat_visit"
+PATTERN_SOURCES = (COPIED_TEXT_SOURCE, REPEAT_VISIT_SOURCE)
 
 
 @dataclass(frozen=True)
@@ -29,3 +41,7 @@ class Finding:
 class Encounter:
     place_code: str
     service_date: date
+
+
+def is_pattern_risk(finding: Finding) -> bool:
+    return finding.kind == "audit_risk" and finding.detail.get("source") in PATTERN_SOURCES

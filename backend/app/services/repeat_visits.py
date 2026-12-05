@@ -13,8 +13,15 @@ from app.core.fingerprints import is_near
 from app.core.passages import ASSESSMENT_PLAN
 from app.models import VOIDED, Note, NoteText, Passage, PassageNote, Practice, Provider
 from app.services.code_sets import latest_codes_for
-from app.services.finding import Finding
-from app.services.repeat_visit_settings import RepeatWindow, days_text, is_skipped, repeat_settings
+from app.services.finding import REPEAT_VISIT_SOURCE, Finding
+from app.services.repeat_visit_settings import (
+    RepeatWindow,
+    days_text,
+    is_skipped,
+    longest_days,
+    repeat_settings,
+    windows_for,
+)
 
 __all__ = [
     "FINDING_SOURCE",
@@ -28,7 +35,7 @@ __all__ = [
     "same_plan",
 ]
 
-FINDING_SOURCE = "repeat_visit"
+FINDING_SOURCE = REPEAT_VISIT_SOURCE
 SEVERITY = "Medium"
 REASONING = (
     "Visits this close together for one problem with an unchanged assessment and plan are what "
@@ -101,11 +108,12 @@ async def repeat_visit_findings(db: AsyncSession, note: Note, billed: Sequence[C
     if diagnosis is None or row is None or row.patient_key is None:
         return []
     settings = repeat_settings(await db.get_one(Practice, row.practice_id))
+    windows = windows_for(settings, note.place_code)
     provider = await db.get_one(Provider, row.provider_id)
-    if not settings.windows or is_skipped(settings, provider.specialty):
+    if not windows or is_skipped(settings, provider.specialty):
         return []
     visit = Visit(row.id, row.service_date, diagnosis)
-    signal = repeat_signal(visit, await _visits(db, row, settings.windows), settings.windows)
+    signal = repeat_signal(visit, await _visits(db, row, windows), windows)
     if signal is None:
         return []
     plans = await _plans(db, (row.id, signal.previous.note_ref))
@@ -136,7 +144,7 @@ def _held(passage: PlanPassage, others: Sequence[PlanPassage]) -> bool:
 
 
 async def _visits(db: AsyncSession, row: PassageNote, windows: Sequence[RepeatWindow]) -> list[Visit]:
-    start = row.service_date - timedelta(days=max(window.days for window in windows) - 1)
+    start = row.service_date - timedelta(days=longest_days(windows) - 1)
     found = await db.execute(
         select(PassageNote.id, PassageNote.note_id, PassageNote.service_date)
         .join(Note, Note.id == PassageNote.note_id)

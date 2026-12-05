@@ -13,15 +13,19 @@ from app.adapters.object_store import ObjectStore, analysis_prompt_key
 from app.ai.contracts import BilledCode, ModelReply, ModelRequest, ReviewOutcome
 from app.codes.billing_codes import Code
 from app.core.config import get_settings
-from app.models import Analysis, AnalysisFailure, Note
+from app.models import Analysis, AnalysisFailure, Note, Suggestion, utcnow
+from app.services.code_sets import next_revision
+from app.services.finding import Finding
 
 __all__ = [
     "PROMPT_RECORD_VERSION",
     "billed_context",
+    "derive_analysis",
     "generation_settings",
     "keep_run_inputs",
     "prompt_record",
     "record_failure",
+    "save_findings",
     "sha256_of_json",
 ]
 
@@ -76,6 +80,51 @@ async def keep_run_inputs(store: ObjectStore, analysis: Analysis, note: Note, ou
     analysis.app_version = get_settings().app_version
     analysis.generation = generation_settings(outcome)
     analysis.document_key = document_key
+
+
+async def derive_analysis(
+    db: AsyncSession, note: Note, current: Analysis, *, reason: str, context: dict[str, Any]
+) -> Analysis:
+    revision = await next_revision(db, Analysis, note.id)
+    current.status = "superseded"
+    derived = Analysis(
+        note_id=note.id,
+        revision=revision,
+        reason=reason,
+        status="succeeded",
+        text_revision=current.text_revision,
+        context=context,
+        model=current.model,
+        prompt_version=current.prompt_version,
+        response_key=current.response_key,
+        report=current.report,
+        started_at=utcnow(),
+        finished_at=utcnow(),
+    )
+    db.add(derived)
+    await db.flush()
+    note.current_analysis_id = derived.id
+    return derived
+
+
+def save_findings(db: AsyncSession, analysis: Analysis, findings: list[Finding]) -> None:
+    for finding in findings:
+        db.add(
+            Suggestion(
+                analysis_id=analysis.id,
+                note_id=analysis.note_id,
+                kind=finding.kind,
+                key=finding.key,
+                code_before=finding.code_before,
+                code_after=finding.code_after,
+                action=finding.action,
+                title=finding.title[:300],
+                reasoning=finding.reasoning,
+                evidence=list(finding.evidence),
+                severity=finding.severity,
+                detail={**finding.detail, "default_choice": finding.default_choice},
+            )
+        )
 
 
 def record_failure(db: AsyncSession, analysis: Analysis, error: str, *, retry_in: timedelta | None) -> None:
