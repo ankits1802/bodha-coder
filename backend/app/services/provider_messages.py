@@ -54,6 +54,7 @@ __all__ = [
     "plan_for",
     "send_due_messages",
     "send_now",
+    "send_now_safely",
 ]
 
 logger = logging.getLogger("bodha.provider_messages")
@@ -105,6 +106,12 @@ async def send_now(db: AsyncSession, messenger: Messenger, provider: Provider, n
     await lock_provider(db, provider.id)
     plan = await plan_for(db, provider, now, due_only=False, remind_before=None)
     await deliver_plan(db, messenger, provider, plan)
+
+
+async def send_now_safely(db: AsyncSession, messenger: Messenger, provider: Provider, now: datetime) -> int:
+    await lock_provider(db, provider.id)
+    plan = await plan_for(db, provider, now, due_only=False, remind_before=None)
+    return await deliver_safely(db, messenger, provider, plan)
 
 
 async def send_due_messages(db: AsyncSession, messenger: Messenger, now: datetime) -> int:

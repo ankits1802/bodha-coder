@@ -14,12 +14,13 @@ from app.ai.contracts import (
 )
 from app.core.db import SessionFactory
 from app.models import AuditRun, AuditSample, Note, User, utcnow
-from tests.builders import DOCUMENTED, Harness, Practice, read_next_note, upload_note
+from tests.builders import BILLED, DOCUMENTED, Harness, Practice, read_next_note, upload_note
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT
 
 SERVICE_DAY = "2026-11-25"
 CODER_EMAIL = "coder@lakeside.example.com"
+LOWER_BILLED = "99213, I10, E11.9, N18.30"
 
 
 @dataclass
@@ -45,6 +46,11 @@ def matching_report() -> ReviewReport:
     )
 
 
+def raise_report() -> ReviewReport:
+    em = em_at("99214", "Moderate", justification="Moderate decision-making.", evidence=["A1c 8.4"])
+    return matching_report().model_copy(update={"em": em})
+
+
 def higher_report() -> ReviewReport:
     return ReviewReport(
         em=em_at("99215", "High", justification="High decision-making."),
@@ -52,17 +58,24 @@ def higher_report() -> ReviewReport:
     )
 
 
-async def read_note(harness: Harness, practice: Practice, icd_catalog, index: int, report=None) -> str:
+async def read_note(
+    harness: Harness, practice: Practice, icd_catalog, index: int, report=None, *, billed: str = BILLED
+) -> str:
     upload = await upload_note(
         harness,
         practice,
-        file_name=f"{SERVICE_DAY} - REYES MARISOL - 99215 - Visit {index}.pdf",
+        file_name=f"{SERVICE_DAY} - REYES MARISOL - {billed.split(',')[0]} - Visit {index}.pdf",
         body=f"{NOTE_TEXT} Visit {index}.",
+        billed=billed,
     )
     assert upload.status_code == 200, upload.text
     await read_next_note(harness, icd_catalog, report)
     listing = await harness.client.get(f"/api/notes?batch_id={upload.json()['batch_id']}", headers=practice.admin)
     return listing.json()["items"][0]["id"]
+
+
+async def read_lower_billed_note(harness: Harness, practice: Practice, icd_catalog, index: int) -> str:
+    return await read_note(harness, practice, icd_catalog, index, raise_report(), billed=LOWER_BILLED)
 
 
 async def approved_note(harness: Harness, practice: Practice, icd_catalog, index: int, choices=None) -> str:

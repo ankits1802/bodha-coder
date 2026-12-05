@@ -100,11 +100,12 @@ export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
               ) : null}
               {canAct && view.round?.status === "approvable" ? (
                 <Button size="sm" variant="primary" pending={approve.pending} onClick={() => void finish(view.round?.id ?? "")}>
-                  {WORDS.approve(view.round.notes)}
+                  {WORDS.approve(view.round.next_page, view.round.notes)}
                 </Button>
               ) : null}
             </div>
             {done ? <InlineAlert tone="ok">{WORDS.approved(done)}</InlineAlert> : null}
+            {view.ended && !done ? <InlineAlert tone="warn">{WORDS.ended}</InlineAlert> : null}
             {draw.error ? <InlineAlert tone="bad">{draw.error}</InlineAlert> : null}
             {approve.error ? <InlineAlert tone="bad">{approve.error}</InlineAlert> : null}
             {view.round ? (

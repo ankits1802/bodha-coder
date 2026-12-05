@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,26 +11,40 @@ from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code, format_code_list
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
-from app.models import AddendumRequest, CodeSet, Decision, Note, utcnow
+from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
+from app.models.review_rounds import AGREED, CHANGED
 from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
 from app.services.compliance_queries import FLAGGER_REFUSED
 from app.services.findings import Finding
-from app.services.level_changes import ask_level_confirmation
+from app.services.level_changes import level_request
 from app.services.note_returns import ReturnReason, return_to_coder, undecided_items
-from app.services.override_reasons import OTHER_REASON, OverrideReason, Reasoned, checked_reason, missing_reasons
+from app.services.override_reasons import (
+    OTHER_REASON,
+    OverrideReason,
+    Reasoned,
+    agrees_with_bodha,
+    checked_reason,
+    missing_reasons,
+)
 from app.services.placement import current_decisions, current_findings
+from app.services.provider_messages import send_now
 from app.services.review_actions import current_claim, new_decision, note_for, open_note
-from app.services.round_members import on_approved
+from app.services.round_members import SampleCheck, excluded_from_bulk, on_approved
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
 
 __all__ = [
+    "APPROVED_REASON",
+    "ROUND_STATEMENT",
+    "SHARED_ROUND_STATEMENT",
     "SIGNED_STATEMENTS",
     "UNCONFIRMED_REFUSAL",
+    "Signing",
     "approve",
+    "approve_in_round",
     "approve_many",
     "compliance_decision",
     "is_unconfirmed",
@@ -37,6 +52,7 @@ __all__ = [
 ]
 
 VISIT_KIND = "em"
+APPROVED_REASON = "approved"
 UNCONFIRMED_REFUSAL = (
     "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"
 )
@@ -45,13 +61,28 @@ UNDECIDED_RETURN = "decide again on what compliance returned before approving"
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
 NO_RETURN_REASON = "choose why the note goes back to the coder"
-PROPOSING_VISIT_ACTIONS = ("raise", "replace")
 ROUND_STATEMENT = "I approve this claim in a review round whose random sample I checked and found right."
+SHARED_ROUND_STATEMENT = "I approve this claim in a review round whose random sample was checked and found right."
 SIGNED_STATEMENTS = {
-    "approved": "I approve this claim as coded from the documentation.",
+    APPROVED_REASON: "I approve this claim as coded from the documentation.",
     "compliance confirm": "I confirm this claim after compliance review.",
     "compliance keep": "I keep the billed visit level after compliance review.",
 }
+
+
+@dataclass(frozen=True)
+class Signing:
+    reason: str
+    event: str
+    statement: str
+    basis: str | None = None
+
+
+@dataclass(frozen=True)
+class Approval:
+    note: Note
+    findings: list[Finding]
+    request: AddendumRequest | None
 
 
 async def approve(
@@ -61,12 +92,32 @@ async def approve(
     actor: Actor,
     note_id: str,
     *,
-    reason: str = "approved",
+    reason: str = APPROVED_REASON,
     event: str = APPROVAL_EVENT,
-    basis: str | None = None,
 ) -> Note:
+    approval = await _signed_approval(db, signer, actor, note_id, Signing(reason, event, SIGNED_STATEMENTS[reason]))
+    agreed = agrees_with_bodha(approval.findings, await current_decisions(db, note_id))
+    await on_approved(db, approval.note, SampleCheck(AGREED if agreed else CHANGED, actor.user.id))
+    if approval.request is not None:
+        await send_now(db, messenger, await db.get_one(Provider, approval.request.provider_id), utcnow())
+    await db.commit()
+    return approval.note
+
+
+async def approve_in_round(
+    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing
+) -> AddendumRequest | None:
+    approval = await _signed_approval(db, signer, actor, note_id, signing)
+    await on_approved(db, approval.note, None)
+    await db.commit()
+    return approval.request
+
+
+async def _signed_approval(
+    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing
+) -> Approval:
     note = await open_note(db, actor, note_id)
-    if note.lane == "compliance" and event == APPROVAL_EVENT:
+    if note.lane == "compliance" and signing.event == APPROVAL_EVENT:
         raise Conflict(AWAITING_COMPLIANCE)
     signature = await person_signature(db, actor)
     findings = await current_findings(db, note)
@@ -74,30 +125,16 @@ async def approve(
     codes = await current_claim(db, note)
     if not codes:
         raise Conflict("there are no codes to bill")
-    final_set = await _final_set(db, actor, note, codes, reason)
+    final_set = await _final_set(db, actor, note, codes, signing.reason)
     note.status, note.lane, note.lane_reason, note.headline = "approved", None, None, "Approved"
     note.approved_by, note.approved_at, note.returned_at = actor.user.id, utcnow(), None
     snapshot = await write_snapshot(db, note, final_set, approver_of(actor), findings)
     signed_by = person_signer(actor, signature)
-    statement = ROUND_STATEMENT if basis else SIGNED_STATEMENTS[reason]
-    await seal_snapshot(db, signer, signed_by, snapshot, event=event, statement=statement)
-    detail = " · ".join(part for part in (format_code_list(codes), f"snapshot {snapshot.revision}", basis) if part)
-    record_access(db, actor, "approved", note_id=note.id, detail=detail[:300])
-    await on_approved(db, note, agreed=await _agrees_with_bodha(db, note.id, findings))
-    await ask_level_confirmation(db, messenger, actor, note, snapshot=snapshot, findings=findings)
-    await db.commit()
-    return note
-
-
-async def _agrees_with_bodha(db: AsyncSession, note_id: str, findings: list[Finding]) -> bool:
-    decisions = await current_decisions(db, note_id)
-    return all(_agreed(item, decisions.get(item.key, item.default_choice)) for item in findings)
-
-
-def _agreed(finding: Finding, choice: str) -> bool:
-    if finding.kind == VISIT_KIND and finding.action in PROPOSING_VISIT_ACTIONS:
-        return choice in (finding.default_choice, "accept")
-    return choice == finding.default_choice
+    await seal_snapshot(db, signer, signed_by, snapshot, event=signing.event, statement=signing.statement)
+    parts = (format_code_list(codes), f"snapshot {snapshot.revision}", signing.basis)
+    record_access(db, actor, "approved", note_id=note.id, detail=" · ".join(part for part in parts if part)[:300])
+    request = await level_request(db, actor, note, snapshot=snapshot, findings=findings)
+    return Approval(note, findings, request)
 
 
 async def approve_many(
@@ -111,6 +148,8 @@ async def approve_many(
             raise Conflict(RETURNED_ALONE)
         if note.lane != "approve":
             raise Conflict("only notes whose codes match the note can be approved together")
+        if await excluded_from_bulk(db, note):
+            continue
         await approve(db, messenger, signer, actor, note_id)
         approved.append(note_id)
     return approved

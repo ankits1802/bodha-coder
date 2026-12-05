@@ -22,6 +22,7 @@ class RoundDetail(View):
     status: Literal[ROUND_STATUSES]
     widened: bool
     notes: int
+    next_page: int
     samples: list[RoundSample]
 
 
@@ -30,6 +31,7 @@ class GroupRound(View):
     percent: int
     waiting: int
     round: RoundDetail | None
+    ended: bool
 
 
 class RoundApproved(View):

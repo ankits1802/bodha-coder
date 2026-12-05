@@ -12,11 +12,12 @@ function sample(noteId: string, result: RoundSample["result"] = null): RoundSamp
   return { note_id: noteId, patient_name: `Patient ${noteId}`, provider_name: "Dr Rao", service_date: "2026-11-25", result, assigned_to: null };
 }
 
-function roundView(status: "checking" | "approvable", samples: RoundSample[]): GroupRound {
-  return { level_group: "level_correct", percent: 5, waiting: 0, round: { id: "round-1", notes: 40, samples, status, widened: false } };
+function roundView(status: "checking" | "approvable", samples: RoundSample[], notes = 40): GroupRound {
+  const round = { id: "round-1", notes, next_page: Math.min(notes, 200), samples, status, widened: false };
+  return { level_group: "level_correct", percent: 5, waiting: 0, ended: false, round };
 }
 
-const IDLE: GroupRound = { level_group: "level_correct", percent: 5, waiting: 1, round: null };
+const IDLE: GroupRound = { level_group: "level_correct", percent: 5, waiting: 1, ended: false, round: null };
 
 describe("round panel", () => {
   afterEach(() => {
@@ -56,6 +57,18 @@ describe("round panel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Approve 40 notes" }));
     expect(await screen.findByText("2 notes approved · 1 left for review one by one · more to approve")).toBeInTheDocument();
     expect(onApproved).toHaveBeenCalledTimes(1);
+  });
+
+  it("says how many of a large round one click approves", async () => {
+    vi.mocked(getGroupRound).mockResolvedValue(roundView("approvable", [sample("n1", "agreed")], 450));
+    render(<RoundPanel group="level_correct" canAct onApproved={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Approve next 200 of 450" })).toBeInTheDocument();
+  });
+
+  it("says when the last sample missed and its notes went back for review one by one", async () => {
+    vi.mocked(getGroupRound).mockResolvedValue({ ...IDLE, ended: true });
+    render(<RoundPanel group="level_correct" canAct onApproved={vi.fn()} />);
+    expect(await screen.findByText("The sample missed; these notes go back for one-by-one review")).toBeInTheDocument();
   });
 
   it("shows the sample without buttons to someone who cannot act", async () => {

@@ -8676,6 +8676,10 @@
       "GroupRound": {
         "additionalProperties": false,
         "properties": {
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
           "level_group": {
             "enum": [
               "level_correct",
@@ -8707,7 +8711,8 @@
           "level_group",
           "percent",
           "waiting",
-          "round"
+          "round",
+          "ended"
         ],
         "title": "GroupRound",
         "type": "object"
@@ -16510,6 +16515,10 @@
             "title": "Name",
             "type": "string"
           },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          },
           "specialty": {
             "anyOf": [
               {
@@ -16527,7 +16536,8 @@
           "name",
           "credential",
           "specialty",
-          "channel"
+          "channel",
+          "reachable"
         ],
         "title": "ProviderRef",
         "type": "object"
@@ -18932,6 +18942,10 @@
             "title": "Id",
             "type": "string"
           },
+          "next_page": {
+            "title": "Next Page",
+            "type": "integer"
+          },
           "notes": {
             "title": "Notes",
             "type": "integer"
@@ -18963,6 +18977,7 @@
           "status",
           "widened",
           "notes",
+          "next_page",
           "samples"
         ],
         "title": "RoundDetail",

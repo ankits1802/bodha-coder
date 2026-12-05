@@ -1,27 +1,11 @@
-from app.core.config import get_settings
-from tests.api.review_helpers import send_next_morning_reminders
+from tests.api.review_helpers import send_next_morning_reminders, texts_off, texts_on
 from tests.builders import reviewed_note
 
 PHONE = "+15555550142"
 EMAIL = "varga@clinic.example.com"
 MASKED_EMAIL = "va" + "•" * 20 + "om"
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
-TWILIO = {
-    "twilio_account_sid": "AC00000000000000000000000000000000",
-    "twilio_auth_token": "test-only",
-    "twilio_from": "+18885550100",
-}
 NO_EMAIL = {"error": "invalid", "message": "Elena Varga has no email on file"}
-
-
-def texts_on(monkeypatch) -> None:
-    for name, value in {"app_environment": "production", "sms_transport": "twilio", **TWILIO}.items():
-        monkeypatch.setattr(get_settings(), name, value)
-
-
-def texts_off(monkeypatch) -> None:
-    for name, value in {"app_environment": "production", "sms_transport": "outbox"}.items():
-        monkeypatch.setattr(get_settings(), name, value)
 
 
 async def _save_provider(harness, practice, **changes):

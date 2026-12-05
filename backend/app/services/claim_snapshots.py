@@ -25,6 +25,7 @@ __all__ = [
     "approver_of",
     "latest_snapshots",
     "note_snapshots",
+    "original_billed",
     "snapshot_codes",
     "snapshot_content",
     "snapshot_view",
@@ -104,6 +105,10 @@ def snapshot_content(claim: tuple[Code, ...], billed: BilledHistory, decisions: 
 
 def snapshot_codes(snapshot: ApprovedClaim) -> tuple[Code, ...]:
     return tuple(Code.from_json(item) for item in snapshot.content.get("codes", []))
+
+
+def original_billed(snapshot: ApprovedClaim) -> tuple[Code, ...]:
+    return tuple(Code.from_json(item) for item in snapshot.content.get("billed_original", []))
 
 
 async def latest_snapshots(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, ApprovedClaim]:

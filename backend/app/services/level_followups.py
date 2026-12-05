@@ -18,6 +18,7 @@ from app.models import (
     QUESTIONS_PURPOSE,
     AddendumRequest,
     ApprovedClaim,
+    Decision,
     Note,
     Practice,
     Provider,
@@ -27,7 +28,7 @@ from app.models import (
 )
 from app.services.addenda import question_payload
 from app.services.audit_log import SystemActor, record_provider_access, record_system_access
-from app.services.claim_snapshots import snapshot_codes
+from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.inbox import Notice, notify
 from app.services.level_questions import level_questions
 from app.services.placement import current_findings, refresh_placement
@@ -39,7 +40,9 @@ __all__ = [
     "RAISE",
     "addendum_already_added",
     "ask_for_addendum",
+    "cancel_open_request",
     "direction_of",
+    "keep_billed_level",
     "stored_direction",
     "on_level_closed",
     "reopen_for_review",
@@ -57,6 +60,8 @@ SUPPORT_QUESTION = (
     "that the note does not yet say?"
 )
 VISIT_KIND = "em"
+KEEP = "keep"
+PROVIDER_ROLE = "provider"
 NEWS = {
     "keep": "a provider kept the billed visit level",
     "addendum": "a provider is adding an addendum to support the billed visit level",
@@ -75,7 +80,7 @@ async def direction_of(db: AsyncSession, request: AddendumRequest) -> str:
     snapshot = await db.get(ApprovedClaim, request.approved_claim_id) if request.approved_claim_id else None
     if snapshot is None:
         return RAISE
-    billed = _visit_code([Code.from_json(item) for item in snapshot.content.get("billed", [])])
+    billed = _visit_code(list(original_billed(snapshot)))
     approved = _visit_code(list(snapshot_codes(snapshot)))
     lowered = billed and approved and billed != approved and lower_em(billed, approved) == approved
     return LOWER if lowered else RAISE
@@ -104,6 +109,29 @@ async def on_level_closed(db: AsyncSession, request: AddendumRequest) -> None:
     await refresh_placement(db, note)
     detail = "the higher level closed without the provider's approval"
     record_system_access(db, EXPIRY_ACTOR, note.practice_id, "reopened", note_id=note.id, detail=detail)
+
+
+async def cancel_open_request(db: AsyncSession, request: AddendumRequest) -> None:
+    request.status, request.cancelled_at = "cancelled", utcnow()
+    await db.flush()
+    await refresh_placement(db, await db.get_one(Note, request.note_id))
+    await on_level_closed(db, request)
+
+
+async def keep_billed_level(db: AsyncSession, actor: ProviderActor, note: Note) -> None:
+    if note.current_analysis_id is None:
+        return
+    db.add(
+        Decision(
+            note_id=note.id,
+            analysis_id=note.current_analysis_id,
+            suggestion_key=VISIT_KIND,
+            choice=KEEP,
+            actor_id=actor.user_id,
+            actor_role=PROVIDER_ROLE,
+        )
+    )
+    await db.flush()
 
 
 async def reopen_for_review(db: AsyncSession, actor: ProviderActor, note: Note, provider: Provider) -> None:

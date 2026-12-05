@@ -33,6 +33,7 @@ from app.models import Analysis, utcnow
 from app.services.ack_polling import poll_acknowledgments
 from app.services.analysis import AnalysisDeps, claim_next, fail_attempt, run_analysis, stale_running
 from app.services.chart_usage import report_chart_reads
+from app.services.daily_rounds import draw_daily_rounds
 from app.services.digests import send_due_digests
 from app.services.ehr_pull import poll_ehr_connections
 from app.services.email_intake import poll_email_intake
@@ -68,6 +69,7 @@ PAYPAL_CHARGE_INTERVAL_SECONDS = 3_600
 PLAN_NOTICE_INTERVAL_SECONDS = 3_600
 RELEASE_NOTES_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
+DAILY_ROUND_INTERVAL_SECONDS = 300
 STALE_EVALUATION = timedelta(hours=6)
 PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
 
@@ -230,6 +232,11 @@ async def send_release_notes_once(messenger: Messenger) -> None:
         await send_release_notes(db, messenger, notes)
 
 
+async def draw_daily_rounds_once() -> None:
+    async with SessionFactory() as db:
+        await draw_daily_rounds(db, utcnow())
+
+
 async def notify_plans_ending_once() -> None:
     async with SessionFactory() as db:
         await notify_plans_ending(db, utcnow())
@@ -309,6 +316,7 @@ async def run() -> None:
         every(PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
+        every(DAILY_ROUND_INTERVAL_SECONDS, "daily review rounds", draw_daily_rounds_once),
         every(RELEASE_NOTES_INTERVAL_SECONDS, "release notes", lambda: send_release_notes_once(messenger)),
         every(
             ACKNOWLEDGMENT_INTERVAL_SECONDS,

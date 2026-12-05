@@ -12,6 +12,7 @@ from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import latest_codes, next_revision
 from app.services.finding import SEVERE_AUDIT
+from app.services.round_members import excluded_from_bulk
 from app.services.routing import choices_for, claim, open_questions
 
 __all__ = [
@@ -46,6 +47,8 @@ async def auto_approve_eligible(db: AsyncSession, note: Note) -> bool:
     if provider is None or provider.practice_id != note.practice_id or not provider.auto_approve:
         return False
     if not await _clean_findings(db, note) or await placement.awaiting_provider(db, note.id):
+        return False
+    if await excluded_from_bulk(db, note):
         return False
     return (await provider_eligibility(db, provider)).eligible
 

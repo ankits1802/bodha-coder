@@ -32,6 +32,7 @@ HQ_REALM = "hq"
 ROLES = (HQ_REALM, *PRACTICE_MEMBER_ROLES)
 PRACTICE_REALM = "practice"
 REALMS = (HQ_REALM, PRACTICE_REALM)
+DECIDER_PRESENT = f"actor_id IS NOT NULL OR actor_role = '{PROVIDER_ROLE}'"
 REALM_OF_ROLE = f"CASE WHEN role = '{HQ_REALM}' THEN '{HQ_REALM}' ELSE '{PRACTICE_REALM}' END"
 NOTE_STATUSES = ("queued", "reading", "ready", "failed", "approved", "exported", "voided")
 VOIDED = "voided"
@@ -360,12 +361,13 @@ class Decision(LedgerMixin, Base):
         Index("ix_decisions_note_key", "note_id", "suggestion_key", "created_at"),
         one_of("choice", CHOICES),
         *override_checks(),
+        CheckConstraint(DECIDER_PRESENT, name="actor_present"),
     )
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"))
     analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"))
     suggestion_key: Mapped[str] = mapped_column(String(80))
     choice: Mapped[str] = mapped_column(String(8))
-    actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     actor_role: Mapped[str | None] = mapped_column(String(16))
     override_reason: Mapped[str | None] = mapped_column(String(24))
     override_note: Mapped[str | None] = mapped_column(String(OVERRIDE_NOTE_LENGTH))

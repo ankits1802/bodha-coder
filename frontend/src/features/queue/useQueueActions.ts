@@ -41,7 +41,8 @@ export function useQueueActions(onChanged: () => void): QueueActions {
     const outcome = await approve.run(noteIds);
     if (!outcome.ok) return;
     const approved = outcome.value.approved;
-    showToast(QUEUE_TEXT.approved(formatCount(approved.length)), { label: QUEUE_TEXT.undo, run: () => void undoApproval(approved) });
+    const text = QUEUE_TEXT.approved(formatCount(approved.length), noteIds.length - approved.length);
+    showToast(text, { label: QUEUE_TEXT.undo, run: () => void undoApproval(approved) });
     onChanged();
   }
 

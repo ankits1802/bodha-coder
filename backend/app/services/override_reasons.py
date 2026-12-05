@@ -15,6 +15,7 @@ __all__ = [
     "REJECTING_CHOICES",
     "OverrideReason",
     "Reasoned",
+    "agrees_with_bodha",
     "checked_reason",
     "departing_choices",
     "departs_from_bodha",
@@ -26,6 +27,9 @@ OTHER_REASON = "other"
 PROPOSAL_ACTIONS = ("lower", "raise", "replace", "add", "remove")
 FLAGGING_ACTIONS = ("ask", "review")
 REJECTING_CHOICES = ("keep", "skip")
+VISIT_KIND = "em"
+PROPOSING_VISIT_ACTIONS = ("raise", "replace")
+ACCEPTED = "accept"
 REASON_LABELS = {
     "documentation": "Documentation supports the billed code",
     "payer_policy": "Payer policy",
@@ -66,6 +70,16 @@ def departs_from_bodha(finding: Finding, choice: str) -> bool:
     if finding.action in PROPOSAL_ACTIONS:
         return choice != finding.default_choice
     return finding.action in FLAGGING_ACTIONS and finding.code_before is not None and choice == "keep"
+
+
+def agrees_with_bodha(findings: Iterable[Finding], decisions: Mapping[str, str]) -> bool:
+    return all(_agreed(finding, decisions.get(finding.key, finding.default_choice)) for finding in findings)
+
+
+def _agreed(finding: Finding, choice: str) -> bool:
+    if finding.kind == VISIT_KIND and finding.action in PROPOSING_VISIT_ACTIONS:
+        return choice in (finding.default_choice, ACCEPTED)
+    return choice == finding.default_choice
 
 
 def departing_choices(finding: Finding, allowed: Iterable[str]) -> list[str]:

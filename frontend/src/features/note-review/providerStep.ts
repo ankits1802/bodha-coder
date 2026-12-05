@@ -6,13 +6,14 @@ type StepSettings = Pick<PracticeSummary, "ask_lower_acceptance" | "ask_raise_ap
 export function providerStepLine(detail: Pick<NoteDetail, "note" | "findings">, practice: StepSettings | null): string | null {
   if (!practice || detail.note.status !== "ready") return null;
   const visit = detail.findings.find((finding) => finding.kind === "em");
-  if (!visit?.code_after) return null;
+  if (!visit?.code_after || visit.choice !== "accept") return null;
   const group = detail.note.level_group;
-  if (group === "billed_higher" && practice.ask_lower_acceptance && visit.choice === "accept") {
-    return REVIEW_TEXT.providerStep.lower(visit.code_after);
+  const reachable = detail.note.provider.reachable;
+  if (group === "billed_higher" && practice.ask_lower_acceptance) {
+    return reachable ? REVIEW_TEXT.providerStep.lower(visit.code_after) : null;
   }
-  if (group === "billed_lower" && practice.ask_raise_approval && visit.choice === "accept") {
-    return REVIEW_TEXT.providerStep.raise(visit.code_after);
+  if (group === "billed_lower" && practice.ask_raise_approval) {
+    return reachable ? REVIEW_TEXT.providerStep.raise(visit.code_after) : REVIEW_TEXT.providerStep.noContact(visit.code_after);
   }
   return null;
 }

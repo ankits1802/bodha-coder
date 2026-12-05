@@ -3,22 +3,26 @@ from datetime import timedelta
 from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import AddendumRequest, ApprovedClaim, NoteText, ProviderAttestation, utcnow
+from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
 from app.services.attestations import LEVEL_ATTESTATION
 from app.services.reminders import expire_requests
 from tests.api.review_helpers import (
     REVIEW_SETTINGS,
     access_rows,
     approve,
+    decide,
     keep_i10_with_reason,
     note_detail,
     provider_requests,
     provider_session,
     provider_signature,
     review_settings,
+    text_only_provider,
+    texts_off,
     turn_on_level_confirmation,
 )
-from tests.builders import invite_member, reviewed_note, sign_in
+from tests.api.round_helpers import group_view, level_requests, orange_notes
+from tests.builders import DOCUMENTED, invite_member, reviewed_note, sign_in
 from tests.em_reports import MARISOL_QUOTES
 
 LEVEL_PATH = "/api/respond/level-change"
@@ -158,3 +162,75 @@ async def test_a_practice_that_turns_the_step_off_asks_nobody(harness, icd_catal
     assert len(harness.messenger.sent) == sent_before
     setup = (await harness.client.get("/api/practice/setup", headers=practice.admin)).json()
     assert setup["review"] == {**REVIEW_SETTINGS, "ask_lower_acceptance": False}
+
+
+async def _asked_for_a_higher_level(harness, icd_catalog):
+    practice, [note_id] = await orange_notes(harness, icd_catalog, 1, ask_raise_approval=True)
+    assert (await decide(harness, practice, note_id, {"choices": {"em": "accept"}})).status_code == 200
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    return practice, note_id
+
+
+async def test_a_higher_level_reached_by_editing_the_billed_codes_still_asks_the_provider(harness, icd_catalog):
+    practice, [note_id] = await orange_notes(harness, icd_catalog, 1, ask_raise_approval=True)
+    body = {"codes": "99214, I10, E11.9, N18.30", "reason": DOCUMENTED}
+
+    edited = await harness.client.put(f"/api/notes/{note_id}/billed-codes", headers=practice.admin, json=body)
+
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["note"]["level_group"] == "level_correct"
+    assert (await group_view(harness, practice))["waiting"] == 0
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    [request] = await level_requests()
+    assert request.questions[0]["direction"] == "raise"
+    assert request.questions[0]["text"].splitlines()[1:] == ["Billed level: 99213", "Approved level: 99214"]
+    [row] = (await harness.client.get("/api/billing", headers=practice.admin)).json()["items"]
+    assert row["held"] is True
+
+
+async def test_a_provider_who_cannot_be_reached_is_not_asked_and_the_lower_level_goes_on(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
+    await keep_i10_with_reason(harness, practice, note_id)
+    texts_off(monkeypatch)
+    await text_only_provider(practice.provider_id)
+
+    approved = await approve(harness, practice, note_id)
+
+    assert approved.status_code == 200, approved.text
+    assert await level_requests() == []
+    assert "provider not asked: no contact on file" in [row["action"] for row in await access_rows(harness, practice)]
+
+
+async def test_the_providers_keep_bills_the_billed_level_when_the_note_is_approved_again(harness, icd_catalog):
+    practice, note_id = await _asked_for_a_higher_level(harness, icd_catalog)
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+
+    kept = await _answer(harness, provider, (await _level(harness, provider))["id"], "keep")
+
+    assert kept.status_code == 200, kept.text
+    detail = await note_detail(harness, practice, note_id)
+    visit = next(item for item in detail["findings"] if item["kind"] == "em")
+    assert (detail["note"]["status"], visit["choice"]) == ("ready", "keep")
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    assert len(await level_requests()) == 1
+    async with SessionFactory() as db:
+        latest = await db.scalar(select(ApprovedClaim).order_by(ApprovedClaim.revision.desc()).limit(1))
+    assert latest.content["em"]["code"] == "99213"
+
+
+async def test_closing_a_practice_reopens_a_higher_level_still_waiting_on_the_provider(harness, icd_catalog):
+    practice, note_id = await _asked_for_a_higher_level(harness, icd_catalog)
+    hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)
+    path = f"/api/hq/practices/{practice.id}"
+    await harness.client.patch(path, headers=hq, json={"status": "ended"})
+
+    closed = await harness.client.post(f"{path}/close", headers=hq, json={"confirm_name": "Lakeside"})
+
+    assert closed.status_code == 204, closed.text
+    [request] = await level_requests()
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, note_id)
+    assert (request.status, note.status, note.approved_by) == ("cancelled", "ready", None)

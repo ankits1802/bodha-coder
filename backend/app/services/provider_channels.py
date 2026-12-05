@@ -11,6 +11,7 @@ __all__ = [
     "TEXT",
     "TEXTS_UNAVAILABLE",
     "contact_for",
+    "reachable_channel",
     "require_channel",
     "usable_channel",
 ]
@@ -34,8 +35,16 @@ def require_channel(provider: Provider, channel: str) -> None:
 
 
 def usable_channel(preferred: str, *, name: str, email: str | None) -> str:
-    if preferred != TEXT or get_settings().can_send_texts:
-        return preferred
-    if not email:
+    channel = _sendable(preferred)
+    if channel != preferred and not email:
         raise Invalid(f"{name} has no email on file")
-    return EMAIL
+    return channel
+
+
+def reachable_channel(provider: Provider) -> str | None:
+    channel = _sendable(provider.channel)
+    return channel if contact_for(provider, channel) else None
+
+
+def _sendable(preferred: str) -> str:
+    return preferred if preferred != TEXT or get_settings().can_send_texts else EMAIL

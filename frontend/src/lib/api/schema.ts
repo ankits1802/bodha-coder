@@ -5552,6 +5552,7 @@ export interface components {
             level_correct: components["schemas"]["LaneCount"];
         };
         GroupRound: {
+            ended: boolean;
             level_group: "level_correct" | "billed_lower";
             percent: number;
             round: components["schemas"]["RoundDetail"] | null;
@@ -6717,6 +6718,7 @@ export interface components {
             credential: string;
             id: string;
             name: string;
+            reachable: boolean;
             specialty: string | null;
         };
         ProviderRemoval: {
@@ -7063,6 +7065,7 @@ export interface components {
         };
         RoundDetail: {
             id: string;
+            next_page: number;
             notes: number;
             samples: components["schemas"]["RoundSample"][];
             status: "checking" | "approvable" | "approved" | "ended";

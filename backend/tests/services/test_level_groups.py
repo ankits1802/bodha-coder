@@ -1,4 +1,5 @@
 from app.services.findings import Finding
+from app.services.override_reasons import agrees_with_bodha
 from app.services.routing import is_sampleable, level_group, place
 
 
@@ -45,3 +46,13 @@ def test_a_change_counts_as_lower_only_when_the_approved_level_is_clearly_lower(
     assert change_direction(("99213", "99214")) == "raise"
     assert change_direction((None, "99214")) == "raise"
     assert change_direction(("99214", "99309")) == "raise"
+
+
+def test_accepting_or_keeping_a_higher_level_agrees_with_bodha_but_keeping_a_lowered_one_does_not():
+    raised = _visit("raise", "99213", "99214", "keep")
+    lowered = _visit("lower", "99215", "99214")
+    removed = Finding("diagnosis", "dx:E11.9", "remove", "Diabetes", "", "E11.9", None)
+    assert agrees_with_bodha([raised], {"em": "accept"}) is True
+    assert agrees_with_bodha([raised], {}) is True
+    assert agrees_with_bodha([lowered], {"em": "keep"}) is False
+    assert agrees_with_bodha([raised, removed], {"em": "accept", "dx:E11.9": "keep"}) is False

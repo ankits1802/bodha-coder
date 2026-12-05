@@ -49,6 +49,7 @@ export const REVIEW_TEXT = {
   providerStep: {
     lower: (code: string) => `Approving asks the provider about ${code}. The claim waits for the answer.`,
     raise: (code: string) => `Approving asks the provider to approve ${code}. The claim waits for the answer.`,
+    noContact: (code: string) => `The provider has no email or phone on file to approve ${code}.`,
   },
   sample: {
     label: "Sample check",

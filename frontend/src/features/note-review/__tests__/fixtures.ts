@@ -25,9 +25,11 @@ export function finding(overrides: Partial<Finding>): Finding {
   };
 }
 
+const REACHABLE = { id: "provider-1", name: "Elena Varga", credential: "MD", specialty: null, channel: "email", reachable: true };
+
 export function noteDetail(findings: Finding[], overrides: Partial<NoteDetail> = {}): NoteDetail {
   return {
-    note: { id: "note-1", status: "ready", lane: "coder", lane_reason: "code_changes", returned: null, flag_reason: null },
+    note: { id: "note-1", status: "ready", lane: "coder", lane_reason: "code_changes", returned: null, flag_reason: null, provider: REACHABLE },
     findings,
     requests: [],
     sample: null,
