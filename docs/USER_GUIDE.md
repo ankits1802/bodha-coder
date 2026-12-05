@@ -656,9 +656,10 @@ upload**) to be taken there with the files.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code. The rest fills itself where it can: a practice with one provider gives
-   every file that provider; a file page one says nothing about takes the provider, date or place every
-   other file shares (marked **Check**), else the provider's usual place; and the visit type follows the
-   billed code (99202 to 99205 is a new patient, 99211 to 99215 established).
+   every file that provider and its usual payor; a file page one says nothing about takes the provider,
+   date or place that more than half the files share and none contradicts (marked **Check**), else the
+   provider's usual place; and the visit type follows the billed code (99202 to 99205 is a new patient,
+   99211 to 99215 established). The place is never assumed before page one is read.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
    **Payor for all** (recommended, never required) and **Visit type** in one go.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha was not sure; look and **Confirm**), **Fix

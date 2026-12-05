@@ -42,6 +42,6 @@ def test_after_one_addendum_a_lower_level_can_only_be_accepted():
     first = AddendumRequest(questions=[{"direction": "lower", "addendum_used": False}])
     again = AddendumRequest(questions=[{"direction": "lower", "addendum_used": True}])
     raising = AddendumRequest(questions=[{"direction": "raise"}])
-    assert list(answers_for(first)) == ["accept", "addendum"]
-    assert list(answers_for(again)) == ["accept"]
-    assert list(answers_for(raising)) == ["approve", "keep"]
+    assert list(answers_for(first, "lower")) == ["accept", "addendum"]
+    assert list(answers_for(again, "lower")) == ["accept"]
+    assert list(answers_for(raising, "raise")) == ["approve", "keep"]

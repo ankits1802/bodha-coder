@@ -6885,6 +6885,7 @@ export interface components {
         };
         RoundApproved: {
             approved: string[];
+            more: boolean;
             skipped: string[];
         };
         RoundDetail: {

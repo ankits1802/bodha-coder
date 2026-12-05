@@ -39,6 +39,7 @@ from app.services import (
     request_updates,
     signatures,
 )
+from app.services.addenda import shown_questions
 from app.services.addendum_text import Answer
 from app.services.attestations import attestation_for
 
@@ -123,7 +124,7 @@ async def _card_view(db: Db, card: provider_session.RequestCard) -> dict[str, An
         "requested_at": request.created_at.isoformat(),
         "answered_at": _moment(request.answered_at),
         "expires_at": request.expires_at.isoformat(),
-        "questions": request.questions,
+        "questions": shown_questions(request.questions),
         "texts": [{"revision": t.revision, "source": t.source, "text": t.text} for t in card.texts],
         "addendum_text": request.addendum_text,
         "attestation": attestation_for(request.purpose),

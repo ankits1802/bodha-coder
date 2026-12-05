@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code
-from app.codes.em import higher_em, is_em_code
+from app.codes.em import is_em_code, lower_em
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
@@ -29,7 +29,7 @@ from app.services.level_followups import (
     reopen_for_review,
     tell_approver,
 )
-from app.services.provider_channels import require_channel, usable_channel
+from app.services.provider_channels import CONTACT_FIELDS, require_channel, usable_channel
 from app.services.provider_links import is_open
 from app.services.provider_messages import send_now
 from app.services.provider_session import session_request
@@ -66,7 +66,7 @@ ACTIONS = {
     "approve": "approved the higher visit level",
     "keep": "kept the billed visit level",
 }
-RAISING_ACTIONS = ("raise",)
+RAISING_ACTIONS = ("raise", "add")
 LOWERING_ACTIONS = ("lower", "replace")
 
 
@@ -105,18 +105,19 @@ async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, st
     snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
     billed = [Code.from_json(item) for item in snapshot.content.get("billed", [])]
     before, after = level_change(billed, snapshot_codes(snapshot)) or (None, None)
+    direction = await direction_of(db, request)
     return {
         "billed": before,
         "approved": after,
         "shown": shown_text(request),
-        "direction": direction_of(request),
-        "answers": list(answers_for(request)),
+        "direction": direction,
+        "answers": list(answers_for(request, direction)),
     }
 
 
-def answers_for(request: AddendumRequest) -> dict[str, str]:
+def answers_for(request: AddendumRequest, direction: str) -> dict[str, str]:
     capped = bool(request.questions and request.questions[0].get("addendum_used"))
-    allowed = ANSWERS_BY_DIRECTION[direction_of(request)]
+    allowed = ANSWERS_BY_DIRECTION[direction]
     return {key: label for key, label in allowed.items() if not (capped and key == ADDENDUM)}
 
 
@@ -139,6 +140,9 @@ async def ask_level_confirmation(
         return None
     provider = await db.get_one(Provider, note.provider_id)
     channel = usable_channel(provider.channel, name=provider.name, email=provider.email)
+    if direction == LOWER and not getattr(provider, CONTACT_FIELDS[channel], None):
+        record_access(db, actor, "provider not asked: no contact on file", note_id=note.id)
+        return None
     require_channel(provider, channel)
     now = utcnow()
     request = _level_request(note, provider, snapshot=snapshot, findings=findings, change=change, direction=direction)
@@ -155,12 +159,18 @@ async def ask_level_confirmation(
 
 def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -> str:
     em = next((item for item in findings if item.kind == "em"), None)
-    if em is not None and em.action in RAISING_ACTIONS:
+    if em is not None and (em.action in RAISING_ACTIONS or em.detail.get("pays_more")):
         return RAISE
     if em is not None and em.action in LOWERING_ACTIONS:
         return LOWER
+    return change_direction(change)
+
+
+def change_direction(change: tuple[str | None, str | None]) -> str:
     before, after = change
-    return RAISE if before and after and higher_em(before, after) == after else LOWER
+    if before and after and before != after and lower_em(before, after) == after:
+        return LOWER
+    return RAISE
 
 
 def _level_request(
@@ -196,13 +206,14 @@ def _level_request(
 async def answer_level_change(
     db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: ProviderActor, reply: LevelAnswer
 ) -> AddendumRequest:
-    request = await session_request(db, actor, reply.request_id)
+    found = await session_request(db, actor, reply.request_id)
+    request = await db.get_one(AddendumRequest, found.id, with_for_update=True, populate_existing=True)
     if request.purpose != LEVEL_CHANGE_PURPOSE:
         raise Conflict("answer the questions with the addendum form instead")
     if not is_open(request, utcnow()):
         raise Conflict("this request was already answered")
     note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
-    comment = _checked_reply(reply, answers_for(request))
+    comment = _checked_reply(reply, answers_for(request, await direction_of(db, request)))
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
     signature = await provider_signature(db, actor, reply.signature)
     request.answers = [{"key": LEVEL_KEY, "choice": LEVEL_ANSWERS[reply.answer], "comment": comment}]
@@ -226,10 +237,9 @@ async def _follow_up(
     note, provider, request = subject
     if answer not in ("keep", "addendum"):
         return
-    view = await level_view(db, request)
     await reopen_for_review(db, actor, note, provider)
     if answer == "addendum":
-        await ask_for_addendum(db, note, request, view["billed"] if view else None)
+        await ask_for_addendum(db, note, request)
     await tell_approver(db, messenger, note, request, provider, answer=answer)
 
 

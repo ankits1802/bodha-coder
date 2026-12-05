@@ -38,8 +38,10 @@ __all__ = [
     "create_request",
     "question_payload",
     "send_request",
+    "shown_questions",
 ]
 
+SHOWN_QUESTION_KEYS = ("key", "text", "topic", "section", "context", "options")
 NO_QUESTION = "choose or write at least one question"
 NOT_EXPIRED = "only an expired request can be asked again"
 DIAGNOSIS = "diagnosis"
@@ -152,6 +154,10 @@ async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEd
     if any(edit.key not in open_items for edit in edits):
         raise Invalid("choose at least one open question")
     return [question_payload(open_items[edit.key], edit.text) for edit in edits]
+
+
+def shown_questions(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{key: question[key] for key in SHOWN_QUESTION_KEYS if key in question} for question in questions]
 
 
 def question_payload(finding: Any, text: str) -> dict[str, Any]:

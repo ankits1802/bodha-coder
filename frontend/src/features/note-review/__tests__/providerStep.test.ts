@@ -12,7 +12,7 @@ function detail(group: "billed_higher" | "billed_lower" | "level_correct", choic
 describe("the claim bar's provider step", () => {
   it("says approving a lower level asks the provider, and nothing when the practice turned it off", () => {
     expect(providerStepLine(detail("billed_higher", "accept"), ASKING)).toBe(
-      "Approving asks the provider to accept 99214 or add an addendum. The claim waits for the answer.",
+      "Approving asks the provider about 99214. The claim waits for the answer.",
     );
     expect(providerStepLine(detail("billed_higher", "accept"), { ...ASKING, ask_lower_acceptance: false })).toBeNull();
   });

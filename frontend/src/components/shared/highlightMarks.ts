@@ -11,11 +11,13 @@ export const HIGHLIGHT_TONES: Record<HighlightTone, string> = {
 
 export const FOCUSED_HIGHLIGHT = "hl-focus";
 
-export const HIGHLIGHT_OPENER = "cursor-pointer rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
+export const HIGHLIGHT_OPENER =
+  "cursor-pointer scroll-mt-16 scroll-mb-32 rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus";
 
 export const FOCUSED_ON_PAPER = "rounded-[2px] outline-2 outline-offset-1 outline-ink";
 
-export const OPENER_ON_PAPER = "cursor-pointer rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
+export const OPENER_ON_PAPER =
+  "cursor-pointer scroll-mt-16 scroll-mb-32 rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink";
 
 export function opensOnKey(open: (element: HTMLElement) => void): (event: KeyboardEvent<HTMLElement>) => void {
   return (event) => {

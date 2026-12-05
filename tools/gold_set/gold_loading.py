@@ -36,6 +36,7 @@ READING = ("queued", "reading")
 VOIDED = "voided"
 ACCEPTING = ("accept", "add")
 REJECTING = ("keep", "skip")
+PROVIDER_LEVEL_SWITCHES = ("ask_lower_acceptance", "ask_raise_approval")
 LOADED, ALREADY, FAILED, WAITING = "loaded", "already loaded", "failed", "still reading"
 
 ClaimKey = frozenset[tuple[str, str, tuple[str, ...], int]]
@@ -93,8 +94,9 @@ def preflight(api: BodhaApi, gold: GoldSet, credentials: Credentials) -> Practic
     check_practice(api, credentials)
     if api.get("/api/signature").get("signature") is None:
         raise SetupError("adopt a signature for this account in the app before approving notes")
-    if api.get("/api/practice/setup")["review"]["confirm_level_changes"]:
-        raise SetupError("turn off level confirmation in the evaluation practice so approvals send nothing")
+    review = api.get("/api/practice/setup")["review"]
+    if any(review[switch] for switch in PROVIDER_LEVEL_SWITCHES):
+        raise SetupError("turn off both provider level steps in the evaluation practice so approvals send nothing")
     active = {row["code"] for row in api.get("/api/places")}
     missing = sorted({case.visit.place_of_service for case in gold.cases} - active)
     if missing:

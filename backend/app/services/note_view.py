@@ -12,6 +12,7 @@ from app.adapters.object_store import ObjectStore
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Provider, User
+from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
 from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
@@ -209,7 +210,7 @@ def _request_view(r: AddendumRequest, facts: MessageFacts) -> dict[str, Any]:
         "id": r.id,
         "status": r.status,
         "channel": r.channel,
-        "questions": r.questions,
+        "questions": shown_questions(r.questions),
         "answers": r.answers,
         "addendum_text": r.addendum_text,
         "hold_claim": r.hold_claim,

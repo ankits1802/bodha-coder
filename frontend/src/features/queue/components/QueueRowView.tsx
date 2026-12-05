@@ -1,8 +1,9 @@
+import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import Link from "next/link";
 import { CodeList } from "@/components/shared/CodeList";
 import { noteStatus } from "@/components/shared/noteStatus";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { LEVEL_GROUP_LABELS, LEVEL_GROUP_TONES } from "@/lib/labels";
+import { LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { TextButton } from "@/components/ui/TextButton";
 import { Td, Tr } from "@/components/ui/Table";
 import type { Lane, LaneReason, QueueRow } from "@/lib/api/types";

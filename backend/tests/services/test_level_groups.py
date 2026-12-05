@@ -15,6 +15,10 @@ def test_the_visit_level_decides_the_colour():
     assert level_group([_visit("raise", "99213", "99214", "keep")]) == "billed_lower"
     assert level_group([_visit("lower", "99215", "99214")]) == "billed_higher"
     assert level_group([_visit("replace", "99214", "99309")]) == "billed_higher"
+    paying = Finding("em", "em", "replace", "Office visit", "", "99213", "99203", detail={"pays_more": True})
+    assert level_group([paying]) == "billed_lower"
+    assert level_group([_visit("add", None, "99214")]) == "billed_lower"
+    assert not is_sampleable([paying], _placed([paying]), billed_diagnoses=True)
     assert level_group([_visit("review", "99214", None)]) is None
     assert level_group([]) is None
 
@@ -32,3 +36,12 @@ def test_a_raise_with_another_code_change_is_left_for_a_coder():
     findings = [_visit("raise", "99213", "99214", "keep"), removed]
     assert level_group(findings) == "billed_lower"
     assert not is_sampleable(findings, _placed(findings), billed_diagnoses=True)
+
+
+def test_a_change_counts_as_lower_only_when_the_approved_level_is_clearly_lower():
+    from app.services.level_changes import change_direction
+
+    assert change_direction(("99215", "99214")) == "lower"
+    assert change_direction(("99213", "99214")) == "raise"
+    assert change_direction((None, "99214")) == "raise"
+    assert change_direction(("99214", "99309")) == "raise"

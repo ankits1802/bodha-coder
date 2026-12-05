@@ -52,6 +52,7 @@ class RoundNote(IdMixin, Base):
     round_id: Mapped[str] = mapped_column(ForeignKey("review_rounds.id"), index=True)
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"))
+    analysis_id: Mapped[str | None] = mapped_column(String(36))
     sampled: Mapped[bool] = mapped_column(Boolean, default=False)
     result: Mapped[str | None] = mapped_column(String(8))
     checked_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))

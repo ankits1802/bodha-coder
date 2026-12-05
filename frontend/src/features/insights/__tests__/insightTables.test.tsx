@@ -91,9 +91,9 @@ describe("ProviderTable", () => {
 
     const table = screen.getByRole("table", { name: "Providers in October 2026" });
     const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Sent to provider", "Flagged", "High risk", "Straight to billing", "Copied text"]);
+    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Kept the lower level", "Sent to provider", "Flagged", "High risk", "Straight to billing", "Copied text"]);
     const [, varga, haddad] = within(table).getAllByRole("row") as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "120", "7", "4", "780", "12"]);
-    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "0", "2", "0"]);
+    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "0", "120", "7", "4", "780", "12"]);
+    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "0", "0", "2", "0"]);
   });
 });

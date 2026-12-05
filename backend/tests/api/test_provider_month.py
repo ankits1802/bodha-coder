@@ -18,6 +18,7 @@ ZERO = {
     "high_risk": 0,
     "straight_to_billing": 0,
     "copied_text": 0,
+    "kept_billed": 0,
 }
 
 

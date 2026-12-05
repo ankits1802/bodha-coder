@@ -59,13 +59,14 @@ export function soleProvider(references: References): string | null {
 export function startingEntry(file: File, id: string, references: References): UploadEntry {
   const entry = newEntry(file, id);
   const only = soleProvider(references);
-  return only ? placed(entry, { providerId: only }, references) : entry;
+  return only ? { ...placed(entry, { providerId: only }, references), placeCode: "" } : entry;
 }
 
 function soleValue(entries: UploadEntry[], key: Fillable): string {
-  const values = new Set(entries.map((entry) => entry[key]).filter(Boolean));
+  const filled = entries.map((entry) => entry[key]).filter(Boolean);
+  const values = new Set(filled);
   const [only] = values;
-  return values.size === 1 && only ? only : "";
+  return values.size === 1 && only && filled.length * 2 > entries.length ? only : "";
 }
 
 function filled(entry: UploadEntry, shared: Record<Fillable, string>, references: References): UploadEntry {

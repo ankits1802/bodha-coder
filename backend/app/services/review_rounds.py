@@ -6,7 +6,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
@@ -33,8 +34,10 @@ from app.models.review_rounds import (
 from app.services.approval import approve
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes_for
+from app.services.placement import SETTLED_STATUSES
+from app.services.provider_channels import CONTACT_FIELDS, usable_channel
 from app.services.review_actions import new_decision
-from app.services.round_members import advance, assign_samples, live_membership, release
+from app.services.round_members import advance, assign_samples, live_membership, locked_round, release
 from app.services.round_sampling import sample_size, stratified_sample
 
 __all__ = [
@@ -48,8 +51,10 @@ __all__ = [
 ]
 
 NO_VISIT_CODE = "none"
+MAX_ROUND_NOTES = 2000
+ROUND_PAGE = 200
 NEW_PROVIDER_NOTES = 20
-SETTLED_STATUSES = ("approved", "exported")
+SEED_BITS = 62
 VISIT_KEY = "em"
 SAMPLING_OFF = "sampling is off for this group; approve the notes one by one"
 ROUND_OPEN = "a round of this group is already open"
@@ -61,6 +66,12 @@ NOT_APPROVABLE = "check every sampled note before approving the round"
 class RoundOutcome:
     approved: list[str]
     skipped: list[str]
+    more: bool
+
+
+def _reachable(provider: Provider) -> bool:
+    channel = usable_channel(provider.channel, name=provider.name, email=provider.email)
+    return bool(getattr(provider, CONTACT_FIELDS[channel], None))
 
 
 def percent_for(practice: Practice, group: str) -> int:
@@ -77,18 +88,24 @@ async def open_round(db: AsyncSession, practice_id: str, group: str) -> ReviewRo
     )
 
 
-async def waiting_notes(db: AsyncSession, practice_id: str, group: str) -> list[str]:
+def _waiting(practice_id: str, group: str) -> list[Any]:
     live = exists().where(RoundNote.note_id == Note.id, RoundNote.released_at.is_(None))
-    rows = await db.scalars(
-        select(Note.id).where(
-            Note.practice_id == practice_id,
-            Note.status == "ready",
-            Note.sampleable.is_(True),
-            Note.level_group == group,
-            ~live,
-        )
-    )
-    return list(rows)
+    return [
+        Note.practice_id == practice_id,
+        Note.status == "ready",
+        Note.sampleable.is_(True),
+        Note.level_group == group,
+        ~live,
+    ]
+
+
+async def waiting_notes(db: AsyncSession, practice_id: str, group: str) -> list[str]:
+    query = select(Note.id).where(*_waiting(practice_id, group)).order_by(Note.due_at, Note.id).limit(MAX_ROUND_NOTES)
+    return list(await db.scalars(query))
+
+
+async def waiting_count(db: AsyncSession, practice_id: str, group: str) -> int:
+    return await db.scalar(select(func.count()).select_from(Note).where(*_waiting(practice_id, group))) or 0
 
 
 async def draw_round(db: AsyncSession, actor: Actor, group: str) -> ReviewRound:
@@ -103,7 +120,7 @@ async def draw_round(db: AsyncSession, actor: Actor, group: str) -> ReviewRound:
     note_ids = await waiting_notes(db, practice.id, group)
     if not note_ids:
         raise Conflict(NOTHING_TO_SAMPLE)
-    seed = secrets.randbits(62)
+    seed = secrets.randbits(SEED_BITS)
     round_ = ReviewRound(
         practice_id=practice.id,
         level_group=group,
@@ -113,12 +130,19 @@ async def draw_round(db: AsyncSession, actor: Actor, group: str) -> ReviewRound:
         drawn_by=actor.user.id,
     )
     db.add(round_)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as error:
+        await db.rollback()
+        raise Conflict(ROUND_OPEN) from error
     size = sample_size(len(note_ids), percent)
     by_code, rng = await _by_visit_code(db, note_ids), random.Random(seed)
     sampled = set(stratified_sample(by_code, size, rng)) | await _risk_picks(db, by_code, rng)
+    readings = dict((await db.execute(select(Note.id, Note.current_analysis_id).where(Note.id.in_(note_ids)))).all())
     for note_id in note_ids:
-        db.add(RoundNote(round_id=round_.id, practice_id=practice.id, note_id=note_id, sampled=note_id in sampled))
+        member = RoundNote(round_id=round_.id, practice_id=practice.id, note_id=note_id, sampled=note_id in sampled)
+        member.analysis_id = readings.get(note_id)
+        db.add(member)
     await assign_samples(db, round_, sorted(sampled), fallback=actor.user.id)
     detail = f"{group}: {len(sampled)} of {len(note_ids)} at {percent}%"
     record_activity(db, actor, "review round drawn", practice_id=practice.id, detail=detail)
@@ -127,7 +151,8 @@ async def draw_round(db: AsyncSession, actor: Actor, group: str) -> ReviewRound:
 
 
 async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: str, *, agreed: bool) -> ReviewRound:
-    round_ = await _round(db, actor, round_id)
+    await _round(db, actor, round_id)
+    round_ = await locked_round(db, round_id)
     found = await live_membership(db, note_id)
     if found is None or found[1].id != round_.id or not found[0].sampled or found[0].result is not None:
         raise Conflict("this note is not a sample waiting to be checked")
@@ -147,36 +172,59 @@ async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: s
 async def approve_round(
     db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: Actor, round_id: str
 ) -> RoundOutcome:
-    round_ = await _round(db, actor, round_id)
+    await _round(db, actor, round_id)
+    round_ = await locked_round(db, round_id)
     if round_.status != APPROVABLE:
         raise Conflict(NOT_APPROVABLE)
-    members = list(
-        await db.scalars(select(RoundNote).where(RoundNote.round_id == round_.id, RoundNote.released_at.is_(None)))
-    )
+    live = select(RoundNote.note_id).where(RoundNote.round_id == round_.id, RoundNote.released_at.is_(None))
+    note_ids = list(await db.scalars(live.order_by(RoundNote.note_id).limit(ROUND_PAGE + 1)))
+    page, more = note_ids[:ROUND_PAGE], len(note_ids) > ROUND_PAGE
     raise_level = round_.level_group == BILLED_LOWER and actor.own_practice.ask_raise_approval
     approved, skipped = [], []
-    for note_id in sorted(member.note_id for member in members):
-        if await _approve_member(db, messenger, signer, actor, note_id, raise_level=raise_level):
-            approved.append(note_id)
-        else:
-            skipped.append(note_id)
-    round_.status, round_.approved_by, round_.approved_at = APPROVED, actor.user.id, utcnow()
-    detail = f"{round_.level_group}: {len(approved)} approved, {len(skipped)} left for review"
+    for note_id in page:
+        done = await _approve_member(
+            db, messenger, signer, actor, note_id, raise_level=raise_level, basis=f"round {round_id}"
+        )
+        (approved if done else skipped).append(note_id)
+    await _finish(db, actor, round_id, len(approved), more=more)
+    return RoundOutcome(approved, skipped, more)
+
+
+async def _finish(db: AsyncSession, actor: Actor, round_id: str, approved: int, *, more: bool) -> None:
+    round_ = await _round(db, actor, round_id)
+    if not more:
+        await db.execute(
+            update(RoundNote)
+            .where(RoundNote.round_id == round_.id, RoundNote.released_at.is_(None))
+            .values(released_at=utcnow())
+        )
+        round_.status, round_.approved_by, round_.approved_at = APPROVED, actor.user.id, utcnow()
+    detail = f"{round_.level_group} round {round_.id}: {approved} approved{', more to approve' if more else ''}"
     record_activity(db, actor, "review round approved", practice_id=round_.practice_id, detail=detail)
     await db.commit()
-    return RoundOutcome(approved, skipped)
 
 
 async def _approve_member(
-    db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: Actor, note_id: str, *, raise_level: bool
+    db: AsyncSession,
+    messenger: Messenger,
+    signer: RecordSigner,
+    actor: Actor,
+    note_id: str,
+    *,
+    raise_level: bool,
+    basis: str,
 ) -> bool:
-    note = await db.get_one(Note, note_id)
+    note = await db.get_one(Note, note_id, with_for_update=True, populate_existing=True)
     if note.status != "ready" or not note.sampleable:
+        await db.commit()
         return False
     if raise_level:
+        if not _reachable(await db.get_one(Provider, note.provider_id)):
+            await db.commit()
+            return False
         db.add(new_decision(note, actor, VISIT_KEY, "accept", None))
         await db.flush()
-    await approve(db, messenger, signer, actor, note.id)
+    await approve(db, messenger, signer, actor, note.id, basis=basis)
     return True
 
 
@@ -233,7 +281,7 @@ async def round_view(db: AsyncSession, actor: Actor, group: str) -> dict[str, An
     return {
         "level_group": group,
         "percent": percent_for(practice, group),
-        "waiting": len(await waiting_notes(db, practice.id, group)),
+        "waiting": await waiting_count(db, practice.id, group),
         "round": await _round_detail(db, round_) if round_ else None,
     }
 

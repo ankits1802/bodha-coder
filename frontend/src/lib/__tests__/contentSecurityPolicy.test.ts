@@ -12,7 +12,7 @@ describe("contentSecurityPolicy", () => {
     expect(contentSecurityPolicy({ nonce: NONCE, development: false })).toBe(
       "default-src 'self'; " +
         "script-src 'self' 'nonce-q1w2e3r4t5y6u7i8o9p0Aa==' 'strict-dynamic'; " +
-        "worker-src 'self' blob:; " +
+        "worker-src 'self'; " +
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob:; " +
         "font-src 'self' data:; " +
@@ -29,7 +29,7 @@ describe("contentSecurityPolicy", () => {
     expect(contentSecurityPolicy({ nonce: NONCE, development: true })).toBe(
       "default-src 'self'; " +
         "script-src 'self' 'nonce-q1w2e3r4t5y6u7i8o9p0Aa==' 'strict-dynamic' 'unsafe-eval'; " +
-        "worker-src 'self' blob:; " +
+        "worker-src 'self'; " +
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob:; " +
         "font-src 'self' data:; " +
@@ -49,7 +49,7 @@ describe("contentSecurityPolicy", () => {
 
   it.each([false, true])("starts the PDF worker only from this origin or a blob and never compiles WebAssembly (development %s)", (development) => {
     const policy = contentSecurityPolicy({ nonce: NONCE, development });
-    expect(directive(policy, "worker-src")).toBe("worker-src 'self' blob:");
+    expect(directive(policy, "worker-src")).toBe("worker-src 'self'");
     expect(policy).not.toContain("wasm-unsafe-eval");
     expect(policy).not.toContain("unsafe-hashes");
   });

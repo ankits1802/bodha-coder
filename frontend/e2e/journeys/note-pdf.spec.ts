@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { PDF_VIEW_TEXT } from "../../src/components/shared/pdf-view/strings";
+import { ZOOM_STEPS } from "../../src/components/shared/pdf-view/zoom";
 import { REVIEW_TEXT } from "../../src/features/note-review/strings";
 import { TODAY_TEXT } from "../../src/features/today/strings";
 import { notePath } from "../../src/lib/paths";
@@ -46,8 +47,11 @@ test("a coder reads the original PDF beside the findings, drawn by the worker th
   await expect(page.getByText(REVIEW_TEXT.pdf.failed)).toHaveCount(0);
   await expectAccessible(page);
 
+  const shown = page.getByRole("group", { name: PDF_VIEW_TEXT.controls }).locator("output");
+  const fitted = Number.parseInt((await shown.textContent()) ?? "", 10);
+  const larger = ZOOM_STEPS.find((step) => step > fitted + 0.5);
   await page.getByRole("button", { name: PDF_VIEW_TEXT.zoomIn }).click();
-  await expect(page.getByText(PDF_VIEW_TEXT.percent(125), { exact: true })).toBeVisible();
+  await expect(shown).toHaveText(PDF_VIEW_TEXT.percent(larger ?? fitted));
   await expect.poll(() => inkOn(canvas)).toBe(true);
 
   await page.getByRole("radio", { name: REVIEW_TEXT.noteView.text }).click();

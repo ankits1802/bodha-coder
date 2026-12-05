@@ -35,3 +35,4 @@ class GroupRound(View):
 class RoundApproved(View):
     approved: list[str]
     skipped: list[str]
+    more: bool

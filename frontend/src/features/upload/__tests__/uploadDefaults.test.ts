@@ -34,8 +34,8 @@ describe("visitTypeFor", () => {
 });
 
 describe("startingEntry", () => {
-  it("gives every file the only provider, with the provider's usual place and payor", () => {
-    expect(startingEntry(pdf("a.pdf"), "1", ONE)).toMatchObject({ providerId: "prov-1", placeCode: "31", payerId: "payer-medicare", check: false });
+  it("gives every file the only provider and payor, and leaves the place for page one", () => {
+    expect(startingEntry(pdf("a.pdf"), "1", ONE)).toMatchObject({ providerId: "prov-1", placeCode: "", payerId: "payer-medicare", check: false });
     expect(startingEntry(pdf("a.pdf"), "1", TWO)).toMatchObject({ providerId: "", placeCode: "" });
   });
 });
@@ -60,6 +60,11 @@ describe("withBatchDefaults", () => {
     const filled = withBatchDefaults(rows, TWO);
     expect(filled[2]).toMatchObject({ providerId: "prov-1", serviceDate: "", placeCode: "31", check: false });
     expect(filled[1]).toMatchObject({ placeCode: "", check: false });
+  });
+
+  it("fills nothing from one file when most files have no value", () => {
+    const rows = [row("1", { serviceDate: "2026-11-25" }), row("2", {}), row("3", {})];
+    expect(withBatchDefaults(rows, TWO).map((entry) => entry.serviceDate)).toEqual(["2026-11-25", "", ""]);
   });
 
   it("leaves files already uploaded alone", () => {

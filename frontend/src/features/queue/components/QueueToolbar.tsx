@@ -1,9 +1,10 @@
 "use client";
 
+import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueSort } from "@/lib/api/types";
-import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS, LEVEL_GROUP_TONES } from "@/lib/labels";
+import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { laneChanges, laneChoice, type LaneChoice } from "../queueViews";
 import { QUEUE_TEXT } from "../strings";
 import type { QueueFilters } from "../useQueueFilters";

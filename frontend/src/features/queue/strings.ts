@@ -1,6 +1,9 @@
-import type { BuiltinViewKey, GroupRound, QueueSort, RoundSample } from "@/lib/api/types";
+import type { BuiltinViewKey, GroupRound, QueueSort, RoundApproved } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
 
-type SampleResult = NonNullable<RoundSample["result"]>;
+function notes(count: number): string {
+  return count === 1 ? "1 note" : `${formatCount(count)} notes`;
+}
 
 export const QUEUE_TEXT = {
   title: "Review queue",
@@ -24,22 +27,22 @@ export const QUEUE_TEXT = {
     retry: "Try again",
     unnamed: "Patient not read",
     sampleLine: (provider: string, day: string) => `${provider} · ${day}`,
-    results: { agreed: "Right", changed: "Not right" } satisfies Record<SampleResult, string>,
-    right: "Bodha is right",
-    wrong: "Not right",
-    rightFor: (name: string) => `Bodha is right for ${name}`,
-    wrongFor: (name: string) => `Not right for ${name}`,
     waiting: "Not checked",
     draw: "Draw a sample",
-    approve: (count: number) => (count === 1 ? "Approve 1 note" : `Approve ${count} notes`),
+    approve: (count: number) => (count === 1 ? "Approve 1 note" : `Approve ${formatCount(count)} notes`),
+    approved: (done: RoundApproved): string => {
+      const approved = done.approved.length === 1 ? "1 note approved" : `${formatCount(done.approved.length)} notes approved`;
+      const skipped = done.skipped.length === 0 ? "" : ` · ${formatCount(done.skipped.length)} left for review one by one`;
+      return `${approved}${skipped}${done.more ? " · more to approve" : ""}`;
+    },
     summary: (view: GroupRound): string => {
-      if (view.round?.status === "approvable") return `The sample passed. ${view.round.notes} notes can be approved together`;
+      if (view.round?.status === "approvable") return `The sample passed. ${notes(view.round.notes)} can be approved together`;
       if (view.round) {
         const checked = view.round.samples.filter((sample) => sample.result !== null).length;
-        return `${checked} of ${view.round.samples.length} sampled notes checked, of ${view.round.notes} in the round`;
+        return `${formatCount(checked)} of ${formatCount(view.round.samples.length)} sampled notes checked, of ${notes(view.round.notes)} in the round`;
       }
       if (view.percent === 0) return "Sampling is off for this level";
-      return `${view.waiting} notes waiting · ${view.percent}% are sampled`;
+      return `${notes(view.waiting)} waiting · ${view.percent}% are sampled`;
     },
   },
   assignedFilter: "Assigned",

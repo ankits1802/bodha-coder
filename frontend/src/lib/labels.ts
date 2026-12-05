@@ -1,4 +1,3 @@
-import type { StatusTone } from "@/components/ui/StatusDot";
 import type { Channel, Lane, LaneReason, LevelGroup, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier } from "@/lib/api/types";
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -20,11 +19,6 @@ export const LEVEL_GROUP_LABELS: Record<LevelGroup, string> = {
   billed_higher: "Billed higher",
 };
 
-export const LEVEL_GROUP_TONES: Record<LevelGroup, StatusTone> = {
-  level_correct: "ok",
-  billed_lower: "warn",
-  billed_higher: "bad",
-};
 
 export function isLevelGroup(value: string | null): value is LevelGroup {
   return value !== null && (LEVEL_GROUPS as readonly string[]).includes(value);

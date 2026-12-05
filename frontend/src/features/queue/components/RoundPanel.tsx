@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
+import { SampleCheckButtons } from "@/components/shared/sample-check/SampleCheckButtons";
+import { SAMPLE_CHECK_TEXT } from "@/components/shared/sample-check/strings";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -9,9 +13,9 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
 import { approveRound, checkSample, drawRound, getGroupRound } from "@/lib/api/rounds";
-import type { GroupRound, RoundSample, SampledGroup } from "@/lib/api/types";
+import type { GroupRound, RoundApproved, RoundSample, SampledGroup } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
-import { LEVEL_GROUP_LABELS, LEVEL_GROUP_TONES } from "@/lib/labels";
+import { LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { notePath } from "@/lib/paths";
 import { QUEUE_TEXT } from "../strings";
 
@@ -23,7 +27,14 @@ interface RoundPanelProps {
   onApproved: () => void;
 }
 
-function SampleRow({ sample, roundId, canAct, onChecked }: { sample: RoundSample; roundId: string; canAct: boolean; onChecked: (round: GroupRound) => void }) {
+interface SampleRowProps {
+  sample: RoundSample;
+  roundId: string;
+  canAct: boolean;
+  onChecked: (round: GroupRound) => void;
+}
+
+function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
   const check = useAction((agreed: boolean) => checkSample(roundId, sample.note_id, agreed));
   const name = sample.patient_name ?? WORDS.unnamed;
 
@@ -41,16 +52,9 @@ function SampleRow({ sample, roundId, canAct, onChecked }: { sample: RoundSample
         <span className="text-footnote text-secondary">{WORDS.sampleLine(sample.provider_name, formatCalendarDay(sample.service_date))}</span>
       </span>
       {sample.result ? (
-        <StatusDot tone={sample.result === "agreed" ? "ok" : "bad"}>{WORDS.results[sample.result]}</StatusDot>
+        <StatusDot tone={sample.result === "agreed" ? "ok" : "bad"}>{SAMPLE_CHECK_TEXT.results[sample.result]}</StatusDot>
       ) : canAct ? (
-        <span className="flex gap-2">
-          <Button size="sm" aria-label={WORDS.rightFor(name)} pending={check.pending} onClick={() => void mark(true)}>
-            {WORDS.right}
-          </Button>
-          <Button size="sm" variant="plain" aria-label={WORDS.wrongFor(name)} disabled={check.pending} onClick={() => void mark(false)}>
-            {WORDS.wrong}
-          </Button>
-        </span>
+        <SampleCheckButtons name={name} pending={check.pending} onCheck={(agreed) => void mark(agreed)} />
       ) : (
         <StatusDot tone="neutral">{WORDS.waiting}</StatusDot>
       )}
@@ -63,9 +67,12 @@ export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
   const remote = useRemote(`round:${group}`, () => getGroupRound(group));
   const draw = useAction(() => drawRound(group));
   const approve = useAction((roundId: string) => approveRound(roundId));
+  const [done, setDone] = useState<RoundApproved | null>(null);
   const text = { loading: WORDS.loading, empty: "", retry: WORDS.retry };
+  const label = WORDS.label(LEVEL_GROUP_LABELS[group]);
 
   async function start(): Promise<void> {
+    setDone(null);
     const outcome = await draw.run();
     if (outcome.ok) remote.replace(outcome.value);
   }
@@ -73,13 +80,14 @@ export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
   async function finish(roundId: string): Promise<void> {
     const outcome = await approve.run(roundId);
     if (!outcome.ok) return;
+    setDone(outcome.value);
     remote.reload();
     onApproved();
   }
 
   return (
-    <Panel aria-label={WORDS.label(LEVEL_GROUP_LABELS[group])}>
-      <PanelHeader title={<StatusDot tone={LEVEL_GROUP_TONES[group]}>{WORDS.label(LEVEL_GROUP_LABELS[group])}</StatusDot>} />
+    <Panel aria-label={label}>
+      <PanelHeader title={<StatusDot tone={LEVEL_GROUP_TONES[group]}>{label}</StatusDot>} />
       <RemoteView state={remote.state} text={text} onRetry={remote.reload}>
         {(view) => (
           <>
@@ -96,6 +104,7 @@ export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
                 </Button>
               ) : null}
             </div>
+            {done ? <InlineAlert tone="ok">{WORDS.approved(done)}</InlineAlert> : null}
             {draw.error ? <InlineAlert tone="bad">{draw.error}</InlineAlert> : null}
             {approve.error ? <InlineAlert tone="bad">{approve.error}</InlineAlert> : null}
             {view.round ? (

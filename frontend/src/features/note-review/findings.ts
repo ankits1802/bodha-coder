@@ -54,7 +54,7 @@ export interface FindingStatus {
 
 const EM_STATUS: Partial<Record<FindingAction, FindingStatus>> = {
   lower: { tone: "bad", label: REVIEW_TEXT.status.tooHigh },
-  raise: { tone: "low", label: REVIEW_TEXT.status.tooLow },
+  raise: { tone: "warn", label: REVIEW_TEXT.status.tooLow },
   keep: { tone: "ok", label: REVIEW_TEXT.status.matches },
   replace: { tone: "bad", label: REVIEW_TEXT.status.otherFamily },
   add: { tone: "dark", label: REVIEW_TEXT.status.addVisit },

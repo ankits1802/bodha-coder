@@ -10,7 +10,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useAction } from "@/hooks/useAction";
 import { saveReviewSettings } from "@/lib/api/practice";
 import type { ReviewSettings } from "@/lib/api/types";
-import { PERCENT_FIELDS, SWITCH_FIELDS, percentDraft, settingsFrom, type PercentDraft } from "./reviewSettingsForm";
+import { PERCENT_FIELDS, SWITCH_FIELDS, percentDraft, settingsFrom, type PercentDraft, type PercentField } from "./reviewSettingsForm";
 import { SETUP_TEXT } from "./strings";
 
 const WORDS = SETUP_TEXT.review;
@@ -23,8 +23,10 @@ interface ReviewSettingsPanelProps {
 export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelProps) {
   const [draft, setDraft] = useState<PercentDraft>(() => percentDraft(settings));
   const [saved, setSaved] = useState(false);
+  const [left, setLeft] = useState<ReadonlySet<PercentField>>(new Set());
   const save = useAction(saveReviewSettings);
   const checked = settingsFrom(draft);
+  const errorFor = (field: PercentField) => (draft[field].trim() !== "" || left.has(field) ? (checked.errors[field] ?? null) : null);
   const dirty = checked.settings !== null && JSON.stringify(checked.settings) !== JSON.stringify(percentSettings(settings));
 
   function change(next: PercentDraft): void {
@@ -52,13 +54,14 @@ export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelPr
       ))}
       <div className="grid gap-4 border-t border-hairline px-4 py-4 sm:grid-cols-3">
         {PERCENT_FIELDS.map((field) => (
-          <Field key={field} label={WORDS.percents[field]} error={checked.errors[field] ?? null}>
+          <Field key={field} label={WORDS.percents[field]} error={errorFor(field)}>
             {(control) => (
               <Input
                 {...control}
                 inputMode="numeric"
                 value={draft[field]}
                 onChange={(event) => change({ ...draft, [field]: event.target.value })}
+                onBlur={() => setLeft((fields) => new Set(fields).add(field))}
                 className="tabular-nums"
               />
             )}

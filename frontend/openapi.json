@@ -18671,6 +18671,10 @@
             "title": "Approved",
             "type": "array"
           },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
           "skipped": {
             "items": {
               "type": "string"
@@ -18681,7 +18685,8 @@
         },
         "required": [
           "approved",
-          "skipped"
+          "skipped",
+          "more"
         ],
         "title": "RoundApproved",
         "type": "object"

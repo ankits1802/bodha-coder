@@ -45,6 +45,8 @@ UNDECIDED_RETURN = "decide again on what compliance returned before approving"
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
 NO_RETURN_REASON = "choose why the note goes back to the coder"
+PROPOSING_VISIT_ACTIONS = ("raise", "replace")
+ROUND_STATEMENT = "I approve this claim in a review round whose random sample I checked and found right."
 SIGNED_STATEMENTS = {
     "approved": "I approve this claim as coded from the documentation.",
     "compliance confirm": "I confirm this claim after compliance review.",
@@ -61,6 +63,7 @@ async def approve(
     *,
     reason: str = "approved",
     event: str = APPROVAL_EVENT,
+    basis: str | None = None,
 ) -> Note:
     note = await open_note(db, actor, note_id)
     if note.lane == "compliance" and event == APPROVAL_EVENT:
@@ -76,8 +79,9 @@ async def approve(
     note.approved_by, note.approved_at, note.returned_at = actor.user.id, utcnow(), None
     snapshot = await write_snapshot(db, note, final_set, approver_of(actor), findings)
     signed_by = person_signer(actor, signature)
-    await seal_snapshot(db, signer, signed_by, snapshot, event=event, statement=SIGNED_STATEMENTS[reason])
-    detail = f"{format_code_list(codes)} · snapshot {snapshot.revision}"
+    statement = ROUND_STATEMENT if basis else SIGNED_STATEMENTS[reason]
+    await seal_snapshot(db, signer, signed_by, snapshot, event=event, statement=statement)
+    detail = " · ".join(part for part in (format_code_list(codes), f"snapshot {snapshot.revision}", basis) if part)
     record_access(db, actor, "approved", note_id=note.id, detail=detail[:300])
     await on_approved(db, note, agreed=await _agrees_with_bodha(db, note.id, findings))
     await ask_level_confirmation(db, messenger, actor, note, snapshot=snapshot, findings=findings)
@@ -87,7 +91,13 @@ async def approve(
 
 async def _agrees_with_bodha(db: AsyncSession, note_id: str, findings: list[Finding]) -> bool:
     decisions = await current_decisions(db, note_id)
-    return all(decisions.get(item.key, item.default_choice) == item.default_choice for item in findings)
+    return all(_agreed(item, decisions.get(item.key, item.default_choice)) for item in findings)
+
+
+def _agreed(finding: Finding, choice: str) -> bool:
+    if finding.kind == VISIT_KIND and finding.action in PROPOSING_VISIT_ACTIONS:
+        return choice in (finding.default_choice, "accept")
+    return choice == finding.default_choice
 
 
 async def approve_many(

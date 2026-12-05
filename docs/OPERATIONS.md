@@ -431,8 +431,8 @@ Before the first load:
 1. In HQ, create the evaluation practice. Its plan must allow 48 notes and 5 providers.
 2. Invite an admin to it, set the password, sign in once in the browser, set up two-step verification
    and keep the authenticator secret shown during setup. Adopt a signature (approvals need one).
-3. Keep level confirmation off in the practice's review settings, so approvals send nothing to the
-   synthetic providers.
+3. Turn off both provider level steps (accepting a lower level, approving a higher one) in the
+   practice's review settings, so approvals send nothing to the synthetic providers.
 4. Note the practice id (`GET /api/auth/me` as that admin).
 
 Run from the repository root with the backend virtual environment:

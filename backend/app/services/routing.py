@@ -96,14 +96,21 @@ def place(
 
 def level_group(findings: Iterable[Finding]) -> str | None:
     em = next((item for item in findings if item.kind == "em"), None)
-    return LEVEL_GROUP_OF.get(em.action) if em is not None else None
+    if em is None:
+        return None
+    if em.action == "add" or (em.action == "replace" and em.detail.get("pays_more")):
+        return BILLED_LOWER
+    return LEVEL_GROUP_OF.get(em.action)
 
 
 def is_sampleable(findings: list[Finding], placement: Placement, *, billed_diagnoses: bool) -> bool:
     group = level_group(findings)
     if group == LEVEL_CORRECT:
         return placement.lane == "approve" and placement.reason == "matches"
-    if group != BILLED_LOWER or placement.lane != "coder" or placement.reason != "code_changes":
+    visit = next((item for item in findings if item.kind == "em"), None)
+    if group != BILLED_LOWER or visit is None or visit.action != "raise":
+        return False
+    if placement.lane != "coder" or placement.reason != "code_changes":
         return False
     changes = [item for item in findings if _needs_coder(item, billed_diagnoses=billed_diagnoses)]
     if any(item.kind != "em" for item in changes):

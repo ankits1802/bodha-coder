@@ -9,11 +9,11 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.rounds import GroupRound, RoundApproved, SampledGroup
 from app.api.wiring import Mail, Sealer
 from app.core.deps import Actor, Db, require
-from app.core.roles import APPROVERS, PRACTICE_ROLES
+from app.core.roles import APPROVERS, NOTE_READERS
 from app.services import review_rounds
 
 router = APIRouter(prefix="/rounds", tags=["rounds"], route_class=ExactRoute)
-Reader = Annotated[Actor, Depends(require(*PRACTICE_ROLES))]
+Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 Approver = Annotated[Actor, Depends(require(*APPROVERS))]
 
 
@@ -45,4 +45,4 @@ async def check(round_id: str, note_id: str, body: CheckBody, db: Db, actor: App
 @router.post("/{round_id}/approve", response_model=RoundApproved)
 async def approve(round_id: str, db: Db, mail: Mail, signer: Sealer, actor: Approver) -> dict[str, list[str]]:
     outcome = await review_rounds.approve_round(db, mail, signer, actor, round_id)
-    return {"approved": outcome.approved, "skipped": outcome.skipped}
+    return {"approved": outcome.approved, "skipped": outcome.skipped, "more": outcome.more}

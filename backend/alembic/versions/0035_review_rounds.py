@@ -36,6 +36,12 @@ WHERE suggestions.analysis_id = notes.current_analysis_id
 """
 
 
+SAMPLEABLE_BACKFILL = """
+UPDATE notes SET sampleable = true
+WHERE level_group = 'level_correct' AND status = 'ready' AND lane = 'approve' AND lane_reason = 'matches'
+"""
+
+
 def purge_with_rounds(definition: str) -> str:
     if definition.count(PURGE_ANCHOR) != 1 or PURGE_STEPS in definition:
         raise RuntimeError(f"{PURGE_FUNCTION} no longer reads as this migration expects")
@@ -58,7 +64,7 @@ def upgrade() -> None:
     _create_rounds()
     _create_round_notes()
     if _runtime_role_exists():
-        _run(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(NEW_TABLES)} TO {RUNTIME_ROLE}")
+        _run(f"GRANT SELECT, INSERT, UPDATE ON {', '.join(NEW_TABLES)} TO {RUNTIME_ROLE}")
     _run(purge_with_rounds(_purge_definition()))
 
 
@@ -97,6 +103,7 @@ def _notes_and_practices() -> None:
         op.f("ck_notes_level_group_allowed"), "notes", f"level_group IS NULL OR {allowed('level_group', LEVEL_GROUPS)}"
     )
     _run(BACKFILL)
+    _run(SAMPLEABLE_BACKFILL)
     op.alter_column("practices", "confirm_level_changes", new_column_name="ask_raise_approval")
     op.add_column("practices", sa.Column("ask_lower_acceptance", sa.Boolean(), nullable=False, server_default="true"))
     op.drop_column("practices", "hold_until_confirmed")
@@ -149,6 +156,7 @@ def _create_round_notes() -> None:
         sa.Column("round_id", sa.String(36), nullable=False),
         sa.Column("practice_id", sa.String(36), nullable=False),
         sa.Column("note_id", sa.String(36), nullable=False),
+        sa.Column("analysis_id", sa.String(36), nullable=True),
         sa.Column("sampled", sa.Boolean(), nullable=False, server_default="false"),
         sa.Column("result", sa.String(8), nullable=True),
         sa.Column("checked_by", sa.String(36), nullable=True),

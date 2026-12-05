@@ -8,6 +8,7 @@ from app.models import Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.compliance_queries import refuse_request_manager
+from app.services.level_followups import on_level_closed
 from app.services.note_change_history import record_note_change
 from app.services.note_voids import refuse_voided
 from app.services.payers import listed_payer
@@ -41,6 +42,7 @@ async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_i
     request.status, request.cancelled_at = "cancelled", utcnow()
     await db.flush()
     await refresh_placement(db, note)
+    await on_level_closed(db, request)
     record_access(db, actor, "cancelled provider request", note_id=note.id)
     await db.commit()
     return note

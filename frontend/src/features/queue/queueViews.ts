@@ -44,6 +44,7 @@ export function viewChanges(filters: QueueViewFilters): QueryChanges {
     provider_id: filters.provider_id,
     overdue: filters.overdue ? "1" : null,
     sort: filters.sort === "impact" ? "impact" : null,
+    group: null,
     batch: null,
     offset: null,
   };
