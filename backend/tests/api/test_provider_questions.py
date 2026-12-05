@@ -1,4 +1,11 @@
-from tests.api.review_helpers import provider_requests, sign_answers
+import asyncio
+
+from sqlalchemy import func, select
+
+from app.core.db import SessionFactory
+from app.models import AddendumDraft
+from app.services.reminders import expire_requests
+from tests.api.review_helpers import provider_requests, provider_signature, sign_answers
 from tests.builders import reviewed_note
 
 QUESTION = "What stage is the kidney disease?"
@@ -119,3 +126,71 @@ async def test_the_provider_may_reword_the_addendum_and_the_edit_is_recorded_as_
     log = (await harness.client.get("/api/access-log", headers=practice.admin)).json()["items"]
     edits = [(e["actor_kind"], e["note_id"]) for e in log if e["action"] == "edited addendum wording"]
     assert edits == [("provider", note_id)]
+
+
+async def _signed_once(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    provider = await _provider_session(harness, await _ask(harness, practice, note_id))
+    [request] = await provider_requests(harness, provider)
+    return practice, note_id, provider, request["id"]
+
+
+async def _addenda(harness, practice, note_id) -> int:
+    texts = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["texts"]
+    return sum(1 for text in texts if text["source"] == "addendum")
+
+
+async def test_signing_again_returns_the_signed_addendum_without_a_second_record_or_email(harness, icd_catalog):
+    practice, note_id, provider, request_id = await _signed_once(harness, icd_catalog)
+    answers = [{"key": "dx:N18.30", "choice": "Yes"}]
+    first = await sign_answers(harness, provider, request_id, answers)
+    told = len(harness.messenger.sent)
+
+    second = await sign_answers(harness, provider, request_id, answers)
+
+    assert (first.status_code, second.status_code) == (200, 200), second.text
+    assert second.json()["signed"] == first.json()["signed"]
+    assert len(harness.messenger.sent) == told
+    assert await _addenda(harness, practice, note_id) == 1
+
+
+async def test_two_signs_sent_at_once_make_one_addendum(harness, icd_catalog):
+    practice, note_id, provider, request_id = await _signed_once(harness, icd_catalog)
+    body = {
+        "items": [{"request_id": request_id, "answers": [{"key": "dx:N18.30", "choice": "Yes"}], "wording": None}],
+        "confirmed": True,
+        "signature_id": await provider_signature(harness, provider),
+    }
+
+    replies = await asyncio.gather(*(harness.client.post("/api/respond", headers=provider, json=body) for _ in "ab"))
+
+    assert [reply.status_code for reply in replies] == [200, 200], [reply.text for reply in replies]
+    assert replies[0].json()["signed"] == replies[1].json()["signed"]
+    assert await _addenda(harness, practice, note_id) == 1
+
+
+async def _drafts() -> int:
+    async with SessionFactory() as db:
+        return await db.scalar(select(func.count()).select_from(AddendumDraft)) or 0
+
+
+async def _expiry_pass(harness) -> None:
+    async with SessionFactory() as db:
+        await expire_requests(db, harness.messenger)
+
+
+async def test_a_draft_is_kept_while_its_request_is_open_and_deleted_once_it_closes(harness, icd_catalog):
+    practice, note_id, provider, request_id = await _signed_once(harness, icd_catalog)
+    draft = {"answers": [{"key": "dx:N18.30", "choice": "Yes"}], "wording": None}
+    saved = await harness.client.put(f"/api/respond/requests/{request_id}/draft", headers=provider, json=draft)
+    assert saved.status_code == 200, saved.text
+
+    await _expiry_pass(harness)
+    assert await _drafts() == 1
+
+    cancelled = await harness.client.post(
+        f"/api/notes/{note_id}/cancel-request", headers=practice.admin, json={"request_id": request_id}
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    await _expiry_pass(harness)
+    assert await _drafts() == 0

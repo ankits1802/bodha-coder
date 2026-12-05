@@ -102,3 +102,14 @@ expired request no longer blocks a repeat).
   whichever the database returns first.
 - Email subjects are kept to one line, so a practice or provider name with a line break cannot add a header or stop
   the morning run.
+
+## Amendment, 2026-12-05: signing twice and closed drafts
+
+- Signing locks each request (`SELECT ... FOR UPDATE`) before it is checked. A request this provider already
+  signed at this practice comes back as signed, with its addendum, instead of an error: a double click, a
+  retried request or two signs sent at once make one addendum, one sealed signing event and one "provider
+  answered" email (`provider_signing.sign_set` returns `SignOutcome(signed, already)`; only `signed` tells
+  the askers).
+- Draft answers are working rows, never the record: each expiry pass of the worker (every 5 minutes) deletes
+  the drafts of requests that are no longer open, whether answered, expired or cancelled
+  (`provider_session.drop_closed_drafts`). Signing still deletes its own draft at once.

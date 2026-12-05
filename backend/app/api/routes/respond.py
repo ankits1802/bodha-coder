@@ -163,9 +163,9 @@ async def sign(body: SignBody, db: Db, mail: Mail, signer: Sealer, actor: Provid
         for item in body.items
     ]
     reply = provider_signing.SignedSet(items, body.confirmed, body.attestation, _choice(body))
-    signed = await provider_signing.sign_set(db, signer, actor, reply)
-    await request_updates.tell_senders(db, mail, signed, request_updates.ANSWERED_UPDATE)
-    return {"signed": [{"request_id": item.id, "addendum_text": item.addendum_text or ""} for item in signed]}
+    outcome = await provider_signing.sign_set(db, signer, actor, reply)
+    await request_updates.tell_senders(db, mail, outcome.signed, request_updates.ANSWERED_UPDATE)
+    return {"signed": [{"request_id": item.id, "addendum_text": item.addendum_text or ""} for item in outcome.requests]}
 
 
 @router.post("/level-change", response_model=LevelChangeResult)

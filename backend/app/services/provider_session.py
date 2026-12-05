@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import zone_named
@@ -32,6 +32,7 @@ __all__ = [
     "DRAFT_SAVED",
     "RequestCard",
     "answers_of",
+    "drop_closed_drafts",
     "provider_document_key",
     "provider_requests",
     "save_draft",
@@ -43,6 +44,7 @@ __all__ = [
 
 DRAFT_SAVED = "saved draft answers"
 NOT_OPEN = "this request is closed"
+OPEN_STATUS = "sent"
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,12 @@ async def provider_document_key(db: AsyncSession, actor: ProviderActor, request_
     record_provider_access(db, actor, provider.name, "opened PDF", note_id=note.id)
     await db.commit()
     return note.file_key
+
+
+async def drop_closed_drafts(db: AsyncSession) -> int:
+    closed = select(AddendumRequest.id).where(AddendumRequest.status != OPEN_STATUS)
+    dropped = await db.execute(delete(AddendumDraft).where(AddendumDraft.request_id.in_(closed)))
+    return dropped.rowcount or 0
 
 
 async def save_draft(

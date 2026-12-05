@@ -17,6 +17,7 @@ from app.services.compliance_queries import refuse_request_manager
 from app.services.inbox import Notice, notify
 from app.services.placement import refresh_placement
 from app.services.provider_messages import Plan, deliver_plan, lock_provider, plan_for
+from app.services.provider_session import drop_closed_drafts
 from app.services.request_activity import REMIND_GAP, message_facts, remind_after
 from app.services.request_updates import EXPIRED_UPDATE, tell_senders
 from app.services.review_actions import note_for
@@ -62,6 +63,7 @@ async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
         record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
         expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
         await notify(db, request.practice_id, [request.sent_by], expired)
+    await drop_closed_drafts(db)
     await db.commit()
     await tell_senders(db, messenger, lapsed, EXPIRED_UPDATE)
     return len(lapsed)

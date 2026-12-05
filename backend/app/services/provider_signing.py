@@ -22,9 +22,10 @@ from app.services.query_options import OTHER_ANSWER
 from app.services.sealing import SignedBy, provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
-__all__ = ["ANSWERED", "WORDING_EDITED", "SignedItem", "SignedSet", "sign_set"]
+__all__ = ["ANSWERED", "WORDING_EDITED", "SignOutcome", "SignedItem", "SignedSet", "sign_set"]
 
 ANSWERED = "provider_answered"
+ANSWERED_STATUS = "answered"
 SIGNED = "signed addendum"
 WORDING_EDITED = "edited addendum wording"
 
@@ -44,6 +45,16 @@ class SignedSet:
     signature: SignatureChoice
 
 
+@dataclass(frozen=True)
+class SignOutcome:
+    signed: list[AddendumRequest]
+    already: list[AddendumRequest]
+
+    @property
+    def requests(self) -> list[AddendumRequest]:
+        return [*self.signed, *self.already]
+
+
 @dataclass
 class Signing:
     signer: RecordSigner
@@ -55,34 +66,46 @@ class Signing:
     queued: set[str] = field(default_factory=set)
 
 
-async def sign_set(
-    db: AsyncSession, signer: RecordSigner, actor: ProviderActor, reply: SignedSet
-) -> list[AddendumRequest]:
+async def sign_set(db: AsyncSession, signer: RecordSigner, actor: ProviderActor, reply: SignedSet) -> SignOutcome:
     if not reply.items:
         raise Invalid("choose at least one request to sign")
     if not reply.confirmed:
         raise Invalid("confirm the answers are clinically accurate")
-    wording = checked_wording(ADDENDUM_ATTESTATION, reply.attestation)
-    requests = [await _signable(db, actor, item.request_id) for item in reply.items]
-    if len({request.id for request in requests}) < len(requests):
+    if len({item.request_id for item in reply.items}) < len(reply.items):
         raise Invalid("each request is signed once")
-    provider = await db.get_one(Provider, actor.provider_id)
-    practice = await db.get_one(Practice, actor.practice_id)
-    signature = await provider_signature(db, actor, reply.signature)
-    signing = Signing(signer, actor, provider, practice, provider_signer(actor, provider, signature), wording)
-    for request, item in zip(requests, reply.items, strict=True):
-        await _sign_one(db, signing, request, item)
+    wording = checked_wording(ADDENDUM_ATTESTATION, reply.attestation)
+    pairs = [(await _signable(db, actor, item.request_id), item) for item in reply.items]
+    pending = [(request, item) for request, item in pairs if request.status != ANSWERED_STATUS]
+    already = [request for request, _ in pairs if request.status == ANSWERED_STATUS]
+    if pending:
+        provider = await db.get_one(Provider, actor.provider_id)
+        practice = await db.get_one(Practice, actor.practice_id)
+        signature = await provider_signature(db, actor, reply.signature)
+        signing = Signing(signer, actor, provider, practice, provider_signer(actor, provider, signature), wording)
+        for request, item in pending:
+            await _sign_one(db, signing, request, item)
     await db.commit()
-    return requests
+    return SignOutcome([request for request, _ in pending], already)
 
 
 async def _signable(db: AsyncSession, actor: ProviderActor, request_id: str) -> AddendumRequest:
-    request = await session_request(db, actor, request_id)
+    earlier = await db.get(AddendumRequest, request_id)
+    if earlier is not None and _signed_by(earlier, actor):
+        return earlier
+    found = await session_request(db, actor, request_id)
+    request = await db.get_one(AddendumRequest, found.id, with_for_update=True, populate_existing=True)
     if request.purpose != QUESTIONS_PURPOSE:
         raise Conflict("confirm or disagree with the visit level instead")
+    if _signed_by(request, actor):
+        return request
     if not is_open(request, utcnow()):
         raise Conflict("this request was already answered")
     return request
+
+
+def _signed_by(request: AddendumRequest, actor: ProviderActor) -> bool:
+    mine = request.provider_id == actor.provider_id and request.practice_id == actor.practice_id
+    return mine and request.purpose == QUESTIONS_PURPOSE and request.status == ANSWERED_STATUS
 
 
 async def _sign_one(db: AsyncSession, signing: Signing, request: AddendumRequest, item: SignedItem) -> None:
