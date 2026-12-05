@@ -15,6 +15,7 @@ export interface QueueFilters {
   batchId: string;
   assigned: AssignedFilter;
   overdue: boolean;
+  longWait: boolean;
   sort: QueueSort;
   offset: number;
   query: QueueQuery;
@@ -22,8 +23,9 @@ export interface QueueFilters {
   update: (changes: QueryChanges) => void;
 }
 
-const OVERDUE_VALUES = ["1", "true"];
+const ON_VALUES = ["1", "true"];
 const IMPACT: QueueSort = "impact";
+const WAITING: LaneReason = "waiting_on_provider";
 
 function assignedFrom(text: string | null): AssignedFilter {
   return text === "me" || text === "none" ? text : "";
@@ -46,7 +48,8 @@ export function useQueueFilters(): QueueFilters {
   const providerId = params.get("provider_id") ?? "";
   const batchId = params.get("batch") ?? "";
   const assigned = assignedFrom(params.get("assigned"));
-  const overdue = OVERDUE_VALUES.includes(params.get("overdue") ?? "");
+  const overdue = ON_VALUES.includes(params.get("overdue") ?? "");
+  const longWait = reason === WAITING && ON_VALUES.includes(params.get("long_wait") ?? "");
   const sort: QueueSort = params.get("sort") === IMPACT ? IMPACT : "due";
   const offset = offsetFrom(params.get("offset"));
   const query: QueueQuery = {
@@ -58,6 +61,7 @@ export function useQueueFilters(): QueueFilters {
     batch_id: batchId || undefined,
     assigned: assigned || undefined,
     overdue: overdue || undefined,
+    long_wait: longWait || undefined,
     sort: sort === IMPACT ? IMPACT : undefined,
     offset: offset || undefined,
   };
@@ -70,6 +74,7 @@ export function useQueueFilters(): QueueFilters {
     batchId,
     assigned,
     overdue,
+    longWait,
     sort,
     offset,
     query,

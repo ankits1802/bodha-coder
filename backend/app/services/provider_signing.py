@@ -95,7 +95,7 @@ async def _signable(db: AsyncSession, actor: ProviderActor, request_id: str) -> 
     found = await session_request(db, actor, request_id)
     request = await db.get_one(AddendumRequest, found.id, with_for_update=True, populate_existing=True)
     if request.purpose != QUESTIONS_PURPOSE:
-        raise Conflict("confirm or disagree with the visit level instead")
+        raise Conflict("answer the visit level question with its own choices instead")
     if _signed_by(request, actor):
         return request
     if not is_open(request, utcnow()):

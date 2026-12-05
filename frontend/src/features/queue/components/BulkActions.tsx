@@ -39,10 +39,14 @@ export function BulkActions({ member, rows, actions, dialog, onDialog, onClear }
         count={rows.length}
         abilities={bulkAbilities(rows, member)}
         pending={actions.approving}
-        onClear={onClear}
-        onApprove={() => void actions.approveSelected(ids)}
-        onAssign={() => show("assign")}
-        onVoid={() => show("void")}
+        reminding={actions.remindingAll}
+        handlers={{
+          onClear,
+          onApprove: () => void actions.approveSelected(ids),
+          onAssign: () => show("assign"),
+          onVoid: () => show("void"),
+          onRemind: () => void actions.remindSelected(ids),
+        }}
       />
       <AssignDialog
         open={dialog === "assign"}

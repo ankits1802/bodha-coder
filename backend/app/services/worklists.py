@@ -11,11 +11,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code
 from app.core.calendar import today_in
-from app.models import LANES, VOIDED, Batch, CodeSet, Note, Provider, Suggestion, User, utcnow
+from app.models import (
+    LANES,
+    VOIDED,
+    AddendumRequest,
+    Batch,
+    CodeSet,
+    Note,
+    Provider,
+    ProviderMessage,
+    ProviderMessageRequest,
+    Suggestion,
+    User,
+    utcnow,
+)
 from app.models.review_rounds import LEVEL_GROUPS
+from app.services.request_activity import ASKED
 
 PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
+LONG_WAIT = timedelta(hours=48)
 RECENT_BATCH_DAYS = 3
 QUEUE_STATUSES = ("queued", "reading", "ready", "failed")
 UNASSIGNED = "none"
@@ -40,6 +55,7 @@ class QueueFilter:
     batch_id: str | None = None
     assigned: str | None = None
     overdue: bool = False
+    long_wait: bool = False
     sort: str = DUE_SORT
 
 
@@ -101,6 +117,8 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
         found.append(Note.batch_id == wanted.batch_id)
     if wanted.overdue:
         found.append(Note.due_at < now)
+    if wanted.long_wait:
+        found.append(_open_since_before(now - LONG_WAIT, now))
     if wanted.assigned:
         found.append(
             Note.assigned_to.is_(None) if wanted.assigned == UNASSIGNED else Note.assigned_to == wanted.assigned
@@ -111,6 +129,22 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
     return found
 
 
+def _open_since_before(moment: datetime, now: datetime) -> ColumnElement[bool]:
+    return (
+        select(ProviderMessageRequest.id)
+        .join(ProviderMessage, ProviderMessage.id == ProviderMessageRequest.message_id)
+        .join(AddendumRequest, AddendumRequest.id == ProviderMessageRequest.request_id)
+        .where(
+            AddendumRequest.note_id == Note.id,
+            AddendumRequest.status == "sent",
+            AddendumRequest.expires_at > now,
+            ProviderMessageRequest.role == ASKED,
+            ProviderMessage.created_at <= moment,
+        )
+        .exists()
+    )
+
+
 async def count_of(db: AsyncSession, query: Select[Any]) -> int:
     return await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
 
@@ -118,6 +152,17 @@ async def count_of(db: AsyncSession, query: Select[Any]) -> int:
 async def failed_count(db: AsyncSession, practice_id: str) -> int:
     query = select(Note.id).where(Note.practice_id == practice_id, Note.status == "failed")
     return await count_of(db, query)
+
+
+async def queue_counts(db: AsyncSession, practice_id: str) -> dict[str, Any]:
+    return {
+        "lanes": await lane_counts(db, practice_id),
+        "provider_reasons": await provider_reason_counts(db, practice_id),
+        "groups": await group_counts(db, practice_id),
+        "all_total": await count_of(db, queue_query(practice_id, QueueFilter())),
+        "failed": await failed_count(db, practice_id),
+        "page_size": PAGE_SIZE,
+    }
 
 
 async def queue_rows(

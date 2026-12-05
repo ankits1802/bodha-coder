@@ -29,6 +29,7 @@ vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
   assignNotes: vi.fn(),
   voidNotes: vi.fn(),
+  remindNotes: vi.fn(),
   remindProvider: vi.fn(),
   reopenNotes: vi.fn(),
   retryFailedNotes: vi.fn(),

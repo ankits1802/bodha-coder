@@ -2,16 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.em_benchmarks import default_em_benchmarks
-from app.core.calendar import today_in
+from app.core.calendar import day_range, today_in
 from app.core.deps import Actor
-from app.core.errors import Invalid, NotFound
+from app.core.errors import NotFound
 from app.models import VOIDED, Analysis, Note, Provider
 from app.services.audit_log import record_access
 from app.services.day_rules import DayVisit, Shares, benchmark_shares, level_families, repeat_visits
@@ -118,7 +118,7 @@ async def note_day(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, An
 
 
 async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: date | None) -> dict[str, Any]:
-    start, end = _range(start, end, today_in(actor.zone))
+    start, end = day_range(start, end, today_in(actor.zone), default_days=DEFAULT_RANGE_DAYS, max_days=MAX_RANGE_DAYS)
     rows = await _day_rows(db, actor.practice_id, Note.service_date >= start, Note.service_date <= end)
     groups: dict[tuple[str, date], list[tuple[Any, ...]]] = {}
     for row in rows:
@@ -136,16 +136,6 @@ async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: 
     await db.commit()
     days.sort(key=lambda day: (day["service_date"], day["provider"]["name"]), reverse=True)
     return {"from": start.isoformat(), "to": end.isoformat(), "days": days}
-
-
-def _range(start: date | None, end: date | None, today: date) -> tuple[date, date]:
-    last = end or today
-    first = start or last - timedelta(days=DEFAULT_RANGE_DAYS - 1)
-    if first > last:
-        raise Invalid("the start date is after the end date")
-    if (last - first).days + 1 > MAX_RANGE_DAYS:
-        raise Invalid(f"choose at most {MAX_RANGE_DAYS} days")
-    return first, last
 
 
 async def _day_rows(db: AsyncSession, practice_id: str, *conditions: ColumnElement[bool]) -> list[Any]:

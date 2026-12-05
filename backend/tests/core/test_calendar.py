@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.core.calendar import day_bounds, month_bounds, month_of, zone_named
+from app.core.calendar import day_bounds, day_range, month_bounds, month_of, zone_named
 from app.core.errors import Invalid
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -45,3 +45,33 @@ def test_the_month_of_a_day_is_written_year_dash_month():
 def test_text_that_is_not_a_month_is_refused(month):
     with pytest.raises(Invalid):
         month_bounds(month)
+
+
+def test_a_range_without_dates_ends_today_and_spans_the_default_days():
+    assert day_range(None, None, date(2026, 12, 6), default_days=90, max_days=366) == (
+        date(2026, 9, 8),
+        date(2026, 12, 6),
+    )
+
+
+def test_a_range_with_only_an_end_counts_back_from_that_end():
+    assert day_range(None, date(2026, 3, 1), date(2026, 12, 6), default_days=30, max_days=92) == (
+        date(2026, 1, 31),
+        date(2026, 3, 1),
+    )
+
+
+def test_a_range_of_exactly_the_most_days_is_kept():
+    assert day_range(date(2026, 1, 1), date(2026, 4, 2), date(2026, 12, 6), default_days=30, max_days=92) == (
+        date(2026, 1, 1),
+        date(2026, 4, 2),
+    )
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [(date(2026, 5, 2), date(2026, 5, 1)), (date(2026, 1, 1), date(2026, 4, 3))],
+)
+def test_a_range_backwards_or_longer_than_the_most_days_is_refused(start, end):
+    with pytest.raises(Invalid):
+        day_range(start, end, date(2026, 12, 6), default_days=30, max_days=92)

@@ -186,6 +186,9 @@ how it runs: [ARCHITECTURE.md](ARCHITECTURE.md#browser-journeys-and-the-producti
 | Sample check | On a sampled note, a bar above the summary: "In the level correct sample" with its dot and the same two buttons, or the result |
 | Claim bar line | When approving will ask the provider, a secondary line under the claim says so: "Approving asks the provider to accept 99214 or add an addendum. The claim waits for the answer." |
 | Settings | Features holds a Review workflow panel: two switch rows (accept a lower level, approve a higher level) and three numeric fields in a row (the two sample percentages and the pass mark) with their range error beside the field; Save is on only for a valid change |
+| Round agreement | On Quality's Blind audits view, a Sampled rounds panel below the audits ([0093](decisions/0093-provider-answers-round-agreement-and-remind-all.md)): From and To date pickers as filter pills in the header (the 90 days to today by default, `?rounds_from=&rounds_to=`), then one row per sampled group with its dot and word, Rounds drawn, Samples checked, Right and Not right as counts, and Agreement with its 95% interval ("90% (74.4%–96.5%)"). No round in the dates reads "No sampled rounds in these dates" |
+| Provider answers | Insights' Providers table adds Accepted the lower level, Added an addendum, Approved the higher level and Kept the billed level after Billed too low. With fourteen columns the table scrolls sideways inside its panel and the Provider column stays pinned at the left on the surface colour |
+| Remind all | In the queue's Waiting on provider view an Asked filter pill offers Any time and More than 2 days (`?long_wait=1`, cleared when the lane changes). Rows waiting on the provider can be ticked; when every ticked row waits on the provider the selection bar adds Remind N (secondary). The outcome shows as an ok alert above the table: "3 reminded · 2 skipped" |
 
 ## Claims to the clearinghouse
 

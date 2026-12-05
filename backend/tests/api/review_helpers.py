@@ -9,9 +9,10 @@ from app.core.calendar import zone_named
 from app.core.db import SessionFactory
 from app.models import AddendumRequest, ProviderMessage, utcnow
 from app.models import Practice as PracticeRow
+from app.services.attestations import LEVEL_ATTESTATION
 from app.services.provider_mail import next_daily_send
 from app.services.provider_messages import send_due_messages
-from tests.builders import DOCUMENTED, Harness, Practice, maintenance, read_next_note, upload_note
+from tests.builders import DOCUMENTED, Harness, Practice, maintenance, read_next_note, reviewed_note, upload_note
 from tests.fakes import NOTE_TEXT, signature_data_url
 
 KEEP_I10 = {"choices": {"dx:I10": "keep"}}
@@ -85,6 +86,37 @@ async def provider_requests(harness: Harness, provider: dict[str, str]) -> list[
     response = await harness.client.get("/api/respond", headers=provider)
     assert response.status_code == 200, response.text
     return response.json()["requests"]
+
+
+async def level_request(harness: Harness, provider: dict[str, str]) -> dict:
+    [level] = [item for item in await provider_requests(harness, provider) if item["purpose"] == "level_change"]
+    return level
+
+
+async def answer_level(harness: Harness, provider: dict[str, str], request_id: str, answer: str) -> Response:
+    body = {
+        "request_id": request_id,
+        "answer": answer,
+        "confirmed": True,
+        "attestation": LEVEL_ATTESTATION,
+        "signature_id": await provider_signature(harness, provider),
+    }
+    return await harness.client.post("/api/respond/level-change", headers=provider, json=body)
+
+
+async def asked_about_lower_level(harness: Harness, icd_catalog) -> tuple[Practice, str, dict[str, str]]:
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
+    await keep_i10_with_reason(harness, practice, note_id)
+    assert (await approve(harness, practice, note_id)).status_code == 200
+    return practice, note_id, await provider_session(harness, harness.messenger.last_fragment())
+
+
+async def answered_lower_level(harness: Harness, icd_catalog, answer: str) -> tuple[Practice, str]:
+    practice, note_id, provider = await asked_about_lower_level(harness, icd_catalog)
+    answered = await answer_level(harness, provider, (await level_request(harness, provider))["id"], answer)
+    assert answered.status_code == 200, answered.text
+    return practice, note_id
 
 
 async def sign_answers(

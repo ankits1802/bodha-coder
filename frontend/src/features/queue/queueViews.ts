@@ -46,6 +46,7 @@ export function viewChanges(filters: QueueViewFilters): QueryChanges {
     sort: filters.sort === "impact" ? "impact" : null,
     group: null,
     batch: null,
+    long_wait: null,
     offset: null,
   };
 }
@@ -69,5 +70,5 @@ export function laneChoice(filters: Pick<QueueFilters, "lane" | "reason">): Lane
 
 export function laneChanges(choice: LaneChoice): QueryChanges {
   const view = LANE_VIEWS.find((item) => item.key === choice);
-  return { lane: view?.lane ?? null, reason: view?.reason ?? null, offset: null };
+  return { lane: view?.lane ?? null, reason: view?.reason ?? null, long_wait: null, offset: null };
 }

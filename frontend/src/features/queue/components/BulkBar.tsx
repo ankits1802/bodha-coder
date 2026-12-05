@@ -3,19 +3,26 @@ import { formatCount } from "@/lib/format";
 import type { BulkAbilities } from "../queueRules";
 import { QUEUE_TEXT } from "../strings";
 
-interface BulkBarProps {
-  count: number;
-  abilities: BulkAbilities;
-  pending: boolean;
+export interface BulkHandlers {
   onClear: () => void;
   onApprove: () => void;
   onAssign: () => void;
   onVoid: () => void;
+  onRemind: () => void;
 }
 
-export function BulkBar({ count, abilities, pending, onClear, onApprove, onAssign, onVoid }: BulkBarProps) {
+interface BulkBarProps {
+  count: number;
+  abilities: BulkAbilities;
+  pending: boolean;
+  reminding: boolean;
+  handlers: BulkHandlers;
+}
+
+export function BulkBar({ count, abilities, pending, reminding, handlers }: BulkBarProps) {
   if (count === 0) return null;
   const amount = formatCount(count);
+  const busy = pending || reminding;
   return (
     <div
       role="region"
@@ -26,21 +33,26 @@ export function BulkBar({ count, abilities, pending, onClear, onApprove, onAssig
         <span className="font-semibold">{QUEUE_TEXT.selected(amount)}</span>
         {abilities.approve ? <span className="text-secondary"> · {QUEUE_TEXT.allMatch}</span> : null}
       </span>
-      <Button variant="plain" size="sm" onClick={onClear} disabled={pending}>
+      <Button variant="plain" size="sm" onClick={handlers.onClear} disabled={busy}>
         {QUEUE_TEXT.clear}
       </Button>
       {abilities.void ? (
-        <Button variant="danger" size="sm" onClick={onVoid} disabled={pending}>
+        <Button variant="danger" size="sm" onClick={handlers.onVoid} disabled={busy}>
           {QUEUE_TEXT.void(amount)}
         </Button>
       ) : null}
       {abilities.assign ? (
-        <Button size="sm" onClick={onAssign} disabled={pending}>
+        <Button size="sm" onClick={handlers.onAssign} disabled={busy}>
           {QUEUE_TEXT.assign}
         </Button>
       ) : null}
+      {abilities.remind ? (
+        <Button size="sm" pending={reminding} disabled={pending} onClick={handlers.onRemind}>
+          {QUEUE_TEXT.remindAll(amount)}
+        </Button>
+      ) : null}
       {abilities.approve ? (
-        <Button variant="primary" size="sm" pending={pending} onClick={onApprove}>
+        <Button variant="primary" size="sm" pending={pending} disabled={reminding} onClick={handlers.onApprove}>
           {QUEUE_TEXT.approve(amount)}
         </Button>
       ) : null}

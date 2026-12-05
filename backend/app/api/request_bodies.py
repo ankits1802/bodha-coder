@@ -21,6 +21,7 @@ __all__ = [
     "ProviderSigningBody",
     "QuestionBody",
     "RemindBody",
+    "RemindNotesBody",
     "SignBody",
     "SignItemBody",
     "WrittenBody",
@@ -29,6 +30,7 @@ __all__ = [
 ID_LENGTH = 36
 QUESTION_LENGTH = 1000
 MAX_SIGNED = 20
+MAX_REMINDED = 200
 
 
 class QuestionBody(Body):
@@ -57,6 +59,12 @@ class AskAgainBody(Body):
 class RemindBody(Body):
     extend: bool = False
     request_id: str | None = Field(default=None, min_length=1, max_length=ID_LENGTH)
+
+
+class RemindNotesBody(Body):
+    note_ids: list[Annotated[str, Field(min_length=1, max_length=ID_LENGTH)]] = Field(
+        min_length=1, max_length=MAX_REMINDED
+    )
 
 
 class CancelRequestBody(Body):

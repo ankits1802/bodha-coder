@@ -1,6 +1,9 @@
 from typing import Literal
 
+from pydantic import Field
+
 from app.api.responses.base import Role, View
+from app.api.responses.rounds import SampledGroup
 
 __all__ = [
     "AgreementSides",
@@ -10,6 +13,7 @@ __all__ = [
     "ComparisonSides",
     "ElementComparison",
     "EmComparison",
+    "GroupAgreement",
     "IcdComparison",
     "LevelMix",
     "LevelMixCount",
@@ -23,6 +27,7 @@ __all__ = [
     "ProviderAutonomyList",
     "QualityOptions",
     "Rate",
+    "RoundAgreement",
     "SampleItemRow",
     "SampleList",
     "SampleOverview",
@@ -215,3 +220,18 @@ class LevelMix(View):
     levels: list[LevelMixCount]
     test: LevelMixTest | None
     status: Literal["steady", "shifted", "not_enough"]
+
+
+class GroupAgreement(View):
+    level_group: SampledGroup
+    rounds: int
+    checked: int
+    right: int
+    not_right: int
+    agreement: Rate
+
+
+class RoundAgreement(View):
+    start: str = Field(alias="from")
+    end: str = Field(alias="to")
+    groups: list[GroupAgreement]

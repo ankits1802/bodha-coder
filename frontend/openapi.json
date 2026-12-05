@@ -8665,6 +8665,48 @@
         "title": "ForgotBody",
         "type": "object"
       },
+      "GroupAgreement": {
+        "additionalProperties": false,
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "integer"
+          },
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          },
+          "not_right": {
+            "title": "Not Right",
+            "type": "integer"
+          },
+          "right": {
+            "title": "Right",
+            "type": "integer"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_group",
+          "rounds",
+          "checked",
+          "right",
+          "not_right",
+          "agreement"
+        ],
+        "title": "GroupAgreement",
+        "type": "object"
+      },
       "GroupCounts": {
         "additionalProperties": false,
         "properties": {
@@ -16328,6 +16370,18 @@
       "ProviderMonthRow": {
         "additionalProperties": false,
         "properties": {
+          "accepted_lower": {
+            "title": "Accepted Lower",
+            "type": "integer"
+          },
+          "added_addendum": {
+            "title": "Added Addendum",
+            "type": "integer"
+          },
+          "approved_higher": {
+            "title": "Approved Higher",
+            "type": "integer"
+          },
           "asked": {
             "title": "Asked",
             "type": "integer"
@@ -16389,6 +16443,9 @@
           "high_risk",
           "straight_to_billing",
           "copied_text",
+          "accepted_lower",
+          "added_addendum",
+          "approved_higher",
           "kept_billed"
         ],
         "title": "ProviderMonthRow",
@@ -17863,6 +17920,52 @@
         "title": "RemindBody",
         "type": "object"
       },
+      "RemindNotesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "note_ids": {
+            "items": {
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Note Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "note_ids"
+        ],
+        "title": "RemindNotesBody",
+        "type": "object"
+      },
+      "RemindedNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "reminded": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reminded",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reminded",
+          "skipped"
+        ],
+        "title": "RemindedNotes",
+        "type": "object"
+      },
       "ReminderSent": {
         "additionalProperties": false,
         "properties": {
@@ -18916,6 +19019,33 @@
           "sample_pass_percent"
         ],
         "title": "ReviewSettingsBody",
+        "type": "object"
+      },
+      "RoundAgreement": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "title": "From",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAgreement"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "groups"
+        ],
+        "title": "RoundAgreement",
         "type": "object"
       },
       "RoundApproved": {
@@ -32288,6 +32418,16 @@
           },
           {
             "in": "query",
+            "name": "long_wait",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Long Wait",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
@@ -32559,6 +32699,95 @@
           }
         },
         "summary": "Assign",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/remind": {
+      "post": {
+        "operationId": "remind_many_api_notes_remind_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemindNotesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindedNotes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Remind Many",
         "tags": [
           "notes"
         ]
@@ -43851,6 +44080,119 @@
           }
         },
         "summary": "Auto Approve",
+        "tags": [
+          "quality"
+        ]
+      }
+    },
+    "/api/quality/rounds": {
+      "get": {
+        "operationId": "rounds_api_quality_rounds_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundAgreement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Rounds",
         "tags": [
           "quality"
         ]

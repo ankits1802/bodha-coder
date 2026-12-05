@@ -16,6 +16,7 @@ import type {
   ProviderAutonomy,
   ProviderAutonomyList,
   QualityOptions,
+  RoundAgreement,
   SampleInput,
   SampleList,
   SampleOverview,
@@ -56,6 +57,10 @@ export function setAutoApprove(providerId: string, on: boolean): Promise<Provide
 
 export function getLevelMix(): Promise<LevelMix> {
   return request<LevelMix>("/api/quality/level-mix");
+}
+
+export function getRoundAgreement(from: string, to: string): Promise<RoundAgreement> {
+  return request<RoundAgreement>("/api/quality/rounds", { query: { from, to } });
 }
 
 export function getEvaluations(): Promise<EvalRuns> {

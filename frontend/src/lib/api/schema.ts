@@ -1791,6 +1791,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remind_many_api_notes_remind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/reopen": {
         parameters: {
             query?: never;
@@ -3560,6 +3576,22 @@ export interface paths {
         };
         get?: never;
         put: operations["auto_approve_api_quality_providers__provider_id__auto_approve_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quality/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rounds_api_quality_rounds_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5563,6 +5595,14 @@ export interface components {
         ForgotBody: {
             email: string;
         };
+        GroupAgreement: {
+            agreement: components["schemas"]["Rate"];
+            checked: number;
+            level_group: "level_correct" | "billed_lower";
+            not_right: number;
+            right: number;
+            rounds: number;
+        };
         GroupCounts: {
             billed_higher: components["schemas"]["LaneCount"];
             billed_lower: components["schemas"]["LaneCount"];
@@ -6701,6 +6741,9 @@ export interface components {
             providers: components["schemas"]["ProviderMonthRow"][];
         };
         ProviderMonthRow: {
+            accepted_lower: number;
+            added_addendum: number;
+            approved_higher: number;
             asked: number;
             billed_too_high: number;
             billed_too_low: number;
@@ -6919,6 +6962,13 @@ export interface components {
             extend?: boolean;
             request_id?: string | null;
         };
+        RemindNotesBody: {
+            note_ids: string[];
+        };
+        RemindedNotes: {
+            reminded: string[];
+            skipped: string[];
+        };
         ReminderSent: {
             expires_at: string;
             extended: boolean;
@@ -7074,6 +7124,11 @@ export interface components {
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;
+        };
+        RoundAgreement: {
+            from: string;
+            groups: components["schemas"]["GroupAgreement"][];
+            to: string;
         };
         RoundApproved: {
             approved: string[];
@@ -13591,6 +13646,7 @@ export interface operations {
                 batch_id?: string | null;
                 assigned?: string | null;
                 overdue?: boolean;
+                long_wait?: boolean;
                 sort?: "due" | "impact";
                 offset?: number;
             };
@@ -13722,6 +13778,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignedNotes"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remind_many_api_notes_remind_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindNotesBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemindedNotes"];
                 };
             };
             401: {
@@ -20786,6 +20899,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderAutonomy"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rounds_api_quality_rounds_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoundAgreement"];
                 };
             };
             401: {

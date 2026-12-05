@@ -13,6 +13,7 @@ from app.codes.billing_codes import claim_changes
 from app.core.calendar import month_bounds
 from app.core.errors import NotFound
 from app.models import (
+    LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
     VOIDED,
     AddendumRequest,
@@ -31,11 +32,12 @@ from app.services.query_governance import ASKED_STATUSES
 
 __all__ = [
     "EM_OUTCOMES",
+    "LEVEL_ANSWER_COUNTS",
     "NO_PROVIDER",
     "PROVIDER_MONTH_COUNTS",
     "MonthVisit",
     "flagged_notes",
-    "kept_billed_counts",
+    "level_answer_counts",
     "provider_month",
     "provider_month_rows",
 ]
@@ -54,8 +56,12 @@ PROVIDER_MONTH_COUNTS = (
     "straight_to_billing",
     "copied_text",
 )
-
-KEPT_BILLED = "keep"
+LEVEL_ANSWER_COUNTS = {
+    "accept": "accepted_lower",
+    "addendum": "added_addendum",
+    "approve": "approved_higher",
+    "keep": "kept_billed",
+}
 
 
 @dataclass(frozen=True)
@@ -79,26 +85,36 @@ async def provider_month(db: AsyncSession, practice_id: str, month: str) -> dict
     visits = await _visits(db, practice_id, first, after)
     rows = provider_month_rows(visits)
     copied = await copied_text_counts(db, practice_id, first, after)
-    kept = await kept_billed_counts(db, practice_id, first, after)
+    answered = await level_answer_counts(db, practice_id, first, after)
     for row in rows:
         row["copied_text"] = copied.get(row["provider_id"], 0)
-        row["kept_billed"] = kept.get(row["provider_id"], 0)
+        row.update(answered.get(row["provider_id"], _no_answers()))
     return {"month": month, "providers": rows}
 
 
-async def kept_billed_counts(db: AsyncSession, practice_id: str, first: date, after: date) -> dict[str, int]:
+async def level_answer_counts(
+    db: AsyncSession, practice_id: str, first: date, after: date
+) -> dict[str, dict[str, int]]:
+    answer = ProviderAttestation.answer
     rows = await db.execute(
-        select(ProviderAttestation.provider_id, func.count(func.distinct(ProviderAttestation.note_id)))
+        select(ProviderAttestation.provider_id, answer, func.count(func.distinct(ProviderAttestation.note_id)))
         .join(Note, Note.id == ProviderAttestation.note_id)
         .where(
             ProviderAttestation.practice_id == practice_id,
-            ProviderAttestation.answer == KEPT_BILLED,
-            Note.service_date >= first,
-            Note.service_date < after,
+            ProviderAttestation.purpose == LEVEL_CHANGE_PURPOSE,
+            answer.in_(list(LEVEL_ANSWER_COUNTS)),
+            *_visits_in(practice_id, first, after),
         )
-        .group_by(ProviderAttestation.provider_id)
+        .group_by(ProviderAttestation.provider_id, answer)
     )
-    return {provider_id: count for provider_id, count in rows.all()}
+    counts: dict[str, dict[str, int]] = {}
+    for provider_id, chosen, count in rows.all():
+        counts.setdefault(provider_id, _no_answers())[LEVEL_ANSWER_COUNTS[chosen]] = count
+    return counts
+
+
+def _no_answers() -> dict[str, int]:
+    return dict.fromkeys(LEVEL_ANSWER_COUNTS.values(), 0)
 
 
 def provider_month_rows(visits: Iterable[MonthVisit]) -> list[dict[str, Any]]:

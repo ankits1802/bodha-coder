@@ -51,6 +51,7 @@ async def queue(
     batch_id: str | None = None,
     assigned: Annotated[str | None, Query(pattern=ASSIGNED_PATTERN)] = None,
     overdue: bool = False,
+    long_wait: bool = False,
     sort: QueueSort = DUE_SORT,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
@@ -63,22 +64,15 @@ async def queue(
         batch_id=batch_id,
         assigned=actor.user.id if assigned == "me" else assigned,
         overdue=overdue,
+        long_wait=long_wait,
         sort=sort,
     )
     query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
     record_access(db, actor, "listed notes", detail=f"lane {lane or 'all'}, {len(rows)} rows")
     await db.commit()
-    return {
-        "items": rows,
-        "lanes": await worklists.lane_counts(db, actor.practice_id),
-        "provider_reasons": await worklists.provider_reason_counts(db, actor.practice_id),
-        "groups": await worklists.group_counts(db, actor.practice_id),
-        "total": await worklists.count_of(db, query),
-        "all_total": await worklists.count_of(db, worklists.queue_query(actor.practice_id, QueueFilter())),
-        "failed": await worklists.failed_count(db, actor.practice_id),
-        "page_size": worklists.PAGE_SIZE,
-    }
+    total = await worklists.count_of(db, query)
+    return {"items": rows, "total": total, **await worklists.queue_counts(db, actor.practice_id)}
 
 
 @router.get("/queue-views", response_model=QueueViews)
