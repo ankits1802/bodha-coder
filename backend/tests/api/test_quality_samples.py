@@ -224,7 +224,7 @@ async def test_a_trainee_codes_blind_then_sees_bodha_the_claim_and_a_running_sco
     assert [(row["purpose"], row["done"]) for row in training_sets] == [("training", 1)]
 
 
-BLIND_ROUTES = ("", "/document", "/defense-packet", "/claim-checks", "/day", "/addendum.txt")
+BLIND_ROUTES = ("", "/document", "/document/file", "/defense-packet", "/claim-checks", "/day", "/addendum.txt")
 
 
 async def test_a_note_in_an_open_blind_audit_stays_hidden_from_its_reviewer_until_coded(harness, icd_catalog):

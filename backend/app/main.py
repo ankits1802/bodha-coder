@@ -66,6 +66,7 @@ from app.core.errors import CODE_BY_STATUS, SERVER_ERROR_MESSAGE, AppError, Inva
 from app.core.logging import RequestLog, configure_logging
 
 configure_logging()
+NO_STORE = "no-store"
 
 
 @asynccontextmanager
@@ -164,9 +165,13 @@ async def server_error(request: Request, error: Exception) -> JSONResponse:
 @app.middleware("http")
 async def no_store(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store"
+    if request.url.path.startswith("/api/") and not forbids_storing(response.headers.get("Cache-Control")):
+        response.headers["Cache-Control"] = NO_STORE
     return response
+
+
+def forbids_storing(cache_control: str | None) -> bool:
+    return NO_STORE in {part.strip().lower() for part in (cache_control or "").split(",")}
 
 
 app.add_middleware(RequestLog)

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import Response
 
 from app.api.blinding import SightedDecider, SightedReader
 from app.api.bodies import (
@@ -22,7 +23,7 @@ from app.api.bodies import (
     VoidNotesBody,
 )
 from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody
-from app.api.responses.base import DocumentLink, ExactRoute
+from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
 from app.api.responses.note_actions import (
     ApprovedNotes,
     AssignedNotes,
@@ -63,6 +64,7 @@ from app.services import (
     reminders,
     review_actions,
 )
+from app.services.note_files import PDF_TYPE
 from app.services.note_returns import checked_return_reason
 from app.services.override_reasons import OverrideReason, checked_reason
 from app.services.records import NewDocument, replace_document
@@ -85,6 +87,12 @@ async def detail(note_id: str, db: Db, actor: SightedReader) -> dict[str, Any]:
 @router.get("/{note_id}/document", response_model=DocumentLink)
 async def document(note_id: str, db: Db, actor: SightedReader, store: Store) -> dict[str, str]:
     return {"url": await note_view.pdf_link(db, store, actor, note_id)}
+
+
+@router.get("/{note_id}/document/file", **file_download(PDF_TYPE))
+async def document_file(note_id: str, db: Db, actor: SightedReader, store: Store) -> Response:
+    pdf = await note_view.pdf_file(db, store, actor, note_id)
+    return inline_file(pdf.content, PDF_TYPE, pdf.file_name)
 
 
 @router.post("/{note_id}/document", response_model=NoteState)
