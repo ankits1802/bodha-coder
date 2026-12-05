@@ -1,5 +1,6 @@
 import type {
   AttestationAnswer,
+  AttestationRecord,
   Choice,
   ExportFormat,
   NoteChangeField,
@@ -271,6 +272,7 @@ export const REVIEW_TEXT = {
     } satisfies Record<AttestationAnswer, string>,
     confirmed: (wording: string) => `Confirmed: ${wording}`,
     from: (address: string) => `From ${address}`,
+    via: { link: "Secure link", account: "Signed in to Bodha Assure" } satisfies Record<AttestationRecord["via"], string>,
     noteThread: "Note",
     changes: "Changes",
     returns: "Returned to the coder",

@@ -14,6 +14,9 @@ __all__ = [
     "code_email",
     "minutes_needed",
     "next_daily_send",
+    "nudge_email",
+    "nudge_subject",
+    "nudge_text",
 ]
 
 DAILY_SEND = time(9)
@@ -21,6 +24,7 @@ MINUTES_PER_NOTE = 1
 MINUTES_PER_QUESTION = 1
 OPT_OUT = "Reply STOP to opt out."
 FOOTER_MARK = "--"
+SIGN_IN_ACTION = "Sign in to Bodha Assure"
 
 
 @dataclass(frozen=True)
@@ -82,6 +86,27 @@ def bundle_text(bundle: Bundle) -> str:
     )
 
 
+def nudge_subject(bundle: Bundle) -> str:
+    lead = "Reminder: " if bundle.reminder else ""
+    return f"{lead}{_waiting(bundle)}"
+
+
+def nudge_email(bundle: Bundle) -> str:
+    lines = [
+        f"Hello {bundle.provider_name},",
+        f"{_waiting(bundle)}.",
+        f"{SIGN_IN_ACTION}: {bundle.link}",
+        FOOTER_MARK,
+        f"You receive this because {bundle.practice_name} lists you as a provider in Bodha Assure.",
+        "Bodha Assure never asks for a password by email.",
+    ]
+    return "\n".join(lines)
+
+
+def nudge_text(bundle: Bundle) -> str:
+    return f"{_waiting(bundle)}. {SIGN_IN_ACTION}: {bundle.link} {OPT_OUT}"
+
+
 def code_email(code: str, minutes: int) -> tuple[str, str]:
     return (
         "Your verification code",
@@ -111,6 +136,11 @@ def _contact_line(bundle: Bundle) -> str:
     if bundle.contact_phone:
         return f"Questions about this request? Call {practice} at {bundle.contact_phone} or reply to this email."
     return f"Questions about this request? Reply to this email to reach {practice}."
+
+
+def _waiting(bundle: Bundle) -> str:
+    verb = "needs" if bundle.notes == 1 else "need"
+    return f"{_notes(bundle.notes)} {verb} you at {bundle.practice_name}"
 
 
 def _notes(count: int) -> str:

@@ -6,7 +6,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Select } from "@/components/ui/Select";
 import { useAction } from "@/hooks/useAction";
 import { setDomainJoin, type DomainScope } from "@/lib/api/domains";
-import type { DomainClaim, DomainJoinMode, PracticeRole } from "@/lib/api/types";
+import type { DomainClaim, DomainJoinMode, StaffRole } from "@/lib/api/types";
 import { AUTO_ROLE_OPTIONS, MODE_OPTIONS, joinRoleFor } from "./domainModel";
 import { DOMAIN_TEXT } from "./strings";
 
@@ -20,7 +20,7 @@ const words = DOMAIN_TEXT;
 
 export function JoinSetting({ scope, claim, onChanged }: JoinSettingProps) {
   const [mode, setMode] = useState<DomainJoinMode>(claim.join_mode);
-  const [role, setRole] = useState<PracticeRole>(joinRoleFor("auto", claim.join_role));
+  const [role, setRole] = useState<StaffRole>(joinRoleFor("auto", claim.join_role));
   const [saved, setSaved] = useState(false);
   const save = useAction(setDomainJoin);
   const unchanged = mode === claim.join_mode && (mode !== "auto" || role === claim.join_role);

@@ -48,6 +48,7 @@ export const SHARED_TEXT = {
   codeAdded: "add",
   codeChanged: "changes to",
   monthPicker: { label: "Month" },
+  patient: "Patient",
   noteRow: {
     meta: (provider: string, place: string, day: string) => `${provider} · ${place} · seen ${day}`,
     dueIn: "Due in",
@@ -66,6 +67,7 @@ export const SHARED_TEXT = {
     mainLabel: "Main",
     platformLabel: "Platform",
     today: "Today",
+    myNotes: "My notes",
     inbox: "Inbox",
     upload: "Upload notes",
     queue: "Review queue",

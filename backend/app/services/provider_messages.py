@@ -25,14 +25,28 @@ from app.models import (
     ProviderMessageRequest,
     User,
 )
+from app.models.review_audit import VIA_ACCOUNT, VIA_LINK
 from app.services.audit_log import record_activity
 from app.services.billing_profile import billing_profile
+from app.services.inbox import Notice, notify
+from app.services.provider_accounts import signed_in_account
 from app.services.provider_channels import EMAIL, usable_channel
-from app.services.provider_mail import DAILY_SEND, Asker, Bundle, bundle_email, bundle_subject, bundle_text
+from app.services.provider_mail import (
+    DAILY_SEND,
+    Asker,
+    Bundle,
+    bundle_email,
+    bundle_subject,
+    bundle_text,
+    nudge_email,
+    nudge_subject,
+    nudge_text,
+)
 from app.services.request_activity import ASKED, REMINDER, WITHDRAWN, MessageFacts, message_facts
 
 __all__ = [
     "MESSAGED",
+    "MY_NOTES_PATH",
     "Plan",
     "deliver_plan",
     "deliver_safely",
@@ -45,6 +59,8 @@ __all__ = [
 logger = logging.getLogger("bodha.provider_messages")
 MESSAGED = "provider messaged"
 PHONE_DIGITS = 10
+MY_NOTES_PATH = "/my-notes"
+REQUESTS_NOTICE = "provider_requests"
 
 
 @dataclass(frozen=True)
@@ -140,26 +156,64 @@ async def deliver_plan(db: AsyncSession, messenger: Messenger, provider: Provide
     if not plan.mailed:
         return False
     practice = await db.get_one(Practice, provider.practice_id)
-    token, newest = random_token(), plan.mailed[-1]
-    channel = usable_channel(newest.channel, name=provider.name, email=provider.email)
-    kind = ASKED if plan.new else REMINDER
+    account = await signed_in_account(db, provider)
+    token = None if account is not None else random_token()
+    message = await _new_message(db, provider, plan, token)
+    _link_requests(db, message, plan)
+    link = f"{get_settings().app_url}{MY_NOTES_PATH}" if token is None else f"{get_settings().app_url}/respond#{token}"
+    bundle = await _bundle(db, practice, provider, plan, link=link)
+    sender = MailSender(practice.name, await _reply_to(db, plan.mailed[-1]))
+    if account is None:
+        await _send_link(messenger, provider, message.channel, bundle, sender)
+    else:
+        await _send_nudge(messenger, (account, provider), message.channel, bundle, sender)
+        await _notify_account(db, account, practice, plan)
+    detail = f"{message.kind}: {len(plan.new)} new, {len(plan.reminded)} reminded, {len(plan.withdrawn)} withdrawn"
+    record_activity(db, None, MESSAGED, practice_id=practice.id, detail=f"{detail}; {message.via}")
+    return True
+
+
+async def _new_message(db: AsyncSession, provider: Provider, plan: Plan, token: str | None) -> ProviderMessage:
+    channel = usable_channel(plan.mailed[-1].channel, name=provider.name, email=provider.email)
     message = ProviderMessage(
-        practice_id=practice.id, provider_id=provider.id, kind=kind, channel=channel, token_hash=digest(token)
+        practice_id=provider.practice_id,
+        provider_id=provider.id,
+        kind=ASKED if plan.new else REMINDER,
+        channel=channel,
+        via=VIA_LINK if token is not None else VIA_ACCOUNT,
+        token_hash=digest(token) if token is not None else None,
     )
     db.add(message)
     await db.flush()
-    _link_requests(db, message, plan)
-    bundle = await _bundle(db, practice, provider, plan, link=f"{get_settings().app_url}/respond#{token}")
-    sender = MailSender(practice.name, await _reply_to(db, newest))
+    return message
+
+
+async def _send_link(
+    messenger: Messenger, provider: Provider, channel: str, bundle: Bundle, sender: MailSender
+) -> None:
     if channel == EMAIL:
-        await messenger.email(
-            provider.email or "", subject=bundle_subject(bundle), body=bundle_email(bundle), sender=sender
-        )
+        subject, body = bundle_subject(bundle), bundle_email(bundle)
+        await messenger.email(provider.email or "", subject=subject, body=body, sender=sender)
     else:
         await messenger.sms(provider.phone or "", body=bundle_text(bundle))
-    detail = f"{kind}: {len(plan.new)} new, {len(plan.reminded)} reminded, {len(plan.withdrawn)} withdrawn"
-    record_activity(db, None, MESSAGED, practice_id=practice.id, detail=detail)
-    return True
+
+
+async def _send_nudge(
+    messenger: Messenger, people: tuple[User, Provider], channel: str, bundle: Bundle, sender: MailSender
+) -> None:
+    account, provider = people
+    if channel == EMAIL:
+        await messenger.email(account.email, subject=nudge_subject(bundle), body=nudge_email(bundle), sender=sender)
+    else:
+        await messenger.sms(provider.phone or "", body=nudge_text(bundle))
+
+
+async def _notify_account(db: AsyncSession, account: User, practice: Practice, plan: Plan) -> None:
+    if not plan.new:
+        return
+    notes = len({item.note_id for item in plan.mailed})
+    notice = Notice(REQUESTS_NOTICE, practice.name, payload={"notes": notes})
+    await notify(db, practice.id, [account.id], notice)
 
 
 async def deliver_safely(db: AsyncSession, messenger: Messenger, provider: Provider, plan: Plan) -> int:

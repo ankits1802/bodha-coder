@@ -1,3 +1,4 @@
+import { patientLine } from "@/components/shared/patientLine";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -15,12 +16,6 @@ interface RequestHeaderProps {
 
 export function visitHeading(request: ProviderRequest): string {
   return RESPOND_TEXT.visit(formatCalendarDay(request.service_date, "year"));
-}
-
-function patientLine(request: ProviderRequest): string {
-  const { name, age, sex } = request.patient;
-  const person = [age === null ? null : String(age), sex].filter((part) => part !== null && part !== "").join(", ");
-  return [name ?? RESPOND_TEXT.patientUnknown, person, request.visit_type, request.place_name].filter(Boolean).join(" · ");
 }
 
 function DocumentIcon() {

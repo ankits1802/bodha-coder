@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import type { PracticeRole } from "@/lib/api/types";
+import type { StaffRole } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { PRACTICE_ROLES } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 import type { InviteRow, RowErrors } from "./inviteRows";
 import { INVITE_ROWS_TEXT } from "./strings";
 
@@ -58,10 +58,10 @@ export function InviteRowFields({ row, number, errors, removable, onChange, onRe
           />
           <Problem id={ids.email} text={errors.email} />
         </span>
-        <Select<PracticeRole>
+        <Select<StaffRole>
           label={words.roleFor(number)}
           value={row.role}
-          options={PRACTICE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+          options={STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
           onChange={(role) => onChange({ ...row, role })}
         />
         <Button size="sm" variant="plain" className="justify-self-start" disabled={!removable} aria-label={words.removeFor(number)} onClick={onRemove}>

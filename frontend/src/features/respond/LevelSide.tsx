@@ -3,11 +3,11 @@
 import { useId, useState } from "react";
 import { Panel } from "@/components/ui/Panel";
 import { useAction } from "@/hooks/useAction";
-import { answerLevelChange } from "@/lib/api/respond";
 import type { LevelChangeBody, LevelChangeResult, LevelChangeView, ProviderRequest, SignatureView } from "@/lib/api/types";
 import { LevelChangeForm, type LevelReply } from "./LevelChangeForm";
+import { LevelRows } from "./LevelRows";
 import { NotePanel } from "./NotePanel";
-import { watchExpiry, type SessionHandle } from "./providerSession";
+import type { SessionHandle } from "./providerSession";
 import { RequestHeader } from "./RequestHeader";
 import { usePdf } from "./RequestSection";
 import { RESPOND_TEXT } from "./strings";
@@ -35,9 +35,9 @@ export function LevelSide({ request, change, remembered, providerName, session }
   const headingId = useId();
   const pdf = usePdf(session, request.id);
   const send = useAction(async (reply: LevelReply, signing: ProviderSigning) => {
-    const choice = await watchExpiry(signing.choose(session.providerToken), session.onExpired);
+    const choice = await signing.choose(session.channel);
     const body: LevelChangeBody = { ...reply, ...choice, request_id: request.id };
-    return watchExpiry(answerLevelChange(session.providerToken, body), session.onExpired);
+    return session.channel.answerLevel(body);
   });
   const [result, setResult] = useState<LevelChangeResult | null>(null);
 
@@ -52,6 +52,7 @@ export function LevelSide({ request, change, remembered, providerName, session }
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-separator pt-7 first:border-t-0 first:pt-0">
       <RequestHeader request={request} headingId={headingId} pdfPending={pdf.pending} pdfError={pdf.error} onOpenPdf={() => void pdf.run()} />
       <NotePanel request={request} />
+      {request.level_rows && request.level_rows.length > 0 ? <LevelRows rows={request.level_rows} /> : null}
       {result ? (
         <Answered result={result} />
       ) : (

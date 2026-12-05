@@ -10,7 +10,7 @@ from app.api.routes.billing import INSIGHT_PERIODS
 from app.api.usage_bodies import UsageBatchBody
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
-from app.core.roles import ADMINS, HQ, PRACTICE_ROLES
+from app.core.roles import ADMINS, HQ, STAFF_ROLES
 from app.services import usage, usage_figures
 
 router = APIRouter(tags=["usage"], route_class=ExactRoute)
@@ -24,9 +24,7 @@ def _period(days: int) -> int:
 
 
 @router.post("/usage/events", status_code=204)
-async def record_events(
-    body: UsageBatchBody, db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]
-) -> None:
+async def record_events(body: UsageBatchBody, db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))]) -> None:
     records = [usage.UsageRecord(**{**event.model_dump(), "event_id": str(event.event_id)}) for event in body.events]
     await usage.record_usage(db, actor, records)
 

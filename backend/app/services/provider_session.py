@@ -26,7 +26,8 @@ from app.models import (
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
 from app.services.audit_log import record_provider_access
 from app.services.note_texts import current_texts, note_texts
-from app.services.provider_links import is_open, link_requests, open_requests
+from app.services.provider_levels import level_rows
+from app.services.provider_links import is_open, link_requests, open_requests, waiting_requests
 
 __all__ = [
     "DRAFT_SAVED",
@@ -44,6 +45,7 @@ __all__ = [
 
 DRAFT_SAVED = "saved draft answers"
 NOT_OPEN = "this request is closed"
+NO_NOTE = "note not found"
 OPEN_STATUS = "sent"
 
 
@@ -56,17 +58,13 @@ class RequestCard:
     requested_by: str | None
     draft: AddendumDraft | None
     preview: str | None
+    levels: list[dict[str, Any]] | None = None
 
 
 async def session_requests(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:
     now = utcnow()
     opened = await open_requests(db, actor.provider_id, actor.practice_id, now)
-    signed = [
-        item
-        for item in await link_requests(db, actor.link_id)
-        if item.status == "answered" and item.provider_id == actor.provider_id
-    ]
-    merged = {item.id: item for item in [*opened, *signed]}
+    merged = {item.id: item for item in [*opened, *await _signed_requests(db, actor)]}
     return sorted(merged.values(), key=lambda item: item.created_at)
 
 
@@ -77,12 +75,19 @@ async def session_request(db: AsyncSession, actor: ProviderActor, request_id: st
     return found
 
 
-async def provider_requests(db: AsyncSession, actor: ProviderActor) -> tuple[Provider, Practice, list[RequestCard]]:
+async def provider_requests(
+    db: AsyncSession, actor: ProviderActor, *, note_id: str | None = None
+) -> tuple[Provider, Practice, list[RequestCard]]:
     provider = await db.get_one(Provider, actor.provider_id)
     practice = await db.get_one(Practice, actor.practice_id)
-    cards = [await _card(db, provider, practice, request) for request in await session_requests(db, actor)]
+    requests = [item for item in await session_requests(db, actor) if note_id in (None, item.note_id)]
+    if note_id is not None and not requests:
+        raise NotFound(NO_NOTE)
+    cards = [await _card(db, actor, (provider, practice), request) for request in requests]
     for card in cards:
         record_provider_access(db, actor, provider.name, "opened addendum request", note_id=card.note.id)
+    if actor.signed_in:
+        _mark_seen([card.request for card in cards], utcnow())
     await db.commit()
     return provider, practice, cards
 
@@ -137,7 +142,10 @@ def signing_day(practice: Practice, moment: datetime) -> date:
     return moment.astimezone(zone_named(practice.time_zone)).date()
 
 
-async def _card(db: AsyncSession, provider: Provider, practice: Practice, request: AddendumRequest) -> RequestCard:
+async def _card(
+    db: AsyncSession, actor: ProviderActor, owners: tuple[Provider, Practice], request: AddendumRequest
+) -> RequestCard:
+    provider, practice = owners
     note = await db.get_one(Note, request.note_id)
     draft = await db.scalar(select(AddendumDraft).where(AddendumDraft.request_id == request.id))
     place = await db.get(PlaceOfService, note.place_code)
@@ -150,7 +158,25 @@ async def _card(db: AsyncSession, provider: Provider, practice: Practice, reques
         requested_by=requester.name if requester else None,
         draft=draft,
         preview=_text_for(provider, practice, request, note, draft) if draft else None,
+        levels=await level_rows(db, request) if actor.signed_in else None,
     )
+
+
+async def _signed_requests(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:
+    if actor.link_id is None:
+        return await waiting_requests(db, actor.provider_id, actor.practice_id)
+    return [
+        item
+        for item in await link_requests(db, actor.link_id)
+        if item.status == "answered" and item.provider_id == actor.provider_id
+    ]
+
+
+def _mark_seen(requests: Sequence[AddendumRequest], now: datetime) -> None:
+    for request in requests:
+        if is_open(request, now):
+            request.link_opened_at = request.link_opened_at or now
+            request.verified_at = request.verified_at or now
 
 
 async def _preview(db: AsyncSession, request: AddendumRequest, draft: AddendumDraft) -> str | None:

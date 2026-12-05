@@ -29,6 +29,7 @@ from app.services.billing_profile import (
 from app.services.first_run import CHECKS_REVIEWED, SECURITY_REVIEWED, first_run_view, mark_first_run
 from app.services.payers import has_active_payer, payer_list, require_active_payer
 from app.services.plan_limits import ensure_provider_room
+from app.services.provider_accounts import end_provider_sign_in
 from app.services.provider_channels import CHANNELS, CONTACT_FIELDS, EMAIL, TEXT, usable_channel
 from app.services.provider_details import DETAIL_FIELDS, validated_details
 from app.services.service_tiers import refuse_out_of_tier
@@ -214,6 +215,8 @@ async def save_provider(db: AsyncSession, actor: Actor, values: dict[str, Any], 
     provider = await _provider_to_save(db, actor, provider_id)
     if clean["active"] and not provider.active:
         await ensure_provider_room(db, actor.own_practice, 1)
+    if provider.active and not clean["active"]:
+        await end_provider_sign_in(db, actor, provider)
     for field, value in clean.items():
         setattr(provider, field, value)
     db.add(provider)

@@ -115,3 +115,5 @@ expired request no longer blocks a repeat).
   (`provider_session.drop_closed_drafts`). Signing still deletes its own draft at once.
 
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): a level request is answered with the provider's two choices, holds the claim while open, and an expired one releases a lower level or reopens a higher one.
+
+Amended by [0089](0089-provider-accounts.md): a provider with an account is nudged to sign in, with no link token or code, instead of sent a link.

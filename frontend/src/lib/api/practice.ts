@@ -65,6 +65,22 @@ export function removeProvider(providerId: string): Promise<ProviderRemoval> {
   return request<ProviderRemoval>(`/api/providers/${encodeURIComponent(providerId)}`, { method: "DELETE" });
 }
 
+function signInPath(providerId: string): string {
+  return `/api/providers/${encodeURIComponent(providerId)}/sign-in`;
+}
+
+export function inviteProviderToSignIn(providerId: string): Promise<void> {
+  return requestNothing(signInPath(providerId), { method: "POST" });
+}
+
+export function resendProviderInvite(providerId: string): Promise<void> {
+  return requestNothing(`${signInPath(providerId)}/resend`, { method: "POST" });
+}
+
+export function removeProviderSignIn(providerId: string): Promise<void> {
+  return requestNothing(signInPath(providerId), { method: "DELETE" });
+}
+
 export function importProviders(csv: string): Promise<ImportedProviders> {
   return request<ImportedProviders>("/api/providers/import", { body: { csv } });
 }

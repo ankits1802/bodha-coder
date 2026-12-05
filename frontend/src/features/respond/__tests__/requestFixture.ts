@@ -22,6 +22,7 @@ export function providerRequest(changes: Partial<ProviderRequest> = {}): Provide
     addendum_text: null,
     attestation: "This is clinically accurate",
     level_change: null,
+    level_rows: null,
     draft: null,
     preview: null,
     ...changes,

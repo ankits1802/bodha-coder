@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAction } from "@/hooks/useAction";
 import { removeMember, resendInvite, resetMemberMfa, sendPasswordReset, updateMember } from "@/lib/api/team";
-import type { PracticeRole, TeamMember } from "@/lib/api/types";
+import type { StaffRole, TeamMember } from "@/lib/api/types";
 import { TEAM_TEXT, type ConfirmKind, type SendKind } from "./strings";
 
 export interface PendingConfirm {
@@ -27,7 +27,7 @@ export function useTeamActions(onChanged: () => void) {
   const quick = useAction(runTask);
   const confirmed = useAction(runConfirmed);
 
-  async function changeRole(member: TeamMember, role: PracticeRole): Promise<void> {
+  async function changeRole(member: TeamMember, role: StaffRole): Promise<void> {
     setNotice(null);
     const outcome = await quick.run(() => updateMember(member.id, { role }));
     if (!outcome.ok) return;

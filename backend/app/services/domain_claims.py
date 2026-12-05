@@ -14,7 +14,8 @@ from app.core.config import get_settings
 from app.core.deps import Actor, Client
 from app.core.errors import Conflict, Invalid, NotFound, Unauthorized
 from app.core.security import digest, random_token
-from app.models import PRACTICE_MEMBER_ROLES, DomainClaim, Practice, utcnow
+from app.models import DomainClaim, Practice, utcnow
+from app.models.accounts import STAFF_MEMBER_ROLES
 from app.services.audit_log import SystemActor, record_activity, record_practice_access, record_system_access
 from app.services.email_domains import ADMIN_MAILBOXES, claimable_domain
 from app.services.rate_limits import DOMAIN_CHECKS_PER_CLAIM, DOMAIN_EMAILS_PER_CLAIM, DOMAIN_LINKS_PER_IP, hit
@@ -220,7 +221,7 @@ async def change_join(
     claim, practice = await _owned(db, scope, claim_id)
     if claim.verified_at is None:
         raise Conflict("verify the domain first")
-    if role not in PRACTICE_MEMBER_ROLES:
+    if role not in STAFF_MEMBER_ROLES:
         raise Invalid("choose a role")
     if mode == "auto" and role == "admin":
         raise Invalid(NO_ADMIN_BY_DEFAULT)

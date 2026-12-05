@@ -9,6 +9,12 @@ export const COMPLIANCE_PATH = "/compliance";
 export const BILLING_PATH = "/billing";
 export const HISTORY_OPEN = "1";
 export const ORGANIZATIONS_PATH = "/organizations";
+export const MY_NOTES_PATH = "/my-notes";
+export const INBOX_PATH = "/inbox";
+
+export function myNotePath(noteId: string): string {
+  return `${MY_NOTES_PATH}/${encodeURIComponent(noteId)}`;
+}
 
 export type OrganizationTab = "insights" | "plan" | "domains" | "sign-in";
 

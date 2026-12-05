@@ -20,7 +20,7 @@ from app.api.responses.work import (
 )
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
-from app.core.roles import COMPLIANCE, NOTE_READERS, PRACTICE_ROLES
+from app.core.roles import COMPLIANCE, NOTE_READERS, STAFF_ROLES
 from app.services import provider_month, queue_views, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
@@ -31,7 +31,7 @@ Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 
 
 @router.get("/today", response_model=TodaySummary)
-async def today(db: Db, actor: Annotated[Actor, Depends(require(*PRACTICE_ROLES))]) -> dict[str, Any]:
+async def today(db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))]) -> dict[str, Any]:
     summary = await worklists.today(db, actor.practice_id, actor.zone)
     if actor.role == "viewer":
         summary["next_up"] = []

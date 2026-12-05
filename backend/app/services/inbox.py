@@ -43,6 +43,7 @@ PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     "compliance_returned": ("reason",),
     "join_requested": ("request_id",),
     "claim_rejected": ("source", "claims"),
+    "provider_requests": ("notes",),
 }
 PayloadValue = str | int | bool
 

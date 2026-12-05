@@ -9,11 +9,11 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.inbox import InboxCount, InboxPage
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
-from app.core.roles import NOTE_READERS
+from app.core.roles import INBOX_READERS
 from app.services import inbox
 
 router = APIRouter(prefix="/inbox", tags=["inbox"], route_class=ExactRoute)
-Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
+Reader = Annotated[Actor, Depends(require(*INBOX_READERS))]
 
 
 @router.get("", response_model=InboxPage)

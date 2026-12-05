@@ -21,7 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, TEXT_SIZES, THEMES
+from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, PROVIDER_ROLE, TEXT_SIZES, THEMES
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp, utcnow
 from app.models.review_audit import OVERRIDE_NOTE_LENGTH, override_checks
 from app.models.review_rounds import LEVEL_GROUPS
@@ -68,6 +68,7 @@ DEFAULT_TIME_ZONE = "America/Chicago"
 DEFAULT_SAMPLE_CORRECT = 5
 DEFAULT_SAMPLE_LOWER = 10
 DEFAULT_PASS_PERCENT = 95
+DEFAULT_TWO_STEP_ROLES = ("admin", "compliance", PROVIDER_ROLE)
 
 
 class Practice(IdMixin, Base):
@@ -93,7 +94,7 @@ class Practice(IdMixin, Base):
     renews_on: Mapped[date | None] = mapped_column(Date)
     setup: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     checks: Mapped[dict[str, bool]] = mapped_column(JSONB, default=lambda: dict(DEFAULT_CHECKS))
-    mfa_roles: Mapped[list[str]] = mapped_column(JSONB, default=lambda: ["admin", "compliance"])
+    mfa_roles: Mapped[list[str]] = mapped_column(JSONB, default=lambda: list(DEFAULT_TWO_STEP_ROLES))
     idle_minutes: Mapped[int] = mapped_column(Integer, default=10_080)
     private_messages: Mapped[bool] = mapped_column(Boolean, default=True)
     time_zone: Mapped[str] = mapped_column(String(64), default=DEFAULT_TIME_ZONE)
@@ -204,6 +205,7 @@ class Provider(IdMixin, Base):
     __table_args__ = (
         one_of("channel", ("email", "sms")),
         CheckConstraint("removed_at IS NULL OR NOT active", name="removed_inactive"),
+        UniqueConstraint("id", "practice_id"),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))

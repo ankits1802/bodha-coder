@@ -6,7 +6,7 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
 import { forgetProviderDevice, getProviderRequests } from "@/lib/api/respond";
-import { watchExpiry, useSessionRenewal, type SessionHandle } from "./providerSession";
+import { linkChannel, watchExpiry, useSessionRenewal, type SessionHandle } from "./providerSession";
 import { RequestSet } from "./RequestSet";
 import { RESPOND_TEXT } from "./strings";
 import { TopBar } from "./TopBar";
@@ -25,7 +25,7 @@ export function SessionView({ providerToken, hidden, onExpired, onRenewed }: Ses
   const onActivity = useSessionRenewal(providerToken, onRenewed, onExpired);
   const forget = useAction(() => watchExpiry(forgetProviderDevice(providerToken), onExpired));
   const [forgotten, setForgotten] = useState(false);
-  const session: SessionHandle = { providerToken, onExpired, onActivity, reload: remote.reload };
+  const session: SessionHandle = { channel: linkChannel(providerToken, onExpired), onActivity, reload: remote.reload };
   const data = remote.state.status === "success" ? remote.state.data : null;
 
   return (

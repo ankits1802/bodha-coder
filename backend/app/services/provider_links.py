@@ -13,7 +13,16 @@ from app.core.config import get_settings
 from app.core.deps import Client, ProviderActor
 from app.core.errors import Conflict, NotFound, Unauthorized
 from app.core.security import digest, issue_token, random_code, same_digest
-from app.models import AddendumRequest, Practice, Provider, ProviderMessage, ProviderMessageRequest, utcnow
+from app.models import (
+    QUESTIONS_PURPOSE,
+    AddendumRequest,
+    Note,
+    Practice,
+    Provider,
+    ProviderMessage,
+    ProviderMessageRequest,
+    utcnow,
+)
 from app.services.audit_log import record_provider_access
 from app.services.provider_channels import EMAIL, contact_for, usable_channel
 from app.services.provider_devices import DEVICE_USED, remember_device, remembered
@@ -40,6 +49,7 @@ __all__ = [
     "open_requests",
     "send_code",
     "verify_code",
+    "waiting_requests",
 ]
 
 CODE_MINUTES = 10
@@ -51,6 +61,7 @@ CODE_REFUSED = "code not accepted"
 LINK_OPENED = "opened request link"
 INVALID_LINK = "this link is not valid"
 CLOSED_LINK = "this request is closed"
+READ_AGAIN_STATUSES = ("queued", "reading", "ready", "failed")
 
 
 @dataclass(frozen=True)
@@ -108,6 +119,22 @@ async def open_requests(db: AsyncSession, provider_id: str, practice_id: str, no
             AddendumRequest.expires_at > now,
         )
         .order_by(AddendumRequest.created_at)
+    )
+    return list(rows.all())
+
+
+async def waiting_requests(db: AsyncSession, provider_id: str, practice_id: str) -> list[AddendumRequest]:
+    rows = await db.scalars(
+        select(AddendumRequest)
+        .join(Note, Note.id == AddendumRequest.note_id)
+        .where(
+            AddendumRequest.provider_id == provider_id,
+            AddendumRequest.practice_id == practice_id,
+            AddendumRequest.status == "answered",
+            AddendumRequest.purpose == QUESTIONS_PURPOSE,
+            Note.status.in_(READ_AGAIN_STATUSES),
+        )
+        .order_by(AddendumRequest.answered_at)
     )
     return list(rows.all())
 

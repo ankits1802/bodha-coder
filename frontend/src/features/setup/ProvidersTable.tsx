@@ -5,6 +5,7 @@ import type { Provider } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { FORMAT_WORDS } from "@/lib/format";
 import { CHANNEL_LABELS } from "@/lib/labels";
+import { ProviderSignInCell } from "./ProviderSignInCell";
 import { PROVIDER_TEXT } from "./strings";
 
 interface ProvidersTableProps {
@@ -13,6 +14,7 @@ interface ProvidersTableProps {
   canSendTexts: boolean;
   onEdit: (provider: Provider) => void;
   onRemove: (provider: Provider) => void;
+  onChanged: () => void;
 }
 
 function placeOf(code: string | null, placeNames: Map<string, string>): string {
@@ -20,7 +22,7 @@ function placeOf(code: string | null, placeNames: Map<string, string>): string {
   return placeNames.get(code) ?? code;
 }
 
-export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, onRemove }: ProvidersTableProps) {
+export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, onRemove, onChanged }: ProvidersTableProps) {
   const columns = PROVIDER_TEXT.columns;
   return (
     <Table label={PROVIDER_TEXT.tableLabel} minWidth="md">
@@ -31,6 +33,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
           <Th>{columns.npi}</Th>
           <Th>{columns.place}</Th>
           <Th>{columns.channel}</Th>
+          <Th>{columns.signIn}</Th>
           <Th>
             <span className="sr-only">{columns.edit}</span>
           </Th>
@@ -56,6 +59,9 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
             </Td>
             <Td className="text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
             <Td className="text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
+            <Td>
+              <ProviderSignInCell provider={provider} onChanged={onChanged} />
+            </Td>
             <Td className="text-right whitespace-nowrap">
               <Button variant="plain" size="sm" aria-label={PROVIDER_TEXT.editFor(provider.name)} onClick={() => onEdit(provider)}>
                 {columns.edit}

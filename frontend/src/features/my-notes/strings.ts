@@ -1,0 +1,17 @@
+export const MY_NOTES_TEXT = {
+  title: "My notes",
+  loading: "Loading your notes",
+  retry: "Try again",
+  needsYou: "Needs you",
+  waiting: "Waiting",
+  doneThisMonth: "Done this month",
+  levelCorrect: "Level correct",
+  nothingNeedsYou: "Nothing needs you",
+  nothingWaiting: "Nothing waiting",
+  visit: (day: string) => `Visit ${day}`,
+  questions: (count: number) => (count === 1 ? "1 question" : `${count} questions`),
+  visitLevel: "Visit level",
+  answerBy: (when: string) => `Answer by ${when}`,
+  signed: (when: string) => `Signed ${when}`,
+  readAgain: "Being read again",
+} as const;

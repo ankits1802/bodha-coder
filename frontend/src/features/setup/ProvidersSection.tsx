@@ -12,22 +12,14 @@ import { useRemote } from "@/hooks/useRemote";
 import type { Provider, RemovalOutcome } from "@/lib/api/types";
 import type { SetupOpen } from "@/lib/paths";
 import { getPayers } from "@/lib/api/notes";
-import { importProviders } from "@/lib/api/practice";
 import { getPlaces, getProviders } from "@/lib/api/uploads";
 import { ImportDialog } from "./ImportDialog";
 import { ProviderDialog } from "./ProviderDialog";
+import { activeFirst, importProviderRows } from "./providerList";
 import { ProvidersTable } from "./ProvidersTable";
 import { RemoveProviderDialog } from "./RemoveProviderDialog";
 import { PROVIDER_TEXT, SETUP_TEXT } from "./strings";
 import { useArrival } from "./useArrival";
-
-function importProviderRows(csv: string): Promise<number> {
-  return importProviders(csv).then((result) => result.imported);
-}
-
-function activeFirst(list: Provider[]): Provider[] {
-  return [...list.filter((provider) => provider.active), ...list.filter((provider) => !provider.active)];
-}
 
 interface ProvidersSectionProps {
   missingNpi: number;
@@ -109,6 +101,7 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
             canSendTexts={canSendTexts}
             onEdit={setEditing}
             onRemove={setRemoving}
+            onChanged={providers.reload}
           />
         )}
       </RemoteView>

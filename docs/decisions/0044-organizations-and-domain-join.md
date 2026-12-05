@@ -150,3 +150,5 @@ managed as one organization with one combined pool, and colleagues to join by th
   [0086](0086-organization-only-sign-in.md), which also lets HQ add a new email as an organization admin.
 - Production SES must be able to deliver to the domain's admin mailboxes; the API's tasks resolve TXT
   records through the VPC resolver.
+
+Amended by [0089](0089-provider-accounts.md): "Get access" and adding people across practices accept staff roles only, never the provider role.

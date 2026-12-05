@@ -11,6 +11,9 @@ __all__ = [
     "DraftSaved",
     "DraftView",
     "LevelChangeView",
+    "MyNoteRow",
+    "MyNotes",
+    "ProviderLevelRow",
     "ProviderRequest",
     "ProviderRequests",
     "ProviderToken",
@@ -62,6 +65,14 @@ class DraftView(View):
     wording: str | None
 
 
+class ProviderLevelRow(View):
+    element: Literal["problems", "data", "risk", "time"]
+    needed: str | int | None
+    shown: str | int | None
+    met: bool | None
+    quotes: list[str]
+
+
 class ProviderRequest(View):
     id: str
     status: RequestStatus
@@ -80,6 +91,7 @@ class ProviderRequest(View):
     addendum_text: str | None
     attestation: str
     level_change: LevelChangeView | None
+    level_rows: list[ProviderLevelRow] | None
     draft: DraftView | None
     preview: str | None
 
@@ -89,6 +101,27 @@ class ProviderRequests(View):
     provider_name: str
     signature: SignatureView | None
     requests: list[ProviderRequest]
+
+
+class MyNoteRow(View):
+    request_id: str
+    note_id: str
+    purpose: RequestPurpose
+    patient: RequestPatient
+    service_date: str
+    visit_type: str
+    place_name: str | None
+    questions: int
+    expires_at: str
+    answered_at: str | None
+
+
+class MyNotes(View):
+    practice_name: str
+    provider_name: str
+    needs_you: list[MyNoteRow]
+    waiting: list[MyNoteRow]
+    done_this_month: int
 
 
 class DraftSaved(View):

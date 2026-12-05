@@ -9,9 +9,9 @@ import { TextArea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useAction } from "@/hooks/useAction";
 import { grantOwnAccess } from "@/lib/api/organizations";
-import type { MyOrganizationPractice, PracticeRole } from "@/lib/api/types";
+import type { MyOrganizationPractice, StaffRole } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { PRACTICE_ROLES } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 import { ORGANIZATION_TEXT } from "./strings";
 
 interface GetAccessDialogProps {
@@ -23,12 +23,12 @@ interface GetAccessDialogProps {
 }
 
 const words = ORGANIZATION_TEXT.access;
-const ROLE_OPTIONS = PRACTICE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+const ROLE_OPTIONS = STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 const REASON_MIN = 3;
 const REASON_MAX = 200;
 
 export function GetAccessDialog({ organizationId, practice, onClose, onGranted, onOpen }: GetAccessDialogProps) {
-  const [role, setRole] = useState<PracticeRole>("viewer");
+  const [role, setRole] = useState<StaffRole>("viewer");
   const [reason, setReason] = useState("");
   const [granted, setGranted] = useState(false);
   const grant = useAction(grantOwnAccess);

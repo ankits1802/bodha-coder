@@ -17,6 +17,7 @@ from app.core.deps import (
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.roles import ADMINS
 from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
+from app.models.accounts import PROVIDER_ROLE
 from app.services.audit_log import record_practice_access
 from app.services.user_sessions import end_practice_sessions
 
@@ -52,7 +53,7 @@ NOT_FOUND = "member not found"
 INVITE_ACCEPTED = "invite accepted"
 MEMBER_LEFT = "member left"
 LIVE = PracticeMembership.ended_at.is_(None)
-SEAT_HOLDING = (LIVE, PracticeMembership.status.in_(SEAT_STATUSES))
+SEAT_HOLDING = (LIVE, PracticeMembership.status.in_(SEAT_STATUSES), PracticeMembership.role != PROVIDER_ROLE)
 ACTIVE_MEMBER = (LIVE, PracticeMembership.status == ACTIVE)
 
 
@@ -172,7 +173,13 @@ async def accept_invitations(db: AsyncSession, user: User, client: Client) -> li
 
 
 async def enrol(
-    db: AsyncSession, person: User, practice_id: str, role: str, *, invited_by: str | None
+    db: AsyncSession,
+    person: User,
+    practice_id: str,
+    role: str,
+    *,
+    invited_by: str | None,
+    provider_id: str | None = None,
 ) -> PracticeMembership:
     reopen_person(person)
     status = ACTIVE if person.status == ACTIVE else INVITED
@@ -181,7 +188,7 @@ async def enrol(
         membership = PracticeMembership(user_id=person.id, practice_id=practice_id)
         db.add(membership)
     membership.role, membership.status, membership.ended_at = role, status, None
-    membership.invited_by = invited_by
+    membership.invited_by, membership.provider_id = invited_by, provider_id
     retire_legacy_link(person)
     await db.flush()
     return membership

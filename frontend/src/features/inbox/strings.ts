@@ -22,5 +22,6 @@ export const INBOX_TEXT = {
     complianceReturned: (actor: string, reason: string | null) => (reason ? `${actor} returned a note: ${reason}` : `${actor} returned a note`),
     joinRequested: (actor: string) => `${actor} asked to join`,
     claimsRejected: (claims: number) => (claims === 1 ? "A claim was rejected" : `${claims} claims were rejected`),
+    notesNeedYou: (notes: number) => (notes === 1 ? "1 note needs you" : `${notes} notes need you`),
   },
 } as const;

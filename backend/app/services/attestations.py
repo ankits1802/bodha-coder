@@ -64,6 +64,7 @@ async def record_attestation(
         comment=statement.comment,
         ip=actor.ip,
         user_agent=(actor.user_agent or "")[:AGENT_LENGTH] or None,
+        via=actor.via,
     )
     db.add(attestation)
     return attestation
@@ -91,4 +92,5 @@ def attestation_view(row: ProviderAttestation, provider_name: str) -> dict[str, 
         "text_revisions": len(row.text_revision_ids),
         "ip": row.ip,
         "user_agent": row.user_agent,
+        "via": row.via,
     }

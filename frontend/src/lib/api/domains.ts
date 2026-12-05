@@ -6,7 +6,7 @@ import type {
   DomainClaimRequest,
   DomainJoinRequest,
   JoinRequestRow,
-  PracticeRole,
+  StaffRole,
 } from "./types";
 
 export type DomainScope = { kind: "practice" } | { kind: "organization"; organizationId: string };
@@ -54,7 +54,7 @@ export function getJoinRequests(): Promise<JoinRequestRow[]> {
   return request<JoinRequestRow[]>("/api/team/join-requests");
 }
 
-export function approveJoinRequest(requestId: string, role: PracticeRole): Promise<Created> {
+export function approveJoinRequest(requestId: string, role: StaffRole): Promise<Created> {
   return request<Created>(joinRequestPath(requestId, "approve"), { body: { role } });
 }
 

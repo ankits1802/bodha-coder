@@ -6,7 +6,7 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
 import { approveJoinRequest, declineJoinRequest, getJoinRequests } from "@/lib/api/domains";
-import type { JoinRequestRow, PracticeRole } from "@/lib/api/types";
+import type { JoinRequestRow, StaffRole } from "@/lib/api/types";
 import { JoinRequestItem } from "./JoinRequestItem";
 import { TEAM_TEXT } from "./strings";
 
@@ -31,7 +31,7 @@ export function JoinRequestsPanel({ onChanged }: { onChanged: () => void }) {
     onChanged();
   }
 
-  const approve = (request: JoinRequestRow, role: PracticeRole) =>
+  const approve = (request: JoinRequestRow, role: StaffRole) =>
     void run(() => approveJoinRequest(request.id, role), words.approved(request.name));
   const decline = (request: JoinRequestRow) => void run(() => declineJoinRequest(request.id), words.declined(request.name));
   const requests = remote.state.status === "success" ? remote.state.data : [];

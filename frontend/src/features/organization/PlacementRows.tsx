@@ -1,13 +1,13 @@
 import { useId } from "react";
 import { Select } from "@/components/ui/Select";
-import type { OrganizationPracticeRow, PracticeRole } from "@/lib/api/types";
+import type { OrganizationPracticeRow, StaffRole } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
-import { PRACTICE_ROLES } from "@/lib/roles";
+import { STAFF_ROLES } from "@/lib/roles";
 import { ORGANIZATION_TEXT } from "./strings";
 
 export const NOT_ADDED = "none";
 
-export type PlacementChoice = PracticeRole | typeof NOT_ADDED;
+export type PlacementChoice = StaffRole | typeof NOT_ADDED;
 
 interface PlacementRowsProps {
   practices: readonly Pick<OrganizationPracticeRow, "id" | "name">[];
@@ -19,7 +19,7 @@ interface PlacementRowsProps {
 const words = ORGANIZATION_TEXT.person;
 const OPTIONS = [
   { value: NOT_ADDED, label: words.notAdded },
-  ...PRACTICE_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] })),
+  ...STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] })),
 ] as { value: PlacementChoice; label: string }[];
 
 export function PlacementRows({ practices, choices, error, onChange }: PlacementRowsProps) {
@@ -48,7 +48,7 @@ export function PlacementRows({ practices, choices, error, onChange }: Placement
   );
 }
 
-export function chosenPlacements(choices: Record<string, PlacementChoice>): { practice_id: string; role: PracticeRole }[] {
+export function chosenPlacements(choices: Record<string, PlacementChoice>): { practice_id: string; role: StaffRole }[] {
   return Object.entries(choices).flatMap(([practiceId, choice]) =>
     choice === NOT_ADDED ? [] : [{ practice_id: practiceId, role: choice }],
   );

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { draftFrom } from "@/components/shared/signature/signatureImage";
 import { useSignatureEntry, type SignatureEntryState } from "@/components/shared/signature/useSignatureEntry";
-import { draftProviderSignature } from "@/lib/api/signatures";
 import type { SignatureView, SigningChoice } from "@/lib/api/types";
+import type { ProviderChannel } from "./providerSession";
 
 export interface ProviderSigning {
   remembered: SignatureView | null;
@@ -14,7 +14,7 @@ export interface ProviderSigning {
   ready: boolean;
   setUseSaved: (value: boolean) => void;
   setRemember: (value: boolean) => void;
-  choose: (providerToken: string) => Promise<SigningChoice>;
+  choose: (channel: ProviderChannel) => Promise<SigningChoice>;
 }
 
 export function signerName(providerName: string): string {
@@ -27,9 +27,9 @@ export function useProviderSigning(remembered: SignatureView | null, providerNam
   const [remember, setRemember] = useState(false);
   const useSaved = wantsSaved && remembered !== null;
 
-  async function choose(providerToken: string): Promise<SigningChoice> {
+  async function choose(channel: ProviderChannel): Promise<SigningChoice> {
     if (useSaved) return { signature_id: null, remember_signature: false };
-    const draft = await draftProviderSignature(providerToken, await draftFrom(entry.entry));
+    const draft = await channel.draftSignature(await draftFrom(entry.entry));
     return { signature_id: draft.id, remember_signature: remember };
   }
 

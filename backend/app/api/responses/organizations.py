@@ -1,6 +1,6 @@
 from typing import Literal
 
-from app.api.responses.base import PracticeRole, View
+from app.api.responses.base import PracticeRole, StaffRole, View
 from app.api.responses.insights import Outcomes
 from app.api.responses.plan import PayerOrganization, PlanKey, PlanSubscription
 from app.api.responses.team import MemberStatus
@@ -123,7 +123,7 @@ class DomainClaimView(View):
     txt_record: str | None
     email_sent_to: str | None
     join_mode: Literal[JOIN_MODES]
-    join_role: PracticeRole
+    join_role: StaffRole
     created_at: str
 
 
@@ -132,7 +132,7 @@ class JoinRequestRow(View):
     name: str
     email: str
     domain: str
-    suggested_role: PracticeRole
+    suggested_role: StaffRole
     created_at: str
 
 
