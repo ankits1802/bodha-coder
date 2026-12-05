@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsQuote, highlightSegments } from "@/lib/highlight";
+import { containsQuote, highlightSegments, markedRanges } from "@/lib/highlight";
 
 describe("containsQuote", () => {
   it("finds a quote verbatim after folding case and whitespace", () => {
@@ -115,5 +115,21 @@ describe("highlightSegments", () => {
     ]);
     const marked = segments.filter((segment) => segment.tone !== null);
     expect(marked).toEqual([{ text: "Blood pressure 150/90", tone: "ok", keys: ["em", "icd:I10"] }]);
+  });
+});
+
+describe("markedRanges", () => {
+  it("gives the source offsets of each kept highlight, the one matcher the text and PDF views share", () => {
+    const text = "Blood pressure 150/90 on losartan 50 mg daily.";
+    const ranges = markedRanges(text, [
+      { quote: "Blood pressure 150/90", tone: "ok", keys: ["em"] },
+      { quote: "150/90 on losartan", tone: "warn", keys: ["icd:I10"] },
+      { quote: "50 mg daily", tone: "bad", focused: true },
+    ]);
+
+    expect(ranges).toEqual([
+      { start: 0, end: 21, tone: "ok", focused: false, keys: ["em", "icd:I10"] },
+      { start: 34, end: 45, tone: "bad", focused: true, keys: [] },
+    ]);
   });
 });
