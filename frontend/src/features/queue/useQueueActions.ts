@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSignatureGate, type SignatureGate } from "@/components/shared/signature/useSignatureGate";
 import { useAction } from "@/hooks/useAction";
 import { showToast } from "@/components/shared/toast/toastStore";
-import { approveNotes, assignNotes, remindProvider, reopenNotes, retryFailedNotes, voidNotes } from "@/lib/api/notes";
+import { approveNotes, assignNotes, remindNotes, remindProvider, reopenNotes, retryFailedNotes, voidNotes } from "@/lib/api/notes";
 import { formatCount } from "@/lib/format";
 import { QUEUE_TEXT } from "./strings";
 
@@ -18,6 +18,8 @@ export interface QueueActions {
   clearDialogErrors: () => void;
   remindOne: (noteId: string) => Promise<void>;
   remindingId: string | null;
+  remindSelected: (noteIds: string[]) => Promise<void>;
+  remindingAll: boolean;
   retryFailed: () => Promise<void>;
   retrying: boolean;
   notice: string | null;
@@ -30,6 +32,7 @@ export function useQueueActions(onChanged: () => void): QueueActions {
   const approve = useAction(signatureGate.gated(approveNotes));
   const assign = useAction(assignNotes);
   const remind = useAction(remindProvider);
+  const remindAll = useAction(remindNotes);
   const retry = useAction(retryFailedNotes);
   const reopen = useAction(reopenNotes);
   const [remindingId, setRemindingId] = useState<string | null>(null);
@@ -77,6 +80,14 @@ export function useQueueActions(onChanged: () => void): QueueActions {
     if (outcome.ok) setNotice(QUEUE_TEXT.reminded);
   }
 
+  async function remindSelected(noteIds: string[]): Promise<void> {
+    setNotice(null);
+    const outcome = await remindAll.run(noteIds);
+    if (!outcome.ok) return;
+    setNotice(QUEUE_TEXT.remindedMany(outcome.value.reminded.length, outcome.value.skipped.length));
+    onChanged();
+  }
+
   async function retryFailed(): Promise<void> {
     setNotice(null);
     const outcome = await retry.run(null);
@@ -96,9 +107,11 @@ export function useQueueActions(onChanged: () => void): QueueActions {
     clearDialogErrors: assign.clearError,
     remindOne,
     remindingId,
+    remindSelected,
+    remindingAll: remindAll.pending,
     retryFailed,
     retrying: retry.pending,
     notice,
-    error: approve.error ?? remind.error ?? retry.error ?? reopen.error,
+    error: approve.error ?? remind.error ?? remindAll.error ?? retry.error ?? reopen.error,
   };
 }

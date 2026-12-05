@@ -251,6 +251,11 @@ list, and **Up next** lists the notes due soonest.
 - **Level correct** and **Billed lower** show the sample panel; see [Sampled approval](#sampled-approval).
 - **Read N again** sends notes that could not be read to be read again. **Remind** on a note waiting on
   the provider sends them a reminder, at most once a day.
+- In **Waiting on provider**, **Asked** narrows the list to **More than 2 days**: notes whose request was
+  first emailed more than 48 hours ago and is still open, the ones to chase within the day. Tick them (or
+  any notes waiting on the provider) and **Remind N** reminds each one's open request. A provider with
+  several ticked notes gets one email for all of them, and a request emailed within the last day is left
+  alone; the message above the list says how many were reminded and how many were skipped.
 
 ### Reviewing a note
 
@@ -441,7 +446,10 @@ with five or more visits), **Admission with another visit** and **Two visits for
 - **Insights**, **Quality** has **Blind audits**, **Evaluation** and **Autonomy**. **Start audit** opens
   **Start a blind audit**: choose the scope (practice, provider or specialty), the dates, the number of
   notes and the reviewers. Reviewers code each note without seeing Bodha's answer, and the results show
-  **Agreement with the auditor** for the visit level, diagnoses and modifiers. You can read evaluation
+  **Agreement with the auditor** for the visit level, diagnoses and modifiers. Below the audits,
+  **Sampled rounds** shows for **Level correct** and **Billed lower** the **Rounds drawn**, **Samples
+  checked**, **Right**, **Not right** and the **Agreement** with its 95% interval, for the dates you pick
+  (**From** and **To**; the last 90 days at first). You can read evaluation
   runs and each provider's auto-approval eligibility; running an evaluation and switching auto-approval
   are for admins.
 - **Insights**, **Access log** lists who opened, changed or exported each note. Filter by person, dates,
@@ -513,9 +521,12 @@ notes** and **Insights**, with **Help**.
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
   **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
   **High risk** (a critical audit risk in the current reading), **Straight to billing** (approved as
-  billed, never asked or flagged), **Kept the lower level** (visits where the provider kept a billed
-  level lower than the note supports) and **Copied text** (visits that hold a passage listed under Copied
-  text on the Compliance page). These figures are not links.
+  billed, never asked or flagged) and **Copied text** (visits that hold a passage listed under Copied
+  text on the Compliance page). Four columns after **Billed too low** count how often the provider went
+  against Bodha's level when asked: **Accepted the lower level**, **Added an addendum** (to support the
+  billed level instead), **Approved the higher level** and **Kept the billed level** (a billed level lower
+  than the note supports). On a phone the table scrolls sideways with the provider's name kept in view.
+  These figures are not links.
 
 What you cannot do: open notes or the Review queue (the provider names in **Recent uploads** link there,
 and the page answers **Your role can't open this page.**), search, use the Inbox, comment, or open
@@ -717,6 +728,9 @@ round instead of one by one.
 3. When the share marked right reaches the **Pass mark**, the panel offers **Approve N notes**, which approves
    every note left in the round with your signature. Below the pass mark Bodha samples the same number again
    once; still below, the round ends and its notes are reviewed one by one.
+
+How often the checked samples were right, per colour and over any dates, is on **Insights**, **Quality**,
+under **Sampled rounds** (admins and compliance).
 
 Billed-higher notes are never sampled. Approving one at the lower level asks the provider to accept it or add
 an addendum (unless an admin turned that off), and the claim bar says so before you approve. A billed-lower

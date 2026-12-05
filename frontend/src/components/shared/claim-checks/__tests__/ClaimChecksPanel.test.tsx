@@ -85,7 +85,7 @@ describe("claimCheckItems", () => {
     });
     expect(items.map((item) => [item.tone, item.status])).toEqual([
       ["bad", "G2211 replaced by modifier B1"],
-      ["warn", "Likely downcode, document MDM"],
+      ["warn", "Payor may lower the level; document MDM"],
       ["neutral", "No incident-to in a skilled nursing facility"],
     ]);
   });

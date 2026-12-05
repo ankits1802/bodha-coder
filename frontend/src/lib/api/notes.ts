@@ -14,6 +14,7 @@ import type {
   OverrideChoice,
   PayerOption,
   QueuedNotes,
+  RemindedNotes,
   ReopenedNotes,
   RequestCancelled,
   ReminderSent,
@@ -124,6 +125,10 @@ export function askProvider(noteId: string, body: AskBody): Promise<RequestCreat
 
 export function remindProvider(noteId: string, extend = false, requestId?: string): Promise<ReminderSent> {
   return request<ReminderSent>(notePath(noteId, "/remind"), { body: { extend, request_id: requestId ?? null } });
+}
+
+export function remindNotes(noteIds: string[]): Promise<RemindedNotes> {
+  return request<RemindedNotes>("/api/notes/remind", { body: { note_ids: noteIds } });
 }
 
 export function askAgain(noteId: string, requestId: string): Promise<RequestCreated> {

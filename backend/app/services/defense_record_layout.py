@@ -9,6 +9,7 @@ from app.services.finding import Finding
 
 __all__ = [
     "ADDENDUM_LABEL",
+    "ANSWER_WORDS",
     "CHOICE_LABELS",
     "PacketAttestation",
     "PacketComment",
@@ -32,7 +33,15 @@ NONE_TEXT = {
 }
 CHOICE_LABELS = {"accept": "Accepted", "keep": "Kept", "add": "Added", "ask": "Asked the provider", "skip": "Skipped"}
 PURPOSE_WORDS = {"questions": "Addendum answers", "level_change": "Visit level change"}
-ANSWER_WORDS = {"signed": "Signed", "confirm": "Confirmed", "disagree": "Disagreed"}
+ANSWER_WORDS = {
+    "signed": "Signed",
+    "accept": "Accepted the lower level",
+    "addendum": "Added an addendum",
+    "approve": "Approved the higher level",
+    "keep": "Kept the billed level",
+    "confirm": "Confirmed",
+    "disagree": "Disagreed",
+}
 
 
 @dataclass(frozen=True)

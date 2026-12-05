@@ -136,6 +136,7 @@ export type QueuedNotes = Schemas["QueuedNotes"];
 export type ReopenedNotes = Schemas["ReopenedNotes"];
 export type RequestCreated = Schemas["RequestCreated"];
 export type ReminderSent = Schemas["ReminderSent"];
+export type RemindedNotes = Schemas["RemindedNotes"];
 export type PointerLine = Schemas["PointerLine"];
 export type ClaimDiagnosis = Schemas["ClaimDiagnosis"];
 export type ClaimPointers = Schemas["ClaimPointers"];
@@ -454,6 +455,8 @@ export type ProviderAutonomyList = Schemas["ProviderAutonomyList"];
 export type LevelMixWindow = Schemas["LevelMixWindow"];
 export type LevelMix = Schemas["LevelMix"];
 export type LevelMixStatus = LevelMix["status"];
+export type RoundAgreement = Schemas["RoundAgreement"];
+export type GroupAgreement = Schemas["GroupAgreement"];
 export type EvalSummary = Schemas["EvalSummary"];
 export type EvalRunChange = Schemas["EvalRunChange"];
 export type EvalMetric = EvalRunChange["dropped"][number];
@@ -521,6 +524,7 @@ export interface QueueQuery {
   batch_id?: string;
   assigned?: string;
   overdue?: boolean;
+  long_wait?: boolean;
   sort?: QueueSort;
   offset?: number;
 }

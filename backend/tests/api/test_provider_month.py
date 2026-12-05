@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from tests.api.review_helpers import answered_lower_level
 from tests.batches import NoteFile, add_provider, note_ids_by_file, upload_batch
 from tests.builders import practice_with_provider
 from tests.fakes import NOTE_TEXT, text_pdf
@@ -18,6 +19,9 @@ ZERO = {
     "high_risk": 0,
     "straight_to_billing": 0,
     "copied_text": 0,
+    "accepted_lower": 0,
+    "added_addendum": 0,
+    "approved_higher": 0,
     "kept_billed": 0,
 }
 
@@ -61,6 +65,19 @@ async def test_without_a_month_the_practice_s_current_month_is_shown(harness):
 
     assert response.status_code == 200, response.text
     assert response.json() == {"month": f"{today.year:04d}-{today.month:02d}", "providers": []}
+
+
+@pytest.mark.parametrize(("answer", "counted"), [("accept", "accepted_lower"), ("addendum", "added_addendum")])
+async def test_each_answer_on_a_visit_level_is_counted_in_the_month_of_the_visit(harness, icd_catalog, answer, counted):
+    practice, _ = await answered_lower_level(harness, icd_catalog, answer)
+
+    november = await harness.client.get("/api/insights/providers?month=2026-11", headers=practice.admin)
+    october = await harness.client.get("/api/insights/providers?month=2026-10", headers=practice.admin)
+
+    [row] = november.json()["providers"]
+    answers = ("accepted_lower", "added_addendum", "approved_higher", "kept_billed")
+    assert {key: row[key] for key in answers} == {**dict.fromkeys(answers, 0), counted: 1}
+    assert october.json()["providers"] == []
 
 
 @pytest.mark.parametrize("month", ["2026-13", "October"])

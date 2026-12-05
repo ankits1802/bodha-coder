@@ -23,7 +23,7 @@ export const CLAIM_CHECK_TEXT = {
     home_telehealth_ended: "Home telehealth ended Dec 31, 2027",
     complexity_with_25: "Complexity add-on not paid with 25",
     g2211_replaced: "G2211 replaced by modifier B1",
-    level_downcode_risk: "Likely downcode, document MDM",
+    level_downcode_risk: "Payor may lower the level; document MDM",
     audio_only_risk_adjustment: "Audio-only: no risk adjustment",
     nursing_incident_to: "No incident-to in a skilled nursing facility",
     initial_visit_repeated: "Initial visit already billed this stay",

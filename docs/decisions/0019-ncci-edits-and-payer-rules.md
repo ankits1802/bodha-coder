@@ -133,3 +133,5 @@ from one claim.
   details.
 - CSV: one row per line with the claim's diagnoses repeated in `diagnosis_a` to `diagnosis_l`;
   every cell goes through `billing.safe_cell`.
+
+Amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md): the `level_downcode_risk` flag reads "Payor may lower the level; document MDM".

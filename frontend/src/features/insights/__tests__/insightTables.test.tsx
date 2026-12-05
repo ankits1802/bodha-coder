@@ -52,7 +52,7 @@ describe("PeopleTable", () => {
 });
 
 describe("ProviderTable", () => {
-  it("shows each provider's visits, outcomes, queries, flags, high risks, straight-to-billing and copied-text counts for the month", () => {
+  it("shows each provider's visits, outcomes, answers on a visit level, queries, flags, high risks, straight-to-billing and copied-text counts for the month", () => {
     render(
       <ProviderTable
         month="October 2026"
@@ -69,7 +69,10 @@ describe("ProviderTable", () => {
             high_risk: 4,
             straight_to_billing: 780,
             copied_text: 12,
-            kept_billed: 0,
+            accepted_lower: 31,
+            added_addendum: 9,
+            approved_higher: 6,
+            kept_billed: 2,
           },
           {
             provider_id: "p2",
@@ -83,6 +86,9 @@ describe("ProviderTable", () => {
             high_risk: 0,
             straight_to_billing: 2,
             copied_text: 0,
+            accepted_lower: 0,
+            added_addendum: 1,
+            approved_higher: 0,
             kept_billed: 0,
           },
         ]}
@@ -91,9 +97,30 @@ describe("ProviderTable", () => {
 
     const table = screen.getByRole("table", { name: "Providers in October 2026" });
     const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(headers).toEqual(["Provider", "Notes", "Matched", "Billed too high", "Billed too low", "Kept the lower level", "Sent to provider", "Flagged", "High risk", "Straight to billing", "Copied text"]);
+    expect(headers).toEqual([
+      "Provider",
+      "Notes",
+      "Matched",
+      "Billed too high",
+      "Billed too low",
+      "Accepted the lower level",
+      "Added an addendum",
+      "Approved the higher level",
+      "Kept the billed level",
+      "Sent to provider",
+      "Flagged",
+      "High risk",
+      "Straight to billing",
+      "Copied text",
+    ]);
     const [, varga, haddad] = within(table).getAllByRole("row") as [HTMLElement, HTMLElement, HTMLElement];
-    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "0", "120", "7", "4", "780", "12"]);
-    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "0", "0", "0", "2", "0"]);
+    expect(within(varga).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Elena Varga", "1,250", "900", "200", "50", "31", "9", "6", "2", "120", "7", "4", "780", "12"]);
+    expect(within(haddad).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["Omar Haddad", "2", "1", "1", "0", "0", "1", "0", "0", "0", "0", "0", "2", "0"]);
+  });
+
+  it("keeps each provider's name in view while the counts scroll sideways", () => {
+    render(<ProviderTable month="October 2026" providers={[]} />);
+
+    expect(screen.getByRole("columnheader", { name: "Provider" })).toHaveClass("sticky", "left-0");
   });
 });

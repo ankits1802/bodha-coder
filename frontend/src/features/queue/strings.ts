@@ -46,6 +46,8 @@ export const QUEUE_TEXT = {
       return `${notes(view.waiting)} waiting · ${view.percent}% are sampled`;
     },
   },
+  waitFilter: "Asked",
+  waits: { any: "Any time", long: "More than 2 days" },
   assignedFilter: "Assigned",
   anyone: "Anyone",
   mine: "Mine",
@@ -86,6 +88,11 @@ export const QUEUE_TEXT = {
   remind: "Remind",
   remindLabel: (name: string) => `Remind the provider about ${name}`,
   reminded: "Reminder sent",
+  remindAll: (count: string) => `Remind ${count}`,
+  remindedMany: (reminded: number, skipped: number): string => {
+    const sent = `${formatCount(reminded)} reminded`;
+    return skipped === 0 ? sent : `${sent} · ${formatCount(skipped)} skipped`;
+  },
   selected: (count: string) => `${count} selected`,
   allMatch: "all match the note",
   clear: "Clear",

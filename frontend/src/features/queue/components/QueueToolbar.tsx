@@ -25,6 +25,8 @@ interface QueueToolbarProps {
 }
 
 const SORTS: QueueSort[] = ["due", "impact"];
+type WaitChoice = keyof typeof QUEUE_TEXT.waits;
+const WAIT_CHOICES: WaitChoice[] = ["any", "long"];
 
 function laneSegments(counts: QueueCounts | null): Segment<LaneChoice>[] {
   return [
@@ -49,6 +51,15 @@ export function QueueToolbar({ filters, counts, providers }: QueueToolbarProps) 
       />
       <div className="flex flex-wrap items-center gap-2">
         <QueueSearch value={filters.search} onSearch={(search) => update({ search, offset: null })} />
+        {filters.reason === "waiting_on_provider" ? (
+          <Select<WaitChoice>
+            variant="filter"
+            label={QUEUE_TEXT.waitFilter}
+            value={filters.longWait ? "long" : "any"}
+            options={WAIT_CHOICES.map((choice) => ({ value: choice, label: QUEUE_TEXT.waits[choice] }))}
+            onChange={(choice) => update({ long_wait: choice === "long" ? "1" : null, offset: null })}
+          />
+        ) : null}
         <Select<LevelGroup | "">
           variant="filter"
           label={QUEUE_TEXT.groupFilter}

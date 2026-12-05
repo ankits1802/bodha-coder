@@ -12,6 +12,7 @@ __all__ = [
     "PointerLine",
     "QueuedNotes",
     "ReminderSent",
+    "RemindedNotes",
     "ReopenedNotes",
     "RequestCancelled",
     "RequestCreated",
@@ -68,6 +69,11 @@ class ReminderSent(View):
     expires_at: str
     extended: bool
     remind_after: str
+
+
+class RemindedNotes(View):
+    reminded: list[str]
+    skipped: list[str]
 
 
 class ClaimDiagnosis(View):

@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
@@ -49,29 +49,46 @@ from app.services.review_actions import current_claim, note_for
 from app.services.risk_adjustment import RISK_SUMMARY_KEY
 from app.services.routing import CHANGE_KINDS, choices_for
 
-__all__ = ["DECIDED_CHOICES", "HISTORY_ACTIONS", "DefensePacket", "build_packet", "defense_packet", "packet_file_name"]
+__all__ = [
+    "DECIDED_CHOICES",
+    "HISTORY_ACTIONS",
+    "HISTORY_PREFIXES",
+    "DefensePacket",
+    "build_packet",
+    "defense_packet",
+    "packet_file_name",
+]
 
 DECIDED_CHOICES = ("accept", "keep", "add")
 HISTORY_ACTIONS = (
+    "accepted the approved visit level",
     "approved",
+    "approved the higher visit level",
     "asked provider",
+    "asked provider about the visit level",
     "asked provider to confirm level",
     "cancelled provider request",
     "changed visit type",
+    "chose to add an addendum",
     "compliance confirm",
     "compliance keep",
     "confirmed visit level",
     "disagreed with visit level",
     "edited billed codes",
     "flagged for compliance",
+    "kept the billed visit level",
     "linked diagnoses",
     "override reason",
+    "provider not asked: no contact on file",
     "reopened",
     "reopened after disagreement",
+    "reopened after the provider's answer",
     "replaced PDF",
     "returned to coder",
+    "sample checked",
     "signed addendum",
 )
+HISTORY_PREFIXES = ("approved in round",)
 DOWNLOADED = "downloaded defense packet"
 
 
@@ -255,7 +272,7 @@ async def _history(
     ]
     access = await db.scalars(
         select(AccessLog)
-        .where(AccessLog.note_id == note.id, AccessLog.action.in_(HISTORY_ACTIONS))
+        .where(AccessLog.note_id == note.id, or_(AccessLog.action.in_(HISTORY_ACTIONS), *_prefixed()))
         .order_by(AccessLog.created_at)
     )
     events += [
@@ -263,6 +280,10 @@ async def _history(
         for row in access
     ]
     return tuple(sorted(events, key=lambda event: event.at))
+
+
+def _prefixed() -> list[ColumnElement[bool]]:
+    return [AccessLog.action.startswith(prefix, autoescape=True) for prefix in HISTORY_PREFIXES]
 
 
 def _code_set_text(row: CodeSet) -> str:

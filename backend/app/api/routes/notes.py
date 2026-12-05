@@ -22,7 +22,7 @@ from app.api.bodies import (
     VisitTypeBody,
     VoidNotesBody,
 )
-from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody
+from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody, RemindNotesBody
 from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
 from app.api.responses.note_actions import (
     ApprovedNotes,
@@ -33,6 +33,7 @@ from app.api.responses.note_actions import (
     NotePayer,
     NoteState,
     QueuedNotes,
+    RemindedNotes,
     ReminderSent,
     ReopenedNotes,
     RequestCancelled,
@@ -264,6 +265,14 @@ async def ask_again(
 ) -> dict[str, str]:
     request = await addenda.ask_again(db, mail, actor, note_id, body.request_id)
     return {"request_id": request.id}
+
+
+@router.post("/remind", response_model=RemindedNotes)
+async def remind_many(
+    body: RemindNotesBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*REQUEST_MANAGERS))]
+) -> dict[str, list[str]]:
+    done = await reminders.remind_many(db, mail, actor, body.note_ids)
+    return {"reminded": done.reminded, "skipped": done.skipped}
 
 
 @router.post("/{note_id}/remind", response_model=ReminderSent)

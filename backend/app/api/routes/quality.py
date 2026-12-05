@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.quality_bodies import AutoApproveBody, EvalCaseBody, SampleBody
 from app.api.responses.base import Created, ExactRoute
@@ -19,13 +20,14 @@ from app.api.responses.quality import (
     ProviderAutonomy,
     ProviderAutonomyList,
     QualityOptions,
+    RoundAgreement,
     SampleList,
     SampleResults,
 )
 from app.api.wiring import Icd
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, COMPLIANCE
-from app.services import audit_samples, autonomy, evaluation_set, level_mix
+from app.services import audit_samples, autonomy, evaluation_set, level_mix, round_agreement
 from app.services.audit_samples import SampleRequest
 
 router = APIRouter(prefix="/quality", tags=["quality"], route_class=ExactRoute)
@@ -76,6 +78,16 @@ async def auto_approve(provider_id: str, body: AutoApproveBody, db: Db, actor: A
 @router.get("/level-mix", response_model=LevelMix)
 async def level_mix_drift(db: Db, actor: Overseer) -> dict[str, Any]:
     return await level_mix.level_mix(db, actor)
+
+
+@router.get("/rounds", response_model=RoundAgreement)
+async def rounds(
+    db: Db,
+    actor: Overseer,
+    start: Annotated[date | None, Query(alias="from")] = None,
+    end: Annotated[date | None, Query(alias="to")] = None,
+) -> dict[str, Any]:
+    return await round_agreement.round_agreement(db, actor, start, end)
 
 
 @router.get("/evaluations", response_model=EvalRuns)

@@ -37,6 +37,18 @@ def shift_years(day: date, years: int) -> date:
         return day.replace(year=day.year + years, day=28)
 
 
+def day_range(
+    start: date | None, end: date | None, today: date, *, default_days: int, max_days: int
+) -> tuple[date, date]:
+    last = end or today
+    first = start or last - timedelta(days=default_days - 1)
+    if first > last:
+        raise Invalid("the start date is after the end date")
+    if (last - first).days + 1 > max_days:
+        raise Invalid(f"choose at most {max_days} days")
+    return first, last
+
+
 def month_of(day: date) -> str:
     return f"{day.year:04d}-{day.month:02d}"
 

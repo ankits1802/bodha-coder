@@ -24,6 +24,9 @@ const ROW = {
   high_risk: 0,
   straight_to_billing: 1,
   copied_text: 0,
+  accepted_lower: 0,
+  added_addendum: 0,
+  approved_higher: 0,
   kept_billed: 0,
 };
 
