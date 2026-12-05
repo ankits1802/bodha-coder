@@ -44,19 +44,19 @@ describe("repeat visits panel", () => {
     expect(screen.getByRole("spinbutton", { name: "Days, window 1" })).toHaveValue(1);
   });
 
-  it("includes facility rounds when the switch is turned on", async () => {
+  it("includes hospital rounds when the switch is turned on", async () => {
     const user = userEvent.setup();
     vi.mocked(getRepeatVisits).mockResolvedValue(DEFAULTS);
     vi.mocked(saveRepeatVisits).mockResolvedValue({ ...DEFAULTS, include_facility_rounds: true });
     render(<RepeatVisitsPanel />);
 
-    const rounds = await screen.findByRole("switch", { name: "Include facility rounds" });
+    const rounds = await screen.findByRole("switch", { name: "Include hospital rounds" });
     expect(rounds).toHaveAttribute("aria-checked", "false");
     await user.click(rounds);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith({ ...DEFAULTS, include_facility_rounds: true }));
-    expect(screen.getByRole("switch", { name: "Include facility rounds" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Include hospital rounds" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("says why a window cannot be saved and allows at most five", async () => {

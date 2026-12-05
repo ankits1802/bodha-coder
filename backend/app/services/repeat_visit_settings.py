@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from app.codes.places import INPATIENT_PLACE, NURSING_FACILITY_PLACE, SKILLED_NURSING_PLACE
+from app.codes.places import INPATIENT_PLACE
 from app.core.errors import Invalid
 from app.models import Practice, Provider
 
@@ -42,7 +42,7 @@ MIN_DAYS, MAX_DAYS = 1, 365
 MIN_VISITS, MAX_VISITS = 2, 50
 MAX_SPECIALTIES = 20
 SPECIALTY_LENGTH: int = Provider.__table__.c.specialty.type.length
-ROUNDING_PLACES = frozenset({INPATIENT_PLACE, SKILLED_NURSING_PLACE, NURSING_FACILITY_PLACE})
+ROUNDING_PLACES = frozenset({INPATIENT_PLACE})
 ROUNDING_WINDOW_DAYS = 7
 
 

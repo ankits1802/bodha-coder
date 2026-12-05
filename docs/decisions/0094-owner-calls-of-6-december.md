@@ -18,7 +18,9 @@ side of note review, and to close the review findings of the day.
   provider first. Asking on placement instead of on approval would send questions about notes no coder
   has looked at.
 - **Copied text and repeat visits follow the audit switch** (P2). They are audit findings; a practice that
-  turns audit off under Features does not get them, like every other audit risk.
+  turns audit off under Features does not get them, like every other audit risk. Only hospital inpatient
+  visits (21) skip the weekly window by default; nursing facility visits are always checked, since frequent
+  visits there are what the meeting asked to flag.
 - **Remember this device starts unticked** (P3). A provider's link is often opened on a shared clinic
   computer; remembering it is a choice the provider makes on their own device.
 - **Release notes go to active HQ members only** (P4). An invited member has their invitation; notes start

@@ -88,9 +88,10 @@ A review of the first build found four faults, and the owner answered the open q
   days`: the fourth visit raises the finding, not the third. 30 and 90 days are unchanged. `Cardiology` is a
   default specialty not checked (specialties are free text on the provider, matched ignoring case). Both
   apply only to a practice with no saved value; a saved value is never rewritten.
-- **Facility rounds.** Daily rounds in a hospital or nursing facility are routine, so a note whose place of
-  service is inpatient (21), skilled nursing (31) or nursing facility (32) is not checked against windows of
-  7 days or fewer (`ROUNDING_WINDOW_DAYS`) unless the practice turns on **Include facility rounds**; longer
+- **Hospital rounds.** Daily rounds in a hospital are routine, so a note whose place of service is inpatient
+  (21) is not checked against windows of 7 days or fewer (`ROUNDING_WINDOW_DAYS`) unless the practice turns
+  on **Include hospital rounds**. Nursing facility visits (31, 32) are always checked: frequent visits there
+  are what the meeting asked to flag (0094 narrowed this from all facilities); longer
   windows still apply. The setting is version 2 of `practices.setup["repeat_visits"]`, adding
   `include_facility_rounds` (default off). A version 1 value, saved before the setting existed, reads with it
   off; any other version, or a value that is not true or false, fails loudly. A save writes version 2. GET and

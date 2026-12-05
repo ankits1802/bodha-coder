@@ -30,7 +30,7 @@ TIME_STATEMENT = "Total time spent on the date of the encounter was 25 minutes."
 REPORT = ReviewReport(em=EmReview(code="99213", basis="Time", time_minutes=25, justification="Time documented."))
 REPEATED = "R42"
 DIZZY = "99213, R42"
-NURSING_FACILITY = "31"
+HOSPITAL = "21"
 AUDIT_OFF = {"em": True, "icd": True, "cdi": True, "audit": False, "mips": False, "hcc": False}
 
 
@@ -215,9 +215,9 @@ async def test_saving_the_settings_derives_the_risk_again_on_notes_still_waiting
     assert len(await _repeat_risks(harness, practice, ids["D"])) == 1
 
 
-async def test_nursing_facility_rounds_skip_the_week_window_unless_the_practice_includes_them(harness, icd_catalog):
+async def test_hospital_rounds_skip_the_week_window_unless_the_practice_includes_them(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    names = {marker: await _visit(harness, practice, marker, place_code=NURSING_FACILITY) for marker in "ABCD"}
+    names = {marker: await _visit(harness, practice, marker, place_code=HOSPITAL) for marker in "ABCD"}
     await _read(harness, icd_catalog, 4)
     ids = await note_ids_by_file(harness, practice)
     fourth = ids[names["D"]]

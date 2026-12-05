@@ -130,8 +130,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   row (up to five, 1 to 365 days and 2 to 50 visits, each window with its own days), **Remove** takes one
   away, and with no rows repeat visits are not checked. **Specialties not checked** takes one name per line
   (Cardiology, or Surgery, General); a provider with one of those specialties, in any case, is never checked.
-  A visit in a hospital (place of service 21) or a nursing facility (31 or 32) is not checked against windows
-  of 7 days or fewer, because daily rounds are routine, unless **Include facility rounds** is on. **Save**
+  A hospital inpatient visit (place of service 21) is not checked against windows of 7 days or fewer,
+  because daily rounds are routine, unless **Include hospital rounds** is on. Nursing facility visits are
+  always checked. **Save**
   keeps the change and checks the notes still waiting again, so a removed window or a skipped specialty
   clears their repeat visit risks.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or

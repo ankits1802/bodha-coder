@@ -13,11 +13,17 @@ A red note approved at the lower level goes to the provider, with the claim held
 Providers can sign in
 From Settings, Providers, an admin can invite a provider to sign in. A provider sees only My notes (what needs them, what is waiting, and this month's level-correct notes), their inbox and their account; never money, audit risk, other providers or the queue. Instead of a link they get a daily nudge to sign in. Signing needs a sign-in from the last 12 hours, and every statement records the login that signed it. Provider accounts hold no seats and use two-step by default.
 
-The original PDF in note review
-Note review can show the uploaded PDF itself with the highlights drawn over it, zoomed to the page width. As in the text view, each underlined phrase opens its entry on the right.
+The original PDF in note review, and evidence on both sides
+Note review can show the uploaded PDF itself with the highlights drawn over it, zoomed to the page width. Each underlined phrase opens its entry on the right, and each entry on the right now lists its evidence in the note, tinted as in the note; click a quote to mark it on the left. The supported codes are listed open, each with the sentences behind it.
 
 Repeat visits
-Practices can set repeat-visit windows, and Bodha flags a repeat visit for one problem with an unchanged plan.
+Practices can set repeat-visit windows, and Bodha flags a repeat visit for one problem with an unchanged plan: by default the fourth visit in a week, with cardiology and hospital rounds left out; nursing facility visits are always checked. The flag holds the note back from one-click approval, and it follows the practice's audit switch, as copied text now does.
+
+Uploads that fill themselves, and say what they guessed
+A file page one says nothing about takes the provider, date or place most files share, or the provider's usual place, and each guess is marked Check until someone confirms it; Start reading waits for those.
+
+Smaller changes
+Admins can reset a provider's two-step sign-in. The two-step setup screen names the apps and the button to press. Remember this device now starts unticked on the provider's page. HQ can open Appearance from the account menu.
 
 Open Bodha HQ: https://admin.bodhaai.co/hq
 --
