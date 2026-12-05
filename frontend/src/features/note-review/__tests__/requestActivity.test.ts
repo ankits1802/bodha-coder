@@ -50,7 +50,7 @@ describe("what the asker sees about a request", () => {
     expect(facts).toEqual([
       `Emailed ${formatDateTime(SENT)}`,
       `2 reminders, last ${formatDateTime(reminded)}`,
-      "Link opened and verified",
+      "Opened and verified",
       `Answer by ${formatDateTime(DUE)}, extended`,
     ]);
     expect(requestActivity(request({ emailed_at: SENT }))).toContain("Link not opened");

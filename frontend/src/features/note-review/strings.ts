@@ -171,7 +171,7 @@ export const REVIEW_TEXT = {
     emailed: (when: string) => `Emailed ${when}`,
     reminders: (count: number, when: string) => (count === 1 ? `1 reminder, ${when}` : `${count} reminders, last ${when}`),
     opened: "Link opened",
-    verified: "Link opened and verified",
+    verified: "Opened and verified",
     notOpened: "Link not opened",
     due: (when: string) => `Answer by ${when}`,
     dueExtended: (when: string) => `Answer by ${when}, extended`,

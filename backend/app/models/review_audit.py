@@ -105,6 +105,7 @@ class ProviderAttestation(LedgerMixin, Base):
         CheckConstraint("confirmed", name="confirmed_ticked"),
         Index("ix_provider_attestations_note", "note_id", "created_at"),
         one_of("via", PROVIDER_VIAS),
+        CheckConstraint(f"(via = '{VIA_LINK}') = (user_id IS NULL)", name="signer_link"),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"))
@@ -121,6 +122,7 @@ class ProviderAttestation(LedgerMixin, Base):
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(300))
     via: Mapped[str] = mapped_column(String(8), default=VIA_LINK, server_default=VIA_LINK)
+    user_id: Mapped[str | None] = mapped_column(String(36))
 
 
 class ReviewComment(LedgerMixin, Base):

@@ -65,6 +65,7 @@ async def record_attestation(
         ip=actor.ip,
         user_agent=(actor.user_agent or "")[:AGENT_LENGTH] or None,
         via=actor.via,
+        user_id=actor.user_id,
     )
     db.add(attestation)
     return attestation

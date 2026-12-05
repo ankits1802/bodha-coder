@@ -62,7 +62,7 @@ def record_provider_access(
     note_id: str | None,
     detail: str | None = None,
 ) -> None:
-    via = SIGNED_IN_DETAIL if actor.signed_in else None
+    via = f"{SIGNED_IN_DETAIL} as user {actor.user_id}" if actor.signed_in else None
     db.add(
         AccessLog(
             practice_id=actor.practice_id,

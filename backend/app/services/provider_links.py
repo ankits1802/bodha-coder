@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.mail_headers import MailSender
 from app.adapters.messenger import Messenger
 from app.core.config import get_settings
-from app.core.deps import Client, ProviderActor
+from app.core.deps import PROVIDER_SESSION_LIMIT, Client, ProviderActor
 from app.core.errors import Conflict, NotFound, Unauthorized
 from app.core.security import digest, issue_token, random_code, same_digest
 from app.models import (
@@ -54,7 +54,7 @@ __all__ = [
 
 CODE_MINUTES = 10
 MAX_CODE_ATTEMPTS = 5
-SESSION_LIMIT = timedelta(hours=12)
+SESSION_LIMIT = PROVIDER_SESSION_LIMIT
 SESSION_ENDED = "verification expired"
 CODE_ACCEPTED = "verified code"
 CODE_REFUSED = "code not accepted"

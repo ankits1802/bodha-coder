@@ -86,6 +86,7 @@ export const RESPOND_TEXT = {
   },
   backToNotes: "My notes",
   noteTitle: "Visit note",
+  noteDone: "Nothing on this note needs you now.",
   newSignature: "Use a new signature",
   savedSignature: "Use my saved signature",
   rememberSignature: "Remember my signature for this practice",

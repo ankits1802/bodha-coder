@@ -36,6 +36,7 @@ from app.services.user_sessions import end_all_sessions, end_practice_sessions
 __all__ = [
     "ALREADY_MEMBER",
     "EMAIL_TAKEN",
+    "PROVIDER_SIGN_IN",
     "Arrival",
     "Member",
     "Newcomer",
@@ -55,6 +56,7 @@ EMAIL_TAKEN = "someone already uses that email"
 ALREADY_MEMBER = "this person is already on the team"
 OWN_ACCESS = "you can't change your own access"
 SIGNS_IN_WITH_SSO = "this person signs in with single sign-on"
+PROVIDER_SIGN_IN = "this person signs in as a provider; remove their sign-in under Settings, Providers first"
 OTHER_PRACTICES = "this person also works in another practice; they reset two-step with a recovery code"
 MEMBER_INVITED = "member invited"
 MEMBER_ADDED = "member added"
@@ -189,6 +191,8 @@ async def change_role(db: AsyncSession, found: Member, role: str, *, by: User, c
     if role not in INVITABLE_ROLES:
         raise Forbidden("that role cannot be given")
     membership = found.membership
+    if membership.provider_id is not None:
+        raise Conflict(PROVIDER_SIGN_IN)
     if role != membership.role:
         await ensure_admin_remains(db, membership)
     detail = f"{found.person.name}: {membership.role} to {role}"

@@ -39,7 +39,7 @@ def test_the_models_link_a_provider_membership_and_mark_how_a_provider_answered(
     attestations = Base.metadata.tables["provider_attestations"]
     assert "provider_id" in memberships.c and memberships.c.provider_id.nullable
     assert messages.c.token_hash.nullable and "via" in messages.c
-    assert "via" in attestations.c
+    assert "via" in attestations.c and attestations.c.user_id.nullable
     linked = {key.column.table.name for key in memberships.c.provider_id.foreign_keys}
     assert linked == {"providers"}
 

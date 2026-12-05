@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.roles import STAFF_ROLES
 from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note, PracticeMembership, UserToken
 from app.services.audit_log import record_activity
 from app.services.auth import INVITE_PURPOSE
@@ -190,6 +191,7 @@ def _expired_invites(practice_id: str, now: datetime) -> tuple[ColumnElement[boo
     return (
         PracticeMembership.practice_id == practice_id,
         PracticeMembership.status == INVITED,
+        PracticeMembership.role.in_(STAFF_ROLES),
         PracticeMembership.ended_at.is_(None),
         latest_invite <= now,
     )

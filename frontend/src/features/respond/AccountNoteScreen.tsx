@@ -11,7 +11,7 @@ import { ACCOUNT_CHANNEL, type SessionHandle } from "./providerSession";
 import { RequestSet } from "./RequestSet";
 import { RESPOND_TEXT } from "./strings";
 
-const REMOTE_TEXT = { loading: RESPOND_TEXT.loading, empty: "", retry: RESPOND_TEXT.retry };
+const REMOTE_TEXT = { loading: RESPOND_TEXT.loading, empty: RESPOND_TEXT.noteDone, retry: RESPOND_TEXT.retry };
 const SIGNED_IN = () => undefined;
 
 function AccountNote({ noteId }: { noteId: string }) {
@@ -20,7 +20,7 @@ function AccountNote({ noteId }: { noteId: string }) {
   const data = remote.state.status === "success" ? remote.state.data : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-200 flex-col gap-7">
+    <div className="flex w-full flex-col gap-7">
       <PageHeader
         title={RESPOND_TEXT.noteTitle}
         subtitle={data?.practice_name}
@@ -30,8 +30,8 @@ function AccountNote({ noteId }: { noteId: string }) {
           </ButtonLink>
         }
       />
-      <RemoteView state={remote.state} text={REMOTE_TEXT} onRetry={remote.reload}>
-        {(loaded) => <RequestSet data={loaded} session={session} />}
+      <RemoteView state={remote.state} text={REMOTE_TEXT} isEmpty={(loaded) => loaded === null} onRetry={remote.reload}>
+        {(loaded) => (loaded ? <RequestSet data={loaded} session={session} /> : null)}
       </RemoteView>
     </div>
   );

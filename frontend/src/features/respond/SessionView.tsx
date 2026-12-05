@@ -31,7 +31,7 @@ export function SessionView({ providerToken, hidden, onExpired, onRenewed }: Ses
   return (
     <div hidden={hidden} className="flex min-h-screen flex-col bg-page">
       <TopBar practiceName={data?.practice_name} providerName={data?.provider_name} />
-      <main className="mx-auto flex w-full max-w-200 flex-1 flex-col gap-7 px-4 pt-9 pb-12 sm:px-8">
+      <main className="flex w-full flex-1 flex-col gap-7 px-4 pt-9 pb-12 sm:px-8">
         <h1 className="sr-only">{RESPOND_TEXT.pageTitle}</h1>
         <RemoteView state={remote.state} text={REMOTE_TEXT} onRetry={remote.reload}>
           {(loaded) => <RequestSet data={loaded} session={session} />}

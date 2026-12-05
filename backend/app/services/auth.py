@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 import secrets
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import NoReturn
 
 import qrcode
@@ -12,7 +12,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.deps import PRACTICE_CLAIM, ROLE_CLAIM, Client, PracticeAccess, needs_two_step, practice_access
+from app.core.deps import (
+    PRACTICE_CLAIM,
+    ROLE_CLAIM,
+    SIGNED_IN_CLAIM,
+    Client,
+    PracticeAccess,
+    needs_two_step,
+    practice_access,
+)
 from app.core.errors import Invalid, Unauthorized
 from app.core.security import (
     PASSWORD_MIN_LENGTH,
@@ -217,12 +225,17 @@ async def start_session(
     facts = AuthEventFacts(client, practice_id=standing.practice_id, detail=f"with {method}")
     await record_auth_event(db, SIGNED_IN, user, facts)
     await db.commit()
-    return Tokens(access_token_for(user, standing), refresh, user, standing)
+    return Tokens(access_token_for(user, standing, signed_in_at=utcnow()), refresh, user, standing)
 
 
-def access_token_for(user: User, standing: PracticeAccess) -> str:
+def access_token_for(user: User, standing: PracticeAccess, *, signed_in_at: datetime) -> str:
     minutes = get_settings().access_token_minutes
-    claims = {"ver": user.token_version, PRACTICE_CLAIM: standing.practice_id, ROLE_CLAIM: standing.role}
+    claims = {
+        "ver": user.token_version,
+        PRACTICE_CLAIM: standing.practice_id,
+        ROLE_CLAIM: standing.role,
+        SIGNED_IN_CLAIM: int(signed_in_at.timestamp()),
+    }
     return issue_token("access", user.id, minutes, **claims)
 
 
@@ -244,7 +257,7 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     rotated = random_token()
     session.refresh_hash, session.last_used_at, session.practice_id = digest(rotated), now, standing.practice_id
     await db.commit()
-    return Tokens(access_token_for(user, standing), rotated, user, standing)
+    return Tokens(access_token_for(user, standing, signed_in_at=session.created_at), rotated, user, standing)
 
 
 async def logout(db: AsyncSession, refresh: str | None, *, client: Client) -> None:

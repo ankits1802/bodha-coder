@@ -13,7 +13,7 @@ from app.services.account_lookup import account_by_email
 from app.services.audit_log import record_activity, record_practice_access
 from app.services.memberships import ACTIVE, BLOCKED, INVITED, active_members, membership_in, retire_legacy_link
 from app.services.plan_limits import ensure_user_room
-from app.services.team import Member, Newcomer, bring_in, change_role
+from app.services.team import PROVIDER_SIGN_IN, Member, Newcomer, bring_in, change_role
 
 __all__ = ["APPOINTED", "OUTCOMES", "Appointment", "appoint_admin"]
 
@@ -60,6 +60,8 @@ async def appoint_admin(
 
 async def _promote(db: AsyncSession, actor: Actor, practice: Practice, found: Member) -> str:
     membership: PracticeMembership = found.membership
+    if membership.provider_id is not None:
+        raise Conflict(PROVIDER_SIGN_IN)
     if membership.role == ADMIN_ROLE and membership.status == ACTIVE:
         raise Conflict(ALREADY_ADMIN)
     if membership.status == BLOCKED:

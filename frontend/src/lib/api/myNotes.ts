@@ -1,4 +1,5 @@
 import { request } from "./client";
+import { ApiError } from "./errors";
 import type {
   DocumentLink,
   DraftBody,
@@ -23,8 +24,15 @@ export function getMyNotes(): Promise<MyNotes> {
   return request<MyNotes>(BASE);
 }
 
-export function getMyNote(noteId: string): Promise<ProviderRequests> {
-  return request<ProviderRequests>(`${BASE}/notes/${encodeURIComponent(noteId)}`);
+const NOT_FOUND = 404;
+
+export async function getMyNote(noteId: string): Promise<ProviderRequests | null> {
+  try {
+    return await request<ProviderRequests>(`${BASE}/notes/${encodeURIComponent(noteId)}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === NOT_FOUND) return null;
+    throw error;
+  }
 }
 
 export function getMyNoteDocument(requestId: string): Promise<DocumentLink> {

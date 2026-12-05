@@ -77,6 +77,13 @@ describe("a provider's note page when signed in", () => {
     expect(await screen.findByText("Level accepted")).toBeInTheDocument();
   });
 
+  it("says nothing needs the provider once the note has gone back to the practice", async () => {
+    vi.mocked(getMyNote).mockResolvedValue(null);
+    render(<AccountNoteScreen noteId="note-1" />);
+    expect(await screen.findByText("Nothing on this note needs you now.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/my-notes");
+  });
+
   it("is not open to staff", () => {
     setSession({ access_token: "token", user: CODER });
     render(<AccountNoteScreen noteId="note-1" />);

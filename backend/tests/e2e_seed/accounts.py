@@ -13,7 +13,7 @@ from app.core.db import SessionFactory
 from app.core.deps import practice_access
 from app.core.roles import HQ_ROLE
 from app.core.security import hash_password
-from app.models import PRACTICE_REALM, User
+from app.models import PRACTICE_REALM, User, utcnow
 from app.services.auth import access_token_for
 from app.services.two_step import enrol_secret
 from tests.e2e_seed.api import Api, Caller, SeedFailed, admin_host, practice_host
@@ -85,7 +85,7 @@ async def accept_invite(api: Api, *, name: str, email: str, role: str) -> Accoun
 async def _token(user_id: str, practice_id: str | None) -> str:
     async with SessionFactory() as db:
         user = await db.get_one(User, user_id)
-        return access_token_for(user, await practice_access(db, user, practice_id))
+        return access_token_for(user, await practice_access(db, user, practice_id), signed_in_at=utcnow())
 
 
 def _invite_token(email: str) -> str:

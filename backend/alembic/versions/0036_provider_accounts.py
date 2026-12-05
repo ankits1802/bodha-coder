@@ -32,6 +32,7 @@ VIAS = ("link", "account")
 LINK = "link"
 PROVIDER_LINK = f"(role = '{PROVIDER_ROLE}') = (provider_id IS NOT NULL)"
 MESSAGE_LINK = f"(via = '{LINK}') = (token_hash IS NOT NULL)"
+SIGNER_LINK = f"(via = '{LINK}') = (user_id IS NULL)"
 LIVE_PROVIDER_LINK = "provider_id IS NOT NULL AND ended_at IS NULL"
 LIVE_PROVIDER_INDEX = "uq_practice_memberships_live_provider"
 PROVIDER_KEY = "uq_providers_id"
@@ -77,6 +78,8 @@ def upgrade() -> None:
     _messages_upgrade()
     op.add_column(ATTESTATIONS, sa.Column("via", sa.String(8), nullable=False, server_default=LINK))
     _add_check(ATTESTATIONS, "via_allowed", allowed("via", VIAS))
+    op.add_column(ATTESTATIONS, sa.Column("user_id", sa.String(36), nullable=True))
+    _add_check(ATTESTATIONS, "signer_link", SIGNER_LINK)
     _replace_check("inbox_items", "kind_allowed", allowed("kind", NEW_INBOX_KINDS))
     _run(ADD_PROVIDER_TWO_STEP)
     _run(purge_with_provider_accounts(_purge_definition()))
@@ -88,6 +91,8 @@ def downgrade() -> None:
     _run(purge_without_provider_accounts(_purge_definition()))
     _run(DROP_PROVIDER_TWO_STEP)
     _replace_check("inbox_items", "kind_allowed", allowed("kind", OLD_INBOX_KINDS))
+    op.drop_constraint(op.f(f"ck_{ATTESTATIONS}_signer_link"), ATTESTATIONS, type_="check")
+    op.drop_column(ATTESTATIONS, "user_id")
     op.drop_constraint(op.f(f"ck_{ATTESTATIONS}_via_allowed"), ATTESTATIONS, type_="check")
     op.drop_column(ATTESTATIONS, "via")
     _messages_downgrade()

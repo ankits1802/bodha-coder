@@ -25,7 +25,19 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   lists every route a provider session can reach and fails when one is added. A provider never sees money,
   audit risk, compliance notes, coder comments, override reasons, the queue, uploads, billing, insights,
   settings or the team. The team list and every team action leave provider memberships out (404); they are
-  managed from the provider.
+  managed from the provider. The inbox decides its audience by the notice: provider notices
+  (`inbox.PROVIDER_NOTICES`) reach only provider memberships and every other notice only staff, so a notice
+  meant for the team never reaches a provider even when a caller names one; reading applies the same rule,
+  so someone who was once staff and now signs in as a provider never sees their old staff notices. Starting a new practice from a
+  provider account is allowed, as for any account: it makes them admin of a new, empty practice and shows
+  them nothing of this one.
+- **Signing needs a recent sign-in.** Access tokens carry the moment the session signed in (`sin`); a provider
+  account signs or answers a level request only within 12 hours of it (`deps.PROVIDER_SESSION_LIMIT`, the
+  same limit as a verified link), else 403 `sign_in_again`. Each account statement stores the signing login
+  (`provider_attestations.user_id`, required exactly when `via` is `account`) and each access-log row of an
+  account names it. A practice whose plan has lapsed still lets its providers in, as their links do. HQ's
+  "appoint admin" and team role changes refuse (409) a membership that is a provider sign-in, and the
+  expired-invite count on Today counts staff only.
 - **No seats.** `memberships.SEAT_HOLDING` excludes the provider role, so seats, the trial's user limit, HQ's
   and organizations' user counts and `/api/plan` ignore provider accounts. The plan's provider limit counts
   active providers as before.
@@ -55,7 +67,7 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   `provider_signing`, `level_changes`, attestations and sealing take either identity; for an account the
   session's requests are the open ones and the waiting ones instead of those its link named. The routes of
   both flows share `api.provider_replies`. Opening a note page counts as opening and verifying the link
-  (`link_opened_at`, `verified_at`), so the asker sees it as before. Every access-log row of an account
+  (`link_opened_at`, `verified_at`), so the asker sees **Opened and verified** for either path. Every access-log row of an account
   carries "signed in to Bodha Assure" in its detail, and `provider_attestations.via` records how each
   statement was signed; the sealed envelope is unchanged, so no seal schema moves.
 - **A nudge instead of the link.** When the provider has an active account, `provider_messages.deliver_plan`
@@ -77,8 +89,8 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   or provider notice exists.
 - A provider who loses their phone uses a recovery code; the team's two-step reset does not reach provider
   accounts. An admin can remove the sign-in and invite again, which keeps the account's two-step.
-- A note page whose requests are all closed answers 404, so a provider who reloads after answering a level
-  request returns to My notes.
+- A note page whose requests are all closed answers 404; the page then says "Nothing on this note needs you
+  now." with My notes beside it.
 - Amends [0037](0037-multi-practice-membership.md) (a role beyond staff; seats count staff),
   [0044](0044-organizations-and-domain-join.md) ("Get access" never grants the provider role),
   [0064](0064-everyone-uploads.md) (every staff role uploads; providers do not) and

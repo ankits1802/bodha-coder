@@ -12,11 +12,12 @@ from app.api.responses.respond import DraftSaved, MyNotes, ProviderRequests, Sig
 from app.api.responses.review_records import LevelChangeResult
 from app.api.responses.signatures import SignatureView
 from app.api.wiring import Mail, Sealer, SigningTools, Store
-from app.core.deps import Db, ProviderActor, provider_account
+from app.core.deps import Db, ProviderActor, provider_account, signing_provider_account
 from app.services import provider_home
 
 router = APIRouter(prefix="/my-notes", tags=["provider"], route_class=ExactRoute)
 Account = Annotated[ProviderActor, Depends(provider_account)]
+Signer = Annotated[ProviderActor, Depends(signing_provider_account)]
 
 
 @router.get("", response_model=MyNotes)
@@ -51,13 +52,13 @@ async def signature_draft(body: SignatureDraftBody, db: Db, tools: SigningTools,
 
 
 @router.post("/sign", response_model=SignedSet)
-async def sign(body: SignBody, db: Db, mail: Mail, signer: Sealer, actor: Account) -> dict[str, Any]:
+async def sign(body: SignBody, db: Db, mail: Mail, signer: Sealer, actor: Signer) -> dict[str, Any]:
     return await provider_replies.sign_requests(db, mail, signer, actor, body)
 
 
 @router.post("/level-change", response_model=LevelChangeResult)
 async def answer_level_change(
-    body: LevelChangeBody, db: Db, mail: Mail, signer: Sealer, actor: Account
+    body: LevelChangeBody, db: Db, mail: Mail, signer: Sealer, actor: Signer
 ) -> dict[str, str]:
     return await provider_replies.answer_level(db, mail, signer, actor, body)
 

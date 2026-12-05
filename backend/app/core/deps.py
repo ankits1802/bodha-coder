@@ -39,6 +39,9 @@ ROLE_REFUSED = "your role cannot do this"
 PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
 ROLE_CLAIM = "rol"
+SIGNED_IN_CLAIM = "sin"
+PROVIDER_SESSION_LIMIT = timedelta(hours=12)
+SIGN_IN_AGAIN_TO_SIGN = "sign in again before signing: your sign-in is more than 12 hours old"
 
 Db = Annotated[AsyncSession, Depends(get_session)]
 ROLE_GUARDS: WeakSet[Callable[..., Awaitable[Actor]]] = WeakSet()
@@ -52,6 +55,7 @@ class Actor:
     user_agent: str | None
     billing_only_since: date | None = None
     membership: PracticeMembership | None = None
+    signed_in_at: datetime | None = None
 
     @property
     def role(self) -> str:
@@ -97,10 +101,15 @@ class ProviderActor:
     user_agent: str | None
     verified_at: datetime
     via: str = VIA_LINK
+    user_id: str | None = None
 
     @property
     def signed_in(self) -> bool:
         return self.via == VIA_ACCOUNT
+
+
+class SignInAgain(Forbidden):
+    code = "sign_in_again"
 
 
 class PlanEnded(Forbidden):
@@ -147,7 +156,7 @@ async def ensure_practice_open(db: AsyncSession, user: User, role: str, practice
     if practice is None or practice.status not in ACTIVE_PRACTICE_STATUSES:
         raise Unauthorized("your practice is not active")
     ended_on = plan_ended_on(practice)
-    if ended_on is not None and role not in PLAN_MANAGERS and not await pays_for(db, user, practice):
+    if ended_on is not None and role not in (*PLAN_MANAGERS, *PROVIDERS) and not await pays_for(db, user, practice):
         raise PlanEnded(ended_on)
 
 
@@ -166,7 +175,7 @@ async def pays_for(db: AsyncSession, user: User, practice: Practice) -> bool:
 
 
 def billing_only_since(role: str, practice: Practice | None) -> date | None:
-    return None if role in HQ else plan_ended_on(practice)
+    return None if role in (*HQ, *PROVIDERS) else plan_ended_on(practice)
 
 
 def needs_two_step(access: PracticeAccess) -> bool:
@@ -240,7 +249,13 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
         await db.commit()
     ip = request.client.host if request.client else None
     since = billing_only_since(access.role, access.practice)
-    return Actor(user, access.practice, ip, request.headers.get("user-agent"), since, access.membership)
+    agent = request.headers.get("user-agent")
+    return Actor(user, access.practice, ip, agent, since, access.membership, _signed_in_at(claims))
+
+
+def _signed_in_at(claims: dict[str, object]) -> datetime | None:
+    moment = claims.get(SIGNED_IN_CLAIM)
+    return datetime.fromtimestamp(moment, UTC) if isinstance(moment, int) else None
 
 
 async def current_actor(actor: Annotated[Actor, Depends(session_actor)]) -> Actor:
@@ -279,8 +294,18 @@ async def provider_account(db: Db, actor: Annotated[Actor, Depends(provider_memb
     provider = await db.get(Provider, membership.provider_id) if membership and membership.provider_id else None
     if provider is None or provider.practice_id != actor.practice_id or not provider.active or provider.removed_at:
         raise Forbidden(ROLE_REFUSED)
+    if actor.signed_in_at is None:
+        raise Unauthorized(SESSION_ENDED)
     agent = actor.user_agent
-    return ProviderActor(provider.id, provider.practice_id, None, actor.ip, agent, utcnow(), VIA_ACCOUNT)
+    return ProviderActor(
+        provider.id, provider.practice_id, None, actor.ip, agent, actor.signed_in_at, VIA_ACCOUNT, actor.user.id
+    )
+
+
+async def signing_provider_account(actor: Annotated[ProviderActor, Depends(provider_account)]) -> ProviderActor:
+    if utcnow() - actor.verified_at > PROVIDER_SESSION_LIMIT:
+        raise SignInAgain(SIGN_IN_AGAIN_TO_SIGN)
+    return actor
 
 
 async def current_provider(request: Request, authorization: Annotated[str | None, Header()] = None) -> ProviderActor:

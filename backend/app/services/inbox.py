@@ -8,7 +8,7 @@ from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
-from app.core.roles import ADMINS
+from app.core.roles import ADMINS, PROVIDERS, STAFF_ROLES
 from app.models import INBOX_KINDS, InboxItem, Note, User, utcnow
 from app.services.audit_log import record_access
 from app.services.memberships import active_members
@@ -45,6 +45,7 @@ PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     "claim_rejected": ("source", "claims"),
     "provider_requests": ("notes",),
 }
+PROVIDER_NOTICES = ("provider_requests",)
 PayloadValue = str | int | bool
 
 
@@ -62,7 +63,8 @@ async def notify(db: AsyncSession, practice_id: str, user_ids: Iterable[str], no
     wanted = list(dict.fromkeys(user_ids))
     if not wanted:
         return []
-    members = set(await db.scalars(active_members(practice_id, User.id).where(User.id.in_(wanted))))
+    roles = PROVIDERS if notice.kind in PROVIDER_NOTICES else STAFF_ROLES
+    members = set(await db.scalars(active_members(practice_id, User.id, roles=roles).where(User.id.in_(wanted))))
     items = [
         InboxItem(
             user_id=user_id,
@@ -137,7 +139,12 @@ async def mark_read(db: AsyncSession, actor: Actor, item_ids: list[str] | None) 
 
 
 def _mine(actor: Actor) -> tuple[Any, ...]:
-    return InboxItem.user_id == actor.user.id, InboxItem.practice_id == actor.practice_id
+    shown = InboxItem.kind.in_(PROVIDER_NOTICES)
+    return (
+        InboxItem.user_id == actor.user.id,
+        InboxItem.practice_id == actor.practice_id,
+        shown if actor.role in PROVIDERS else ~shown,
+    )
 
 
 def _item_view(item: InboxItem, patient_name: str | None, service_date: Any) -> dict[str, Any]:
