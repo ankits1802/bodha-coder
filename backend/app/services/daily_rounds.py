@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
@@ -8,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import zone_named
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
-from app.core.errors import Conflict
+from app.core.errors import Conflict, Invalid
 from app.models import Practice
 from app.models.review_rounds import SAMPLED_GROUPS, ReviewRound
 from app.services.audit_log import record_activity
@@ -20,6 +21,7 @@ __all__ = ["DRAW_TIME", "DRAW_WINDOW", "DRAWN_AUTOMATICALLY", "draw_daily_rounds
 DRAW_TIME = time(7)
 DRAW_WINDOW = timedelta(hours=1)
 DRAWN_AUTOMATICALLY = "drawn automatically"
+logger = logging.getLogger("bodha.rounds")
 
 
 @dataclass(frozen=True)
@@ -35,8 +37,17 @@ async def draw_daily_rounds(db: AsyncSession, now: datetime) -> int:
     drawn = 0
     for practice_id, day_start in await _due_practices(db, now):
         for group in SAMPLED_GROUPS:
-            drawn += await _draw_once(db, DueDraw(practice_id, group, day_start))
+            drawn += await _draw_for_one(db, DueDraw(practice_id, group, day_start))
     return drawn
+
+
+async def _draw_for_one(db: AsyncSession, due: DueDraw) -> int:
+    try:
+        return await _draw_once(db, due)
+    except Exception:
+        await db.rollback()
+        logger.exception("daily round for practice %s, %s not drawn", due.practice_id, due.group)
+        return 0
 
 
 async def _due_practices(db: AsyncSession, now: datetime) -> list[tuple[str, datetime]]:
@@ -47,7 +58,11 @@ async def _due_practices(db: AsyncSession, now: datetime) -> list[tuple[str, dat
     )
     due: list[tuple[str, datetime]] = []
     for practice_id, zone in rows.all():
-        local = now.astimezone(zone_named(zone))
+        try:
+            local = now.astimezone(zone_named(zone))
+        except Invalid:
+            logger.warning("practice %s has an unreadable time zone; no daily round", practice_id)
+            continue
         draw_at = datetime.combine(local.date(), DRAW_TIME, local.tzinfo)
         if draw_at <= local < draw_at + DRAW_WINDOW:
             due.append((practice_id, datetime.combine(local.date(), time(0), local.tzinfo)))

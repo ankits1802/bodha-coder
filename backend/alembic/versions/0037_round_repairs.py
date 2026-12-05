@@ -14,7 +14,8 @@ DECIDER_PRESENT = f"actor_id IS NOT NULL OR actor_role = '{PROVIDER_ROLE}'"
 DECIDER_CHECK = "ck_decisions_actor_present"
 WRITE_ONCE_TRIGGER = "bodha_write_once"
 WRITTEN_ONCE = {ROUND_NOTES: ("result", "checked_by", "checked_at"), ROUNDS: ("approved_by", "approved_at")}
-NEW_ANSWERS = ("accept", "addendum", "approve", "keep")
+PATTERN_SOURCES = ("copied_text", "repeat_visit")
+LOCK_TIMEOUT = "SET LOCAL lock_timeout = '30s'"
 CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
 OTHER_CHANGE_KINDS = ("diagnosis", "code_review", "modifier")
 QUESTION_KINDS = ("cdi_query", "diagnosis")
@@ -27,15 +28,18 @@ def allowed(column: str, values: tuple[str, ...]) -> str:
 
 
 LEVEL_GROUP_BACKFILL = """
-UPDATE notes SET level_group = CASE
-    WHEN suggestions.action = 'keep' THEN 'level_correct'
-    WHEN suggestions.action IN ('raise', 'add') THEN 'billed_lower'
-    WHEN suggestions.action = 'replace' AND suggestions.detail -> 'pays_more' = 'true'::jsonb THEN 'billed_lower'
-    ELSE 'billed_higher' END
-FROM suggestions
-WHERE suggestions.analysis_id = notes.current_analysis_id
-  AND suggestions.kind = 'em'
-  AND suggestions.action IN ('keep', 'raise', 'lower', 'replace', 'add')
+UPDATE notes SET level_group = grouped.level_group
+FROM (
+    SELECT suggestions.analysis_id, CASE
+        WHEN suggestions.action = 'keep' THEN 'level_correct'
+        WHEN suggestions.action IN ('raise', 'add') THEN 'billed_lower'
+        WHEN suggestions.action = 'replace' AND suggestions.detail -> 'pays_more' = 'true'::jsonb THEN 'billed_lower'
+        ELSE 'billed_higher' END AS level_group
+    FROM suggestions
+    WHERE suggestions.kind = 'em' AND suggestions.action IN ('keep', 'raise', 'lower', 'replace', 'add')
+) AS grouped
+WHERE grouped.analysis_id = notes.current_analysis_id
+  AND notes.level_group IS DISTINCT FROM grouped.level_group
 """
 
 ORANGE_SAMPLEABLE_BACKFILL = f"""
@@ -56,15 +60,11 @@ WHERE notes.status = 'ready' AND notes.level_group = 'billed_lower' AND NOT note
                   AND NOT (s.kind = 'em' AND {allowed("d.choice", AGREEING_VISIT_CHOICES)}))
   AND NOT EXISTS (SELECT 1 FROM code_sets c WHERE c.note_id = notes.id AND c.kind = 'billed' AND c.revision > 1)
   AND NOT EXISTS (SELECT 1 FROM provider_attestations a WHERE a.note_id = notes.id AND a.answer = 'keep')
+  AND NOT EXISTS (SELECT 1 FROM suggestions s WHERE s.analysis_id = notes.current_analysis_id
+                  AND s.kind = 'audit_risk' AND {allowed("s.detail ->> 'source'", PATTERN_SOURCES)})
   AND NOT EXISTS (SELECT 1 FROM review_round_notes r JOIN review_rounds rr ON rr.id = r.round_id
                   WHERE r.note_id = notes.id AND r.analysis_id = notes.current_analysis_id
                   AND (r.result = 'changed' OR rr.status = 'ended'))
-"""
-
-LEGACY_LEVEL_HOLD = """
-UPDATE addendum_requests SET hold_claim = true
-WHERE status = 'sent' AND purpose = 'level_change' AND NOT hold_claim
-  AND (questions -> 0 ->> 'direction') IS NULL
 """
 
 SKIPPED_BACKFILL = f"""
@@ -75,14 +75,10 @@ WHERE review_rounds.id = review_round_notes.round_id AND review_rounds.status = 
   AND notes.current_analysis_id = review_round_notes.analysis_id
 """
 
-DOWNGRADE_BLOCKERS = (
-    f"SELECT (SELECT count(*) FROM provider_attestations WHERE {allowed('answer', NEW_ANSWERS)})"
-    " + (SELECT count(*) FROM decisions WHERE actor_id IS NULL)"
-)
-DOWNGRADE_REFUSED = (
-    "providers answered visit levels (accept, addendum, approve or keep); 0035 cannot remove those answers, "
-    "so 0037 is not downgraded"
-)
+DOWNGRADE_BLOCKERS = "SELECT count(*) FROM decisions WHERE actor_id IS NULL"
+DOWNGRADE_REFUSED = "providers have kept visit levels as decisions without a person; 0037 is not downgraded"
+ADD_DECIDER_CHECK = f"ALTER TABLE {DECISIONS} ADD CONSTRAINT {DECIDER_CHECK} CHECK ({DECIDER_PRESENT}) NOT VALID"
+VALIDATE_DECIDER_CHECK = f"ALTER TABLE {DECISIONS} VALIDATE CONSTRAINT {DECIDER_CHECK}"
 
 
 def write_once_trigger(table: str, columns: tuple[str, ...]) -> str:
@@ -94,15 +90,16 @@ def write_once_trigger(table: str, columns: tuple[str, ...]) -> str:
 
 
 def upgrade() -> None:
+    _run(LOCK_TIMEOUT)
     op.add_column(ROUND_NOTES, sa.Column("skipped", sa.Boolean(), nullable=False, server_default="false"))
-    op.alter_column(DECISIONS, "actor_id", existing_type=sa.String(36), nullable=True)
-    op.create_check_constraint(op.f(DECIDER_CHECK), DECISIONS, DECIDER_PRESENT)
     _run(LEVEL_GROUP_BACKFILL)
     _run(ORANGE_SAMPLEABLE_BACKFILL)
-    _run(LEGACY_LEVEL_HOLD)
     _run(SKIPPED_BACKFILL)
     for table, columns in WRITTEN_ONCE.items():
         _run(write_once_trigger(table, columns))
+    op.alter_column(DECISIONS, "actor_id", existing_type=sa.String(36), nullable=True)
+    _run(ADD_DECIDER_CHECK)
+    _run(VALIDATE_DECIDER_CHECK)
 
 
 def downgrade() -> None:

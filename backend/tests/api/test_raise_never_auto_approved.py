@@ -1,5 +1,7 @@
+from sqlalchemy import select
+
 from app.core.db import SessionFactory
-from app.models import Note
+from app.models import CodeSet, Note
 from app.services import auto_approval, placement
 from app.services.auto_approval import auto_approve_eligible
 from app.services.finding import Finding
@@ -53,3 +55,23 @@ async def test_a_note_with_a_copied_text_or_repeat_visit_risk_is_never_approved_
         monkeypatch.setattr(placement, "current_findings", with_risk)
         async with SessionFactory() as db:
             assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False
+
+
+async def test_a_note_whose_billed_codes_were_edited_is_never_approved_by_bodha(harness, icd_catalog, monkeypatch):
+    note_id = await _eligible_note(harness, icd_catalog, monkeypatch)
+    async with SessionFactory() as db:
+        first = await db.scalar(select(CodeSet).where(CodeSet.note_id == note_id, CodeSet.kind == "billed"))
+        db.add(
+            CodeSet(
+                note_id=note_id,
+                kind="billed",
+                revision=first.revision + 1,
+                codes=first.codes,
+                reason="edited",
+                actor_role="coder",
+            )
+        )
+        await db.commit()
+
+    async with SessionFactory() as db:
+        assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False

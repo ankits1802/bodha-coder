@@ -127,3 +127,9 @@ A review found gaps between this decision and the code; each is closed as follow
   skipped, and makes a round note's result and checker and a round's approver written once
   (`bodha_write_once`). 0035 has run in production and is not edited; 0037's downgrade refuses while
   providers have answered with the new choices, which 0035's downgrade could not keep.
+- Before release (6 December): Bodha never auto-approves a note whose billed codes were edited, so an edit up
+  to the level Bodha found cannot bill a higher level without the provider; migration 0037 keeps copied-text
+  and repeat-visit notes out of its sampleable backfill, skips the legacy-hold backfill (an old lower-level
+  request must not hold a claim with no end), runs its backfills before touching `decisions` under a 30 s
+  lock timeout, and refuses a downgrade only while a decision has no person; one practice failing its daily
+  draw no longer stops the others.

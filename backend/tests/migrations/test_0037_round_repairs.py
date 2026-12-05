@@ -45,10 +45,11 @@ def test_the_backfills_follow_the_routing_rules():
     assert module.CODE_CHANGE_ACTIONS == CODE_CHANGE_ACTIONS
     assert module.QUESTION_KINDS == QUESTION_KINDS
     assert (*module.OTHER_CHANGE_KINDS, "em") == tuple(sorted(CHANGE_KINDS, key=lambda kind: kind == "em"))
-    assert "(questions -> 0 ->> 'direction') IS NULL" in module.LEGACY_LEVEL_HOLD
+    assert "'copied_text', 'repeat_visit'" in module.ORANGE_SAMPLEABLE_BACKFILL
+    assert "IS DISTINCT FROM" in module.LEVEL_GROUP_BACKFILL
+    assert not hasattr(module, "LEGACY_LEVEL_HOLD")
 
 
-def test_the_downgrade_refuses_while_providers_have_answered_a_visit_level():
+def test_the_downgrade_refuses_only_while_a_decision_has_no_person():
     module = _migration()
-    assert "'accept', 'addendum', 'approve', 'keep'" in module.DOWNGRADE_BLOCKERS
-    assert "actor_id IS NULL" in module.DOWNGRADE_BLOCKERS
+    assert module.DOWNGRADE_BLOCKERS == "SELECT count(*) FROM decisions WHERE actor_id IS NULL"

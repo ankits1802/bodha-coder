@@ -10,7 +10,7 @@ from app.services import placement
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
-from app.services.code_sets import latest_codes, next_revision
+from app.services.code_sets import codes_edited, latest_codes, next_revision
 from app.services.finding import SEVERE_AUDIT, is_pattern_risk
 from app.services.round_members import excluded_from_bulk
 from app.services.routing import choices_for, claim, open_questions
@@ -33,6 +33,7 @@ AUTO_ACTOR_NAME = "Bodha (auto)"
 AUTO_ACTOR = SystemActor(AUTO_ACTOR_ID, AUTO_ACTOR_NAME)
 AUTO_APPROVER = Approver(None, AUTO_ACTOR_NAME, "system")
 MATCHES = "matches"
+BILLED = "billed"
 HELD_ACTIONS = ("review", "raise")
 
 
@@ -48,7 +49,7 @@ async def auto_approve_eligible(db: AsyncSession, note: Note) -> bool:
         return False
     if not await _clean_findings(db, note) or await placement.awaiting_provider(db, note.id):
         return False
-    if await excluded_from_bulk(db, note):
+    if await excluded_from_bulk(db, note) or await codes_edited(db, note.id, BILLED):
         return False
     return (await provider_eligibility(db, provider)).eligible
 
