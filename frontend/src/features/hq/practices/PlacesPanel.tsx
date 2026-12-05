@@ -26,7 +26,7 @@ export function PlacesPanel() {
   }
 
   return (
-    <Panel aria-label={words.title} className="max-w-140">
+    <Panel aria-label={words.title}>
       <PanelHeader
         title={words.title}
         actions={

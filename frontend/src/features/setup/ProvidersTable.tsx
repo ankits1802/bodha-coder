@@ -12,6 +12,7 @@ interface ProvidersTableProps {
   placeNames: Map<string, string>;
   canSendTexts: boolean;
   onEdit: (provider: Provider) => void;
+  onRemove: (provider: Provider) => void;
 }
 
 function placeOf(code: string | null, placeNames: Map<string, string>): string {
@@ -19,7 +20,7 @@ function placeOf(code: string | null, placeNames: Map<string, string>): string {
   return placeNames.get(code) ?? code;
 }
 
-export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit }: ProvidersTableProps) {
+export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, onRemove }: ProvidersTableProps) {
   const columns = PROVIDER_TEXT.columns;
   return (
     <Table label={PROVIDER_TEXT.tableLabel} minWidth="md">
@@ -55,9 +56,12 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit }: 
             </Td>
             <Td className="text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
             <Td className="text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
-            <Td className="text-right">
+            <Td className="text-right whitespace-nowrap">
               <Button variant="plain" size="sm" aria-label={PROVIDER_TEXT.editFor(provider.name)} onClick={() => onEdit(provider)}>
                 {columns.edit}
+              </Button>
+              <Button variant="plain" size="sm" aria-label={PROVIDER_TEXT.removeFor(provider.name)} onClick={() => onRemove(provider)}>
+                {PROVIDER_TEXT.remove}
               </Button>
             </Td>
           </Tr>

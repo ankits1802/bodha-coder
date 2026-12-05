@@ -36,7 +36,7 @@ describe("LinkedClaimCodes", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "96127 ×2 AB, diagnoses E11.65, N18.30" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "A E11.65 1st" }));
-    fireEvent.click(screen.getByRole("radio", { name: /Payer policy/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Payor policy/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("button", { name: "96127 ×2 B, diagnoses N18.30" })).toBeInTheDocument();

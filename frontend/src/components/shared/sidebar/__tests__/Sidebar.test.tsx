@@ -62,7 +62,7 @@ describe("Sidebar", () => {
     expect(screen.getByText("Acme Health, Beta Care")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Priya Nair, Organization admin" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.account.page, SHARED_TEXT.signOut]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([SHARED_TEXT.account.page, SHARED_TEXT.account.appearance, SHARED_TEXT.signOut]);
   });
 
   it("offers to collapse when expanded and reports the toggle", async () => {

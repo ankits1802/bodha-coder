@@ -20,7 +20,7 @@ function MySignatureCard() {
   const saved = remote.state.status === "success" ? remote.state.data.signature : null;
 
   return (
-    <Panel aria-label={SIGNATURE_TEXT.title} className="max-w-180">
+    <Panel aria-label={SIGNATURE_TEXT.title}>
       <PanelHeader
         title={SIGNATURE_TEXT.title}
         actions={

@@ -106,4 +106,14 @@ describe("highlightSegments", () => {
       { text: "Hypertension", tone: "ok" },
     ]);
   });
+
+  it("keeps every finding behind a highlight, even when two quotes overlap", () => {
+    const text = "Blood pressure 150/90 on losartan 50 mg daily.";
+    const segments = highlightSegments(text, [
+      { quote: "Blood pressure 150/90", tone: "ok", keys: ["em"] },
+      { quote: "150/90 on losartan", tone: "warn", keys: ["icd:I10"] },
+    ]);
+    const marked = segments.filter((segment) => segment.tone !== null);
+    expect(marked).toEqual([{ text: "Blood pressure 150/90", tone: "ok", keys: ["em", "icd:I10"] }]);
+  });
 });

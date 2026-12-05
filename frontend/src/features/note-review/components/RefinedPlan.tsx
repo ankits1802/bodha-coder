@@ -13,7 +13,8 @@ export function RefinedPlan({ text }: { text: string }) {
   const copier = useCopy();
   return (
     <ReviewSection title={words.title}>
-      <p className="m-0 whitespace-pre-wrap break-words">
+      <span className="text-footnote text-secondary">{words.source}</span>
+      <p className="m-0 rounded-field border border-dashed border-separator bg-page px-3.5 py-3 whitespace-pre-wrap break-words">
         {planParts(text).map((part, index) =>
           part.placeholder ? (
             <mark key={index} className="text-label hl-warn">

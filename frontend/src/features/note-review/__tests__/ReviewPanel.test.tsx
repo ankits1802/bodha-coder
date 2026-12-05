@@ -32,6 +32,7 @@ function Harness({ initial }: { initial: NoteDetail }) {
   const [detail, setDetail] = useState(initial);
   const decisions = useDecisions(detail, setDetail);
   const prompt = useOverridePrompt(decisions);
+  const [supportedOpen, setSupportedOpen] = useState(false);
   return (
     <ReviewPanel
       detail={detail}
@@ -41,6 +42,8 @@ function Harness({ initial }: { initial: NoteDetail }) {
       prompt={prompt}
       onReplace={setDetail}
       onAsk={null}
+      supportedOpen={supportedOpen}
+      onSupportedOpen={setSupportedOpen}
     />
   );
 }

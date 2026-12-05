@@ -41,7 +41,7 @@ describe("ServiceTierDialog", () => {
     const onSaved = vi.fn();
     const user = renderDialog(onSaved);
 
-    expect(screen.getByRole("combobox", { name: "Tier" })).toHaveTextContent("Coding and questions · $0.50");
+    expect(screen.getByRole("combobox", { name: "Tier" })).toHaveTextContent("Coding and feedback · $0.50");
     await user.click(screen.getByRole("combobox", { name: "Tier" }));
     await user.click(await screen.findByRole("option", { name: "Complete · $0.75" }));
     await user.clear(screen.getByRole("textbox", { name: /Rate per chart in cents/ }));

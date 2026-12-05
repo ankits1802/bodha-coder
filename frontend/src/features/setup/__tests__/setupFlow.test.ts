@@ -26,7 +26,7 @@ describe("setup flow", () => {
     expect(nextIncomplete(payersDone, "payers")).toBe("coding_rules");
   });
 
-  it("stays on a section the save left incomplete, such as payers without a payer", () => {
+  it("stays on a section the save left incomplete, such as payors without a payor", () => {
     expect(nextIncomplete(SETUP, "payers")).toBeNull();
     expect(nextIncomplete(SETUP, "practice_details")).toBeNull();
   });

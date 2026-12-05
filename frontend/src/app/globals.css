@@ -183,8 +183,6 @@
   --shadow-product: 0 0 0 1px color-mix(in srgb, var(--color-shade) 6%, transparent), 0 30px 60px -20px color-mix(in srgb, var(--color-shadow) 18%, transparent);
 
   --container-sidebar: 232px;
-  --container-content: 1160px;
-  --container-review: 1380px;
   --container-landing: 1120px;
   --font-signature: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Brush Script MT", cursive;
 }

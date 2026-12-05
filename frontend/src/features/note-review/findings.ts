@@ -37,10 +37,11 @@ export function isCopiedText(finding: Pick<Finding, "kind" | "detail">): boolean
   return finding.kind === "audit_risk" && finding.detail.source === COPIED_TEXT_SOURCE;
 }
 
-export function marksFor(findings: Finding[]): Mark[] {
+export function marksFor(findings: Finding[], shown?: ReadonlySet<string>): Mark[] {
   return findings.flatMap((finding) => {
+    if (shown && !shown.has(finding.key)) return [];
     const tone = isCopiedText(finding) ? COPIED_TEXT_TONE : highlightTone(finding);
-    return tone ? finding.evidence.map((quote) => ({ quote, tone })) : [];
+    return tone ? finding.evidence.map((quote) => ({ quote, tone, keys: [finding.key] })) : [];
   });
 }
 

@@ -9,7 +9,7 @@ function detail(status: NoteStatus, read = true): NoteDetail {
 }
 
 describe("reviewPermissions", () => {
-  it("lets admins, coders and billers set the payer until the note is exported", () => {
+  it("lets admins, coders and billers set the payor until the note is exported", () => {
     expect(reviewPermissions("biller", detail("approved")).setPayer).toBe(true);
     expect(reviewPermissions("coder", detail("ready")).setPayer).toBe(true);
     expect(reviewPermissions("admin", detail("queued")).setPayer).toBe(true);
@@ -30,7 +30,7 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("coder", detail("ready")).retry).toBe(false);
   });
 
-  it("offers to read a ready note again only when its payer changed since the read, to those who may retry", () => {
+  it("offers to read a ready note again only when its payor changed since the read, to those who may retry", () => {
     const changed = (status: NoteStatus) => ({ ...detail(status), analysis: { payer_changed: true } }) as unknown as NoteDetail;
     expect(reviewPermissions("coder", changed("ready")).readAgain).toBe(true);
     expect(reviewPermissions("admin", changed("ready")).readAgain).toBe(true);

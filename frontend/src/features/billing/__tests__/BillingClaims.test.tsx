@@ -54,7 +54,7 @@ describe("claims on the billing screen", () => {
     const table = await screen.findByRole("table", { name: "Approved visits" });
     expect(within(table).getByRole("columnheader", { name: "Claim" })).toBeInTheDocument();
     expect(within(table).getByText("Missing information")).toBeInTheDocument();
-    expect(within(table).getByText("Payer ID, Charge for 99214")).toBeInTheDocument();
+    expect(within(table).getByText("Payor ID, Charge for 99214")).toBeInTheDocument();
     expect(within(table).getByText("Rejected")).toBeInTheDocument();
     expect(within(table).getByText("Rejected for invalid information (status 562)")).toBeInTheDocument();
     expect(within(table).getAllByRole("button", { name: "Claim details for Marisol Reyes" })).toHaveLength(3);

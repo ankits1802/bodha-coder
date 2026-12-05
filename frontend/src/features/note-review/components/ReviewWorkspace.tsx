@@ -12,6 +12,7 @@ import { useDecisions } from "../useDecisions";
 import { CommentsContext, useNoteComments } from "../useNoteComments";
 import { useOverridePrompt } from "../useOverridePrompt";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
+import { useNoteEntries } from "../useNoteEntries";
 import { useReviewShortcuts } from "../useReviewShortcuts";
 import { ClaimBar } from "./ClaimBar";
 import { NoteHeading } from "./NoteHeading";
@@ -45,6 +46,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
   const quotes = useFocusedQuote();
+  const entries = useNoteEntries(detail);
   const actions: ReviewActions = {
     ...props.actions,
     approve: async () => {
@@ -71,7 +73,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   return (
     <CommentsContext value={comments}>
       <QuoteFocusContext value={quotes.api}>
-        <div data-usage-step="summary" className="mx-auto flex w-full max-w-review flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
+        <div data-usage-step="summary" className="flex w-full flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
           <NoteHeading note={detail.note} placeLabel={placeLabel} />
           <NoteTools
             note={detail.note}
@@ -93,7 +95,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           <SummaryPanel detail={detail} />
           <DayBanner noteId={detail.note.id} />
           <div className="flex flex-wrap items-start gap-6">
-            <NotePanel texts={detail.texts} findings={detail.findings} focused={quotes.focused} />
+            <NotePanel texts={detail.texts} findings={detail.findings} focused={quotes.focused} shown={entries.shown} onShow={entries.show} />
             <ReviewPanel
               detail={detail}
               permissions={permissions}
@@ -102,6 +104,8 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               prompt={prompt}
               onReplace={onReplace}
               onAsk={openAsk}
+              supportedOpen={entries.supportedOpen}
+              onSupportedOpen={entries.setSupportedOpen}
             />
           </div>
         </div>

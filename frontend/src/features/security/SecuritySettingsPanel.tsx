@@ -9,7 +9,7 @@ import { SECURITY_TEXT } from "./strings";
 export function SecuritySettingsPanel() {
   const remote = usePracticeSetup();
   return (
-    <Panel aria-label={SECURITY_TEXT.settingsLabel} className="max-w-180">
+    <Panel aria-label={SECURITY_TEXT.settingsLabel}>
       <RemoteView
         state={remote.state}
         text={{ loading: SECURITY_TEXT.loading, empty: SECURITY_TEXT.empty, retry: SECURITY_TEXT.retry }}

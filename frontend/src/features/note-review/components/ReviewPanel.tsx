@@ -32,14 +32,16 @@ interface ReviewPanelProps {
   prompt: OverridePrompt;
   onReplace: (detail: NoteDetail) => void;
   onAsk: (() => void) | null;
+  supportedOpen: boolean;
+  onSupportedOpen: (open: boolean) => void;
 }
 
-export function ReviewPanel({ detail, permissions, actions, decisions, prompt, onReplace, onAsk }: ReviewPanelProps) {
+export function ReviewPanel(props: ReviewPanelProps) {
+  const { detail, permissions, actions, decisions, prompt, onReplace, onAsk, supportedOpen, onSupportedOpen } = props;
   const query = useQueryParams();
   const view = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") });
   const [reminded, setReminded] = useState(false);
   const [editingCodes, setEditingCodes] = useState(false);
-  const [supportedOpen, setSupportedOpen] = useState(false);
   const groups = reviewGroups(detail);
   const focus = useFindingFocus(decisionOrder(visibleRows(groups, view.filter)));
   const toAccept = permissions.decide ? supportedToAccept(groups) : [];
@@ -85,7 +87,7 @@ export function ReviewPanel({ detail, permissions, actions, decisions, prompt, o
       findings={groups.supported}
       texts={detail.texts}
       open={supportedOpen}
-      onToggle={() => setSupportedOpen(!supportedOpen)}
+      onToggle={() => onSupportedOpen(!supportedOpen)}
       onAcceptAll={toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null}
       pending={decisions.savingKey === ALL_KEYS}
     />

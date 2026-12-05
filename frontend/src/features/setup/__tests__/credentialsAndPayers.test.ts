@@ -71,15 +71,15 @@ describe("credentialing details", () => {
 });
 
 describe("payers", () => {
-  it("needs a name and a payer ID of 2 to 15 letters, digits or hyphens", () => {
-    expect(validatePayer({ ...payerDraftFrom(null), name: " " })).toEqual({ name: "Enter the payer name" });
+  it("needs a name and a payor ID of 2 to 15 letters, digits or hyphens", () => {
+    expect(validatePayer({ ...payerDraftFrom(null), name: " " })).toEqual({ name: "Enter the payor name" });
     expect(validatePayer({ ...payerDraftFrom(null), name: "Aetna", payer_id: "0" })).toEqual({
       payer_id: "Use 2 to 15 letters, digits or hyphens",
     });
     expect(validatePayer({ ...payerDraftFrom(null), name: "Aetna", payer_id: "60054" })).toEqual({});
   });
 
-  it("sends the payer ID in capitals, or nothing when it is blank", () => {
+  it("sends the payor ID in capitals, or nothing when it is blank", () => {
     const blue = { name: " Blue Cross Blue Shield of Texas ", payer_id: "g84980", plan_type: "commercial" as const, claim_filing: "" as const, active: true };
     expect(payerInputFrom(blue)).toEqual({
       name: "Blue Cross Blue Shield of Texas",

@@ -23,7 +23,7 @@ export function SingleSignOn({ scope }: { scope: DomainScope }) {
   }
 
   return (
-    <Panel aria-label={SSO_TEXT.title} className="max-w-180">
+    <Panel aria-label={SSO_TEXT.title}>
       <PanelHeader title={SSO_TEXT.title} />
       <RemoteView state={remote.state} text={TEXT} onRetry={remote.reload}>
         {(settings) =>

@@ -25,7 +25,7 @@ export const REMITTANCE_TEXT = {
   } satisfies Record<RemittanceLineStatus, string>,
   fileColumns: {
     file: "File",
-    payer: "Payer",
+    payer: "Payor",
     paidOn: "Paid",
     lines: "Lines",
     appealBy: "First appeal by",

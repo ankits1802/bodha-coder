@@ -50,9 +50,9 @@ async def set_payer(db: AsyncSession, actor: Actor, note_id: str, payer_id: str 
     note = await note_for(db, actor, note_id)
     refuse_voided(note)
     if note.status == "exported":
-        raise Conflict("an exported note keeps its payer")
+        raise Conflict("an exported note keeps its payor")
     if payer_id is not None and listed_payer(actor.practice, payer_id) is None:
-        raise NotFound("payer not found")
+        raise NotFound("payor not found")
     if note.payer != payer_id:
         record_note_change(db, actor, note, "payer", old=note.payer, new=payer_id)
     note.payer = payer_id

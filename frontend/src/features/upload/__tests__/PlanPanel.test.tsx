@@ -16,14 +16,14 @@ function entries() {
 }
 
 describe("PlanPanel", () => {
-  it("offers the payer for all files as a recommended field and passes the choice on", async () => {
+  it("offers the payor for all files as a recommended field and passes the choice on", async () => {
     const onPayer = vi.fn();
     const user = userEvent.setup();
     render(
       <PlanPanel entries={entries()} references={REFERENCES} visitType="Established patient" onPlace={vi.fn()} onPayer={onPayer} onVisitType={vi.fn()} />,
     );
 
-    const payer = screen.getByRole("combobox", { name: "Payer for all, Recommended" });
+    const payer = screen.getByRole("combobox", { name: "Payor for all, Recommended" });
     expect(payer).toHaveTextContent("None");
     await user.click(payer);
     await user.click(screen.getByRole("option", { name: "Medicare Part B" }));
@@ -31,7 +31,7 @@ describe("PlanPanel", () => {
     expect(onPayer).toHaveBeenCalledWith("payer-medicare");
   });
 
-  it("shows no payer field while the practice lists no payers", () => {
+  it("shows no payor field while the practice lists no payors", () => {
     render(
       <PlanPanel
         entries={entries()}

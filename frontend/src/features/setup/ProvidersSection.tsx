@@ -9,7 +9,7 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { useCanSendTexts } from "@/hooks/useCanSendTexts";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
-import type { Provider } from "@/lib/api/types";
+import type { Provider, RemovalOutcome } from "@/lib/api/types";
 import type { SetupOpen } from "@/lib/paths";
 import { getPayers } from "@/lib/api/notes";
 import { importProviders } from "@/lib/api/practice";
@@ -17,11 +17,16 @@ import { getPlaces, getProviders } from "@/lib/api/uploads";
 import { ImportDialog } from "./ImportDialog";
 import { ProviderDialog } from "./ProviderDialog";
 import { ProvidersTable } from "./ProvidersTable";
+import { RemoveProviderDialog } from "./RemoveProviderDialog";
 import { PROVIDER_TEXT, SETUP_TEXT } from "./strings";
 import { useArrival } from "./useArrival";
 
 function importProviderRows(csv: string): Promise<number> {
   return importProviders(csv).then((result) => result.imported);
+}
+
+function activeFirst(list: Provider[]): Provider[] {
+  return [...list.filter((provider) => provider.active), ...list.filter((provider) => !provider.active)];
 }
 
 interface ProvidersSectionProps {
@@ -42,10 +47,12 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
   const [importing, setImporting] = useState(open === "importProviders");
   useArrival(open !== null, onOpened);
   const [imported, setImported] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<Provider | null>(null);
+  const [removed, setRemoved] = useState<string | null>(null);
   const placeList = places.state.status === "success" ? places.state.data : [];
   const payerList = payers.state.status === "success" ? payers.state.data : [];
   const placeNames = new Map(placeList.map((place) => [place.code, place.name]));
-  const count = providers.state.status === "success" ? providers.state.data.length : null;
+  const count = providers.state.status === "success" ? providers.state.data.filter((provider) => provider.active).length : null;
 
   function changed(): void {
     providers.reload();
@@ -78,7 +85,7 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
           </>
         }
       />
-      {missingNpi > 0 || imported !== null ? (
+      {missingNpi > 0 || imported !== null || removed !== null ? (
         <div className="flex flex-col gap-2 px-4 pb-3">
           {missingNpi > 0 ? (
             <InlineAlert tone="warn" action={toggleMissing}>
@@ -86,6 +93,7 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
             </InlineAlert>
           ) : null}
           {imported !== null ? <InlineAlert tone="ok">{PROVIDER_TEXT.importDialog.imported(imported)}</InlineAlert> : null}
+          {removed !== null ? <InlineAlert tone="ok">{removed}</InlineAlert> : null}
         </div>
       ) : null}
       <RemoteView
@@ -96,10 +104,11 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
       >
         {(list) => (
           <ProvidersTable
-            providers={onlyMissing ? list.filter((provider) => provider.active && !provider.npi) : list}
+            providers={onlyMissing ? list.filter((provider) => provider.active && !provider.npi) : activeFirst(list)}
             placeNames={placeNames}
             canSendTexts={canSendTexts}
             onEdit={setEditing}
+            onRemove={setRemoving}
           />
         )}
       </RemoteView>
@@ -115,6 +124,15 @@ export function ProvidersSection({ missingNpi, open, onOpened, onChanged }: Prov
           }}
         />
       ) : null}
+      <RemoveProviderDialog
+        provider={removing}
+        onClose={() => setRemoving(null)}
+        onRemoved={(provider: Provider, outcome: RemovalOutcome) => {
+          setRemoving(null);
+          setRemoved(PROVIDER_TEXT.removed[outcome](provider.name));
+          changed();
+        }}
+      />
       {importing ? (
         <ImportDialog
           words={PROVIDER_TEXT.importDialog}

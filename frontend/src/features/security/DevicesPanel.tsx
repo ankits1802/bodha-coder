@@ -41,7 +41,7 @@ export function DevicesPanel() {
   );
 
   return (
-    <Panel aria-label={words.title} className="max-w-180">
+    <Panel aria-label={words.title}>
       <PanelHeader title={words.title} actions={action} />
       {failure ? (
         <div className="px-4.5 pb-3">

@@ -114,7 +114,7 @@ describe("HqPracticeScreen", () => {
     const audit = await screen.findByRole("switch", { name: "Audit risk" });
     expect(screen.getByRole("switch", { name: "Quality measures (MIPS), in the Complete tier" })).toBeDisabled();
     await user.click(audit);
-    await user.click(screen.getByRole("button", { name: "Save checks" }));
+    await user.click(screen.getByRole("button", { name: "Save features" }));
     expect(setPracticeChecks).toHaveBeenCalledWith("p1", { em: true, icd: true, cdi: true, audit: false, mips: false, hcc: false });
   });
 

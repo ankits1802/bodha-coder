@@ -75,7 +75,7 @@ export const RETURN_REASON_LABELS: Record<ReturnReason, string> = {
   documentation_missing: "Documentation missing",
   coding_error: "Coding error",
   ask_provider: "Ask the provider",
-  payer_policy: "Payer policy",
+  payer_policy: "Payor policy",
   other: "Other",
 };
 
@@ -104,7 +104,7 @@ export const SERVICE_TIERS: readonly ServiceTier[] = ["coding", "queries", "comp
 
 export const SERVICE_TIER_LABELS: Record<ServiceTier, string> = {
   coding: "Coding",
-  queries: "Coding and questions",
+  queries: "Coding and feedback",
   complete: "Complete",
 };
 

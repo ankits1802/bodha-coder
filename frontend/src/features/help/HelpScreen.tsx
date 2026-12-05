@@ -17,7 +17,7 @@ function HelpSection({ section, role }: { section: HelpSectionKey; role: Role })
   const words = HELP_TEXT.sections[section];
   const headingId = `help-${section}`;
   return (
-    <Panel aria-labelledby={headingId} className="max-w-180">
+    <Panel aria-labelledby={headingId}>
       <div className="flex flex-col gap-2.5 px-4.5 pt-4 pb-4.5">
         <h2 id={headingId} className="m-0 font-sans text-headline font-semibold tracking-headline">
           {words.title}

@@ -51,11 +51,12 @@ describe("AccountMenu", () => {
 
   afterEach(() => closeOverlay());
 
-  it("holds the account page, every practice with its role, leaving, a new practice, the tour and sign out", async () => {
+  it("holds the account page, appearance, every practice with its role, leaving, a new practice, the tour and sign out", async () => {
     await openMenu();
     const menu = screen.getByRole("menu", { name: MENU });
     expect(Array.from(menu.querySelectorAll("[role^='menuitem']"), (item) => item.textContent)).toEqual([
       "Account",
+      "Appearance",
       "Lakeside Primary Care · Coder",
       "Riverbend Clinic · Biller",
       "Leave Lakeside Primary Care…",
@@ -74,6 +75,12 @@ describe("AccountMenu", () => {
     await events.click(screen.getByRole("menuitem", { name: "Account" }));
     expect(navigation.push).toHaveBeenCalledWith("/account");
     expect(onNavigate).toHaveBeenCalled();
+  });
+
+  it("opens the account page at Appearance, so the theme is one click away", async () => {
+    const events = await openMenu(TWO);
+    await events.click(screen.getByRole("menuitem", { name: "Appearance" }));
+    expect(navigation.push).toHaveBeenCalledWith("/account#appearance");
   });
 
   it("switches to another practice from the list", async () => {

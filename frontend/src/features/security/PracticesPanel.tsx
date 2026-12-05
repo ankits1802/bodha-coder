@@ -21,7 +21,7 @@ export function PracticesPanel({ user }: { user: User }) {
   );
 
   return (
-    <Panel aria-label={words.title} id="practices" className="max-w-180">
+    <Panel aria-label={words.title} id="practices">
       <PanelHeader title={words.title} actions={create} />
       <PracticeList practices={user.practices} currentId={currentId} onLeave={setLeaving} />
       <LeavePracticeDialog practice={leaving} currentId={currentId} onClose={() => setLeaving(null)} />

@@ -50,21 +50,33 @@ interface DropZoneProps {
   compact?: boolean;
 }
 
+const OUTLINE = "rounded-field border-[1.5px] border-dashed border-field-border transition-colors hover:border-outline";
+
 export function DropZone({ onFiles, compact = false }: DropZoneProps) {
   const words = UPLOAD_TEXT.files;
-  const shape = compact ? "flex-row flex-wrap px-5 py-4 gap-4" : "flex-col px-6 py-16 gap-4";
+  if (compact) {
+    return (
+      <section aria-label={words.addMore} className={`flex flex-wrap items-center justify-between gap-4 bg-surface px-5 py-3.5 ${OUTLINE}`}>
+        <span className="flex items-center gap-3 text-secondary">
+          <UploadGlyph size={18} />
+          <span className="text-body font-medium text-label pointer-coarse:hidden">{words.dropMore}</span>
+        </span>
+        <FilePicker onFiles={onFiles} label={words.add} />
+      </section>
+    );
+  }
   return (
-    <section
-      aria-label={compact ? words.addMore : words.label}
-      className={`flex items-center justify-center rounded-panel border-2 border-dashed border-separator bg-surface text-center ${shape}`}
-    >
-      <span className={`flex items-center justify-center rounded-full bg-muted-panel text-secondary ${compact ? "size-9" : "size-14"}`}>
-        <UploadGlyph size={compact ? 18 : 28} />
-      </span>
-      <p className={`m-0 font-medium text-label pointer-coarse:hidden ${compact ? "text-body" : "text-headline"}`}>
-        {compact ? words.dropMore : words.drop}
-      </p>
-      <FilePicker onFiles={onFiles} label={compact ? words.add : words.choose} variant={compact ? "secondary" : "primary"} />
+    <section aria-label={words.label} className="rounded-panel bg-surface p-2 shadow-panel">
+      <div className={`flex min-h-88 flex-col items-center justify-center gap-5 bg-page px-6 py-14 text-center ${OUTLINE}`}>
+        <span className="flex size-18 items-center justify-center rounded-full bg-surface text-secondary shadow-panel">
+          <UploadGlyph size={30} />
+        </span>
+        <span className="flex flex-col gap-1.5">
+          <span className="text-title3 font-semibold text-label pointer-coarse:hidden">{words.drop}</span>
+          <span className="text-body text-secondary">{words.formats}</span>
+        </span>
+        <FilePicker onFiles={onFiles} label={words.choose} variant="primary" />
+      </div>
     </section>
   );
 }

@@ -26,7 +26,7 @@ describe("checks in a service tier", () => {
     await user.click(locked);
     expect(onChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("switch", { name: "Questions for providers" }));
+    await user.click(screen.getByRole("switch", { name: "Feedback for providers" }));
     expect(onChange).toHaveBeenCalledWith("cdi", true);
   });
 });

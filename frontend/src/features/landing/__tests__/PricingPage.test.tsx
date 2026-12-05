@@ -48,7 +48,7 @@ afterEach(() => {
 describe("PricingPage", () => {
   it("puts every plan, tier and price per chart in the server-rendered HTML", () => {
     const html = renderToString(<PricingPage catalog={CATALOG} />);
-    for (const text of ["Trial", "Coding", "Coding and questions", "Complete", "Enterprise", "$0.20", "$0.50", "$0.75", "per chart"]) {
+    for (const text of ["Trial", "Coding", "Coding and feedback", "Complete", "Enterprise", "$0.20", "$0.50", "$0.75", "per chart"]) {
       expect(html).toContain(text);
     }
     expect(getPlanCatalog).not.toHaveBeenCalled();
@@ -61,11 +61,11 @@ describe("PricingPage", () => {
     const graph = data?.["@graph"] ?? [];
     expect(graph.map((product) => [product["@type"], product.name, product.description])).toEqual([
       ["Product", "Bodha Assure Coding", "Audit risk. Visit level (E/M). Diagnoses (ICD-10)"],
-      ["Product", "Bodha Assure Coding and questions", "Audit risk. Questions for providers. Visit level (E/M). Diagnoses (ICD-10)"],
+      ["Product", "Bodha Assure Coding and feedback", "Audit risk. Feedback for providers. Visit level (E/M). Diagnoses (ICD-10)"],
       [
         "Product",
         "Bodha Assure Complete",
-        "Audit risk. Questions for providers. Visit level (E/M). Risk adjustment (HCC). Diagnoses (ICD-10). Quality measures (MIPS)",
+        "Audit risk. Feedback for providers. Visit level (E/M). Risk adjustment (HCC). Diagnoses (ICD-10). Quality measures (MIPS)",
       ],
     ]);
     const offers = graph.flatMap((product) => product.offers);
@@ -79,7 +79,7 @@ describe("PricingPage", () => {
 
   it("loads the plans in the browser when the server had none, without structured data", async () => {
     render(<PricingPage catalog={null} />);
-    for (const name of ["Trial", "Coding", "Coding and questions", "Complete", "Enterprise"]) {
+    for (const name of ["Trial", "Coding", "Coding and feedback", "Complete", "Enterprise"]) {
       expect(await screen.findByRole("heading", { level: 3, name })).toBeInTheDocument();
     }
     expect(screen.getByText("$0.20")).toBeInTheDocument();

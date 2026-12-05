@@ -44,7 +44,7 @@ function read(change: Partial<FilePreview>, entry: UploadEntry = file("1")): Upl
   return first as UploadEntry;
 }
 
-describe("the payer from page one", () => {
+describe("the payor from page one", () => {
   it("is applied when page one names it clearly", () => {
     expect(read({ payer_id: AETNA.id, payer_confidence: 0.9, payer_confident: true })).toMatchObject({
       payerId: AETNA.id,
@@ -53,7 +53,7 @@ describe("the payer from page one", () => {
     });
   });
 
-  it("is only suggested below the threshold, and the provider's usual payer fills the field", () => {
+  it("is only suggested below the threshold, and the provider's usual payor fills the field", () => {
     expect(read({ payer_id: AETNA.id, payer_confidence: 0.6 })).toMatchObject({
       payerId: MEDICARE.id,
       payerSource: "provider",
@@ -61,24 +61,24 @@ describe("the payer from page one", () => {
     });
   });
 
-  it("leaves the payer empty with no usual payer and no clear page one", () => {
+  it("leaves the payor empty with no usual payor and no clear page one", () => {
     expect(read({ provider_id: "prov-none" })).toMatchObject({ payerId: "", payerSource: null, suggestedPayer: null });
   });
 
-  it("never replaces a payer the person chose", () => {
+  it("never replaces a payor the person chose", () => {
     const chosen = chosenPayer(file("1"), "");
     expect(read({ payer_id: AETNA.id, payer_confidence: 0.9, payer_confident: true }, chosen)).toMatchObject({ payerId: "", payerSource: "person" });
   });
 });
 
-describe("the provider's usual payer", () => {
-  it("counts only while it is an active payer of the practice", () => {
+describe("the provider's usual payor", () => {
+  it("counts only while it is an active payor of the practice", () => {
     expect(usualPayer("prov-medicare", REFERENCES)).toBe(MEDICARE.id);
     expect(usualPayer("prov-retired", REFERENCES)).toBeNull();
     expect(usualPayer("prov-none", REFERENCES)).toBeNull();
   });
 
-  it("follows a change of provider but leaves a payer from page one or from the person alone", () => {
+  it("follows a change of provider but leaves a payor from page one or from the person alone", () => {
     const fromProvider = read({});
     expect(placed(fromProvider, { providerId: "prov-aetna" }, REFERENCES)).toMatchObject({ payerId: AETNA.id, payerSource: "provider" });
     expect(placed(fromProvider, { providerId: "prov-none" }, REFERENCES)).toMatchObject({ payerId: "", payerSource: null });
@@ -89,13 +89,13 @@ describe("the provider's usual payer", () => {
   });
 });
 
-describe("payer options", () => {
+describe("payor options", () => {
   it("start with None and put a suggestion in its own group", () => {
     expect(payerOptions([MEDICARE, AETNA]).map((option) => option.label)).toEqual(["None", "Medicare Part B", "Aetna"]);
     expect(payerOptions([MEDICARE, AETNA], AETNA.id).map((option) => [option.label, option.group])).toEqual([
       ["None", undefined],
       ["Aetna", "Suggested"],
-      ["Medicare Part B", "All payers"],
+      ["Medicare Part B", "All payors"],
     ]);
   });
 

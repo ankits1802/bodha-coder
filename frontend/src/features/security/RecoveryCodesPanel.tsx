@@ -26,7 +26,7 @@ export function RecoveryCodesPanel() {
 
   if (status.state.status === "success" && !status.state.data.enabled) return null;
   return (
-    <Panel aria-label={words.title} className="max-w-180">
+    <Panel aria-label={words.title}>
       <PanelHeader title={words.title} />
       <RemoteView
         state={status.state}

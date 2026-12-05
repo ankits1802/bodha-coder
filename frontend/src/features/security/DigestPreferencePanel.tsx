@@ -49,7 +49,7 @@ function DigestToggle() {
   }
 
   return (
-    <Panel aria-label={DIGEST_TEXT.title} className="max-w-180">
+    <Panel aria-label={DIGEST_TEXT.title}>
       <PanelHeader title={DIGEST_TEXT.title} />
       <RemoteView state={remote.state} text={REMOTE_TEXT} onRetry={remote.reload}>
         {(preferences: Preferences) => (

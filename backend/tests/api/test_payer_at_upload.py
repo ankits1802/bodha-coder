@@ -52,7 +52,7 @@ async def test_a_payer_that_is_not_active_in_the_list_stops_the_upload(harness):
 
     for payer in (retired, "not-a-payer"):
         refused = await upload_with_payers(harness, practice, [{"billed": "99214", "payer": payer}])
-        assert (refused.status_code, refused.json()["message"]) == (422, "visit-0.pdf: choose an active payer")
+        assert (refused.status_code, refused.json()["message"]) == (422, "visit-0.pdf: choose an active payor")
     assert await payers_by_file(harness, practice) == {}
 
 
@@ -62,7 +62,7 @@ async def test_the_usual_payer_is_an_active_payer_and_leaves_with_it(harness):
     retired = await add_payer(harness, practice, "Old plan", "commercial", active=False)
 
     refused = await set_usual_payer(harness, practice, retired)
-    assert (refused.status_code, refused.json()["message"]) == (422, "choose an active payer")
+    assert (refused.status_code, refused.json()["message"]) == (422, "choose an active payor")
     assert (await set_usual_payer(harness, practice, medicare)).status_code == 204
     listed = (await harness.client.get("/api/providers", headers=practice.admin)).json()
     assert [row["payer"] for row in listed] == [medicare]

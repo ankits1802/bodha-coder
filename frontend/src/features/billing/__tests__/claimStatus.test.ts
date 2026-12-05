@@ -10,21 +10,21 @@ function column(change: Partial<ClaimColumn>): ClaimColumn {
 describe("claim status words", () => {
   it("names each missing item, a charge by its code", () => {
     expect(missingLabel("practice.zip")).toBe("Practice ZIP+4");
-    expect(missingLabel("payer.id")).toBe("Payer ID");
+    expect(missingLabel("payer.id")).toBe("Payor ID");
     expect(missingLabel("details")).toBe("Patient and subscriber");
     expect(missingLabel("charge:99214")).toBe("Charge for 99214");
     expect(missingLabel("something.new")).toBe("something.new");
   });
 
   it("lists at most three missing items and counts the rest", () => {
-    expect(missingSummary(["payer", "details"])).toBe("Payer, Patient and subscriber");
+    expect(missingSummary(["payer", "details"])).toBe("Payor, Patient and subscriber");
     expect(missingSummary(["connection", "payer", "details", "charge:99214", "charge:96127"])).toBe(
-      "Clearinghouse, Payer, Patient and subscriber and 2 more",
+      "Clearinghouse, Payor, Patient and subscriber and 2 more",
     );
   });
 
   it("explains a missing claim by what is missing and a rejection by its first reason, capitalised", () => {
-    expect(claimNote(column({ status: "missing", missing: ["payer.id"] }))).toBe("Payer ID");
+    expect(claimNote(column({ status: "missing", missing: ["payer.id"] }))).toBe("Payor ID");
     const reasons = [{ code: "A7:562:85", text: "rejected for invalid information (status 562)" }];
     expect(claimNote(column({ status: "rejected", reasons }))).toBe("Rejected for invalid information (status 562)");
     expect(claimNote(column({ status: "accepted", reasons }))).toBeNull();

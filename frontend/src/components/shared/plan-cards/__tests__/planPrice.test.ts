@@ -20,8 +20,8 @@ describe("plan card prices", () => {
   });
 
   it("lists the trial's limits, unlimited where a plan has none, and keeps the per-chart plan for its tiers", () => {
-    expect(limitLines(TRIAL_TERMS)).toEqual(["Up to 5 users", "Up to 2 providers", "Every check included"]);
-    expect(limitLines(ENTERPRISE_TERMS)).toEqual(["Unlimited users", "Unlimited providers", "Every check included"]);
+    expect(limitLines(TRIAL_TERMS)).toEqual(["Up to 5 users", "Up to 2 providers", "Every feature included"]);
+    expect(limitLines(ENTERPRISE_TERMS)).toEqual(["Unlimited users", "Unlimited providers", "Every feature included"]);
     expect(listedPlans(CATALOG.plans).map((plan) => plan.key)).toEqual(["trial", "enterprise"]);
   });
 });

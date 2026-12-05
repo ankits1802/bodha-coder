@@ -1,0 +1,65 @@
+# 0087 Wider screens, quicker setup and upload, and highlights that lead to their finding
+
+Date: 2026-12-05
+
+Context: the 5 December walkthrough with the practice's clinical leads, and the owner's review of it,
+asked for a set of smaller changes before the larger review workflow and the provider login (recorded
+separately once decided):
+
+- The app sat in a 1,160 px column (note review 1,380 px), leaving empty space to the right on wide
+  screens. The owner wants every screen to use the whole width.
+- A provider could not be deleted. A trial allows two active providers, so one added by mistake blocked
+  the right one, and the Active switch was hidden under More.
+- The team spells it "payor", "Checks" read as something else, and "Questions for providers" undersold
+  what the practice gets.
+- Appearance (dark mode) was hard to find.
+- Uploading many notes meant choosing the same provider, date and place again, and Start reading gave no
+  reason when it stayed off.
+- Highlights in the note led nowhere; some had no entry on the right at all. The meeting wanted the
+  billed code and Bodha's code side by side, and fixed the colours: green level correct, red billed
+  higher, orange billed lower. The suggested assessment and plan was taken for the provider's own text.
+
+## Choice
+
+- **Full width.** The shell and note review lose their width caps (`--container-content`,
+  `--container-review`), and so do the panels on Account, Help, Single sign-on and the HQ places panel.
+  Dialogs, drawers, sign-in and the provider page keep theirs.
+- **Removing a provider.** `DELETE /api/providers/{id}` (admins). A provider nothing points at is
+  deleted, with its intake folders; any other is made inactive, keeping its notes, claims, requests and
+  signatures. What "points at" means comes from the foreign keys in the model metadata, so a new table is
+  covered without a list to maintain. Activity: `provider deleted` or `provider made inactive`. The Active
+  switch moves out of More, each row gets Remove, and the count counts active providers.
+- **Words.** "Payor" in everything a person reads: screens, the guide and the messages the API returns
+  (`choose an active payor`, `payor not found`, ...). Field names, routes, stored data, activity names,
+  claim files, appeal letters and the remittance word "Downcoded" (what a payor did) keep "payer".
+  "Checks" becomes "Features" (Choose the features, Save features, Every feature included), "Questions
+  for providers" becomes "Feedback for providers" and the tier "Coding and questions" becomes "Coding and
+  feedback". Prices and tiers are unchanged; the pricing proposals from the meeting wait for the owner.
+- **Appearance** is an item of its own in the account menu, opening Account at the Appearance panel,
+  which now comes first.
+- **Upload defaults.** A practice with one provider gives every file that provider, its usual place and
+  payor before page one is read. After page one, a file still missing a provider, date or place takes the
+  value all the other files share and shows Check; else the provider's usual place. The visit type
+  follows the billed E/M code (AMA CPT: new patient 99202 to 99205, 99341 to 99345, 99381 to 99387;
+  established 99211 to 99215, 99347 to 99350, 99391 to 99397) and never replaces a choice. Confirm all
+  clears Check on every placed row. The bar says what blocks Start reading and Show goes to it; one batch
+  ends on Open in the review queue. The drop area is redrawn (a softer 1.5px outline, a title and the
+  formats).
+- **Highlights.** Each mark carries the keys of its findings (`lib/highlight` `Mark.keys`); overlapping
+  quotes merge their keys instead of dropping one. Note review highlights only findings the list shows
+  under the chosen filter (`reviewList.shownEntries`), so every highlight has its entry. A highlight is a
+  keyboard-reachable button that opens a card beside the words with the finding and Show in findings,
+  which opens the folded supported group when needed and focuses the entry.
+- **Visit level.** Verdicts read Level correct (green), Billed higher (red), Billed lower (orange) and
+  Could not confirm (grey); "Upcoded" and "Downcoded" leave the screen until the practice's counsel
+  advises on wording. The summary strikes through the billed code beside the supported one. The refined
+  assessment and plan is now the Suggested assessment and plan, "Written by Bodha, not in the note", in a
+  dashed box.
+
+## Follows
+
+- 0079's verdict words and colours change as above; 0071's tier name changes, not its price or checks.
+- 0065: Appearance is also reached from the account menu.
+- Not in this record: sampling of level-correct and billed-lower notes, the provider's two choices for
+  billed-higher notes, provider accounts, the original PDF beside the findings, Roof intake and the
+  repeat-visit windows. They need the owner's answers first.

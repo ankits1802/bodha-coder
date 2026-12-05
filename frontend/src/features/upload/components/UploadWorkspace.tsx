@@ -79,10 +79,12 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
         onPlace={files.place}
         onPayer={files.choosePayer}
         onConfirm={files.confirm}
+        onConfirmAll={files.confirmAll}
         onRemove={files.remove}
       />
       <DropZone onFiles={addFiles} compact />
       <UploadBar
+        entries={files.entries}
         count={included.length}
         canStart={canStartUpload(files.entries) && !files.previewing}
         pending={upload.pending}

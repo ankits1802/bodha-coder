@@ -7,8 +7,8 @@ export const HELP_TEXT = {
     upload: {
       title: "Upload notes",
       paragraphs: [
-        "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payer.",
-        "Check each file's details and billed codes, change anything that is wrong, choose a payer when you know it, then start reading. Bodha reads every note and places it in a list.",
+        "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payor.",
+        "Check each file's details and billed codes, change anything that is wrong, choose a payor when you know it, then start reading. Bodha reads every note and places it in a list.",
         "A file named date - patient - billed CPT, such as 2026-11-25 - REYES MARISOL - 99215.pdf, also fills in the patient and the billed code.",
         "Notes can also arrive by email, from a watched folder or from your EHR once an admin sets these up in Practice setup.",
         "A note is due 48 hours after its day of service ends.",
@@ -44,7 +44,7 @@ export const HELP_TEXT = {
       title: "Billing",
       paragraphs: [
         "Billing, Ready to bill lists approved claims. Download them as a CSV file for your billing system, or, once your practice has connected a clearinghouse, send them as 837P claim files or download the 837P file. Every download and submission is recorded.",
-        "A claim the clearinghouse or payer rejects comes back to Ready to bill with the reason, so it can be fixed and sent again.",
+        "A claim the clearinghouse or payor rejects comes back to Ready to bill with the reason, so it can be fixed and sent again.",
         "An approved note can be reopened until it has been exported or sent.",
       ],
     },

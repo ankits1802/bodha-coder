@@ -126,14 +126,14 @@ describe("ProviderDialog", () => {
     expect(addProvider).not.toHaveBeenCalled();
   });
 
-  it("saves the usual payer chosen from the practice's payers", async () => {
+  it("saves the usual payor chosen from the practice's payors", async () => {
     signIn(false);
     vi.mocked(editProvider).mockResolvedValue(undefined);
     const onSaved = vi.fn();
     const user = userEvent.setup();
     render(<ProviderDialog provider={PREFERS_TEXT} places={[]} payers={PAYERS} onClose={vi.fn()} onSaved={onSaved} />);
 
-    await user.click(screen.getByRole("combobox", { name: "Usual payer, optional" }));
+    await user.click(screen.getByRole("combobox", { name: "Usual payor, optional" }));
     await user.click(screen.getByRole("option", { name: "Medicare Part B" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -141,7 +141,7 @@ describe("ProviderDialog", () => {
     expect(editProvider).toHaveBeenCalledWith("prov-1", expect.objectContaining({ payer: "payer-medicare" }));
   });
 
-  it("offers no usual payer while the practice lists none", () => {
+  it("offers no usual payor while the practice lists none", () => {
     signIn(false);
     render(<ProviderDialog provider={null} places={[]} payers={[]} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.queryByRole("combobox", { name: /Usual payer/ })).not.toBeInTheDocument();

@@ -40,9 +40,9 @@ export interface VisitLevel {
 
 export const VERDICT_TONES: Record<VisitVerdict, StatusTone> = {
   upcoded: "bad",
-  downcoded: "low",
+  downcoded: "warn",
   supported: "ok",
-  unconfirmed: "warn",
+  unconfirmed: "neutral",
 };
 
 const VERDICTS: readonly VisitVerdict[] = ["upcoded", "downcoded", "supported", "unconfirmed"];

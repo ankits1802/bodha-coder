@@ -4,13 +4,13 @@ export const CHECK_TEXT = {
   labels: {
     em: "Visit level (E/M)",
     icd: "Diagnoses (ICD-10)",
-    cdi: "Questions for providers",
+    cdi: "Feedback for providers",
     audit: "Audit risk",
     mips: "Quality measures (MIPS)",
     hcc: "Risk adjustment (HCC)",
   } satisfies Record<CheckKey, string>,
   lockedLabel: (check: string, tier: string) => `${check}, in the ${tier} tier`,
-  title: "Checks",
-  save: "Save checks",
-  saved: "Checks saved",
+  title: "Features",
+  save: "Save features",
+  saved: "Features saved",
 } as const;

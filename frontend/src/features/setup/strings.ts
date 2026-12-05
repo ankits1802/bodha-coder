@@ -1,4 +1,4 @@
-import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, SetupSectionKey } from "@/lib/api/types";
+import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, RemovalOutcome, SetupSectionKey } from "@/lib/api/types";
 
 export type SetupNavKey = SetupSectionKey | "providers" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips";
 
@@ -14,7 +14,7 @@ export const SETUP_TEXT = {
   sections: {
     practice_details: "Practice details",
     providers: "Providers",
-    payers: "Insurance payers",
+    payers: "Insurance payors",
     payments: "Payments",
     coding_rules: "Coding rules",
     charge_capture: "Charge capture",
@@ -24,7 +24,7 @@ export const SETUP_TEXT = {
     contacts: "Contacts",
     patient_registration: "Patient registration",
     software: "Software",
-    checks: "Checks",
+    checks: "Features",
     clearinghouse: "Clearinghouse",
     intake: "Automatic intake",
     ehr: "EHR connection",
@@ -105,6 +105,18 @@ export const PROVIDER_TEXT = {
   showAll: "Show all",
   columns: { name: "Name", specialty: "Specialty", npi: "NPI", place: "Usual place", channel: "Questions by", edit: "Edit" },
   editFor: (name: string) => `Edit ${name}`,
+  remove: "Remove",
+  removeFor: (name: string) => `Remove ${name}`,
+  confirmRemove: {
+    title: (name: string) => `Remove ${name}?`,
+    description: "A provider with notes is made inactive instead, and keeps every note.",
+    action: "Remove",
+    cancel: "Cancel",
+  },
+  removed: {
+    deleted: (name: string) => `${name} removed`,
+    deactivated: (name: string) => `${name} has notes, so is now inactive`,
+  } satisfies Record<RemovalOutcome, (name: string) => string>,
   dialog: {
     addTitle: "Add provider",
     editTitle: "Edit provider",
@@ -115,7 +127,7 @@ export const PROVIDER_TEXT = {
     npi: "NPI",
     place: "Usual place of service",
     noPlace: "None",
-    payer: "Usual payer",
+    payer: "Usual payor",
     noPayer: "None",
     email: "Email",
     phone: "Mobile phone",
@@ -167,11 +179,11 @@ export const PROVIDER_TEXT = {
 } as const;
 
 export const PAYER_TEXT = {
-  title: "Payer list",
-  add: "Add payer",
-  empty: "No payers yet",
-  tableLabel: "Payers",
-  columns: { name: "Payer", payerId: "Payer ID", planType: "Plan type", status: "Status", actions: "Actions" },
+  title: "Payor list",
+  add: "Add payor",
+  empty: "No payors yet",
+  tableLabel: "Payors",
+  columns: { name: "Payor", payerId: "Payor ID", planType: "Plan type", status: "Status", actions: "Actions" },
   planTypes: { commercial: "Commercial", medicare: "Medicare", medicare_advantage: "Medicare Advantage", medicaid: "Medicaid", other: "Other" },
   filingCodes: {
     "11": "11 Other non-federal",
@@ -205,10 +217,10 @@ export const PAYER_TEXT = {
   editFor: (name: string) => `Edit ${name}`,
   removeFor: (name: string) => `Remove ${name}`,
   dialog: {
-    addTitle: "Add payer",
-    editTitle: "Edit payer",
+    addTitle: "Add payor",
+    editTitle: "Edit payor",
     name: "Name",
-    payerId: "Payer ID",
+    payerId: "Payor ID",
     planType: "Plan type",
     claimFiling: "Claim filing code",
     fromPlanType: "From plan type",
@@ -216,7 +228,7 @@ export const PAYER_TEXT = {
     optional: "optional",
     cancel: "Cancel",
     save: "Save",
-    errors: { name: "Enter the payer name", payerId: "Use 2 to 15 letters, digits or hyphens" },
+    errors: { name: "Enter the payor name", payerId: "Use 2 to 15 letters, digits or hyphens" },
   },
   confirm: {
     title: (name: string) => `Remove ${name}?`,

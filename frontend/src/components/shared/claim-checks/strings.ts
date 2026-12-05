@@ -6,7 +6,7 @@ export const CLAIM_CHECK_TEXT = {
   retry: "Try again",
   clean: "No claim edits",
   notLoaded: (quarter: string) => `NCCI ${quarter} not loaded for this date`,
-  payerNotSet: "Payer not set",
+  payerNotSet: "Payor not set",
   pair: (first: string, second: string) => `${first} with ${second}`,
   together: "Cannot be billed together",
   modifierAllowed: "Modifier allowed",

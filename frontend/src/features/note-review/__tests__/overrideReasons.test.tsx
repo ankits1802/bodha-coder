@@ -43,7 +43,7 @@ describe("reason picker", () => {
     expect(screen.getByRole("radio", { name: /Documentation supports the billed code/ })).toHaveFocus();
 
     await user.keyboard("2");
-    expect(screen.getByRole("radio", { name: /Payer policy/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Payor policy/ })).toBeChecked();
     await user.keyboard("{Enter}");
 
     expect(onConfirm).toHaveBeenCalledWith({ reason: "payer_policy", note: null });
@@ -58,8 +58,8 @@ describe("reason picker", () => {
     expect(screen.getByText("Write a short note for Other.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("textbox", { name: "Note" }));
-    await user.keyboard("Payer contract 12{Enter}");
-    expect(onConfirm).toHaveBeenCalledWith({ reason: "other", note: "Payer contract 12" });
+    await user.keyboard("Payor contract 12{Enter}");
+    expect(onConfirm).toHaveBeenCalledWith({ reason: "other", note: "Payor contract 12" });
   });
 
   it("types digits into the note instead of switching reasons", async () => {

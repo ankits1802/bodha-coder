@@ -1,6 +1,5 @@
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
-import { Toggle } from "@/components/ui/Toggle";
 import type { Channel } from "@/lib/api/types";
 import { CHANNEL_LABELS } from "@/lib/labels";
 import { ProviderTextInput, type ProviderInputHandlers } from "./ProviderTextInput";
@@ -8,12 +7,11 @@ import { PROVIDER_TEXT } from "./strings";
 
 interface ProviderMoreFieldsProps extends ProviderInputHandlers {
   canSendTexts: boolean;
-  onActive: (active: boolean) => void;
 }
 
 const CHANNELS: readonly Channel[] = ["email", "sms"];
 
-export function ProviderMoreFields({ canSendTexts, onActive, ...handlers }: ProviderMoreFieldsProps) {
+export function ProviderMoreFields({ canSendTexts, ...handlers }: ProviderMoreFieldsProps) {
   const words = PROVIDER_TEXT.dialog;
   const { draft, onChange } = handlers;
   return (
@@ -34,12 +32,6 @@ export function ProviderMoreFields({ canSendTexts, onActive, ...handlers }: Prov
           <ProviderTextInput {...handlers} field="phone" label={words.phone} type="tel" optional={draft.channel !== "sms"} />
         </>
       ) : null}
-      <div className="flex items-center justify-between gap-3 sm:col-span-2">
-        <span aria-hidden="true" className="text-subhead font-medium">
-          {words.active}
-        </span>
-        <Toggle label={words.active} checked={draft.active} onChange={onActive} />
-      </div>
     </div>
   );
 }

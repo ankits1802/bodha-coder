@@ -3225,7 +3225,7 @@ export interface paths {
         get?: never;
         put: operations["edit_provider_api_providers__provider_id__put"];
         post?: never;
-        delete?: never;
+        delete: operations["remove_provider_api_providers__provider_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6419,6 +6419,9 @@ export interface components {
             id: string;
             name: string;
             specialty: string | null;
+        };
+        ProviderRemoval: {
+            outcome: "deleted" | "deactivated";
         };
         ProviderRequest: {
             addendum_text: string | null;
@@ -19071,6 +19074,61 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_provider_api_providers__provider_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderRemoval"];
+                };
             };
             401: {
                 headers: {

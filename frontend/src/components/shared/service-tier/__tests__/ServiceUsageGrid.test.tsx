@@ -11,7 +11,7 @@ describe("ServiceUsageGrid", () => {
     );
 
     const grid = screen.getByRole("region", { name: "Service tier" });
-    expect(grid).toHaveTextContent("Coding and questions");
+    expect(grid).toHaveTextContent("Coding and feedback");
     expect(grid).toHaveTextContent("$0.40");
     expect(grid).toHaveTextContent("Tier rate $0.50");
     expect(grid).toHaveTextContent("Charts read in November 2026");

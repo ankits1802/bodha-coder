@@ -62,7 +62,7 @@ async def test_a_change_that_keeps_the_payer_guidance_offers_no_read_again(harne
     refused = await harness.client.post(f"/api/notes/{note_id}/retry", headers=practice.admin)
     assert (refused.status_code, refused.json()["message"]) == (
         409,
-        "the payer has not changed since this note was read",
+        "the payor has not changed since this note was read",
     )
 
 

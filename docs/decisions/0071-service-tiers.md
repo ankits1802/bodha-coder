@@ -37,3 +37,5 @@ practice could switch every check itself, and plans were priced only per provide
 - **Card billing does not change.** Subscriptions stay per provider through Stripe and PayPal. Charging
   per chart needs the owner to set up metered prices (a Stripe meter or usage records, PayPal has no
   equivalent) and their secrets; until then the amount is shown, not charged.
+
+Amended by [0087](0087-wider-screens-and-quicker-setup.md): the queries tier is shown as Coding and feedback, and its check as Feedback for providers; price and checks are unchanged.

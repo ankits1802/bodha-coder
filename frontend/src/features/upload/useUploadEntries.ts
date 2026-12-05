@@ -4,9 +4,10 @@ import { useRef, useState } from "react";
 import { useAction } from "@/hooks/useAction";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
+import { previewDefaults, startingEntry } from "./uploadDefaults";
 import {
   applyPreview,
-  newEntry,
+  hasPlacement,
   placed,
   withDuplicates,
   type EntryEdit,
@@ -28,6 +29,7 @@ export interface UploadEntries {
   choosePayer: (id: string, payerId: string) => void;
   choosePayerAll: (payerId: string) => void;
   confirm: (id: string) => void;
+  confirmAll: () => void;
   remove: (id: string) => void;
   reset: () => void;
 }
@@ -44,13 +46,13 @@ export function useUploadEntries(references: References): UploadEntries {
     if (notes.length === 0) return;
     const added = notes.map((file) => {
       sequence.current += 1;
-      return newEntry(file, `file-${sequence.current}`);
+      return startingEntry(file, `file-${sequence.current}`, references);
     });
     setEntries((current) => withDuplicates([...current, ...added]));
     const outcome = await preview.run(notes);
     if (!outcome.ok) return;
     const ids = added.map((entry) => entry.id);
-    setEntries((current) => applyPreview(current, ids, outcome.value, references));
+    setEntries((current) => previewDefaults(applyPreview(current, ids, outcome.value, references), ids, references));
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {
@@ -79,6 +81,7 @@ export function useUploadEntries(references: References): UploadEntries {
     choosePayer: (id, payerId) => edit(id, (entry) => chosenPayer(entry, payerId)),
     choosePayerAll: (payerId) => setEntries((current) => current.map((entry) => chosenPayer(entry, payerId))),
     confirm: (id) => edit(id, (entry) => ({ ...entry, check: false })),
+    confirmAll: () => setEntries((current) => current.map((entry) => (hasPlacement(entry) ? { ...entry, check: false } : entry))),
     remove,
     reset,
   };

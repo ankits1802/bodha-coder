@@ -58,3 +58,5 @@ had no questions for the provider unless the CDI task happened to write one.
   coder first, because a code change outranks questions.
 - The card is built from the finding detail alone, so readings stored before 2026.12.1 show the summary heading
   without the card.
+
+Amended by [0087](0087-wider-screens-and-quicker-setup.md): the verdicts read Level correct (green), Billed higher (red), Billed lower (orange) and Could not confirm (grey), and the summary strikes through the billed code.

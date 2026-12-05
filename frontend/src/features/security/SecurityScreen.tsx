@@ -16,11 +16,11 @@ export function SecurityScreen() {
   return (
     <>
       <PageHeader title={SECURITY_TEXT.accountTitle} />
+      <AppearancePanel />
       {user && !isOrganizationOnly(user) ? <PracticesPanel user={user} /> : null}
       <SignaturePanel />
       <DevicesPanel />
       <RecoveryCodesPanel />
-      <AppearancePanel />
       <DigestPreferencePanel />
     </>
   );

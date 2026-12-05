@@ -1,5 +1,6 @@
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import { Toggle } from "@/components/ui/Toggle";
 import type { PayerOption, Place } from "@/lib/api/types";
 import { ProviderTextInput, type ProviderInputHandlers } from "./ProviderTextInput";
 import { CREDENTIALS, PROVIDER_TEXT } from "./strings";
@@ -7,9 +8,10 @@ import { CREDENTIALS, PROVIDER_TEXT } from "./strings";
 interface ProviderFieldsProps extends ProviderInputHandlers {
   places: Place[];
   payers: PayerOption[];
+  onActive: (active: boolean) => void;
 }
 
-export function ProviderFields({ places, payers, ...handlers }: ProviderFieldsProps) {
+export function ProviderFields({ places, payers, onActive, ...handlers }: ProviderFieldsProps) {
   const words = PROVIDER_TEXT.dialog;
   const { draft, onChange } = handlers;
   return (
@@ -49,6 +51,12 @@ export function ProviderFields({ places, payers, ...handlers }: ProviderFieldsPr
         </Field>
       ) : null}
       <ProviderTextInput {...handlers} field="email" label={words.email} type="email" optional={draft.channel !== "email"} />
+      <div className="flex items-center justify-between gap-3 sm:col-span-2">
+        <span aria-hidden="true" className="text-subhead font-medium">
+          {words.active}
+        </span>
+        <Toggle label={words.active} checked={draft.active} onChange={onActive} />
+      </div>
     </div>
   );
 }

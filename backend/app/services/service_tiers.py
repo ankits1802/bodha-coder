@@ -50,7 +50,7 @@ ASKING_TIERS = frozenset({QUERIES, COMPLETE})
 READ_STATUSES = ("succeeded", "superseded")
 TIER_CHANGED = "service tier changed"
 TIER_CHOSEN = "service tier chosen"
-QUERIES_REFUSED = "this practice's service tier does not include questions for providers"
+QUERIES_REFUSED = "this practice's service tier does not include feedback for providers"
 CLOSED_PRACTICE = "a closed practice cannot be changed"
 
 

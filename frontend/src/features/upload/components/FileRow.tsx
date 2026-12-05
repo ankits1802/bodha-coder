@@ -26,7 +26,7 @@ export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfi
   const leftOut = status === "duplicate" || status === "uploaded";
   const withPayer = references.payers.length > 0;
   return (
-    <Tr>
+    <Tr data-entry={entry.id}>
       <Td className="align-top">
         <span className={`font-medium ${entry.patientName ? "" : "text-secondary"}`}>{entry.patientName ?? words.readFromNote}</span>
         <span className="mt-0.5 block text-caption break-all text-tertiary">{entry.file.name}</span>

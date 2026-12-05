@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { prefersReducedMotion } from "@/lib/media";
 import { nextInOrder, stepInOrder } from "./decisionFlow";
 
 export const APPROVE_TARGET = "review-approve";
@@ -25,6 +26,15 @@ function focusTarget(key: string | null): void {
   element.focus({ preventScroll: true });
   const shown = element.closest<HTMLElement>(`[${FINDING_KEY_ATTRIBUTE}]`) ?? element;
   shown.scrollIntoView({ block: "nearest" });
+}
+
+export function revealFinding(key: string): void {
+  const row = document.querySelector<HTMLElement>(`[${FINDING_KEY_ATTRIBUTE}="${CSS.escape(key)}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  const target = row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? row;
+  if (target === row) row.tabIndex = -1;
+  target.focus({ preventScroll: true });
 }
 
 export function currentFindingKey(order: string[], position: Position | null): string | null {

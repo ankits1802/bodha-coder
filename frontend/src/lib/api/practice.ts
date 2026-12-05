@@ -12,6 +12,7 @@ import type {
   PracticeMeasureInput,
   PracticeSetup,
   ProviderInput,
+  ProviderRemoval,
   ReviewSettings,
   SecuritySettings,
   SetupSectionKey,
@@ -47,6 +48,10 @@ export function addProvider(provider: ProviderInput): Promise<Created> {
 
 export function editProvider(providerId: string, provider: ProviderInput): Promise<void> {
   return requestNothing(`/api/providers/${encodeURIComponent(providerId)}`, { method: "PUT", body: provider });
+}
+
+export function removeProvider(providerId: string): Promise<ProviderRemoval> {
+  return request<ProviderRemoval>(`/api/providers/${encodeURIComponent(providerId)}`, { method: "DELETE" });
 }
 
 export function importProviders(csv: string): Promise<ImportedProviders> {

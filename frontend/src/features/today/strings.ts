@@ -36,8 +36,8 @@ export const TODAY_TEXT = {
     retry: "Try again",
     steps: {
       providers: "Add your providers",
-      payers: "Add your payers",
-      checks: "Choose the checks",
+      payers: "Add your payors",
+      checks: "Choose the features",
       invite: "Invite your team",
       security: "Set sign-in security",
       plan: "Choose a plan",
@@ -45,8 +45,8 @@ export const TODAY_TEXT = {
     actions: {
       importProviders: "Import CSV",
       addProvider: "Add provider",
-      addPayer: "Add payer",
-      saveChecks: "Save checks",
+      addPayer: "Add payor",
+      saveChecks: "Save features",
       invite: "Invite people",
       recommended: "Use recommended",
       choosePlan: "Choose a plan",

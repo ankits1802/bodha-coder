@@ -121,6 +121,10 @@ class ImportedProviders(View):
     imported: int
 
 
+class ProviderRemoval(View):
+    outcome: Literal["deleted", "deactivated"]
+
+
 class Place(View):
     code: str
     name: str

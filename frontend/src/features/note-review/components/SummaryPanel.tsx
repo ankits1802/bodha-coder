@@ -10,10 +10,25 @@ import { REVIEW_TEXT } from "../strings";
 import { visitLevel } from "../visitLevel";
 import { VisitLevelCard } from "./VisitLevelCard";
 
+function Struck({ sentence, before, after }: { sentence: string; before: string; after: string }) {
+  const at = sentence.indexOf(before);
+  const next = sentence.indexOf(after, at + before.length);
+  if (at < 0 || next < 0) return <>{sentence}</>;
+  return (
+    <>
+      {sentence.slice(0, at)}
+      <s className="font-medium text-tertiary decoration-2">{before}</s>
+      {sentence.slice(at + before.length, next)}
+      <span className="rounded-chip bg-chip px-1.5 tabular-nums">{after}</span>
+      {sentence.slice(next + after.length)}
+    </>
+  );
+}
+
 function EmHeadline({ em }: { em: Finding }) {
   const { code_before: before, code_after: after } = em;
   if (em.action === "review") return <>{before ? REVIEW_TEXT.billedUnconfirmed(before) : em.title}</>;
-  if (before && after && before !== after) return <>{REVIEW_TEXT.billedSupported(before, after)}</>;
+  if (before && after && before !== after) return <Struck sentence={REVIEW_TEXT.billedSupported(before, after)} before={before} after={after} />;
   const code = after ?? before;
   return code ? <>{REVIEW_TEXT.billAs(code)}</> : null;
 }

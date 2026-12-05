@@ -13,7 +13,7 @@ export const UPLOAD_TEXT = {
     date: "Date of service for all",
     place: "Place of service for all",
     choosePlace: "Choose a place",
-    payer: "Payer for all",
+    payer: "Payor for all",
     recommended: "Recommended",
     visitType: "Visit type",
     placeOption: (name: string, code: string) => `${name} (${code})`,
@@ -29,8 +29,10 @@ export const UPLOAD_TEXT = {
     uploaded: (count: number) => `${count} already uploaded`,
     noCodes: (count: number) => `${count} without codes`,
     reading: "Reading files",
+    confirmAll: (count: number) => `Confirm all ${count}`,
     add: "Add files",
-    drop: "Drop PDF or Word notes here",
+    drop: "Drop visit notes here",
+    formats: "PDF or Word (.docx), as many as you like",
     dropMore: "Drop more PDF or Word notes here",
     addMore: "Add more files",
     choose: "Choose files",
@@ -42,7 +44,7 @@ export const UPLOAD_TEXT = {
     provider: "Provider",
     date: "Date of service",
     place: "Place",
-    payer: "Payer",
+    payer: "Payor",
     billed: "Billed codes",
     visitType: "Visit type",
     status: "Status",
@@ -55,7 +57,7 @@ export const UPLOAD_TEXT = {
     providerLabel: (name: string) => `Provider for ${name}`,
     dateLabel: (name: string) => `Date of service for ${name}`,
     placeLabel: (name: string) => `Place of service for ${name}`,
-    payerLabel: (name: string) => `Payer for ${name}`,
+    payerLabel: (name: string) => `Payor for ${name}`,
     chooseProvider: "Choose",
     choosePlace: "Choose",
     confirm: "Confirm",
@@ -71,7 +73,7 @@ export const UPLOAD_TEXT = {
   payer: {
     none: "None",
     suggested: "Suggested",
-    all: "All payers",
+    all: "All payors",
   },
   status: {
     ready: "Ready",
@@ -84,6 +86,10 @@ export const UPLOAD_TEXT = {
   bar: {
     ready: (count: number) => (count === 1 ? "1 note ready" : `${count} notes ready`),
     start: (count: number) => (count === 1 ? "Start reading 1 note" : `Start reading ${count} notes`),
+    needsPlacement: (count: number) =>
+      count === 1 ? "1 file needs a provider, date and place" : `${count} files need a provider, date and place`,
+    needsFix: (count: number) => (count === 1 ? "1 file has a code to fix" : `${count} files have a code to fix`),
+    show: "Show",
   },
   history: {
     title: "Recent uploads",
@@ -102,6 +108,7 @@ export const UPLOAD_TEXT = {
     batches: (count: number) => (count === 1 ? "1 batch" : `${count} batches`),
     duplicates: (names: string) => `Already uploaded: ${names}`,
     today: "Go to Today",
+    queue: "Open in the review queue",
     more: "Upload more",
   },
 } as const;

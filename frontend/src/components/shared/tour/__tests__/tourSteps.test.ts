@@ -88,7 +88,7 @@ describe("tourStepsFor", () => {
     expect(byKey.get("queue")).toMatchObject({ title: "Review queue", target: "/queue", path: "/queue" });
     expect(byKey.get("settings")).toMatchObject({
       title: "Settings",
-      line: "Providers, payers, checks, team, plan and security.",
+      line: "Providers, payors, features, team, plan and security.",
       target: "/settings/setup",
       path: "/settings/setup",
     });

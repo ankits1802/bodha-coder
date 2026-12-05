@@ -91,7 +91,7 @@ export const LANDING_TEXT = {
     coders: {
       tab: "Coders",
       title: "Work the queue, not the chart.",
-      points: ["Every level and code with its sentence", "NCCI edits and payer rules before approval", "Y and N to decide, Undo to take it back"],
+      points: ["Every level and code with its sentence", "NCCI edits and payor rules before approval", "Y and N to decide, Undo to take it back"],
     },
     cdi: {
       tab: "CDI",
@@ -100,7 +100,7 @@ export const LANDING_TEXT = {
     },
     compliance: {
       tab: "Compliance",
-      title: "See the risk before the payer does.",
+      title: "See the risk before the payor does.",
       points: ["Levels two or more too high come to you", "Implausible days and cloned notes flagged", "Level mix against CMS specialty data"],
     },
     billers: {
@@ -295,7 +295,7 @@ export const LANDING_TEXT = {
       },
       {
         question: "Does Bodha submit claims?",
-        answer: "No. Bodha prepares them: a claims CSV and 837P-ready claim lines for your billing system. Nothing is sent to a payer by Bodha.",
+        answer: "No. Bodha prepares them: a claims CSV and 837P-ready claim lines for your billing system. Nothing is sent to a payor by Bodha.",
       },
       {
         question: "How do providers answer questions?",

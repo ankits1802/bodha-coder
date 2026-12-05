@@ -29,17 +29,22 @@ describe("highlightTone", () => {
 });
 
 describe("marksFor", () => {
-  it("turns every evidence quote into a mark with the finding tone", () => {
-    const findings = [
-      finding({ action: "keep", evidence: ["Hypertension, above goal"] }),
-      finding({ key: "dx:N18.30", action: "ask", evidence: ["CKD, stable", "eGFR 38"] }),
-      finding({ key: "risk-1", kind: "audit_risk", action: "info", evidence: ["ignored"] }),
-    ];
+  const findings = [
+    finding({ key: "em", action: "keep", evidence: ["Hypertension, above goal"] }),
+    finding({ key: "dx:N18.30", action: "ask", evidence: ["CKD, stable", "eGFR 38"] }),
+    finding({ key: "risk-1", kind: "audit_risk", action: "info", evidence: ["ignored"] }),
+  ];
+
+  it("turns every evidence quote into a mark with the finding tone and the finding it leads to", () => {
     expect(marksFor(findings)).toEqual([
-      { quote: "Hypertension, above goal", tone: "ok" },
-      { quote: "CKD, stable", tone: "warn" },
-      { quote: "eGFR 38", tone: "warn" },
+      { quote: "Hypertension, above goal", tone: "ok", keys: ["em"] },
+      { quote: "CKD, stable", tone: "warn", keys: ["dx:N18.30"] },
+      { quote: "eGFR 38", tone: "warn", keys: ["dx:N18.30"] },
     ]);
+  });
+
+  it("underlines only what the findings panel shows, so every highlight has its entry", () => {
+    expect(marksFor(findings, new Set(["dx:N18.30"])).map((mark) => mark.quote)).toEqual(["CKD, stable", "eGFR 38"]);
   });
 });
 
@@ -62,7 +67,7 @@ describe("copied text", () => {
 
   it("highlights the copied passage in the note as needing a look", () => {
     const other = finding({ key: "risk-1", kind: "audit_risk", action: "info", evidence: ["ignored"] });
-    expect(marksFor([copied, other])).toEqual([{ quote: passage, tone: "warn" }]);
+    expect(marksFor([copied, other])).toEqual([{ quote: passage, tone: "warn", keys: ["copied_text:same_passage:41"] }]);
   });
 });
 

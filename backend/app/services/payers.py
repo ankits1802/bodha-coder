@@ -35,7 +35,7 @@ LIST_KEY = "list"
 PLAN_TYPES = ("commercial", "medicare", "medicare_advantage", "medicaid", "other")
 PAYER_ID = re.compile(r"^[A-Z0-9-]{2,15}$")
 MAX_PAYERS = 200
-INACTIVE_PAYER = "choose an active payer"
+INACTIVE_PAYER = "choose an active payor"
 
 
 def payer_list(practice: Practice) -> list[dict[str, Any]]:
@@ -78,7 +78,7 @@ async def add_payer(db: AsyncSession, actor: Actor, values: Mapping[str, Any]) -
     practice = await _locked_practice(db, actor)
     payers = payer_list(practice)
     if len(payers) >= MAX_PAYERS:
-        raise Conflict(f"a practice can list at most {MAX_PAYERS} payers")
+        raise Conflict(f"a practice can list at most {MAX_PAYERS} payors")
     payer = {"id": new_id(), **_validated(values, payers)}
     _store(practice, [*payers, payer])
     record_activity(db, actor, "payer added", practice_id=practice.id, detail=payer["name"])
@@ -127,7 +127,7 @@ def _find(payers: list[dict[str, Any]], payer_key: str) -> dict[str, Any]:
     for payer in payers:
         if payer["id"] == payer_key:
             return payer
-    raise NotFound("payer not found")
+    raise NotFound("payor not found")
 
 
 def _validated(values: Mapping[str, Any], others: list[dict[str, Any]]) -> dict[str, Any]:
@@ -135,13 +135,13 @@ def _validated(values: Mapping[str, Any], others: list[dict[str, Any]]) -> dict[
     payer_id = str(values.get("payer_id") or "").strip().upper() or None
     plan_type = values.get("plan_type")
     if not name or len(name) > 120:
-        raise Invalid("each payer needs a name of at most 120 characters")
+        raise Invalid("each payor needs a name of at most 120 characters")
     if payer_id and PAYER_ID.fullmatch(payer_id) is None:
-        raise Invalid(f"{payer_id} is not a payer ID (2 to 15 letters, digits or hyphens)")
+        raise Invalid(f"{payer_id} is not a payor ID (2 to 15 letters, digits or hyphens)")
     if plan_type not in PLAN_TYPES:
         raise Invalid(f"plan type must be one of: {', '.join(PLAN_TYPES)}")
     if any(other["name"].lower() == name.lower() for other in others):
-        raise Conflict(f"{name} is already in the payer list")
+        raise Conflict(f"{name} is already in the payor list")
     filing = values.get("claim_filing") or None
     if filing is not None and filing not in CLAIM_FILING_CODES:
         raise Invalid(f"{filing} is not a claim filing indicator")

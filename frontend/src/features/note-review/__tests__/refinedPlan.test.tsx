@@ -35,13 +35,13 @@ describe("the refined assessment and plan", () => {
     const user = userEvent.setup();
     render(<RefinedPlan text={TEXT} />);
 
-    const section = screen.getByRole("heading", { name: "Refined assessment and plan" }).closest("section") as HTMLElement;
+    const section = screen.getByRole("heading", { name: "Suggested assessment and plan" }).closest("section") as HTMLElement;
     const marks = section.querySelectorAll("mark");
     expect([...marks].map((mark) => mark.textContent)).toEqual([
       "Missing: [stage not documented] end of missing detail",
       "Missing: [drug and decision not named] end of missing detail",
     ]);
-    await user.click(within(section).getByRole("button", { name: "Copy the refined assessment and plan" }));
+    await user.click(within(section).getByRole("button", { name: "Copy the suggested assessment and plan" }));
     expect(await navigator.clipboard.readText()).toBe(TEXT);
     expect(await within(section).findByRole("status")).toHaveTextContent("Copied");
   });

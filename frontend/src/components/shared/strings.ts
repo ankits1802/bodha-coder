@@ -100,6 +100,7 @@ export const SHARED_TEXT = {
   account: {
     menu: (name: string, role: string) => `${name}, ${role}`,
     page: "Account",
+    appearance: "Appearance",
   },
   member: { twoStepOn: "On", twoStepOff: "Off", you: "You" },
   invite: {

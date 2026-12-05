@@ -4,12 +4,14 @@ export interface Mark {
   quote: string;
   tone: HighlightTone;
   focused?: boolean;
+  keys?: readonly string[];
 }
 
 export interface Segment {
   text: string;
   tone: HighlightTone | null;
   focused?: boolean;
+  keys?: string[];
 }
 
 interface Span {
@@ -20,6 +22,7 @@ interface Span {
 interface Range extends Span {
   tone: HighlightTone;
   focused: boolean;
+  keys: readonly string[];
 }
 
 interface FoldedText {
@@ -113,17 +116,27 @@ export function containsQuote(text: string, quote: string): boolean {
   return spansOf(fold(text), quote).length > 0;
 }
 
+function keysAt(range: Range, all: Range[]): string[] {
+  return [...new Set(all.filter((other) => other.start < range.end && range.start < other.end).flatMap((other) => other.keys))];
+}
+
+function markedSegment(text: string, range: Range, all: Range[]): Segment {
+  const keys = keysAt(range, all);
+  const marked: Segment = { text: text.slice(range.start, range.end), tone: range.tone };
+  return { ...marked, ...(range.focused ? { focused: true } : {}), ...(keys.length > 0 ? { keys } : {}) };
+}
+
 export function highlightSegments(text: string, marks: Mark[]): Segment[] {
   const note = fold(text);
-  const ranges = withoutOverlaps(
-    marks.flatMap((mark) => spansOf(note, mark.quote).map((span) => ({ ...span, tone: mark.tone, focused: mark.focused === true }))),
+  const all = marks.flatMap((mark) =>
+    spansOf(note, mark.quote).map((span) => ({ ...span, tone: mark.tone, focused: mark.focused === true, keys: mark.keys ?? [] })),
   );
+  const ranges = withoutOverlaps(all);
   const segments: Segment[] = [];
   let cursor = 0;
   for (const range of ranges) {
     if (range.start > cursor) segments.push({ text: text.slice(cursor, range.start), tone: null });
-    const marked = { text: text.slice(range.start, range.end), tone: range.tone };
-    segments.push(range.focused ? { ...marked, focused: true } : marked);
+    segments.push(markedSegment(text, range, all));
     cursor = range.end;
   }
   if (cursor < text.length) segments.push({ text: text.slice(cursor), tone: null });

@@ -17,7 +17,7 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
   const errorId = `${entry.id}-error`;
   return (
     <>
-      <Td className="w-1/3 align-top">
+      <Td className="min-w-40 align-top">
         <Input
           aria-label={words.billedLabel(name)}
           aria-invalid={invalid.length > 0 ? true : undefined}

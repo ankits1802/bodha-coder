@@ -26,7 +26,7 @@ function rows(): HTMLElement[] {
 }
 
 describe("ClaimChecksPanel", () => {
-  it("lists each edit and payer flag with a dot and a word", async () => {
+  it("lists each edit and payor flag with a dot and a word", async () => {
     vi.mocked(getClaimChecks).mockResolvedValue(CHECKS);
     render(<ClaimChecksPanel noteId="note-1" claim={["99214", "20610"]} />);
 
@@ -43,12 +43,12 @@ describe("ClaimChecksPanel", () => {
     expect(getClaimChecks).toHaveBeenCalledWith("note-1");
   });
 
-  it("says when the claim is clean and the payer is not set", async () => {
+  it("says when the claim is clean and the payor is not set", async () => {
     vi.mocked(getClaimChecks).mockResolvedValue({ ...CHECKS, edits: [], payer: null, payer_flags: [] });
     render(<ClaimChecksPanel noteId="note-2" claim={["99213"]} />);
 
     expect(await screen.findByText("No claim edits")).toBeInTheDocument();
-    expect(screen.getByText("Payer not set")).toBeInTheDocument();
+    expect(screen.getByText("Payor not set")).toBeInTheDocument();
   });
 
   it("shows the error with a retry", async () => {

@@ -6,6 +6,6 @@ export const PLAN_CARD_TEXT = {
   perChart: "per chart",
   users: (count: number | null) => (count === null ? "Unlimited users" : `Up to ${count} users`),
   providers: (count: number | null) => (count === null ? "Unlimited providers" : `Up to ${count} providers`),
-  everything: "Every check included",
+  everything: "Every feature included",
   arranged: "Rate arranged with Bodha",
 } as const;

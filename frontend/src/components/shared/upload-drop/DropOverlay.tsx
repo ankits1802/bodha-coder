@@ -59,7 +59,7 @@ export function DropOverlay({ user }: { user: User }) {
   if (!allowed || !showing) return null;
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-surface/90 p-6">
-      <p role="status" className="m-0 rounded-panel border-2 border-dashed border-separator bg-surface px-10 py-12 text-title3 font-semibold text-label shadow-float">
+      <p role="status" className="m-0 rounded-panel border-[1.5px] border-dashed border-outline bg-surface px-10 py-12 text-title3 font-semibold text-label shadow-float">
         {UPLOAD_DROP_TEXT.drop}
       </p>
     </div>

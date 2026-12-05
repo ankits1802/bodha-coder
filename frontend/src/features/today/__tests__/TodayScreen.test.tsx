@@ -69,7 +69,7 @@ describe("TodayScreen", () => {
     expect(add).toHaveAttribute("href", "/settings/setup?section=providers&open=addProvider");
     expect(add).toHaveClass("bg-primary");
     expect(screen.getByRole("link", { name: "Upload notes" })).not.toHaveClass("bg-primary");
-    expect(within(checklist).getByRole("link", { name: "Add your payers" })).toHaveAttribute("href", "/settings/setup?section=payers");
+    expect(within(checklist).getByRole("link", { name: "Add your payors" })).toHaveAttribute("href", "/settings/setup?section=payers");
     expect(within(checklist).queryByRole("button", { name: "Hide" })).not.toBeInTheDocument();
   });
 
@@ -80,7 +80,7 @@ describe("TodayScreen", () => {
     render(<TodayScreen />);
     const checklist = await screen.findByRole("region", { name: "Get set up" });
     await user.click(within(checklist).getByRole("switch", { name: "Quality measures (MIPS)" }));
-    await user.click(within(checklist).getByRole("button", { name: "Save checks" }));
+    await user.click(within(checklist).getByRole("button", { name: "Save features" }));
     expect(saveChecks).toHaveBeenCalledWith({ em: true, icd: true, cdi: true, audit: true, mips: true, hcc: false });
     await user.click(within(checklist).getByRole("button", { name: "Use recommended" }));
     await waitFor(() => expect(saveSecurity).toHaveBeenCalledWith(RECOMMENDED_SECURITY));

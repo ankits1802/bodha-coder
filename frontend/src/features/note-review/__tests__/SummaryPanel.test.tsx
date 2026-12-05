@@ -13,6 +13,7 @@ describe("the note summary", () => {
   it("names the billed code and the code the note supports, with the highest audit risk and how many there are", () => {
     render(<SummaryPanel detail={noteDetail([LOWERED, CRITICAL, MEDIUM], READ)} />);
     expect(screen.getByRole("heading", { name: "Billed 99309, the note supports 99308" })).toBeInTheDocument();
+    expect(screen.getByText("99309", { selector: "s" })).toBeInTheDocument();
     expect(screen.getByText("Critical · 2")).toBeInTheDocument();
   });
 

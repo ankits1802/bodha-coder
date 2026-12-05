@@ -87,7 +87,7 @@ describe("the visit-level card", () => {
   it("shows an upcoded visit with what the billed code needs and what the note shows", () => {
     render(<SummaryPanel detail={noteDetail([UPCODED], READ)} />);
     expect(screen.getByRole("heading", { name: "Billed 99309, the note supports 99308" })).toBeInTheDocument();
-    expect(screen.getByText("Upcoded")).toBeInTheDocument();
+    expect(screen.getByText("Billed higher")).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "What the billed level needs and what the note shows" });
     const risk = within(table).getByRole("row", { name: /Risk/ });
     expect(within(risk).getByText("Low")).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("the visit-level card", () => {
     const level = visitLevel(DOWNCODED);
     if (!level) throw new Error("no level");
     render(<VisitLevelCard level={level} em={DOWNCODED} />);
-    expect(screen.getByText("Downcoded")).toBeInTheDocument();
+    expect(screen.getByText("Billed lower")).toBeInTheDocument();
     expect(screen.getByText("The note supports 99309 because problems and risk are Moderate.")).toBeInTheDocument();
     expect(screen.getByText("99310 is not suggested: it is more than one level above the billed code")).toBeInTheDocument();
   });

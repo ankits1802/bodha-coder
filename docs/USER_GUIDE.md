@@ -19,7 +19,7 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 | Coder | Reviews notes, accepts or keeps each change, approves claims | Today, Inbox, Upload notes, Review queue |
 | CDI specialist | Clinical documentation integrity: finds what the note is missing and asks the provider | Today, Inbox, Upload notes, Review queue |
 | Compliance | Decides on flagged and high-risk notes, runs blind audits, reads the access log | Compliance, Today, Inbox, Upload notes, Review queue, Insights |
-| Biller | Exports approved claims, sends them to the clearinghouse, reads payer remittances | Billing, Today, Inbox, Upload notes |
+| Biller | Exports approved claims, sends them to the clearinghouse, reads payor remittances | Billing, Today, Inbox, Upload notes |
 | Viewer | Follows the practice's figures and uploads notes; cannot open notes | Today, Upload notes, Insights |
 | Organization admin | Looks after a group of practices: practices, people, combined billing, sign-in | The organization's Practices, Insights, Plan, Domains, Single sign-on |
 | Platform admin (Bodha HQ) | Bodha staff who run the platform | Overview, Practices, Organizations, Spend, Usage, Activity log, Demo requests, Team, Security |
@@ -65,8 +65,8 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 
 ### Today and the first day
 
-- A new practice shows a **Get set up** checklist on Today: **Add your providers**, **Add your payers**,
-  **Choose the checks**, **Invite your team**, **Set sign-in security** and **Choose a plan**. Each step
+- A new practice shows a **Get set up** checklist on Today: **Add your providers**, **Add your payors**,
+  **Choose the features**, **Invite your team**, **Set sign-in security** and **Choose a plan**. Each step
   has its own button; **Hide** puts the list away.
 - The figures under **Waiting for review** (**Ready to approve**, **Needs a coder**, **Questions to send**,
   **Waiting on provider**, **Compliance**) each open the list they count. **Start reviewing** opens the
@@ -100,14 +100,17 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   supports it but the claim does not bill it; the modifier rules, coding preferences and documentation
   policies guide the review where the coding rules leave a choice, never against them.
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
-  specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payer**
-  and **Send questions by** (email or text). **More** holds credentialing details. A provider without an
-  NPI shows **Add NPI**.
-- **Insurance payers**: the **Payer list** (**Add payer** with the payer ID, plan type and claim filing
-  code). Only active payers can be chosen at upload.
+  specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
+  and **Send questions by** (email or text), and an **Active** switch; **More** holds credentialing
+  details. A provider without an NPI shows **Add NPI**. **Remove** on a row deletes a provider who has no
+  notes yet (one added by mistake frees its place on the plan at once); a provider with notes is made
+  inactive instead and keeps every note. The count beside **Providers** counts active providers, and
+  inactive ones are listed last.
+- **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
+  code). Only active payors can be chosen at upload.
 - **Payments**: **Charges** (**Add charge** or **Import**) gives the charge for each CPT or HCPCS code,
   which claims sent to a clearinghouse need.
-- **Checks**: choose which checks Bodha runs and **Save checks**. A check your service tier does not
+- **Features**: choose which features Bodha runs and **Save features**. A feature your service tier does not
   include is off and cannot be switched on, with the tier that includes it beside it. Under **Level changes**, **Ask the
   provider to confirm E/M level changes** sends the provider a confirmation when an approved claim changes
   the visit level, and **Hold the claim until confirmed** keeps it out of billing until they answer.
@@ -115,7 +118,7 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
   **Practice details** (legal name, EIN, group NPI, street, city, state, ZIP+4, phone and billing
-  contact), give each payer its payer ID, add a charge for every code you bill, and give each provider an
+  contact), give each payor its payor ID, add a charge for every code you bill, and give each provider an
   NPI. Billing lists what each claim still needs.
 - **Automatic intake** has two ways for notes to arrive without anyone opening Upload notes:
   - **Email**: **Get an address**, add **Allowed senders** (an address or a whole domain; a public mail
@@ -140,8 +143,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   as **Practice measure**.
 
 Notes from email, the watched folder and the EHR connection appear in **Recent uploads** like any other
-upload. For email and the watched folder, each note's payer is the one page one names clearly, else the
-provider's usual payer; notes from the EHR take the provider's usual payer.
+upload. For email and the watched folder, each note's payor is the one page one names clearly, else the
+provider's usual payor; notes from the EHR take the provider's usual payor.
 
 ### Settings, Team
 
@@ -162,10 +165,10 @@ provider's usual payer; notes from the EHR take the provider's usual payer.
 
 The tab opens **Plan and billing**: the current plan, its standing (**Trial**, **Active**, **Payment
 due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users. Below
-it, **Service tier** shows your tier (**Coding**, **Coding and questions** or **Complete**), the rate
+it, **Service tier** shows your tier (**Coding**, **Coding and feedback** or **Complete**), the rate
 **Per chart**, the **Charts read** this month and **This month**'s amount.
 
-- A paid practice pays per chart read: **Coding** $0.20, **Coding and questions** $0.50, **Complete**
+- A paid practice pays per chart read: **Coding** $0.20, **Coding and feedback** $0.50, **Complete**
   $0.75. Each note counts once, the first time Bodha reads it, and the month's charts are charged at
   the end of the month.
 - Pick a tier and **Subscribe** to pay by card. When PayPal is offered, **Pay with** chooses **Card** or
@@ -234,11 +237,13 @@ list, and **Up next** lists the notes due soonest.
 ### Reviewing a note
 
 The note opens with the **Visit note** on one side, its sentences marked **Supported**, **Needs detail**
-or **Not supported**, and the **Coding review** on the other.
+or **Not supported**, and the **Coding review** on the other. Every marked sentence belongs to a finding on
+the right, and the marks follow **Show findings**. Click a mark (or Tab to it and press Enter) to open the
+finding beside the words, with **Show in findings** to jump to its entry.
 
-The summary at the top names the billed code and the code the note supports. Below it, the **visit level**
-card gives the verdict, **Upcoded** (billed above what the note supports), **Downcoded** (billed below),
-**Supported** or **Could not confirm**, and a row each for **Problems**, **Data**, **Risk** and **Time**: what
+The summary at the top names the billed code, struck through, beside the code the note supports. Below it,
+the **visit level** card gives the verdict: **Level correct** (green), **Billed higher** than the note
+supports (red), **Billed lower** (orange) or **Could not confirm** (grey), and a row each for **Problems**, **Data**, **Risk** and **Time**: what
 the billed level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to
 mark it in the note. Bodha counts only what it finds in the note's own words, and conservatively: a problem
 needs its own assessment and plan, a drug its decision today and its effect, the facility's own nursing notes
@@ -253,9 +258,9 @@ quotes Bodha could not find and items that did not count, with why.
    **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,
    **Questions**, **Changes**, **Audit risk**, **Risk adjustment** (only when the practice checks HCC) and
    **Audit and wording**. In the Overview the checklist sits behind **Audit checklist**; **Guidance** shows
-   it open. When the practice checks CDI, **Questions** ends with the **Refined assessment and plan**: the
-   note's assessment and plan rewritten from what the note says, each missing detail in brackets, with
-   **Copy**. It is for you only and never goes to the provider.
+   it open. When the practice checks CDI, **Questions** ends with the **Suggested assessment and plan** (**Written
+   by Bodha, not in the note**): the note's assessment and plan rewritten from what the note says, each
+   missing detail in brackets, with **Copy**. It is for you only and never goes to the provider.
 2. For each finding choose **Accept**, **Keep**, **Ask provider**, **Add** or **Skip**. Keeping a billed
    code that Bodha would change asks for a reason. **Why** on a finding shows the rules it rests on with
    their source (the AMA E/M guidelines, the ICD-10-CM Official Guidelines, CMS manuals), the quotes, the
@@ -265,14 +270,14 @@ quotes Bodha could not find and items that did not count, with why.
 3. **Billed codes**, **Edit** corrects what was billed (with a reason). **Comment** starts a thread on a
    finding or the note, and naming a colleague tells them in their Inbox. **History** shows every reading,
    code revision, decision, question and export.
-4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payer**, **Read again with this
-   payer** (when the payer changed after the read), **Defense packet** (a PDF of the evidence for an
+4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
+   payor** (when the payor changed after the read), **Defense packet** (a PDF of the evidence for an
    audit) and **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
    PDF** (for an amended note).
 5. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
 
-**Claim checks** lists what a payer will not pay as billed: NCCI pairs and units, the payer's own rules, an initial nursing facility visit already billed in the same stay (with the subsequent code to bill unless the resident was readmitted), two visits for one patient on one day, an initial nursing facility visit with another visit the same day, a visit code that does not fit the place of service, transitional care billed with its own visit, a manifestation diagnosis listed first and Excludes1 pairs. A resident seen by video is coded in the nursing facility family, not as an office visit. Prolonged time is checked for every visit code that has one: 99417 and 99418 for most payers, G2212, G0316, G0317 and G0318 for Medicare.
+**Claim checks** lists what a payor will not pay as billed: NCCI pairs and units, the payor's own rules, an initial nursing facility visit already billed in the same stay (with the subsequent code to bill unless the resident was readmitted), two visits for one patient on one day, an initial nursing facility visit with another visit the same day, a visit code that does not fit the place of service, transitional care billed with its own visit, a manifestation diagnosis listed first and Excludes1 pairs. A resident seen by video is coded in the nursing facility family, not as an office visit. Prolonged time is checked for every visit code that has one: 99417 and 99418 for most payors, G2212, G0316, G0317 and G0318 for Medicare.
 
 When the note needs something only the provider can say, see [Asking the provider](#asking-the-provider).
 When it looks risky, **Flag for compliance** with a reason sends it to the Compliance list.
@@ -342,7 +347,7 @@ Your sidebar holds **Today**, **Inbox**, **Upload notes** and **Review queue**, 
 - Answers arrive in your **Inbox**, and expired requests are reported there too.
 
 What you cannot do: approve a claim (there is no Approve button for you), make compliance decisions,
-void, read again, replace the PDF or change the visit type or payer, assign notes to others, or open
+void, read again, replace the PDF or change the visit type or payor, assign notes to others, or open
 **Compliance**, **Billing**, **Insights** or **Settings**.
 
 ## Compliance
@@ -436,7 +441,7 @@ notes for you to read.
 When an admin has connected a clearinghouse, a **Claim** column shows each visit as **Missing
 information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or **Not delivered**.
 
-1. **Details** opens **Claim details**: the payer, patient name, birth date, sex and address, the
+1. **Details** opens **Claim details**: the payor, patient name, birth date, sex and address, the
    relationship to the subscriber, member ID and group number. **Save**.
 2. **Send N claims** delivers the 837P claim file (the standard electronic claim) for every visit marked
    **Ready** when claims go by SFTP. **Download 837P** saves the same file for practices that upload to
@@ -450,7 +455,7 @@ information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or *
 
 ### Remittances
 
-**Upload 835** reads the payer's electronic remittance file. **Files** lists each one; choose a file to
+**Upload 835** reads the payor's electronic remittance file. **Files** lists each one; choose a file to
 see its lines and **Show lines**: **All**, **Downcoded**, **Denied** or **Unmatched**. **Draft appeal**
 writes an **Appeal letter** to **Copy** or **Download**, with the **Defense packet**, before the **Appeal
 by** date.
@@ -615,20 +620,24 @@ provider sees only their own requests at that practice and cannot change codes.
 Every practice role can upload. Open **Upload notes**, or drag notes onto any page (**Drop notes to
 upload**) to be taken there with the files.
 
-1. Drop the files on **Drop PDF or Word notes here** or use **Choose files**. Only PDF and Word (`.docx`)
+1. Drop the files on **Drop visit notes here** or use **Choose files**. Only PDF and Word (`.docx`)
    files are added; Bodha turns a Word note into a PDF and keeps the original. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
-   date of service, place and payer. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
-   the patient and billed code.
+   date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
+   the patient and billed code. The rest fills itself where it can: a practice with one provider gives
+   every file that provider; a file page one says nothing about takes the provider, date or place every
+   other file shares (marked **Check**), else the provider's usual place; and the visit type follows the
+   billed code (99202 to 99205 is a new patient, 99211 to 99215 established).
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
-   **Payer for all** (recommended, never required) and **Visit type** in one go.
+   **Payor for all** (recommended, never required) and **Visit type** in one go.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha was not sure; look and **Confirm**), **Fix
    code** (a billed code is not valid), **Duplicate** (the same file twice; **Keep** to upload it anyway),
-   **Already uploaded** (left out) or **Optional** (no billed codes). **Add files** below the table adds
-   more.
-5. **Start reading N notes**. The page confirms how many are being read; **Go to Today** or **Upload
-   more**.
+   **Already uploaded** (left out) or **Optional** (no billed codes). **Confirm all N** confirms every
+   row to check at once. **Add files** below the table adds more.
+5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
+   place or a code fixed, and **Show** goes to the first. The page then confirms how many are being read;
+   **Open in the review queue** (one batch) or **Go to Today**, or **Upload more**.
 
 **Recent uploads** lists every batch with who uploaded it, how many notes it holds and whether they have
 been read, including batches from email, the watched folder and the EHR connection. If no provider has
@@ -653,7 +662,8 @@ in the sidebar.
 
 ### Your Account page
 
-Choose your name at the bottom of the sidebar, then **Account**. It holds:
+Choose your name at the bottom of the sidebar, then **Account**, or **Appearance** to go straight to the
+theme. It holds:
 
 - **Practices**: the practices you belong to, **Leave** one, or **New practice**.
 - **Signature** (for admins, coders, CDI specialists and compliance): **Add signature** by drawing,
@@ -661,7 +671,7 @@ Choose your name at the bottom of the sidebar, then **Account**. It holds:
   with it.
 - **Signed-in devices**: **Sign out** one device or **Sign out everywhere else**.
 - **Recovery codes**: how many are left, and **New codes** with a current six-digit code.
-- **Appearance**, below.
+- **Appearance**, first on the page; see below.
 - **Email**: **Email me a daily summary** and **Email me when a provider answers or a request expires**
   (both on to begin with), for everyone who can open notes. Admins and compliance still get the 07:00
   email on days something needs their help (**Needs your help**): unanswered or expired provider

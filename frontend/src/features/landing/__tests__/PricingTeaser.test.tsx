@@ -39,7 +39,7 @@ describe("PricingTeaser", () => {
     expect(plans()).toEqual([
       "TrialFreefor 14 daysNo card needed",
       "Coding$0.20per chart",
-      "Coding and questions$0.50per chart",
+      "Coding and feedback$0.50per chart",
       "Complete$0.75per chart",
     ]);
     expect(screen.queryByText("Enterprise")).toBeNull();
@@ -52,7 +52,7 @@ describe("PricingTeaser", () => {
     expect(plans()).toEqual([
       "TrialFreefor 21 daysNo card needed",
       "Coding$0.25per chart",
-      "Coding and questions$0.50per chart",
+      "Coding and feedback$0.50per chart",
       "Complete$0.90per chart",
     ]);
   });

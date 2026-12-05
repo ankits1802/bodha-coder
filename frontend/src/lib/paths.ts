@@ -1,4 +1,5 @@
 export const ACCOUNT_PATH = "/account";
+export const APPEARANCE_PATH = `${ACCOUNT_PATH}#appearance`;
 export const SETUP_PATH = "/settings/setup";
 export const TEAM_PATH = "/settings/team";
 export const SECURITY_SETTINGS_PATH = "/settings/security";

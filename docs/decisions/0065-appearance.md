@@ -86,3 +86,5 @@ not less) motion, and to have the choice follow them from one computer to anothe
   `AppearanceSync`, the variants) and `README.md` (Checks).
 - There is no PDF viewer in the app (notes open as text and PDFs download), so nothing renders a PDF on a
   dark surface.
+
+Amended by [0087](0087-wider-screens-and-quicker-setup.md): the account menu has an Appearance item that opens Account at the Appearance panel, now first on the page.

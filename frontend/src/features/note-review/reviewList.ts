@@ -115,6 +115,22 @@ export function showsSupported(filter: ReviewFilter): boolean {
   return filter === "all" || filter === "changes";
 }
 
+export interface ShownEntry {
+  row: string;
+  supported: boolean;
+}
+
+export function shownEntries(groups: ReviewGroups, filter: ReviewFilter): Map<string, ShownEntry> {
+  const entries = new Map<string, ShownEntry>();
+  for (const row of visibleRows(groups, filter)) {
+    entries.set(row.finding.key, { row: row.finding.key, supported: false });
+    for (const gap of row.wording) entries.set(gap.key, { row: row.finding.key, supported: false });
+  }
+  if (!showsSupported(filter)) return entries;
+  for (const finding of groups.supported) entries.set(finding.key, { row: finding.key, supported: true });
+  return entries;
+}
+
 export function filterCounts(groups: ReviewGroups): Record<ReviewFilter, number> {
   const rows = visibleRows(groups, "all");
   const count = (category: ReviewCategory) => rows.filter((row) => row.category === category).length;

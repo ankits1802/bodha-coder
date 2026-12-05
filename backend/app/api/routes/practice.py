@@ -27,13 +27,14 @@ from app.api.responses.practice import (
     PayerOption,
     Place,
     PracticeSetup,
+    ProviderRemoval,
 )
 from app.api.responses.practice import Provider as ProviderView
 from app.api.responses.review_records import ReviewSettings
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, COMPLIANCE, PRACTICE_ROLES
 from app.models import PlaceOfService, Provider, utcnow
-from app.services import access_log_reports, first_run, mips_lists, payers, practice_setup
+from app.services import access_log_reports, first_run, mips_lists, payers, practice_setup, provider_removal
 from app.services.access_log_reports import AccessLogFilter
 from app.services.provider_details import details_view
 
@@ -148,6 +149,11 @@ async def add_provider(body: ProviderBody, db: Db, actor: Admin) -> dict[str, st
 @router.put("/providers/{provider_id}", status_code=204)
 async def edit_provider(provider_id: str, body: ProviderBody, db: Db, actor: Admin) -> None:
     await practice_setup.save_provider(db, actor, body.model_dump(), provider_id=provider_id)
+
+
+@router.delete("/providers/{provider_id}", response_model=ProviderRemoval)
+async def remove_provider(provider_id: str, db: Db, actor: Admin) -> dict[str, str]:
+    return {"outcome": await provider_removal.remove_provider(db, actor, provider_id)}
 
 
 @router.post("/providers/import", response_model=ImportedProviders)

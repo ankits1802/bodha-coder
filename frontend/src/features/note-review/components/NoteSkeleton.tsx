@@ -6,7 +6,7 @@ const LINES = ["w-11/12", "w-10/12", "w-full", "w-9/12", "w-11/12", "w-8/12", "w
 export function NoteSkeleton({ label }: { label: string }) {
   return (
     <SkeletonFrame label={label}>
-      <div className="mx-auto flex w-full max-w-review flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
+      <div className="flex w-full flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
         <div className="flex flex-col gap-3">
           <SkeletonBlock className="h-9 w-72" />
           <SkeletonBlock className="h-4 w-96 max-w-full" />

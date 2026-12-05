@@ -75,7 +75,7 @@ describe("PlanScreen", () => {
     render(<PlanScreen />);
     await screen.findByRole("radio", { name: "Complete" });
     expect(screen.queryByRole("button", { name: "Change tier" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Coding and questions" }));
+    await user.click(screen.getByRole("radio", { name: "Coding and feedback" }));
     await user.click(screen.getByRole("button", { name: "Change tier" }));
     expect(chooseTier).toHaveBeenCalledWith("queries");
     await waitFor(() => expect(getPlanStatus).toHaveBeenCalledTimes(2));

@@ -56,7 +56,7 @@ export function AppearancePanel() {
   }
 
   return (
-    <Panel aria-label={TEXT.title} className="max-w-180">
+    <Panel aria-label={TEXT.title} id="appearance" className="scroll-mt-6">
       <PanelHeader title={TEXT.title} />
       <RemoteView state={remote.state} text={REMOTE_TEXT} onRetry={remote.reload}>
         {(appearance) => (

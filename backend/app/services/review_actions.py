@@ -224,7 +224,7 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
         raise Conflict("only notes that could not be read can be retried")
     analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
     if not payer_changed(actor.practice, note, analysis):
-        raise Conflict("the payer has not changed since this note was read")
+        raise Conflict("the payor has not changed since this note was read")
     return PAYER_READ
 
 

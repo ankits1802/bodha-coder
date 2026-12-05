@@ -38,7 +38,7 @@ describe("claim details", () => {
     expect(screen.getByLabelText("Patient last name")).toHaveValue("");
     expect(screen.getByLabelText("Patient first name")).toHaveValue("");
     expect(screen.getByRole("radio", { name: "Female" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText("Missing: Payer, Patient and subscriber")).toBeInTheDocument();
+    expect(screen.getByText("Missing: Payor, Patient and subscriber")).toBeInTheDocument();
   });
 
   it("asks for the subscriber only when the patient is not the subscriber", async () => {
@@ -50,11 +50,11 @@ describe("claim details", () => {
     expect(screen.getByLabelText("Subscriber first name")).toBeInTheDocument();
   });
 
-  it("saves the payer on the note and the confirmed details", async () => {
+  it("saves the payor on the note and the confirmed details", async () => {
     const onSaved = vi.fn();
     render(<ClaimDetailsDialog row={ROW} onClose={vi.fn()} onSaved={onSaved} />);
     await screen.findByLabelText("Patient last name");
-    fireEvent.click(screen.getByRole("combobox", { name: "Payer" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Payor" }));
     fireEvent.click(screen.getByRole("option", { name: "Medicare Part B" }));
     type("Patient last name", "Reyes");
     type("Patient first name", "Marisol");
