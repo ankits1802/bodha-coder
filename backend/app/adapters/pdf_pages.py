@@ -39,14 +39,19 @@ def page_count(pdf: bytes) -> int:
 
 def page_pdf(pdf: bytes, number: int) -> bytes:
     try:
-        return _single_page(opened_pdf(pdf), number)
+        reader = opened_pdf(pdf)
+        count = len(reader.pages)
+    except BROKEN_PAGE as error:
+        raise DocumentUnreadable(UNREADABLE) from error
+    if not 1 <= number <= count:
+        raise ValueError(f"the PDF has no page {number}")
+    try:
+        return _single_page(reader, number)
     except BROKEN_PAGE as error:
         raise DocumentUnreadable(UNREADABLE) from error
 
 
 def _single_page(reader: PdfReader, number: int) -> bytes:
-    if not 1 <= number <= len(reader.pages):
-        raise ValueError(f"the PDF has no page {number}")
     writer = PdfWriter()
     writer.add_page(reader.pages[number - 1])
     written = BytesIO()
