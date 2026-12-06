@@ -78,7 +78,7 @@ describe("the original PDF on a provider's note page", () => {
     expect(within(note).queryByText(/could not be placed/)).not.toBeInTheDocument();
     expect(within(note).getByRole("button", { name: "Open in new tab" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open PDF" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("region", { name: /^Visit / })).toHaveLength(2);
+    expect(screen.getAllByRole("region", { name: /^Visit (?!level)/ })).toHaveLength(2);
     expect(screen.queryByRole("article", { name: "Your note", hidden: true })).not.toBeInTheDocument();
 
     await user.click(within(note).getByRole("radio", { name: "Text" }));
