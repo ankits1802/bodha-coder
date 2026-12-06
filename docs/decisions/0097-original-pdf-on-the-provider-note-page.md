@@ -42,6 +42,11 @@ text folded inside it and Open PDF through a signed link.
   `components/shared/pdf-view/` is unchanged and took no new prop: `NotePdfView` already accepted any
   `load(signal)` and any list of marks.
 
+- **Scanned pages too.** `GET /api/my-notes/notes/{note_id}/document/words` answers the words read from a scanned
+  PDF ([0096](0096-highlights-on-scanned-pdfs.md)) under the same rule (`provider_session.provider_shown_note`),
+  and writes `opened scanned page text` for the provider only when words come back, as the staff route does; the
+  provider's page passes it to `NotePdfView` as `loadWords`, so a scan carries the provider's highlights too.
+
 ## Follows
 
 - Amends [0089](0089-provider-accounts.md) (the note page spans the width and no longer folds the note) and

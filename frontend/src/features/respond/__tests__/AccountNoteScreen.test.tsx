@@ -11,7 +11,7 @@ import { clearSession, setSession } from "@/lib/session/store";
 import { AccountNoteScreen } from "../AccountNoteScreen";
 import { providerRequest, providerRequests } from "./requestFixture";
 
-vi.mock("@/lib/api/myNotes", () => ({ getMyNote: vi.fn(), getMyNoteDocumentFile: vi.fn(), answerMyLevel: vi.fn() }));
+vi.mock("@/lib/api/myNotes", () => ({ getMyNote: vi.fn(), getMyNoteDocumentFile: vi.fn(), getMyNoteDocumentWords: vi.fn(), answerMyLevel: vi.fn() }));
 vi.mock("@/lib/api/respond", () => ({ answerLevelChange: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: ReactNode }) => (

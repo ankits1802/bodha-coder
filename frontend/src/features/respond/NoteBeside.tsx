@@ -3,12 +3,12 @@
 import { useMemo, useRef, useState } from "react";
 import { NotePdfView } from "@/components/shared/note-pdf/NotePdfView";
 import { NOTE_PDF_TEXT } from "@/components/shared/note-pdf/strings";
-import { useNotePdfFile } from "@/components/shared/note-pdf/useNotePdfFile";
+import { useNotePdfFile, useNoteScanWords, type NoteWordsDownload } from "@/components/shared/note-pdf/useNotePdfFile";
 import { useNoteView, type NoteView } from "@/components/shared/note-pdf/useNoteView";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { getMyNoteDocumentFile } from "@/lib/api/myNotes";
+import { getMyNoteDocumentFile, getMyNoteDocumentWords } from "@/lib/api/myNotes";
 import type { ProviderRequest } from "@/lib/api/types";
 import type { Mark } from "@/lib/highlight";
 import { NoteTextList } from "./NoteTextList";
@@ -36,6 +36,8 @@ const VIEWS = [
 ];
 const NO_FOCUS_TURN = 0;
 const IGNORE = () => undefined;
+
+const scanPages: NoteWordsDownload = async (noteId, signal) => (await getMyNoteDocumentWords(noteId, signal)).pages;
 
 function noteTexts(request: ProviderRequest | undefined): NoteTexts {
   const ordered = byRevision(request?.texts ?? []);
@@ -76,6 +78,7 @@ export function NoteBeside({ noteId, requests, session }: NoteBesideProps) {
   const marks = useMemo(() => providerMarks(requests), [requests]);
   const [focused, setFocused] = useState<string | null>(null);
   const load = useNotePdfFile(getMyNoteDocumentFile, noteId, texts.revision);
+  const loadWords = useNoteScanWords(scanPages, noteId, texts.revision);
   const pdf = choice.view === "pdf";
 
   function choose(view: NoteView): void {
@@ -101,6 +104,7 @@ export function NoteBeside({ noteId, requests, session }: NoteBesideProps) {
           <NotePdfView
             key={`${noteId}-${texts.revision}`}
             load={load}
+            loadWords={loadWords}
             marks={marks}
             sources={texts.sources}
             focusTurn={NO_FOCUS_TURN}

@@ -70,3 +70,24 @@ async def test_a_staff_session_cannot_use_the_provider_route(harness, icd_catalo
 
     assert response.status_code == 403
     assert await _opened_pdf_rows(harness, practice) == []
+
+
+def _words_path(note_id: str) -> str:
+    return f"/api/my-notes/notes/{note_id}/document/words"
+
+
+async def test_a_provider_asks_for_the_scanned_words_of_their_own_note_only(harness, icd_catalog):
+    practice, mine = await reviewed_note(harness, icd_catalog)
+    other = await second_provider(harness, practice)
+    theirs = await read_note_for(harness, icd_catalog, other, JONAH)
+    await ask_questions(harness, practice, mine)
+    await ask_questions(harness, practice, theirs)
+    provider = await provider_account(harness, practice)
+
+    own = await harness.client.get(_words_path(mine), headers=provider)
+    foreign = await harness.client.get(_words_path(theirs), headers=provider)
+
+    assert own.status_code == 200, own.text
+    assert own.json()["pages"] == []
+    assert foreign.status_code == 404
+    assert [entry for entry in await access_log(harness, practice.admin) if entry["action"] == "opened scanned page text"] == []

@@ -13,7 +13,7 @@ from app.api.request_bodies import DraftBody, LevelChangeBody, ProviderSigningBo
 from app.core.config import get_settings
 from app.core.deps import ProviderActor
 from app.models import Practice, Provider
-from app.services import level_changes, provider_session, provider_signing, request_updates, signatures
+from app.services import level_changes, page_words, provider_session, provider_signing, request_updates, signatures
 from app.services.addenda import shown_questions
 from app.services.addendum_text import Answer
 from app.services.attestations import attestation_for
@@ -23,6 +23,7 @@ __all__ = [
     "answer_level",
     "document_file",
     "document_url",
+    "document_words",
     "draft_signature",
     "moment",
     "owner_names",
@@ -56,6 +57,14 @@ async def document_url(db: AsyncSession, store: ObjectStore, actor: ProviderActo
 
 async def document_file(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> ServedDocument:
     return await served_pdf(store, await provider_session.provider_pdf_note(db, actor, note_id))
+
+
+async def document_words(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> dict[str, Any]:
+    note = await provider_session.provider_shown_note(db, actor, note_id)
+    words = await page_words.document_words(db, store, note)
+    if words["pages"]:
+        await provider_session.record_scan_text(db, actor, note)
+    return words
 
 
 async def save_draft(db: AsyncSession, actor: ProviderActor, request_id: str, body: DraftBody) -> str | None:

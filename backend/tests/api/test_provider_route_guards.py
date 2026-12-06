@@ -28,6 +28,7 @@ PROVIDER_ROUTES = {
     ("GET", "/api/my-notes"),
     ("GET", "/api/my-notes/notes/{note_id}"),
     ("GET", "/api/my-notes/notes/{note_id}/document/file"),
+    ("GET", "/api/my-notes/notes/{note_id}/document/words"),
     ("GET", "/api/my-notes/requests/{request_id}/document"),
     ("PUT", "/api/my-notes/requests/{request_id}/draft"),
     ("POST", "/api/my-notes/signature/drafts"),

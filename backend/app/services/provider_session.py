@@ -27,6 +27,7 @@ from app.models import (
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
 from app.services.audit_log import record_provider_access
 from app.services.note_texts import current_texts, note_texts
+from app.services.page_words import SCAN_TEXT_ACTION
 from app.services.provider_levels import level_rows
 from app.services.provider_links import is_open, link_requests, open_requests, waiting_requests
 
@@ -38,6 +39,8 @@ __all__ = [
     "provider_document_key",
     "provider_pdf_note",
     "provider_requests",
+    "provider_shown_note",
+    "record_scan_text",
     "save_draft",
     "session_request",
     "session_requests",
@@ -101,9 +104,20 @@ async def provider_document_key(db: AsyncSession, actor: ProviderActor, request_
 
 
 async def provider_pdf_note(db: AsyncSession, actor: ProviderActor, note_id: str) -> Note:
+    note = await provider_shown_note(db, actor, note_id)
+    return await _opened_pdf(db, actor, note.id)
+
+
+async def provider_shown_note(db: AsyncSession, actor: ProviderActor, note_id: str) -> Note:
     if not any(item.note_id == note_id for item in await session_requests(db, actor)):
         raise NotFound(NO_NOTE)
-    return await _opened_pdf(db, actor, note_id)
+    return await db.get_one(Note, note_id)
+
+
+async def record_scan_text(db: AsyncSession, actor: ProviderActor, note: Note) -> None:
+    provider = await db.get_one(Provider, actor.provider_id)
+    record_provider_access(db, actor, provider.name, SCAN_TEXT_ACTION, note_id=note.id)
+    await db.commit()
 
 
 async def drop_closed_drafts(db: AsyncSession) -> int:

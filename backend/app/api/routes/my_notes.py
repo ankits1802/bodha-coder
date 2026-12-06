@@ -9,6 +9,7 @@ from app.api import provider_replies
 from app.api.bodies import SignatureDraftBody
 from app.api.request_bodies import DraftBody, LevelChangeBody, SignBody
 from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
+from app.api.responses.notes import DocumentWords
 from app.api.responses.respond import DraftSaved, MyNotes, ProviderRequests, SignedSet
 from app.api.responses.review_records import LevelChangeResult
 from app.api.responses.signatures import SignatureView
@@ -42,6 +43,11 @@ async def note(note_id: str, db: Db, store: Store, actor: Account) -> dict[str, 
 async def document_file(note_id: str, db: Db, store: Store, actor: Account) -> Response:
     pdf = await provider_replies.document_file(db, store, actor, note_id)
     return inline_file(pdf.content, PDF_TYPE, pdf.file_name)
+
+
+@router.get("/notes/{note_id}/document/words", response_model=DocumentWords)
+async def document_words(note_id: str, db: Db, store: Store, actor: Account) -> dict[str, Any]:
+    return await provider_replies.document_words(db, store, actor, note_id)
 
 
 @router.get("/requests/{request_id}/document", response_model=DocumentLink)

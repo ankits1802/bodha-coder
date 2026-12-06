@@ -2,6 +2,7 @@ import { request, requestFile } from "./client";
 import { ApiError } from "./errors";
 import type {
   DocumentLink,
+  DocumentWords,
   DraftBody,
   DraftSaved,
   LevelChangeBody,
@@ -38,6 +39,10 @@ export async function getMyNote(noteId: string): Promise<ProviderRequests | null
 export async function getMyNoteDocumentFile(noteId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const { blob } = await requestFile(`${BASE}/notes/${encodeURIComponent(noteId)}/document/file`, { signal });
   return blob.arrayBuffer();
+}
+
+export function getMyNoteDocumentWords(noteId: string, signal?: AbortSignal): Promise<DocumentWords> {
+  return request<DocumentWords>(`${BASE}/notes/${encodeURIComponent(noteId)}/document/words`, { signal });
 }
 
 export function getMyNoteDocument(requestId: string): Promise<DocumentLink> {
