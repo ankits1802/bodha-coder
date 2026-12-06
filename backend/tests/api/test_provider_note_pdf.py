@@ -90,4 +90,5 @@ async def test_a_provider_asks_for_the_scanned_words_of_their_own_note_only(harn
     assert own.status_code == 200, own.text
     assert own.json()["pages"] == []
     assert foreign.status_code == 404
-    assert [entry for entry in await access_log(harness, practice.admin) if entry["action"] == "opened scanned page text"] == []
+    rows = await access_log(harness, practice.admin)
+    assert [entry for entry in rows if entry["action"] == "opened scanned page text"] == []
