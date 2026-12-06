@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import { describe, expect, it, vi } from "vitest";
 import { contentSecurityPolicy } from "@/lib/contentSecurityPolicy";
@@ -14,13 +15,13 @@ vi.mock("pdfjs-dist", () => ({
   getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 1, getPage: vi.fn() }), destroy: vi.fn() })),
 }));
 
-const FRONTEND = new URL("../../../../../", import.meta.url);
-const LIBRARY = new URL("node_modules/pdfjs-dist/", FRONTEND);
+const FRONTEND = process.cwd();
+const LIBRARY = join(FRONTEND, "node_modules", "pdfjs-dist");
 const COPIED = assets.copies.map((copy) => copy.to);
 const COPY_STEP = "node scripts/pdf-assets.mjs";
 
 function installed(path: string): string {
-  return readFileSync(new URL(path, LIBRARY), "utf8");
+  return readFileSync(join(LIBRARY, path), "utf8");
 }
 
 describe("pdf.js files served from this origin", () => {
@@ -42,11 +43,11 @@ describe("pdf.js files served from this origin", () => {
     const { version } = JSON.parse(installed("package.json")) as { version: string };
 
     expect(packageJson.dependencies["pdfjs-dist"]).toBe(version);
-    expect(assets.copies.filter((copy) => !existsSync(new URL(copy.from, LIBRARY)))).toEqual([]);
+    expect(assets.copies.filter((copy) => !existsSync(join(LIBRARY, copy.from)))).toEqual([]);
   });
 
   it("are copied before every build and dev server, and the image refuses a build without them", () => {
-    const dockerfile = readFileSync(new URL("Dockerfile", FRONTEND), "utf8");
+    const dockerfile = readFileSync(join(FRONTEND, "Dockerfile"), "utf8");
 
     expect([packageJson.scripts.prebuild, packageJson.scripts.predev]).toEqual([COPY_STEP, COPY_STEP]);
     expect(packageJson.scripts.build).toBe("next build");

@@ -22,7 +22,6 @@ def test_the_day_daylight_saving_ends_lasts_twenty_five_hours():
     assert (end - start).total_seconds() == 25 * 3600
 
 
-@pytest.mark.parametrize("name", ["", "Mars/Olympus_Mons", "../etc/passwd", "x" * 65])
 def test_a_week_runs_from_monday_midnight_to_the_next_monday_in_the_practices_zone():
     sunday_evening_in_chicago = datetime(2026, 12, 7, 3, tzinfo=UTC)
     assert week_bounds(sunday_evening_in_chicago, CHICAGO) == (
