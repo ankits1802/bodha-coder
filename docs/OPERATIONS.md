@@ -420,6 +420,24 @@ The setting is ignored for any role that does not own the tables, so `bodha_runt
 change to `access_log` or `activity` breaks their hash chain at that entry, which the next verification
 reports; record why beforehand.
 
+## Migration 0038 stops on doubled visit-level answers
+
+0038 adds one-answer-per-request for visit-level requests
+([0102](decisions/0102-engineering-leftovers-of-6-december.md)). If a request already holds two provider
+answers, the migrate task fails with "N visit-level requests carry more than one provider answer" and the
+release stops before the new services start; nothing is changed or removed. List them in a
+`bodha_runtime` session ([Where to look](#where-to-look)):
+
+```
+select request_id, count(*), min(created_at), max(created_at)
+from provider_attestations where purpose = 'level_change'
+group by request_id having count(*) > 1;
+```
+
+Both answers are signed records and stay. Put the request ids in the change record and have
+engineering add a migration that leaves those requests out of the index's predicate, then release
+again.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

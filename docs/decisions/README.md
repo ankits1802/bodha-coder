@@ -50,7 +50,7 @@ line; their date is the commit that added them.
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
-| [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md) |
+| [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | current |
@@ -73,15 +73,15 @@ line; their date is the commit that added them.
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | amended by [0087](0087-wider-screens-and-quicker-setup.md) |
-| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md) |
+| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md) | The billed visit level is checked, not repeated, and the CDI review reads the billed codes | 2026-11-30 | amended by [0078](0078-evidence-locked-visit-levels.md) |
-| [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | current |
+| [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | amended by [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | amended by [0073](0073-flagged-providers-on-compliance.md), [0083](0083-copied-text-across-notes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md) |
 | [0070](0070-written-questions-and-the-summary.md) | Questions the coder writes, and a summary that names the billed and supported codes | 2026-11-30 | current |
 | [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | amended by [0074](0074-per-chart-billing.md), [0077](0077-hq-switches-practice-checks.md), [0087](0087-wider-screens-and-quicker-setup.md) |
 | [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
 | [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | amended by [0079](0079-visit-level-card-and-why.md) |
-| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md) |
+| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md), [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
@@ -95,13 +95,14 @@ line; their date is the commit that added them.
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
 | [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
 | [0087](0087-wider-screens-and-quicker-setup.md) | Wider screens, quicker setup and upload, and highlights that lead to their finding | 2026-12-05 | amended by [0092](0092-upload-guesses.md), [0094](0094-owner-calls-of-6-december.md) |
-| [0088](0088-colour-groups-sampling-and-provider-level-steps.md) | Colour groups, sampled approval, and the provider's two choices on a visit level | 2026-12-05 | amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md) |
+| [0088](0088-colour-groups-sampling-and-provider-level-steps.md) | Colour groups, sampled approval, and the provider's two choices on a visit level | 2026-12-05 | amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0089](0089-provider-accounts.md) | Providers sign in to Bodha Assure | 2026-12-06 | amended by [0094](0094-owner-calls-of-6-december.md) |
-| [0090](0090-original-pdf-in-note-review.md) | The original PDF in note review, with the highlights drawn over it | 2026-12-05 | current |
+| [0090](0090-original-pdf-in-note-review.md) | The original PDF in note review, with the highlights drawn over it | 2026-12-05 | amended by [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0091](0091-repeat-visit-windows.md) | Repeat visits checked against windows the practice sets | 2026-12-05 | amended by [0094](0094-owner-calls-of-6-december.md) |
 | [0092](0092-upload-guesses.md) | Upload guesses are kept per field and must be confirmed | 2026-12-06 | current |
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | current |
 | [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | current |
+| [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

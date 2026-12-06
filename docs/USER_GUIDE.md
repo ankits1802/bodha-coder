@@ -309,8 +309,9 @@ quotes Bodha could not find and items that did not count, with why.
    finding or the note, and naming a colleague tells them in their Inbox. **History** shows every reading,
    code revision, decision, question and export.
 4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
-   payor** (when the payor changed after the read), **Defense packet** (a PDF of the evidence for an
-   audit) and **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
+   payor** (when the payor changed after the read), **Original Word file** (only for a note that arrived
+   as `.docx`: the file as it was sent), **Defense packet** (a PDF of the evidence for an audit) and
+   **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
    PDF** (for an amended note).
 5. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
@@ -703,7 +704,8 @@ Every staff role can upload. Open **Upload notes**, or drag notes onto any page 
 upload**) to be taken there with the files.
 
 1. Drop the files on **Drop visit notes here** or use **Choose files**. Only PDF and Word (`.docx`)
-   files are added; Bodha turns a Word note into a PDF and keeps the original. An older `.doc`, a
+   files are added; Bodha turns a Word note into a PDF and keeps the original, which note review offers
+   as **Original Word file**. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
@@ -773,7 +775,8 @@ edited note is never sampled.
 
 ### Inbox
 
-For everyone who can open notes: answers from providers, mentions, notes returned by compliance,
+For everyone who can open notes: answers from providers, mentions, notes compliance returned before it
+asked for addenda instead,
 assigned training, join requests, rejected claims and plan notices. **Mark all read** clears the count
 in the sidebar.
 

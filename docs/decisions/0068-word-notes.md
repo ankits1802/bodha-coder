@@ -56,3 +56,5 @@ file over `MAX_UPLOAD_MB` before it is unpacked. Every refusal names the file an
 - Email intake's message refusal `no_pdf` keeps its stored value and now means no PDF or Word attachment.
 - The web pickers and the drop overlay accept `.pdf` and `.docx` (`lib/noteFiles.ts`).
 - Reading the original back is possible only through the audit package for now; no screen offers it.
+
+Amended by [0102](0102-engineering-leftovers-of-6-december.md): note review offers **Original Word file** when the current document arrived as `.docx`.
