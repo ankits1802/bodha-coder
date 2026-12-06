@@ -1,12 +1,14 @@
 import type { UploadResult } from "@/lib/api/types";
 import { uploadChunks } from "./uploadChunks";
 import { includedEntries, makeUploadForm, type UploadEntry } from "./uploadEntries";
+import { namedRefusal } from "./uploadRefusal";
 import { pause, withRetries, type Wait } from "./uploadRetry";
 
 export interface ChunkSender {
   upload: (form: FormData) => Promise<UploadResult>;
   onSent: (chunk: UploadEntry[], result: UploadResult) => void;
-  continuing: readonly string[];
+  run: string;
+  signal?: AbortSignal;
   wait?: Wait;
 }
 
@@ -25,12 +27,18 @@ export function sendingTotal(entries: UploadEntry[]): number {
   return includedEntries(entries).length;
 }
 
+async function sendChunk(visitType: string, chunk: UploadEntry[], sender: ChunkSender): Promise<UploadResult> {
+  const form = makeUploadForm(visitType, chunk, sender.run);
+  try {
+    return await withRetries(() => sender.upload(form), sender.wait ?? pause);
+  } catch (error) {
+    throw namedRefusal(error, chunk.map((entry) => entry.file));
+  }
+}
+
 export async function sendInChunks(visitType: string, entries: UploadEntry[], sender: ChunkSender): Promise<void> {
-  let continuing = sender.continuing;
   for (const chunk of uploadChunks(includedEntries(entries))) {
-    const form = makeUploadForm(visitType, chunk, continuing);
-    const result = await withRetries(() => sender.upload(form), sender.wait ?? pause);
-    continuing = result.batch_ids;
-    sender.onSent(chunk, result);
+    sender.signal?.throwIfAborted();
+    sender.onSent(chunk, await sendChunk(visitType, chunk, sender));
   }
 }

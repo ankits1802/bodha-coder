@@ -751,8 +751,9 @@ upload**) to be taken there with the files.
    **Payor for all** (recommended, never required) and **Visit type** in one go.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
    **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
-   file twice; **Keep** to upload it anyway), **Already uploaded** (left out) or **Optional** (no billed
-   codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
+   file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Left out** (Bodha cannot
+   take the file, and the row says why, for example "scan.pdf is larger than 40 MB") or **Optional** (no
+   billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
@@ -767,16 +768,22 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
 
 - Page one is read 20 files at a time, and the rows fill in as it goes; the count above the table says how
   many files are still **Reading**. For 1,000 notes expect a few minutes, for 5,000 about a quarter of an
-  hour, depending on your connection. **Start reading** waits until every file is read.
+  hour, depending on your connection. **Start reading** waits until every file is read. A file Bodha cannot
+  take shows **Left out** with the reason and is not sent; a file whose page one could not be read stays in
+  the table for you to fill in.
 - The table shows 50 files a page; **Previous** and **Next** above it move between pages, and **Show** opens
   the page with the next file to fix.
 - **Start reading** sends the notes 25 at a time, oldest date of service first, and the page shows **Sending
-  notes** with how many are sent. Keep the page open until it finishes: your browser asks before you leave.
-  All the notes of one provider, date and place stay one batch.
+  notes** with how many are sent. Keep the page open until it finishes: your browser asks before you close
+  or reload it, and a link to another page asks **Stop sending notes and leave this page?** first. Leaving
+  stops the sending; the notes already sent are being read. All the notes of one provider, date and place
+  stay one batch. Reading page one and sending count as using Bodha, so you are not signed out for
+  inactivity while they run.
 - If the connection drops, Bodha tries again by itself. If a file is refused (for example "scan.pdf is
   larger than 40 MB") or the connection stays down, sending stops: the notes already sent are being read and
   leave the table, the bar shows the reason, and **Start reading** sends the rest once you remove or fix the
-  file. A note sent twice is never read twice; it shows as already uploaded.
+  file, counting on from the notes already sent. A note is never read twice: one sent again after a lost
+  connection counts as sent, and one uploaded before shows as already uploaded.
 - Each file can be up to 40 MB. More than five files already uploaded, or skipped because they are not PDF
   or Word, are counted rather than named.
 - The model reads about 960 notes an hour, oldest visit first, while other practices' notes keep moving:
@@ -895,7 +902,8 @@ practice has no free seat. Ask an admin.**, an admin needs to free or add a seat
 
 Bodha Assure keeps you signed in on a device until you have not used it for 7 days, unless your admin
 chose a shorter time (15 minutes up to 7 days). After 30 days you sign in again even if you used it every
-day. When you are signed out for not using it, the sign-in page says **Signed out after inactivity**.
+day. Sending notes and reading their first pages count as using it. When you are signed out for not using
+it, the sign-in page says **Signed out after inactivity**.
 Signing out, **Sign out everywhere else**, a password change, a two-step reset and being blocked end
 sessions at once. HQ always stays signed in for 7 days without use.
 

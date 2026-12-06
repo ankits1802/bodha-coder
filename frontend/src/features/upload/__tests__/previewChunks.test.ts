@@ -24,7 +24,7 @@ describe("previewInChunks", () => {
     expect(onRead.mock.calls.flatMap(([chunk]) => names(chunk)).sort()).toEqual(names(files).sort());
   });
 
-  it("halves a request the server refused until the refused file stands alone, and reads the others", async () => {
+  it("halves a request the server refused until the refused file stands alone, keeps why, and reads the others", async () => {
     const files = ["a.pdf", "b.pdf", "c.pdf", "d.pdf"].map(pdf);
     const read = vi.fn(async (chunk: File[]) => {
       if (names(chunk).includes("c.pdf")) throw new ApiError(422, "invalid", "c.pdf is not a PDF or a Word (.docx) file");
@@ -33,11 +33,23 @@ describe("previewInChunks", () => {
     const onRead = vi.fn();
     await previewInChunks(files, read, onRead, noWait);
     expect(read.mock.calls.map(([chunk]) => names(chunk))).toEqual([["a.pdf", "b.pdf", "c.pdf", "d.pdf"], ["a.pdf", "b.pdf"], ["c.pdf", "d.pdf"], ["c.pdf"], ["d.pdf"]]);
-    expect(onRead.mock.calls.map(([chunk, previews]) => [names(chunk), previews === null])).toEqual([
-      [["a.pdf", "b.pdf"], false],
-      [["c.pdf"], true],
-      [["d.pdf"], false],
+    expect(onRead.mock.calls.map(([chunk, outcome]) => [names(chunk), outcome.kind])).toEqual([
+      [["a.pdf", "b.pdf"], "read"],
+      [["c.pdf"], "refused"],
+      [["d.pdf"], "read"],
     ]);
+    expect(onRead.mock.calls[1]?.[1]).toEqual({ kind: "refused", reason: "C.pdf is not a PDF or a Word (.docx) file" });
+  });
+
+  it("refuses a file too large for one request and names it, without trying it again", async () => {
+    const files = [pdf("scan.pdf")];
+    const read = vi.fn(async () => {
+      throw new ApiError(413, "error", "That file is too large.");
+    });
+    const onRead = vi.fn();
+    await previewInChunks(files, read, onRead, noWait);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(onRead.mock.calls).toEqual([[files, { kind: "refused", reason: "scan.pdf is too large to upload" }]]);
   });
 
   it("leaves files unread after three failed attempts without splitting them", async () => {
@@ -48,6 +60,6 @@ describe("previewInChunks", () => {
     const onRead = vi.fn();
     await previewInChunks(files, read, onRead, noWait);
     expect(read).toHaveBeenCalledTimes(3);
-    expect(onRead.mock.calls).toEqual([[files, null]]);
+    expect(onRead.mock.calls).toEqual([[files, { kind: "unread" }]]);
   });
 });

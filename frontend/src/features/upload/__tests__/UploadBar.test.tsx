@@ -18,7 +18,7 @@ const REFERENCES: References = {
 
 function row(name: string, change: Partial<UploadEntry>): UploadEntry {
   const file = new File([`%PDF ${name}`], name, { type: "application/pdf" });
-  return { ...newEntry(file, name), providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", read: true, ...change };
+  return { ...newEntry(file, name), providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", pageOne: "read", ...change };
 }
 
 const READY = row("a.pdf", {});
@@ -57,6 +57,12 @@ describe("UploadBar", () => {
     renderScreen([READY, BAD_CODE]);
     await userEvent.setup().click(screen.getByRole("button", { name: "Show" }));
     expect(screen.getByRole("textbox", { name: "Billed codes for c.pdf" })).toHaveFocus();
+  });
+
+  it("takes the focus to the reason sending stopped when the table comes back", () => {
+    render(<UploadBar entries={[READY]} count={1} canStart error="Scan.pdf is larger than 40 MB" onStart={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Scan.pdf is larger than 40 MB");
+    expect(screen.getByRole("alert")).toHaveFocus();
   });
 
   it("Show focuses the missing date of a row without one", async () => {

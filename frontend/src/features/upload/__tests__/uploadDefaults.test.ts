@@ -22,7 +22,7 @@ const ONE: References = { ...TWO, providers: [provider("prov-1", "31", "payer-me
 const ALL_FIELDS = ["providerId", "serviceDate", "placeCode"];
 
 function row(id: string, change: Partial<UploadEntry>): UploadEntry {
-  return { ...newEntry(pdf(`${id}.pdf`), id), read: true, ...change };
+  return { ...newEntry(pdf(`${id}.pdf`), id), pageOne: "read", ...change };
 }
 
 function rows(...changes: Partial<UploadEntry>[]): UploadEntry[] {
@@ -97,7 +97,7 @@ describe("withBatchDefaults", () => {
 
   it("fills only files whose page one has been read", () => {
     const read = { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "31" };
-    const filled = withBatchDefaults(rows(read, read, read, { read: false }), TWO);
+    const filled = withBatchDefaults(rows(read, read, read, { pageOne: "reading" }), TWO);
     expect(filled[3]).toMatchObject({ providerId: "", serviceDate: "", placeCode: "", toCheck: [] });
   });
 

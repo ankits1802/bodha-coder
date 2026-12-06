@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
+import { reportWorking } from "@/lib/session/idle";
 import type { UploadEntry } from "./uploadEntries";
 import { mergedResult, sendInChunks, sendingTotal } from "./uploadSending";
 
@@ -25,41 +26,54 @@ export interface UploadSending {
   clear: () => void;
 }
 
+interface SendRun {
+  id: string;
+  sent: number;
+}
+
 export function useUploadSending(onSent: (ids: Set<string>) => void): UploadSending {
   const [progress, setProgress] = useState<SendProgress | null>(null);
   const [sent, setSent] = useState<UploadResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const total = useRef<UploadResult | null>(null);
-  const continuing = useRef<readonly string[]>([]);
+  const run = useRef<SendRun | null>(null);
+  const sending = useRef<AbortController | null>(null);
 
-  function received(chunk: UploadEntry[], result: UploadResult, run: SendProgress): void {
+  useEffect(() => () => sending.current?.abort(), []);
+
+  function received(chunk: UploadEntry[], result: UploadResult, current: SendRun, goal: number): void {
     total.current = mergedResult(total.current, result);
-    continuing.current = result.batch_ids;
-    run.sent += chunk.length;
+    current.sent += chunk.length;
+    reportWorking();
     setSent(total.current);
-    setProgress({ ...run });
+    setProgress({ sent: current.sent, total: goal });
     onSent(new Set(chunk.map((entry) => entry.id)));
   }
 
   async function send(visitType: string, entries: UploadEntry[]): Promise<SendOutcome> {
-    const run: SendProgress = { sent: 0, total: sendingTotal(entries) };
+    run.current ??= { id: crypto.randomUUID(), sent: 0 };
+    const current = run.current;
+    const goal = current.sent + sendingTotal(entries);
+    const controller = new AbortController();
+    sending.current = controller;
     setError(null);
-    setProgress({ ...run });
-    const onChunk = (chunk: UploadEntry[], result: UploadResult) => received(chunk, result, run);
+    setProgress({ sent: current.sent, total: goal });
+    const onChunk = (chunk: UploadEntry[], result: UploadResult) => received(chunk, result, current, goal);
     try {
-      await sendInChunks(visitType, entries, { upload: uploadNotes, continuing: continuing.current, onSent: onChunk });
+      await sendInChunks(visitType, entries, { upload: uploadNotes, run: current.id, signal: controller.signal, onSent: onChunk });
       return { complete: true, sent: total.current };
     } catch (caught) {
       setError(messageOf(caught));
       return { complete: false, sent: total.current };
     } finally {
+      sending.current = null;
       setProgress(null);
     }
   }
 
   function clear(): void {
     total.current = null;
-    continuing.current = [];
+    run.current = null;
     setSent(null);
     setError(null);
   }

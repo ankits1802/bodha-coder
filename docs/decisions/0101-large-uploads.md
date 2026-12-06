@@ -98,3 +98,52 @@ These figures are estimates from the code, the task sizes and the queue rate in 
 
 - [0092](0092-upload-guesses.md) stands: its per-field guesses are applied as each page-one request answers.
 - Today's Being read is chosen by upload time and shows at most six batches.
+
+## Amended after review
+
+An independent review of the change found six faults. Each is fixed as follows.
+
+- **A retry split a day and called the person's own notes already uploaded.** When a request was stored but
+  its answer lost (a CloudFront 504), the retry found every file held, opened no batch and answered
+  `batch_ids: []`; the screen then sent the next request without `continue_batches`, so the rest of that
+  provider-day opened a second batch, and Done listed the notes of the first try as already uploaded. Now the
+  screen draws one **upload run** (a UUID) per upload and sends it with every request as `upload_run`; it
+  replaces `continue_batches`. A batch opened by upload carries the run (`batches.upload_run`), and a file
+  whose provider, date, place and visit type match a batch the same person opened by upload in the practice
+  under the same run joins it. A file a note in one of those batches already holds is answered as accepted,
+  with its batch, so a retry answers as the first try did and Done counts it as sent; a file held anywhere
+  else stays a duplicate. The run is read after the provider rows are locked, so a retry that arrives while
+  the first try still runs waits for it and sees what it stored. A run that is not a UUID is a 422.
+  - Chosen over a per-request idempotency key with a stored answer: the answer can be rebuilt from what the
+    run stored, so there is no second copy of file names (which can carry patient names) in a new table and
+    no new table for the practice purge; and one run also covers a stop and **Start reading** again, where
+    the requests are rebuilt from the rows left and would carry new keys. The server no longer takes batch
+    ids from the screen, so the old `batch not found` guard has nothing left to guard.
+  - What follows: a file a person keeps twice with the same bytes and sends in two requests of one run is
+    counted as sent twice (one note is stored). A tab still sending across the release sends no run; its
+    later requests open a batch each for a day split across requests, as before this decision, and nothing
+    is stored twice.
+- **Idle sign-out stopped an unattended upload.** Each answer while page one is read or notes are sent
+  dispatches `WORKING_EVENT`, which the inactivity timer counts as use; the countdown starts again from the
+  last answer. Page one shows patient names in the table, so this keeps a screen with names signed in for as
+  long as reading runs (about a quarter of an hour for 5,000 notes); signing out mid-reading would throw the
+  rows away, and the guard resumes as soon as reading ends.
+- **Moving to another page kept sending with no screen.** The smallest sound fix: the leave guard lives as
+  long as the Sending notes panel (the browser's prompt on close or reload, and "Stop sending notes and leave
+  this page?" before a link to another page of the app), and the send stops before its next request when the
+  upload screen goes away (back button, a menu that routes, a confirmed leave), so no send runs without a
+  screen and files dropped again are matched against what was stored. Not chosen: a sender above the router
+  with a global indicator, a larger change worth making only if people need to work elsewhere during a
+  backfill.
+- **Page one dropped why a file was refused.** A request of one file refused for its content (422) or size
+  (413) leaves its row as **Left out** with the reason, out of the upload; the warn alert counts the rows
+  still in the table whose page one failed, so it goes down as they are sent or removed.
+- **Today and Recent uploads scanned every batch of a practice.** Migration 0041 replaces the index on
+  `batches.practice_id` with one on `(practice_id, created_at)`, which also serves every lookup by practice,
+  and adds a partial index on `upload_run`.
+- **Smaller.** After a stop the panel counts on from the notes already sent (1,250 of 5,000, not 0 of
+  3,750). The focus moves to the Sending notes heading when it replaces the table and to the bar's reason
+  when a stop brings the table back. A 413 is Starlette's plain-text answer, which never reaches the app's
+  error handlers, so the screen names the file itself: "scan.pdf is too large to upload".
+
+Not changed: the focus when Done replaces the Sending notes panel.

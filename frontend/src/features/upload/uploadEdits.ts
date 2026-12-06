@@ -1,4 +1,5 @@
 import type { FilePreview } from "@/lib/api/types";
+import type { PageOneOutcome } from "./previewChunks";
 import {
   isStated,
   PLACEMENT_FIELDS,
@@ -6,6 +7,7 @@ import {
   withFields,
   withoutFields,
   type EntryEdit,
+  type PageOne,
   type Placement,
   type PlacementField,
   type References,
@@ -37,7 +39,7 @@ function withPageOne(entry: UploadEntry, preview: FilePreview): UploadEntry {
 
 export function applyPreview(entries: UploadEntry[], ids: string[], previews: FilePreview[], references: References): UploadEntry[] {
   const byId = new Map(ids.map((id, index) => [id, previews[index]]));
-  return entries.map((entry) => {
+  return entries.map((entry): UploadEntry => {
     const preview = byId.get(entry.id);
     if (!preview) return entry;
     const read = withPageOne(entry, preview);
@@ -48,10 +50,22 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       patientName: entry.patientName ?? preview.patient_name,
       billed,
       visitType: entry.visitTypeChosen ? entry.visitType : visitTypeFor(billed),
-      read: true,
+      pageOne: "read",
+      refusal: null,
       serverDuplicate: preview.duplicate,
     };
   });
+}
+
+function notRead(entries: UploadEntry[], ids: string[], refusal: string | null): UploadEntry[] {
+  const failed = new Set(ids);
+  const pageOne: PageOne = refusal === null ? "unread" : "refused";
+  return entries.map((entry) => (failed.has(entry.id) ? { ...entry, pageOne, refusal } : entry));
+}
+
+export function afterPageOne(entries: UploadEntry[], ids: string[], outcome: PageOneOutcome, references: References): UploadEntry[] {
+  if (outcome.kind === "read") return applyPreview(entries, ids, outcome.previews, references);
+  return notRead(entries, ids, outcome.kind === "refused" ? outcome.reason : null);
 }
 
 function followingPlace(entry: UploadEntry, providerId: string, references: References): Partial<UploadEntry> {

@@ -1,6 +1,6 @@
 import { Td, Tr } from "@/components/ui/Table";
 import { UPLOAD_TEXT } from "../strings";
-import { entryStatus, type EntryEdit, type Placement, type References, type UploadEntry } from "../uploadEntries";
+import { entryStatus, isLeftOut, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";
 import { FilePayerSelect } from "./FilePayerSelect";
 import { FilePlacementCells } from "./FilePlacementCells";
 import { FileRowInputs } from "./FileRowInputs";
@@ -21,11 +21,25 @@ interface FileRowProps extends FileRowActions {
 
 const EDITABLE_COLUMNS = 4;
 
+function LeftOutCell({ entry, status }: { entry: UploadEntry; status: EntryStatus }) {
+  if (status === "refused") {
+    return (
+      <Td colSpan={EDITABLE_COLUMNS} className="align-top break-words text-bad-text">
+        {entry.refusal}
+      </Td>
+    );
+  }
+  return (
+    <Td colSpan={EDITABLE_COLUMNS} className="align-top text-secondary">
+      {status === "duplicate" ? UPLOAD_TEXT.row.sameAsAbove : null}
+    </Td>
+  );
+}
+
 export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfirm, onRemove }: FileRowProps) {
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   const name = entry.patientName ?? entry.file.name;
-  const leftOut = status === "duplicate" || status === "uploaded";
   return (
     <Tr data-entry={entry.id}>
       <Td className="min-w-32 align-top">
@@ -34,10 +48,8 @@ export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfi
         </span>
         <span className="mt-0.5 block text-caption break-all text-tertiary">{entry.file.name}</span>
       </Td>
-      {leftOut ? (
-        <Td colSpan={EDITABLE_COLUMNS} className="align-top text-secondary">
-          {status === "duplicate" ? words.sameAsAbove : null}
-        </Td>
+      {isLeftOut(status) ? (
+        <LeftOutCell entry={entry} status={status} />
       ) : (
         <>
           <FilePlacementCells entry={entry} name={name} references={references} onPlace={onPlace}>

@@ -226,14 +226,19 @@ class Provider(IdMixin, Base):
 
 class Batch(LedgerMixin, Base):
     __tablename__ = "batches"
-    __table_args__ = (one_of("source", ("upload", "intake", "fhir")),)
-    practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
+    __table_args__ = (
+        one_of("source", ("upload", "intake", "fhir")),
+        Index("ix_batches_practice_created", "practice_id", "created_at"),
+        Index("ix_batches_upload_run", "upload_run", postgresql_where=text("upload_run IS NOT NULL")),
+    )
+    practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
     provider_id: Mapped[str] = mapped_column(ForeignKey("providers.id"))
     service_date: Mapped[date] = mapped_column(Date)
     place_code: Mapped[str] = mapped_column(ForeignKey("places_of_service.code"))
     visit_type: Mapped[str] = mapped_column(String(40))
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     source: Mapped[str] = mapped_column(String(12), default="upload")
+    upload_run: Mapped[str | None] = mapped_column(String(36))
 
 
 class Note(IdMixin, Base):
