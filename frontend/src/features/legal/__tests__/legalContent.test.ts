@@ -67,6 +67,14 @@ describe("legal content", () => {
     expect(splitPlaceholders("No placeholders here.")).toEqual([{ text: "No placeholders here.", placeholder: false }]);
   });
 
+  it("prices Complete at 50 cents per chart and Enterprise at a rate arranged in an Order, with no number", () => {
+    const terms = documentTexts(LEGAL_DOCUMENTS.terms).join(" ");
+    expect(LEGAL_DOCUMENTS.terms.version).toBe("1.4");
+    expect(terms).toContain("Complete, which includes every feature, is 50 cents per chart");
+    expect(terms).toContain("Enterprise includes the same features at a rate per chart arranged with us and stated in your Order");
+    expect(terms).not.toMatch(/Coding and feedback|75 cents/);
+  });
+
   it("never claims a certification the service does not hold", () => {
     const everything = LEGAL_SLUGS.flatMap((slug) => documentTexts(LEGAL_DOCUMENTS[slug])).join(" ");
     expect(everything).not.toMatch(/SOC 2|HITRUST|HIPAA certified|HIPAA-certified|ISO 27001/);

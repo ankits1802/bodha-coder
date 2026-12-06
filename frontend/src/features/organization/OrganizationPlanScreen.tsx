@@ -45,7 +45,7 @@ export function OrganizationPlanScreen({ organizationId }: { organizationId: str
               <UsageTable practices={current.practices} />
             </Panel>
             <RemoteView state={catalog.state} text={TEXT} onRetry={catalog.reload}>
-              {(plans) => <PlanChooser status={current} catalog={plans} actions={actions} tier={null} arrangedRate={null} onChanged={status.reload} />}
+              {(plans) => <PlanChooser status={current} catalog={plans} actions={actions} service={null} onChanged={status.reload} />}
             </RemoteView>
           </>
         )}

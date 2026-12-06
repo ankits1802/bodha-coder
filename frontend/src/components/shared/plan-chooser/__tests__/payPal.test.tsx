@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CATALOG, planStatus } from "@/components/shared/plan-cards/__tests__/planFixtures";
+import { CATALOG, COMPLETE_SERVICE, planStatus } from "@/components/shared/plan-cards/__tests__/planFixtures";
 import type { BillingActions } from "../billingActions";
 import { leaveFor } from "../leaveFor";
 import { PlanChooser } from "../PlanChooser";
@@ -42,7 +42,7 @@ describe("paying with PayPal", () => {
   it("offers a choice of payment only when PayPal is set up and checks out with the one chosen", async () => {
     const chosen = actions();
     const user = userEvent.setup();
-    render(<PlanChooser status={planStatus()} catalog={{ ...CATALOG, providers: ["stripe", "paypal"] }} actions={chosen} tier="complete" arrangedRate={null} onChanged={vi.fn()} />);
+    render(<PlanChooser status={planStatus()} catalog={{ ...CATALOG, providers: ["stripe", "paypal"] }} actions={chosen} service={COMPLETE_SERVICE} onChanged={vi.fn()} />);
     await user.click(screen.getByRole("radio", { name: "PayPal" }));
     await user.click(screen.getByRole("button", { name: "Subscribe" }));
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith(APPROVE));
@@ -52,7 +52,7 @@ describe("paying with PayPal", () => {
   it("shows no choice of payment with the card alone", async () => {
     const chosen = actions();
     const user = userEvent.setup();
-    render(<PlanChooser status={planStatus()} catalog={CATALOG} actions={chosen} tier="complete" arrangedRate={null} onChanged={vi.fn()} />);
+    render(<PlanChooser status={planStatus()} catalog={CATALOG} actions={chosen} service={COMPLETE_SERVICE} onChanged={vi.fn()} />);
     expect(screen.queryByRole("radio", { name: "PayPal" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Subscribe" }));
     await waitFor(() => expect(chosen.checkout).toHaveBeenCalledWith("complete"));

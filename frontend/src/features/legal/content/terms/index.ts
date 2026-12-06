@@ -14,8 +14,8 @@ export const TERMS: LegalDocumentData = {
   slug: "terms",
   title: LEGAL_TITLES.terms,
   summary: `The agreement between your organization and us for using ${LEGAL_PARTY.product}.`,
-  version: "1.3",
-  updated: "2026-11-30",
+  version: "1.4",
+  updated: "2026-12-06",
   numbered: true,
   sections: [...TERMS_OPENING, ...TERMS_DUTIES, ...TERMS_MONEY, ...TERMS_DATA, ...TERMS_RIGHTS, ...TERMS_ENDING, ...TERMS_RISK, ...TERMS_GENERAL],
 };

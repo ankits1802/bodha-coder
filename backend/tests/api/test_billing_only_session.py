@@ -31,7 +31,7 @@ ADMIN = "admin@lakeside.example.com"
 CODER = "sam@lakeside.example.com"
 ENDED_ON = date(2025, 12, 31)
 ENDED = {"error": "plan_ended", "message": "This practice's plan ended on 2025-12-31"}
-CHECKOUT = {"tier": "queries"}
+CHECKOUT = {"tier": "complete"}
 BILLING_SESSION_ROUTES = {
     ("GET", "/api/auth/me"),
     ("GET", "/api/auth/sessions"),

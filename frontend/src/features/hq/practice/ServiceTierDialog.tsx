@@ -9,10 +9,9 @@ import { Input } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
 import { setServiceTier } from "@/lib/api/hq";
 import type { ServiceUsage, TierRates } from "@/lib/api/types";
-import { SERVICE_TIERS } from "@/lib/labels";
 import { ChoiceField } from "../practices/FormFields";
 import { HQ_TEXT } from "../strings";
-import { tierDraft, tierInput, tierLabels, type TierDraft } from "./serviceTierForm";
+import { asksRate, rateIsOptional, tierDraft, tierInput, tierLabels, tierPlans, type TierDraft } from "./serviceTierForm";
 
 const FORM_ID = "service-tier";
 
@@ -54,18 +53,20 @@ export function ServiceTierDialog({ practiceId, practiceName, usage, rates, onCl
       }
     >
       <form id={FORM_ID} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <ChoiceField label={words.tier} value={draft.tier} options={SERVICE_TIERS} labels={tierLabels(rates)} onChange={(tier) => setDraft({ ...draft, tier })} />
-        <Field label={words.rate} optional={words.optional} error={tried && !input ? words.invalidRate : null}>
-          {(control) => (
-            <Input
-              {...control}
-              inputMode="numeric"
-              value={draft.rate}
-              placeholder={String(rates[draft.tier])}
-              onChange={(event) => setDraft({ ...draft, rate: event.target.value })}
-            />
-          )}
-        </Field>
+        <ChoiceField label={words.tier} value={draft.plan} options={tierPlans(usage)} labels={tierLabels(rates)} onChange={(plan) => setDraft({ ...draft, plan })} />
+        {asksRate(draft.plan) ? (
+          <Field label={words.rate} optional={rateIsOptional(draft.plan) ? words.optional : undefined} error={tried && !input ? words.invalidRate : null}>
+            {(control) => (
+              <Input
+                {...control}
+                inputMode="numeric"
+                value={draft.rate}
+                placeholder={rateIsOptional(draft.plan) ? String(rates.coding) : undefined}
+                onChange={(event) => setDraft({ ...draft, rate: event.target.value })}
+              />
+            )}
+          </Field>
+        ) : null}
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
       </form>
     </Dialog>

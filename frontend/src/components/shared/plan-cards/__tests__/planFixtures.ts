@@ -1,24 +1,36 @@
-import type { PlanCatalog, PlanStatus, PlanSubscription, PlanTerms, PlanTier } from "@/lib/api/types";
+import type { PlanCatalog, PlanStatus, PlanSubscription, PlanTerms, PlanTier, ServiceUsage } from "@/lib/api/types";
 
 export const TRIAL_TERMS: PlanTerms = { key: "trial", pricing: "free", max_users: 5, max_providers: 2 };
 export const PER_CHART_TERMS: PlanTerms = { key: "per_chart", pricing: "per_chart", max_users: null, max_providers: null };
 export const ENTERPRISE_TERMS: PlanTerms = { key: "enterprise", pricing: "custom", max_users: null, max_providers: null };
 
 export const CODING_TIER: PlanTier = { tier: "coding", rate_cents: 20, checks: ["audit", "em", "icd"], asks_providers: false };
-export const QUERIES_TIER: PlanTier = { tier: "queries", rate_cents: 50, checks: ["audit", "cdi", "em", "icd"], asks_providers: true };
 export const COMPLETE_TIER: PlanTier = {
   tier: "complete",
-  rate_cents: 75,
+  rate_cents: 50,
   checks: ["audit", "cdi", "em", "hcc", "icd", "mips"],
   asks_providers: true,
 };
 
 export const CATALOG: PlanCatalog = {
   plans: [TRIAL_TERMS, PER_CHART_TERMS, ENTERPRISE_TERMS],
-  tiers: [CODING_TIER, QUERIES_TIER, COMPLETE_TIER],
+  tiers: [COMPLETE_TIER],
   providers: ["stripe"],
   trial_days: 14,
 };
+
+export const COMPLETE_SERVICE: ServiceUsage = {
+  tier: "complete",
+  rate_cents: 50,
+  default_rate_cents: 50,
+  custom_rate: false,
+  enterprise: false,
+  month: "2026-11",
+  charts: 0,
+  amount_cents: 0,
+};
+export const ENTERPRISE_SERVICE: ServiceUsage = { ...COMPLETE_SERVICE, rate_cents: 30, custom_rate: true, enterprise: true };
+export const CODING_SERVICE: ServiceUsage = { ...COMPLETE_SERVICE, tier: "coding", rate_cents: 20, default_rate_cents: 20 };
 
 export function planStatus(changes: Partial<PlanStatus> = {}): PlanStatus {
   return {
@@ -32,7 +44,7 @@ export function planStatus(changes: Partial<PlanStatus> = {}): PlanStatus {
     providers: 1,
     provider_limit: 2,
     subscription: null,
-    service: { tier: "complete", rate_cents: 75, default_rate_cents: 75, custom_rate: false, month: "2026-11", charts: 0, amount_cents: 0 },
+    service: COMPLETE_SERVICE,
     ...changes,
   };
 }

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CATALOG, planStatus, subscription } from "@/components/shared/plan-cards/__tests__/planFixtures";
+import { CATALOG, CODING_SERVICE, ENTERPRISE_SERVICE, planStatus, subscription } from "@/components/shared/plan-cards/__tests__/planFixtures";
 import { forgetRemote } from "@/hooks/remoteCache";
 import { PLAN_CATALOG_KEY } from "@/hooks/usePlanCatalog";
 import { PLAN_STATUS_KEY } from "@/hooks/usePlanStatus";
@@ -48,16 +48,20 @@ describe("PlanScreen", () => {
     expect(within(summary).getAllByText("Trial").length).toBeGreaterThan(0);
   });
 
-  it("chooses a tier priced per chart and leaves for checkout", async () => {
+  it("offers Complete per chart with Enterprise by arrangement, and checks out Complete", async () => {
     serve();
     vi.mocked(startCheckout).mockResolvedValue({ url: CHECKOUT_URL });
     const user = userEvent.setup();
     render(<PlanScreen />);
-    expect(await screen.findByRole("radio", { name: "Complete" })).toBeChecked();
-    expect(screen.getByText("$0.20")).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Coding" }));
+    const plans = await screen.findByRole("region", { name: "Plans" });
+    expect(within(plans).getByRole("heading", { name: "Complete" })).toBeInTheDocument();
+    expect(within(plans).getByText("$0.50")).toBeInTheDocument();
+    expect(within(plans).getByText("rate arranged with Bodha")).toBeInTheDocument();
+    expect(within(plans).getByRole("button", { name: "Contact sales" })).toBeInTheDocument();
+    expect(within(plans).queryByText("Coding")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Subscribe" }));
-    expect(startCheckout).toHaveBeenCalledWith("coding");
+    expect(startCheckout).toHaveBeenCalledWith("complete");
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith(CHECKOUT_URL));
   });
 
@@ -68,27 +72,40 @@ describe("PlanScreen", () => {
     expect(screen.getByText("Online payment is not set up")).toBeInTheDocument();
   });
 
-  it("lets a subscriber change tier and reads the plan again", async () => {
-    serve(planStatus({ plan: "per_chart", standing: "active", trial_days_left: null, subscription: subscription() }));
+  it("keeps a subscriber on Coding at its rate until it moves itself to Complete", async () => {
+    const paying = { plan: "per_chart" as const, standing: "active" as const, trial_days_left: null, subscription: subscription() };
+    serve(planStatus({ ...paying, service: CODING_SERVICE }));
     vi.mocked(chooseTier).mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(<PlanScreen />);
-    await screen.findByRole("radio", { name: "Complete" });
-    expect(screen.queryByRole("button", { name: "Change tier" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Coding and feedback" }));
-    await user.click(screen.getByRole("button", { name: "Change tier" }));
-    expect(chooseTier).toHaveBeenCalledWith("queries");
+    const usage = await screen.findByRole("region", { name: "Service tier" });
+    expect(usage).toHaveTextContent("Coding");
+    expect(usage).toHaveTextContent("$0.20");
+    await user.click(screen.getByRole("button", { name: "Move to Complete" }));
+    expect(chooseTier).toHaveBeenCalledWith("complete");
     await waitFor(() => expect(getPlanStatus).toHaveBeenCalledTimes(2));
   });
 
-  it("shows a rate arranged with Bodha on its tier and offers no other tier", async () => {
-    const arranged = { tier: "complete" as const, rate_cents: 60, default_rate_cents: 75, custom_rate: true, month: "2026-11", charts: 0, amount_cents: 0 };
-    serve(planStatus({ service: arranged }));
+  it("offers a subscriber already on Complete nothing to move to", async () => {
+    serve(planStatus({ plan: "per_chart", standing: "active", trial_days_left: null, subscription: subscription() }));
     render(<PlanScreen />);
-    expect((await screen.findAllByText("$0.60")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(await screen.findByText("Current tier")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Move to/ })).not.toBeInTheDocument();
+  });
+
+  it("shows an Enterprise practice its own arranged rate as the current plan", async () => {
+    serve(planStatus({ service: ENTERPRISE_SERVICE }));
+    vi.mocked(startCheckout).mockResolvedValue({ url: CHECKOUT_URL });
+    const user = userEvent.setup();
+    render(<PlanScreen />);
+    const plans = await screen.findByRole("region", { name: "Plans" });
+    const enterprise = within(plans).getByRole("heading", { name: "Enterprise" }).closest("article") as HTMLElement;
+    expect(within(enterprise).getByText("$0.30")).toBeInTheDocument();
+    expect(within(enterprise).getByText("Current tier")).toBeInTheDocument();
+    expect(within(plans).queryByRole("button", { name: "Contact sales" })).not.toBeInTheDocument();
     expect(screen.getByText("Your rate per chart was arranged with Bodha")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Subscribe" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Subscribe" }));
+    expect(startCheckout).toHaveBeenCalledWith("complete");
   });
 
   it("sends a card subscriber to the billing portal", async () => {

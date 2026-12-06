@@ -1,4 +1,4 @@
-import type { Channel, Lane, LaneReason, LevelGroup, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier } from "@/lib/api/types";
+import type { Channel, Lane, LaneReason, LevelGroup, MemberStatus, Plan, PracticeStatus, ProviderReason, ReturnReason, Role, ServiceTier, ServiceUsage } from "@/lib/api/types";
 
 export const ROLE_LABELS: Record<Role, string> = {
   hq: "Platform admin",
@@ -105,13 +105,14 @@ export const PLAN_LABELS: Record<Plan, string> = {
   enterprise: "Enterprise",
 };
 
-export const SERVICE_TIERS: readonly ServiceTier[] = ["coding", "queries", "complete"];
-
 export const SERVICE_TIER_LABELS: Record<ServiceTier, string> = {
   coding: "Coding",
-  queries: "Coding and feedback",
   complete: "Complete",
 };
+
+export function serviceLabel(service: Pick<ServiceUsage, "tier" | "enterprise">): string {
+  return service.enterprise ? PLAN_LABELS.enterprise : SERVICE_TIER_LABELS[service.tier];
+}
 
 export const PRACTICE_STATUS_LABELS: Record<PracticeStatus, string> = {
   trial: "Trial",

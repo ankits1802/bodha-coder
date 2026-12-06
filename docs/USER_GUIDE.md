@@ -194,18 +194,21 @@ provider's usual payor; notes from the EHR take the provider's usual payor.
 
 The tab opens **Plan and billing**: the current plan, its standing (**Trial**, **Active**, **Payment
 due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users. Below
-it, **Service tier** shows your tier (**Coding**, **Coding and feedback** or **Complete**), the rate
-**Per chart**, the **Charts read** this month and **This month**'s amount.
+it, **Service tier** shows your plan (**Complete** or **Enterprise**, or **Coding** if your practice is
+still on it), the rate **Per chart**, the **Charts read** this month and **This month**'s amount.
 
-- A paid practice pays per chart read: **Coding** $0.20, **Coding and feedback** $0.50, **Complete**
-  $0.75. Each note counts once, the first time Bodha reads it, and the month's charts are charged at
-  the end of the month.
-- Pick a tier and **Subscribe** to pay by card. When PayPal is offered, **Pay with** chooses **Card** or
-  **PayPal**; with PayPal you approve saving your PayPal account and Bodha charges it at the start of each
-  month for the month before. Once you pay, pick another tier and **Change tier**:
-  charts read from then on are charged at the new rate. If Bodha arranged your rate, the page says so
-  and only Bodha changes the tier. **Manage billing** opens the card and invoices page; **Cancel at
-  period end** stops renewal; **Contact sales** sends a message to Bodha.
+- A paid practice pays per chart read. **Complete** is $0.50 a chart with every feature: visit level,
+  diagnoses, feedback for providers, audit risk, quality measures (MIPS) and risk adjustment (HCC).
+  **Enterprise** has the same features at a rate per chart arranged with Bodha for larger groups; ask with
+  **Contact sales**. A practice still on **Coding** keeps $0.20 and its features until it moves. Each note
+  counts once, the first time Bodha reads it, and the month's charts are charged at the end of the month.
+- **Subscribe** pays by card. When PayPal is offered, **Pay with** chooses **Card** or **PayPal**; with
+  PayPal you approve saving your PayPal account and Bodha charges it at the start of each month for the
+  month before. A practice paying on **Coding** sees **Move to Complete**: charts read from then on are
+  charged at $0.50, and features stay as they were until you switch them on under **Features**. If Bodha
+  arranged your rate, the **Enterprise** card shows it, the page says so, and only Bodha changes it.
+  **Manage billing** opens the card and invoices page; **Cancel at period end** stops renewal; **Contact
+  sales** sends a message to Bodha.
 - During a trial, the other pages show **Your trial ends in N days** with **Choose a plan**. If a payment
   fails it shows **Payment failed. Access continues until** a date, with **Update payment**. **Hide until
   tomorrow** puts the banner away for the day. Only admins see these banners.
@@ -629,9 +632,11 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   (records kept) and **Purge records** (type the practice's name to confirm). **Places of service** keeps
   the list every practice chooses from: office and outpatient (11, 19, 22), home and residence (12, 13, 14, 33,
   55), nursing facility (31, 32, 54, 56), hospital (21), emergency (23) and telehealth (02, 10). A practice's own page has **People**, **Plan & renewal**,
-  **Spend**, **Activity** and **Places**. **Plan & renewal** shows the service tier, the rate per chart,
-  the charts read this month and the amount, with **Change tier** (**Tier**, and **Rate per chart in
-  cents**, empty for the tier rate). A lower tier switches off the practice's checks it leaves out.
+  **Spend**, **Activity** and **Places**. **Plan & renewal** shows the plan (**Complete**, **Enterprise** or
+  **Coding**), the rate per chart, the charts read this month and the amount, with **Change tier**:
+  **Complete** at the listed rate, **Enterprise** with its **Rate per chart in cents**, or, for a practice
+  already on it, **Coding** (rate empty for $0.20). Coding cannot be given to a practice that has left it,
+  and moving a practice up leaves its features as they were.
   **Checks** below it switches each of the practice's checks on or off for them, the same list the
   practice's admin sees in Setup; a check outside the tier shows locked with the tier that includes it.
   Each change is in **Activity** with what was switched.

@@ -39,3 +39,5 @@ practice could switch every check itself, and plans were priced only per provide
   equivalent) and their secrets; until then the amount is shown, not charged.
 
 Amended by [0087](0087-wider-screens-and-quicker-setup.md): the queries tier is shown as Coding and feedback, and its check as Feedback for providers; price and checks are unchanged.
+
+Amended by [0095](0095-two-plans.md): two plans, Complete (every feature, now 50 cents) and Enterprise (Complete at a rate HQ arranges); Coding and feedback is retired and its practices moved to Complete, Coding is kept only by practices already on it, and no tier can be lowered, so no check is switched off.

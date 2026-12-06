@@ -2631,7 +2631,6 @@
           "audit": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Audit",
@@ -2640,7 +2639,6 @@
           "cdi": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Cdi",
@@ -2649,7 +2647,6 @@
           "em": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Em",
@@ -2658,7 +2655,6 @@
           "hcc": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Hcc",
@@ -2667,7 +2663,6 @@
           "icd": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Icd",
@@ -2676,7 +2671,6 @@
           "mips": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Mips",
@@ -14764,7 +14758,6 @@
           "tier": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Tier",
@@ -15465,7 +15458,6 @@
           "service_tier": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Service Tier",
@@ -19999,7 +19991,6 @@
           "tier": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Tier",
@@ -20031,6 +20022,10 @@
             "title": "Default Rate Cents",
             "type": "integer"
           },
+          "enterprise": {
+            "title": "Enterprise",
+            "type": "boolean"
+          },
           "month": {
             "title": "Month",
             "type": "string"
@@ -20042,7 +20037,6 @@
           "tier": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Tier",
@@ -20054,6 +20048,7 @@
           "rate_cents",
           "default_rate_cents",
           "custom_rate",
+          "enterprise",
           "month",
           "charts",
           "amount_cents"
@@ -21501,7 +21496,6 @@
           "tier": {
             "enum": [
               "coding",
-              "queries",
               "complete"
             ],
             "title": "Tier",
@@ -21524,15 +21518,10 @@
           "complete": {
             "title": "Complete",
             "type": "integer"
-          },
-          "queries": {
-            "title": "Queries",
-            "type": "integer"
           }
         },
         "required": [
           "coding",
-          "queries",
           "complete"
         ],
         "title": "TierRates",

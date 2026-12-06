@@ -10,14 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, ProcessorEvent, ProcessorSubscription
 from app.core.config import get_settings
-from app.models import BILLING_INTERVALS, SERVICE_TIERS, BillingEvent, Practice, Subscription, utcnow
+from app.models import BILLING_INTERVALS, BillingEvent, Practice, Subscription, utcnow
 from app.services.audit_log import record_activity
 from app.services.inbox import Notice, notify_admins
 from app.services.organization_billing import apply_organization_subscription
 from app.services.plan_limits import is_live, subscription_for
 from app.services.plan_notices import PAYMENT_FAILED_KIND
 from app.services.plans import PER_CHART
-from app.services.service_tiers import TIER_CHOSEN, adopt_tier
+from app.services.service_tiers import OFFERED_TIERS, TIER_CHOSEN, adopt_tier
 from app.services.subscription_state import (
     HQ_DECIDED_STATUSES,
     PAST_DUE,
@@ -98,7 +98,7 @@ async def _apply_to_practice(
 
 
 def _adopt_chosen_tier(db: AsyncSession, practice: Practice, tier: str | None) -> None:
-    if tier not in SERVICE_TIERS or tier == practice.service_tier or practice.chart_rate_cents is not None:
+    if tier not in OFFERED_TIERS or tier == practice.service_tier or practice.chart_rate_cents is not None:
         return
     adopt_tier(db, None, practice, tier, rate_cents=None, action=TIER_CHOSEN)
 

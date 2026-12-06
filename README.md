@@ -202,7 +202,8 @@ How it works: [ARCHITECTURE.md](docs/ARCHITECTURE.md#email), [infra/ses_intake](
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | card payments per chart through Stripe Checkout, meter events and the Billing Portal; offered once the key and the webhook secret are set (prices are found by lookup key) |
 | `BILLING_GRACE_DAYS` | days of access after a failed payment (7) |
 
-Admins choose a tier on `/settings/plan` (Settings, Plan); rates live in `backend/app/services/service_tiers.py` and limits in
+Admins subscribe to Complete on `/settings/plan` (Settings, Plan), and HQ arranges Enterprise rates; rates live in
+`backend/app/models/service_tiers.py`, tiers in `backend/app/services/service_tiers.py` and limits in
 `backend/app/services/plans.py`, and only verified webhooks change a subscription. Setting up the meters, prices, portal and
 webhooks: [docs/DEPLOY.md](docs/DEPLOY.md#set-up-stripe).
 

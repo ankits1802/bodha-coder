@@ -1,5 +1,5 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
-import type { BillingStatus, PlanStanding, PlanStatus, ServiceTier } from "@/lib/api/types";
+import type { BillingStatus, PlanCatalog, PlanStanding, PlanStatus, ServiceTier, ServiceUsage } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { PLAN_CHOOSER_TEXT } from "./strings";
 
@@ -43,6 +43,18 @@ export function isSubscribed(status: ChooserStatus): boolean {
   return status.subscription !== null && LIVE.includes(status.subscription.status);
 }
 
-export function initialTier(current: ServiceTier | null): ServiceTier {
-  return current ?? DEFAULT_TIER;
+function offeredTiers(catalog: PlanCatalog): ServiceTier[] {
+  return catalog.tiers.map((tier) => tier.tier);
+}
+
+export function checkoutTier(catalog: PlanCatalog, service: ServiceUsage | null): ServiceTier {
+  const offered = offeredTiers(catalog);
+  if (service && (service.custom_rate || offered.includes(service.tier))) return service.tier;
+  return offered[0] ?? DEFAULT_TIER;
+}
+
+export function moveTarget(catalog: PlanCatalog, service: ServiceUsage | null): ServiceTier | null {
+  const offered = offeredTiers(catalog);
+  if (!service || service.custom_rate || offered.includes(service.tier)) return null;
+  return offered[0] ?? null;
 }

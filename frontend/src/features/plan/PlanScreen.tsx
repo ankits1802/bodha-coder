@@ -43,14 +43,7 @@ export function PlanScreen() {
             ) : (
               <RemoteView state={catalog.state} text={TEXT} onRetry={catalog.reload}>
                 {(plans) => (
-                  <PlanChooser
-                    status={current}
-                    catalog={plans}
-                    actions={PRACTICE_BILLING}
-                    tier={current.service.tier}
-                    arrangedRate={current.service.custom_rate ? current.service.rate_cents : null}
-                    onChanged={status.reload}
-                  />
+                  <PlanChooser status={current} catalog={plans} actions={PRACTICE_BILLING} service={current.service} onChanged={status.reload} />
                 )}
               </RemoteView>
             )}

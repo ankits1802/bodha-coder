@@ -14,7 +14,7 @@ def row(practice: str, provider: str, *, notes: int, cost: int, unpriced: int = 
         100,
         cost,
         unpriced,
-        tier="queries",
+        tier="complete",
     )
 
 

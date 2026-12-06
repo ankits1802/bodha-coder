@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAction } from "@/hooks/useAction";
-import type { BillingProvider, PlanCatalog, ServiceTier } from "@/lib/api/types";
+import type { BillingProvider, PlanCatalog, ServiceTier, ServiceUsage } from "@/lib/api/types";
+import { SERVICE_TIER_LABELS } from "@/lib/labels";
 import type { BillingActions } from "./billingActions";
-import { initialTier, isSubscribed, type ChooserStatus } from "./chooserModel";
+import { checkoutTier, isSubscribed, moveTarget, type ChooserStatus } from "./chooserModel";
 import { leaveFor } from "./leaveFor";
 import { ManageBilling } from "./ManageBilling";
 import { PLAN_CHOOSER_TEXT } from "./strings";
@@ -17,27 +18,26 @@ interface PlanChooserProps {
   status: ChooserStatus;
   catalog: PlanCatalog;
   actions: BillingActions;
-  tier: ServiceTier | null;
-  arrangedRate: number | null;
+  service: ServiceUsage | null;
   onChanged: () => void;
 }
 
 const words = PLAN_CHOOSER_TEXT;
 
-export function PlanChooser({ status, catalog, actions, tier, arrangedRate, onChanged }: PlanChooserProps) {
+export function PlanChooser({ status, catalog, actions, service, onChanged }: PlanChooserProps) {
   const subscription = isSubscribed(status) ? status.subscription : null;
-  const [chosen, setChosen] = useState<ServiceTier>(() => initialTier(tier));
+  const tier = checkoutTier(catalog, service);
+  const target = actions.changeTier ? moveTarget(catalog, service) : null;
   const offered = catalog.providers;
   const [payWith, setPayWith] = useState<BillingProvider | null>(offered[0] ?? null);
   const checkout = useAction(async () => {
-    const link = offered.length > 1 && payWith ? await actions.checkout(chosen, payWith) : await actions.checkout(chosen);
+    const link = offered.length > 1 && payWith ? await actions.checkout(tier, payWith) : await actions.checkout(tier);
     leaveFor(link.url);
   });
   const change = useAction(async (next: ServiceTier) => {
     await actions.changeTier?.(next);
     onChanged();
   });
-  const choosing = actions.changeTier !== null && arrangedRate === null;
   const available = catalog.providers.length > 0;
   const error = checkout.error ?? change.error;
 
@@ -46,14 +46,14 @@ export function PlanChooser({ status, catalog, actions, tier, arrangedRate, onCh
       <h2 id="plans-heading" className="m-0 text-title3 font-semibold tracking-headline">
         {words.plansHeading}
       </h2>
-      <TierOptions catalog={catalog} current={tier} arrangedRate={arrangedRate} chosen={choosing ? chosen : null} onChoose={choosing ? setChosen : null} />
-      {arrangedRate !== null ? <p className="m-0 text-subhead text-secondary">{words.arranged}</p> : null}
+      <TierOptions catalog={catalog} service={service} />
+      {service?.custom_rate ? <p className="m-0 text-subhead text-secondary">{words.arranged}</p> : null}
       {error ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
       {subscription ? (
         <>
-          {choosing && chosen !== tier ? (
-            <Button className="self-start" pending={change.pending} onClick={() => void change.run(chosen)}>
-              {words.changeTier}
+          {target ? (
+            <Button className="self-start" pending={change.pending} onClick={() => void change.run(target)}>
+              {words.moveTo(SERVICE_TIER_LABELS[target])}
             </Button>
           ) : null}
           <ManageBilling subscription={subscription} actions={actions} onChanged={onChanged} />

@@ -64,7 +64,6 @@ class PayerOrganization(View):
 
 class TierRates(View):
     coding: int
-    queries: int
     complete: int
 
 
@@ -73,6 +72,7 @@ class ServiceUsage(View):
     rate_cents: int
     default_rate_cents: int
     custom_rate: bool
+    enterprise: bool
     month: str
     charts: int
     amount_cents: int

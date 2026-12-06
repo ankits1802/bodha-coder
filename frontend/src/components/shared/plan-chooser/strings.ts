@@ -2,7 +2,6 @@ import type { BillingProvider, PlanStanding } from "@/lib/api/types";
 
 export const PLAN_CHOOSER_TEXT = {
   plansHeading: "Plans",
-  tiersLabel: "Tier",
   facts: {
     plan: "Plan",
     trialEnds: "Trial ends",
@@ -29,8 +28,7 @@ export const PLAN_CHOOSER_TEXT = {
   current: "Current tier",
   choose: "Subscribe",
   payWith: "Pay with",
-  changeTier: "Change tier",
-  tierChanged: "Tier changed",
+  moveTo: (tier: string) => `Move to ${tier}`,
   arranged: "Your rate per chart was arranged with Bodha",
   unavailable: "Online payment is not set up",
   manage: "Manage billing",

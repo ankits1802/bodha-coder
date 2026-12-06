@@ -4,8 +4,16 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 
 from app.core.db import SessionFactory
-from app.services.service_tiers import TIER_CHANGED
-from tests.builders import Harness, Practice, practice_with_provider, read_next_note, sign_in, upload_note
+from app.services.service_tiers import TIER_CHANGED, TIER_NOT_OFFERED
+from tests.builders import (
+    Harness,
+    Practice,
+    kept_on_coding,
+    practice_with_provider,
+    read_next_note,
+    sign_in,
+    upload_note,
+)
 
 EVERY_CHECK = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": True, "hcc": True}
 CODING_ONLY = {"em": True, "icd": True, "cdi": False, "audit": True, "mips": False, "hcc": False}
@@ -32,61 +40,109 @@ async def _tier_trail(harness: Harness, hq: dict[str, str]) -> list[dict]:
     return (await harness.client.get("/api/hq/activity", headers=hq, params={"action": TIER_CHANGED})).json()["items"]
 
 
-async def test_hq_lowers_the_tier_and_its_rate_with_a_record_and_the_checks_outside_it_switch_off(harness):
+async def test_hq_keeps_a_coding_practice_on_coding_at_twenty_cents_or_a_rate_it_arranges(harness):
     practice = await practice_with_provider(harness)
-    assert (await _save_checks(harness, practice, EVERY_CHECK)).status_code == 204
+    await kept_on_coding(practice.id)
     hq = await _hq(harness, practice)
+    assert (await harness.client.get("/api/plan", headers=practice.admin)).json()["service"]["rate_cents"] == 20
 
-    lowered = await _set_tier(harness, hq, practice, {"tier": "coding", "rate_cents": 15})
+    kept = await _set_tier(harness, hq, practice, {"tier": "coding", "rate_cents": 15})
 
-    assert lowered.status_code == 204, lowered.text
+    assert kept.status_code == 204, kept.text
     assert await _stored_checks(harness, practice) == CODING_ONLY
     [entry] = await _tier_trail(harness, hq)
     assert (entry["practice_id"], entry["detail"]) == (practice.id, "coding, 15 cents per chart")
-    assert entry["changes"] == [
-        {"field": "service_tier", "before": "complete", "after": "coding"},
-        {"field": "chart_rate_cents", "before": None, "after": 15},
-        {"field": "checks.cdi", "before": "on", "after": "off"},
-        {"field": "checks.mips", "before": "on", "after": "off"},
-        {"field": "checks.hcc", "before": "on", "after": "off"},
-    ]
+    assert entry["changes"] == [{"field": "chart_rate_cents", "before": None, "after": 15}]
+
+
+async def test_hq_moves_a_coding_practice_to_complete_and_its_features_stay_as_the_practice_had_them(harness):
+    practice = await practice_with_provider(harness)
+    await kept_on_coding(practice.id)
+    hq = await _hq(harness, practice)
+
+    moved = await _set_tier(harness, hq, practice, {"tier": "complete"})
+
+    assert moved.status_code == 204, moved.text
+    assert await _stored_checks(harness, practice) == CODING_ONLY
+    summary = (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["practice"]
+    assert (summary["service_tier"], summary["can_ask_providers"], summary["entitled_checks"]) == (
+        "complete",
+        True,
+        EVERY_CHECK,
+    )
+    [entry] = await _tier_trail(harness, hq)
+    assert (entry["detail"], entry["changes"]) == (
+        "complete, 50 cents per chart",
+        [{"field": "service_tier", "before": "coding", "after": "complete"}],
+    )
+
+
+async def test_hq_cannot_put_a_practice_on_coding_once_it_has_left_it(harness):
+    practice = await practice_with_provider(harness)
+    hq = await _hq(harness, practice)
+
+    refused = await _set_tier(harness, hq, practice, {"tier": "coding"})
+
+    assert (refused.status_code, refused.json()["message"]) == (409, TIER_NOT_OFFERED)
+    assert await _tier_trail(harness, hq) == []
+
+
+async def test_hq_arranges_an_enterprise_rate_as_complete_at_that_rate(harness):
+    practice = await practice_with_provider(harness)
+    hq = await _hq(harness, practice)
+
+    arranged = await _set_tier(harness, hq, practice, {"tier": "complete", "rate_cents": 30})
+
+    assert arranged.status_code == 204, arranged.text
+    service = (await harness.client.get(f"/api/hq/practices/{practice.id}", headers=hq)).json()["service"]
+    assert (service["tier"], service["rate_cents"], service["default_rate_cents"], service["enterprise"]) == (
+        "complete",
+        30,
+        50,
+        True,
+    )
 
 
 async def test_only_hq_sets_a_tier_and_only_a_known_tier_and_rate(harness):
     practice = await practice_with_provider(harness)
     hq = await _hq(harness, practice)
 
-    by_admin = await _set_tier(harness, practice.admin, practice, {"tier": "coding"})
+    by_admin = await _set_tier(harness, practice.admin, practice, {"tier": "complete"})
     unknown = await _set_tier(harness, hq, practice, {"tier": "gold"})
-    too_dear = await _set_tier(harness, hq, practice, {"tier": "coding", "rate_cents": 10_001})
-    negative = await _set_tier(harness, hq, practice, {"tier": "coding", "rate_cents": -1})
+    retired = await _set_tier(harness, hq, practice, {"tier": "queries"})
+    too_dear = await _set_tier(harness, hq, practice, {"tier": "complete", "rate_cents": 10_001})
+    negative = await _set_tier(harness, hq, practice, {"tier": "complete", "rate_cents": -1})
 
-    assert [response.status_code for response in (by_admin, unknown, too_dear, negative)] == [403, 422, 422, 422]
+    answers = (by_admin, unknown, retired, too_dear, negative)
+    assert [response.status_code for response in answers] == [403, 422, 422, 422, 422]
     assert await _tier_trail(harness, hq) == []
 
 
 async def test_a_practice_admin_cannot_switch_on_a_check_its_tier_leaves_out(harness):
     practice = await practice_with_provider(harness)
-    assert (await _set_tier(harness, await _hq(harness, practice), practice, {"tier": "queries"})).status_code == 204
+    await kept_on_coding(practice.id)
 
     refused = await _save_checks(harness, practice, {**EVERY_CHECK, "hcc": False})
-    kept = await _save_checks(harness, practice, {**EVERY_CHECK, "mips": False, "hcc": False})
+    kept = await _save_checks(harness, practice, {**CODING_ONLY, "icd": False})
 
-    assert (refused.status_code, refused.json()["message"]) == (403, "the queries service tier does not include: mips")
+    assert (refused.status_code, refused.json()["message"]) == (
+        403,
+        "the coding service tier does not include: cdi, mips",
+    )
     assert kept.status_code == 204, kept.text
-    assert await _stored_checks(harness, practice) == {**EVERY_CHECK, "mips": False, "hcc": False}
+    assert await _stored_checks(harness, practice) == {**CODING_ONLY, "icd": False}
 
 
 async def test_the_session_names_the_tier_what_it_includes_and_whether_the_practice_may_ask(harness):
     practice = await practice_with_provider(harness)
-    assert (await _set_tier(harness, await _hq(harness, practice), practice, {"tier": "coding"})).status_code == 204
+    await kept_on_coding(practice.id)
 
     summary = (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["practice"]
 
     assert (summary["service_tier"], summary["can_ask_providers"]) == ("coding", False)
     assert summary["entitled_checks"] == CODING_ONLY
     assert summary["checks"] == CODING_ONLY
-    assert (summary["check_tiers"]["cdi"], summary["check_tiers"]["hcc"]) == ("queries", "complete")
+    assert (summary["check_tiers"]["cdi"], summary["check_tiers"]["hcc"]) == ("complete", "complete")
 
 
 async def test_a_complete_tier_read_asks_for_every_section_switched_on(harness, icd_catalog):
@@ -102,7 +158,7 @@ async def test_a_complete_tier_read_asks_for_every_section_switched_on(harness, 
 async def test_a_coding_tier_read_leaves_out_questions_measures_and_risk_adjustment(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     assert (await _save_checks(harness, practice, EVERY_CHECK)).status_code == 204
-    assert (await _set_tier(harness, await _hq(harness, practice), practice, {"tier": "coding"})).status_code == 204
+    await kept_on_coding(practice.id)
     assert (await upload_note(harness, practice)).status_code == 200
 
     reviewer = await read_next_note(harness, icd_catalog)
@@ -113,7 +169,7 @@ async def test_a_coding_tier_read_leaves_out_questions_measures_and_risk_adjustm
 async def test_hq_and_the_plan_page_count_each_chart_read_this_month_once_at_the_rate(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     hq = await _hq(harness, practice)
-    assert (await _set_tier(harness, hq, practice, {"tier": "queries", "rate_cents": 40})).status_code == 204
+    assert (await _set_tier(harness, hq, practice, {"tier": "complete", "rate_cents": 40})).status_code == 204
     assert (await upload_note(harness, practice)).status_code == 200
     await read_next_note(harness, icd_catalog)
     note_id = (await harness.client.get("/api/notes", headers=practice.admin)).json()["items"][0]["id"]
@@ -127,16 +183,17 @@ async def test_hq_and_the_plan_page_count_each_chart_read_this_month_once_at_the
     plan = (await harness.client.get("/api/plan", headers=practice.admin)).json()
 
     expected = {
-        "tier": "queries",
+        "tier": "complete",
         "rate_cents": 40,
         "default_rate_cents": 50,
         "custom_rate": True,
+        "enterprise": True,
         "month": datetime.now(PRACTICE_ZONE).strftime("%Y-%m"),
         "charts": 1,
         "amount_cents": 40,
     }
     assert page["service"] == expected
-    assert page["tier_rates"] == {"coding": 20, "queries": 50, "complete": 75}
+    assert page["tier_rates"] == {"coding": 20, "complete": 50}
     assert plan["service"] == expected
 
 
@@ -146,7 +203,12 @@ async def test_a_new_practice_starts_on_the_complete_tier_at_its_default_rate(ha
     service = (await harness.client.get("/api/plan", headers=practice.admin)).json()["service"]
     summary = (await harness.client.get("/api/auth/me", headers=practice.admin)).json()["practice"]
 
-    assert (service["tier"], service["rate_cents"], service["custom_rate"]) == ("complete", 75, False)
+    assert (service["tier"], service["rate_cents"], service["custom_rate"], service["enterprise"]) == (
+        "complete",
+        50,
+        False,
+        False,
+    )
     assert (service["charts"], service["amount_cents"]) == (0, 0)
     assert summary["can_ask_providers"] is True
 

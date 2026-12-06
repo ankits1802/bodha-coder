@@ -4800,12 +4800,12 @@ export interface components {
             result: "agreed" | "changed";
         };
         CheckTiers: {
-            audit: "coding" | "queries" | "complete";
-            cdi: "coding" | "queries" | "complete";
-            em: "coding" | "queries" | "complete";
-            hcc: "coding" | "queries" | "complete";
-            icd: "coding" | "queries" | "complete";
-            mips: "coding" | "queries" | "complete";
+            audit: "coding" | "complete";
+            cdi: "coding" | "complete";
+            em: "coding" | "complete";
+            hcc: "coding" | "complete";
+            icd: "coding" | "complete";
+            mips: "coding" | "complete";
         };
         Checks: {
             audit: boolean;
@@ -6593,7 +6593,7 @@ export interface components {
             asks_providers: boolean;
             checks: ("em" | "icd" | "cdi" | "audit" | "mips" | "hcc")[];
             rate_cents: number;
-            tier: "coding" | "queries" | "complete";
+            tier: "coding" | "complete";
         };
         PointerChoice: {
             code: string;
@@ -6710,7 +6710,7 @@ export interface components {
             id: string;
             idle_minutes: number;
             name: string;
-            service_tier: "coding" | "queries" | "complete";
+            service_tier: "coding" | "complete";
             time_zone: string;
         };
         PracticeUpdateBody: {
@@ -7353,16 +7353,17 @@ export interface components {
         };
         ServiceTierBody: {
             rate_cents?: number | null;
-            tier: "coding" | "queries" | "complete";
+            tier: "coding" | "complete";
         };
         ServiceUsage: {
             amount_cents: number;
             charts: number;
             custom_rate: boolean;
             default_rate_cents: number;
+            enterprise: boolean;
             month: string;
             rate_cents: number;
-            tier: "coding" | "queries" | "complete";
+            tier: "coding" | "complete";
         };
         SetupSection: {
             complete: boolean;
@@ -7595,12 +7596,11 @@ export interface components {
         };
         TierChoiceBody: {
             provider?: ("stripe" | "paypal") | null;
-            tier: "coding" | "queries" | "complete";
+            tier: "coding" | "complete";
         };
         TierRates: {
             coding: number;
             complete: number;
-            queries: number;
         };
         TodayFigures: {
             level_correct_week: components["schemas"]["LevelShare"] | null;

@@ -20,7 +20,7 @@ function PlanAction({ terms }: { terms: PlanTerms }) {
 function PlanGrid({ catalog }: { catalog: PlanCatalog }) {
   const [trial, ...others] = listedPlans(catalog.plans);
   return (
-    <section aria-label={PRICING_TEXT.plansLabel} className="grid w-full gap-5 text-left sm:grid-cols-2 lg:grid-cols-5">
+    <section aria-label={PRICING_TEXT.plansLabel} className="grid w-full gap-5 text-left sm:grid-cols-2 lg:grid-cols-3">
       {trial ? (
         <PlanCard terms={trial} trialDays={catalog.trial_days}>
           <PlanAction terms={trial} />
