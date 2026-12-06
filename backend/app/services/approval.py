@@ -11,12 +11,13 @@ from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code, format_code_list
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
-from app.models import VISIT_KIND, AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
+from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
 from app.models.review_rounds import AGREED, CHANGED
 from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
 from app.services.compliance_queries import FLAGGER_REFUSED
+from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
 from app.services.level_changes import level_request
 from app.services.note_returns import undecided_items

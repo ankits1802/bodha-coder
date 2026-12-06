@@ -31,10 +31,11 @@ retired Stripe settings still in OpenTofu (0074).
   other violation still fails loudly.
 - **0035 refuses its downgrade** while `review_rounds` or `review_round_notes` hold rows, before it
   changes anything, as 0037 does.
-- **House rules.** `models.VISIT_KIND` (`"em"`, first of `SUGGESTION_KINDS`, the visit finding's kind and
-  key) replaces the private copies (`VISIT_KIND` in five services, `VISIT_KEY`, `VISIT_LEVEL_KIND`) and the
-  `"em"` literals that meant the visit finding; the AI section, check and metric names that are also
-  `"em"` are other things and stay. `review_rounds.check_sample` takes `result` (`agreed` or `changed`,
+- **House rules.** `services.finding.VISIT_KIND` (`"em"`, the visit finding's kind and key, the home a
+  parallel change chose for the same constant) replaces the private copies (`VISIT_KIND` in four services,
+  `VISIT_KEY`, `VISIT_LEVEL_KIND`) and the `"em"` literals that meant the visit finding in the services;
+  the models' `SUGGESTION_KINDS`, which cannot import a service, keeps the literal, and the AI section,
+  check and metric names that are also `"em"` are other things and stay. `review_rounds.check_sample` takes `result` (`agreed` or `changed`,
   the value `review_round_notes.result` stores), so `POST /api/rounds/{id}/samples/{note}` takes
   `{"result": ...}` instead of `{"agreed": bool}` (422 for the old body) and the web client passes the same
   value. `practice_setup.save_review_settings` takes a `ReviewSettingValues` dataclass.

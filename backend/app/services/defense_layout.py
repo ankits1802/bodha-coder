@@ -9,7 +9,6 @@ from zoneinfo import ZoneInfo
 from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfFacts, PdfHeading, PdfPageBreak, PdfTable, PdfText
 from app.codes.billing_codes import Code
 from app.codes.fees import ClaimEstimate
-from app.models import VISIT_KIND
 from app.services.certificate_layout import CertificateFacts, certificate_blocks
 from app.services.defense_record_layout import (
     ADDENDUM_LABEL,
@@ -18,7 +17,7 @@ from app.services.defense_record_layout import (
     packet_moment,
     record_blocks,
 )
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 
 __all__ = [
     "ADDENDUM_LABEL",

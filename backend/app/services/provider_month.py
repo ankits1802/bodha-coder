@@ -15,7 +15,6 @@ from app.core.errors import NotFound
 from app.models import (
     LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
-    VISIT_KIND,
     VOIDED,
     AddendumRequest,
     Note,
@@ -27,7 +26,7 @@ from app.models import (
 )
 from app.services.code_sets import latest_codes_for
 from app.services.copied_text_report import copied_text_counts
-from app.services.finding import SEVERE_AUDIT
+from app.services.finding import SEVERE_AUDIT, VISIT_KIND
 from app.services.placement import SETTLED_STATUSES
 from app.services.query_governance import ASKED_STATUSES
 

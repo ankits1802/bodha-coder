@@ -1,4 +1,4 @@
-from app.models import VISIT_KIND
+from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
 from app.services.routing import place
 

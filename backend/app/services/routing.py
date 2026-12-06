@@ -5,9 +5,8 @@ from dataclasses import dataclass, replace
 
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
-from app.models import VISIT_KIND
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, Finding, is_pattern_risk
+from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, VISIT_KIND, Finding, is_pattern_risk
 
 __all__ = [
     "ACCEPTING_CHOICES",

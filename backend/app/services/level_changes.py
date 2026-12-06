@@ -14,7 +14,7 @@ from app.codes.em import is_em_code, lower_em
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
-from app.models import LEVEL_CHANGE_PURPOSE, VISIT_KIND, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
+from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
 from app.services.attestations import (
     ALREADY_ANSWERED,
     LEVEL_ATTESTATION,
@@ -24,7 +24,7 @@ from app.services.attestations import (
 )
 from app.services.audit_log import record_access, record_provider_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 from app.services.level_followups import (
     ADDENDUM,
     LOWER,

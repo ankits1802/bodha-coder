@@ -5,7 +5,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import LEVEL_CHANGE_PURPOSE, VISIT_KIND, AddendumRequest, Suggestion
+from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Suggestion
+from app.services.finding import VISIT_KIND
 
 __all__ = ["LEVEL_ROW_FIELDS", "level_rows", "provider_level_rows"]
 

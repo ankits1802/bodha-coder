@@ -16,7 +16,6 @@ from app.codes.catalog_pfs import MLN_EDITION
 from app.codes.icd import fiscal_year_for
 from app.core.deps import Actor
 from app.models import (
-    VISIT_KIND,
     AccessLog,
     AddendumRequest,
     Analysis,
@@ -41,7 +40,7 @@ from app.services.defense_layout import (
 )
 from app.services.defense_records import packet_records
 from app.services.estimates import claim_estimate
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 from app.services.memberships import member_names
 from app.services.override_reasons import reason_text
 from app.services.placement import SETTLED_STATUSES, current_findings

@@ -9,10 +9,11 @@ from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
 from app.core.deps import Actor
 from app.core.errors import Conflict
-from app.models import VISIT_KIND, Note, Provider, utcnow
+from app.models import Note, Provider, utcnow
 from app.models.review_rounds import APPROVABLE, APPROVED, BILLED_LOWER, ReviewRound, RoundNote
 from app.services.approval import APPROVED_REASON, ROUND_STATEMENT, SHARED_ROUND_STATEMENT, Signing, approve_in_round
 from app.services.audit_log import record_activity
+from app.services.finding import VISIT_KIND
 from app.services.provider_channels import reachable_channel
 from app.services.provider_messages import send_now_safely
 from app.services.review_actions import new_decision

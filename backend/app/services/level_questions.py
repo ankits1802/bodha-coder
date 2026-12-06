@@ -5,8 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from app.ai.cdi import with_undetermined_option
-from app.models import VISIT_KIND
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 from app.services.level_card import gap_elements
 
 __all__ = ["LEVEL_QUESTIONS", "LEVEL_QUESTION_PREFIX", "LevelQuestion", "level_questions"]

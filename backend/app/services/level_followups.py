@@ -16,7 +16,6 @@ from app.core.deps import ProviderActor
 from app.models import (
     LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
-    VISIT_KIND,
     AddendumRequest,
     ApprovedClaim,
     Decision,
@@ -30,6 +29,7 @@ from app.models import (
 from app.services.addenda import question_payload
 from app.services.audit_log import SystemActor, record_provider_access, record_system_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
+from app.services.finding import VISIT_KIND
 from app.services.inbox import Notice, notify
 from app.services.level_questions import level_questions
 from app.services.placement import current_findings, refresh_placement

@@ -8,11 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import Conflict
-from app.models import VISIT_KIND, AuditRun, AuditSample, Suggestion
+from app.models import AuditRun, AuditSample, Suggestion
 from app.services.agreement import summarize
 from app.services.audit_log import record_access
 from app.services.audit_samples import reference_elements
 from app.services.blind_review import reviewer_item
+from app.services.finding import VISIT_KIND
 
 __all__ = ["FEEDBACK_KINDS", "my_training", "training_feedback"]
 

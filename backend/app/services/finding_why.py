@@ -9,9 +9,8 @@ from app.codes.mdm import ELEMENTS
 from app.codes.payer_rules import COMPLEXITY_ADD_ON
 from app.codes.prolonged import PROLONGED_CODES
 from app.codes.rule_sources import mdm_rule, rule_source
-from app.models import VISIT_KIND
 from app.services.em_evidence import EvidenceCount
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 from app.services.level_card import level_gaps
 
 __all__ = ["WHY_KINDS", "finding_why", "visit_why", "with_why"]

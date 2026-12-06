@@ -12,9 +12,8 @@ from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
-from app.models import VISIT_KIND
 from app.services import code_additions as additions
-from app.services.finding import Encounter, Finding
+from app.services.finding import VISIT_KIND, Encounter, Finding
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings

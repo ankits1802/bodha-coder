@@ -11,10 +11,11 @@ from sqlalchemy import Date, cast, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, claim_changes
-from app.models import VISIT_KIND, VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
+from app.models import VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
 from app.services.billing import AUTO_APPROVER
 from app.services.code_sets import latest_codes_for
 from app.services.estimates import estimate_difference, money
+from app.services.finding import VISIT_KIND
 from app.services.placement import SETTLED_STATUSES
 
 __all__ = ["ApprovedNote", "coder_productivity", "estimated_differences", "insights"]

@@ -13,7 +13,6 @@ from app.codes.billing_codes import Code
 from app.core.calendar import today_in
 from app.models import (
     LANES,
-    VISIT_KIND,
     VOIDED,
     AddendumRequest,
     Batch,
@@ -27,6 +26,7 @@ from app.models import (
     utcnow,
 )
 from app.models.review_rounds import LEVEL_GROUPS
+from app.services.finding import VISIT_KIND
 from app.services.request_activity import ASKED
 
 PAGE_SIZE = 50

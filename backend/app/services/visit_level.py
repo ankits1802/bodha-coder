@@ -18,9 +18,8 @@ from app.codes.em import (
     step_up,
 )
 from app.codes.mdm import ELEMENTS
-from app.models import VISIT_KIND
 from app.services.em_evidence import EvidenceCount, count_evidence, counted_labels
-from app.services.finding import SEVERE_AUDIT, Finding
+from app.services.finding import SEVERE_AUDIT, VISIT_KIND, Finding
 from app.services.finding_why import visit_why
 from app.services.level_card import level_gaps, level_rows, verdict_for
 

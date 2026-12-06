@@ -10,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.calendar import today_in
 from app.core.deps import Actor
 from app.core.statistics import ChiSquare, chi_square_homogeneity
-from app.models import VISIT_KIND, VOIDED, Note, Suggestion
+from app.models import VOIDED, Note, Suggestion
 from app.services.agreement import TIMED_LEVEL, em_level
+from app.services.finding import VISIT_KIND
 
 __all__ = ["LEVEL_ORDER", "MIN_NOTES_PER_WINDOW", "PRIOR_DAYS", "RECENT_DAYS", "SHIFT_P_VALUE", "level_mix"]
 
