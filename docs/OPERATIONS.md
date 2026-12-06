@@ -136,6 +136,32 @@ addendum reads as matching. The API and the worker refuse to start with it when 
 `production`, which is also the value when `APP_ENVIRONMENT` is not set. Never set it on a
 deployment that holds real patient documents: its findings are not a review.
 
+## A practice uploads thousands of notes
+
+A backfill (one provider's years of notes, 1,000 to 5,000 at once) is expected ([0101](decisions/0101-large-uploads.md)).
+The screen sends page one 20 files a request and the notes 25 a request, so the API sees a few hundred small
+requests, each one `previewed uploads` or `uploaded notes` row in the access log. A request with more than 100
+files is a 400 and one over 100 MB a 413; the screen never sends either, so seeing them means another client.
+
+What follows in the queue:
+
+- `QueuedAnalyses` jumps by the number of notes and falls by about 16 a minute per worker task
+  (`AI_WORKERS=8`, about 30 seconds a read): 1,000 notes take about an hour, 5,000 about five hours. The
+  queue-stuck alarm stays quiet while reads run.
+- Other practices are not held up: each free worker takes the oldest due read of the practice with the fewest
+  reads running, so a second practice with work gets about half of the reads until it is caught up.
+- To see the backlog by practice:
+
+  ```
+  select n.practice_id, a.status, count(*) from analyses a join notes n on n.id = a.note_id
+  where a.status in ('queued', 'running') group by 1, 2 order by 1, 2;
+  ```
+
+- To finish sooner, run a second worker task or raise `AI_WORKERS`, keeping `tasks × AI_WORKERS` inside the
+  Gemini quota (requests and tokens per minute). While page one of thousands of files is read the API task
+  (0.25 vCPU) is busy for several minutes; 0.5 vCPU in `infra/tofu/modules/app/tasks.tf` is the lever if other
+  practices notice it.
+
 ## Notes stuck queued
 
 Symptoms: `QueuedAnalyses` above zero and not falling, the queue-age alarm, notes showing as

@@ -38,6 +38,7 @@ function TodayBody({ data, user }: { data: TodaySummary; user: User }) {
         {canUse(role, "queue") ? <UpNext rows={data.next_up} placeNames={placeNames} /> : null}
         <BeingRead
           batches={data.batches}
+          more={data.more_batches}
           placeNames={placeNames}
           canUpload={canUse(role, "upload")}
           canOpenQueue={canUse(role, "queue")}

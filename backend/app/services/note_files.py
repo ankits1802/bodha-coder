@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import dataclass
 
 from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
-from app.core.config import get_settings
+from app.core.config import MEGABYTE, get_settings
 from app.core.errors import Invalid
 
 __all__ = [
@@ -68,5 +68,5 @@ def check_pdf(name: str, data: bytes) -> None:
 
 def check_size(name: str, data: bytes) -> None:
     limit = get_settings().max_upload_mb
-    if len(data) > limit * 1024 * 1024:
+    if len(data) > limit * MEGABYTE:
         raise Invalid(f"{name} is larger than {limit} MB")

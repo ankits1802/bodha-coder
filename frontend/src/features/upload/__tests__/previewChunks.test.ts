@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api/errors";
+import type { FilePreview } from "@/lib/api/types";
+import { previewInChunks } from "../previewChunks";
+
+function pdf(name: string): File {
+  return new File([`%PDF ${name}`], name, { type: "application/pdf" });
+}
+
+function previewOf(file: File): FilePreview {
+  return { file_name: file.name } as FilePreview;
+}
+
+const names = (files: File[]) => files.map((file) => file.name);
+const noWait = async () => undefined;
+
+describe("previewInChunks", () => {
+  it("reads page one 20 files at a time", async () => {
+    const files = Array.from({ length: 45 }, (_, index) => pdf(`visit-${index}.pdf`));
+    const read = vi.fn(async (chunk: File[]) => chunk.map(previewOf));
+    const onRead = vi.fn();
+    await previewInChunks(files, read, onRead, noWait);
+    expect(read.mock.calls.map(([chunk]) => chunk.length).sort((first, second) => first - second)).toEqual([5, 20, 20]);
+    expect(onRead.mock.calls.flatMap(([chunk]) => names(chunk)).sort()).toEqual(names(files).sort());
+  });
+
+  it("halves a request the server refused until the refused file stands alone, and reads the others", async () => {
+    const files = ["a.pdf", "b.pdf", "c.pdf", "d.pdf"].map(pdf);
+    const read = vi.fn(async (chunk: File[]) => {
+      if (names(chunk).includes("c.pdf")) throw new ApiError(422, "invalid", "c.pdf is not a PDF or a Word (.docx) file");
+      return chunk.map(previewOf);
+    });
+    const onRead = vi.fn();
+    await previewInChunks(files, read, onRead, noWait);
+    expect(read.mock.calls.map(([chunk]) => names(chunk))).toEqual([["a.pdf", "b.pdf", "c.pdf", "d.pdf"], ["a.pdf", "b.pdf"], ["c.pdf", "d.pdf"], ["c.pdf"], ["d.pdf"]]);
+    expect(onRead.mock.calls.map(([chunk, previews]) => [names(chunk), previews === null])).toEqual([
+      [["a.pdf", "b.pdf"], false],
+      [["c.pdf"], true],
+      [["d.pdf"], false],
+    ]);
+  });
+
+  it("leaves files unread after three failed attempts without splitting them", async () => {
+    const files = ["a.pdf", "b.pdf"].map(pdf);
+    const read = vi.fn(async () => {
+      throw new ApiError(502, "error", "bad gateway");
+    });
+    const onRead = vi.fn();
+    await previewInChunks(files, read, onRead, noWait);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(onRead.mock.calls).toEqual([[files, null]]);
+  });
+});

@@ -8,19 +8,20 @@ const ANNOUNCE_AFTER_MS = 1000;
 
 interface FileSummaryProps {
   entries: UploadEntry[];
-  previewing: boolean;
+  reading: number;
   onConfirmAll: () => void;
 }
 
-export function FileSummary({ entries, previewing, onConfirmAll }: FileSummaryProps) {
+export function FileSummary({ entries, reading, onConfirmAll }: FileSummaryProps) {
   const words = UPLOAD_TEXT.files;
   const counts = countByStatus(entries);
   const confirmable = blockers(entries).check.length;
+  const previewing = reading > 0;
   const announced = useSettled(previewing ? "" : words.announce(entries.length, counts.ready, counts.check, counts.fix), ANNOUNCE_AFTER_MS);
   return (
     <div className="flex flex-wrap items-center gap-4.5">
       <span className="text-body-lg font-semibold">{words.count(entries.length)}</span>
-      {previewing ? <StatusDot tone="neutral">{words.reading}</StatusDot> : <StatusDot tone="ok">{words.ready(counts.ready)}</StatusDot>}
+      {previewing ? <StatusDot tone="neutral">{words.reading(reading)}</StatusDot> : <StatusDot tone="ok">{words.ready(counts.ready)}</StatusDot>}
       {counts.check > 0 ? <StatusDot tone="warn">{words.check(counts.check)}</StatusDot> : null}
       {counts.fix > 0 ? <StatusDot tone="bad">{words.fix(counts.fix)}</StatusDot> : null}
       {counts.duplicate > 0 ? <StatusDot tone="warn">{words.duplicate(counts.duplicate)}</StatusDot> : null}

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, analysis_response_key
@@ -25,6 +25,7 @@ from app.services.code_sets import latest_codes, next_revision
 from app.services.copied_text import is_templated_time
 from app.services.finding import Encounter
 from app.services.findings import build_findings
+from app.services.job_control import fair_candidates
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
@@ -55,12 +56,8 @@ async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Anal
 
 
 async def claim_next(db: AsyncSession) -> Analysis | None:
-    analysis = await db.scalar(
-        select(Analysis)
-        .where(Analysis.status == "queued", Analysis.requested_at <= utcnow())
-        .order_by(Analysis.requested_at)
-        .limit(1)
-        .with_for_update(skip_locked=True)
+    analysis = await _first_free(db, await fair_candidates(db)) or await db.scalar(
+        _claimable().order_by(Analysis.requested_at).limit(1).with_for_update(skip_locked=True)
     )
     if analysis is None:
         return None
@@ -68,6 +65,18 @@ async def claim_next(db: AsyncSession) -> Analysis | None:
     await db.execute(update(Note).where(Note.id == analysis.note_id, Note.status == "queued").values(status="reading"))
     await db.commit()
     return analysis
+
+
+def _claimable() -> Select[tuple[Analysis]]:
+    return select(Analysis).where(Analysis.status == "queued", Analysis.requested_at <= utcnow())
+
+
+async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | None:
+    for analysis_id in analysis_ids:
+        found = await db.scalar(_claimable().where(Analysis.id == analysis_id).with_for_update(skip_locked=True))
+        if found is not None:
+            return found
+    return None
 
 
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:

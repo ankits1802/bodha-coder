@@ -4678,6 +4678,7 @@ export interface components {
             file: string;
         };
         Body_upload_api_uploads_post: {
+            continue_batches?: string[] | null;
             details: string;
             files: string[];
             payer?: string | null;
@@ -6106,6 +6107,12 @@ export interface components {
             match: boolean;
             reference: string[];
         };
+        MoreBatches: {
+            batches: number;
+            counts: {
+                [key: string]: number;
+            };
+        };
         MueEdit: {
             code: string;
             kind: "mue";
@@ -7498,6 +7505,7 @@ export interface components {
             due_soon: number;
             groups: components["schemas"]["GroupCounts"];
             lanes: components["schemas"]["LaneCounts"];
+            more_batches: components["schemas"]["MoreBatches"] | null;
             next_up: components["schemas"]["QueueRow"][];
             provider_reasons: components["schemas"]["ProviderReasonCounts"];
             waiting: number;

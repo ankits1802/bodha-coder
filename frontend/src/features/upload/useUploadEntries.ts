@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useAction } from "@/hooks/useAction";
+import type { FilePreview } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
+import { previewInChunks } from "./previewChunks";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
 import { applyPreview, confirmed, edited, placed } from "./uploadEdits";
 import { includedEntries, needsConfirm, withDuplicates, type EntryEdit, type Placement, type References, type UploadEntry } from "./uploadEntries";
@@ -12,8 +13,8 @@ import { chosenPayer } from "./uploadPayers";
 export interface UploadEntries {
   entries: UploadEntry[];
   skipped: string[];
-  previewing: boolean;
-  previewError: string | null;
+  reading: number;
+  unread: number;
   addFiles: (files: File[]) => Promise<void>;
   update: (id: string, change: EntryEdit) => void;
   place: (id: string, change: Partial<Placement>) => void;
@@ -23,6 +24,7 @@ export interface UploadEntries {
   confirm: (id: string) => void;
   confirmAll: () => void;
   remove: (id: string) => void;
+  removeSent: (ids: Set<string>) => void;
   reset: () => void;
 }
 
@@ -35,8 +37,18 @@ export function useUploadEntries(references: References): UploadEntries {
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [reading, setReading] = useState(0);
+  const [unread, setUnread] = useState(0);
   const sequence = useRef(0);
-  const preview = useAction(previewFiles);
+
+  function pageOneRead(ids: Map<File, string>, files: File[], previews: FilePreview[] | null): void {
+    setReading((count) => count - files.length);
+    if (!previews) {
+      setUnread((count) => count + files.length);
+      return;
+    }
+    const read = files.map((file) => ids.get(file) ?? "");
+    setEntries((current) => withBatchDefaults(applyPreview(current, read, previews, references), references));
+  }
 
   async function addFiles(files: File[]): Promise<void> {
     const notes = files.filter(isNoteFile);
@@ -46,34 +58,27 @@ export function useUploadEntries(references: References): UploadEntries {
       sequence.current += 1;
       return startingEntry(file, `file-${sequence.current}`, references);
     });
+    const ids = new Map(added.map((entry) => [entry.file, entry.id]));
     setEntries((current) => withDuplicates([...current, ...added]));
-    setReading((count) => count + 1);
-    const outcome = await preview.run(notes);
-    setReading((count) => count - 1);
-    if (!outcome.ok) return;
-    const ids = added.map((entry) => entry.id);
-    setEntries((current) => withBatchDefaults(applyPreview(current, ids, outcome.value, references), references));
+    setReading((count) => count + notes.length);
+    await previewInChunks(notes, previewFiles, (chunk, previews) => pageOneRead(ids, chunk, previews));
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {
     setEntries((current) => current.map((entry) => (entry.id === id ? change(entry) : entry)));
   }
 
-  function remove(id: string): void {
-    setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id)));
-  }
-
   function reset(): void {
     setEntries([]);
     setSkipped([]);
-    preview.clearError();
+    setUnread(0);
   }
 
   return {
     entries,
     skipped,
-    previewing: reading > 0,
-    previewError: preview.error,
+    reading,
+    unread,
     addFiles,
     update: (id, change) => edit(id, (entry) => edited(entry, change)),
     place: (id, change) => edit(id, (entry) => placed(entry, change, references)),
@@ -82,7 +87,8 @@ export function useUploadEntries(references: References): UploadEntries {
     choosePayerAll: (payerId) => setEntries((current) => current.map((entry) => chosenPayer(entry, payerId))),
     confirm: (id) => edit(id, confirmed),
     confirmAll: () => setEntries(confirmedAll),
-    remove,
+    remove: (id) => setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id))),
+    removeSent: (ids) => setEntries((current) => current.filter((entry) => !ids.has(entry.id))),
     reset,
   };
 }

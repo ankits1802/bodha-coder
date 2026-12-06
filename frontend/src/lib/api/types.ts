@@ -67,6 +67,7 @@ export type LaneCounts = Schemas["LaneCounts"];
 export type QueueRow = Schemas["QueueRow"];
 export type EmAction = NonNullable<QueueRow["em_action"]>;
 export type BatchProgress = Schemas["BatchProgress"];
+export type MoreBatches = Schemas["MoreBatches"];
 export type TodaySummary = Schemas["TodaySummary"];
 export type QueuePage = Schemas["QueuePage"];
 export type ProviderReasonCounts = Schemas["ProviderReasonCounts"];

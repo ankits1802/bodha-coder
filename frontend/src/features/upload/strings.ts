@@ -1,3 +1,13 @@
+import { formatCount } from "@/lib/format";
+
+function files(count: number): string {
+  return count === 1 ? "1 file" : `${formatCount(count)} files`;
+}
+
+function notes(count: number): string {
+  return count === 1 ? "1 note" : `${formatCount(count)} notes`;
+}
+
 export const UPLOAD_TEXT = {
   title: "Upload notes",
   loading: "Loading providers",
@@ -21,17 +31,17 @@ export const UPLOAD_TEXT = {
   },
   files: {
     label: "Files",
-    count: (count: number) => (count === 1 ? "1 file" : `${count} files`),
-    ready: (count: number) => `${count} ready`,
-    check: (count: number) => `${count} to check`,
-    fix: (count: number) => `${count} to fix`,
-    duplicate: (count: number) => (count === 1 ? "1 duplicate" : `${count} duplicates`),
-    uploaded: (count: number) => `${count} already uploaded`,
-    noCodes: (count: number) => `${count} without codes`,
-    reading: "Reading files",
-    announce: (files: number, ready: number, check: number, fix: number) =>
-      `${files === 1 ? "1 file" : `${files} files`}: ${ready} ready, ${check} to check, ${fix} to fix`,
-    confirmAll: (count: number) => `Confirm all ${count}`,
+    count: files,
+    ready: (count: number) => `${formatCount(count)} ready`,
+    check: (count: number) => `${formatCount(count)} to check`,
+    fix: (count: number) => `${formatCount(count)} to fix`,
+    duplicate: (count: number) => (count === 1 ? "1 duplicate" : `${formatCount(count)} duplicates`),
+    uploaded: (count: number) => `${formatCount(count)} already uploaded`,
+    noCodes: (count: number) => `${formatCount(count)} without codes`,
+    reading: (count: number) => `Reading ${files(count)}`,
+    announce: (total: number, ready: number, check: number, fix: number) =>
+      `${files(total)}: ${formatCount(ready)} ready, ${formatCount(check)} to check, ${formatCount(fix)} to fix`,
+    confirmAll: (count: number) => `Confirm all ${formatCount(count)}`,
     add: "Add files",
     drop: "Drop visit notes here",
     formats: "PDF or Word (.docx), as many as you like",
@@ -39,7 +49,9 @@ export const UPLOAD_TEXT = {
     addMore: "Add more files",
     choose: "Choose files",
     onlyNotes: (names: string) => `Only PDF and Word (.docx) files can be added. Skipped: ${names}`,
-    previewFailed: "The files could not be read. Choose the provider, date and place for each.",
+    onlyNotesCount: (count: number) => `Only PDF and Word (.docx) files can be added. ${files(count)} skipped.`,
+    previewFailed: (count: number) =>
+      count === 1 ? "1 file could not be read. Choose its provider, date and place." : `${files(count)} could not be read. Choose the provider, date and place for each.`,
   },
   table: {
     patient: "Patient",
@@ -86,12 +98,12 @@ export const UPLOAD_TEXT = {
     noCodes: "Optional",
   },
   bar: {
-    ready: (count: number) => (count === 1 ? "1 note ready" : `${count} notes ready`),
-    start: (count: number) => (count === 1 ? "Start reading 1 note" : `Start reading ${count} notes`),
+    ready: (count: number) => `${notes(count)} ready`,
+    start: (count: number) => `Start reading ${notes(count)}`,
     needsPlacement: (count: number) =>
-      count === 1 ? "1 file needs a provider, date and place" : `${count} files need a provider, date and place`,
-    needsCheck: (count: number) => (count === 1 ? "1 file to check" : `${count} files to check`),
-    needsFix: (count: number) => (count === 1 ? "1 file has a code to fix" : `${count} files have a code to fix`),
+      count === 1 ? "1 file needs a provider, date and place" : `${files(count)} need a provider, date and place`,
+    needsCheck: (count: number) => `${files(count)} to check`,
+    needsFix: (count: number) => (count === 1 ? "1 file has a code to fix" : `${files(count)} have a code to fix`),
     show: "Show",
   },
   history: {
@@ -106,10 +118,16 @@ export const UPLOAD_TEXT = {
     reading: (count: string) => `${count} being read`,
     failed: (count: string) => `${count} could not be read`,
   },
+  sending: {
+    title: "Sending notes",
+    progressLabel: "Notes sent",
+    progress: (sent: number, total: number) => `${formatCount(sent)} of ${formatCount(total)} sent`,
+  },
   done: {
-    accepted: (count: number) => (count === 1 ? "1 note is being read." : `${count} notes are being read.`),
-    batches: (count: number) => (count === 1 ? "1 batch" : `${count} batches`),
+    accepted: (count: number) => (count === 1 ? "1 note is being read." : `${notes(count)} are being read.`),
+    batches: (count: number) => (count === 1 ? "1 batch" : `${formatCount(count)} batches`),
     duplicates: (names: string) => `Already uploaded: ${names}`,
+    duplicateCount: (count: number) => (count === 1 ? "1 file was already uploaded." : `${files(count)} were already uploaded.`),
     today: "Go to Today",
     queue: "Open in the review queue",
     more: "Upload more",

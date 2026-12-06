@@ -5,6 +5,8 @@ import type { UploadResult } from "@/lib/api/types";
 import { UPLOAD_TEXT } from "../strings";
 import { batchQueueHref } from "../uploadHistory";
 
+export const NAMES_LISTED = 5;
+
 interface UploadDoneProps {
   result: UploadResult;
   onMore: () => void;
@@ -17,7 +19,11 @@ export function UploadDone({ result, onMore }: UploadDoneProps) {
   return (
     <section className="flex flex-col gap-4">
       {accepted > 0 ? <InlineAlert tone="ok">{words.accepted(accepted)}</InlineAlert> : null}
-      {result.duplicates.length > 0 ? <InlineAlert tone="warn">{words.duplicates(result.duplicates.join(", "))}</InlineAlert> : null}
+      {result.duplicates.length > 0 ? (
+        <InlineAlert tone="warn">
+          {result.duplicates.length > NAMES_LISTED ? words.duplicateCount(result.duplicates.length) : words.duplicates(result.duplicates.join(", "))}
+        </InlineAlert>
+      ) : null}
       <div className="flex flex-wrap gap-2.5">
         {accepted > 0 ? (
           <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">

@@ -14,6 +14,9 @@ HOST_NAME = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.
 SENTRY_DSN = re.compile(r"^https://[0-9a-f]+@[a-z0-9.-]+(?::[0-9]+)?/[0-9]+$")
 RETENTION_FLOOR_DAYS = 2557
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+UPLOAD_REQUEST_FILES = 100
+UPLOAD_REQUEST_MB = 100
+MEGABYTE = 1024 * 1024
 DEFAULT_MODEL_PRICES = {DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00"))}
 BILLING_SETTINGS = (
     "stripe_secret_key",
@@ -71,7 +74,7 @@ class Settings(BaseSettings):
     s3_secret_access_key: str | None = None
     s3_server_side_encryption: str | None = "AES256"
     pdf_link_seconds: int = 60
-    max_upload_mb: int = 40
+    max_upload_mb: int = Field(default=40, ge=1, lt=UPLOAD_REQUEST_MB)
 
     app_environment: Literal["development", "staging", "production"] = "production"
     gemini_backend: Literal["developer", "vertex", "demo"] = "developer"

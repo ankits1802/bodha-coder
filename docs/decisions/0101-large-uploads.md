@@ -1,0 +1,100 @@
+# 0101 Uploads of thousands of notes go in small requests, and the queue shares the worker between practices
+
+Date: 2026-12-06
+
+Context: at the 5 December meeting the practice said it will start by uploading one provider's three years of
+notes, then each week the notes of the providers finance lists as the highest utilizers: 1,000 to 5,000 PDF or
+Word notes at once, mostly one provider, over hundreds of dates of service. Reading the upload path end to end
+at that size found:
+
+- **Page one failed for every file above 100.** The screen sent every file in one preview request and the
+  server refuses more than 100, so 101 files or more all came back unread ("The files could not be read").
+- **The upload was one request.** Starlette refuses a form with more than 1,000 files (a 400 that names no
+  file). Below that, one request of hundreds of megabytes was read into the memory of the 1 GB API task, and its
+  files were stored one by one in one transaction: well past the 60 seconds CloudFront waits for an answer,
+  so the person saw a timeout while the server went on, and a retry then reported every file as already
+  uploaded. There was no progress, no partial result and no resume. No limit bounded the body.
+- **The table rendered every row**, each with two lists, a date picker, a code field and a visit type: for
+  5,000 files hundreds of thousands of elements, re-rendered on every keystroke.
+- **Long name lists**: the done screen listed every already uploaded file by name in one alert.
+- **Today hid the backfill.** Being read chose batches whose date of service was in the last three days,
+  while its empty state says "No uploads in the last 3 days": notes from 2023 never appeared, and a weekly list
+  of recent visits could add a row for every provider and day.
+- **One practice's backlog held up every other practice.** The worker took the oldest queued read across all
+  practices, so 5,000 queued notes put every other practice's notes behind about five hours of reading.
+
+Checked and fine at this size: 5,000 `File` objects in the browser (handles to the disk, read only when a
+request is built); the model calls (8 at once per worker task, about 16 requests a minute, which the quota must
+allow before workers are added; the adapter retries 408, 409, 425, 429 and 5xx with backoff and the worker tries a read again
+after 30 seconds and 2 minutes); duplicate detection (by SHA-256, per file, within and across requests; the
+provider row lock serialises two requests for the same provider), the per-note `next_revision` and object
+writes, `uq_notes_practice_file`, the copied-text index (bounded by the 60-day window and a practice lock held
+only after the model call), chart usage (one row per first read; 200 reported to the payment service every 5
+minutes, 2,400 an hour, above the reading rate), the access log (one row per request), Recent uploads (50 a page
+with a total), the queue's batch filter (one batch id, no list of batches), ALB (no body limit, 120 s idle) and
+the Next.js proxy (`/api` is routed by the ALB to the API, and `src/proxy.ts` skips `/api`). Email intake takes
+at most 50 attachments a message under SES's 40 MB, so it is not a path for thousands of notes.
+
+## Choice
+
+- **Limits on the server, one home.** `core.config.UPLOAD_REQUEST_FILES` (100) and `UPLOAD_REQUEST_MB` (100)
+  bound `POST /api/uploads/preview` and `POST /api/uploads` through FastAPI's per-route `form_limits` and
+  `max_body_size`: the 101st file is refused while the form is parsed (400 "Too many files. Maximum number of
+  files is 100.") and a larger body before it is read (413). `MAX_UPLOAD_MB` (40 per file) must stay under
+  `UPLOAD_REQUEST_MB`, so a single file always fits a request.
+- **The screen sends small requests.** Page one is read 20 files or 20 MB at a time, two requests at once; a
+  request refused for its content (422) is halved until the refused file stands alone, so one bad file leaves
+  only itself unread. Rows fill in as each request answers, and the summary says how many files are still being
+  read. The upload goes 25 files or 25 MB at a time, one request after another, each its own transaction (a
+  file larger than that goes alone). A lost connection, 408, 429 or 5xx is tried again after 2 and 8 seconds.
+- **One batch per provider, date and place, even across requests.** Files are grouped by date of service,
+  provider and place, oldest date first, and a group that fits in one request is never split. A day larger than
+  a request continues: each request names the batches of the one before in `continue_batches`, and a file whose
+  provider, date, place and visit type match one of them joins it. The server accepts only batches this person
+  opened by upload in this practice; any other id is 404 "batch not found" and nothing is stored.
+- **Stopping and going on.** While sending, the screen shows "Sending notes" with "1,250 of 5,000 sent" and a
+  progress bar, and the browser asks before the page is left. If a request is refused or still fails after the
+  retries, what was sent stays sent: those rows leave the table, an alert says how many are being read, the bar
+  shows the reason (for example "scan.pdf is larger than 40 MB"), and Start reading sends the rest. Done counts
+  every request together. More than five already uploaded (or skipped) files are counted, not named. A request
+  that was stored but whose answer was lost reports its files as already uploaded when tried again; nothing is
+  stored or read twice.
+- **The table shows 50 files a page** with the shared Pager ("1–50 of 5,000", Previous, Next) above it; Show
+  opens the page holding the first file that holds back Start reading and focuses its field. Rows keep the
+  table's semantics, labels and keyboard use; nothing is virtualised.
+- **Today** lists the six batches uploaded most recently in the last three days (by upload time, whatever the
+  date of service) and sums the rest in one row, "742 more uploads" with the share read and All uploads, which
+  opens Upload notes and its Recent uploads (`TodaySummary.more_batches`).
+- **The worker shares itself between practices.** `claim_next` first offers each practice's oldest due read,
+  the practice with the fewest reads running first (`job_control.fair_candidates`), then falls back to the
+  oldest due read. Within a practice the order stays first in, first out; since the screen sends the oldest
+  dates first, a backfill is read oldest first, so each note's copied-text and repeat-visit checks see the
+  earlier visits.
+
+## Supported size and what to expect
+
+| Step | Limit or rate |
+|---|---|
+| One upload on the screen | 5,000 notes, the size the practice named; no ceiling of its own. 100 files and 100 MB a request, 40 MB a file |
+| Reading page one | 20 files a request, two at once; about 10 to 20 minutes for 5,000 notes of 300 KB on a 20 Mbit/s uplink, 2 to 4 minutes for 1,000 |
+| Sending | 25 files a request, one at a time, each answered in seconds; about the same time again as page one, since the files are sent a second time |
+| Reading by the model | one worker task reads 8 notes at once, about 30 seconds each: about 16 a minute, 960 an hour; 1,000 notes take about an hour, 5,000 about five and a quarter hours. Another practice with work takes about half of the reads meanwhile |
+
+These figures are estimates from the code, the task sizes and the queue rate in DEPLOY.md, not a measurement.
+`tools/load` can measure them on the compose stack with `NOTES_PER_UPLOAD=25`.
+
+## Not done
+
+- **Due dates of old notes.** A note is due the day after its date of service plus `TURNAROUND_HOURS`, so a
+  three-year backfill is overdue on arrival and sorts first in the queue's default due order. Whether a backfill should be due from its upload instead is a product call left to the owner.
+- **Page one in the browser.** Reading page one with the PDF.js already shipped would spare the API the CPU and
+  the second transfer of every file; it needs a new preview contract and is left for a measured need.
+- **Infrastructure.** Nothing here needs an infrastructure change. The API task has 0.25 vCPU and reads page
+  one in Python, so a 5,000-file preview keeps it busy for several minutes; 0.5 vCPU for the API and, for a
+  faster backfill, a second worker task or a higher `AI_WORKERS` (inside the Gemini quota) are the levers,
+  applied by the owner through OpenTofu.
+
+## Follows
+
+- [0092](0092-upload-guesses.md) stands: its per-field guesses are applied as each page-one request answers.
+- Today's Being read is chosen by upload time and shows at most six batches.

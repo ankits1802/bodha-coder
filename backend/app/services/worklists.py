@@ -10,12 +10,10 @@ from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code
-from app.core.calendar import today_in
+from app.core.calendar import day_bounds, today_in
 from app.models import (
     LANES,
-    VOIDED,
     AddendumRequest,
-    Batch,
     CodeSet,
     Note,
     Provider,
@@ -26,6 +24,7 @@ from app.models import (
     utcnow,
 )
 from app.models.review_rounds import LEVEL_GROUPS
+from app.services.batch_progress import recent_batches
 from app.services.request_activity import ASKED
 
 PAGE_SIZE = 50
@@ -259,27 +258,8 @@ async def _em_actions(db: AsyncSession, analysis_ids: list[str]) -> dict[str, st
 async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str, Any]:
     lanes = await lane_counts(db, practice_id)
     next_up = await queue_rows(db, queue_query(practice_id, QueueFilter(lane="coder")), offset=0, limit=3)
-    since = today_in(zone) - timedelta(days=RECENT_BATCH_DAYS)
-    batch_rows = await db.execute(
-        select(Batch.id, Provider.name, Batch.service_date, Batch.place_code, Note.status, func.count())
-        .join(Provider, Provider.id == Batch.provider_id)
-        .join(Note, Note.batch_id == Batch.id)
-        .where(Batch.practice_id == practice_id, Batch.service_date >= since, Note.status != VOIDED)
-        .group_by(Batch.id, Provider.name, Batch.service_date, Batch.place_code, Note.status)
-    )
-    batches: dict[str, dict[str, Any]] = {}
-    for batch_id, provider, service_date, place, status, count in batch_rows:
-        entry = batches.setdefault(
-            batch_id,
-            {
-                "id": batch_id,
-                "provider_name": provider,
-                "service_date": service_date.isoformat(),
-                "place_code": place,
-                "counts": {},
-            },
-        )
-        entry["counts"][status] = count
+    since, _ = day_bounds(today_in(zone) - timedelta(days=RECENT_BATCH_DAYS), zone)
+    recent = await recent_batches(db, practice_id, since=since)
     waiting = sum(item["total"] for item in lanes.values())
     due_soon = sum(item["due_soon"] for item in lanes.values())
     return {
@@ -289,7 +269,7 @@ async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str,
         "provider_reasons": await provider_reason_counts(db, practice_id),
         "groups": await group_counts(db, practice_id),
         "next_up": next_up,
-        "batches": sorted(batches.values(), key=lambda item: item["service_date"], reverse=True),
+        **recent,
     }
 
 

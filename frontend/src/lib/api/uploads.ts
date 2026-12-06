@@ -7,10 +7,11 @@ export function previewFiles(files: File[]): Promise<FilePreview[]> {
   return request<FilePreview[]>("/api/uploads/preview", { method: "POST", form });
 }
 
-export function buildUploadForm(visitType: string, files: File[], details: FileDetail[]): FormData {
+export function buildUploadForm(visitType: string, files: File[], details: FileDetail[], continuing: readonly string[] = []): FormData {
   const form = new FormData();
   form.set("visit_type", visitType);
   form.set("details", JSON.stringify(details));
+  for (const batchId of continuing) form.append("continue_batches", batchId);
   for (const file of files) form.append("files", file, file.name);
   return form;
 }

@@ -35,6 +35,7 @@ const QUIET: TodaySummary = {
   groups: { level_correct: ZERO, billed_lower: ZERO, billed_higher: ZERO },
   next_up: [],
   batches: [],
+  more_batches: null,
 };
 const NOTHING_ASSIGNED = { sets: [], scores: { claim: { notes: 0 } } } as unknown as TrainingOverview;
 const KEYS = ["today", "practice-setup", "team", "plan-status", "training", "places"];

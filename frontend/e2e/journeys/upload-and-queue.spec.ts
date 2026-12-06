@@ -38,7 +38,7 @@ test("a coder drops the day's notes, page one matches them, and the queue opens 
   await dropFiles(page, day.files);
   await expect(page).toHaveURL(new RegExp("/upload$"));
   await expect(heading(page, UPLOAD_TEXT.title)).toBeVisible();
-  await expect(page.getByText(UPLOAD_TEXT.files.reading)).toBeHidden();
+  await expect(page.getByText(UPLOAD_TEXT.files.reading(day.files.length))).toBeHidden();
 
   const files = page.getByRole("table", { name: UPLOAD_TEXT.files.label });
   for (const patient of day.patients) {

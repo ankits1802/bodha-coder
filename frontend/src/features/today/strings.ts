@@ -22,6 +22,8 @@ export const TODAY_TEXT = {
   reading: (count: string) => `${count} being read`,
   failed: (count: string) => `${count} could not be read`,
   openQueue: "Open queue",
+  moreBatches: (count: string) => `${count} more uploads`,
+  allUploads: "All uploads",
   loading: "Loading today",
   empty: "Nothing here yet",
   retry: "Try again",

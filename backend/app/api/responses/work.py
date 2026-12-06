@@ -18,6 +18,7 @@ __all__ = [
     "LaneCount",
     "LaneCounts",
     "LaneReason",
+    "MoreBatches",
     "LevelGroup",
     "BuiltinView",
     "NoteSummary",
@@ -97,6 +98,11 @@ class BatchProgress(View):
     counts: dict[NoteStatus, int]
 
 
+class MoreBatches(View):
+    batches: int
+    counts: dict[NoteStatus, int]
+
+
 class TodaySummary(View):
     waiting: int
     due_soon: int
@@ -105,6 +111,7 @@ class TodaySummary(View):
     groups: GroupCounts
     next_up: list[QueueRow]
     batches: list[BatchProgress]
+    more_batches: MoreBatches | None
 
 
 class QueuePage(View):
