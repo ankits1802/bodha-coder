@@ -15,7 +15,7 @@ from app.services.chart_usage import (
     usage_identifier,
 )
 from tests.api.billing_helpers import send_event, stripe_state
-from tests.builders import practice_with_provider, read_next_note, sign_in, upload_note
+from tests.builders import maintenance, practice_with_provider, read_next_note, sign_in, upload_note
 from tests.fakes import NOTE_TEXT
 
 COMPLETE = ChartPrice("complete", 50, standard=True)
@@ -170,6 +170,7 @@ async def test_a_chart_at_a_listed_rate_since_replaced_counts_each_refusal_and_i
     await send_event(harness, "evt_1", stripe_state(practice.id))
     await _read_one(harness, practice, icd_catalog)
     async with SessionFactory() as db:
+        await maintenance(db)
         await db.execute(update(ChartUsage).values(rate_cents=OLD_COMPLETE.rate_cents))
         await db.commit()
     harness.billing["stripe"].not_ready = {OLD_COMPLETE}

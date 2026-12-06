@@ -36,6 +36,7 @@ test("an admin of two practices switches between them and runs the organization 
   await page.getByRole("menuitemradio", { name: south, exact: true }).click();
   await expect(page.getByRole("button", { name: SHARED_TEXT.practiceSwitcher.label(south) })).toBeVisible();
   await expect(heading(page, TODAY_TEXT.title)).toBeVisible();
+  await expect(page.getByRole("menu")).toBeHidden();
   await expectAccessible(page);
 
   await page.getByRole("button", { name: SHARED_TEXT.account.menu(day.admin.name, ROLE_LABELS.admin) }).click();

@@ -23,7 +23,6 @@ async def test_0040_moves_each_coding_and_feedback_practice_to_complete_once_kee
     hillside = await practice_with_provider(harness, name="Hillside", admin_email="admin@hillside.example.com")
     module = _migration()
     async with SessionFactory() as db:
-        await db.execute(text(f"ALTER TABLE practices DROP CONSTRAINT {module.TIER_CHECK}"))
         await db.execute(text(AS_BEFORE), {"rate": None, "id": lakeside.id})
         await db.execute(text(AS_BEFORE), {"rate": 40, "id": hillside.id})
         checks_before = await db.scalar(select(Practice.checks).where(Practice.id == lakeside.id))
