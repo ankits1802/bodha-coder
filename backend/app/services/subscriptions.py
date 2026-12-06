@@ -28,7 +28,7 @@ from app.services.plan_limits import (
 )
 from app.services.plan_notices import plan_ending_soon
 from app.services.plans import CATALOG, PlanTerms
-from app.services.service_tiers import TIER_CHOSEN, adopt_tier, chart_price, tier_catalog
+from app.services.service_tiers import TIER_CHOSEN, adopt_tier, chart_price, refuse_unoffered_tier, tier_catalog
 
 __all__ = [
     "BILLED_BY_ORGANIZATION",
@@ -156,6 +156,7 @@ async def start_checkout(
     if practice.combined_billing:
         raise Conflict(BILLED_BY_ORGANIZATION)
     _refuse_arranged_rate(practice, choice.tier)
+    refuse_unoffered_tier(practice, choice.tier)
     provider = checkout_provider(providers, choice.provider)
     stored = await subscription_for(db, practice.id)
     if is_live(stored):
@@ -184,6 +185,7 @@ async def choose_tier(db: AsyncSession, actor: Actor, providers: Mapping[str, Bi
     if practice.combined_billing:
         raise Conflict(BILLED_BY_ORGANIZATION)
     _refuse_arranged_rate(practice, tier)
+    refuse_unoffered_tier(practice, tier)
     stored = await subscription_for(db, practice.id)
     provider = providers.get(stored.provider) if stored is not None else None
     if stored is None or not is_live(stored) or provider is None:

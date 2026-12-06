@@ -7,7 +7,7 @@ from app.services.chart_usage import MAX_FAILED_SENDS, NOT_PAYING, UNANSWERED, r
 from tests.api.billing_helpers import send_event, stripe_state
 from tests.builders import practice_with_provider, read_next_note, sign_in, upload_note
 
-COMPLETE = ChartPrice("complete", 75, standard=True)
+COMPLETE = ChartPrice("complete", 50, standard=True)
 
 
 async def _read_one(harness, practice, icd_catalog) -> str:
@@ -43,7 +43,7 @@ async def test_a_paying_practice_records_each_chart_once_on_its_first_read_and_r
     await read_next_note(harness, icd_catalog)
 
     [usage] = await _usages()
-    assert (usage.note_id, usage.tier, usage.rate_cents, usage.standard_rate) == (note_id, "complete", 75, True)
+    assert (usage.note_id, usage.tier, usage.rate_cents, usage.standard_rate) == (note_id, "complete", 50, True)
     assert await _report(harness) == 1
     assert await _report(harness) == 0
 
@@ -106,20 +106,20 @@ async def test_a_failed_send_lands_on_the_next_run(harness, icd_catalog):
     assert await _sends() == [("failed", UNANSWERED), ("sent", None)]
 
 
-async def test_a_rate_arranged_by_hq_is_kept_with_the_chart_and_sent_at_that_price(harness, icd_catalog):
+async def test_an_enterprise_rate_arranged_by_hq_is_kept_with_the_chart_and_sent_at_that_price(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)
     arranged = await harness.client.put(
-        f"/api/hq/practices/{practice.id}/service-tier", headers=hq, json={"tier": "queries", "rate_cents": 40}
+        f"/api/hq/practices/{practice.id}/service-tier", headers=hq, json={"tier": "complete", "rate_cents": 30}
     )
     assert arranged.status_code == 204, arranged.text
-    await send_event(harness, "evt_1", stripe_state(practice.id, chart_tiers=("queries",)))
+    await send_event(harness, "evt_1", stripe_state(practice.id))
     await _read_one(harness, practice, icd_catalog)
 
     assert await _report(harness) == 1
 
-    custom = ChartPrice("queries", 40, standard=False)
+    custom = ChartPrice("complete", 30, standard=False)
     [usage] = await _usages()
-    assert (usage.tier, usage.rate_cents, usage.standard_rate) == ("queries", 40, False)
+    assert (usage.tier, usage.rate_cents, usage.standard_rate) == ("complete", 30, False)
     assert harness.billing["stripe"].covered == [("sub_1", custom)]
     assert harness.billing["stripe"].reads[0].price == custom

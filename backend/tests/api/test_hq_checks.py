@@ -1,5 +1,5 @@
 from app.services.hq_checks import CHECKS_SET_BY_HQ
-from tests.builders import Harness, Practice, practice_with_provider, sign_in
+from tests.builders import Harness, Practice, kept_on_coding, practice_with_provider, sign_in
 
 EVERY_CHECK = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": True, "hcc": True}
 NO_MEASURES = {**EVERY_CHECK, "mips": False, "hcc": False}
@@ -32,7 +32,7 @@ async def test_hq_switches_a_practice_s_checks_and_each_change_is_recorded(harne
         "em": "coding",
         "icd": "coding",
         "audit": "coding",
-        "cdi": "queries",
+        "cdi": "complete",
         "mips": "complete",
         "hcc": "complete",
     }
@@ -50,10 +50,7 @@ async def test_hq_switches_a_practice_s_checks_and_each_change_is_recorded(harne
 async def test_hq_cannot_switch_on_a_check_outside_the_tier_or_risk_adjustment_without_diagnoses(harness):
     practice = await practice_with_provider(harness)
     hq = await _hq(harness, practice)
-    lowered = await harness.client.put(
-        f"/api/hq/practices/{practice.id}/service-tier", headers=hq, json={"tier": "coding", "rate_cents": None}
-    )
-    assert lowered.status_code == 204, lowered.text
+    await kept_on_coding(practice.id)
 
     outside = await _set_checks(harness, hq, practice, EVERY_CHECK)
     lost = await _set_checks(harness, hq, practice, {**NO_MEASURES, "icd": False, "cdi": False, "hcc": True})

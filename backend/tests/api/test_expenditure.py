@@ -65,7 +65,7 @@ async def test_hq_sees_what_each_practice_and_provider_cost_over_utc_days(harnes
         lakeside_id,
         "Lakeside",
         "per_chart",
-        75,
+        50,
     )
     assert figures_of(lakeside) == figures(5, 3, 1_350_000, 166_000, 1.14, None, 1)
     assert [(provider["name"], figures_of(provider)) for provider in lakeside["providers"]] == [
@@ -110,7 +110,7 @@ async def test_a_practice_with_no_reads_is_shown_at_zero_rather_than_hidden(harn
     everyone = (await harness.client.get(PATH, headers=hq, params=NOVEMBER)).json()
     assert [practice["name"] for practice in everyone["practices"]] == ["Lakeside", "Hillside", "Quiet Creek"]
     alone = (await harness.client.get(PATH, headers=hq, params={**NOVEMBER, "practice_id": quiet.id})).json()
-    assert [(practice["id"], practice["chart_rate_cents"]) for practice in alone["practices"]] == [(quiet.id, 75)]
+    assert [(practice["id"], practice["chart_rate_cents"]) for practice in alone["practices"]] == [(quiet.id, 50)]
     assert figures_of(alone["practices"][0]) == figures(0, 0, 0, 0, 0.0, None, 0)
 
 

@@ -1,7 +1,7 @@
 export const PRICING_TEXT = {
   nav: "Pricing",
   title: "Pricing",
-  lead: "Priced per chart read. Choose what each chart is checked for.",
+  lead: "Priced per chart read. Every feature on every chart.",
   plansLabel: "Plans",
   loading: "Loading plans",
   retry: "Try again",

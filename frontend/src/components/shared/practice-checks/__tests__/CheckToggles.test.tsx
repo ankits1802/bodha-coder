@@ -5,12 +5,12 @@ import { CheckToggles } from "../CheckToggles";
 import { lockedChecks } from "../checkList";
 
 const CHECKS = { em: true, icd: true, cdi: false, audit: true, mips: false, hcc: false };
-const TIERS = { em: "coding", icd: "coding", cdi: "queries", audit: "coding", mips: "complete", hcc: "complete" } as const;
+const TIERS = { em: "coding", icd: "coding", cdi: "complete", audit: "coding", mips: "complete", hcc: "complete" } as const;
 
 describe("checks in a service tier", () => {
   it("locks every check the tier leaves out, naming the tier that includes it", () => {
     expect(lockedChecks({ ...CHECKS, cdi: true }, TIERS)).toEqual({ mips: "complete", hcc: "complete" });
-    expect(lockedChecks(CHECKS, TIERS)).toEqual({ cdi: "queries", mips: "complete", hcc: "complete" });
+    expect(lockedChecks(CHECKS, TIERS)).toEqual({ cdi: "complete", mips: "complete", hcc: "complete" });
     expect(lockedChecks({ em: true, icd: true, cdi: true, audit: true, mips: true, hcc: true }, TIERS)).toEqual({});
   });
 

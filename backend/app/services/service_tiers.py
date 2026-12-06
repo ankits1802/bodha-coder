@@ -11,16 +11,19 @@ from app.adapters.billing_contract import ChartPrice
 from app.core.calendar import day_bounds, month_bounds, month_of, today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.models import CLOSED_STATUSES, DEFAULT_CHECKS, MAX_CHART_RATE_CENTS, SERVICE_TIERS, Analysis, Note, Practice
+from app.models import CLOSED_STATUSES, DEFAULT_CHECKS, MAX_CHART_RATE_CENTS, Analysis, Note, Practice
+from app.models.service_tiers import PRACTICE_TIERS, TIER_RATES_CENTS
 from app.services.audit_log import record_activity
 
 __all__ = [
     "ASKING_TIERS",
+    "OFFERED_TIERS",
     "QUERIES_REFUSED",
     "READ_STATUSES",
     "TIER_CHANGED",
     "TIER_CHOSEN",
     "TIER_CHECKS",
+    "TIER_NOT_OFFERED",
     "TIER_RATES_CENTS",
     "adopt_tier",
     "asks_providers",
@@ -31,26 +34,27 @@ __all__ = [
     "checks_in_tier",
     "entitled_checks",
     "entitlement_view",
+    "is_enterprise",
     "refuse_out_of_tier",
     "refuse_provider_query",
+    "refuse_unoffered_tier",
     "service_view",
     "set_service_tier",
     "tier_catalog",
 ]
 
-CODING, QUERIES, COMPLETE = SERVICE_TIERS
-TIER_RATES_CENTS: Mapping[str, int] = {CODING: 20, QUERIES: 50, COMPLETE: 75}
-CODING_CHECKS = frozenset({"em", "icd", "audit"})
+CODING, COMPLETE = PRACTICE_TIERS
 TIER_CHECKS: Mapping[str, frozenset[str]] = {
-    CODING: CODING_CHECKS,
-    QUERIES: CODING_CHECKS | {"cdi"},
+    CODING: frozenset({"em", "icd", "audit"}),
     COMPLETE: frozenset(DEFAULT_CHECKS),
 }
-ASKING_TIERS = frozenset({QUERIES, COMPLETE})
+OFFERED_TIERS = (COMPLETE,)
+ASKING_TIERS = frozenset({COMPLETE})
 READ_STATUSES = ("succeeded", "superseded")
 TIER_CHANGED = "service tier changed"
 TIER_CHOSEN = "service tier chosen"
 QUERIES_REFUSED = "this practice's service tier does not include feedback for providers"
+TIER_NOT_OFFERED = "this tier is no longer offered; only a practice already on it can keep it"
 CLOSED_PRACTICE = "a closed practice cannot be changed"
 
 
@@ -59,7 +63,7 @@ def entitled_checks(tier: str) -> frozenset[str]:
 
 
 def check_tiers() -> dict[str, str]:
-    return {check: next(tier for tier in SERVICE_TIERS if check in TIER_CHECKS[tier]) for check in DEFAULT_CHECKS}
+    return {check: next(tier for tier in PRACTICE_TIERS if check in TIER_CHECKS[tier]) for check in DEFAULT_CHECKS}
 
 
 def checks_in_tier(practice: Practice) -> dict[str, bool]:
@@ -79,6 +83,15 @@ def asks_providers(practice: Practice) -> bool:
 def refuse_provider_query(practice: Practice) -> None:
     if not asks_providers(practice):
         raise Forbidden(QUERIES_REFUSED)
+
+
+def refuse_unoffered_tier(practice: Practice, tier: str) -> None:
+    if tier not in OFFERED_TIERS and tier != practice.service_tier:
+        raise Conflict(TIER_NOT_OFFERED)
+
+
+def is_enterprise(practice: Practice) -> bool:
+    return practice.service_tier == COMPLETE and practice.chart_rate_cents is not None
 
 
 def refuse_out_of_tier(practice: Practice, checks: Mapping[str, bool]) -> None:
@@ -108,14 +121,14 @@ def tier_catalog() -> list[dict[str, Any]]:
             "checks": sorted(TIER_CHECKS[tier]),
             "asks_providers": tier in ASKING_TIERS,
         }
-        for tier in SERVICE_TIERS
+        for tier in OFFERED_TIERS
     ]
 
 
 async def set_service_tier(
     db: AsyncSession, actor: Actor, practice_id: str, *, tier: str, rate_cents: int | None
 ) -> Practice:
-    if tier not in SERVICE_TIERS:
+    if tier not in PRACTICE_TIERS:
         raise Invalid(f"{tier} is not a service tier")
     if rate_cents is not None and not 0 <= rate_cents <= MAX_CHART_RATE_CENTS:
         raise Invalid(f"a rate per chart is 0 to {MAX_CHART_RATE_CENTS} cents")
@@ -124,6 +137,7 @@ async def set_service_tier(
         raise NotFound("practice not found")
     if practice.status in CLOSED_STATUSES:
         raise Conflict(CLOSED_PRACTICE)
+    refuse_unoffered_tier(practice, tier)
     adopt_tier(db, actor, practice, tier, rate_cents=rate_cents, action=TIER_CHANGED)
     await db.commit()
     return practice
@@ -134,10 +148,6 @@ def adopt_tier(
 ) -> None:
     changes = _tier_changes(practice, tier, rate_cents)
     practice.service_tier, practice.chart_rate_cents = tier, rate_cents
-    switched_off = _outside_checks(practice)
-    if switched_off:
-        practice.checks = {**DEFAULT_CHECKS, **practice.checks, **dict.fromkeys(switched_off, False)}
-        changes += [{"field": f"checks.{key}", "before": "on", "after": "off"} for key in switched_off]
     detail = f"{tier}, {chart_rate_cents(practice)} cents per chart"
     record_activity(db, actor, action, practice_id=practice.id, detail=detail, changes=changes)
 
@@ -166,15 +176,11 @@ async def service_view(db: AsyncSession, practice: Practice) -> dict[str, Any]:
         "rate_cents": rate,
         "default_rate_cents": TIER_RATES_CENTS[practice.service_tier],
         "custom_rate": practice.chart_rate_cents is not None,
+        "enterprise": is_enterprise(practice),
         "month": month,
         "charts": charts,
         "amount_cents": charts * rate,
     }
-
-
-def _outside_checks(practice: Practice) -> list[str]:
-    allowed = entitled_checks(practice.service_tier)
-    return [key for key, on in {**DEFAULT_CHECKS, **practice.checks}.items() if on and key not in allowed]
 
 
 def _tier_changes(practice: Practice, tier: str, rate_cents: int | None) -> list[dict[str, Any]]:

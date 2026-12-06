@@ -50,7 +50,7 @@ describe("OrganizationPlanScreen", () => {
     expect(await screen.findByText("The organization's plan has ended")).toBeInTheDocument();
     const usage = screen.getByRole("table", { name: "Practices in combined billing" });
     expect(within(usage).getByRole("row", { name: /Lakeside Primary Care/ })).toHaveTextContent("3 of 50");
-    expect(await screen.findByText("$0.75")).toBeInTheDocument();
+    expect(await screen.findByText("$0.50")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await events.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(startOrganizationCheckout).toHaveBeenCalledWith(ORGANIZATION_ID);

@@ -46,11 +46,12 @@ afterEach(() => {
 });
 
 describe("PricingPage", () => {
-  it("puts every plan, tier and price per chart in the server-rendered HTML", () => {
+  it("puts the trial, Complete at its price per chart and Enterprise by arrangement in the server-rendered HTML", () => {
     const html = renderToString(<PricingPage catalog={CATALOG} />);
-    for (const text of ["Trial", "Coding", "Coding and feedback", "Complete", "Enterprise", "$0.20", "$0.50", "$0.75", "per chart"]) {
+    for (const text of ["Trial", "Complete", "$0.50", "per chart", "Enterprise", "rate arranged with Bodha"]) {
       expect(html).toContain(text);
     }
+    for (const text of ["Coding", "$0.20", "$0.75"]) expect(html).not.toContain(text);
     expect(getPlanCatalog).not.toHaveBeenCalled();
   });
 
@@ -60,8 +61,6 @@ describe("PricingPage", () => {
     expect(data?.["@context"]).toBe("https://schema.org");
     const graph = data?.["@graph"] ?? [];
     expect(graph.map((product) => [product["@type"], product.name, product.description])).toEqual([
-      ["Product", "Bodha Assure Coding", "Audit risk. Visit level (E/M). Diagnoses (ICD-10)"],
-      ["Product", "Bodha Assure Coding and feedback", "Audit risk. Feedback for providers. Visit level (E/M). Diagnoses (ICD-10)"],
       [
         "Product",
         "Bodha Assure Complete",
@@ -70,28 +69,25 @@ describe("PricingPage", () => {
     ]);
     const offers = graph.flatMap((product) => product.offers);
     expect(offers.map((offer) => [offer.price, offer.priceCurrency, offer.priceSpecification.referenceQuantity.unitCode, offer.url])).toEqual([
-      ["0.20", "USD", "C62", PAGE],
       ["0.50", "USD", "C62", PAGE],
-      ["0.75", "USD", "C62", PAGE],
     ]);
-    expect(offers.map((offer) => offer.priceSpecification.unitText)).toEqual(["per chart", "per chart", "per chart"]);
+    expect(offers.map((offer) => offer.priceSpecification.unitText)).toEqual(["per chart"]);
   });
 
   it("loads the plans in the browser when the server had none, without structured data", async () => {
     render(<PricingPage catalog={null} />);
-    for (const name of ["Trial", "Coding", "Coding and feedback", "Complete", "Enterprise"]) {
+    for (const name of ["Trial", "Complete", "Enterprise"]) {
       expect(await screen.findByRole("heading", { level: 3, name })).toBeInTheDocument();
     }
-    expect(screen.getByText("$0.20")).toBeInTheDocument();
-    expect(screen.getByText("$0.75")).toBeInTheDocument();
+    expect(screen.getByText("$0.50")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
     expect(structuredData()).toBeNull();
   });
 
-  it("starts a free trial from the trial and each tier and asks for a demo for enterprise", () => {
+  it("starts a free trial from the trial and Complete and asks for a demo for enterprise", () => {
     render(<PricingPage catalog={CATALOG} />);
     const plans = screen.getByRole("region", { name: "Plans" });
-    expect(plans.querySelectorAll('a[href="/sign-up"]')).toHaveLength(4);
+    expect(plans.querySelectorAll('a[href="/sign-up"]')).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Request a demo" })).toBeInTheDocument();
   });
 
@@ -106,7 +102,7 @@ describe("pricing route", () => {
   it("renders the catalog the server loaded", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(CATALOG);
     const html = renderToString(await PricingRoute());
-    expect(html).toContain("$0.75");
+    expect(html).toContain("$0.50");
     expect(html).toContain("application/ld+json");
     expect(getPlanCatalog).not.toHaveBeenCalled();
   });
@@ -114,7 +110,7 @@ describe("pricing route", () => {
   it("falls back to loading the plans in the browser when the backend cannot be reached", async () => {
     vi.mocked(loadPlanCatalog).mockResolvedValue(null);
     render(await PricingRoute());
-    expect(await screen.findByText("$0.75")).toBeInTheDocument();
+    expect(await screen.findByText("$0.50")).toBeInTheDocument();
     expect(getPlanCatalog).toHaveBeenCalledTimes(1);
   });
 });

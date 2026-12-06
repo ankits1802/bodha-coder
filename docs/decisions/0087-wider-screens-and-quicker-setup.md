@@ -79,3 +79,5 @@ separately once decided):
 - Not in this record: sampling of level-correct and billed-lower notes, the provider's two choices for
   billed-higher notes, provider accounts, the original PDF beside the findings, Roof intake and the
   repeat-visit windows. They need the owner's answers first.
+
+Amended by [0095](0095-two-plans.md): the Coding and feedback tier is retired; feedback for providers comes with Complete.

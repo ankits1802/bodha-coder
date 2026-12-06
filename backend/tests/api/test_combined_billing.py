@@ -21,8 +21,9 @@ from tests.api.organization_helpers import (
     stored_organization,
     stored_practice,
 )
+from tests.builders import kept_on_coding
 
-CHECKOUT = {"tier": "queries"}
+CHECKOUT = {"tier": "complete"}
 ENDED_ON = date(2025, 12, 31)
 
 
@@ -72,10 +73,7 @@ async def test_combined_checkout_asks_for_one_price_per_chart_for_each_tier_its_
     nothing = await harness.client.post(organization_path(group, "/plan/checkout"), headers=group.lakeside.admin)
     await combine(harness, group, group.lakeside.id)
     await combine(harness, group, group.riverbend.id)
-    lowered = await harness.client.put(
-        f"/api/hq/practices/{group.riverbend.id}/service-tier", headers=group.hq, json={"tier": "coding"}
-    )
-    assert lowered.status_code == 204, lowered.text
+    await kept_on_coding(group.riverbend.id)
 
     started = await harness.client.post(organization_path(group, "/plan/checkout"), headers=group.lakeside.admin)
 
@@ -83,7 +81,7 @@ async def test_combined_checkout_asks_for_one_price_per_chart_for_each_tier_its_
     assert started.status_code == 200, started.text
     request = harness.billing["stripe"].checkouts[-1]
     assert (request.organization_id, request.practice_id, request.tier) == (group.id, None, None)
-    assert request.prices == (ChartPrice("complete", 75, standard=True), ChartPrice("coding", 20, standard=True))
+    assert request.prices == (ChartPrice("complete", 50, standard=True), ChartPrice("coding", 20, standard=True))
     assert request.success_url.endswith(f"/organizations/{group.id}/plan?checkout=done")
 
 

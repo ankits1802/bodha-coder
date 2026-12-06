@@ -25,7 +25,7 @@ from app.models.accounts import MOTION_CHOICES, PRACTICE_MEMBER_ROLES, PROVIDER_
 from app.models.base import Base, IdMixin, LedgerMixin, one_of, timestamp, utcnow
 from app.models.review_audit import OVERRIDE_NOTE_LENGTH, override_checks
 from app.models.review_rounds import LEVEL_GROUPS
-from app.models.service_tiers import CHART_RATE_RANGE, NEW_PRACTICE_TIER, NEW_TIER_SQL, SERVICE_TIERS
+from app.models.service_tiers import CHART_RATE_RANGE, NEW_PRACTICE_TIER, NEW_TIER_SQL, PRACTICE_TIERS
 
 DEFAULT_CHECKS = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": False, "hcc": False}
 HQ_REALM = "hq"
@@ -82,7 +82,7 @@ class Practice(IdMixin, Base):
             name="closed_when_closed_at",
         ),
         CheckConstraint("NOT combined_billing OR organization_id IS NOT NULL", name="combined_in_organization"),
-        one_of("service_tier", SERVICE_TIERS),
+        one_of("service_tier", PRACTICE_TIERS),
         CheckConstraint(CHART_RATE_RANGE, name="chart_rate_range"),
         CheckConstraint("sample_percent_correct BETWEEN 0 AND 100", name="sample_percent_correct_range"),
         CheckConstraint("sample_percent_lower BETWEEN 0 AND 100", name="sample_percent_lower_range"),

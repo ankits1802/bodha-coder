@@ -23,8 +23,11 @@ from app.adapters.billing_contract import (
 
 __all__ = [
     "HANDLED_EVENTS",
+    "ORGANIZATION_KEY",
+    "PRACTICE_KEY",
     "STRIPE",
     "STRIPE_STATUSES",
+    "TIER_KEY",
     "StripeApi",
     "StripeBilling",
     "StripeSdk",
@@ -32,6 +35,9 @@ __all__ = [
     "checkout_params",
     "event_subscription_id",
     "meter_event",
+    "object_id",
+    "price_meter",
+    "price_params",
     "subscription_state",
 ]
 
@@ -137,10 +143,10 @@ class StripeBilling:
         self._api = api
         self._webhook_secret = webhook_secret
         self._portal_configuration = portal_configuration
-        self._price_ids: dict[str, str] = {}
+        self._prices: dict[ChartPrice, dict[str, Any]] = {}
 
     async def checkout_url(self, request: CheckoutRequest) -> str:
-        price_ids = [await self._price_id(price) for price in request.prices]
+        price_ids = [str((await self._price(price))["id"]) for price in request.prices]
         session = await self._api.create_checkout_session(checkout_params(request, price_ids))
         return str(session["url"])
 
@@ -155,20 +161,26 @@ class StripeBilling:
         await self._api.update_subscription(ref.subscription_id, {"cancel_at_period_end": True})
 
     async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
-        price_id = await self._price_id(price)
-        if price_id in _price_ids(await self._api.retrieve_subscription(subscription_id)):
+        listed = await self._price(price)
+        items = _items(await self._api.retrieve_subscription(subscription_id))
+        if listed["id"] in _price_ids(items):
             return
-        await self._api.create_subscription_item({"subscription": subscription_id, "price": price_id})
+        if price_meter(listed) in _meters(items):
+            logger.warning("a subscription already bills the meter of %s at another price", chart_key(price))
+            raise BillingUnavailable()
+        await self._api.create_subscription_item({"subscription": subscription_id, "price": listed["id"]})
 
     async def report_read(self, read: ChartRead) -> None:
         await self._api.create_meter_event(meter_event(read))
 
-    async def _price_id(self, price: ChartPrice) -> str:
-        key = chart_key(price)
-        if key not in self._price_ids:
-            found = await self._api.find_price(key) or await self._custom_price(price)
-            self._price_ids[key] = str(found["id"])
-        return self._price_ids[key]
+    async def _price(self, price: ChartPrice) -> dict[str, Any]:
+        if price not in self._prices:
+            found = await self._api.find_price(chart_key(price)) or await self._custom_price(price)
+            if found.get("unit_amount") != price.rate_cents:
+                logger.warning("the Stripe price %s does not bill %s cents", chart_key(price), price.rate_cents)
+                raise BillingUnavailable()
+            self._prices[price] = found
+        return self._prices[price]
 
     async def _custom_price(self, price: ChartPrice) -> dict[str, Any]:
         standard = await self._api.find_price(chart_key(ChartPrice(price.tier, price.rate_cents, standard=True)))
@@ -176,7 +188,7 @@ class StripeBilling:
             raise BillingUnavailable()
         key = chart_key(price)
         meter = await self._api.find_meter(key) or await self._api.create_meter(_meter_params(price))
-        return await self._api.create_price(_price_params(price, _id_of(standard.get("product")) or "", meter["id"]))
+        return await self._api.create_price(price_params(price, object_id(standard.get("product")) or "", meter["id"]))
 
     async def read_event(self, body: bytes, headers: Mapping[str, str]) -> ProcessorEvent:
         try:
@@ -232,12 +244,12 @@ def _owner_metadata(request: CheckoutRequest) -> dict[str, str]:
 
 def event_subscription_id(kind: str, found: Mapping[str, Any]) -> str | None:
     if kind == CHECKOUT_COMPLETED:
-        return _id_of(found.get("subscription"))
+        return object_id(found.get("subscription"))
     if kind in SUBSCRIPTION_EVENTS:
-        return _id_of(found.get("id"))
+        return object_id(found.get("id"))
     if kind in INVOICE_PAYMENTS:
         details = (found.get("parent") or {}).get("subscription_details") or {}
-        return _id_of(details.get("subscription") or found.get("subscription"))
+        return object_id(details.get("subscription") or found.get("subscription"))
     return None
 
 
@@ -251,7 +263,7 @@ def subscription_state(data: Mapping[str, Any]) -> ProcessorSubscription:
     metadata = data.get("metadata") or {}
     return ProcessorSubscription(
         subscription_id=str(data["id"]),
-        customer_id=_id_of(data.get("customer")),
+        customer_id=object_id(data.get("customer")),
         practice_id=metadata.get(PRACTICE_KEY) or None,
         organization_id=metadata.get(ORGANIZATION_KEY) or None,
         status=STRIPE_STATUSES[status],
@@ -266,8 +278,17 @@ def _items(data: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     return list((data.get("items") or {}).get("data") or [])
 
 
-def _price_ids(data: Mapping[str, Any]) -> set[str]:
-    return {found for item in _items(data) if (found := _id_of(item.get("price")))}
+def _price_ids(items: list[Mapping[str, Any]]) -> set[str]:
+    return {found for item in items if (found := object_id(item.get("price")))}
+
+
+def price_meter(price: Any) -> str | None:
+    recurring = price.get("recurring") if isinstance(price, Mapping) else None
+    return object_id((recurring or {}).get("meter"))
+
+
+def _meters(items: list[Mapping[str, Any]]) -> set[str]:
+    return {found for item in items if (found := price_meter(item.get("price")))}
 
 
 def _chart_tiers(items: list[Mapping[str, Any]]) -> tuple[str, ...]:
@@ -292,7 +313,7 @@ def _meter_params(price: ChartPrice) -> dict[str, Any]:
     }
 
 
-def _price_params(price: ChartPrice, product_id: str, meter_id: str) -> dict[str, Any]:
+def price_params(price: ChartPrice, product_id: str, meter_id: str) -> dict[str, Any]:
     return {
         "product": product_id,
         "currency": CURRENCY,
@@ -305,7 +326,7 @@ def _price_params(price: ChartPrice, product_id: str, meter_id: str) -> dict[str
     }
 
 
-def _id_of(value: Any) -> str | None:
+def object_id(value: Any) -> str | None:
     if isinstance(value, Mapping):
         value = value.get("id")
     return str(value) if value else None

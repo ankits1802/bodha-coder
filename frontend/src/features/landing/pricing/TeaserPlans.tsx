@@ -1,7 +1,7 @@
 "use client";
 
 import { cardPrice, tierPrice, type CardPrice } from "@/components/shared/plan-cards/planPrice";
-import type { PlanCatalog } from "@/lib/api/types";
+import type { PlanCatalog, PlanTerms } from "@/lib/api/types";
 import { PLAN_LABELS, SERVICE_TIER_LABELS } from "@/lib/labels";
 import { cssVars } from "../motion/cssVars";
 import { CatalogView } from "./CatalogView";
@@ -27,17 +27,20 @@ function TeaserPlan({ item, index }: { item: TeaserItem; index: number }) {
   );
 }
 
+function planItems(catalog: PlanCatalog, pricing: PlanTerms["pricing"]): TeaserItem[] {
+  return catalog.plans
+    .filter((terms) => terms.pricing === pricing)
+    .map((terms) => ({ key: terms.key, title: PLAN_LABELS[terms.key], price: cardPrice(terms, catalog.trial_days), free: pricing === "free" }));
+}
+
 function teaserItems(catalog: PlanCatalog): TeaserItem[] {
-  const free = catalog.plans
-    .filter((terms) => terms.pricing === "free")
-    .map((terms) => ({ key: terms.key, title: PLAN_LABELS[terms.key], price: cardPrice(terms, catalog.trial_days), free: true }));
   const tiers = catalog.tiers.map((tier) => ({ key: tier.tier, title: SERVICE_TIER_LABELS[tier.tier], price: tierPrice(tier), free: false }));
-  return [...free, ...tiers];
+  return [...planItems(catalog, "free"), ...tiers, ...planItems(catalog, "custom")];
 }
 
 function PlanList({ catalog }: { catalog: PlanCatalog }) {
   return (
-    <ul aria-label={PRICING_TEXT.plansLabel} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+    <ul aria-label={PRICING_TEXT.plansLabel} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
       {teaserItems(catalog).map((item, index) => (
         <TeaserPlan key={item.key} item={item} index={index} />
       ))}

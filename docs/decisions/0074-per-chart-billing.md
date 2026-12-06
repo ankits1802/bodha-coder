@@ -55,3 +55,5 @@ tier instead of a plan. No Bodha subscription existed in Stripe on that day.
 Amends [0028](0028-subscription-billing.md) (per-provider plans and PayPal),
 [0044](0044-organizations-and-domain-join.md) (combined billing quantity) and
 [0071](0071-service-tiers.md) (card billing per provider).
+
+Amended by [0095](0095-two-plans.md): Complete's listed price is 50 cents, a new price on Complete's meter that took the lookup key `bodha_chart_complete`; the adapter keeps a price per chart price, refuses one that bills another rate and never adds a second item for a meter.

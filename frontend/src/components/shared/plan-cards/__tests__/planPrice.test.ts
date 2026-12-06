@@ -5,8 +5,8 @@ import { CATALOG, CODING_TIER, COMPLETE_TIER, ENTERPRISE_TERMS, TRIAL_TERMS } fr
 describe("plan card prices", () => {
   it("prices each tier per chart, or at a rate arranged with Bodha", () => {
     expect(tierPrice(CODING_TIER)).toEqual({ amount: "$0.20", unit: "per chart" });
-    expect(tierPrice(COMPLETE_TIER)).toEqual({ amount: "$0.75", unit: "per chart" });
-    expect(tierPrice(COMPLETE_TIER, 60)).toEqual({ amount: "$0.60", unit: "per chart" });
+    expect(tierPrice(COMPLETE_TIER)).toEqual({ amount: "$0.50", unit: "per chart" });
+    expect(tierPrice(COMPLETE_TIER, 30)).toEqual({ amount: "$0.30", unit: "per chart" });
   });
 
   it("lists what each tier checks", () => {
@@ -14,9 +14,9 @@ describe("plan card prices", () => {
     expect(tierLines(COMPLETE_TIER)).toContain("Risk adjustment (HCC)");
   });
 
-  it("shows the trial as free for its length and enterprise as custom", () => {
+  it("shows the trial as free for its length and enterprise at a rate arranged with Bodha, with no number", () => {
     expect(cardPrice(TRIAL_TERMS, 14)).toEqual({ amount: "Free", unit: "for 14 days" });
-    expect(cardPrice(ENTERPRISE_TERMS, 14)).toEqual({ amount: "Custom", unit: "for larger groups" });
+    expect(cardPrice(ENTERPRISE_TERMS, 14)).toEqual({ amount: "Custom", unit: "rate arranged with Bodha" });
   });
 
   it("lists the trial's limits, unlimited where a plan has none, and keeps the per-chart plan for its tiers", () => {

@@ -115,7 +115,8 @@ describe("HqPracticeScreen", () => {
     expect(screen.getByRole("switch", { name: "Quality measures (MIPS), in the Complete tier" })).toBeDisabled();
     await user.click(audit);
     await user.click(screen.getByRole("button", { name: "Save features" }));
-    expect(setPracticeChecks).toHaveBeenCalledWith("p1", { em: true, icd: true, cdi: true, audit: false, mips: false, hcc: false });
+    expect(screen.getByRole("switch", { name: "Feedback for providers, in the Complete tier" })).toBeDisabled();
+    expect(setPracticeChecks).toHaveBeenCalledWith("p1", { em: true, icd: true, cdi: false, audit: false, mips: false, hcc: false });
   });
 
   it("links a practice to its organization and says how it is billed", async () => {

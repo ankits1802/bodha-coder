@@ -407,8 +407,8 @@ under the same email and the same Google, Microsoft or Yahoo account, and signs 
 ### Plans and billing settings
 
 Paid practices pay per chart through Stripe, at the rate of their service tier
-([0074](decisions/0074-per-chart-billing.md)): Coding 20 cents, Coding and questions 50 cents, Complete
-75 cents, or a rate HQ arranges. Card checkout is offered when the Stripe key and webhook secret are set;
+([0074](decisions/0074-per-chart-billing.md), [0095](decisions/0095-two-plans.md)): Complete 50 cents,
+Enterprise at a rate HQ arranges, and Coding 20 cents for practices still on it. Card checkout is offered when the Stripe key and webhook secret are set;
 with neither set, `/settings/plan` shows the tiers without a way to pay and HQ sets plans by hand as
 before. PayPal is offered next to the card once its client id, secret and webhook id are set
 ([0076](decisions/0076-paypal-charged-monthly-from-a-saved-account.md)): the practice saves its PayPal
@@ -431,7 +431,9 @@ events.
 
 ### Set up Stripe
 
-Rates must match `TIER_RATES_CENTS` in `backend/app/services/service_tiers.py`; change both together.
+Rates must match `TIER_RATES_CENTS` in `backend/app/models/service_tiers.py`; change both together. The app
+refuses a price whose amount is not the chart's rate, so a mismatch stops checkouts and charts instead of
+billing the wrong amount.
 Do everything in Stripe test mode first (a checkout, a month of reported charts with a test clock, a
 failed payment and a cancellation), then repeat in live mode.
 
@@ -440,8 +442,10 @@ failed payment and a cancellation), then repeat in live mode.
    `bodha_chart_queries` and `bodha_chart_complete`.
 2. Products: create **Bodha Assure Coding**, **Bodha Assure Queries** and **Bodha Assure Complete**
    (metadata `app` `bodha-assure`, `tier` the tier) and on each a monthly usage-based price in USD on its
-   meter, per unit: 0.20, 0.50 and 0.75, with the lookup keys `bodha_chart_coding`, `bodha_chart_queries`
-   and `bodha_chart_complete` and the same `tier` metadata. A rate HQ arranges gets its own meter and
+   meter, per unit: 0.20, 0.50 and 0.50, with the lookup keys `bodha_chart_coding`, `bodha_chart_queries`
+   and `bodha_chart_complete` and the same `tier` metadata. Only Complete is sold; Coding stays for the
+   practices on it and Queries for charts read before 0040. The live account began with Complete at 0.75;
+   [Two plans](#two-plans) moved `bodha_chart_complete` to 0.50 on the same meter. A rate HQ arranges gets its own meter and
    price, created by the app on first use under the tier's product (`bodha_chart_<tier>_<cents>c`).
 3. Settings, Billing, Customer portal: turn on update payment method, view invoice history and cancel
    subscriptions (at the end of the billing period); leave plan switching off (the tier is changed in
@@ -463,6 +467,27 @@ address (`http://localhost:3000`) is not reachable from Stripe: use the Stripe C
 (`stripe listen --forward-to localhost:3000/api/billing-webhooks/stripe`, which prints a `whsec_…` for
 `STRIPE_WEBHOOK_SECRET`). Nothing about a patient is ever sent: only the admin's email, the practice or
 organization id, the tier and, for each chart, a meter event named by an opaque id.
+
+### Two plans
+
+Moving to two plans ([0095](decisions/0095-two-plans.md)) changes prices in Stripe once, by hand, after the
+release that carries migration 0040:
+
+1. Release as usual (`migrate` moves Coding and feedback practices to Complete), at a quiet hour.
+2. Wait one worker run (five minutes) so charts the old release recorded are sent at their own price.
+3. Set `STRIPE_SECRET_KEY` to the live secret key in the shell (never on the command line or in a file)
+   and run `backend/.venv/Scripts/python.exe tools/stripe_plans/move_to_two_plans.py` from the repository
+   root. It changes nothing and prints the Complete price (or the one it would create), the retired prices and
+   one line per subscription: replace the 75 cent item, add the 50 cent Complete price beside a Coding and
+   feedback item, hold one that already bills the Complete meter twice, or nothing to move.
+4. Run it again with `--apply`. It creates the 50 cent price on Complete's meter, moves the lookup key
+   `bodha_chart_complete` to it (prints its id), and moves each subscription without an invoice at that
+   moment. Until then new Complete charts wait and card checkouts answer "try again".
+5. Run it once more without `--apply`: every subscription reads "nothing to move". No price id goes into
+   settings or `tfvars`; the app finds the new price by its lookup key.
+
+The 75 cent price is left active without a lookup key; archive it in the Dashboard once a dry run lists no
+subscription on it.
 
 ### Set up PayPal
 

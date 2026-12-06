@@ -148,6 +148,14 @@ async def without_level_steps(practice_id: str) -> None:
         await db.commit()
 
 
+async def kept_on_coding(practice_id: str, *, rate_cents: int | None = None) -> None:
+    async with SessionFactory() as db:
+        practice = await db.get_one(PracticeRow, practice_id)
+        practice.service_tier, practice.chart_rate_cents = "coding", rate_cents
+        practice.checks = {**practice.checks, "cdi": False, "mips": False, "hcc": False}
+        await db.commit()
+
+
 async def practice_people() -> list[tuple[PracticeRow, User, PracticeMembership]]:
     async with SessionFactory() as db:
         rows = await db.execute(

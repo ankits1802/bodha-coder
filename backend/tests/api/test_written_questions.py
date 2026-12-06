@@ -2,7 +2,7 @@ from app.services.addenda import NO_QUESTION
 from app.services.service_tiers import QUERIES_REFUSED
 from app.services.written_questions import NO_CODES, NO_MONEY, NOT_IN_NOTE
 from tests.api.review_helpers import note_detail, provider_requests, sign_answers
-from tests.builders import reviewed_note, sign_in
+from tests.builders import kept_on_coding, reviewed_note
 
 WRITTEN = "Please document the stage of the chronic kidney disease."
 ANSWER = "Stage 3a, eGFR 52"
@@ -118,11 +118,7 @@ async def test_the_same_written_question_is_not_sent_twice(harness, icd_catalog)
 
 async def test_a_practice_whose_tier_leaves_out_provider_questions_cannot_ask(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
-    hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)
-    lowered = await harness.client.put(
-        f"/api/hq/practices/{practice.id}/service-tier", headers=hq, json={"tier": "coding", "rate_cents": None}
-    )
-    assert lowered.status_code == 204, lowered.text
+    await kept_on_coding(practice.id)
 
     refused = await _ask(harness, practice, note_id, written=[WRITTEN])
 

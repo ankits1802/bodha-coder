@@ -11,7 +11,7 @@ from app.core.db import SessionFactory
 from app.models import ChartUsage, PayPalCharge, PayPalChargeItem, Subscription, utcnow
 from app.services.chart_usage import report_chart_reads
 from app.services.paypal_charges import charge_due_periods
-from tests.builders import maintenance, practice_with_provider, read_next_note, upload_note
+from tests.builders import kept_on_coding, maintenance, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FakeVaultBilling
 
 PRACTICE_ZONE = ZoneInfo("America/Chicago")
@@ -131,15 +131,17 @@ async def test_a_paypal_return_is_refused_for_another_practice_or_when_it_was_no
 async def test_each_chart_is_charged_once_at_its_own_rate_in_the_month_after_it_was_read(harness, icd_catalog):
     fake = _paypal(harness)
     practice = await practice_with_provider(harness)
-    await _subscribe(harness, practice)
+    await kept_on_coding(practice.id)
+    confirmed = await _confirm(harness, practice, await _start(harness, practice, "coding"))
+    assert confirmed.status_code == 204, confirmed.text
     await _read(harness, practice, icd_catalog)
-    lowered = await harness.client.put("/api/plan/tier", headers=practice.admin, json={"tier": "coding"})
-    assert lowered.status_code == 204, lowered.text
+    raised = await harness.client.put("/api/plan/tier", headers=practice.admin, json={"tier": "complete"})
+    assert raised.status_code == 204, raised.text
     await _read(harness, practice, icd_catalog, SECOND_NOTE)
     async with SessionFactory() as db:
         assert await report_chart_reads(db, harness.billing) == 0
         rates = sorted((await db.scalars(select(ChartUsage.rate_cents))).all())
-    assert rates == [20, 75]
+    assert rates == [20, 50]
     ended = await _end_period_now()
 
     assert await _charge(harness, ended + timedelta(seconds=1)) == 1
@@ -148,16 +150,16 @@ async def test_each_chart_is_charged_once_at_its_own_rate_in_the_month_after_it_
     [charge] = fake.charges
     async with SessionFactory() as db:
         stored = await db.scalar(select(PayPalCharge))
-    assert (charge.payment_token, charge.amount_cents, charge.reference) == (TOKEN, 95, stored.id)
+    assert (charge.payment_token, charge.amount_cents, charge.reference) == (TOKEN, 70, stored.id)
     assert charge.request_id == f"bodha-{stored.id}-1"
-    assert (stored.amount_cents, stored.charts) == (95, 2)
+    assert (stored.amount_cents, stored.charts) == (70, 2)
     assert (await _subscription(practice.id)).current_period_end == _next_month_start(ended)
     assert harness.billing["stripe"].reads == []
 
     await _read(harness, practice, icd_catalog, THIRD_NOTE)
     later = await _end_period_now()
     assert await _charge(harness, later + timedelta(seconds=1)) == 1
-    assert [item.amount_cents for item in fake.charges] == [95, 20]
+    assert [item.amount_cents for item in fake.charges] == [70, 50]
     assert await _count(PayPalChargeItem) == 3
 
 
@@ -207,7 +209,7 @@ async def test_a_cancel_charges_the_last_month_then_removes_the_saved_account(ha
 
     assert await _charge(harness, ended + timedelta(seconds=1)) == 1
 
-    assert ([charge.amount_cents for charge in fake.charges], fake.forgotten) == ([75], [TOKEN])
+    assert ([charge.amount_cents for charge in fake.charges], fake.forgotten) == ([50], [TOKEN])
     assert (await _subscription(practice.id)).status == "canceled"
 
 

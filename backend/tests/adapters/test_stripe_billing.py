@@ -29,17 +29,31 @@ SECRET = "whsec_test_only"
 PERIOD_END = 1_798_761_600
 INVOICE_EVENT = b'{"id": "evt_1", "type": "invoice.paid", "data": {"object": {}}}'
 QUERIES = ChartPrice("queries", 50, standard=True)
-COMPLETE = ChartPrice("complete", 75, standard=True)
+COMPLETE = ChartPrice("complete", 50, standard=True)
 ARRANGED = ChartPrice("queries", 40, standard=False)
 LISTED = {
-    "bodha_chart_coding": "price_coding",
-    "bodha_chart_queries": "price_queries",
-    "bodha_chart_complete": "price_complete",
+    "bodha_chart_coding": ("price_coding", 20),
+    "bodha_chart_queries": ("price_queries", 50),
+    "bodha_chart_complete": ("price_complete", 50),
 }
 
 
 def chart_price_object(price_id: str, tier: str) -> dict[str, Any]:
-    return {"id": price_id, "lookup_key": f"bodha_chart_{tier}", "metadata": {"app": "bodha-assure", "tier": tier}}
+    return {
+        "id": price_id,
+        "lookup_key": f"bodha_chart_{tier}",
+        "metadata": {"app": "bodha-assure", "tier": tier},
+        "recurring": {"meter": f"mtr_bodha_chart_{tier}"},
+    }
+
+
+def listed_price(lookup_key: str, price_id: str, cents: int) -> dict[str, Any]:
+    return {
+        "id": price_id,
+        "product": f"prod_{lookup_key}",
+        "unit_amount": cents,
+        "recurring": {"meter": f"mtr_{lookup_key}"},
+    }
 
 
 class RecordingStripe:
@@ -69,12 +83,13 @@ class RecordingStripe:
     async def find_price(self, lookup_key: str) -> dict[str, Any] | None:
         self.calls.append(("find price", lookup_key))
         found = self.prices.get(lookup_key)
-        return {"id": found, "product": f"prod_{lookup_key}"} if found else None
+        return listed_price(lookup_key, *found) if found else None
 
     async def create_price(self, params: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("create price", params))
-        self.prices[params["lookup_key"]] = f"price_{params['lookup_key']}"
-        return {"id": self.prices[params["lookup_key"]]}
+        key = params["lookup_key"]
+        self.prices[key] = (f"price_{key}", params["unit_amount"])
+        return {"id": f"price_{key}", "unit_amount": params["unit_amount"], "recurring": params["recurring"]}
 
     async def find_meter(self, event_name: str) -> dict[str, Any] | None:
         self.calls.append(("find meter", event_name))
@@ -200,6 +215,29 @@ async def test_a_listed_price_that_is_missing_makes_the_service_unavailable():
     api.prices.pop("bodha_chart_complete")
     with pytest.raises(BillingUnavailable):
         await StripeBilling(api, webhook_secret=SECRET).checkout_url(request(prices=(COMPLETE,)))
+
+
+async def test_a_listed_price_that_bills_another_rate_is_never_used_until_it_bills_the_chart_s_rate():
+    api = RecordingStripe(stripe_subscription())
+    api.prices["bodha_chart_complete"] = ("price_complete_75", 75)
+    billing = StripeBilling(api, webhook_secret=SECRET)
+    with pytest.raises(BillingUnavailable):
+        await billing.checkout_url(request(prices=(COMPLETE,)))
+    with pytest.raises(BillingUnavailable):
+        await billing.cover_price("sub_1", COMPLETE)
+    api.prices["bodha_chart_complete"] = ("price_complete", 50)
+    await billing.cover_price("sub_1", COMPLETE)
+    assert [call for call in api.calls if call[0] in ("checkout", "add item")] == [
+        ("add item", {"subscription": "sub_1", "price": "price_complete"})
+    ]
+
+
+async def test_a_meter_the_subscription_already_bills_at_another_price_never_gets_a_second_item():
+    old_item = {"id": "si_9", "price": {**chart_price_object("price_complete_75", "complete"), "unit_amount": 75}}
+    api = RecordingStripe(stripe_subscription(items={"data": [old_item]}))
+    with pytest.raises(BillingUnavailable):
+        await StripeBilling(api, webhook_secret=SECRET).cover_price("sub_1", COMPLETE)
+    assert [call for call in api.calls if call[0] == "add item"] == []
 
 
 def test_the_lookup_key_and_meter_name_are_the_tier_and_carry_a_rate_only_when_arranged():

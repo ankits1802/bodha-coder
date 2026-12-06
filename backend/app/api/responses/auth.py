@@ -2,7 +2,8 @@ from typing import Literal
 
 from app.adapters.oidc_providers import PROVIDER_NAMES
 from app.api.responses.base import Omittable, PracticeRole, SessionRole, View
-from app.models import MOTION_CHOICES, ORGANIZATION_ROLES, SERVICE_TIERS, TEXT_SIZES, THEMES
+from app.models import MOTION_CHOICES, ORGANIZATION_ROLES, TEXT_SIZES, THEMES
+from app.models.service_tiers import PRACTICE_TIERS
 
 __all__ = [
     "Appearance",
@@ -25,7 +26,7 @@ __all__ = [
     "User",
 ]
 
-ServiceTier = Literal[SERVICE_TIERS]
+ServiceTier = Literal[PRACTICE_TIERS]
 
 
 class Checks(View):
