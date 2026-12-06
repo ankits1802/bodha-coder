@@ -308,7 +308,9 @@ level from the note, it says so rather than guessing. For an upcoded visit the c
 would need to support the billed code, and Bodha adds neutral questions for the provider about the missing
 parts. A higher level is offered only when every part of it is in the note, never on time alone and never more
 than one level above the billed code; it stays at the billed code until you accept it. The card also lists
-quotes Bodha could not find and items that did not count, with why.
+quotes Bodha could not find and items that did not count, with why. When Bodha's own reading of the note gave
+a higher level than its checks allow, the card says which check brought it down: the verified decision
+making, the verified total time or the billed-code review.
 
 1. **Show findings** narrows the list: **Overview**, **Questions**, **Changes**, **Audit risk**, **HCC** and
    **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,

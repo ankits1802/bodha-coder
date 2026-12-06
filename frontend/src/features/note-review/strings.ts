@@ -381,6 +381,11 @@ export const REVIEW_TEXT = {
       time_only: (code: string) => `${code} is not suggested on time alone`,
       capped: (code: string) => `${code} is not suggested: it is more than one level above the billed code`,
     },
+    rails: {
+      mdm: (code: string) => `Bodha's reading of the note gave ${code}, above what the verified decision making supports`,
+      time: (code: string) => `Bodha's reading of the note gave ${code}, above what the verified total time supports`,
+      code_review: (code: string) => `Bodha's reading of the note gave ${code}; the billed-code review lowered it`,
+    },
     dropped: "Not found in the note",
     droppedItem: (item: string, quote: string) => (item ? `${item}: “${quote}”` : `“${quote}”`),
     notCounted: "Not counted in full",
