@@ -12,7 +12,7 @@ import { useZoom } from "@/components/shared/pdf-view/useZoom";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/LoadingState";
 import type { Mark } from "@/lib/highlight";
-import { REVIEW_TEXT } from "../strings";
+import { NOTE_PDF_TEXT } from "./strings";
 import { UnplacedQuotes } from "./UnplacedQuotes";
 
 interface PdfMarkingProps {
@@ -75,12 +75,12 @@ function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
     <>
       <PdfToolbar zoom={zoom} page={page} pageCount={pages.length}>
         <Button size="sm" pending={openPending} onClick={onOpenPdf}>
-          {REVIEW_TEXT.pdf.openInNewTab}
+          {NOTE_PDF_TEXT.pdf.openInNewTab}
         </Button>
       </PdfToolbar>
       {marking?.scan ? (
         <p role="status" className="m-0 border-b border-hairline px-5 py-2.5 text-subhead text-secondary">
-          {REVIEW_TEXT.pdf.scan}
+          {NOTE_PDF_TEXT.pdf.scan}
         </p>
       ) : (
         <UnplacedQuotes quotes={marking?.unplaced ?? []} onQuote={onQuote} />
@@ -89,7 +89,7 @@ function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
         pages={pages}
         boxes={marking?.boxes ?? NO_BOXES}
         zoom={zoom}
-        label={REVIEW_TEXT.pdf.pages}
+        label={NOTE_PDF_TEXT.pdf.pages}
         focusTurn={focusTurn}
         onPage={setPage}
         onMark={onMark}
@@ -107,7 +107,7 @@ export function NotePdfView({ load, onFailed, ...props }: NotePdfViewProps) {
     if (failed) onFailed();
   }, [failed, onFailed]);
 
-  if (pdf.status === "loading") return <LoadingState label={REVIEW_TEXT.pdf.loading} />;
+  if (pdf.status === "loading") return <LoadingState label={NOTE_PDF_TEXT.pdf.loading} />;
   if (pdf.status === "failed") return null;
   return <NotePdfPages pages={pdf.pages} texts={pdf.texts} openedAt={openedAt} {...props} />;
 }

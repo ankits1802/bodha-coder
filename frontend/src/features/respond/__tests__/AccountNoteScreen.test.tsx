@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NOTE_VIEW_KEY } from "@/components/shared/note-pdf/useNoteView";
 import { CODER } from "@/features/queue/__tests__/fixtures";
 import { answerMyLevel, getMyNote } from "@/lib/api/myNotes";
 import { answerLevelChange } from "@/lib/api/respond";
@@ -10,7 +11,7 @@ import { clearSession, setSession } from "@/lib/session/store";
 import { AccountNoteScreen } from "../AccountNoteScreen";
 import { providerRequest, providerRequests } from "./requestFixture";
 
-vi.mock("@/lib/api/myNotes", () => ({ getMyNote: vi.fn(), answerMyLevel: vi.fn() }));
+vi.mock("@/lib/api/myNotes", () => ({ getMyNote: vi.fn(), getMyNoteDocumentFile: vi.fn(), answerMyLevel: vi.fn() }));
 vi.mock("@/lib/api/respond", () => ({ answerLevelChange: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: ReactNode }) => (
@@ -40,6 +41,7 @@ const LEVEL = providerRequest({
 describe("a provider's note page when signed in", () => {
   beforeEach(() => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    window.localStorage.setItem(NOTE_VIEW_KEY, "text");
     setSession({ access_token: "token", user: PROVIDER });
     vi.mocked(getMyNote).mockResolvedValue(providerRequests([LEVEL]));
     vi.mocked(answerMyLevel).mockResolvedValue({ status: "answered", answer: "accept" });
@@ -47,6 +49,7 @@ describe("a provider's note page when signed in", () => {
 
   afterEach(() => {
     clearSession();
+    window.localStorage.clear();
     vi.resetAllMocks();
   });
 

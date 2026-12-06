@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { TextButton } from "@/components/ui/TextButton";
-import { REVIEW_TEXT } from "../strings";
+import { NOTE_PDF_TEXT } from "./strings";
 
 interface UnplacedQuotesProps {
   quotes: readonly string[];
@@ -15,7 +15,7 @@ export function UnplacedQuotes({ quotes, onQuote }: UnplacedQuotesProps) {
   const [all, setAll] = useState(false);
   const list = useId();
   if (quotes.length === 0) return null;
-  const heading = REVIEW_TEXT.pdf.unplaced(quotes.length);
+  const heading = NOTE_PDF_TEXT.pdf.unplaced(quotes.length);
   const folds = quotes.length > FIRST_UNPLACED;
   const listed = all || !folds ? quotes : quotes.slice(0, FIRST_UNPLACED);
   return (
@@ -32,7 +32,7 @@ export function UnplacedQuotes({ quotes, onQuote }: UnplacedQuotesProps) {
       </ul>
       {folds ? (
         <TextButton className="self-start" aria-expanded={all} aria-controls={list} onClick={() => setAll(!all)}>
-          {all ? REVIEW_TEXT.pdf.showFewer : REVIEW_TEXT.pdf.showAll(quotes.length)}
+          {all ? NOTE_PDF_TEXT.pdf.showFewer : NOTE_PDF_TEXT.pdf.showAll(quotes.length)}
         </TextButton>
       ) : null}
     </section>

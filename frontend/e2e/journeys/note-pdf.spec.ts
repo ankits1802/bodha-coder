@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { NOTE_PDF_TEXT } from "../../src/components/shared/note-pdf/strings";
 import { PDF_VIEW_TEXT } from "../../src/components/shared/pdf-view/strings";
 import { ZOOM_STEPS } from "../../src/components/shared/pdf-view/zoom";
-import { REVIEW_TEXT } from "../../src/features/note-review/strings";
 import { TODAY_TEXT } from "../../src/features/today/strings";
 import { notePath } from "../../src/lib/paths";
 import { expectAccessible } from "../support/accessibility";
@@ -39,12 +39,12 @@ test("a coder reads the original PDF beside the findings, drawn by the worker th
   await expect(heading(page, TODAY_TEXT.title)).toBeVisible();
 
   await page.goto(notePath(note?.id ?? ""));
-  const pages = page.getByRole("region", { name: REVIEW_TEXT.pdf.pages });
+  const pages = page.getByRole("region", { name: NOTE_PDF_TEXT.pdf.pages });
   const canvas = pages.getByRole("img", { name: PDF_VIEW_TEXT.page(1, 1) });
   await expect(canvas).toBeVisible();
   await expect.poll(() => inkOn(canvas)).toBe(true);
-  await expect(page.getByRole("radio", { name: REVIEW_TEXT.noteView.pdf })).toBeChecked();
-  await expect(page.getByText(REVIEW_TEXT.pdf.failed)).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: NOTE_PDF_TEXT.noteView.pdf })).toBeChecked();
+  await expect(page.getByText(NOTE_PDF_TEXT.pdf.failed)).toHaveCount(0);
   await expectAccessible(page);
 
   const shown = page.getByRole("group", { name: PDF_VIEW_TEXT.controls }).getByText(/^\d+%$/);
@@ -54,9 +54,9 @@ test("a coder reads the original PDF beside the findings, drawn by the worker th
   await expect(shown).toHaveText(PDF_VIEW_TEXT.percent(larger ?? fitted));
   await expect.poll(() => inkOn(canvas)).toBe(true);
 
-  await page.getByRole("radio", { name: REVIEW_TEXT.noteView.text }).click();
+  await page.getByRole("radio", { name: NOTE_PDF_TEXT.noteView.text }).click();
   await expect(pages).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("radio", { name: REVIEW_TEXT.noteView.text })).toBeChecked();
+  await expect(page.getByRole("radio", { name: NOTE_PDF_TEXT.noteView.text })).toBeChecked();
   expect(refusals).toEqual([]);
 });

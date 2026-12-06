@@ -1,4 +1,4 @@
-import { request } from "./client";
+import { request, requestFile } from "./client";
 import { ApiError } from "./errors";
 import type {
   DocumentLink,
@@ -33,6 +33,11 @@ export async function getMyNote(noteId: string): Promise<ProviderRequests | null
     if (error instanceof ApiError && error.status === NOT_FOUND) return null;
     throw error;
   }
+}
+
+export async function getMyNoteDocumentFile(noteId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const { blob } = await requestFile(`${BASE}/notes/${encodeURIComponent(noteId)}/document/file`, { signal });
+  return blob.arrayBuffer();
 }
 
 export function getMyNoteDocument(requestId: string): Promise<DocumentLink> {

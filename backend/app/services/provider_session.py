@@ -36,6 +36,7 @@ __all__ = [
     "answers_of",
     "drop_closed_drafts",
     "provider_document_key",
+    "provider_pdf_note",
     "provider_requests",
     "save_draft",
     "session_request",
@@ -46,6 +47,7 @@ __all__ = [
 
 DRAFT_SAVED = "saved draft answers"
 NOT_OPEN = "this request is closed"
+OPENED_PDF = "opened PDF"
 NO_NOTE = "note not found"
 OPEN_STATUS = "sent"
 
@@ -95,11 +97,13 @@ async def provider_requests(
 
 async def provider_document_key(db: AsyncSession, actor: ProviderActor, request_id: str) -> str:
     request = await session_request(db, actor, request_id)
-    provider = await db.get_one(Provider, actor.provider_id)
-    note = await db.get_one(Note, request.note_id)
-    record_provider_access(db, actor, provider.name, "opened PDF", note_id=note.id)
-    await db.commit()
-    return note.file_key
+    return (await _opened_pdf(db, actor, request.note_id)).file_key
+
+
+async def provider_pdf_note(db: AsyncSession, actor: ProviderActor, note_id: str) -> Note:
+    if not any(item.note_id == note_id for item in await session_requests(db, actor)):
+        raise NotFound(NO_NOTE)
+    return await _opened_pdf(db, actor, note_id)
 
 
 async def drop_closed_drafts(db: AsyncSession) -> int:
@@ -141,6 +145,14 @@ def signer_label(provider: Provider) -> str:
 
 def signing_day(practice: Practice, moment: datetime) -> date:
     return moment.astimezone(zone_named(practice.time_zone)).date()
+
+
+async def _opened_pdf(db: AsyncSession, actor: ProviderActor, note_id: str) -> Note:
+    provider = await db.get_one(Provider, actor.provider_id)
+    note = await db.get_one(Note, note_id)
+    record_provider_access(db, actor, provider.name, OPENED_PDF, note_id=note.id)
+    await db.commit()
+    return note
 
 
 async def _card(

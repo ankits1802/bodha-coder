@@ -3,17 +3,19 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
 
 from app.api import provider_replies
 from app.api.bodies import SignatureDraftBody
 from app.api.request_bodies import DraftBody, LevelChangeBody, SignBody
-from app.api.responses.base import DocumentLink, ExactRoute
+from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
 from app.api.responses.respond import DraftSaved, MyNotes, ProviderRequests, SignedSet
 from app.api.responses.review_records import LevelChangeResult
 from app.api.responses.signatures import SignatureView
 from app.api.wiring import Mail, Sealer, SigningTools, Store
 from app.core.deps import Db, ProviderActor, provider_account, signing_provider_account
 from app.services import provider_home
+from app.services.note_files import PDF_TYPE
 
 router = APIRouter(prefix="/my-notes", tags=["provider"], route_class=ExactRoute)
 Account = Annotated[ProviderActor, Depends(provider_account)]
@@ -34,6 +36,12 @@ async def my_notes(db: Db, actor: Account) -> dict[str, Any]:
 @router.get("/notes/{note_id}", response_model=ProviderRequests)
 async def note(note_id: str, db: Db, store: Store, actor: Account) -> dict[str, Any]:
     return await provider_replies.requests_view(db, store, actor, note_id=note_id)
+
+
+@router.get("/notes/{note_id}/document/file", **file_download(PDF_TYPE))
+async def document_file(note_id: str, db: Db, store: Store, actor: Account) -> Response:
+    pdf = await provider_replies.document_file(db, store, actor, note_id)
+    return inline_file(pdf.content, PDF_TYPE, pdf.file_name)
 
 
 @router.get("/requests/{request_id}/document", response_model=DocumentLink)

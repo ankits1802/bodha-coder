@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { UnplacedQuotes } from "../components/UnplacedQuotes";
+import { UnplacedQuotes } from "../UnplacedQuotes";
 
 const QUOTES = ["Knee pain on both sides", "Left knee swelling", "Uses a cane", "Walks with a limp", "Ice twice daily"];
 

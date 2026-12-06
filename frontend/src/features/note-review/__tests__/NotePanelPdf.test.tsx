@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getNoteDocumentFile } from "@/lib/api/notes";
-import { NOTE_VIEW_KEY } from "../useNoteView";
+import { NOTE_VIEW_KEY } from "@/components/shared/note-pdf/useNoteView";
 import { Review, withPdf } from "./pdfReview";
 
 vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn() }));

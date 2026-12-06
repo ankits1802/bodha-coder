@@ -7,9 +7,10 @@ import type { LevelChangeBody, LevelChangeResult, LevelChangeView, ProviderReque
 import { LevelChangeForm, type LevelReply } from "./LevelChangeForm";
 import { LevelRows } from "./LevelRows";
 import { NotePanel } from "./NotePanel";
+import type { NotePlacement } from "./providerNote";
 import type { SessionHandle } from "./providerSession";
 import { RequestHeader } from "./RequestHeader";
-import { usePdf } from "./RequestSection";
+import { useHeaderPdf } from "./RequestSection";
 import { RESPOND_TEXT } from "./strings";
 import type { ProviderSigning } from "./useProviderSigning";
 
@@ -19,6 +20,7 @@ interface LevelSideProps {
   remembered: SignatureView | null;
   providerName: string;
   session: SessionHandle;
+  note: NotePlacement;
 }
 
 function Answered({ result }: { result: LevelChangeResult }) {
@@ -31,9 +33,9 @@ function Answered({ result }: { result: LevelChangeResult }) {
   );
 }
 
-export function LevelSide({ request, change, remembered, providerName, session }: LevelSideProps) {
+export function LevelSide({ request, change, remembered, providerName, session, note }: LevelSideProps) {
   const headingId = useId();
-  const pdf = usePdf(session, request.id);
+  const pdf = useHeaderPdf(session, request.id, note);
   const send = useAction(async (reply: LevelReply, signing: ProviderSigning) => {
     const choice = await signing.choose(session.channel);
     const body: LevelChangeBody = { ...reply, ...choice, request_id: request.id };
@@ -50,8 +52,8 @@ export function LevelSide({ request, change, remembered, providerName, session }
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-separator pt-7 first:border-t-0 first:pt-0">
-      <RequestHeader request={request} headingId={headingId} pdfPending={pdf.pending} pdfError={pdf.error} onOpenPdf={() => void pdf.run()} />
-      <NotePanel request={request} />
+      <RequestHeader request={request} headingId={headingId} pdf={pdf} />
+      {note === "inline" ? <NotePanel request={request} /> : null}
       {request.level_rows && request.level_rows.length > 0 ? <LevelRows rows={request.level_rows} /> : null}
       {result ? (
         <Answered result={result} />

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { NOTE_PDF_TEXT } from "../../src/components/shared/note-pdf/strings";
+import { PDF_VIEW_TEXT } from "../../src/components/shared/pdf-view/strings";
 import { SHARED_TEXT } from "../../src/components/shared/strings";
 import { SIGNATURE_TEXT } from "../../src/components/shared/signature/strings";
 import { MY_NOTES_TEXT } from "../../src/features/my-notes/strings";
@@ -31,6 +33,10 @@ test("a provider signs in, answers from My notes and reaches nothing else", asyn
   await expect(heading(page, RESPOND_TEXT.noteTitle)).toBeVisible();
   const visit = page.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
+  const note = page.getByRole("region", { name: RESPOND_TEXT.yourNote });
+  await expect(note.getByRole("group", { name: PDF_VIEW_TEXT.controls })).toBeVisible();
+  await expect(note.getByRole("region", { name: NOTE_PDF_TEXT.pdf.pages }).getByRole("img", { name: /^Page 1 of / })).toBeVisible();
+  await expect(note.getByText(NOTE_PDF_TEXT.pdf.failed)).toHaveCount(0);
   await expectAccessible(page);
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await page.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();
