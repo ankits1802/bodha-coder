@@ -848,7 +848,8 @@ in the sidebar.
 ### Search, Assigned to you and keyboard shortcuts
 
 - **Search** (or Ctrl+K, or /) finds any note by patient, provider, file name or code, including approved
-  and exported ones. It is there for everyone who can open notes.
+  and exported ones. It is there for everyone who can open notes. Typing a word such as appearance, theme,
+  dark or text size also offers **Appearance** above the notes. **Help** has an **Appearance** section too.
 - **Assigned to you**, on Today and on the **Training** page, lists blind audits and training sets you are
   asked to code. **Code** opens the next note; training then shows **How you compared** with the final
   claim and Bodha.

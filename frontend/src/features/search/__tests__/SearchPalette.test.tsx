@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeOverlay, openOverlay } from "@/components/shared/overlays";
 import { searchNotes } from "@/lib/api/search";
@@ -11,6 +12,13 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api/search", () => ({ searchNotes: vi.fn() }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 function signIn(role: Role, { billingOnly = false }: { billingOnly?: boolean } = {}): void {
   const user: User = {
@@ -109,6 +117,24 @@ describe("SearchPalette", () => {
     act(() => openOverlay("search"));
     fireEvent.change(await screen.findByRole("combobox", { name: "Search" }), { target: { value: "zz" } });
     expect(await screen.findByText("No notes found")).toBeInTheDocument();
+  });
+
+  it("offers Appearance when the words ask for it and closes on the way there", async () => {
+    signIn("coder");
+    vi.mocked(searchNotes).mockResolvedValue({ items: [], limit: 50 });
+    render(<SearchPalette />);
+    act(() => openOverlay("search"));
+    const box = await screen.findByRole("combobox", { name: "Search" });
+    fireEvent.change(box, { target: { value: "re" } });
+    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
+
+    fireEvent.change(box, { target: { value: "Dark mode" } });
+    const link = within(screen.getByRole("navigation", { name: "Pages" })).getByRole("link", { name: /Appearance/ });
+
+    expect(link).toHaveAttribute("href", "/account#appearance");
+    expect(link).toHaveTextContent("Account");
+    fireEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Search" })).not.toBeInTheDocument());
   });
 
   it("is not offered to a role that cannot read notes", () => {

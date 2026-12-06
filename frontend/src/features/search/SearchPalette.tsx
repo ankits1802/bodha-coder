@@ -13,13 +13,15 @@ import type { NoteSummary } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 import { canSearch } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
+import { SearchPageLinks } from "./SearchPageLinks";
+import { matchingPages } from "./searchPages";
 import { SearchResultList } from "./SearchResultList";
 import { SEARCH_TEXT } from "./strings";
 import { useNoteSearch } from "./useNoteSearch";
 
 const REMOTE_TEXT = { loading: SEARCH_TEXT.searching, empty: SEARCH_TEXT.empty, retry: SEARCH_TEXT.retry };
 
-function SearchBox({ onOpen }: { onOpen: (note: NoteSummary) => void }) {
+function SearchBox({ onOpen, onLeave }: { onOpen: (note: NoteSummary) => void; onLeave: () => void }) {
   const [text, setText] = useState("");
   const listId = useId();
   const search = useNoteSearch(text);
@@ -48,6 +50,7 @@ function SearchBox({ onOpen }: { onOpen: (note: NoteSummary) => void }) {
         }}
         onKeyDown={onKeyDown}
       />
+      <SearchPageLinks pages={matchingPages(text)} onOpen={onLeave} />
       {search.ready ? (
         <RemoteView state={state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0} onRetry={search.remote.reload}>
           {(data) => (
@@ -84,7 +87,7 @@ export function SearchPalette() {
       size="lg"
       footer={<Button onClick={closeOverlay}>{SEARCH_TEXT.close}</Button>}
     >
-      <SearchBox onOpen={openNote} />
+      <SearchBox onOpen={openNote} onLeave={closeOverlay} />
     </Dialog>
   );
 }
