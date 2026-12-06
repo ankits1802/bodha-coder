@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.models import PRACTICE_REALM, Organization, OrganizationMembership, User, utcnow
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity
 from app.services.hq_organizations import hq_organization
 from app.services.memberships import BLOCKED, INVITED
@@ -37,8 +37,9 @@ BLOCKED_ACCOUNT = "this account is blocked"
 async def add_organization_admin(
     db: AsyncSession, messenger: Messenger, actor: Actor, organization_id: str, *, name: str, email: str, reason: str
 ) -> User:
+    address = await hold_email(db, email)
     organization = await hq_organization(db, organization_id)
-    person = await _admin_account(db, name=name, email=email)
+    person = await _admin_account(db, name=name, address=address)
     membership = await _membership(db, person.id, organization.id)
     if membership is not None and membership.ended_at is None:
         raise Conflict(ALREADY_ADMIN)
@@ -57,8 +58,7 @@ async def add_organization_admin(
     return person
 
 
-async def _admin_account(db: AsyncSession, *, name: str, email: str) -> User:
-    address = normal_email(email)
+async def _admin_account(db: AsyncSession, *, name: str, address: str) -> User:
     person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is None:
         if await email_in_use(db, address, PRACTICE_REALM):

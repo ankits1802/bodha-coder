@@ -9,7 +9,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.core.roles import ADMIN_ROLE, ADMINS
 from app.models import CLOSED_STATUSES, PRACTICE_REALM, Practice, PracticeMembership, User
-from app.services.account_lookup import account_by_email
+from app.services.account_lookup import account_by_email, hold_email
 from app.services.audit_log import record_activity, record_practice_access
 from app.services.memberships import ACTIVE, BLOCKED, INVITED, active_members, membership_in, retire_legacy_link
 from app.services.plan_limits import ensure_user_room
@@ -36,12 +36,13 @@ class Appointment:
 async def appoint_admin(
     db: AsyncSession, messenger: Messenger, actor: Actor, practice_id: str, appointment: Appointment
 ) -> str:
+    address = await hold_email(db, appointment.email)
     practice = await db.get(Practice, practice_id, with_for_update=True)
     if practice is None:
         raise NotFound("practice not found")
     if practice.status in CLOSED_STATUSES:
         raise Conflict(CLOSED_PRACTICE)
-    person = await account_by_email(db, appointment.email, (PRACTICE_REALM,))
+    person = await account_by_email(db, address, (PRACTICE_REALM,))
     current = await membership_in(db, person.id, practice.id) if person is not None else None
     if person is not None and current is not None and current.ended_at is None:
         outcome = await _promote(db, actor, practice, Member(person, current))

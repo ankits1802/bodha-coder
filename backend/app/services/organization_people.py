@@ -10,7 +10,7 @@ from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
 from app.core.errors import Conflict, Forbidden, Invalid
 from app.core.roles import ADMINS, INVITABLE_ROLES
 from app.models import PRACTICE_REALM, Organization, Practice, PracticeMembership, User
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity, record_practice_access
 from app.services.memberships import INVITED, active_members, enrol, membership_in
 from app.services.organizations import organization_practice
@@ -41,8 +41,8 @@ async def add_person(
     email: str,
     placements: list[Placement],
 ) -> User:
+    address = await hold_email(db, email)
     practices = await _placed_practices(db, organization, placements)
-    address = normal_email(email)
     person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is None and await email_in_use(db, address, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)

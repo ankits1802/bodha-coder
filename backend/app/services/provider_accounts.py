@@ -8,7 +8,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import PRACTICE_REALM, PracticeMembership, Provider, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_access, record_activity
 from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, enrol, membership_in, retire_legacy_link
 from app.services.team import EMAIL_TAKEN, reset_two_step, send_added, send_invite
@@ -140,7 +140,7 @@ async def _provider(db: AsyncSession, actor: Actor, provider_id: str) -> Provide
 
 
 async def _account_for(db: AsyncSession, provider: Provider) -> User:
-    address = normal_email(provider.email or "")
+    address = await hold_email(db, provider.email or "")
     person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is None:
         if await email_in_use(db, address, PRACTICE_REALM):

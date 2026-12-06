@@ -3,14 +3,23 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import hold_transaction_lock
 from app.core.realms import account_space
 from app.models import User
 
-__all__ = ["account_by_email", "email_in_use", "normal_email"]
+__all__ = ["account_by_email", "email_in_use", "hold_email", "normal_email"]
+
+EMAIL_LOCK = "account email {address}"
 
 
 def normal_email(email: str) -> str:
     return email.strip().lower()
+
+
+async def hold_email(db: AsyncSession, email: str) -> str:
+    address = normal_email(email)
+    await hold_transaction_lock(db, EMAIL_LOCK.format(address=address))
+    return address
 
 
 async def account_by_email(db: AsyncSession, email: str, realms: tuple[str, ...]) -> User | None:
