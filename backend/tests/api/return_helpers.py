@@ -6,7 +6,10 @@ from sqlalchemy import select
 from app.ai.audit import AuditChecklistOutput, RiskArea
 from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
 from app.core.db import SessionFactory
-from app.models import NoteReturn
+from app.models import Note, NoteReturn, User
+from app.services.inbox import Notice, notify
+from app.services.placement import refresh_placement
+from app.services.routing import CHANGE_KINDS
 from tests.builders import (
     Harness,
     Practice,
@@ -20,6 +23,7 @@ from tests.em_reports import em_at
 
 FLAG = "Exam text copied from the last visit"
 RETURN = {"reason": "level_not_supported", "note": "Exam repeated from the last visit"}
+QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
 COMPLIANCE = {"name": "Jordan Diaz", "email": "jordan@lakeside.example.com", "role": "compliance"}
 CODER = {"name": "Priya Nair", "email": "priya@lakeside.example.com", "role": "coder"}
 
@@ -65,9 +69,41 @@ async def flag(harness: Harness, headers: dict[str, str], note_id: str) -> None:
     assert flagged.status_code == 200, flagged.text
 
 
-async def send_back(harness: Harness, headers: dict[str, str], note_id: str, reason: dict | None = RETURN) -> Response:
-    body = {"decision": "return", "return_reason": reason} if reason else {"decision": "return", "reason": FLAG}
-    return await harness.client.post(f"/api/notes/{note_id}/compliance", headers=headers, json=body)
+async def ask_for_addendum(harness: Harness, headers: dict[str, str], note_id: str) -> Response:
+    body = {"questions": [QUESTION], "channel": "email"}
+    return await harness.client.post(f"/api/notes/{note_id}/ask", headers=headers, json=body)
+
+
+def returnable_items(detail: dict) -> list[str]:
+    return sorted(
+        item["key"]
+        for item in detail["findings"]
+        if item["kind"] in CHANGE_KINDS and not item["key"].startswith("hcc") and len(item["allowed"]) >= 2
+    )
+
+
+async def returned_before(note_id: str, *, items: list[str], tell: str | None = None) -> None:
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, note_id)
+        returner = await db.scalar(select(User).where(User.email == COMPLIANCE["email"]))
+        record = NoteReturn(
+            practice_id=note.practice_id,
+            note_id=note.id,
+            analysis_id=note.current_analysis_id,
+            actor_id=returner.id,
+            actor_role="compliance",
+            reason=RETURN["reason"],
+            note=RETURN["note"],
+            flag_reason=note.flag_reason,
+            finding_keys=items,
+        )
+        db.add(record)
+        await db.flush()
+        note.flag_reason, note.compliance_cleared_by, note.returned_at = None, returner.id, record.created_at
+        await refresh_placement(db, note)
+        notice = Notice("compliance_returned", returner.name, returner.id, note.id, {"reason": RETURN["reason"]})
+        await notify(db, note.practice_id, [tell] if tell else [], notice)
+        await db.commit()
 
 
 async def stored_returns(note_id: str) -> list[NoteReturn]:

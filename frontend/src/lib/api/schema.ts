@@ -4983,10 +4983,9 @@ export interface components {
             claim: components["schemas"]["ElementComparison"];
         };
         ComplianceBody: {
-            decision: "confirm" | "return" | "keep";
+            decision: "confirm" | "keep";
             override?: components["schemas"]["OverrideBody"] | null;
             reason?: string | null;
-            return_reason?: components["schemas"]["ReturnReasonBody"] | null;
         };
         ComplianceList: {
             items: components["schemas"]["ComplianceRow"][];
@@ -7093,10 +7092,6 @@ export interface components {
         };
         RetryBody: {
             note_ids?: string[] | null;
-        };
-        ReturnReasonBody: {
-            note?: string | null;
-            reason: "level_not_supported" | "documentation_missing" | "coding_error" | "ask_provider" | "payer_policy" | "other";
         };
         ReturnRecord: {
             at: string;

@@ -4,7 +4,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.db import SessionFactory
 from app.services.approval import RETURNED_ALONE, UNDECIDED_RETURN
-from tests.api.inbox_helpers import entries, inbox_of, stored_items
+from tests.api.inbox_helpers import entries, inbox_of
 from tests.api.return_helpers import (
     CODER,
     FLAG,
@@ -13,43 +13,43 @@ from tests.api.return_helpers import (
     decide_again,
     flag,
     note_at_risk,
-    send_back,
+    returnable_items,
+    returned_before,
     stored_returns,
 )
 from tests.api.review_helpers import approve, note_detail
 from tests.builders import invite_member, reviewed_note, sign_in
 
 RETURNED_ITEMS = ["dx:E11.9", "dx:I10", "dx:I12.9", "dx:N18.30", "dx:R20.2", "em"]
-SAID = "Level not supported: Exam repeated from the last visit"
 
 
-async def test_a_return_needs_a_structured_reason(harness, icd_catalog):
+async def test_compliance_can_no_longer_return_a_note_to_the_coder(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await flag(harness, practice.admin, note_id)
     compliance = await compliance_member(harness, practice)
+    path = f"/api/notes/{note_id}/compliance"
 
-    assert (await send_back(harness, compliance, note_id, None)).status_code == 422
-    assert (await send_back(harness, compliance, note_id, {"reason": "other"})).status_code == 422
-    assert (await send_back(harness, compliance, note_id, {"reason": "looks_fine"})).status_code == 422
+    refused = [
+        await harness.client.post(path, headers=compliance, json=body)
+        for body in ({"decision": "return", "return_reason": RETURN}, {"decision": "return", "reason": FLAG})
+    ]
+
+    assert [reply.status_code for reply in refused] == [422, 422]
     assert await stored_returns(note_id) == []
-    assert (await send_back(harness, compliance, note_id)).status_code == 200
+    note = (await note_detail(harness, practice, note_id))["note"]
+    assert (note["lane"], note["flag_reason"], note["returned"]) == ("compliance", FLAG, None)
 
 
-async def test_a_return_keeps_its_reason_the_cleared_flag_and_the_items_to_decide_again(harness, icd_catalog):
+async def test_a_note_returned_before_keeps_its_reason_the_cleared_flag_and_the_items_to_decide_again(
+    harness, icd_catalog
+):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await flag(harness, practice.admin, note_id)
-    compliance = await compliance_member(harness, practice)
+    await compliance_member(harness, practice)
+    assert returnable_items(await note_detail(harness, practice, note_id)) == RETURNED_ITEMS
 
-    assert (await send_back(harness, compliance, note_id)).status_code == 200
+    await returned_before(note_id, items=RETURNED_ITEMS)
 
-    [stored] = await stored_returns(note_id)
-    assert (stored.reason, stored.note, stored.flag_reason, stored.actor_role) == (
-        RETURN["reason"],
-        RETURN["note"],
-        FLAG,
-        "compliance",
-    )
-    assert sorted(stored.finding_keys) == RETURNED_ITEMS
     detail = await note_detail(harness, practice, note_id)
     [record] = detail["history"]["returns"]
     assert {key: value for key, value in record.items() if key != "at"} == {
@@ -66,21 +66,13 @@ async def test_a_return_keeps_its_reason_the_cleared_flag_and_the_items_to_decid
         "Jordan Diaz",
         6,
     )
-    last = detail["history"]["changes"][-1]
-    assert (last["field"], last["old"], last["new"], last["reason"], last["by"]) == (
-        "flag",
-        FLAG,
-        None,
-        SAID,
-        "Jordan Diaz",
-    )
 
 
 async def test_a_returned_note_is_approved_only_after_a_fresh_decision_on_each_returned_item(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await flag(harness, practice.admin, note_id)
-    compliance = await compliance_member(harness, practice)
-    await send_back(harness, compliance, note_id)
+    await compliance_member(harness, practice)
+    await returned_before(note_id, items=RETURNED_ITEMS)
 
     detail = await note_detail(harness, practice, note_id)
     assert (detail["note"]["lane"], detail["note"]["lane_reason"], detail["note"]["headline"]) == (
@@ -101,13 +93,15 @@ async def test_a_returned_note_is_approved_only_after_a_fresh_decision_on_each_r
     assert (await note_detail(harness, practice, note_id))["note"]["returned"] is None
 
 
-async def test_a_critical_risk_alone_returns_to_the_coder_and_is_never_approved_in_bulk(harness, icd_catalog):
+async def test_a_note_returned_with_a_critical_risk_waits_for_the_coder_and_is_never_approved_in_bulk(
+    harness, icd_catalog
+):
     practice, note_id = await note_at_risk(harness, icd_catalog)
     before = await note_detail(harness, practice, note_id)
     assert (before["note"]["lane"], before["note"]["lane_reason"]) == ("compliance", "audit_risk")
-    compliance = await compliance_member(harness, practice)
+    await compliance_member(harness, practice)
 
-    assert (await send_back(harness, compliance, note_id)).status_code == 200
+    await returned_before(note_id, items=returnable_items(before))
 
     detail = await note_detail(harness, practice, note_id)
     assert (detail["note"]["lane"], detail["note"]["lane_reason"], detail["note"]["headline"]) == (
@@ -124,27 +118,25 @@ async def test_a_critical_risk_alone_returns_to_the_coder_and_is_never_approved_
     assert (await approve(harness, practice, note_id)).status_code == 200
 
 
-async def test_the_return_tells_the_coder_who_flagged_the_note_with_the_reason_only(harness, icd_catalog):
+async def test_an_earlier_return_notice_still_reads_in_the_inbox_of_the_coder_who_flagged(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
-    await invite_member(harness, practice, **CODER)
+    coder_id = await invite_member(harness, practice, **CODER)
     coder = await sign_in(harness.client, CODER["email"], secret_box=practice.secrets)
     await flag(harness, coder, note_id)
-    compliance = await compliance_member(harness, practice)
+    await compliance_member(harness, practice)
 
-    assert (await send_back(harness, compliance, note_id)).status_code == 200
+    await returned_before(note_id, items=RETURNED_ITEMS, tell=coder_id)
 
     assert entries(await inbox_of(harness, coder)) == [
         ("compliance_returned", "Jordan Diaz", note_id, {"reason": "level_not_supported"})
     ]
-    assert entries(await inbox_of(harness, practice.admin)) == []
-    [item] = [row for row in await stored_items() if row.kind == "compliance_returned"]
-    assert item.payload == {"reason": "level_not_supported"}
 
 
 async def test_a_stored_return_cannot_be_changed_or_removed(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await flag(harness, practice.admin, note_id)
-    await send_back(harness, await compliance_member(harness, practice), note_id)
+    await compliance_member(harness, practice)
+    await returned_before(note_id, items=RETURNED_ITEMS)
     for statement in ("UPDATE note_returns SET reason = 'other', note = 'changed'", "DELETE FROM note_returns"):
         async with SessionFactory() as db:
             with pytest.raises(DBAPIError, match="refused on"):

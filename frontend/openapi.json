@@ -4465,7 +4465,6 @@
           "decision": {
             "enum": [
               "confirm",
-              "return",
               "keep"
             ],
             "title": "Decision",
@@ -4492,16 +4491,6 @@
               }
             ],
             "title": "Reason"
-          },
-          "return_reason": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReturnReasonBody"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -18794,40 +18783,6 @@
           }
         },
         "title": "RetryBody",
-        "type": "object"
-      },
-      "ReturnReasonBody": {
-        "additionalProperties": false,
-        "properties": {
-          "note": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "reason": {
-            "enum": [
-              "level_not_supported",
-              "documentation_missing",
-              "coding_error",
-              "ask_provider",
-              "payer_policy",
-              "other"
-            ],
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "title": "ReturnReasonBody",
         "type": "object"
       },
       "ReturnRecord": {
