@@ -16,6 +16,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN mkdir -p public \
     && npm run build \
+    && test -s "public/pdfjs/$(node -p "require('pdfjs-dist/package.json').version")/pdf.worker.min.mjs" \
     && cd .next/standalone \
     && grep -rlF --exclude-dir=node_modules "$BACKEND_URL_PLACEHOLDER" . > /tmp/backend-url-files \
     && grep -qxF ./.next/routes-manifest.json /tmp/backend-url-files \

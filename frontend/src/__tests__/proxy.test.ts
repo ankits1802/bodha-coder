@@ -179,11 +179,22 @@ describe("next.config headers", () => {
     },
   );
 
-  it("lets the browser keep the PDF viewer's files, whose path names their version", async () => {
-    const response = await unstable_getResponseFromNextConfig({ url: `${SITE}/pdfjs/6.5.438/pdf.worker.min.mjs`, nextConfig });
-    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
-    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-  });
+  it.each(["pdf.worker.min.mjs", "wasm/jbig2_nowasm_fallback.js", "wasm/openjpeg_nowasm_fallback.js", "cmaps/78-EUC-H.bcmap", "standard_fonts/FoxitSerif.pfb"])(
+    "lets the browser keep the PDF viewer's file %s, whose path names its version",
+    async (file) => {
+      const response = await unstable_getResponseFromNextConfig({ url: `${SITE}/pdfjs/6.5.438/${file}`, nextConfig });
+      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    },
+  );
+
+  it.each(["/pdfjs/6.5.438/pdf.worker.min.mjs", "/pdfjs/6.5.438/wasm/jbig2_nowasm_fallback.js"])(
+    "sends the page's policy with the PDF script %s, so the worker runs under it",
+    (path) => {
+      expect(runsOn(path)).toBe(true);
+      expect(policyFor(path)).toContain("worker-src 'self';");
+    },
+  );
 
   it("leaves the cache of other files to Next.js", async () => {
     const response = await unstable_getResponseFromNextConfig({ url: `${SITE}/today`, nextConfig });
