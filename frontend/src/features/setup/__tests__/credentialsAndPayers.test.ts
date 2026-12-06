@@ -59,6 +59,7 @@ describe("credentialing details", () => {
       phone: null,
       channel: "email",
       sign_in: null,
+      sign_in_email: null,
       active: true,
       details: { ...detailsFrom(EMPTY), bills_under: "group", group_npi: "1234567893" },
     };

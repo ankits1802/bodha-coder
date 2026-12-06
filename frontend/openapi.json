@@ -15815,6 +15815,17 @@
             ],
             "title": "Sign In"
           },
+          "sign_in_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In Email"
+          },
           "specialty": {
             "anyOf": [
               {
@@ -15840,7 +15851,8 @@
           "active",
           "details",
           "payer",
-          "sign_in"
+          "sign_in",
+          "sign_in_email"
         ],
         "title": "Provider",
         "type": "object"

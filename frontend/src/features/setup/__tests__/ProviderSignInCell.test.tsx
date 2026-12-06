@@ -23,6 +23,7 @@ const VARGA: Provider = {
   phone: null,
   channel: "email",
   sign_in: null,
+  sign_in_email: null,
   active: true,
   details: {
     taxonomy_code: null,
@@ -82,5 +83,13 @@ describe("a provider's sign-in in Settings", () => {
     await user.click(within(dialog).getByRole("button", { name: "Remove sign-in" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(removeProviderSignIn).toHaveBeenCalledWith("prov-1");
+  });
+
+  it("names the sign-in email only when it is not the provider's own", () => {
+    const { unmount } = render(<ProviderSignInCell provider={{ ...VARGA, sign_in: "active" }} onChanged={vi.fn()} />);
+    expect(screen.queryByText(/Different sign-in email/)).not.toBeInTheDocument();
+    unmount();
+    render(<ProviderSignInCell provider={{ ...VARGA, sign_in: "active", sign_in_email: "elena@varga.example.com" }} onChanged={vi.fn()} />);
+    expect(screen.getByText("Different sign-in email: elena@varga.example.com")).toBeInTheDocument();
   });
 });

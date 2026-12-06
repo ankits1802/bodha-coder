@@ -12,6 +12,7 @@ from tests.api.provider_account_helpers import (
     provider_account,
     provider_memberships,
     second_provider,
+    sign_in_emails,
     sign_in_path,
     sign_in_status,
 )
@@ -103,6 +104,25 @@ async def test_only_admins_invite_providers_and_the_team_never_holds_a_provider(
     assert VARGA not in [member["email"] for member in team]
     assert changed.status_code == 404
     assert invited.status_code == 403
+
+
+async def test_admins_see_on_the_provider_row_a_sign_in_email_that_is_not_the_rows(harness):
+    practice = await practice_with_provider(harness)
+    await provider_account(harness, practice)
+    await invite_member(harness, practice, name="Sam Patel", email=CODER, role="coder")
+    coder = await sign_in(harness.client, CODER, secret_box=practice.secrets)
+    path = f"/api/providers/{practice.provider_id}"
+
+    recased = await harness.client.put(path, headers=practice.admin, json={**VARGA_BODY, "email": VARGA.upper()})
+    unchanged = await sign_in_emails(harness, practice.admin)
+    elsewhere = {**VARGA_BODY, "email": "elena@varga.example.com"}
+    moved = await harness.client.put(path, headers=practice.admin, json=elsewhere)
+
+    assert (recased.status_code, moved.status_code) == (204, 204)
+    assert unchanged == {"Elena Varga": None}
+    assert await sign_in_emails(harness, practice.admin) == {"Elena Varga": VARGA}
+    assert await sign_in_emails(harness, coder) == {"Elena Varga": None}
+    assert await sign_in_status(harness, practice) == {"Elena Varga": "active"}
 
 
 async def test_provider_accounts_hold_no_seats(harness):

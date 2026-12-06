@@ -118,7 +118,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   with an email: they get an email to set a password and then sign in to see their own notes
   ([Provider signed in](#provider-signed-in)). The column then shows **Invited** with **Resend invite**, or
   **Signs in** with **Reset two-step** (they set it up again at their next sign-in); **Remove sign-in**
-  (confirmed) ends it. Making the provider inactive or removing them ends
+  (confirmed) ends it. When the provider's email was changed after the invite, the column also shows
+  **Different sign-in email** with the address they sign in with, where their reminders go once they
+  sign in. Making the provider inactive or removing them ends
   the sign-in too. An email that already signs in to the practice, as a team member or another provider,
   is refused. Provider accounts do not use seats and are not listed under Team.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing

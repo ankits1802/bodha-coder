@@ -6756,6 +6756,7 @@ export interface components {
             phone: string | null;
             place_code: string | null;
             sign_in: ("invited" | "active" | "blocked") | null;
+            sign_in_email: string | null;
             specialty: string | null;
         };
         ProviderAgreement: {

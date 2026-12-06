@@ -144,6 +144,7 @@ export const PROVIDER_TEXT = {
   columns: { name: "Name", specialty: "Specialty", npi: "NPI", place: "Usual place", channel: "Questions by", signIn: "Sign-in", edit: "Edit" },
   signIn: {
     states: { invited: "Invited", active: "Signs in", blocked: "Blocked" } satisfies Record<ProviderSignIn, string>,
+    otherEmail: (email: string) => `Different sign-in email: ${email}`,
     invite: "Invite to sign in",
     inviteFor: (name: string) => `Invite to sign in for ${name}`,
     resend: "Resend invite",

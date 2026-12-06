@@ -27,6 +27,7 @@ const PREFERS_TEXT: Provider = {
   phone: PHONE,
   channel: "sms",
   sign_in: null,
+  sign_in_email: null,
   active: true,
   details: {
     taxonomy_code: null,
