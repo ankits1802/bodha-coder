@@ -1,31 +1,31 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { batchCounts, type BatchCounts } from "@/components/shared/batchProgress";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { placeName, type PlaceNames } from "@/hooks/usePlaceNames";
-import type { BatchProgress } from "@/lib/api/types";
+import type { BatchProgress, MoreBatches } from "@/lib/api/types";
 import { formatCalendarDay, formatCount } from "@/lib/format";
 import { TODAY_TEXT } from "../strings";
 
+const LINK = "text-subhead font-medium text-label underline";
+
 interface BeingReadProps {
   batches: BatchProgress[];
+  more: MoreBatches | null;
   placeNames: PlaceNames;
   canUpload: boolean;
   canOpenQueue: boolean;
 }
 
-function BatchState({ batchId, counts, canOpenQueue }: { batchId: string; counts: BatchCounts; canOpenQueue: boolean }) {
+function ReadState({ counts, link }: { counts: BatchCounts; link: ReactNode }) {
   if (counts.failed > 0) {
     return (
       <span className="flex flex-wrap items-center justify-between gap-3">
         <StatusDot tone="bad">{TODAY_TEXT.failed(formatCount(counts.failed))}</StatusDot>
-        {canOpenQueue ? (
-          <Link href={`/queue?batch=${encodeURIComponent(batchId)}`} className="text-subhead font-medium text-label underline">
-            {TODAY_TEXT.openQueue}
-          </Link>
-        ) : null}
+        {link}
       </span>
     );
   }
@@ -33,16 +33,7 @@ function BatchState({ batchId, counts, canOpenQueue }: { batchId: string; counts
   return <span className="text-footnote text-secondary">{text}</span>;
 }
 
-interface BatchRowProps {
-  batch: BatchProgress;
-  placeNames: PlaceNames;
-  canOpenQueue: boolean;
-}
-
-function BatchRow({ batch, placeNames, canOpenQueue }: BatchRowProps) {
-  const counts = batchCounts(batch);
-  const place = placeName(placeNames, batch.place_code) ?? batch.place_code;
-  const name = TODAY_TEXT.batchName(batch.provider_name, place, formatCalendarDay(batch.service_date));
+function ProgressRow({ name, counts, children }: { name: string; counts: BatchCounts; children: ReactNode }) {
   const complete = counts.pending === 0 && counts.failed === 0;
   return (
     <li className="flex flex-col gap-2 px-4.5 py-3.5">
@@ -52,18 +43,44 @@ function BatchRow({ batch, placeNames, canOpenQueue }: BatchRowProps) {
           {TODAY_TEXT.progress(formatCount(counts.finished), formatCount(counts.total))}
         </span>
       </span>
-      <ProgressBar
-        label={TODAY_TEXT.progressLabel(name)}
-        value={counts.finished}
-        max={counts.total}
-        tone={complete ? "ok" : "neutral"}
-      />
-      <BatchState batchId={batch.id} counts={counts} canOpenQueue={canOpenQueue} />
+      <ProgressBar label={TODAY_TEXT.progressLabel(name)} value={counts.finished} max={counts.total} tone={complete ? "ok" : "neutral"} />
+      {children}
     </li>
   );
 }
 
-export function BeingRead({ batches, placeNames, canUpload, canOpenQueue }: BeingReadProps) {
+function BatchRow({ batch, placeNames, canOpenQueue }: { batch: BatchProgress; placeNames: PlaceNames; canOpenQueue: boolean }) {
+  const counts = batchCounts(batch);
+  const place = placeName(placeNames, batch.place_code) ?? batch.place_code;
+  const link = canOpenQueue ? (
+    <Link href={`/queue?batch=${encodeURIComponent(batch.id)}`} className={LINK}>
+      {TODAY_TEXT.openQueue}
+    </Link>
+  ) : null;
+  return (
+    <ProgressRow name={TODAY_TEXT.batchName(batch.provider_name, place, formatCalendarDay(batch.service_date))} counts={counts}>
+      <ReadState counts={counts} link={link} />
+    </ProgressRow>
+  );
+}
+
+function MoreRow({ more, canUpload }: { more: MoreBatches; canUpload: boolean }) {
+  const counts = batchCounts(more);
+  return (
+    <ProgressRow name={TODAY_TEXT.moreBatches(formatCount(more.batches))} counts={counts}>
+      <span className="flex flex-wrap items-center justify-between gap-3">
+        <ReadState counts={counts} link={null} />
+        {canUpload ? (
+          <Link href="/upload" className={LINK}>
+            {TODAY_TEXT.allUploads}
+          </Link>
+        ) : null}
+      </span>
+    </ProgressRow>
+  );
+}
+
+export function BeingRead({ batches, more, placeNames, canUpload, canOpenQueue }: BeingReadProps) {
   return (
     <section aria-labelledby="today-being-read" className="flex min-w-0 flex-[2_1_20rem] flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -84,6 +101,7 @@ export function BeingRead({ batches, placeNames, canUpload, canOpenQueue }: Bein
             {batches.map((batch) => (
               <BatchRow key={batch.id} batch={batch} placeNames={placeNames} canOpenQueue={canOpenQueue} />
             ))}
+            {more ? <MoreRow more={more} canUpload={canUpload} /> : null}
           </ul>
         )}
       </Panel>

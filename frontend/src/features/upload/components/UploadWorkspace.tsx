@@ -1,40 +1,50 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { useAction } from "@/hooks/useAction";
 import type { UploadResult } from "@/lib/api/types";
-import { uploadNotes } from "@/lib/api/uploads";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
-import { canStartUpload, includedEntries, makeUploadForm, type References } from "../uploadEntries";
+import { canStartUpload, includedEntries, type References, type UploadEntry } from "../uploadEntries";
 import { useUploadEntries } from "../useUploadEntries";
+import { useUploadSending } from "../useUploadSending";
 import { DropZone } from "./FilePicker";
-import { FileTable } from "./FileTable";
+import { FileTable, filePageOf } from "./FileTable";
 import { PlanPanel } from "./PlanPanel";
 import { UploadBar } from "./UploadBar";
-import { UploadDone } from "./UploadDone";
+import { NAMES_LISTED, UploadDone } from "./UploadDone";
+import { UploadProgress } from "./UploadProgress";
 
 interface UploadWorkspaceProps {
   references: References;
   onUploaded: () => void;
 }
 
+function SkippedFiles({ names }: { names: string[] }) {
+  const words = UPLOAD_TEXT.files;
+  if (names.length === 0) return null;
+  return <InlineAlert tone="warn">{names.length > NAMES_LISTED ? words.onlyNotesCount(names.length) : words.onlyNotes(names.join(", "))}</InlineAlert>;
+}
+
 export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps) {
   const [visitType, setVisitType] = useState<string>(VISIT_TYPES[0]);
   const [result, setResult] = useState<UploadResult | null>(null);
+  const [page, setPage] = useState(0);
   const files = useUploadEntries(references);
-  const upload = useAction((form: FormData) => uploadNotes(form));
+  const sending = useUploadSending(files.removeSent);
   const included = includedEntries(files.entries);
 
   function more(): void {
     files.reset();
-    upload.clearError();
+    sending.clear();
     setResult(null);
+    setPage(0);
   }
 
   function addFiles(chosen: File[]): void {
+    if (sending.progress) return;
     if (result) more();
     void files.addFiles(chosen);
   }
@@ -42,18 +52,22 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
   useDroppedFiles(addFiles);
 
   async function start(): Promise<void> {
-    const outcome = await upload.run(makeUploadForm(visitType, files.entries));
-    if (!outcome.ok) return;
-    setResult(outcome.value);
+    const outcome = await sending.send(visitType, files.entries);
+    if (!outcome.complete || !outcome.sent) return;
+    setResult(outcome.sent);
     onUploaded();
   }
 
-  if (result) return <UploadDone result={result} onMore={more} />;
+  function reveal(entry: UploadEntry): void {
+    flushSync(() => setPage(filePageOf(files.entries.indexOf(entry))));
+  }
 
+  if (result) return <UploadDone result={result} onMore={more} />;
+  if (sending.progress) return <UploadProgress progress={sending.progress} />;
   if (files.entries.length === 0) {
     return (
       <>
-        {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyNotes(files.skipped.join(", "))}</InlineAlert> : null}
+        <SkippedFiles names={files.skipped} />
         <DropZone onFiles={addFiles} />
       </>
     );
@@ -69,12 +83,15 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
         onPayer={files.choosePayerAll}
         onVisitType={setVisitType}
       />
-      {files.skipped.length > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.onlyNotes(files.skipped.join(", "))}</InlineAlert> : null}
-      {files.previewError ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.previewFailed}</InlineAlert> : null}
+      {sending.sent ? <InlineAlert tone="ok">{UPLOAD_TEXT.done.accepted(sending.sent.accepted.length)}</InlineAlert> : null}
+      <SkippedFiles names={files.skipped} />
+      {files.unread > 0 ? <InlineAlert tone="warn">{UPLOAD_TEXT.files.previewFailed(files.unread)}</InlineAlert> : null}
       <FileTable
         entries={files.entries}
         references={references}
-        previewing={files.previewing}
+        reading={files.reading}
+        page={page}
+        onPage={setPage}
         onUpdate={files.update}
         onPlace={files.place}
         onPayer={files.choosePayer}
@@ -86,10 +103,10 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
       <UploadBar
         entries={files.entries}
         count={included.length}
-        canStart={canStartUpload(files.entries) && !files.previewing}
-        pending={upload.pending}
-        error={upload.error}
+        canStart={canStartUpload(files.entries) && files.reading === 0}
+        error={sending.error}
         onStart={() => void start()}
+        onReveal={reveal}
       />
     </>
   );

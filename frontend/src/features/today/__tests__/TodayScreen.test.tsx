@@ -35,6 +35,7 @@ const QUIET: TodaySummary = {
   groups: { level_correct: ZERO, billed_lower: ZERO, billed_higher: ZERO },
   next_up: [],
   batches: [],
+  more_batches: null,
 };
 const FIGURES: TodayFigures = { level_correct_week: { correct: 9, read: 12 }, samples: [{ level_group: "level_correct", waiting: 2 }], long_wait: 1 };
 const NOTHING_ASSIGNED = { sets: [], scores: { claim: { notes: 0 } } } as unknown as TrainingOverview;

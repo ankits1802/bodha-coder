@@ -4,10 +4,9 @@ import hashlib
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
@@ -17,13 +16,12 @@ from app.core.calendar import day_bounds, zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
-from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, User, new_id
+from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer
 
-HISTORY_PAGE = 50
 UPLOADED_NOTES = "uploaded notes"
 UPLOAD_SOURCE = "upload"
 INTAKE_SOURCE = "intake"
@@ -31,7 +29,6 @@ FHIR_SOURCE = "fhir"
 INTAKE_ACTOR = SystemActor("bodha-intake", "Bodha intake")
 FHIR_ACTOR = SystemActor("bodha-ehr", "Bodha EHR connection")
 SYSTEM_ACTORS = {INTAKE_SOURCE: INTAKE_ACTOR, FHIR_SOURCE: FHIR_ACTOR}
-UPLOADER_LABELS = {INTAKE_SOURCE: "Intake", FHIR_SOURCE: "EHR"}
 NO_PAYER = ""
 
 
@@ -120,11 +117,17 @@ def billed_codes_for(file: UploadFile) -> tuple[Code, ...]:
 
 
 async def create_upload(
-    db: AsyncSession, store: ObjectStore, actor: Actor, batches: list[PlannedBatch]
+    db: AsyncSession,
+    store: ObjectStore,
+    actor: Actor,
+    batches: list[PlannedBatch],
+    *,
+    continuing: Collection[str] = (),
 ) -> UploadResult:
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE)
+    opened = await _continued_batches(db, uploader, continuing)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
-    result = await _store_batches(db, store, uploader, received, {})
+    result = await _store_batches(db, store, uploader, received, opened)
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
     return result
@@ -151,6 +154,25 @@ async def stage_intake_upload(
     result = await _store_batches(db, store, uploader, batches, {} if opened is None else opened)
     record_system_access(db, SYSTEM_ACTORS[source], practice.id, UPLOADED_NOTES, detail=result.detail())
     return result
+
+
+async def _continued_batches(db: AsyncSession, uploader: Uploader, batch_ids: Collection[str]) -> OpenBatches:
+    wanted = sorted(set(batch_ids))
+    if not wanted:
+        return {}
+    found = (
+        await db.scalars(
+            select(Batch).where(
+                Batch.id.in_(wanted),
+                Batch.practice_id == uploader.practice_id,
+                Batch.created_by == uploader.user_id,
+                Batch.source == uploader.source,
+            )
+        )
+    ).all()
+    if len(found) != len(wanted):
+        raise NotFound("batch not found")
+    return {UploadPlan(row.provider_id, row.service_date, row.place_code, row.visit_type): row.id for row in found}
 
 
 async def _store_batches(
@@ -315,58 +337,3 @@ def file_problem(file: UploadFile) -> str | None:
     except Invalid as error:
         return error.message
     return None
-
-
-async def batch_history(db: AsyncSession, practice_id: str, *, offset: int) -> dict[str, Any]:
-    filters = (Batch.practice_id == practice_id, exists().where(Note.batch_id == Batch.id, Note.status != VOIDED))
-    rows = (
-        await db.execute(
-            select(Batch, Provider.name, User.name)
-            .join(Provider, Provider.id == Batch.provider_id)
-            .outerjoin(User, User.id == Batch.created_by)
-            .where(*filters)
-            .order_by(Batch.created_at.desc(), Batch.id)
-            .offset(offset)
-            .limit(HISTORY_PAGE)
-        )
-    ).all()
-    counts = await _status_counts(db, [batch.id for batch, _, _ in rows])
-    return {
-        "items": [
-            _history_row(batch, provider, uploader, counts.get(batch.id, {})) for batch, provider, uploader in rows
-        ],
-        "total": await db.scalar(select(func.count()).select_from(Batch).where(*filters)) or 0,
-        "offset": offset,
-        "page_size": HISTORY_PAGE,
-    }
-
-
-async def _status_counts(db: AsyncSession, batch_ids: list[str]) -> dict[str, dict[str, int]]:
-    if not batch_ids:
-        return {}
-    rows = await db.execute(
-        select(Note.batch_id, Note.status, func.count())
-        .where(Note.batch_id.in_(batch_ids), Note.status != VOIDED)
-        .group_by(Note.batch_id, Note.status)
-    )
-    found: dict[str, dict[str, int]] = {}
-    for batch_id, status, count in rows:
-        found.setdefault(batch_id, {})[status] = count
-    return found
-
-
-def _uploader_label(batch: Batch, user_name: str | None) -> str:
-    return UPLOADER_LABELS.get(batch.source) or user_name or ""
-
-
-def _history_row(batch: Batch, provider: str, uploader: str | None, counts: dict[str, int]) -> dict[str, Any]:
-    return {
-        "id": batch.id,
-        "provider_name": provider,
-        "service_date": batch.service_date.isoformat(),
-        "place_code": batch.place_code,
-        "visit_type": batch.visit_type,
-        "uploaded_by": _uploader_label(batch, uploader),
-        "created_at": batch.created_at.isoformat(),
-        "counts": counts,
-    }

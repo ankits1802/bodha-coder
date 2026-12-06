@@ -547,8 +547,9 @@ comment), assign notes, set the appeal windows, set up the clearinghouse or char
 The app calls this role **Viewer**. You start on **Today**. Your sidebar holds **Today**, **Upload
 notes** and **Insights**, with **Help**.
 
-- **Today** shows how many notes wait in each list and the uploads **Being read**. The figures are not
-  links for you.
+- **Today** shows how many notes wait in each list and the uploads **Being read**: the six uploaded most
+  recently in the last three days, whatever their date of service, and the rest summed as **N more
+  uploads**. The figures are not links for you.
 - **Upload notes** works for you as for everyone ([Uploading notes](#uploading-notes)).
 - **Insights** shows the practice's figures for a **Period** (**7 days**, **14 days**, **30 days** or
   **Quarter**): **Notes read**, **Billed on time**, **Matched the note** and the **Est. Medicare national
@@ -749,9 +750,31 @@ upload**) to be taken there with the files.
    **Add files** below the table adds more.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
    place, how many are to check and how many have a code to fix, and **Show** goes to the field that holds
-   back the first such file. The page then confirms how many are being read; **Open in the review queue**
-   (one batch) or **Go to Today**, or **Upload more**. When every file was already uploaded, only **Upload
-   more** is offered.
+   back the first such file, on whichever page it is. The page then confirms how many are being read; **Open
+   in the review queue** (one batch) or **Go to Today**, or **Upload more**. When every file was already
+   uploaded, only **Upload more** is offered.
+
+#### Thousands of notes at once
+
+You can add a provider's whole history in one go; 5,000 notes is the size Bodha is built for.
+
+- Page one is read 20 files at a time, and the rows fill in as it goes; the count above the table says how
+  many files are still **Reading**. For 1,000 notes expect a few minutes, for 5,000 about a quarter of an
+  hour, depending on your connection. **Start reading** waits until every file is read.
+- The table shows 50 files a page; **Previous** and **Next** above it move between pages, and **Show** opens
+  the page with the next file to fix.
+- **Start reading** sends the notes 25 at a time, oldest date of service first, and the page shows **Sending
+  notes** with how many are sent. Keep the page open until it finishes: your browser asks before you leave.
+  All the notes of one provider, date and place stay one batch.
+- If the connection drops, Bodha tries again by itself. If a file is refused (for example "scan.pdf is
+  larger than 40 MB") or the connection stays down, sending stops: the notes already sent are being read and
+  leave the table, the bar shows the reason, and **Start reading** sends the rest once you remove or fix the
+  file. A note sent twice is never read twice; it shows as already uploaded.
+- Each file can be up to 40 MB. More than five files already uploaded, or skipped because they are not PDF
+  or Word, are counted rather than named.
+- The model reads about 960 notes an hour, oldest visit first, while other practices' notes keep moving:
+  1,000 notes take about an hour and 5,000 about five hours. **Today** shows the six latest uploads and
+  sums the rest in one row, **N more uploads**, with **All uploads** to see them here.
 
 **Recent uploads** lists every batch with who uploaded it, how many notes it holds and whether they have
 been read, including batches from email, the watched folder and the EHR connection. If no provider has

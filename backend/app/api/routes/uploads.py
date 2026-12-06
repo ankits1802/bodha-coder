@@ -9,14 +9,16 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from app.api.responses.base import ExactRoute
 from app.api.responses.uploads import BatchPage, FilePreview, UploadResult
 from app.api.wiring import Store
+from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import UPLOADERS
-from app.services import upload_preview, uploads
+from app.services import batch_progress, upload_preview, uploads
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
 DEFAULT_FILE_NAME = "document.pdf"
+REQUEST_BYTES = UPLOAD_REQUEST_MB * MEGABYTE
 
 
 class FileDetail(BaseModel):
@@ -39,13 +41,23 @@ class FileDetail(BaseModel):
 DETAILS = TypeAdapter(list[FileDetail])
 
 
-@router.post("/uploads/preview", response_model=list[FilePreview])
+@router.post(
+    "/uploads/preview",
+    response_model=list[FilePreview],
+    form_limits={"max_files": UPLOAD_REQUEST_FILES},
+    max_body_size=REQUEST_BYTES,
+)
 async def preview(db: Db, actor: Uploader, files: Annotated[list[UploadFile], File()]) -> list[dict[str, Any]]:
     chosen = [upload_preview.PreviewFile(file.filename or DEFAULT_FILE_NAME, await file.read()) for file in files]
     return await upload_preview.preview_files(db, actor, chosen)
 
 
-@router.post("/uploads", response_model=UploadResult)
+@router.post(
+    "/uploads",
+    response_model=UploadResult,
+    form_limits={"max_files": UPLOAD_REQUEST_FILES},
+    max_body_size=REQUEST_BYTES,
+)
 async def upload(
     *,
     db: Db,
@@ -58,14 +70,30 @@ async def upload(
     service_date: Annotated[date | None, Form()] = None,
     place_code: Annotated[str | None, Form(max_length=2)] = None,
     payer: Annotated[str | None, Form(max_length=64)] = None,
+    continue_batches: Annotated[list[str] | None, Form()] = None,
 ) -> dict[str, Any]:
+    chosen = await _chosen_files(files, details, payer)
+    default = uploads.FilePlacement(provider_id, service_date, place_code)
+    planned = uploads.grouped_files(chosen, default, visit_type)
+    result = await uploads.create_upload(db, store, actor, planned, continuing=continue_batches or [])
+    return {
+        "batch_id": result.batch_id,
+        "batch_ids": result.batch_ids,
+        "accepted": result.accepted,
+        "duplicates": result.duplicates,
+    }
+
+
+async def _chosen_files(
+    files: list[UploadFile], details: str, payer: str | None
+) -> list[tuple[uploads.UploadFile, uploads.FilePlacement]]:
     try:
         parsed = DETAILS.validate_json(details)
     except ValidationError as error:
         raise Invalid("file details are not valid") from error
     if len(parsed) != len(files):
         raise Invalid("send one detail entry per file")
-    chosen = [
+    return [
         (
             uploads.UploadFile(
                 file.filename or DEFAULT_FILE_NAME,
@@ -78,16 +106,8 @@ async def upload(
         )
         for file, detail in zip(files, parsed, strict=True)
     ]
-    default = uploads.FilePlacement(provider_id, service_date, place_code)
-    result = await uploads.create_upload(db, store, actor, uploads.grouped_files(chosen, default, visit_type))
-    return {
-        "batch_id": result.batch_id,
-        "batch_ids": result.batch_ids,
-        "accepted": result.accepted,
-        "duplicates": result.duplicates,
-    }
 
 
 @router.get("/batches", response_model=BatchPage)
 async def batches(db: Db, actor: Uploader, offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
-    return await uploads.batch_history(db, actor.practice_id, offset=offset)
+    return await batch_progress.batch_history(db, actor.practice_id, offset=offset)

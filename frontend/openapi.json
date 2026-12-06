@@ -2322,6 +2322,20 @@
       },
       "Body_upload_api_uploads_post": {
         "properties": {
+          "continue_batches": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continue Batches"
+          },
           "details": {
             "title": "Details",
             "type": "string"
@@ -11865,6 +11879,39 @@
           "match"
         ],
         "title": "ModifierComparison",
+        "type": "object"
+      },
+      "MoreBatches": {
+        "additionalProperties": false,
+        "properties": {
+          "batches": {
+            "title": "Batches",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "queued",
+                "reading",
+                "ready",
+                "failed",
+                "approved",
+                "exported",
+                "voided"
+              ]
+            },
+            "title": "Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "batches",
+          "counts"
+        ],
+        "title": "MoreBatches",
         "type": "object"
       },
       "MueEdit": {
@@ -21587,6 +21634,16 @@
           "lanes": {
             "$ref": "#/components/schemas/LaneCounts"
           },
+          "more_batches": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoreBatches"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "next_up": {
             "items": {
               "$ref": "#/components/schemas/QueueRow"
@@ -21609,7 +21666,8 @@
           "provider_reasons",
           "groups",
           "next_up",
-          "batches"
+          "batches",
+          "more_batches"
         ],
         "title": "TodaySummary",
         "type": "object"

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.pdf_text import DocumentUnreadable, read_first_page_text
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
 from app.core.calendar import today_in
+from app.core.config import UPLOAD_REQUEST_FILES
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models import PlaceOfService, Provider
@@ -20,9 +21,8 @@ from app.services.payer_matching import confident_payer, payer_in, payer_refs
 from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file
 from app.services.uploads import held_digests
 
-__all__ = ["MAX_PREVIEW_FILES", "PreviewFile", "active_places", "active_providers", "first_page_text", "preview_files"]
+__all__ = ["PreviewFile", "active_places", "active_providers", "first_page_text", "preview_files"]
 
-MAX_PREVIEW_FILES = 100
 PREVIEWED = "previewed uploads"
 
 
@@ -39,8 +39,8 @@ class PreviewFile:
 async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile]) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
-    if len(sent) > MAX_PREVIEW_FILES:
-        raise Invalid(f"add at most {MAX_PREVIEW_FILES} notes at a time")
+    if len(sent) > UPLOAD_REQUEST_FILES:
+        raise Invalid(f"add at most {UPLOAD_REQUEST_FILES} notes at a time")
     files = [replace(file, data=(await read_note_file(file.name, file.data)).pdf) for file in sent]
     providers = await active_providers(db, actor.practice_id)
     places = await active_places(db)

@@ -29,8 +29,8 @@ function renderScreen(entries: UploadEntry[]) {
   const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
   render(
     <>
-      <FileTable entries={entries} references={REFERENCES} previewing={false} {...actions} />
-      <UploadBar entries={entries} count={entries.length} canStart={false} pending={false} error={null} onStart={vi.fn()} />
+      <FileTable entries={entries} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />
+      <UploadBar entries={entries} count={entries.length} canStart={false} error={null} onStart={vi.fn()} />
     </>,
   );
 }
@@ -71,8 +71,9 @@ describe("FileSummary", () => {
   it("announces the counts once they settle, and keeps Confirm all out of the announcement", () => {
     vi.useFakeTimers();
     const entries = [READY, GUESSED, row("e.pdf", { toCheck: ["providerId"], guessed: ["providerId"] })];
-    const { container, rerender } = render(<FileSummary entries={entries} previewing onConfirmAll={vi.fn()} />);
-    rerender(<FileSummary entries={entries} previewing={false} onConfirmAll={vi.fn()} />);
+    const { container, rerender } = render(<FileSummary entries={entries} reading={3} onConfirmAll={vi.fn()} />);
+    expect(screen.getByText("Reading 3 files")).toBeInTheDocument();
+    rerender(<FileSummary entries={entries} reading={0} onConfirmAll={vi.fn()} />);
     const live = container.querySelector("[aria-live]");
     expect(live).toBeEmptyDOMElement();
     act(() => {

@@ -67,7 +67,7 @@ Tasks reach the internet from public subnets; SFTP and FHIR requests go only to 
 | Process | Command | Does |
 |---|---|---|
 | API | `uvicorn app.main:app` | authentication, tenants, uploads, review actions, provider links, exports |
-| Worker | `python -m app.worker` | claims queued analyses (`FOR UPDATE SKIP LOCKED`), runs the review, stores results |
+| Worker | `python -m app.worker` | claims queued analyses (`FOR UPDATE SKIP LOCKED`, the practice with the fewest reads running first), runs the review, stores results |
 | Web | `next start` | the web client; proxies `/api` to the API; with `ADMIN_URL` set, keeps `/hq` on the admin host and practice pages on the main host (`src/proxy.ts`) |
 
 Both Python processes share Postgres and the object store. The worker runs `AI_WORKERS` loops, a
@@ -316,6 +316,10 @@ stateDiagram-v2
    date, place and payer (the form's fields are defaults), validates every file first (placement, PDF signature,
    size, billed codes, an active payer), stores the PDFs, and creates one batch per provider, date and place, with
    notes (each with its payer, else the provider's usual payer), billed code set revision 1 and a queued analysis each.
+   The screen reads page one 20 files (20 MB) a request, two at once, and uploads 25 files (25 MB) a request, one
+   after another, oldest date of service first; each request is its own transaction, and a later request names the
+   batches of the one before in `continue_batches`, so a provider's day split across requests stays one batch
+   ([0101](decisions/0101-large-uploads.md)).
    A Word (`.docx`) note is set into a PDF first (`services.note_files.note_file` with `adapters.word_note`: the
    body's paragraphs and tables in order, headers and footers once, rendered reproducibly so the same file always
    gives the same SHA-256); the PDF is what every later step reads, and the `.docx` is stored next to it.
@@ -399,7 +403,7 @@ sequenceDiagram
     participant G as Gemini
     actor C as Person in note review
     participant API
-    W->>DB: claim the oldest due analysis, FOR UPDATE SKIP LOCKED, note to reading
+    W->>DB: claim the oldest due analysis of the practice with the fewest reads running, FOR UPDATE SKIP LOCKED, note to reading
     W->>DB: note texts from the latest document revision, latest billed code set
     W->>S3: the PDF, attached so the model sees the layout
     W->>DB: enabled checks, MIPS scope with the practice's own measures, the note's payer
@@ -579,7 +583,7 @@ Decision: [0035](decisions/0035-model-spend-per-provider.md).
 ## Calendar days
 
 Each practice has a time zone (HQ sets it). Due dates (the end of the day of service plus the
-turnaround), the addendum date, insights per day, recent batches, the access-log day and Today's week
+turnaround), the addendum date, insights per day, the start of Today's three days of recent uploads, the access-log day and Today's week
 (Monday to Monday, `week_bounds`) are all computed in that zone through `app/core/calendar.py`. Instants
 are stored and sent in UTC.
 
@@ -971,9 +975,9 @@ Decision: [0042](decisions/0042-inbox-upload-matching-queue-views-hq-page.md).
 
 | Piece | How it works |
 |---|---|
-| Preview | `POST /api/uploads/preview` (every staff role, [0064](decisions/0064-everyone-uploads.md); multipart `files`, at most 100): each file passes `note_files.note_file` (a `.docx` is set into a PDF), page 1 is read with `adapters.pdf_text.read_first_page_text` (an unreadable or scanned page reads as empty) and `services.upload_matching.match_file` proposes provider, date of service, place and patient, each with a confidence; `overall` is the weakest of provider, date and place, `to_check` lists the fields (`provider`, `service_date`, `place`) below 0.8, and `place_read` is true only when the page labels the place (the provider's usual place the matcher falls back on is not taken as read, [0092](decisions/0092-upload-guesses.md)). `services.payer_matching.payer_in` adds `payer_id`, `payer_confidence` and `payer_confident` (at or above 0.8 the screen applies it, below it only suggests it); the payer never enters `overall` or `to_check`. Files whose SHA-256 a note of the practice holds come back `duplicate`. No model call; writes `previewed uploads` |
+| Preview | `POST /api/uploads/preview` (every staff role, [0064](decisions/0064-everyone-uploads.md); multipart `files`, at most `UPLOAD_REQUEST_FILES` (100) files and `UPLOAD_REQUEST_MB` (100 MB) a request, as for `POST /api/uploads`: a 101st file is a 400 while the form is parsed and a larger body a 413 before it is read): each file passes `note_files.note_file` (a `.docx` is set into a PDF), page 1 is read with `adapters.pdf_text.read_first_page_text` (an unreadable or scanned page reads as empty) and `services.upload_matching.match_file` proposes provider, date of service, place and patient, each with a confidence; `overall` is the weakest of provider, date and place, `to_check` lists the fields (`provider`, `service_date`, `place`) below 0.8, and `place_read` is true only when the page labels the place (the provider's usual place the matcher falls back on is not taken as read, [0092](decisions/0092-upload-guesses.md)). `services.payer_matching.payer_in` adds `payer_id`, `payer_confidence` and `payer_confident` (at or above 0.8 the screen applies it, below it only suggests it); the payer never enters `overall` or `to_check`. Files whose SHA-256 a note of the practice holds come back `duplicate`. No model call; writes `previewed uploads` |
 | Rules | provider: a valid NPI of an active provider 0.99, first and last name 0.9, a surname no other provider has 0.6. Date: labelled (date of service, DOS, service date, visit date, date of visit, encounter date) 0.95, 0.99 when the file name's date agrees and 0.6 when it does not, else the file name's 0.85, else the first page date not after a birth-date label and not in the future 0.5. Place: labelled by code or name 0.95, else the provider's usual place 0.8. Patient: labelled 0.9, else the file name's 0.85. Payer, among the practice's active payers: a listed name after an insurance label 0.9; a labelled Medicare beneficiary identifier or Medicaid member id with exactly one payer of that plan type 0.85; plan words after a label with exactly one payer of that plan type 0.7; a listed name elsewhere on the page 0.6. A member id is matched, never returned, stored or logged |
-| Submit | `details` carries each file's `provider_id`, `service_date`, `place_code` and `payer` over the form's defaults of the same names; `uploads.grouped_files` makes one batch per provider, date and place in the order first seen, and every file is checked before anything is stored. A file's `payer` key, even `null`, is its choice; without it the form's `payer` applies, then the provider's usual payer. A chosen payer must be active (`{file}: choose an active payer`). The answer lists `batch_ids` (`batch_id` is the first); a planned batch whose files are all already uploaded opens no batch, so `batch_ids` can be empty and `batch_id` null |
+| Submit | `details` carries each file's `provider_id`, `service_date`, `place_code` and `payer` over the form's defaults of the same names; `uploads.grouped_files` makes one batch per provider, date and place in the order first seen, and every file is checked before anything is stored. A file's `payer` key, even `null`, is its choice; without it the form's `payer` applies, then the provider's usual payer. A chosen payer must be active (`{file}: choose an active payer`). The answer lists `batch_ids` (`batch_id` is the first); a planned batch whose files are all already uploaded opens no batch, so `batch_ids` can be empty and `batch_id` null. `continue_batches` (repeated) names batches the same person opened by upload in the practice (any other id is a 404 `batch not found` and nothing is stored); a file whose provider, date, place and visit type match one of them joins it instead of opening another |
 
 ## Intake
 

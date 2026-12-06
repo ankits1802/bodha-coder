@@ -8,19 +8,20 @@ interface UploadBarProps {
   entries: UploadEntry[];
   count: number;
   canStart: boolean;
-  pending: boolean;
   error: string | null;
   onStart: () => void;
+  onReveal?: (entry: UploadEntry) => void;
 }
 
-function showBlocker(entry: UploadEntry): void {
+function showBlocker(entry: UploadEntry, reveal?: (entry: UploadEntry) => void): void {
+  reveal?.(entry);
   const field = blockingField(entry);
   const target = field ? document.getElementById(fieldId(entry.id, field)) : null;
   target?.scrollIntoView({ block: "center", inline: "nearest" });
   target?.focus({ preventScroll: true });
 }
 
-export function UploadBar({ entries, count, canStart, pending, error, onStart }: UploadBarProps) {
+export function UploadBar({ entries, count, canStart, error, onStart, onReveal }: UploadBarProps) {
   const words = UPLOAD_TEXT.bar;
   const blocked = blockers(entries);
   const first = includedEntries(entries).find((entry) => !isReady(entry)) ?? null;
@@ -39,11 +40,11 @@ export function UploadBar({ entries, count, canStart, pending, error, onStart }:
       </span>
       <span className="flex items-center gap-3">
         {first ? (
-          <TextButton className="text-subhead" onClick={() => showBlocker(first)}>
+          <TextButton className="text-subhead" onClick={() => showBlocker(first, onReveal)}>
             {words.show}
           </TextButton>
         ) : null}
-        <Button variant="primary" size="lg" onClick={onStart} disabled={!canStart} pending={pending}>
+        <Button variant="primary" size="lg" onClick={onStart} disabled={!canStart}>
           {words.start(count)}
         </Button>
       </span>
