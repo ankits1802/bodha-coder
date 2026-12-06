@@ -8,7 +8,7 @@ import { useAction } from "@/hooks/useAction";
 import type { BillingProvider, PlanCatalog, ServiceTier, ServiceUsage } from "@/lib/api/types";
 import { SERVICE_TIER_LABELS } from "@/lib/labels";
 import type { BillingActions } from "./billingActions";
-import { checkoutTier, isSubscribed, moveTarget, type ChooserStatus } from "./chooserModel";
+import { checkoutTiers, isSubscribed, moveTarget, type ChooserStatus } from "./chooserModel";
 import { leaveFor } from "./leaveFor";
 import { ManageBilling } from "./ManageBilling";
 import { PLAN_CHOOSER_TEXT } from "./strings";
@@ -26,7 +26,9 @@ const words = PLAN_CHOOSER_TEXT;
 
 export function PlanChooser({ status, catalog, actions, service, onChanged }: PlanChooserProps) {
   const subscription = isSubscribed(status) ? status.subscription : null;
-  const tier = checkoutTier(catalog, service);
+  const tiers = checkoutTiers(catalog, service);
+  const [chosen, setChosen] = useState<ServiceTier | null>(null);
+  const tier = chosen && tiers.includes(chosen) ? chosen : tiers[0];
   const target = actions.changeTier ? moveTarget(catalog, service) : null;
   const offered = catalog.providers;
   const [payWith, setPayWith] = useState<BillingProvider | null>(offered[0] ?? null);
@@ -60,6 +62,14 @@ export function PlanChooser({ status, catalog, actions, service, onChanged }: Pl
         </>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
+          {tiers.length > 1 ? (
+            <SegmentedControl<ServiceTier>
+              label={words.tierChoice}
+              value={tier}
+              onChange={setChosen}
+              segments={tiers.map((value) => ({ value, label: SERVICE_TIER_LABELS[value] }))}
+            />
+          ) : null}
           {offered.length > 1 && payWith ? (
             <SegmentedControl<BillingProvider>
               label={words.payWith}

@@ -18,6 +18,7 @@ from app.adapters.billing_contract import (
     ChartPrice,
     ChartRead,
     CheckoutRequest,
+    PriceNotReady,
     ProcessorEvent,
     ProcessorSubscription,
     SubscriptionRef,
@@ -181,6 +182,7 @@ class FakeBillingProvider:
     reads: list[ChartRead] = field(default_factory=list)
     subscriptions: dict[str, ProcessorSubscription] = field(default_factory=dict)
     unavailable: bool = False
+    not_ready: set[ChartPrice] = field(default_factory=set)
 
     async def checkout_url(self, request: CheckoutRequest) -> str:
         self.checkouts.append(request)
@@ -195,6 +197,8 @@ class FakeBillingProvider:
     async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
         if self.unavailable:
             raise BillingUnavailable()
+        if price in self.not_ready:
+            raise PriceNotReady()
         self.covered.append((subscription_id, price))
 
     async def report_read(self, read: ChartRead) -> None:

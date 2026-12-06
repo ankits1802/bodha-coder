@@ -471,21 +471,90 @@ organization id, the tier and, for each chart, a meter event named by an opaque 
 
 ### Two plans
 
-Moving to two plans ([0095](decisions/0095-two-plans.md)) changes prices in Stripe once, by hand, after the
-release that carries migration 0040:
+Moving to two plans ([0095](decisions/0095-two-plans.md)) is one release and one change to Stripe made by
+hand, in this order. The release before it keeps the 75 cent price id it found under `bodha_chart_complete`;
+a task of that release that sends a chart after the tool has replaced a subscription's 75 cent item adds that
+item back beside the 50 cent one, and both bill every chart. So the worker, the only process that sends
+charts, is stopped before the release and started again only after the tool has run. Do it at a quiet hour:
+notes uploaded while the worker is stopped wait in the queue and are read when it starts again.
 
-1. Release as usual (`migrate` moves Coding and feedback practices to Complete), at a quiet hour.
-2. Wait one worker run (five minutes) so charts the old release recorded are sent at their own price.
-3. Set `STRIPE_SECRET_KEY` to the live secret key in the shell (never on the command line or in a file)
-   and run `backend/.venv/Scripts/python.exe tools/stripe_plans/move_to_two_plans.py` from the repository
-   root. It changes nothing and prints the Complete price (or the one it would create), the retired prices and
-   one line per subscription: replace the 75 cent item, add the 50 cent Complete price beside a Coding and
-   feedback item, hold one that already bills the Complete meter twice, or nothing to move.
-4. Run it again with `--apply`. It creates the 50 cent price on Complete's meter, moves the lookup key
-   `bodha_chart_complete` to it (prints its id), and moves each subscription without an invoice at that
-   moment. Until then new Complete charts wait and card checkouts answer "try again".
-5. Run it once more without `--apply`: every subscription reads "nothing to move". No price id goes into
+1. **Before.** `tofu apply` in `infra/tofu/envs/production` ([infra/tofu/README.md](../infra/tofu/README.md)):
+   the Textract permission, the `Terms 1.4, BAA 1.2` agreement label and the task definitions. Apply sets the
+   worker's desired count back to one, so never apply while the worker is stopped. Then a dry run of the
+   tool against the live account: set `STRIPE_SECRET_KEY` to the live secret key in the shell (never on the
+   command line or in a file) and run `backend/.venv/Scripts/python.exe tools/stripe_plans/move_to_two_plans.py`
+   from the repository root. It changes nothing and prints the Complete price (or that it will be created),
+   the price the lookup key names, the retired prices and one line per subscription: replace the 75 cent
+   item, add the 50 cent Complete price beside a Coding and feedback item, hold one that already bills the
+   Complete meter twice (leave it one item on that meter in the Dashboard before step 4), or nothing to move.
+2. **Send every recorded chart, then stop the worker.** In a break-glass `psql` session
+   ([OPERATIONS](OPERATIONS.md#where-to-look)), count the charts recorded and not yet sent:
+
+   ```sql
+   SELECT count(*) FROM chart_usages u
+   WHERE u.processor = 'stripe'
+     AND NOT EXISTS (SELECT 1 FROM chart_usage_sends s WHERE s.usage_id = u.id AND s.outcome IN ('sent', 'skipped'))
+     AND (SELECT count(*) FROM chart_usage_sends s WHERE s.usage_id = u.id AND s.outcome = 'failed') < 10;
+   ```
+
+   While it is above 0, wait for the next worker run (every five minutes) and count again; a count that does
+   not fall means sends are failing (`a chart read was not reported yet` in `/bodha-staging/worker`). At 0,
+   stop the worker so the old release reads, records and sends nothing more:
+
+   ```
+   aws ecs update-service --cluster bodha-staging --service worker --desired-count 0
+   aws ecs wait services-stable --cluster bodha-staging --services worker
+   ```
+
+   Count once more. Above 0 means a chart was read between the two counts: start the worker again (step 5's
+   commands), wait five minutes and repeat this step.
+3. **Release** as usual (the commit on the private origin's `main`; `deploy.yml` runs `release.sh`). The
+   migrate task runs 0038 to 0041 (0040 moves Coding and feedback practices to Complete). `release.sh`
+   registers new task definitions and updates the services without touching their desired counts, so the
+   worker stays at 0. Then, in the break-glass session, `SELECT count(*) FROM practices WHERE service_tier =
+   'queries';` must answer 0. A practice the release before put on Coding and feedback while it still served
+   during the restart is moved the way 0040 moves it:
+
+   ```sql
+   WITH moved AS (
+     UPDATE practices SET service_tier = 'complete' WHERE service_tier = 'queries' RETURNING id, chart_rate_cents
+   )
+   INSERT INTO activity (id, actor_id, actor_name, action, practice_id, detail, changes)
+   SELECT gen_random_uuid()::text, NULL, 'Bodha', 'service tier changed', id,
+          'complete, ' || coalesce(chart_rate_cents, 50) || ' cents per chart',
+          '[{"field": "service_tier", "before": "queries", "after": "complete"}]'::jsonb
+   FROM moved;
+   ```
+4. **Move Stripe.** Run the tool without `--apply` and read it, then with `--apply`. It creates the 50 cent
+   price on Complete's meter without a lookup key, moves each subscription (read again just before it changes,
+   with no invoice at that moment), and only then moves `bodha_chart_complete` to the new price. A subscription
+   Stripe refuses, or one that bills the Complete meter twice, is listed as held; the lookup key then stays
+   where it was (new Complete checkouts answer "try again" until it moves), the tool says how to finish and
+   exits with 1. Fix what it names in the Dashboard and run `--apply` again: it creates nothing twice, retries
+   what is left and moves the key on the first run that holds none. Then run it once more without `--apply`:
+   every subscription reads "nothing to move" and the lookup key names the 50 cent price. No price id goes into
    settings or `tfvars`; the app finds the new price by its lookup key.
+5. **Start the worker** at its usual one task (`desired_count = 1` in `infra/tofu/envs/production/main.tf`):
+
+   ```
+   aws ecs update-service --cluster bodha-staging --service worker --desired-count 1
+   aws ecs wait services-stable --cluster bodha-staging --services worker
+   ```
+
+   Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`,
+   `waiting` and `unsent`. In CloudWatch Logs Insights on `/bodha-staging/worker`:
+
+   ```
+   filter message = "chart reads reported"
+   | fields @timestamp, level, sent, failed, skipped, waiting, unsent
+   | sort @timestamp desc
+   | limit 12
+   ```
+
+   Charts are being sent when `sent` counts the charts read since the start, `failed` and `waiting` stay 0
+   and `unsent` falls to 0 (the step 2 count says the same). A waiting chart is held for a price that is not
+   ready (the lookup key has not moved, or its subscription still bills the Complete meter at another price):
+   a dry run of the tool shows which.
 
 The 75 cent price is left active without a lookup key; archive it in the Dashboard once a dry run lists no
 subscription on it.

@@ -1,17 +1,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import ChartPrice
 from app.core.calendar import day_bounds, month_bounds, month_of, today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.models import CLOSED_STATUSES, DEFAULT_CHECKS, MAX_CHART_RATE_CENTS, Analysis, Note, Practice
+from app.models import CLOSED_STATUSES, DEFAULT_CHECKS, MAX_CHART_RATE_CENTS, Analysis, ChartUsage, Note, Practice
 from app.models.service_tiers import PRACTICE_TIERS, TIER_RATES_CENTS
 from app.services.audit_log import record_activity
 
@@ -25,16 +26,17 @@ __all__ = [
     "TIER_CHECKS",
     "TIER_NOT_OFFERED",
     "TIER_RATES_CENTS",
+    "MonthCharts",
     "adopt_tier",
     "asks_providers",
     "chart_price",
     "chart_rate_cents",
-    "charts_read",
     "check_tiers",
     "checks_in_tier",
     "entitled_checks",
     "entitlement_view",
     "is_enterprise",
+    "month_charts",
     "refuse_out_of_tier",
     "refuse_provider_query",
     "refuse_unoffered_tier",
@@ -56,6 +58,16 @@ TIER_CHOSEN = "service tier chosen"
 QUERIES_REFUSED = "this practice's service tier does not include feedback for providers"
 TIER_NOT_OFFERED = "this tier is no longer offered; only a practice already on it can keep it"
 CLOSED_PRACTICE = "a closed practice cannot be changed"
+
+
+@dataclass(frozen=True)
+class MonthCharts:
+    charts: int
+    recorded: int
+    recorded_cents: int
+
+    def amount_cents(self, rate_cents: int) -> int:
+        return self.recorded_cents + (self.charts - self.recorded) * rate_cents
 
 
 def entitled_checks(tier: str) -> frozenset[str]:
@@ -152,7 +164,7 @@ def adopt_tier(
     record_activity(db, actor, action, practice_id=practice.id, detail=detail, changes=changes)
 
 
-async def charts_read(db: AsyncSession, practice_id: str, month: str, zone: ZoneInfo) -> int:
+async def month_charts(db: AsyncSession, practice_id: str, month: str, zone: ZoneInfo) -> MonthCharts:
     first, after = month_bounds(month)
     start, end = day_bounds(first, zone)[0], day_bounds(after, zone)[0]
     first_reads = (
@@ -162,14 +174,20 @@ async def charts_read(db: AsyncSession, practice_id: str, month: str, zone: Zone
         .group_by(Analysis.note_id)
         .subquery()
     )
-    counted = select(func.count()).select_from(first_reads).where(first_reads.c.read_at >= start)
-    return await db.scalar(counted.where(first_reads.c.read_at < end)) or 0
+    counted = (
+        select(func.count(), func.count(ChartUsage.id), func.coalesce(func.sum(ChartUsage.rate_cents), 0))
+        .select_from(first_reads)
+        .outerjoin(ChartUsage, ChartUsage.note_id == first_reads.c.note_id)
+        .where(and_(first_reads.c.read_at >= start, first_reads.c.read_at < end))
+    )
+    charts, recorded, recorded_cents = (await db.execute(counted)).one()
+    return MonthCharts(charts, recorded, recorded_cents)
 
 
 async def service_view(db: AsyncSession, practice: Practice) -> dict[str, Any]:
     zone = zone_named(practice.time_zone)
     month = month_of(today_in(zone))
-    charts = await charts_read(db, practice.id, month, zone)
+    read = await month_charts(db, practice.id, month, zone)
     rate = chart_rate_cents(practice)
     return {
         "tier": practice.service_tier,
@@ -178,8 +196,8 @@ async def service_view(db: AsyncSession, practice: Practice) -> dict[str, Any]:
         "custom_rate": practice.chart_rate_cents is not None,
         "enterprise": is_enterprise(practice),
         "month": month,
-        "charts": charts,
-        "amount_cents": charts * rate,
+        "charts": read.charts,
+        "amount_cents": read.amount_cents(rate),
     }
 
 

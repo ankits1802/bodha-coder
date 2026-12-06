@@ -2,7 +2,7 @@ Bodha Assure: two plans at 50 cents, highlights on scans, and uploads of thousan
 Hello from Bodha Assure. This release settles pricing as agreed in the 5 December meeting and finishes the remaining work from it.
 
 Two plans
-Complete is 50 cents per chart and includes every feature, feedback for providers among them. Enterprise has the same features at a per-chart rate Bodha arranges with the customer, lower as providers are added; its rate is never shown publicly. Practices on Complete now pay 50 cents instead of 75, and practices on Coding and feedback move to Complete at the same 50 cents. Practices on Coding keep 20 cents and their features until they or HQ move them. Rates HQ arranged stay as they are. The Terms are version 1.4.
+Complete is 50 cents per chart and includes every feature, feedback for providers among them. Enterprise has the same features at a per-chart rate Bodha arranges with the customer; its rate is never shown publicly. Practices on Complete now pay 50 cents instead of 75, and practices on Coding and feedback move to Complete at the same 50 cents. Practices on Coding keep 20 cents and their features until they or HQ move them. Rates HQ arranged stay as they are. The Terms are version 1.4.
 
 Highlights on scanned PDFs
 Bodha now reads the words on scanned pages, so the highlights in note review land on scans too.
