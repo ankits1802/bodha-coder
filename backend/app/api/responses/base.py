@@ -33,6 +33,7 @@ __all__ = [
     "attachment",
     "file_download",
     "inline_file",
+    "private_attachment",
 ]
 
 T = TypeVar("T")
@@ -82,5 +83,13 @@ def attachment(content: bytes, media_type: str, file_name: str) -> Response:
 
 
 def inline_file(content: bytes, media_type: str, file_name: str) -> Response:
-    headers = {"Content-Disposition": f'inline; filename="{file_name}"', "Cache-Control": PRIVATE_NO_STORE}
+    return _private_file(content, media_type, f'inline; filename="{file_name}"')
+
+
+def private_attachment(content: bytes, media_type: str, file_name: str) -> Response:
+    return _private_file(content, media_type, f'attachment; filename="{file_name}"')
+
+
+def _private_file(content: bytes, media_type: str, disposition: str) -> Response:
+    headers = {"Content-Disposition": disposition, "Cache-Control": PRIVATE_NO_STORE}
     return Response(content, media_type=media_type, headers=headers)

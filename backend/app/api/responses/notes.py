@@ -88,6 +88,7 @@ class NoteHeader(NoteSummary):
     provider: ProviderRef
     voided: VoidInfo | None
     returned: ReturnView | None
+    word_original: bool
 
 
 class TextRevision(View):
