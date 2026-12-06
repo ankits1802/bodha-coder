@@ -18,6 +18,21 @@ export interface PageText {
   runs: readonly PdfTextRun[];
 }
 
+export interface ScanWord {
+  text: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ScanPage {
+  page: number;
+  lines: readonly (readonly ScanWord[])[];
+}
+
+export type LoadScanWords = (signal: AbortSignal) => Promise<readonly ScanPage[]>;
+
 export interface PdfRender {
   done: Promise<void>;
   cancel: () => void;

@@ -51,6 +51,7 @@ export type TourOutcome = TourBody["outcome"];
 export type Created = Schemas["Created"];
 export type ErrorBody = Schemas["ErrorResponse"];
 export type DocumentLink = Schemas["DocumentLink"];
+export type DocumentWords = Schemas["DocumentWords"];
 
 export type NoteSummary = Schemas["NoteSummary"];
 export type NoteStatus = NoteSummary["status"];

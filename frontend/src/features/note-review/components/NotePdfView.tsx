@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { MarkHandler } from "@/components/shared/highlightMarks";
-import type { PageText } from "@/components/shared/pdf-view/pdfFile";
+import type { LoadScanWords, PageText } from "@/components/shared/pdf-view/pdfFile";
 import { PAGE_GUTTER, PdfDocument } from "@/components/shared/pdf-view/PdfDocument";
 import { hasTextLayer, placeMarks, unplacedQuotes, type MarkBox } from "@/components/shared/pdf-view/pdfMarks";
 import { PdfToolbar } from "@/components/shared/pdf-view/PdfToolbar";
@@ -28,6 +28,7 @@ interface PdfMarkingProps {
 
 interface NotePdfViewProps extends PdfMarkingProps {
   load: LoadPdf;
+  loadWords?: LoadScanWords;
   onFailed: () => void;
 }
 
@@ -98,8 +99,8 @@ function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
   );
 }
 
-export function NotePdfView({ load, onFailed, ...props }: NotePdfViewProps) {
-  const pdf = usePdfDocument(load);
+export function NotePdfView({ load, loadWords, onFailed, ...props }: NotePdfViewProps) {
+  const pdf = usePdfDocument(load, { words: loadWords });
   const [openedAt] = useState(props.focusTurn);
   const failed = pdf.status === "failed";
 

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NOTE_VIEW_KEY } from "../useNoteView";
 import { ADDENDUM, KNEE_QUOTE, PRESSURE_QUOTE, Review, TEXT, WRAPPED_PAGE, focusLabel, withPdf } from "./pdfReview";
 
-vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn() }));
+vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn(), getNoteDocumentWords: vi.fn() }));
 vi.mock("@/components/shared/pdf-view/pdfjs", () => ({ openPdf: vi.fn() }));
 
 beforeEach(() => window.localStorage.clear());

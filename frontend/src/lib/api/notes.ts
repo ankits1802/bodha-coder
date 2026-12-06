@@ -7,6 +7,7 @@ import type {
   ComplianceDecision,
   ComplianceOutcome,
   DocumentLink,
+  DocumentWords,
   NoteDetail,
   NoteLane,
   NotePayer,
@@ -35,6 +36,10 @@ export function getNoteDocument(noteId: string): Promise<DocumentLink> {
 export async function getNoteDocumentFile(noteId: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const { blob } = await requestFile(notePath(noteId, "/document/file"), { signal });
   return blob.arrayBuffer();
+}
+
+export function getNoteDocumentWords(noteId: string, signal?: AbortSignal): Promise<DocumentWords> {
+  return request<DocumentWords>(notePath(noteId, "/document/words"), { signal });
 }
 
 export function replaceNoteDocument(noteId: string, file: File): Promise<NoteState> {

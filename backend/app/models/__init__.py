@@ -87,6 +87,7 @@ from app.models.email_intake import (
     IntakeTest,
 )
 from app.models.marketing import DemoRequest
+from app.models.ocr_runs import OcrRun
 from app.models.organizations import (
     DOMAIN_LENGTH,
     JOIN_MODES,
@@ -199,6 +200,7 @@ from app.models.usage import USAGE_COUNTS, USAGE_KINDS, USAGE_OUTCOMES, USAGE_ST
 from app.models.work_items import INBOX_KINDS, QUEUE_VIEW_NAME_LENGTH, InboxItem, QueueView
 
 __all__ = [
+    "OcrRun",
     "CHART_SEND_DETAIL_LENGTH",
     "CHART_SEND_OUTCOMES",
     "METERED_PROCESSORS",

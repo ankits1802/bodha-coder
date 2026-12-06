@@ -17,7 +17,7 @@ function ready(state: PdfDocumentState) {
 describe("usePdfDocument", () => {
   it("reads every page's size and text once the file opens", async () => {
     const pdf = fakePdf([page(run("Page one", 50, 700)), page(run("Page two", 50, 700))]);
-    const { result } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
 
     expect(result.current.status).toBe("loading");
     await waitFor(() => expect(result.current.status === "ready" && result.current.texts !== null).toBe(true));
@@ -35,7 +35,7 @@ describe("usePdfDocument", () => {
     let finish: () => void = () => undefined;
     const textRead = new Promise<void>((resolve) => (finish = resolve));
     const pdf = fakePdf([page(run("Page one", 50, 700))], { textRead });
-    const { result } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(ready(result.current).texts).toBeNull();
@@ -47,7 +47,7 @@ describe("usePdfDocument", () => {
 
   it("keeps the other pages when one cannot be read, giving it the first page's size and no text", async () => {
     const pdf = fakePdf([{ frame: LEGAL, runs: [run("Page one", 50, 700)] }, page(run("Page two", 50, 700))], { brokenPages: [2] });
-    const { result } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
 
     await waitFor(() => expect(result.current.status === "ready" && result.current.texts !== null).toBe(true));
 
@@ -61,7 +61,7 @@ describe("usePdfDocument", () => {
 
   it("reads a page whose text cannot be read as a page without text", async () => {
     const pdf = fakePdf([page(run("Page one", 50, 700)), page(run("Page two", 50, 700))], { brokenTexts: [1] });
-    const { result } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
 
     await waitFor(() => expect(result.current.status === "ready" && result.current.texts !== null).toBe(true));
 
@@ -72,13 +72,13 @@ describe("usePdfDocument", () => {
 
   it("fails when no page can be read", async () => {
     const pdf = fakePdf([page(), page()], { brokenPages: [1, 2] });
-    const { result } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
     await waitFor(() => expect(result.current.status).toBe("failed"));
   });
 
   it("destroys the document when the view goes away", async () => {
     const pdf = fakePdf([page(run("Page one", 50, 700))]);
-    const { result, unmount } = renderHook(() => usePdfDocument(load, pdf.open));
+    const { result, unmount } = renderHook(() => usePdfDocument(load, { open: pdf.open }));
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
     unmount();
@@ -93,7 +93,7 @@ describe("usePdfDocument", () => {
       signals.push(signal);
       return new Promise<ArrayBuffer>(() => undefined);
     });
-    const { unmount } = renderHook(() => usePdfDocument(slow, pdf.open));
+    const { unmount } = renderHook(() => usePdfDocument(slow, { open: pdf.open }));
     await waitFor(() => expect(slow).toHaveBeenCalled());
     expect(signals[0]?.aborted).toBe(false);
 
@@ -107,7 +107,7 @@ describe("usePdfDocument", () => {
     const pdf = fakePdf([page(run("Page one", 50, 700))]);
     let finish: (file: PdfFile) => void = () => undefined;
     const open = vi.fn(() => new Promise<PdfFile>((resolve) => (finish = resolve)));
-    const { unmount } = renderHook(() => usePdfDocument(load, open));
+    const { unmount } = renderHook(() => usePdfDocument(load, { open }));
     await waitFor(() => expect(open).toHaveBeenCalled());
 
     unmount();
@@ -118,12 +118,12 @@ describe("usePdfDocument", () => {
 
   it("fails when the file cannot be fetched or read", async () => {
     const pdf = fakePdf([]);
-    const { result } = renderHook(() => usePdfDocument(offline, pdf.open));
+    const { result } = renderHook(() => usePdfDocument(offline, { open: pdf.open }));
     await waitFor(() => expect(result.current.status).toBe("failed"));
     expect(pdf.open).not.toHaveBeenCalled();
 
     const broken = vi.fn(() => Promise.reject(new Error("not a PDF")));
-    const second = renderHook(() => usePdfDocument(load, broken));
+    const second = renderHook(() => usePdfDocument(load, { open: broken }));
     await waitFor(() => expect(second.result.current.status).toBe("failed"));
   });
 });

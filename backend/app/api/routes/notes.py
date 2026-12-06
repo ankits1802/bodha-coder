@@ -40,7 +40,7 @@ from app.api.responses.note_actions import (
     RequestCreated,
     VoidedNotes,
 )
-from app.api.responses.notes import NoteDetail
+from app.api.responses.notes import DocumentWords, NoteDetail
 from app.api.wiring import Icd, Mail, Sealer, Store
 from app.core.deps import Actor, Db, require
 from app.core.roles import (
@@ -94,6 +94,11 @@ async def document(note_id: str, db: Db, actor: SightedReader, store: Store) -> 
 async def document_file(note_id: str, db: Db, actor: SightedReader, store: Store) -> Response:
     pdf = await note_view.pdf_file(db, store, actor, note_id)
     return inline_file(pdf.content, PDF_TYPE, pdf.file_name)
+
+
+@router.get("/{note_id}/document/words", response_model=DocumentWords)
+async def document_words(note_id: str, db: Db, actor: SightedReader, store: Store) -> dict[str, Any]:
+    return await note_view.pdf_words(db, store, actor, note_id)
 
 
 @router.post("/{note_id}/document", response_model=NoteState)

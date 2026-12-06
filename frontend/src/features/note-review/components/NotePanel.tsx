@@ -11,7 +11,7 @@ import { marksFor } from "../findings";
 import { useQuoteFocus, type FocusedQuote } from "../quoteFocus";
 import type { ShownEntry } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
-import { useNotePdfFile } from "../useNotePdfFile";
+import { useNotePdfFile, useNoteScanWords } from "../useNotePdfFile";
 import { useNoteView, type NoteView } from "../useNoteView";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
@@ -62,6 +62,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
   const addenda = useMemo(() => ordered.filter((text) => text.source === "addendum"), [ordered]);
   const revision = ordered.findLast((text) => text.source === "document")?.revision ?? 0;
   const loadPdf = useNotePdfFile(pdf?.noteId ?? "", revision);
+  const loadWords = useNoteScanWords(pdf?.noteId ?? "", revision);
   const onMark: MarkHandler | undefined = shown && onShow ? (keys, element, opener) => setPeek(peekAt(keys, element, opener)) : undefined;
   const view: NoteView = pdf ? choice.view : "text";
 
@@ -102,6 +103,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
           <NotePdfView
             key={`${pdf.noteId}-${revision}`}
             load={loadPdf}
+            loadWords={loadWords}
             marks={marks}
             sources={sources}
             focusTurn={focused?.turn ?? 0}

@@ -1,0 +1,165 @@
+import pytest
+from sqlalchemy import select, update
+from sqlalchemy.exc import DBAPIError
+
+from app.adapters.fake_ocr import FakePageReader
+from app.adapters.ocr import OcrUnavailable, PageLines
+from app.core.db import SessionFactory
+from app.models import Note, OcrRun
+from app.services.scanned_pages import OCR_PAGE_CAP
+from app.worker import read_scanned_pages_once
+from tests.api.review_helpers import access_rows
+from tests.builders import practice_with_provider, read_next_note, reviewed_note
+from tests.fakes import NOTE_TEXT
+from tests.scans import SCAN_LINES, SCAN_LINES_JSON, page_widths, scan_width, scanned_pdf
+
+SCAN_TEXT = "opened scanned page text"
+
+
+class UnavailableReader:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    @property
+    def name(self) -> str:
+        return "unavailable"
+
+    async def read_page(self, page_pdf: bytes) -> PageLines:
+        self.calls += 1
+        raise OcrUnavailable("page reading is unavailable (ThrottlingException)")
+
+
+def _words_path(note_id: str) -> str:
+    return f"/api/notes/{note_id}/document/words"
+
+
+async def _replaced_and_read(harness, icd_catalog, practice, note_id: str, pdf: bytes) -> None:
+    replaced = await harness.client.post(
+        f"/api/notes/{note_id}/document", headers=practice.admin, files={"file": ("scan.pdf", pdf, "application/pdf")}
+    )
+    assert replaced.status_code == 200, replaced.text
+    await read_next_note(harness, icd_catalog)
+
+
+async def _runs(note_id: str) -> list[tuple[str, str, str | None, int, int]]:
+    async with SessionFactory() as db:
+        rows = await db.scalars(select(OcrRun).where(OcrRun.note_id == note_id).order_by(OcrRun.created_at))
+        return [(run.file_sha256, run.outcome, run.engine, run.pages_read, run.pages_skipped) for run in rows]
+
+
+async def _file_sha256(note_id: str) -> str:
+    async with SessionFactory() as db:
+        return (await db.get_one(Note, note_id)).file_sha256
+
+
+async def test_only_the_pages_without_text_are_sent_one_page_at_a_time(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, NOTE_TEXT, None]))
+    reader = FakePageReader(SCAN_LINES)
+
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+
+    assert page_widths(reader.pages) == [scan_width(1), scan_width(3)]
+    assert await _runs(note_id) == [(await _file_sha256(note_id), "read", "fake", 2, 0)]
+
+
+async def test_a_pdf_with_text_on_every_page_sends_nothing_and_is_not_read_again(harness, icd_catalog):
+    _, note_id = await reviewed_note(harness, icd_catalog)
+    reader = FakePageReader(SCAN_LINES)
+
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+    assert await read_scanned_pages_once(harness.store, reader) == 0
+
+    assert reader.pages == []
+    assert await _runs(note_id) == [(await _file_sha256(note_id), "not_needed", None, 0, 0)]
+
+
+async def test_no_more_than_the_page_cap_is_sent_and_the_rest_are_counted_as_skipped(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None] * (OCR_PAGE_CAP + 2)))
+    reader = FakePageReader(SCAN_LINES)
+
+    await read_scanned_pages_once(harness.store, reader)
+
+    assert page_widths(reader.pages) == [scan_width(number) for number in range(1, OCR_PAGE_CAP + 1)]
+    assert await _runs(note_id) == [(await _file_sha256(note_id), "read", "fake", OCR_PAGE_CAP, 2)]
+
+
+async def test_a_replaced_pdf_is_read_again_and_the_earlier_reading_is_kept(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    reader = FakePageReader(SCAN_LINES)
+    await read_scanned_pages_once(harness.store, reader)
+    first = await _file_sha256(note_id)
+
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None]))
+    await read_scanned_pages_once(harness.store, reader)
+
+    assert page_widths(reader.pages) == [scan_width(1)]
+    assert await _runs(note_id) == [
+        (first, "not_needed", None, 0, 0),
+        (await _file_sha256(note_id), "read", "fake", 1, 0),
+    ]
+
+
+async def test_an_unavailable_reader_stops_the_pass_writes_nothing_and_is_tried_again(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, None]))
+    unavailable = UnavailableReader()
+
+    assert await read_scanned_pages_once(harness.store, unavailable) == 0
+
+    assert unavailable.calls == 1
+    assert await _runs(note_id) == []
+    reader = FakePageReader(SCAN_LINES)
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+    assert len(reader.pages) == 2
+
+
+async def test_the_words_of_the_current_pdf_are_served_to_its_readers_and_logged(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, NOTE_TEXT, None]))
+
+    waiting = await harness.client.get(_words_path(note_id), headers=practice.admin)
+    assert (waiting.status_code, waiting.json()) == (200, {"state": "waiting", "pages": []})
+    assert SCAN_TEXT not in [row["action"] for row in await access_rows(harness, practice)]
+
+    await read_scanned_pages_once(harness.store, FakePageReader(SCAN_LINES))
+    read = await harness.client.get(_words_path(note_id), headers=practice.admin)
+
+    assert read.status_code == 200, read.text
+    assert read.json() == {
+        "state": "read",
+        "pages": [{"page": 1, "lines": SCAN_LINES_JSON}, {"page": 3, "lines": SCAN_LINES_JSON}],
+    }
+    logged = [row["note_id"] for row in await access_rows(harness, practice) if row["action"] == SCAN_TEXT]
+    assert logged == [note_id]
+
+
+async def test_a_pdf_with_text_answers_that_no_reading_was_needed(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await read_scanned_pages_once(harness.store, FakePageReader(SCAN_LINES))
+
+    response = await harness.client.get(_words_path(note_id), headers=practice.admin)
+
+    assert response.json() == {"state": "not_needed", "pages": []}
+
+
+async def test_another_practice_cannot_read_the_words(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None]))
+    await read_scanned_pages_once(harness.store, FakePageReader(SCAN_LINES))
+    other = await practice_with_provider(harness, name="Hillcrest", admin_email="admin@hillcrest.example.com")
+
+    response = await harness.client.get(_words_path(note_id), headers=other.admin)
+
+    assert response.status_code == 404
+    assert "Blood" not in response.text
+
+
+async def test_the_database_refuses_to_change_a_reading(harness, icd_catalog):
+    _, note_id = await reviewed_note(harness, icd_catalog)
+    await read_scanned_pages_once(harness.store, FakePageReader())
+
+    async with SessionFactory() as db:
+        with pytest.raises(DBAPIError, match="refused on ocr_runs"):
+            await db.execute(update(OcrRun).where(OcrRun.note_id == note_id).values(pages_read=5))

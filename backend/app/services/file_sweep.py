@@ -22,13 +22,15 @@ logger = logging.getLogger("bodha.files")
 ORPHAN_AGE = timedelta(hours=24)
 PRACTICES_ROOT = "practices/"
 SWEEP_LOCK = "orphan file sweep"
-DOCUMENT, REPLY, PROMPT, REMITTANCE, EVALUATION = "document", "reply", "prompt", "remittance", "evaluation"
+DOCUMENT, REPLY, PROMPT, WORDS = "document", "reply", "prompt", "words"
+REMITTANCE, EVALUATION = "remittance", "evaluation"
 INTAKE, UNKNOWN = "intake", "unknown"
-NOTE_FILES = (DOCUMENT, REPLY, PROMPT)
+NOTE_FILES = (DOCUMENT, REPLY, PROMPT, WORDS)
 KEY_SHAPES = (
     (DOCUMENT, re.compile(r"^notes/(?P<owner>[^/]+)/document(?:-r(?P<detail>[1-9]\d*))?\.(?:pdf|docx)$")),
     (REPLY, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.json$")),
     (PROMPT, re.compile(r"^notes/(?P<owner>[^/]+)/analyses/(?P<detail>\d+)\.prompt\.json$")),
+    (WORDS, re.compile(r"^notes/(?P<owner>[^/]+)/words/(?P<detail>[^/]+)\.json$")),
     (REMITTANCE, re.compile(r"^remittances/(?P<owner>[^/]+)\.835$")),
     (EVALUATION, re.compile(r"^evaluations/(?P<owner>[^/]+)/(?P<detail>[^/]+)-\d+\.json$")),
 )

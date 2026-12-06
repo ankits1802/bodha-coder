@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { OpenPdf, PageFrame, PageText, PdfFile, PdfPageSource, PdfTextRun } from "./pdfFile";
+import type { LoadScanWords, OpenPdf, PageFrame, PageText, PdfFile, PdfPageSource, PdfTextRun } from "./pdfFile";
 import { openPdf } from "./pdfjs";
+import { needsScanWords, withScanWords } from "./scanText";
 
 export interface LoadedPage {
   source: PdfPageSource | null;
@@ -15,6 +16,11 @@ export type PdfDocumentState =
   | { status: "loading" }
   | { status: "failed" }
   | { status: "ready"; pages: LoadedPage[]; texts: PageText[] | null };
+
+export interface PdfDocumentOptions {
+  open?: OpenPdf;
+  words?: LoadScanWords;
+}
 
 async function loadedPages(file: PdfFile): Promise<LoadedPage[]> {
   const numbers = Array.from({ length: file.pageCount }, (_, index) => index + 1);
@@ -34,7 +40,16 @@ async function pageTexts(pages: readonly LoadedPage[]): Promise<PageText[]> {
   });
 }
 
-export function usePdfDocument(load: LoadPdf, open: OpenPdf = openPdf): PdfDocumentState {
+async function placeableTexts(texts: PageText[], words: LoadScanWords | undefined, signal: AbortSignal): Promise<PageText[]> {
+  if (!words || !needsScanWords(texts)) return texts;
+  try {
+    return withScanWords(texts, await words(signal));
+  } catch {
+    return texts;
+  }
+}
+
+export function usePdfDocument(load: LoadPdf, { open = openPdf, words }: PdfDocumentOptions = {}): PdfDocumentState {
   const [state, setState] = useState<PdfDocumentState>({ status: "loading" });
 
   useEffect(() => {
@@ -51,7 +66,7 @@ export function usePdfDocument(load: LoadPdf, open: OpenPdf = openPdf): PdfDocum
       const pages = await loadedPages(file);
       if (!live()) return;
       setState({ status: "ready", pages, texts: null });
-      const texts = await pageTexts(pages);
+      const texts = await placeableTexts(await pageTexts(pages), words, download.signal);
       if (live()) setState({ status: "ready", pages, texts });
     }
     read().catch(() => {
@@ -61,7 +76,7 @@ export function usePdfDocument(load: LoadPdf, open: OpenPdf = openPdf): PdfDocum
       download.abort();
       void opened?.destroy();
     };
-  }, [load, open]);
+  }, [load, open, words]);
 
   return state;
 }
