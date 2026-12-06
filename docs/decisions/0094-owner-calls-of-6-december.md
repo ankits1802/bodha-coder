@@ -47,3 +47,6 @@ side of note review, and to close the review findings of the day.
 - Still with the owner: pricing (base price and which plan carries provider questions), analytics on
   medical necessity and chief complaints, sending ChartMate notes to Assure for a full audit, the ChartMate
   notification and CDI tab for providers, and Roof intake (waiting on Infinite's API details).
+
+Amended by [0095](0095-two-plans.md): pricing is no longer with the owner. The owner set two plans, Complete at
+50 cents per chart with every feature (provider questions included) and Enterprise at a rate arranged with Bodha.

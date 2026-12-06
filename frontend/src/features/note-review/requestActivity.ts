@@ -30,5 +30,5 @@ export function remindWaits(request: AddendumRequestView, now: Date): boolean {
 
 export function canManageRequest(role: Role | null | undefined, userId: string | null | undefined, request: AddendumRequestView): boolean {
   if (canDo(role, "ask")) return true;
-  return role === COMPLIANCE_ROLE && userId !== null && userId !== undefined && request.sent_by === userId;
+  return role === COMPLIANCE_ROLE && userId !== null && userId !== undefined && request.asked_by === userId;
 }

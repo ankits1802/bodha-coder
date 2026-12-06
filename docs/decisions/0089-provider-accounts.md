@@ -101,3 +101,5 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   [0064](0064-everyone-uploads.md) (every staff role uploads; providers do not) and
   [0082](0082-provider-requests-that-respect-the-provider.md) (a provider with an account is nudged to sign in
   instead of sent a link).
+
+Amended by [0103](0103-small-items-of-6-december.md): admins see "Different sign-in email" on a provider's row when the account's email is not the row's.

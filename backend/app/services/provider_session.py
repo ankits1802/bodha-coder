@@ -30,6 +30,7 @@ from app.services.note_texts import current_texts, note_texts
 from app.services.page_words import SCAN_TEXT_ACTION
 from app.services.provider_levels import level_rows
 from app.services.provider_links import is_open, link_requests, open_requests, waiting_requests
+from app.services.request_askers import BODHA_SENDER
 
 __all__ = [
     "DRAFT_SAVED",
@@ -176,17 +177,23 @@ async def _card(
     note = await db.get_one(Note, request.note_id)
     draft = await db.scalar(select(AddendumDraft).where(AddendumDraft.request_id == request.id))
     place = await db.get(PlaceOfService, note.place_code)
-    requester = await db.get(User, request.sent_by)
     return RequestCard(
         request=request,
         note=note,
         texts=current_texts(await note_texts(db, note.id)),
         place_name=place.name if place else None,
-        requested_by=requester.name if requester else None,
+        requested_by=await _requested_by(db, request),
         draft=draft,
         preview=_text_for(provider, practice, request, note, draft) if draft else None,
         levels=await level_rows(db, request) if actor.signed_in else None,
     )
+
+
+async def _requested_by(db: AsyncSession, request: AddendumRequest) -> str | None:
+    if request.sent_by is None:
+        return BODHA_SENDER
+    requester = await db.get(User, request.sent_by)
+    return requester.name if requester else None
 
 
 async def _signed_requests(db: AsyncSession, actor: ProviderActor) -> list[AddendumRequest]:

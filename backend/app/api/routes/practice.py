@@ -125,8 +125,9 @@ async def remove_payer(payer_key: str, db: Db, actor: Admin) -> None:
 @router.get("/providers", response_model=list[ProviderView])
 async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
     listed = select(Provider).where(Provider.practice_id == actor.practice_id, Provider.removed_at.is_(None))
-    rows = await db.scalars(listed.order_by(Provider.name))
+    rows = list((await db.scalars(listed.order_by(Provider.name))).all())
     sign_ins = await provider_accounts.provider_sign_ins(db, actor.practice_id)
+    emails = await provider_accounts.other_sign_in_emails(db, rows) if actor.role in ADMINS else {}
     return [
         {
             **{
@@ -147,6 +148,7 @@ async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
             },
             "details": details_view(row.details or {}),
             "sign_in": sign_ins.get(row.id),
+            "sign_in_email": emails.get(row.id),
         }
         for row in rows
     ]

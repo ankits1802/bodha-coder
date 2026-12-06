@@ -118,7 +118,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   with an email: they get an email to set a password and then sign in to see their own notes
   ([Provider signed in](#provider-signed-in)). The column then shows **Invited** with **Resend invite**, or
   **Signs in** with **Reset two-step** (they set it up again at their next sign-in); **Remove sign-in**
-  (confirmed) ends it. Making the provider inactive or removing them ends
+  (confirmed) ends it. When the provider's email was changed after the invite, the column also shows
+  **Different sign-in email** with the address they sign in with, where their reminders go once they
+  sign in. Making the provider inactive or removing them ends
   the sign-in too. An email that already signs in to the practice, as a team member or another provider,
   is refused. Provider accounts do not use seats and are not listed under Team.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
@@ -306,7 +308,9 @@ level from the note, it says so rather than guessing. For an upcoded visit the c
 would need to support the billed code, and Bodha adds neutral questions for the provider about the missing
 parts. A higher level is offered only when every part of it is in the note, never on time alone and never more
 than one level above the billed code; it stays at the billed code until you accept it. The card also lists
-quotes Bodha could not find and items that did not count, with why.
+quotes Bodha could not find and items that did not count, with why. When Bodha's own reading of the note gave
+a higher level than its checks allow, the card says which check brought it down: the verified decision
+making, the verified total time or the billed-code review.
 
 1. **Show findings** narrows the list: **Overview**, **Questions**, **Changes**, **Audit risk**, **HCC** and
    **Guidance**; a filter with nothing in it is not shown. Findings are grouped as **Before you approve**,
@@ -455,7 +459,7 @@ the note supports, or when it carries a high audit risk.
      back to the queue. The same button is in the claim bar when you review the note. You can **Remind**
      the provider and **Cancel request** for the requests you sent, not for those a coder sent.
 4. The next note takes its place; the rest are under **More notes for compliance**.
-5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the eleven
+5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the 35
    before it). It lists only the providers with a note someone flagged for compliance in that month,
    most flagged first, each with **flagged** in red and their visits, notes billed too high, notes
    billed too low and notes with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
@@ -561,7 +565,7 @@ notes** and **Insights**, with **Help**.
   **Quarter**): **Notes read**, **Billed on time**, **Matched the note** and the **Est. Medicare national
   difference**, then **Notes read per day**, **Billed codes vs. the note**, **Estimated Medicare national
   difference**, **Coder productivity**, **Visit levels vs. CMS** and **Provider queries**. **Providers**
-  is by calendar month: pick the **Month** (this month or one of the eleven before it) and each provider
+  is by calendar month: pick the **Month** (this month or one of the 35 before it; type a year in the menu to narrow it) and each provider
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
   **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
   **High risk** (a critical audit risk in the current reading), **Straight to billing** (approved as
@@ -717,7 +721,8 @@ flowchart LR
 
 A **Visit level change** request shows the billed and approved levels and the evidence. When the approved
 level is lower, choose **Accept 99214** or **Add an addendum**: the addendum opens the questions about what
-the note is missing, to answer and sign as usual, and Bodha reads the note again. After one addendum only
+the note is missing (shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note
+again. The coder who asked about the level is still told when you answer. After one addendum only
 **Accept** is offered. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.
@@ -848,7 +853,8 @@ in the sidebar.
 ### Search, Assigned to you and keyboard shortcuts
 
 - **Search** (or Ctrl+K, or /) finds any note by patient, provider, file name or code, including approved
-  and exported ones. It is there for everyone who can open notes.
+  and exported ones. It is there for everyone who can open notes. Typing a word such as appearance, theme,
+  dark or text size also offers **Appearance** above the notes. **Help** has an **Appearance** section too.
 - **Assigned to you**, on Today and on the **Training** page, lists blind audits and training sets you are
   asked to code. **Code** opens the next note; training then shows **How you compared** with the final
   claim and Bodha.

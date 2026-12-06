@@ -88,3 +88,5 @@ not less) motion, and to have the choice follow them from one computer to anothe
   dark surface.
 
 Amended by [0087](0087-wider-screens-and-quicker-setup.md): the account menu has an Appearance item that opens Account at the Appearance panel, now first on the page.
+
+Amended by [0103](0103-small-items-of-6-december.md): Help has an Appearance section, and the search palette offers Appearance when the typed words name it.

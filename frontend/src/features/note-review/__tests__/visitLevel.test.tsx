@@ -38,6 +38,8 @@ const UPCODED = finding({
     raise_blocked: null,
     raise_target: null,
     raise_capped: false,
+    model_code: "99309",
+    rail: "mdm",
   },
 });
 
@@ -77,6 +79,13 @@ describe("visitLevel", () => {
     expect(visitLevel(finding({ detail: { levels: ROWS } }))).toBeNull();
   });
 
+  it("reads which check lowered Bodha's reading of the note, and nothing when none did", () => {
+    expect(visitLevel(UPCODED)?.rail).toEqual({ code: "99309", kind: "mdm" });
+    expect(visitLevel(DOWNCODED)?.rail).toBeNull();
+    expect(visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, rail: "guess" } })?.rail).toBeNull();
+    expect(visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, model_code: null } })?.rail).toBeNull();
+  });
+
   it("keeps what follows because in the reasoning", () => {
     expect(supportedBecause("Billed 99308; the note supports 99309 because risk is Moderate.")).toBe("risk is Moderate.");
     expect(supportedBecause("Risk is Moderate.")).toBe("Risk is Moderate.");
@@ -100,6 +109,18 @@ describe("the visit-level card", () => {
     expect(screen.getByText("metoprolol: no effect assessed, so low risk")).toBeInTheDocument();
     expect(screen.getByText("Nursing notes: the facility's own record, not an outside note")).toBeInTheDocument();
     expect(screen.queryByText(/the verified decision making is Low/)).not.toBeInTheDocument();
+    expect(screen.getByText("Bodha's reading of the note gave 99309, above what the verified decision making supports")).toBeInTheDocument();
+  });
+
+  it("says when the billed-code review or the documented time lowered Bodha's reading", () => {
+    const reviewed = visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, model_code: "99310", rail: "code_review" } });
+    const timed = visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, rail: "time" } });
+    if (!reviewed || !timed) throw new Error("no level");
+    const { unmount } = render(<VisitLevelCard level={reviewed} em={UPCODED} />);
+    expect(screen.getByText("Bodha's reading of the note gave 99310; the billed-code review lowered it")).toBeInTheDocument();
+    unmount();
+    render(<VisitLevelCard level={timed} em={UPCODED} />);
+    expect(screen.getByText("Bodha's reading of the note gave 99309, above what the verified total time supports")).toBeInTheDocument();
   });
 
   it("explains a downcoded visit and the higher code it does not suggest", () => {

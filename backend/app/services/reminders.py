@@ -21,6 +21,7 @@ from app.services.placement import refresh_placement
 from app.services.provider_messages import Plan, deliver_plan, lock_provider, plan_for
 from app.services.provider_session import drop_closed_drafts
 from app.services.request_activity import REMIND_GAP, MessageFacts, message_facts, remind_after
+from app.services.request_askers import asker_of
 from app.services.request_updates import EXPIRED_UPDATE, tell_senders
 from app.services.review_actions import note_for
 
@@ -76,7 +77,8 @@ async def expire_requests(db: AsyncSession, messenger: Messenger) -> int:
         await on_level_closed(db, request)
         record_activity(db, None, "provider request expired", practice_id=request.practice_id, detail=request.note_id)
         expired = Notice(EXPIRED, note_id=request.note_id, payload={"purpose": request.purpose})
-        await notify(db, request.practice_id, [request.sent_by], expired)
+        asker = await asker_of(db, request)
+        await notify(db, request.practice_id, [asker] if asker else [], expired)
     await drop_closed_drafts(db)
     await db.commit()
     await tell_senders(db, messenger, lapsed, EXPIRED_UPDATE)
@@ -95,7 +97,7 @@ async def remind(
 ) -> Reminded:
     note = await note_for(db, actor, note_id)
     request = await open_request_of(db, note, request_id)
-    refuse_request_manager(actor, request)
+    await refuse_request_manager(db, actor, request)
     provider = await db.get_one(Provider, request.provider_id)
     await lock_provider(db, provider.id)
     now = utcnow()
@@ -134,7 +136,7 @@ async def _waiting_requests(db: AsyncSession, actor: Actor, note_ids: list[str])
     for note_id in note_ids:
         request = await _first_open(db, await note_for(db, actor, note_id))
         if request is not None:
-            refuse_request_manager(actor, request)
+            await refuse_request_manager(db, actor, request)
             waiting.append(request)
     return waiting
 

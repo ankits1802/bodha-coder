@@ -2,7 +2,7 @@ import type { Role } from "@/lib/api/types";
 import { canDo, canUse } from "@/lib/roles";
 import type { HelpSectionKey } from "./strings";
 
-const SECTION_ORDER: readonly HelpSectionKey[] = ["upload", "review", "ask", "compliance", "billing", "security", "shortcuts"];
+const SECTION_ORDER: readonly HelpSectionKey[] = ["upload", "review", "ask", "compliance", "billing", "security", "appearance", "shortcuts"];
 
 const VISIBLE: Record<HelpSectionKey, (role: Role) => boolean> = {
   upload: (role) => canUse(role, "upload"),
@@ -11,6 +11,7 @@ const VISIBLE: Record<HelpSectionKey, (role: Role) => boolean> = {
   compliance: (role) => canUse(role, "compliance"),
   billing: (role) => canUse(role, "billing"),
   security: () => true,
+  appearance: () => true,
   shortcuts: () => true,
 };
 

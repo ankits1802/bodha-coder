@@ -5,6 +5,7 @@ import { stringList, textValue } from "./findings";
 export type VisitVerdict = "upcoded" | "downcoded" | "supported" | "unconfirmed";
 export type LevelElement = "problems" | "data" | "risk" | "time";
 export type RaiseBlock = "critical_audit_risk" | "time_only" | "capped";
+export type LevelRail = "mdm" | "time" | "code_review";
 
 export interface LevelRow {
   element: LevelElement;
@@ -36,6 +37,7 @@ export interface VisitLevel {
   notCounted: NotCounted[];
   dropped: DroppedQuote[];
   blocked: { code: string; reason: RaiseBlock } | null;
+  rail: { code: string; kind: LevelRail } | null;
 }
 
 export const VERDICT_TONES: Record<VisitVerdict, StatusTone> = {
@@ -48,6 +50,7 @@ export const VERDICT_TONES: Record<VisitVerdict, StatusTone> = {
 const VERDICTS: readonly VisitVerdict[] = ["upcoded", "downcoded", "supported", "unconfirmed"];
 const ELEMENTS: readonly LevelElement[] = ["problems", "data", "risk", "time"];
 const BLOCKS: readonly RaiseBlock[] = ["critical_audit_risk", "time_only"];
+const RAILS: readonly LevelRail[] = ["mdm", "time", "code_review"];
 const BECAUSE = " because ";
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -89,6 +92,12 @@ function blocked(detail: Record<string, unknown>): VisitLevel["blocked"] {
   return detail.raise_capped === true ? { code, reason: "capped" } : null;
 }
 
+function rail(detail: Record<string, unknown>): VisitLevel["rail"] {
+  const code = textValue(detail.model_code);
+  const kind = RAILS.find((item) => item === detail.rail);
+  return code && kind ? { code, kind } : null;
+}
+
 export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLevel | null {
   if (finding.kind !== "em") return null;
   const detail = finding.detail;
@@ -101,6 +110,7 @@ export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLeve
     notCounted: records(detail.evidence_items).map(notCounted).filter((item): item is NotCounted => item !== null),
     dropped: records(detail.unverified).map(dropped).filter((item): item is DroppedQuote => item !== null),
     blocked: blocked(detail),
+    rail: rail(detail),
   };
 }
 

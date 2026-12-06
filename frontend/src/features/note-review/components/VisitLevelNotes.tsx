@@ -44,6 +44,7 @@ export function VisitLevelNotes({ level, em }: { level: VisitLevel; em: Pick<Fin
   return (
     <div className="flex flex-col gap-3">
       <Lead level={level} em={em} />
+      {level.rail ? <p className="m-0 text-callout text-secondary">{WORDS.rails[level.rail.kind](level.rail.code)}</p> : null}
       {blocked ? <p className="m-0 text-callout text-secondary">{WORDS.blocked[blocked.reason](blocked.code)}</p> : null}
       {level.notCounted.length > 0 ? (
         <Section title={WORDS.notCounted}>

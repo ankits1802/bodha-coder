@@ -305,7 +305,8 @@ class AddendumRequestView(View):
     addendum_text: str | None
     hold_claim: bool
     purpose: RequestPurpose
-    sent_by: str
+    sent_by: str | None
+    asked_by: str | None
     sent_at: str
     answered_at: str | None
     expires_at: str

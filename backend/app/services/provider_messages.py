@@ -43,6 +43,7 @@ from app.services.provider_mail import (
     nudge_text,
 )
 from app.services.request_activity import ASKED, REMINDER, WITHDRAWN, MessageFacts, message_facts
+from app.services.request_askers import asker_of
 
 __all__ = [
     "MESSAGED",
@@ -253,7 +254,7 @@ async def _bundle(db: AsyncSession, practice: Practice, provider: Provider, plan
     return Bundle(
         practice_name=practice.name,
         provider_name=provider.name,
-        askers=await _askers(db, practice.id, [item.sent_by for item in plan.mailed]),
+        askers=await _askers(db, practice.id, [await asker_of(db, item) for item in plan.mailed]),
         notes=len({item.note_id for item in plan.mailed}),
         questions=sum(len(item.questions) for item in plan.mailed),
         deadline=min(item.expires_at for item in plan.mailed).astimezone(zone),
@@ -264,8 +265,8 @@ async def _bundle(db: AsyncSession, practice: Practice, provider: Provider, plan
     )
 
 
-async def _askers(db: AsyncSession, practice_id: str, user_ids: Sequence[str]) -> tuple[Asker, ...]:
-    wanted = list(dict.fromkeys(user_ids))
+async def _askers(db: AsyncSession, practice_id: str, user_ids: Sequence[str | None]) -> tuple[Asker, ...]:
+    wanted = list(dict.fromkeys(user_id for user_id in user_ids if user_id is not None))
     rows = await db.execute(
         select(User.id, User.name, PracticeMembership.role)
         .join(PracticeMembership, PracticeMembership.user_id == User.id)
@@ -276,7 +277,8 @@ async def _askers(db: AsyncSession, practice_id: str, user_ids: Sequence[str]) -
 
 
 async def _reply_to(db: AsyncSession, request: AddendumRequest) -> str | None:
-    return await db.scalar(select(User.email).where(User.id == request.sent_by))
+    asker = await asker_of(db, request)
+    return await db.scalar(select(User.email).where(User.id == asker)) if asker else None
 
 
 def _due(request: AddendumRequest, now: datetime) -> bool:

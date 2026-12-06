@@ -41,3 +41,5 @@ read in the rolling period and a matched share, and Insights has no calendar mon
 The table has eight columns and scrolls sideways inside its panel at phone width. A practice of 100
 providers lists every provider; the old table stopped at 20. Choosing a month further back than a year
 needs the address (`?month=`), which the server accepts for any month.
+
+Amended by [0103](0103-small-items-of-6-december.md): the Month menu lists three years (this month and the 35 before it), and a month in the address older than that is kept and shown in the menu instead of falling back to this month.

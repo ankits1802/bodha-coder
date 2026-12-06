@@ -3,7 +3,7 @@
 import { Select } from "@/components/ui/Select";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { SHARED_TEXT } from "../strings";
-import { MONTH_PARAM, chosenMonth, monthLabel, recentMonths } from "./months";
+import { MONTH_PARAM, chosenMonth, monthLabel, monthsWith, recentMonths } from "./months";
 
 export interface ChosenMonth {
   months: string[];
@@ -12,8 +12,9 @@ export interface ChosenMonth {
 
 export function useChosenMonth(today: string): ChosenMonth {
   const params = useQueryParams();
-  const months = recentMonths(today);
-  return { months, month: chosenMonth(params.get(MONTH_PARAM), months) };
+  const recent = recentMonths(today);
+  const month = chosenMonth(params.get(MONTH_PARAM), recent);
+  return { months: monthsWith(recent, month), month };
 }
 
 export function MonthPicker({ months, month }: ChosenMonth) {

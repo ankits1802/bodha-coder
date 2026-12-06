@@ -119,6 +119,7 @@ class Provider(View):
     details: ProviderDetails
     payer: str | None
     sign_in: SignInStatus | None
+    sign_in_email: str | None
 
 
 class ImportedProviders(View):

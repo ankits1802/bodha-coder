@@ -117,3 +117,7 @@ Textract to read the scanned pages. This amends 0090's rule for scans.
   to Textract again.
 - The access log records `opened scanned page text` only when a page with words is served
   (`page_words.shows_words`), not for blank scanned pages.
+
+Amended by [0097](0097-original-pdf-on-the-provider-note-page.md): the provider-side route above is built,
+`GET /api/my-notes/notes/{note_id}/document/words`, and the provider's note page passes it to the viewer as
+`loadWords`.

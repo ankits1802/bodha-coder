@@ -9,4 +9,5 @@ export const SEARCH_TEXT = {
   meta: (provider: string, day: string) => `${provider} · seen ${day}`,
   firstResults: (count: string) => `First ${count} notes`,
   close: "Close",
+  pages: { label: "Pages", appearance: "Appearance", account: "Account" },
 } as const;

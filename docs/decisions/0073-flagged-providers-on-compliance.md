@@ -30,3 +30,5 @@ for an addendum. Insights already had a month report per provider (0069) with a 
   only signal.
 
 Builds on [0069](0069-providers-by-month.md).
+
+Amended by [0103](0103-small-items-of-6-december.md): the shared Month menu lists three years and keeps an older month from the address.

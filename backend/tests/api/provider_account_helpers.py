@@ -38,6 +38,12 @@ async def sign_in_status(harness: Harness, practice: Practice) -> dict[str, str 
     return {row["name"]: row["sign_in"] for row in listed.json()}
 
 
+async def sign_in_emails(harness: Harness, headers: dict[str, str]) -> dict[str, str | None]:
+    listed = await harness.client.get("/api/providers", headers=headers)
+    assert listed.status_code == 200, listed.text
+    return {row["name"]: row["sign_in_email"] for row in listed.json()}
+
+
 async def second_provider(harness: Harness, practice: Practice, *, email: str = OKAFOR) -> Practice:
     body = {"name": "Amara Okafor", "credential": "NP", "place_code": "11", "email": email}
     added = await harness.client.post("/api/providers", headers=practice.admin, json=body)

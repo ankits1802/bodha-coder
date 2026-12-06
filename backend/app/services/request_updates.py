@@ -12,6 +12,7 @@ from app.core.errors import Unavailable
 from app.models import AddendumRequest, Practice, Provider, User
 from app.services.audit_log import record_activity
 from app.services.memberships import active_members
+from app.services.request_askers import asker_of
 
 __all__ = ["ANSWERED_UPDATE", "EXPIRED_UPDATE", "set_request_update_preference", "tell_senders", "update_email"]
 
@@ -35,7 +36,9 @@ def update_email(kind: str, *, practice: str, provider: str, count: int, link: s
 async def tell_senders(db: AsyncSession, messenger: Messenger, requests: Sequence[AddendumRequest], kind: str) -> int:
     grouped: dict[tuple[str, str, str], list[AddendumRequest]] = {}
     for request in requests:
-        grouped.setdefault((request.practice_id, request.sent_by, request.provider_id), []).append(request)
+        asker = await asker_of(db, request)
+        if asker is not None:
+            grouped.setdefault((request.practice_id, asker, request.provider_id), []).append(request)
     told = 0
     for key, sent in grouped.items():
         told += await _tell(db, messenger, key, sent, kind)

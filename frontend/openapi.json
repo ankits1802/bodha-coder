@@ -480,6 +480,17 @@
             ],
             "title": "Answers"
           },
+          "asked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked By"
+          },
           "cancelled_at": {
             "anyOf": [
               {
@@ -594,8 +605,15 @@
             "type": "string"
           },
           "sent_by": {
-            "title": "Sent By",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent By"
           },
           "status": {
             "enum": [
@@ -629,6 +647,7 @@
           "hold_claim",
           "purpose",
           "sent_by",
+          "asked_by",
           "sent_at",
           "answered_at",
           "expires_at",
@@ -15815,6 +15834,17 @@
             ],
             "title": "Sign In"
           },
+          "sign_in_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sign In Email"
+          },
           "specialty": {
             "anyOf": [
               {
@@ -15840,7 +15870,8 @@
           "active",
           "details",
           "payer",
-          "sign_in"
+          "sign_in",
+          "sign_in_email"
         ],
         "title": "Provider",
         "type": "object"

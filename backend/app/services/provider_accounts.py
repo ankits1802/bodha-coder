@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +10,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import PRACTICE_REALM, PracticeMembership, Provider, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
-from app.services.account_lookup import account_by_email, email_in_use, hold_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import record_access, record_activity
 from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, enrol, membership_in, retire_legacy_link
 from app.services.team import EMAIL_TAKEN, reset_two_step, send_added, send_invite
@@ -23,6 +25,7 @@ __all__ = [
     "end_provider_sign_in",
     "invite_provider",
     "live_provider_membership",
+    "other_sign_in_emails",
     "provider_sign_ins",
     "remove_provider_sign_in",
     "resend_provider_invite",
@@ -50,6 +53,22 @@ async def provider_sign_ins(db: AsyncSession, practice_id: str) -> dict[str, str
         )
     )
     return {provider_id: status for provider_id, status in rows.tuples() if provider_id is not None}
+
+
+async def other_sign_in_emails(db: AsyncSession, providers: Sequence[Provider]) -> dict[str, str]:
+    listed = {provider.id: provider for provider in providers}
+    if not listed:
+        return {}
+    rows = await db.execute(
+        select(PracticeMembership.provider_id, User.email)
+        .join(User, User.id == PracticeMembership.user_id)
+        .where(PracticeMembership.provider_id.in_(list(listed)), LIVE)
+    )
+    return {
+        provider_id: email
+        for provider_id, email in rows.tuples()
+        if provider_id in listed and normal_email(listed[provider_id].email or "") != normal_email(email)
+    }
 
 
 async def signed_in_account(db: AsyncSession, provider: Provider) -> User | None:

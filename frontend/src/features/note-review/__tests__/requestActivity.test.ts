@@ -17,6 +17,7 @@ function request(changes: Partial<AddendumRequestView>): AddendumRequestView {
     hold_claim: false,
     purpose: "questions",
     sent_by: "coder-1",
+    asked_by: "coder-1",
     sent_at: SENT,
     answered_at: null,
     expires_at: DUE,

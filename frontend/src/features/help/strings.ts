@@ -1,4 +1,4 @@
-export type HelpSectionKey = "upload" | "review" | "ask" | "compliance" | "billing" | "security" | "shortcuts";
+export type HelpSectionKey = "upload" | "review" | "ask" | "compliance" | "billing" | "security" | "appearance" | "shortcuts";
 
 export const HELP_TEXT = {
   pageTitle: "Help",
@@ -55,6 +55,12 @@ export const HELP_TEXT = {
         "When you set up two-step verification you get ten recovery codes. Each one works once in place of the six-digit code. Keep them somewhere safe.",
         "Make new recovery codes on your Account page with a current six-digit code. The old codes stop working.",
         "If you lose both your device and your codes, ask an admin to reset your two-step verification.",
+      ],
+    },
+    appearance: {
+      title: "Appearance",
+      paragraphs: [
+        "Choose the theme (System, Light or Dark), the text size and Reduce motion under Appearance, in the menu under your name in the sidebar. The choice is yours alone and follows you to any computer you sign in on.",
       ],
     },
     shortcuts: {

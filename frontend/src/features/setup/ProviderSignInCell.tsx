@@ -76,6 +76,7 @@ export function ProviderSignInCell({ provider, onChanged }: ProviderSignInCellPr
           {WORDS.remove}
         </Button>
       ) : null}
+      {provider.sign_in_email ? <span className="basis-full text-footnote break-all text-secondary">{WORDS.otherEmail(provider.sign_in_email)}</span> : null}
       <ConfirmDialog
         open={confirming}
         title={WORDS.confirm.title(provider.name)}
