@@ -721,7 +721,8 @@ flowchart LR
 
 A **Visit level change** request shows the billed and approved levels and the evidence. When the approved
 level is lower, choose **Accept 99214** or **Add an addendum**: the addendum opens the questions about what
-the note is missing, to answer and sign as usual, and Bodha reads the note again. After one addendum only
+the note is missing (shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note
+again. The coder who asked about the level is still told when you answer. After one addendum only
 **Accept** is offered. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.

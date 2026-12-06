@@ -29,6 +29,7 @@ from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
 from app.services.request_activity import MessageFacts, message_facts, remind_after
+from app.services.request_askers import asker_in
 from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.round_members import live_membership
 from app.services.routing import choices_for
@@ -212,10 +213,11 @@ async def _requests(db: AsyncSession, note_id: str) -> list[dict[str, Any]]:
         )
     ).all()
     facts = await message_facts(db, [row.id for row in rows])
-    return [_request_view(row, facts.get(row.id, MessageFacts())) for row in rows]
+    senders = {row.id: row.sent_by for row in rows}
+    return [_request_view(row, facts.get(row.id, MessageFacts()), asker_in(row, senders)) for row in rows]
 
 
-def _request_view(r: AddendumRequest, facts: MessageFacts) -> dict[str, Any]:
+def _request_view(r: AddendumRequest, facts: MessageFacts, asker: str | None) -> dict[str, Any]:
     return {
         "id": r.id,
         "status": r.status,
@@ -226,6 +228,7 @@ def _request_view(r: AddendumRequest, facts: MessageFacts) -> dict[str, Any]:
         "hold_claim": r.hold_claim,
         "purpose": r.purpose,
         "sent_by": r.sent_by,
+        "asked_by": asker,
         "sent_at": r.created_at.isoformat(),
         "answered_at": _moment(r.answered_at),
         "expires_at": r.expires_at.isoformat(),

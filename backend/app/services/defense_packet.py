@@ -45,6 +45,7 @@ from app.services.memberships import member_names
 from app.services.override_reasons import reason_text
 from app.services.placement import SETTLED_STATUSES, current_findings
 from app.services.pointer_decisions import read_pointer_key
+from app.services.request_askers import asker_in, sender_label
 from app.services.review_actions import current_claim, note_for
 from app.services.risk_adjustment import RISK_SUMMARY_KEY
 from app.services.routing import CHANGE_KINDS, choices_for
@@ -213,13 +214,16 @@ def _checks(note: Note, findings: list[Finding]) -> tuple[tuple[str, str], ...]:
 async def _requests(
     db: AsyncSession, note: Note, provider_label: str, names: Mapping[str, str]
 ) -> tuple[PacketRequest, ...]:
-    rows = await db.scalars(
-        select(AddendumRequest).where(AddendumRequest.note_id == note.id).order_by(AddendumRequest.created_at)
-    )
+    rows = (
+        await db.scalars(
+            select(AddendumRequest).where(AddendumRequest.note_id == note.id).order_by(AddendumRequest.created_at)
+        )
+    ).all()
+    senders = {row.id: row.sent_by for row in rows}
     return tuple(
         PacketRequest(
             sent_at=row.created_at,
-            sent_by=names.get(row.sent_by, ""),
+            sent_by=sender_label(row, names, asker_in(row, senders)),
             channel=row.channel,
             status=row.status,
             answers=_answers(row),

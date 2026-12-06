@@ -1,6 +1,8 @@
+import io
 from datetime import timedelta
 
 import pytest
+from pypdf import PdfReader
 from sqlalchemy import func, select, update
 
 from app.core.db import SessionFactory, violated_constraint
@@ -10,6 +12,7 @@ from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderA
 from app.models.review_audit import ONE_LEVEL_ANSWER
 from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
 from app.services.reminders import expire_requests
+from tests.api.inbox_helpers import entries, inbox_of
 from tests.api.review_helpers import (
     REVIEW_SETTINGS,
     access_rows,
@@ -130,6 +133,31 @@ async def test_an_addendum_reopens_the_note_and_asks_the_gap_questions(harness, 
     assert to == "admin@lakeside.example.com" and f"/notes/{note_id}" in body and "Reyes" not in body
     actions = [row["action"] for row in await access_rows(harness, practice)]
     assert "chose to add an addendum" in actions and "reopened after the provider's answer" in actions
+
+
+async def test_the_gap_questions_after_an_addendum_are_sent_by_bodha_and_answer_to_the_asker(harness, icd_catalog):
+    practice, note_id, link = await _approved_and_asked(harness, icd_catalog)
+    provider = await provider_session(harness, link)
+    assert (await _answer(harness, provider, (await _level(harness, provider))["id"], "addendum")).status_code == 200
+
+    async with SessionFactory() as db:
+        level, gaps = (await db.scalars(select(AddendumRequest).order_by(AddendumRequest.created_at))).all()
+        lapsed = update(AddendumRequest).where(AddendumRequest.id == gaps.id)
+        await db.execute(lapsed.values(expires_at=utcnow() - timedelta(minutes=1)))
+        await db.commit()
+        assert await expire_requests(db, harness.messenger) == 1
+    shown = {row["id"]: row for row in (await note_detail(harness, practice, note_id))["requests"]}
+    packet = await harness.client.get(f"/api/notes/{note_id}/defense-packet", headers=practice.admin)
+    pages = PdfReader(io.BytesIO(packet.content)).pages
+    text = " ".join(" ".join((page.extract_text() or "").split()) for page in pages)
+    inbox = entries(await inbox_of(harness, practice.admin))
+
+    assert (gaps.sent_by, gaps.follows_request_id, level.follows_request_id) == (None, level.id, None)
+    assert (shown[gaps.id]["sent_by"], shown[gaps.id]["asked_by"]) == (None, level.sent_by)
+    assert (shown[level.id]["sent_by"], shown[level.id]["asked_by"]) == (level.sent_by, level.sent_by)
+    assert "by Bodha, after the request from Practice Admin" in text
+    assert ("request_expired", "Bodha", note_id, {"purpose": "questions"}) in inbox
+    assert harness.messenger.sent[-1][0] == "admin@lakeside.example.com"
 
 
 async def test_disagreeing_is_no_longer_an_answer(harness, icd_catalog):

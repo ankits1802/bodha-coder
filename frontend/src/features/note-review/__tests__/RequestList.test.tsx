@@ -15,6 +15,7 @@ function sent(id: string): AddendumRequestView {
     hold_claim: false,
     purpose: "questions",
     sent_by: "coder-1",
+    asked_by: "coder-1",
     sent_at: "2026-12-03T15:00:00+00:00",
     answered_at: null,
     expires_at: "2026-12-06T15:00:00+00:00",

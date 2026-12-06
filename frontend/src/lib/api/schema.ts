@@ -4483,6 +4483,7 @@ export interface components {
             addendum_text: string | null;
             answered_at: string | null;
             answers: components["schemas"]["AddendumAnswer"][] | null;
+            asked_by: string | null;
             cancelled_at: string | null;
             channel: "email" | "sms";
             emailed_at: string | null;
@@ -4498,7 +4499,7 @@ export interface components {
             reminders: number;
             scheduled_at: string | null;
             sent_at: string;
-            sent_by: string;
+            sent_by: string | null;
             status: "sent" | "answered" | "expired" | "cancelled";
             verified_at: string | null;
         };

@@ -490,6 +490,15 @@ Both answers are signed records and stay. Put the request ids in the change reco
 engineering add a migration that leaves those requests out of the index's predicate, then release
 again.
 
+## Migration 0043: requests Bodha sent
+
+0043 lets a provider request carry no sender when Bodha sent it after another request: the gap
+questions that follow a provider's "Add an addendum" ([0103](decisions/0103-small-items-of-6-december.md)).
+It rewrites no row. Requests Bodha sent before it still name the person who sent the visit-level
+request; in the access log they are the `asked provider` rows by Bodha (`bodha-levels`) whose detail
+ends "after the provider chose an addendum". Its downgrade stops with "Bodha has sent provider requests
+that no person sent" once one exists, and changes nothing.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

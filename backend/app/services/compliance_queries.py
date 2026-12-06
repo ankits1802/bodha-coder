@@ -8,6 +8,7 @@ from app.core.roles import ASKERS, COMPLIANCE
 from app.models import AddendumRequest, Note
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
+from app.services.request_askers import asker_of
 
 __all__ = [
     "ASKED_BY_COMPLIANCE",
@@ -38,12 +39,12 @@ def refuse_query_sender(actor: Actor, note: Note) -> None:
         raise Forbidden(FLAGGER_REFUSED)
 
 
-def refuse_request_manager(actor: Actor, request: AddendumRequest) -> None:
+async def refuse_request_manager(db: AsyncSession, actor: Actor, request: AddendumRequest) -> None:
     if actor.role in ASKERS:
         return
     if actor.role not in COMPLIANCE:
         raise Forbidden(ROLE_REFUSED)
-    if request.sent_by != actor.user.id:
+    if await asker_of(db, request) != actor.user.id:
         raise Forbidden(NOT_YOUR_REQUEST)
 
 

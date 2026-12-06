@@ -37,7 +37,7 @@ async def change_visit_type(db: AsyncSession, actor: Actor, note_id: str, visit_
 async def cancel_request(db: AsyncSession, actor: Actor, note_id: str, request_id: str | None = None) -> Note:
     note = await note_for(db, actor, note_id)
     request = await open_request_of(db, note, request_id)
-    refuse_request_manager(actor, request)
+    await refuse_request_manager(db, actor, request)
     await cancel_open_request(db, request)
     record_access(db, actor, "cancelled provider request", note_id=note.id)
     await db.commit()

@@ -84,8 +84,8 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("compliance", noteDetail([stage])).ask).toBe(false);
   });
 
-  it("lets compliance remind and cancel only the requests it sent, and askers any", () => {
-    const own = { status: "sent", sent_by: "officer-1", questions: [] } as unknown as AddendumRequestView;
+  it("lets compliance remind and cancel only the requests it asked for, also when Bodha sent the follow-up, and askers any", () => {
+    const own = { status: "sent", sent_by: "officer-1", asked_by: "officer-1", questions: [] } as unknown as AddendumRequestView;
     const sent = noteDetail([], { requests: [own] });
     expect(reviewPermissions("compliance", sent, "officer-1").remind).toBe(true);
     expect(reviewPermissions("compliance", sent, "officer-1").cancelRequest).toBe(true);
@@ -93,6 +93,8 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("compliance", sent).cancelRequest).toBe(false);
     expect(reviewPermissions("coder", sent, "coder-1").remind).toBe(true);
     expect(reviewPermissions("biller", sent, "officer-1").remind).toBe(false);
+    const followUp = { ...own, sent_by: null } as AddendumRequestView;
+    expect(reviewPermissions("compliance", noteDetail([], { requests: [followUp] }), "officer-1").remind).toBe(true);
   });
 
   it("offers Ask again on an expired request only while no request is open", () => {

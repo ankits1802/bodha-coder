@@ -25,6 +25,7 @@ from app.services.inbox import Notice, notify
 from app.services.provider_links import is_open
 from app.services.provider_session import session_request, signer_label, signing_day
 from app.services.query_options import OTHER_ANSWER
+from app.services.request_askers import asker_of
 from app.services.sealing import SignedBy, provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
@@ -133,7 +134,8 @@ async def _sign_one(db: AsyncSession, signing: Signing, request: AddendumRequest
     await _read_again(db, signing, note)
     _record_signed(db, signing, note, edited is not None and edited != body.strip())
     notice = Notice(ANSWERED, signing.provider.name, note_id=note.id, payload={"questions": len(chosen)})
-    await notify(db, note.practice_id, [request.sent_by], notice)
+    asker = await asker_of(db, request)
+    await notify(db, note.practice_id, [asker] if asker else [], notice)
     await db.execute(delete(AddendumDraft).where(AddendumDraft.request_id == request.id))
 
 

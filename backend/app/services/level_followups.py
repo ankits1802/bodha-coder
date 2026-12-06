@@ -153,7 +153,7 @@ async def ask_for_addendum(db: AsyncSession, note: Note, earlier: AddendumReques
         channel=earlier.channel,
         expires_at=utcnow() + timedelta(hours=get_settings().addendum_link_hours),
         hold_claim=True,
-        sent_by=earlier.sent_by,
+        follows_request_id=earlier.id,
         notify_at=utcnow(),
         purpose=QUESTIONS_PURPOSE,
     )

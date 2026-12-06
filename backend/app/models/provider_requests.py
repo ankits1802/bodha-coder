@@ -13,6 +13,7 @@ REQUEST_CHANNELS = ("email", "sms")
 MESSAGE_KINDS = ("asked", "reminder")
 MESSAGE_ROLES = ("asked", "reminder", "withdrawn")
 MESSAGE_LINK = f"(via = '{VIA_LINK}') = (token_hash IS NOT NULL)"
+ONE_SENDER = "(sent_by IS NULL) = (follows_request_id IS NOT NULL)"
 DEVICE_AGENT_LENGTH = 300
 DEVICE_ADDRESS_LENGTH = 64
 
@@ -23,6 +24,7 @@ class AddendumRequest(IdMixin, Base):
         one_of("status", REQUEST_STATUSES),
         one_of("channel", REQUEST_CHANNELS),
         one_of("purpose", REQUEST_PURPOSES),
+        CheckConstraint(ONE_SENDER, name="one_sender"),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"), index=True)
@@ -42,7 +44,8 @@ class AddendumRequest(IdMixin, Base):
     extended_at: Mapped[datetime | None] = timestamp()
     cancelled_at: Mapped[datetime | None] = timestamp()
     status: Mapped[str] = mapped_column(String(12), default="sent")
-    sent_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    sent_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    follows_request_id: Mapped[str | None] = mapped_column(ForeignKey("addendum_requests.id"))
     answered_at: Mapped[datetime | None] = timestamp()
     purpose: Mapped[str] = mapped_column(String(12), default="questions")
     approved_claim_id: Mapped[str | None] = mapped_column(ForeignKey("approved_claims.id"))
