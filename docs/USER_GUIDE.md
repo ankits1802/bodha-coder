@@ -455,7 +455,7 @@ the note supports, or when it carries a high audit risk.
      back to the queue. The same button is in the claim bar when you review the note. You can **Remind**
      the provider and **Cancel request** for the requests you sent, not for those a coder sent.
 4. The next note takes its place; the rest are under **More notes for compliance**.
-5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the eleven
+5. **Flagged providers**, below, is by calendar month: pick the **Month** (this month or one of the 35
    before it). It lists only the providers with a note someone flagged for compliance in that month,
    most flagged first, each with **flagged** in red and their visits, notes billed too high, notes
    billed too low and notes with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
@@ -561,7 +561,7 @@ notes** and **Insights**, with **Help**.
   **Quarter**): **Notes read**, **Billed on time**, **Matched the note** and the **Est. Medicare national
   difference**, then **Notes read per day**, **Billed codes vs. the note**, **Estimated Medicare national
   difference**, **Coder productivity**, **Visit levels vs. CMS** and **Provider queries**. **Providers**
-  is by calendar month: pick the **Month** (this month or one of the eleven before it) and each provider
+  is by calendar month: pick the **Month** (this month or one of the 35 before it; type a year in the menu to narrow it) and each provider
   shows their visits with a date of service in that month as **Notes**, **Matched**, **Billed too high**,
   **Billed too low**, **Sent to provider** (questions sent, not cancelled), **Flagged** (for compliance),
   **High risk** (a critical audit risk in the current reading), **Straight to billing** (approved as
