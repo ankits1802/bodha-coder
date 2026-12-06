@@ -4,7 +4,7 @@ from httpx import Response
 from sqlalchemy import func, select
 
 from app.core.db import SessionFactory
-from app.models import OrganizationMembership, PracticeMembership, User
+from app.models import OrganizationMembership, PracticeMembership, SigningEvent, User
 from app.services.organization_people import ALREADY_THERE
 from app.services.provider_accounts import TEAM_EMAIL
 from app.services.signup_join import HAS_ACCOUNT
@@ -21,6 +21,7 @@ from tests.builders import practice_with_provider
 from tests.saml_idp import encoded, signed_response
 
 NEWCOMER = "lee@lakeside.example.com"
+OTHER_NEWCOMER = "sam@lakeside.example.com"
 
 
 async def _accounts(email: str) -> int:
@@ -32,6 +33,12 @@ async def _memberships(email: str) -> int:
     async with SessionFactory() as db:
         query = select(func.count()).select_from(PracticeMembership).join(User, User.id == PracticeMembership.user_id)
         return await db.scalar(query.where(User.email == email)) or 0
+
+
+async def _agreements() -> int:
+    async with SessionFactory() as db:
+        query = select(func.count()).select_from(SigningEvent).where(SigningEvent.event == "agreement")
+        return await db.scalar(query) or 0
 
 
 def _statuses(replies: list[Response]) -> list[int]:
@@ -136,6 +143,26 @@ async def test_an_organization_adding_one_new_person_twice_at_once_adds_them_onc
     assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 1)
 
 
+async def test_two_people_added_at_once_to_the_same_practices_listed_in_opposite_order_are_both_added(harness):
+    group = await organization_of_two(harness)
+    listed = (group.lakeside.id, group.riverbend.id)
+    people = (("Pat Lee", NEWCOMER, listed), ("Sam Roy", OTHER_NEWCOMER, listed[::-1]))
+    bodies = [
+        {"name": name, "email": email, "practices": [{"practice_id": item, "role": "coder"} for item in order]}
+        for name, email, order in people
+    ]
+
+    replies = await asyncio.gather(
+        *(
+            harness.client.post(organization_path(group, "/people"), headers=group.lakeside.admin, json=body)
+            for body in bodies
+        )
+    )
+
+    assert _statuses(replies) == [200, 200], [reply.text for reply in replies]
+    assert (await _memberships(NEWCOMER), await _memberships(OTHER_NEWCOMER)) == (2, 2)
+
+
 async def test_two_hq_invites_sent_at_once_make_one_account_and_the_second_is_told(harness, two_hosts):
     hq = await first_hq(harness, {})
 
@@ -167,6 +194,16 @@ async def test_a_sign_up_with_google_and_an_invite_for_one_new_email_at_once_mak
 
     assert _statuses(replies) == [200, 200], [reply.text for reply in replies]
     assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 2)
+
+
+async def test_one_sign_up_with_google_sent_twice_at_once_makes_one_practice_and_the_second_is_told(harness):
+    await arrive_at_sign_up(harness, email=NEWCOMER)
+
+    replies = await asyncio.gather(*(harness.client.post("/api/signup/identity", json=FORM) for _ in "ab"))
+
+    assert _statuses(replies) == [200, 409], [reply.text for reply in replies]
+    assert _refusal(replies) == "this sign-up is already complete; sign in"
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER), await _agreements()) == (1, 1, 1)
 
 
 async def test_joining_by_email_domain_and_an_invite_for_one_new_email_at_once_make_one_account(harness):
@@ -212,3 +249,15 @@ async def test_hq_adding_a_practice_and_an_invite_for_its_new_admin_at_once_make
 
     assert _statuses(replies) == [200, 200], [reply.text for reply in replies]
     assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 2)
+
+
+async def test_hq_adding_one_practice_twice_at_once_adds_it_once_and_the_second_is_told(harness):
+    practice = await practice_with_provider(harness)
+    hq = await hq_of(harness, practice)
+    body = {"name": "Harbor", "admin_name": "Lee Park", "admin_email": NEWCOMER, "plan": "per_chart", "seats": 5}
+
+    replies = await asyncio.gather(*(harness.client.post("/api/hq/practices", headers=hq, json=body) for _ in "ab"))
+
+    assert _statuses(replies) == [200, 409], [reply.text for reply in replies]
+    assert _refusal(replies) == "Harbor was just added for this admin; refresh the practices"
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 1)

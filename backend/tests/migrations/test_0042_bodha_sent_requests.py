@@ -6,7 +6,7 @@ from app.models.base import NAMING
 from app.models.provider_requests import ONE_SENDER
 
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
-MIGRATION = VERSIONS / "0043_bodha_sent_requests.py"
+MIGRATION = VERSIONS / "0042_bodha_sent_requests.py"
 REQUESTS = "addendum_requests"
 
 
@@ -17,10 +17,10 @@ def _load(file_name: str):
     return module
 
 
-def test_0043_follows_0042_and_matches_the_request_model():
+def test_0042_follows_0041_and_matches_the_request_model():
     module = _load(MIGRATION.name)
     requests = Base.metadata.tables[REQUESTS]
-    assert (module.revision, module.down_revision) == ("0043", "0042")
+    assert (module.revision, module.down_revision) == ("0042", "0041")
     assert requests.c.sent_by.nullable and requests.c.follows_request_id.nullable
     assert [key.target_fullname for key in requests.c.follows_request_id.foreign_keys] == ["addendum_requests.id"]
     assert module.ONE_SENDER == ONE_SENDER == "(sent_by IS NULL) = (follows_request_id IS NOT NULL)"

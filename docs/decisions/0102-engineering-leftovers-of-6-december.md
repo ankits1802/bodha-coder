@@ -111,7 +111,14 @@ sign-up hands on to (joining a practice by its email domain, by email or through
   second adds the new practice's admin to the team (200).
 - **Self sign-up with Google, Microsoft or Yahoo** (`signup.complete_identity_signup`) takes it after the
   rate-limit count, which commits, and before the account lookup. Second, it takes the existing-account path:
-  the invited account becomes admin of the new practice, its invitation accepted.
+  the invited account becomes admin of the new practice, its invitation accepted. The same pending sign-up
+  submitted twice would take that path too and make a second trial practice with a second sealed agreement,
+  so a pending sign-up is used once: on the existing-account path, `signup._refuse_used` answers 409 "this
+  sign-up is already complete; sign in" when the account already has a practice it signed up for through the
+  same service at or after the pending sign-up was issued (the sign-up cookie's `iat`, whole seconds, against
+  `practices.created_at` and the sign-up record's `accepted_by` and `method`). An invite makes no signed-up
+  practice, and a later sign-up gets a later cookie, so neither is refused. Rejected: recording each used
+  cookie, which needs a table (and a migration after 0043's lock) or a digest in the sealed sign-up record.
 - **Joining by email domain** (`signup_join.complete_email_join` and `complete_identity_join`) takes it after
   the rate-limit count. Second, the email join answers 409 "this email already has an account; sign in
   instead", and the invite 409 "this person is already on the team".
@@ -121,7 +128,10 @@ sign-up hands on to (joining a practice by its email domain, by email or through
   "this person is already on the team".
 - **HQ adding a practice with its admin** (`hq._practice_with_admin`) takes it before the account lookup.
   Second, the existing account becomes the new practice's admin, as when HQ names an email that already signs
-  in.
+  in, unless that account already has a practice of the same name (ignoring case) created in the last five
+  minutes: then `hq._refuse_repeat` answers 409 "<name> was just added for this admin; refresh the
+  practices", so a form submitted twice adds one practice. A second practice of the same name for the same
+  admin is only refused for those five minutes.
 
 **The lock order** of every path that creates or invites an account:
 
@@ -130,8 +140,8 @@ sign-up hands on to (joining a practice by its email domain, by email or through
 2. the email lock, after the request's last commit (a rate-limit count, a consumed single sign-on assertion)
    and before the account is looked up;
 3. then practice or organization rows: the practice (HQ appointing a practice admin; a first single sign-on
-   sign-in, for the seat count), each practice placed (an organization adding a person), the organization
-   (HQ naming an organization admin).
+   sign-in, for the seat count), each practice placed in practice id order, whatever order the request lists
+   them in (an organization adding a person), the organization (HQ naming an organization admin).
 
 The team invite, self sign-up, joining by email domain and HQ adding a practice lock no practice or
 organization row (the practice sign-up or HQ adds is new). No path takes a practice or organization row
@@ -144,5 +154,18 @@ single sign-on sign-in holding the practice row while it waits for the email, wo
 would end one of them with an error (a 500). Taking the practice row first everywhere would have meant locking
 the practice in every team, provider and organization invite as well.
 
+**Several practices** are locked in practice id order, after their organization when it is locked too.
+Two admins adding people with the same practices listed in opposite order would otherwise each hold one
+practice and wait for the other: `organization_people._placed_practices` checks the roles, then locks the
+placed practices sorted by id and hands them back in the order listed. Closing an organization
+(`organization_retention.close_organization`) and combined billing (`organization_billing.combined_practices`
+with `lock=True`) lock the organization's practices ordered by id as well; unlocked, `combined_practices`
+keeps its name order.
+
 Tests: `tests/api/test_simultaneous_invites.py` sends each of the five at the same moment as a team invite for
-the same new email and expects one account and the answers above, never a 500.
+the same new email and expects one account and the answers above, never a 500. It also sends one identity
+sign-up twice at once and one HQ practice twice at once (one practice and a 409 each), and adds two people at
+once to the same practices listed in opposite order (both added). `tests/api/test_identity_signup.py` sends
+one pending sign-up twice in turn, `tests/api/test_hq_administration.py` adds a practice again by another
+case of its name, under another name, and after the five minutes, and `tests/api/test_organizations.py`
+checks that placed practices listed in descending id order are locked in ascending order with their roles.

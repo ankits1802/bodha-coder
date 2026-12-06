@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.models import PracticeMembership
+from app.services import organization_people
 from tests.api.membership_helpers import access_log, me, membership_of, signed_in, switch
 from tests.api.organization_helpers import (
     GROUP_NAME,
@@ -122,6 +123,28 @@ async def test_a_person_is_added_to_several_practices_with_a_role_in_each_and_on
         entry for entry in await access_log(harness, group.riverbend.admin) if entry["action"] == "member invited"
     ]
     assert len(invited) == 1 and GROUP_NAME in invited[0]["detail"]
+
+
+async def test_adding_a_person_locks_the_practices_in_id_order_and_keeps_the_role_listed_for_each(harness, monkeypatch):
+    group = await organization_of_two(harness)
+    listed = sorted(((group.lakeside.id, "coder"), (group.riverbend.id, "viewer")), reverse=True)
+    locked: list[str] = []
+    locking = organization_people.organization_practice
+
+    async def recorded(db, organization, practice_id):
+        locked.append(practice_id)
+        return await locking(db, organization, practice_id)
+
+    monkeypatch.setattr(organization_people, "organization_practice", recorded)
+    body = {"name": "Pat Lee", "email": PAT, "practices": [{"practice_id": key, "role": role} for key, role in listed]}
+
+    added = await harness.client.post(organization_path(group, "/people"), headers=group.lakeside.admin, json=body)
+
+    assert added.status_code == 200, added.text
+    assert locked == sorted((group.lakeside.id, group.riverbend.id))
+    lakeside = await membership_of(added.json()["id"], group.lakeside.id)
+    riverbend = await membership_of(added.json()["id"], group.riverbend.id)
+    assert (lakeside.role, riverbend.role) == ("coder", "viewer")
 
 
 async def test_adding_a_person_refuses_a_practice_twice_or_one_outside_the_organization(harness):

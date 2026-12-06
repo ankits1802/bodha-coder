@@ -1,8 +1,8 @@
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0042"
-down_revision = "0041"
+revision = "0043"
+down_revision = "0042"
 branch_labels = None
 depends_on = None
 
@@ -15,7 +15,7 @@ PRACTICE_TIER_CHECK = "ck_practices_practice_tier_allowed"
 LOCK_TIMEOUT = "SET LOCAL lock_timeout = '30s'"
 LEFT_ON_RETIRED = f"SELECT count(*) FROM {TABLE} WHERE service_tier = '{RETIRED_TIER}'"
 UPGRADE_REFUSED = (
-    "practices still on Coding and feedback ('queries'): {count}; 0042 allows only Coding and Complete, so it "
+    "practices still on Coding and feedback ('queries'): {count}; 0043 allows only Coding and Complete, so it "
     "stops here and changes nothing. Move them to Complete the way 0040 does (DEPLOY.md, Two plans, step 3) and "
     f"migrate again. List them with: SELECT id, name FROM {TABLE} WHERE service_tier = '{RETIRED_TIER}'"
 )

@@ -509,18 +509,12 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
    Count once more. Above 0 means a chart was read between the two counts: start the worker again (step 5's
    commands), wait five minutes and repeat this step.
 3. **Release** as usual (the commit on the private origin's `main`; `deploy.yml` runs `release.sh`). The
-   migrate task runs 0038 to 0042 in one transaction, in this window while the worker is stopped: 0040 moves
-   Coding and feedback practices to Complete, and 0042 then replaces the practices' tier check with one that
-   allows only Coding and Complete. 0042 holds an exclusive lock on `practices` from its first change until
-   the migrations commit (it waits at most 30 seconds for the lock, and requests reading practices wait
-   behind it), so release at the quiet hour this step already needs. `release.sh` registers new task
-   definitions and updates the services without touching their desired counts, so the worker stays at 0.
-   From then on the database refuses Coding and feedback on a practice: the release before, still serving
-   during the restart, can no longer put a practice on it (that request fails). In the break-glass session,
-   `SELECT count(*) FROM practices WHERE service_tier = 'queries';` must answer 0. If the release before put
-   a practice on Coding and feedback between 0040's move and 0042's count, 0042 stops the migrate task with
-   the count and changes nothing; release again (0040 then moves it), or move it the way 0040 does and run
-   the migrate task again:
+   migrate task runs 0038 to 0041 (0040 moves Coding and feedback practices to Complete). `release.sh`
+   registers new task definitions and updates the services without touching their desired counts, so the
+   worker stays at 0. Then, in the break-glass session, `SELECT count(*) FROM practices WHERE service_tier =
+   'queries';` must answer 0. A practice the release before put on Coding and feedback while it still served
+   during the restart is moved the way 0040 moves it (the [follow-up release](#follow-up-release) uses the
+   same query if 0043 stops on one):
 
    ```sql
    WITH moved AS (
@@ -565,6 +559,25 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
 
 The 75 cent price is left active without a lookup key; archive it in the Dashboard once a dry run lists no
 subscription on it.
+
+### Follow-up release
+
+The release after Two plans runs migrations 0042 and 0043, again with the worker stopped (its reminders and
+expiries read and change provider requests) and at a quiet hour:
+
+1. **Stop the worker** with the commands of Two plans step 2 (no chart count is needed).
+2. **Release** as usual. The migrate task runs 0042 and then 0043 in one transaction. 0042 lets a provider
+   request carry no sender when Bodha sent it ([OPERATIONS](OPERATIONS.md#migration-0042-requests-bodha-sent))
+   and locks `addendum_requests` until the commit. 0043 counts the practices on Coding and feedback and, with
+   none, replaces the practices' tier check with one that allows only Coding and Complete; it is last, so its
+   exclusive lock on `practices` is held only for its own steps and the commit (it waits at most 30 seconds
+   for the lock). If 0043 stops with a count, nothing is changed: move those practices with the query in Two
+   plans step 3 and release again. A request caught between the two locks can end the migrate task with
+   "deadlock detected"; nothing is changed either, so release again. Until the restart ends, a task of the
+   release before answers 500 for a note with a request Bodha sent (it reads `sent_by` as always set); only
+   a provider choosing **Add an addendum** in those minutes creates one, which is accepted
+   ([0103](decisions/0103-small-items-of-6-december.md)).
+3. **Start the worker** with the commands of Two plans step 5.
 
 ### Set up PayPal
 

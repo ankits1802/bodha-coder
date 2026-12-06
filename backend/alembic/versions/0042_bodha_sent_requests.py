@@ -1,8 +1,8 @@
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0043"
-down_revision = "0042"
+revision = "0042"
+down_revision = "0041"
 branch_labels = None
 depends_on = None
 
@@ -22,7 +22,7 @@ REQUEST_WRITE_ONCE_NOW = REQUEST_WRITE_ONCE + ", 'follows_request_id'"
 ADD_SENDER_CHECK = f"ALTER TABLE {REQUESTS} ADD CONSTRAINT {SENDER_CHECK} CHECK ({ONE_SENDER}) NOT VALID"
 VALIDATE_SENDER_CHECK = f"ALTER TABLE {REQUESTS} VALIDATE CONSTRAINT {SENDER_CHECK}"
 DOWNGRADE_BLOCKERS = f"SELECT count(*) FROM {REQUESTS} WHERE {SENDER} IS NULL"
-DOWNGRADE_REFUSED = "Bodha has sent provider requests that no person sent; 0043 is not downgraded"
+DOWNGRADE_REFUSED = "Bodha has sent provider requests that no person sent; 0042 is not downgraded"
 
 
 def write_once_trigger(columns: str) -> str:

@@ -58,12 +58,10 @@ OWN_SUBSCRIPTION = "cancel this practice's own subscription before it joins comb
 
 
 async def combined_practices(db: AsyncSession, organization_id: str, *, lock: bool = False) -> list[Practice]:
-    query = (
-        select(Practice)
-        .where(Practice.organization_id == organization_id, Practice.combined_billing.is_(True))
-        .order_by(Practice.name, Practice.id)
-    )
-    return list((await db.scalars(query.with_for_update() if lock else query)).all())
+    query = select(Practice).where(Practice.organization_id == organization_id, Practice.combined_billing.is_(True))
+    if lock:
+        return list((await db.scalars(query.order_by(Practice.id).with_for_update())).all())
+    return list((await db.scalars(query.order_by(Practice.name, Practice.id))).all())
 
 
 def follow_organization(practice: Practice, organization: Organization, subscription: Subscription | None) -> None:

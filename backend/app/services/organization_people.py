@@ -71,15 +71,15 @@ async def _placed_practices(
 ) -> list[Practice]:
     if not placements or len({placement.practice_id for placement in placements}) != len(placements):
         raise Invalid("choose each practice once")
-    practices = []
-    for placement in placements:
-        if placement.role not in INVITABLE_ROLES:
-            raise Forbidden("that role cannot be given")
-        practice = await organization_practice(db, organization, placement.practice_id)
+    if any(placement.role not in INVITABLE_ROLES for placement in placements):
+        raise Forbidden("that role cannot be given")
+    locked: dict[str, Practice] = {}
+    for practice_id in sorted(placement.practice_id for placement in placements):
+        practice = await organization_practice(db, organization, practice_id)
         if practice.status not in ACTIVE_PRACTICE_STATUSES:
             raise Conflict(NOT_OPEN.format(name=practice.name))
-        practices.append(practice)
-    return practices
+        locked[practice_id] = practice
+    return [locked[placement.practice_id] for placement in placements]
 
 
 async def _refuse_member(db: AsyncSession, person: User | None, practice: Practice, message: str) -> None:

@@ -148,10 +148,11 @@ Amends [0071](0071-service-tiers.md) (three tiers, lowering switches checks off)
 (three listed prices, prices kept per lookup key, every refused send counted toward giving up) and
 [0087](0087-wider-screens-and-quicker-setup.md) (the Coding and feedback tier name).
 
-## Amended 2026-12-06: the practices' tier check is narrowed (migration 0042)
+## Amended 2026-12-06: the practices' tier check is narrowed (migration 0043)
 
-The later migration the choice above left open is 0042, and it ships in the same release as 0040, so it
-runs in step (3) while the worker is stopped ([DEPLOY](../DEPLOY.md#two-plans)).
+The later migration the choice above left open is 0043. Production ran 0038 to 0041 in the two plans release,
+with the worker stopped; 0042 and 0043 run in the follow-up release, again with the worker stopped
+([DEPLOY](../DEPLOY.md#follow-up-release)).
 
 - **What it does.** With `SET LOCAL lock_timeout = '30s'` it counts the practices on `queries` and, with
   any, stops before it changes anything, giving the count, the query that lists them and how to move them
@@ -161,15 +162,16 @@ runs in step (3) while the worker is stopped ([DEPLOY](../DEPLOY.md#two-plans)).
   validated, then the narrow one dropped).
 - **The lock.** Adding and dropping a check each take an ACCESS EXCLUSIVE lock on `practices`, and `env.py`
   runs the whole upgrade in one transaction, so that lock is held from the `ADD` until the release's
-  migrations commit; 0042 is the last of them, and the validation it covers reads one row per practice.
+  migrations commit. 0043 is the last of them, so the lock covers only its own steps (the validation reads one
+  row per practice) and the commit; 0042 before it changes `addendum_requests` without holding `practices`.
   Splitting the steps into transactions of their own would take the exclusive lock twice (for the `ADD` and
-  the `DROP`) and could leave a half-done 0042 behind a failure; the 30-second timeout bounds how long the
-  `ADD` waits, and holds up the reads queued behind it, when a request holds a practice row.
-- **The release before.** Once 0042 has run, a practice can no longer be put on `queries` by the release
-  still serving during the restart: the database refuses the write (HQ or a practice choosing Coding and
-  feedback in that minute gets an error; a Stripe webhook naming it fails, Stripe sends it again, and the new
-  release applies the subscription without a tier no longer offered). Step (3)'s count must still answer 0,
-  and the moving query is no longer needed.
+  the `DROP`) and could leave a half-done 0043 behind a failure; the 30-second timeout bounds how long the
+  `ADD` waits, and holds up the reads queued behind it, when a request holds a practice row. A request that
+  holds a practice row and then waits for `addendum_requests`, which 0042 holds, can end the migrate task
+  with a deadlock error; the one transaction changes nothing and the release is run again (DEPLOY).
+- **The release before.** The two plans release, still serving during the follow-up's restart, offers and
+  writes only Coding and Complete, so the narrow check refuses none of its writes, and 0043's count answers 0
+  unless a practice was put back on `queries` by hand; then 0043 stops and DEPLOY says how to move it.
 - **The model** describes the narrow check: `one_of("service_tier", PRACTICE_TIERS, name="practice_tier_allowed")`
   (`models.base.one_of` takes an optional `name` for a check that is not `<column>_allowed`).
   `chart_usages.tier` keeps the stored vocabulary `SERVICE_TIERS`, since charts read on Coding and feedback
