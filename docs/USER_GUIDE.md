@@ -276,8 +276,10 @@ The Visit note shows the original **PDF** with the marks drawn on its pages; **T
 read from it instead, and this device remembers your choice. Above the pages: **Zoom out**, the zoom,
 **Zoom in**, **Fit width**, the page you are on ("Page 3 of 5") and **Open in new tab**. Addenda follow the
 PDF. When a quoted sentence cannot be found on the PDF's pages, "2 quotes could not be placed on the PDF"
-lists them; click one to see it marked in the text. A scanned PDF carries no words to mark, so it says
-"This PDF is a scan, so highlights show in Text view". If the PDF cannot be shown, the note opens as text.
+lists them; click one to see it marked in the text. A scanned page carries no words of its own, so Bodha
+reads its words from the image within a minute of reading the note, and the marks then show on the scan as
+on any PDF; a scanned page Bodha cannot read keeps its quotes in that list. Until a scan's words are read it
+says "This PDF is a scan, so highlights show in Text view". If the PDF cannot be shown, the note opens as text.
 
 The summary at the top names the billed code, struck through, beside the code the note supports. Below it,
 the **visit level** card gives the verdict: **Level correct** (green), **Billed higher** than the note

@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     ai_job_timeout_seconds: int = 600
     ai_max_attempts: int = 3
     ai_poll_seconds: float = 2.0
+    ocr_backend: Literal["textract", "fake"] = "textract"
 
     email_transport: Literal["smtp", "ses", "outbox"] = "smtp"
     sms_transport: Literal["twilio", "sns", "outbox"] = "twilio"
@@ -191,6 +192,12 @@ class Settings(BaseSettings):
     def _no_demo_model_in_production(self) -> Self:
         if self.gemini_backend == "demo" and self.app_environment == "production":
             raise ValueError("GEMINI_BACKEND=demo is refused when APP_ENVIRONMENT is production")
+        return self
+
+    @model_validator(mode="after")
+    def _no_fake_ocr_in_production(self) -> Self:
+        if self.ocr_backend == "fake" and self.app_environment == "production":
+            raise ValueError("OCR_BACKEND=fake is refused when APP_ENVIRONMENT is production")
         return self
 
     @property

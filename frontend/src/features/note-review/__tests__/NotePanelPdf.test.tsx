@@ -5,7 +5,7 @@ import { getNoteDocumentFile } from "@/lib/api/notes";
 import { NOTE_VIEW_KEY } from "@/components/shared/note-pdf/useNoteView";
 import { Review, withPdf } from "./pdfReview";
 
-vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn() }));
+vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn(), getNoteDocumentWords: vi.fn() }));
 vi.mock("@/components/shared/pdf-view/pdfjs", () => ({ openPdf: vi.fn() }));
 
 beforeEach(() => window.localStorage.clear());

@@ -2,8 +2,8 @@ import { vi } from "vitest";
 import { fakePdf, page, run, type FakePdf, type FakePdfOptions } from "@/components/shared/pdf-view/__tests__/fakePdf";
 import type { PageText } from "@/components/shared/pdf-view/pdfFile";
 import { openPdf } from "@/components/shared/pdf-view/pdfjs";
-import { getNoteDocumentFile } from "@/lib/api/notes";
-import type { NoteText } from "@/lib/api/types";
+import { getNoteDocumentFile, getNoteDocumentWords } from "@/lib/api/notes";
+import type { DocumentWords, NoteText } from "@/lib/api/types";
 import { NotePanel } from "../components/NotePanel";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import type { ShownEntry } from "../reviewList";
@@ -21,6 +21,19 @@ export const ADDENDUM = { revision: 2, source: "addendum", text: "Stage 3 confir
 const PLAN = "Plan: continue lisinopril 20 mg daily and recheck blood pressure in two weeks.";
 export const PDF_PAGE = page(run("Hypertension, blood pressure 150/90 today.", 50, 700, { endsLine: true }), run(PLAN, 50, 686));
 export const WRAPPED_PAGE = page(run("Hypertension, blood pressure", 50, 700, { endsLine: true }), run(`150/90 today. ${PLAN}`, 50, 686));
+const CHARACTER_WIDTH = 0.008;
+const WORD_SPACE = 0.01;
+
+function scannedLine(sentence: string, line: number): DocumentWords["pages"][number]["lines"][number] {
+  const words = sentence.split(" ");
+  const lefts = words.map((_, index) => 0.08 + words.slice(0, index).reduce((sum, word) => sum + word.length * CHARACTER_WIDTH + WORD_SPACE, 0));
+  return words.map((text, index) => ({ text, left: lefts[index] ?? 0, top: 0.1 + line * 0.03, width: text.length * CHARACTER_WIDTH, height: 0.02 }));
+}
+
+export const SCANNED_WORDS: DocumentWords = {
+  state: "read",
+  pages: [{ page: 1, lines: ["Hypertension, blood pressure 150/90 today.", PLAN].map(scannedLine) }],
+};
 const PRESSURE = finding({ key: "dx:I10", action: "keep", title: "Hypertension", reasoning: "Monitored with vitals", evidence: ["blood pressure 150/90"] });
 const KNEE = finding({ key: "cdiq-1", kind: "cdi_query", action: "ask", title: "Which knee", evidence: ["Knee pain on both sides"] });
 const SHOWN = new Map<string, ShownEntry>([
@@ -37,6 +50,7 @@ export function withPdf(pages: PageText[] = [PDF_PAGE], options: FakePdfOptions 
   const pdf = fakePdf(pages, options);
   vi.mocked(openPdf).mockImplementation(pdf.open);
   vi.mocked(getNoteDocumentFile).mockResolvedValue(new ArrayBuffer(8));
+  vi.mocked(getNoteDocumentWords).mockResolvedValue({ state: "waiting", pages: [] });
   return pdf;
 }
 

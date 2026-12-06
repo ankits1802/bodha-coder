@@ -2,10 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "@/components/shared/pdf-view/__tests__/fakePdf";
-import { getNoteDocumentFile } from "@/lib/api/notes";
-import { ADDENDUM, FOCUS_PRESSURE, PDF_PAGE, Review, TEXT, withPdf } from "./pdfReview";
+import { getNoteDocumentFile, getNoteDocumentWords } from "@/lib/api/notes";
+import { ADDENDUM, FOCUS_PRESSURE, PDF_PAGE, Review, SCANNED_WORDS, TEXT, withPdf } from "./pdfReview";
 
-vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn() }));
+vi.mock("@/lib/api/notes", () => ({ getNoteDocumentFile: vi.fn(), getNoteDocumentWords: vi.fn() }));
 vi.mock("@/components/shared/pdf-view/pdfjs", () => ({ openPdf: vi.fn() }));
 
 beforeEach(() => window.localStorage.clear());
@@ -85,6 +85,27 @@ describe("the note's PDF in note review", () => {
 
     expect(await screen.findByRole("radio", { name: "Text", checked: true })).toBeInTheDocument();
     expect(document.querySelector("[data-focused]")).toHaveTextContent("blood pressure 150/90");
+  });
+
+  it("draws the highlights on a scanned page from the words Bodha read from it", async () => {
+    withPdf([page()]);
+    vi.mocked(getNoteDocumentWords).mockResolvedValue(SCANNED_WORDS);
+    render(<Review />);
+
+    expect(await screen.findByRole("button", { name: "blood pressure 150/90" })).toBeInTheDocument();
+    expect(getNoteDocumentWords).toHaveBeenCalledWith("note-1", expect.any(AbortSignal));
+    expect(screen.queryByText("This PDF is a scan, so highlights show in Text view")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "1 quote could not be placed on the PDF" })).toHaveTextContent("Knee pain on both sides");
+  });
+
+  it("asks for no scanned words when every page has its own text", async () => {
+    withPdf();
+    vi.mocked(getNoteDocumentWords).mockClear();
+    render(<Review />);
+
+    await screen.findByRole("button", { name: "blood pressure 150/90" });
+
+    expect(getNoteDocumentWords).not.toHaveBeenCalled();
   });
 
   it("shows the pages it could read and says which one it could not", async () => {

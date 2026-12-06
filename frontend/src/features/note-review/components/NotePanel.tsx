@@ -4,12 +4,12 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkHandler } from "@/components/shared/highlightMarks";
 import { NotePdfView } from "@/components/shared/note-pdf/NotePdfView";
 import { NOTE_PDF_TEXT } from "@/components/shared/note-pdf/strings";
-import { useNotePdfFile } from "@/components/shared/note-pdf/useNotePdfFile";
+import { useNotePdfFile, useNoteScanWords, type NoteWordsDownload } from "@/components/shared/note-pdf/useNotePdfFile";
 import { useNoteView, type NoteView } from "@/components/shared/note-pdf/useNoteView";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { getNoteDocumentFile } from "@/lib/api/notes";
+import { getNoteDocumentFile, getNoteDocumentWords } from "@/lib/api/notes";
 import type { Finding, NoteText } from "@/lib/api/types";
 import { containsQuote, type Mark } from "@/lib/highlight";
 import { marksFor } from "../findings";
@@ -19,6 +19,8 @@ import { REVIEW_TEXT } from "../strings";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
 import { NoteTexts } from "./NoteTexts";
+
+const scanPages: NoteWordsDownload = async (noteId, signal) => (await getNoteDocumentWords(noteId, signal)).pages;
 
 export interface NotePdf {
   noteId: string;
@@ -64,6 +66,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
   const addenda = useMemo(() => ordered.filter((text) => text.source === "addendum"), [ordered]);
   const revision = ordered.findLast((text) => text.source === "document")?.revision ?? 0;
   const loadPdf = useNotePdfFile(getNoteDocumentFile, pdf?.noteId ?? "", revision);
+  const loadWords = useNoteScanWords(scanPages, pdf?.noteId ?? "", revision);
   const onMark: MarkHandler | undefined = shown && onShow ? (keys, element, opener) => setPeek(peekAt(keys, element, opener)) : undefined;
   const view: NoteView = pdf ? choice.view : "text";
 
@@ -104,6 +107,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
           <NotePdfView
             key={`${pdf.noteId}-${revision}`}
             load={loadPdf}
+            loadWords={loadWords}
             marks={marks}
             sources={sources}
             focusTurn={focused?.turn ?? 0}

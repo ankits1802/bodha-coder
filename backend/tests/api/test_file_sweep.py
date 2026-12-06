@@ -79,6 +79,7 @@ def _orphans(root: str, purged_root: str) -> set[str]:
     return {
         f"{root}notes/{GHOST}/document.pdf",
         f"{root}notes/{GHOST}/analyses/1.prompt.json",
+        f"{root}notes/{GHOST}/words/{GONE}.json",
         f"{root}remittances/{GHOST}.835",
         f"{root}evaluations/{GHOST}/case-1-1.json",
         f"{purged_root}notes/{GHOST}/document.pdf",
@@ -90,6 +91,7 @@ def _left_alone(root: str, note: str, run_id: str) -> set[str]:
         f"{note}document-r9.pdf",
         f"{note}analyses/7.json",
         f"{note}analyses/1.prompt.json",
+        f"{note}words/{GONE}.json",
         f"{root}evaluations/{run_id}/case-2-1.json",
         f"{root}inbox/varga/2026-11-20/dropped.pdf",
         f"{root}inbox-west/processed/2026-11-20/{'a' * 64}.pdf",
@@ -149,6 +151,10 @@ def test_keys_are_classified_by_their_shape():
     assert classify_key("p-1", f"{root}notes/n-1/analyses/3.prompt.json") == StoredFile(
         f"{root}notes/n-1/analyses/3.prompt.json", "prompt", "n-1", "3"
     )
+    assert classify_key("p-1", f"{root}notes/n-1/words/w-1.json") == StoredFile(
+        f"{root}notes/n-1/words/w-1.json", "words", "n-1", "w-1"
+    )
+    assert classify_key("p-1", f"{root}notes/n-1/words/w-1/extra.json").kind == "unknown"
     assert classify_key("p-1", f"{root}evaluations/r-1/c-1-0a-2.json").detail == "c-1-0a"
     assert classify_key("p-1", f"{root}remittances/r-9.835").owner == "r-9"
     assert classify_key("p-1", f"{root}inbox-2/varga/x.pdf").kind == "intake"

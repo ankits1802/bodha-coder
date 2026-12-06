@@ -115,6 +115,7 @@ jobs:
       MFA_ENCRYPTION_KEY: r82y_stK1vWEyUBZPhFP7mD-iRuxW7iR3s-SXmQ3sHU=
       APP_ENVIRONMENT: staging
       GEMINI_BACKEND: demo
+      OCR_BACKEND: fake
       AI_POLL_SECONDS: "0.5"
       APP_URL: http://localhost:3000
       ADMIN_URL: http://admin.localhost:3000

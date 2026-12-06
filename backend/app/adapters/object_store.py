@@ -61,6 +61,10 @@ def analysis_prompt_key(practice_id: str, note_id: str, revision: int) -> str:
     return f"practices/{practice_id}/notes/{note_id}/analyses/{revision}.prompt.json"
 
 
+def note_words_key(practice_id: str, note_id: str, run_id: str) -> str:
+    return f"{note_prefix(practice_id, note_id)}words/{_object_id(run_id)}.json"
+
+
 def access_log_archive_key(practice_id: str) -> str:
     if not practice_id or "/" in practice_id:
         raise ValueError(f"not a practice id: {practice_id!r}")

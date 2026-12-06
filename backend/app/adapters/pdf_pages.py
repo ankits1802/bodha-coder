@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from io import BytesIO
+
+from pypdf import PdfReader, PdfWriter
+from pypdf.errors import PdfReadError
+
+from app.adapters.pdf_text import MIN_TEXT_LAYER_CHARS, DocumentUnreadable, opened_pdf
+
+__all__ = ["PdfPages", "page_count", "page_pdf", "pdf_pages"]
+
+UNREADABLE = "the file is not a readable PDF"
+
+
+@dataclass(frozen=True)
+class PdfPages:
+    count: int
+    without_text: tuple[int, ...]
+
+
+def pdf_pages(pdf: bytes) -> PdfPages:
+    try:
+        reader = opened_pdf(pdf)
+        texts = [(page.extract_text() or "").strip() for page in reader.pages]
+    except PdfReadError as error:
+        raise DocumentUnreadable(UNREADABLE) from error
+    lacking = tuple(number for number, text in enumerate(texts, start=1) if len(text) < MIN_TEXT_LAYER_CHARS)
+    return PdfPages(len(texts), lacking)
+
+
+def page_count(pdf: bytes) -> int:
+    try:
+        return len(opened_pdf(pdf).pages)
+    except PdfReadError as error:
+        raise DocumentUnreadable(UNREADABLE) from error
+
+
+def page_pdf(pdf: bytes, number: int) -> bytes:
+    try:
+        return _single_page(opened_pdf(pdf), number)
+    except PdfReadError as error:
+        raise DocumentUnreadable(UNREADABLE) from error
+
+
+def _single_page(reader: PdfReader, number: int) -> bytes:
+    if not 1 <= number <= len(reader.pages):
+        raise ValueError(f"the PDF has no page {number}")
+    writer = PdfWriter()
+    writer.add_page(reader.pages[number - 1])
+    written = BytesIO()
+    writer.write(written)
+    return written.getvalue()

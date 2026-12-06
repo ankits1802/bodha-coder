@@ -23,6 +23,7 @@ from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
 from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
+from app.services.page_words import SCAN_TEXT_ACTION, document_words
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
@@ -241,6 +242,15 @@ async def pdf_link(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: 
 
 async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> NotePdf:
     return await served_pdf(store, await _opened_pdf(db, actor, note_id))
+
+
+async def pdf_words(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> dict[str, Any]:
+    note = await note_for(db, actor, note_id)
+    words = await document_words(db, store, note)
+    if words["pages"]:
+        record_access(db, actor, SCAN_TEXT_ACTION, note_id=note.id)
+        await db.commit()
+    return words
 
 
 async def _opened_pdf(db: AsyncSession, actor: Actor, note_id: str) -> Note:

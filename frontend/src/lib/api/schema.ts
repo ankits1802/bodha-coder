@@ -2143,6 +2143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/document/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["document_words_api_notes__note_id__document_words_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/{note_id}/flag": {
         parameters: {
             query?: never;
@@ -5184,6 +5200,10 @@ export interface components {
         DocumentLink: {
             url: string;
         };
+        DocumentWords: {
+            pages: components["schemas"]["ScanPage"][];
+            state: "read" | "not_needed" | "refused" | "waiting";
+        };
         DomainBody: {
             domain: string;
             practice_id?: string | null;
@@ -7222,6 +7242,17 @@ export interface components {
             filters: components["schemas"]["QueueViewFilters"];
             id: string;
             name: string;
+        };
+        ScanPage: {
+            lines: components["schemas"]["ScanWord"][][];
+            page: number;
+        };
+        ScanWord: {
+            height: number;
+            left: number;
+            text: string;
+            top: number;
+            width: number;
         };
         SealVerification: {
             code: string;
@@ -15220,6 +15251,61 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    document_words_api_notes__note_id__document_words_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentWords"];
                 };
             };
             401: {

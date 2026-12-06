@@ -179,7 +179,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 | Compute | cluster `bodha-staging`, services `api`, `worker`, `web`, one task each on on-demand Fargate, 0.25 vCPU (`api` and `worker` 1 GB, `web` 512 MB); `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; no autoscaling | the sizes and autoscaling below, Service Connect |
 | Database | RDS PostgreSQL 17 `db.t4g.micro`, single zone, gp3 20 GB growing to 200 GB, backups kept 35 days, TLS forced, query values kept out of the logs, deletion protection | Multi-AZ `db.m7g.large` |
 | Database roles | `bodha_app` is the master user, owns the schema and migrates; `api` and `worker` connect as `bodha_runtime` once `runtime_database = true` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)), and as `bodha_app` until then | a separate master user; `bodha_runtime` always |
-| Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
+| Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending, `textract:DetectDocumentText` for scanned pages ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
 | Model | the Gemini Developer API (`GEMINI_BACKEND=developer`, secret `gemini-api-key`); the `gemini_backend` variable accepts only `developer` until Vertex AI credentials are wired | Vertex AI (Agreements, below) |
 | Records | documents bucket `bodha-staging-documents-<account>` with versioning and Object Lock (governance, 2557 days); monthly database snapshots in the `bodha-staging-records` vault, locked to 2557 days; a CloudTrail trail with S3 data events into its own Object Lock bucket; log groups kept 2557 days | the same, plus a copy in a separate backup account |
 | Email | SES domain identity `bodhaai.co` (Easy DKIM, MAIL FROM `mail.bodhaai.co`), sender `no-reply@bodhaai.co`; email intake on `intake.bodhaai.co` ([infra/tofu/README.md](../infra/tofu/README.md#email-intake)) | the same |
@@ -265,7 +265,7 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 | Task role | Allows |
 |---|---|
 | `api` | `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket` on the documents bucket; `kms:GenerateDataKey`, `kms:Decrypt` on its key; `kms:Sign`, `kms:Verify`, `kms:GetPublicKey` on the signing key; `ses:SendEmail` on the sending identity and configuration set; `sns:Publish` |
-| `worker` | the same S3 and KMS actions, `ses:SendEmail`, `sns:Publish` |
+| `worker` | the same S3 and KMS actions, `ses:SendEmail`, `sns:Publish`, `textract:DetectDocumentText` (on `*`; the action takes no resource) |
 | `migrate` | nothing beyond the database |
 | `web` | nothing |
 
@@ -295,6 +295,7 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 | `SIGNING_KEY_ID` (the ARN of the `ECC_NIST_P256` `SIGN_VERIFY` KMS key that seals signed records) | yes | | | plain |
 | `EMAIL_TRANSPORT=ses`, `SMS_TRANSPORT=sns`, `SNS_ORIGINATION_NUMBER`, `MAIL_FROM`, `AWS_MESSAGING_REGION`, `SES_CONFIGURATION_SET` | yes | yes | | plain |
 | `GEMINI_MODEL`, `AI_WORKERS`, `MODEL_PRICES` | | yes | | plain |
+| `OCR_BACKEND` (optional; `textract`, the default, reads scanned pages in `S3_REGION`; `fake` reads nothing and is refused when `APP_ENVIRONMENT` is `production`, [0096](decisions/0096-highlights-on-scanned-pdfs.md)) | | yes | | plain |
 | `EMAIL_INTAKE_DOMAIN` (the intake host, `intake.bodhaai.co`; empty keeps email intake unavailable, [0046](decisions/0046-email-intake.md)) | yes | yes | | plain |
 | `EMAIL_INTAKE_BUCKET` (the bucket SES writes raw mail into, `bodha-staging-mail-inbound-<account>`; empty reads `ses-inbound/` in `S3_BUCKET`) | yes | yes | | plain |
 | `SENTRY_DSN` (optional; empty keeps error tracking off, [Error tracking](#error-tracking-sentry)) | yes | yes | | secret |

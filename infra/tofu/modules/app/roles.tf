@@ -110,6 +110,12 @@ data "aws_iam_policy_document" "app" {
     resources = [var.kms_key_arn]
   }
 
+  statement {
+    sid       = "ScannedPages"
+    actions   = ["textract:DetectDocumentText"]
+    resources = ["*"]
+  }
+
   dynamic "statement" {
     for_each = length(var.ses_identity_arns) == 0 ? [] : [1]
 

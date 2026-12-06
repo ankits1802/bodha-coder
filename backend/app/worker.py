@@ -17,6 +17,8 @@ from app.adapters.guarded_http import OutboundHttp
 from app.adapters.messenger import Messenger, build_messenger
 from app.adapters.object_listing import S3ListingStore
 from app.adapters.object_store import ObjectStore, S3ObjectStore
+from app.adapters.ocr import OcrUnavailable, PageReader
+from app.adapters.ocr_readers import build_page_reader
 from app.adapters.pdf_text import DocumentUnreadable
 from app.adapters.sftp import FileLink, ParamikoLink
 from app.ai.contracts import ModelClient
@@ -49,6 +51,7 @@ from app.services.provider_messages import send_due_messages
 from app.services.release_notes import release_notes, send_release_notes
 from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
+from app.services.scanned_pages import notes_awaiting_ocr, read_scanned_pages
 
 logger = logging.getLogger("bodha.worker")
 RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10))
@@ -70,6 +73,9 @@ PLAN_NOTICE_INTERVAL_SECONDS = 3_600
 RELEASE_NOTES_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 DAILY_ROUND_INTERVAL_SECONDS = 300
+OCR_INTERVAL_SECONDS = 30
+OCR_BATCH = 20
+OCR_SECONDS = 120
 STALE_EVALUATION = timedelta(hours=6)
 PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
 
@@ -221,6 +227,40 @@ async def _index_passage_batch(batch: int) -> int:
     return indexed
 
 
+async def read_scanned_pages_once(
+    store: ObjectStore, reader: PageReader, *, batch: int = OCR_BATCH, seconds: float = OCR_SECONDS
+) -> int:
+    async with SessionFactory() as db:
+        waiting = await notes_awaiting_ocr(db, limit=batch)
+    stop_at = time.monotonic() + seconds
+    handled = 0
+    for note_id in waiting:
+        if time.monotonic() >= stop_at:
+            break
+        try:
+            handled += await _read_note_pages(store, reader, note_id)
+        except OcrUnavailable as error:
+            logger.warning("scanned pages wait for page reading: %s", error.message)
+            break
+    return handled
+
+
+async def _read_note_pages(store: ObjectStore, reader: PageReader, note_id: str) -> int:
+    try:
+        async with SessionFactory() as db:
+            return int(await read_scanned_pages(db, store, reader, note_id) is not None)
+    except OcrUnavailable:
+        raise
+    except Exception as error:
+        logger.warning("reading the scanned pages of note %s failed (%s)", note_id, type(error).__name__)
+        return 0
+
+
+def scanned_page_job(store: ObjectStore, settings: Settings) -> Awaitable[None]:
+    reader = build_page_reader(settings)
+    return every(OCR_INTERVAL_SECONDS, "scanned page reading", lambda: read_scanned_pages_once(store, reader))
+
+
 async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
     async with SessionFactory() as db:
         await poll_acknowledgments(db, store, link, utcnow())
@@ -314,6 +354,7 @@ async def run() -> None:
         every(SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         every(PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
         every(PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
+        scanned_page_job(deps.store, settings),
         *billing_jobs(billing),
         every(PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
         every(DAILY_ROUND_INTERVAL_SECONDS, "daily review rounds", draw_daily_rounds_once),

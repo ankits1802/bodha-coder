@@ -14,6 +14,7 @@ from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
 from app.models.review_rounds import SAMPLE_RESULTS, SAMPLED_GROUPS
+from app.services.page_words import WORDS_STATES
 
 __all__ = [
     "AddendumAnswer",
@@ -31,6 +32,7 @@ __all__ = [
     "CodeSetRevision",
     "CodingComplianceCheck",
     "DecisionRecord",
+    "DocumentWords",
     "EstimateLine",
     "Finding",
     "FindingAction",
@@ -46,6 +48,8 @@ __all__ = [
     "ReturnReason",
     "ReturnRecord",
     "ReturnView",
+    "ScanPage",
+    "ScanWord",
     "TextRevision",
     "VoidInfo",
 ]
@@ -331,3 +335,21 @@ class NoteDetail(View):
     history: NoteHistory
     requests: list[AddendumRequestView]
     sample: NoteSample | None
+
+
+class ScanWord(View):
+    text: str
+    left: float
+    top: float
+    width: float
+    height: float
+
+
+class ScanPage(View):
+    page: int
+    lines: list[list[ScanWord]]
+
+
+class DocumentWords(View):
+    state: Literal[WORDS_STATES]
+    pages: list[ScanPage]

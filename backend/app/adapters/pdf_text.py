@@ -25,7 +25,7 @@ class DocumentText:
 
 def read_pdf_text(pdf: bytes) -> DocumentText:
     try:
-        reader = _opened(pdf)
+        reader = opened_pdf(pdf)
         text = "\n".join(page.extract_text() or "" for page in reader.pages).strip()
     except PdfReadError as error:
         raise DocumentUnreadable("the file is not a readable PDF") from error
@@ -34,13 +34,13 @@ def read_pdf_text(pdf: bytes) -> DocumentText:
 
 def read_first_page_text(pdf: bytes) -> str:
     try:
-        reader = _opened(pdf)
+        reader = opened_pdf(pdf)
         return (reader.pages[0].extract_text() or "").strip() if reader.pages else ""
     except PdfReadError as error:
         raise DocumentUnreadable("the file is not a readable PDF") from error
 
 
-def _opened(pdf: bytes) -> PdfReader:
+def opened_pdf(pdf: bytes) -> PdfReader:
     reader = PdfReader(BytesIO(pdf))
     if reader.is_encrypted:
         raise DocumentUnreadable("the PDF is password protected")

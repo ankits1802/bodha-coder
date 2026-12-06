@@ -31,12 +31,15 @@ interface Layout {
   pieces: Piece[];
 }
 
-interface Box {
-  page: number;
+export interface PageBox {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+interface Box extends PageBox {
+  page: number;
 }
 
 type Characters = readonly [number, number];
@@ -92,6 +95,11 @@ function boxOf(piece: Piece, frame: PageFrame, characters: Characters, measure?:
   const ys = corners.map(([, y]) => y);
   const [left, top] = [Math.min(...xs), Math.min(...ys)];
   return { page: piece.page, x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
+
+export function runOverBox(text: string, box: PageBox, endsLine: boolean): PdfTextRun {
+  const transform = [1, 0, 0, 1, box.x, box.y + DESCENT * box.height];
+  return { text, transform, width: box.width, height: box.height, font: "", endsLine };
 }
 
 function sameLine(last: Box, next: Box): boolean {

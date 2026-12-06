@@ -241,6 +241,32 @@ filter message = "orphan file sweep"
 Do not delete them by hand while they may belong to a record; Object Lock keeps every version for seven
 years in any case.
 
+## Scanned pages without highlights
+
+The worker reads the pages without text of each read note with Textract every 30 seconds, newest notes
+first, once per PDF ([0096](decisions/0096-highlights-on-scanned-pdfs.md)); notes read before migration 0039
+are caught up by the same job, so there is nothing to run. A scan shows "This PDF is a scan, so highlights
+show in Text view" until its pages are read.
+
+1. Look for `scanned pages wait for page reading` warnings in the worker log. The code in brackets says why:
+   `AccessDeniedException` means the task role lacks `textract:DetectDocumentText` (apply
+   `infra/tofu/modules/app`); throttling or service errors pass on their own. Nothing is written while it
+   waits, so every note is read once Textract answers. `reading the scanned pages of note … failed (…)` names
+   one note and the error type; the job goes on with the others and tries that note again on its next pass.
+2. See what was read for a note (one row per PDF, never changed):
+
+   ```
+   select created_at, file_sha256, outcome, engine, pages_read, pages_skipped
+   from ocr_runs where note_id = '<note id>' order by created_at;
+   ```
+
+   `not_needed`: every page has its own text. `refused`: the PDF could not be opened, or Textract refused
+   every page sent. `pages_skipped` counts pages past the cap of 20, over 10 MB, or refused.
+3. Cost: $1.50 per 1,000 pages read (first million a month), at most 20 pages per PDF. `select
+   date_trunc('day', created_at), sum(pages_read) from ocr_runs group by 1 order by 1 desc;` gives the pages
+   read per day. To stop reading, set `OCR_BACKEND=fake` only outside production; in production remove the
+   role's permission instead, and the job waits.
+
 ## Copied-text index: backfill and rebuild
 
 Notes are indexed for copied text when they are read ([0083](decisions/0083-copied-text-across-notes.md)).
