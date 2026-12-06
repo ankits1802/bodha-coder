@@ -6,12 +6,14 @@ from sqlalchemy import func, select
 from app.core.config import UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB
 from app.core.db import SessionFactory
 from app.models import Batch, Note
-from tests.builders import practice_with_provider
+from tests.builders import invite_member, practice_with_provider, sign_in
 from tests.fakes import NOTE_TEXT, text_pdf
 
 PLACE = "11"
 VISIT = "Established patient"
 TOO_MANY = "too many files. maximum number of files is 100."
+RUN = "5b0e6a1c-3f4d-4c2a-9e8b-7d6c5b4a3f21"
+SAM = "sam@lakeside.example.com"
 
 
 def note_part(name: str) -> tuple[str, tuple[str, bytes, str]]:
@@ -22,13 +24,13 @@ def placed(provider_id: str, day: str) -> dict:
     return {"billed": "99213", "visit_type": None, "provider_id": provider_id, "service_date": day, "place_code": PLACE}
 
 
-async def send(harness, practice, files: dict[str, str], *, continuing: list[str] | None = None):
+async def send(harness, practice, files: dict[str, str], *, run: str | None = None, headers=None):
     details = [placed(practice.provider_id, day) for day in files.values()]
     data: dict = {"visit_type": VISIT, "details": json.dumps(details)}
-    if continuing:
-        data["continue_batches"] = continuing
+    if run:
+        data["upload_run"] = run
     return await harness.client.post(
-        "/api/uploads", headers=practice.admin, data=data, files=[note_part(name) for name in files]
+        "/api/uploads", headers=headers or practice.admin, data=data, files=[note_part(name) for name in files]
     )
 
 
@@ -78,13 +80,11 @@ async def test_a_request_body_over_100_mb_is_refused_before_it_is_read(harness):
 
 async def test_a_later_part_of_one_upload_adds_to_the_batch_an_earlier_part_opened(harness):
     practice = await practice_with_provider(harness)
-    first = await send(harness, practice, {"a.pdf": "2026-11-24", "b.pdf": "2026-11-24"})
+    first = await send(harness, practice, {"a.pdf": "2026-11-24", "b.pdf": "2026-11-24"}, run=RUN)
     assert first.status_code == 200, first.text
     [opened] = first.json()["batch_ids"]
 
-    second = await send(
-        harness, practice, {"c.pdf": "2026-11-24", "d.pdf": "2026-11-23"}, continuing=first.json()["batch_ids"]
-    )
+    second = await send(harness, practice, {"c.pdf": "2026-11-24", "d.pdf": "2026-11-23"}, run=RUN)
 
     assert second.status_code == 200, second.text
     assert second.json()["batch_ids"][0] == opened
@@ -96,16 +96,62 @@ async def test_a_later_part_of_one_upload_adds_to_the_batch_an_earlier_part_open
     ]
 
 
-async def test_an_upload_adds_only_to_its_own_practices_batches_and_stores_nothing_otherwise(harness):
-    lakeside = await practice_with_provider(harness)
-    harbor = await practice_with_provider(harness, name="Harbor", admin_email="admin@harbor.example.com")
-    opened = await send(harness, lakeside, {"a.pdf": "2026-11-24"})
-    assert opened.status_code == 200, opened.text
+async def test_a_retry_of_a_stored_request_answers_as_the_first_did_and_the_next_part_joins_its_batch(harness):
+    practice = await practice_with_provider(harness)
+    day = {"a.pdf": "2026-11-24", "b.pdf": "2026-11-24"}
+    first = await send(harness, practice, day, run=RUN)
+    assert first.status_code == 200, first.text
+    [opened] = first.json()["batch_ids"]
 
-    for batch_ids in (opened.json()["batch_ids"], ["00000000-0000-4000-8000-000000000000"]):
-        refused = await send(harness, harbor, {"b.pdf": "2026-11-24"}, continuing=batch_ids)
-        assert (refused.status_code, refused.json()["message"]) == (404, "batch not found")
-    assert await stored_counts(harbor.id) == (0, 0)
+    retried = await send(harness, practice, day, run=RUN)
+    following = await send(harness, practice, {"c.pdf": "2026-11-24"}, run=RUN)
+
+    expected = {"batch_id": opened, "batch_ids": [opened], "accepted": ["a.pdf", "b.pdf"], "duplicates": []}
+    assert first.json() == expected
+    assert (retried.status_code, retried.json()) == (200, expected)
+    assert following.json()["batch_ids"] == [opened]
+    assert await stored_counts(practice.id) == (1, 3)
+
+
+async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_sends_it_again(harness):
+    practice = await practice_with_provider(harness)
+    assert (await send(harness, practice, {"a.pdf": "2026-11-24"})).status_code == 200
+
+    first = await send(harness, practice, {"a.pdf": "2026-11-24", "b.pdf": "2026-11-24"}, run=RUN)
+    retried = await send(harness, practice, {"a.pdf": "2026-11-24", "b.pdf": "2026-11-24"}, run=RUN)
+    alone = await send(harness, practice, {"a.pdf": "2026-11-24"}, run=RUN)
+
+    [opened] = first.json()["batch_ids"]
+    expected = {"batch_id": opened, "batch_ids": [opened], "accepted": ["b.pdf"], "duplicates": ["a.pdf"]}
+    assert first.json() == expected
+    assert retried.json() == expected
+    assert alone.json() == {"batch_id": None, "batch_ids": [], "accepted": [], "duplicates": ["a.pdf"]}
+    assert await stored_counts(practice.id) == (2, 2)
+
+
+async def test_a_run_adds_only_to_batches_its_own_person_opened_in_its_own_practice(harness):
+    lakeside = await practice_with_provider(harness)
+    await invite_member(harness, lakeside, name="Sam Patel", email=SAM, role="coder")
+    sam = await sign_in(harness.client, SAM, secret_box=lakeside.secrets)
+    harbor = await practice_with_provider(harness, name="Harbor", admin_email="admin@harbor.example.com")
+    opened = await send(harness, lakeside, {"a.pdf": "2026-11-24"}, run=RUN)
+
+    from_sam = await send(harness, lakeside, {"b.pdf": "2026-11-24"}, run=RUN, headers=sam)
+    from_harbor = await send(harness, harbor, {"c.pdf": "2026-11-24"}, run=RUN)
+
+    batches = {opened.json()["batch_id"], from_sam.json()["batch_id"], from_harbor.json()["batch_id"]}
+    assert len(batches) == 3 and None not in batches
+    assert await stored_counts(lakeside.id) == (2, 2)
+    assert await stored_counts(harbor.id) == (1, 1)
+
+
+async def test_a_run_that_is_not_a_uuid_is_refused_and_nothing_is_stored(harness):
+    practice = await practice_with_provider(harness)
+
+    refused = await send(harness, practice, {"a.pdf": "2026-11-24"}, run="batch-1")
+
+    assert refused.status_code == 422
+    assert await stored_counts(practice.id) == (0, 0)
 
 
 async def test_today_lists_the_latest_uploads_whatever_their_date_of_service_and_sums_the_rest(harness):

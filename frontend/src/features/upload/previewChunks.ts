@@ -1,29 +1,27 @@
-import { ApiError } from "@/lib/api/errors";
+import { messageOf } from "@/lib/api/errors";
 import type { FilePreview } from "@/lib/api/types";
 import { chunked, PREVIEW_CHUNK } from "./uploadChunks";
+import { isRefusal, namedRefusal } from "./uploadRefusal";
 import { pause, withRetries, type Wait } from "./uploadRetry";
 
 export const PREVIEWS_AT_ONCE = 2;
 
-const REFUSED_FILE = 422;
-
+export type PageOneOutcome = { kind: "read"; previews: FilePreview[] } | { kind: "refused"; reason: string } | { kind: "unread" };
 export type ReadPageOne = (files: File[]) => Promise<FilePreview[]>;
-export type OnPageOne = (files: File[], previews: FilePreview[] | null) => void;
+export type OnPageOne = (files: File[], outcome: PageOneOutcome) => void;
 
-function refusedFile(error: unknown): boolean {
-  return error instanceof ApiError && error.status === REFUSED_FILE;
+async function readOnce(files: File[], read: ReadPageOne, wait: Wait): Promise<PageOneOutcome> {
+  try {
+    return { kind: "read", previews: await withRetries(() => read(files), wait) };
+  } catch (error) {
+    return isRefusal(error) ? { kind: "refused", reason: messageOf(namedRefusal(error, files)) } : { kind: "unread" };
+  }
 }
 
 async function previewChunk(files: File[], read: ReadPageOne, onRead: OnPageOne, wait: Wait): Promise<void> {
-  let previews: FilePreview[] | null = null;
-  let split = false;
-  try {
-    previews = await withRetries(() => read(files), wait);
-  } catch (error) {
-    split = files.length > 1 && refusedFile(error);
-  }
-  if (!split) {
-    onRead(files, previews);
+  const outcome = await readOnce(files, read, wait);
+  if (outcome.kind !== "refused" || files.length === 1) {
+    onRead(files, outcome);
     return;
   }
   const half = Math.ceil(files.length / 2);

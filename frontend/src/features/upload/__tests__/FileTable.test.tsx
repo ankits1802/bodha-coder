@@ -17,7 +17,7 @@ const REFERENCES: References = {
 function row(index: number, billed = "99213"): UploadEntry {
   const name = `visit-${String(index).padStart(3, "0")}.pdf`;
   const file = new File([`%PDF ${name}`], name, { type: "application/pdf" });
-  return { ...newEntry(file, `file-${index}`), providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed, read: true };
+  return { ...newEntry(file, `file-${index}`), providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed, pageOne: "read" };
 }
 
 const ACTIONS = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
@@ -56,6 +56,16 @@ describe("FileTable", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Show" }));
     expect(screen.getByText("51–70 of 70")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Billed codes for visit-062.pdf" })).toHaveFocus();
+  });
+
+  it("shows a file the server refused as left out with its reason, without fields to fill in", () => {
+    const refused: UploadEntry = { ...row(2), pageOne: "refused", refusal: "Visit-002.pdf is larger than 40 MB" };
+    render(<Paged entries={[row(1), refused]} />);
+    const line = screen.getByText("visit-002.pdf").closest("tr");
+    expect(line).toHaveTextContent("Visit-002.pdf is larger than 40 MB");
+    expect(line).toHaveTextContent("Left out");
+    expect(screen.queryByRole("textbox", { name: "Billed codes for visit-002.pdf" })).not.toBeInTheDocument();
+    expect(screen.getByText("1 left out")).toBeInTheDocument();
   });
 
   it("shows no pager for one page of files", () => {

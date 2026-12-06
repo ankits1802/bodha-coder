@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilePreview, Provider } from "@/lib/api/types";
-import { applyPreview, confirmed, edited, placed } from "../uploadEdits";
-import { entryStatus, newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { afterPageOne, applyPreview, confirmed, edited, placed } from "../uploadEdits";
+import { countOnPageOne, entryStatus, includedEntries, newEntry, type References, type UploadEntry } from "../uploadEntries";
 
 function pdf(name: string): File {
   return new File([`%PDF ${name}`], name, { type: "application/pdf" });
@@ -25,7 +25,7 @@ function entry(id: string, change: Partial<UploadEntry> = {}): UploadEntry {
 }
 
 function placedEntry(change: Partial<UploadEntry> = {}): UploadEntry {
-  return entry("1", { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", read: true, ...change });
+  return entry("1", { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", pageOne: "read", ...change });
 }
 
 function preview(change: Partial<FilePreview>): FilePreview {
@@ -58,7 +58,7 @@ describe("applyPreview", () => {
   it("fills provider, date, place, patient and codes from page one and marks each field read without confidence to check", () => {
     const found = { provider_id: "prov-2", service_date: "2026-11-24", place_code: "31", place_read: true };
     const sure = readOne(entry("1"), { ...found, patient_name: "Ruth Abernathy", cpt: "99309" });
-    expect(sure).toMatchObject({ providerId: "prov-2", serviceDate: "2026-11-24", placeCode: "31", patientName: "Ruth Abernathy", billed: "99309", toCheck: [], read: true });
+    expect(sure).toMatchObject({ providerId: "prov-2", serviceDate: "2026-11-24", placeCode: "31", patientName: "Ruth Abernathy", billed: "99309", toCheck: [], pageOne: "read" });
     expect(entryStatus(sure)).toBe("ready");
     const unsure = readOne(entry("2"), { ...found, service_date: null, to_check: ["provider", "service_date"], duplicate: true });
     expect(unsure).toMatchObject({ providerId: "prov-2", serviceDate: "", toCheck: ["providerId"], serverDuplicate: true });
@@ -117,5 +117,20 @@ describe("confirmed", () => {
     const row = confirmed(placedEntry({ guessed: ["providerId", "placeCode"], toCheck: ["placeCode"] }));
     expect(row).toMatchObject({ guessed: [], toCheck: [] });
     expect(entryStatus(row)).toBe("ready");
+  });
+});
+
+describe("afterPageOne", () => {
+  it("keeps a refused file out of the upload with the server's reason, and leaves an unread one to fill in", () => {
+    const rows = [entry("big"), entry("lost"), entry("other")];
+    const refused = afterPageOne(rows, ["big"], { kind: "refused", reason: "Big.pdf is larger than 40 MB" }, REFERENCES);
+    const after = afterPageOne(refused, ["lost"], { kind: "unread" }, REFERENCES);
+    expect(after.map((row) => [row.id, row.pageOne, row.refusal, entryStatus(row)])).toEqual([
+      ["big", "refused", "Big.pdf is larger than 40 MB", "refused"],
+      ["lost", "unread", null, "check"],
+      ["other", "reading", null, "check"],
+    ]);
+    expect(includedEntries(after).map((row) => row.id)).toEqual(["lost", "other"]);
+    expect([countOnPageOne(after, "reading"), countOnPageOne(after, "unread")]).toEqual([1, 1]);
   });
 });

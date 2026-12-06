@@ -1,4 +1,7 @@
 export const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
+export const WORKING_EVENT = "bodha:working";
+
+const LISTENED = [...ACTIVITY_EVENTS, WORKING_EVENT] as const;
 
 type ActivityTarget = Pick<Window, "addEventListener" | "removeEventListener">;
 
@@ -7,6 +10,10 @@ export interface IdleTimerOptions {
   onIdle: () => void;
   target?: ActivityTarget;
   now?: () => number;
+}
+
+export function reportWorking(target: Pick<Window, "dispatchEvent"> = window): void {
+  target.dispatchEvent(new Event(WORKING_EVENT));
 }
 
 export function startIdleTimer({ minutes, onIdle, target = window, now = Date.now }: IdleTimerOptions): () => void {
@@ -18,7 +25,7 @@ export function startIdleTimer({ minutes, onIdle, target = window, now = Date.no
   const stop = (): void => {
     stopped = true;
     clearTimeout(timer);
-    for (const name of ACTIVITY_EVENTS) target.removeEventListener(name, onActivity);
+    for (const name of LISTENED) target.removeEventListener(name, onActivity);
   };
 
   const fire = (): void => {
@@ -42,7 +49,7 @@ export function startIdleTimer({ minutes, onIdle, target = window, now = Date.no
     schedule();
   }
 
-  for (const name of ACTIVITY_EVENTS) target.addEventListener(name, onActivity, { passive: true });
+  for (const name of LISTENED) target.addEventListener(name, onActivity, { passive: true });
   schedule();
   return stop;
 }

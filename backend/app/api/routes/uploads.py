@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
@@ -70,16 +71,17 @@ async def upload(
     service_date: Annotated[date | None, Form()] = None,
     place_code: Annotated[str | None, Form(max_length=2)] = None,
     payer: Annotated[str | None, Form(max_length=64)] = None,
-    continue_batches: Annotated[list[str] | None, Form()] = None,
+    upload_run: Annotated[UUID | None, Form()] = None,
 ) -> dict[str, Any]:
     chosen = await _chosen_files(files, details, payer)
     default = uploads.FilePlacement(provider_id, service_date, place_code)
     planned = uploads.grouped_files(chosen, default, visit_type)
-    result = await uploads.create_upload(db, store, actor, planned, continuing=continue_batches or [])
+    run = str(upload_run) if upload_run else None
+    result = await uploads.create_upload(db, store, actor, planned, run=run)
     return {
         "batch_id": result.batch_id,
         "batch_ids": result.batch_ids,
-        "accepted": result.accepted,
+        "accepted": result.sent,
         "duplicates": result.duplicates,
     }
 

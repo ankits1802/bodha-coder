@@ -4,6 +4,8 @@ import { isIsoDate } from "@/lib/dates";
 import { parseCodeList } from "@/lib/validation";
 import type { PayerSource } from "./uploadPayers";
 
+export type PageOne = "reading" | "read" | "unread" | "refused";
+
 export interface UploadEntry {
   id: string;
   file: File;
@@ -16,7 +18,8 @@ export interface UploadEntry {
   placeCode: string;
   guessed: readonly PlacementField[];
   toCheck: readonly PlacementField[];
-  read: boolean;
+  pageOne: PageOne;
+  refusal: string | null;
   payerId: string;
   payerSource: PayerSource | null;
   suggestedPayer: string | null;
@@ -29,7 +32,7 @@ export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeC
 export type PlacementField = keyof Placement;
 export type EntryField = PlacementField | "billed";
 export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep">>;
-export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "noCodes";
+export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "refused" | "noCodes";
 
 export interface References {
   providers: Provider[];
@@ -45,7 +48,7 @@ export interface Blockers {
 
 export const PLACEMENT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate", "placeCode"];
 
-const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded"];
+const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "refused"];
 
 export function newEntry(file: File, id: string): UploadEntry {
   return {
@@ -60,7 +63,8 @@ export function newEntry(file: File, id: string): UploadEntry {
     placeCode: "",
     guessed: [],
     toCheck: [],
-    read: false,
+    pageOne: "reading",
+    refusal: null,
     payerId: "",
     payerSource: null,
     suggestedPayer: null,
@@ -128,6 +132,7 @@ export function blockingField(entry: UploadEntry): EntryField | null {
 }
 
 export function entryStatus(entry: UploadEntry): EntryStatus {
+  if (entry.pageOne === "refused") return "refused";
   if (entry.duplicate && !entry.keep) return "duplicate";
   if (entry.serverDuplicate) return "uploaded";
   const parsed = parseCodeList(entry.billed ?? "");
@@ -136,8 +141,12 @@ export function entryStatus(entry: UploadEntry): EntryStatus {
   return parsed.codes.length > 0 ? "ready" : "noCodes";
 }
 
+export function isLeftOut(status: EntryStatus): boolean {
+  return LEFT_OUT.includes(status);
+}
+
 export function includedEntries(entries: UploadEntry[]): UploadEntry[] {
-  return entries.filter((entry) => !LEFT_OUT.includes(entryStatus(entry)));
+  return entries.filter((entry) => !isLeftOut(entryStatus(entry)));
 }
 
 export function blockers(entries: UploadEntry[]): Blockers {
@@ -169,15 +178,19 @@ export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
   }));
 }
 
-export function makeUploadForm(visitType: string, entries: UploadEntry[], continuing: readonly string[] = []): FormData {
+export function makeUploadForm(visitType: string, entries: UploadEntry[], run: string | null = null): FormData {
   const included = includedEntries(entries);
-  return buildUploadForm(visitType, included.map((entry) => entry.file), uploadDetails(entries), continuing);
+  return buildUploadForm(visitType, included.map((entry) => entry.file), uploadDetails(entries), run);
 }
 
 export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, number> {
-  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, noCodes: 0 };
+  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, refused: 0, noCodes: 0 };
   for (const entry of entries) counts[entryStatus(entry)] += 1;
   return counts;
+}
+
+export function countOnPageOne(entries: UploadEntry[], state: PageOne): number {
+  return entries.filter((entry) => entry.pageOne === state).length;
 }
 
 export function sharedValue(entries: UploadEntry[], key: PlacementField): string {

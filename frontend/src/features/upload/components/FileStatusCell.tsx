@@ -4,7 +4,15 @@ import { TextButton } from "@/components/ui/TextButton";
 import { UPLOAD_TEXT } from "../strings";
 import { entryStatus, needsConfirm, type EntryStatus, type UploadEntry } from "../uploadEntries";
 
-const TONES: Record<EntryStatus, StatusTone> = { ready: "ok", check: "warn", fix: "bad", duplicate: "warn", uploaded: "warn", noCodes: "neutral" };
+const TONES: Record<EntryStatus, StatusTone> = {
+  ready: "ok",
+  check: "warn",
+  fix: "bad",
+  duplicate: "warn",
+  uploaded: "warn",
+  refused: "bad",
+  noCodes: "neutral",
+};
 
 interface FileStatusCellProps {
   entry: UploadEntry;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startIdleTimer } from "@/lib/session/idle";
+import { reportWorking, startIdleTimer } from "@/lib/session/idle";
 
 const MINUTE = 60_000;
 
@@ -36,6 +36,20 @@ describe("idle sign-out timer", () => {
     vi.advanceTimersByTime(10 * MINUTE);
     expect(onIdle).not.toHaveBeenCalled();
     vi.advanceTimersByTime(5 * MINUTE);
+    expect(onIdle).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("counts work the page reports, such as notes being sent, as activity", () => {
+    const onIdle = vi.fn();
+    const stop = startIdleTimer({ minutes: 15, onIdle });
+
+    for (let minute = 0; minute < 40; minute += 5) {
+      vi.advanceTimersByTime(5 * MINUTE);
+      reportWorking();
+    }
+    expect(onIdle).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(15 * MINUTE);
     expect(onIdle).toHaveBeenCalledTimes(1);
     stop();
   });

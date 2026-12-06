@@ -37,6 +37,7 @@ export const UPLOAD_TEXT = {
     fix: (count: number) => `${formatCount(count)} to fix`,
     duplicate: (count: number) => (count === 1 ? "1 duplicate" : `${formatCount(count)} duplicates`),
     uploaded: (count: number) => `${formatCount(count)} already uploaded`,
+    refused: (count: number) => `${formatCount(count)} left out`,
     noCodes: (count: number) => `${formatCount(count)} without codes`,
     reading: (count: number) => `Reading ${files(count)}`,
     announce: (total: number, ready: number, check: number, fix: number) =>
@@ -52,6 +53,7 @@ export const UPLOAD_TEXT = {
     onlyNotesCount: (count: number) => `Only PDF and Word (.docx) files can be added. ${files(count)} skipped.`,
     previewFailed: (count: number) =>
       count === 1 ? "1 file could not be read. Choose its provider, date and place." : `${files(count)} could not be read. Choose the provider, date and place for each.`,
+    tooLarge: (name: string) => `${name} is too large to upload`,
   },
   table: {
     patient: "Patient",
@@ -95,6 +97,7 @@ export const UPLOAD_TEXT = {
     fix: "Fix code",
     duplicate: "Duplicate",
     uploaded: "Already uploaded",
+    refused: "Left out",
     noCodes: "Optional",
   },
   bar: {
@@ -122,6 +125,7 @@ export const UPLOAD_TEXT = {
     title: "Sending notes",
     progressLabel: "Notes sent",
     progress: (sent: number, total: number) => `${formatCount(sent)} of ${formatCount(total)} sent`,
+    leave: "Stop sending notes and leave this page?",
   },
   done: {
     accepted: (count: number) => (count === 1 ? "1 note is being read." : `${notes(count)} are being read.`),

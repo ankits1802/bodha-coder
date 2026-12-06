@@ -2322,20 +2322,6 @@
       },
       "Body_upload_api_uploads_post": {
         "properties": {
-          "continue_batches": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Continue Batches"
-          },
           "details": {
             "title": "Details",
             "type": "string"
@@ -2394,6 +2380,18 @@
               }
             ],
             "title": "Service Date"
+          },
+          "upload_run": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Run"
           },
           "visit_type": {
             "maxLength": 40,

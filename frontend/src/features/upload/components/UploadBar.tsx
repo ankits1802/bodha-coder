@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { TextButton } from "@/components/ui/TextButton";
 import { UPLOAD_TEXT } from "../strings";
 import { blockers, blockingField, includedEntries, isReady, readyEntries, type UploadEntry } from "../uploadEntries";
+import { useFocusWhen } from "../useFocusWhen";
 import { fieldId } from "./rowFields";
 
 interface UploadBarProps {
@@ -23,6 +24,7 @@ function showBlocker(entry: UploadEntry, reveal?: (entry: UploadEntry) => void):
 
 export function UploadBar({ entries, count, canStart, error, onStart, onReveal }: UploadBarProps) {
   const words = UPLOAD_TEXT.bar;
+  const message = useFocusWhen<HTMLSpanElement>(error);
   const blocked = blockers(entries);
   const first = includedEntries(entries).find((entry) => !isReady(entry)) ?? null;
   return (
@@ -33,7 +35,7 @@ export function UploadBar({ entries, count, canStart, error, onStart, onReveal }
         {blocked.check.length > 0 ? <span className="text-footnote text-warn-text">{words.needsCheck(blocked.check.length)}</span> : null}
         {blocked.fix.length > 0 ? <span className="text-footnote text-bad-text">{words.needsFix(blocked.fix.length)}</span> : null}
         {error ? (
-          <span role="alert" className="text-footnote text-bad-text">
+          <span ref={message} role="alert" tabIndex={-1} className="text-footnote text-bad-text outline-none">
             {error}
           </span>
         ) : null}

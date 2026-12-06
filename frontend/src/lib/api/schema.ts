@@ -4758,13 +4758,13 @@ export interface components {
             file: string;
         };
         Body_upload_api_uploads_post: {
-            continue_batches?: string[] | null;
             details: string;
             files: string[];
             payer?: string | null;
             place_code?: string | null;
             provider_id?: string | null;
             service_date?: string | null;
+            upload_run?: string | null;
             visit_type: string;
         };
         BuiltinView: {

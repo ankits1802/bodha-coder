@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Collection
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -66,10 +66,15 @@ class UploadResult:
     batch_ids: list[str]
     accepted: list[str]
     duplicates: list[str]
+    sent_before: list[str] = field(default_factory=list)
 
     @property
     def batch_id(self) -> str | None:
         return self.batch_ids[0] if self.batch_ids else None
+
+    @property
+    def sent(self) -> list[str]:
+        return [*self.accepted, *self.sent_before]
 
     def detail(self) -> str:
         if len(self.batch_ids) == 1:
@@ -83,10 +88,17 @@ class Uploader:
     zone: ZoneInfo
     user_id: str | None
     source: str
+    run: str | None = None
 
 
 PlannedBatch = tuple[UploadPlan, list[UploadFile]]
 OpenBatches = dict[UploadPlan, str]
+
+
+@dataclass(frozen=True)
+class RunSoFar:
+    opened: OpenBatches
+    stored: frozenset[str] = frozenset()
 
 
 def grouped_files(
@@ -122,12 +134,11 @@ async def create_upload(
     actor: Actor,
     batches: list[PlannedBatch],
     *,
-    continuing: Collection[str] = (),
+    run: str | None = None,
 ) -> UploadResult:
-    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE)
-    opened = await _continued_batches(db, uploader, continuing)
+    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
-    result = await _store_batches(db, store, uploader, received, opened)
+    result = await _store_batches(db, store, uploader, received, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
     return result
@@ -156,25 +167,6 @@ async def stage_intake_upload(
     return result
 
 
-async def _continued_batches(db: AsyncSession, uploader: Uploader, batch_ids: Collection[str]) -> OpenBatches:
-    wanted = sorted(set(batch_ids))
-    if not wanted:
-        return {}
-    found = (
-        await db.scalars(
-            select(Batch).where(
-                Batch.id.in_(wanted),
-                Batch.practice_id == uploader.practice_id,
-                Batch.created_by == uploader.user_id,
-                Batch.source == uploader.source,
-            )
-        )
-    ).all()
-    if len(found) != len(wanted):
-        raise NotFound("batch not found")
-    return {UploadPlan(row.provider_id, row.service_date, row.place_code, row.visit_type): row.id for row in found}
-
-
 async def _store_batches(
     db: AsyncSession, store: ObjectStore, uploader: Uploader, batches: list[PlannedBatch], opened: OpenBatches
 ) -> UploadResult:
@@ -187,16 +179,55 @@ async def _store_batches(
             check_pdf(file.name, file.data)
             billed_codes_for(file)
             _check_payer(practice, file)
-    batch_ids: list[str] = []
-    accepted: list[str] = []
-    duplicates: list[str] = []
+    run = await _run_so_far(db, uploader, batches, opened)
+    results = []
     for plan, files in batches:
         usual = await _usual_payer(db, practice, plan.provider_id)
-        stored = await _store_batch(db, store, uploader, (plan, files), opened, usual=usual)
-        batch_ids += stored.batch_ids
-        accepted += stored.accepted
-        duplicates += stored.duplicates
-    return UploadResult(batch_ids, accepted, duplicates)
+        results.append(await _store_batch(db, store, uploader, (plan, files), run, usual=usual))
+    return _combined(results)
+
+
+def _combined(results: list[UploadResult]) -> UploadResult:
+    return UploadResult(
+        [batch_id for result in results for batch_id in result.batch_ids],
+        [name for result in results for name in result.accepted],
+        [name for result in results for name in result.duplicates],
+        [name for result in results for name in result.sent_before],
+    )
+
+
+def _plan_of(batch: Batch) -> UploadPlan:
+    return UploadPlan(batch.provider_id, batch.service_date, batch.place_code, batch.visit_type)
+
+
+async def _run_so_far(
+    db: AsyncSession, uploader: Uploader, batches: list[PlannedBatch], opened: OpenBatches
+) -> RunSoFar:
+    if uploader.run is None:
+        return RunSoFar(opened)
+    rows = (
+        await db.scalars(
+            select(Batch).where(
+                Batch.upload_run == uploader.run,
+                Batch.practice_id == uploader.practice_id,
+                Batch.created_by == uploader.user_id,
+                Batch.source == uploader.source,
+            )
+        )
+    ).all()
+    opened.update({_plan_of(row): row.id for row in rows})
+    if not rows:
+        return RunSoFar(opened)
+    digests = sorted({file_digest(file) for _, files in batches for file in files})
+    stored = await db.scalars(
+        select(Note.file_sha256).where(
+            Note.practice_id == uploader.practice_id,
+            Note.batch_id.in_([row.id for row in rows]),
+            Note.file_sha256.in_(digests),
+            Note.status != VOIDED,
+        )
+    )
+    return RunSoFar(opened, frozenset(stored.all()))
 
 
 def _check_payer(practice: Practice, file: UploadFile) -> None:
@@ -220,20 +251,27 @@ async def _store_batch(
     store: ObjectStore,
     uploader: Uploader,
     planned: PlannedBatch,
-    opened: OpenBatches,
+    run: RunSoFar,
     *,
     usual: str | None,
 ) -> UploadResult:
     plan, files = planned
     digests = {file_digest(file) for file in files}
     if not digests - await held_digests(db, uploader.practice_id, digests):
-        return UploadResult([], [], [file.name for file in files])
-    batch = await _open_batch(db, uploader, plan, opened)
-    accepted, duplicates = [], []
+        earlier = run.opened.get(plan) if digests & run.stored else None
+        return _held_result([earlier] if earlier else [], [], files, run)
+    batch = await _open_batch(db, uploader, plan, run.opened)
+    accepted, held = [], []
     for file in files:
         note = await _add_note(db, store, uploader, batch, file, payer=_note_payer(file, usual))
-        (accepted if note else duplicates).append(file.name)
-    return UploadResult([batch.id], accepted, duplicates)
+        (accepted if note else held).append(file)
+    return _held_result([batch.id], [file.name for file in accepted], held, run)
+
+
+def _held_result(batch_ids: list[str], accepted: list[str], held: list[UploadFile], run: RunSoFar) -> UploadResult:
+    sent_before = [file.name for file in held if file_digest(file) in run.stored]
+    duplicates = [file.name for file in held if file_digest(file) not in run.stored]
+    return UploadResult(batch_ids, accepted, duplicates, sent_before)
 
 
 async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, opened: OpenBatches) -> Batch:
@@ -248,6 +286,7 @@ async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, op
         visit_type=plan.visit_type,
         created_by=uploader.user_id,
         source=uploader.source,
+        upload_run=uploader.run,
     )
     db.add(batch)
     await db.flush()

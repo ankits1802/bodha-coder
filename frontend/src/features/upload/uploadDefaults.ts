@@ -74,6 +74,6 @@ export function withBatchDefaults(entries: UploadEntry[], references: References
     serviceDate: batchValue(included, "serviceDate"),
     placeCode: batchValue(included, "placeCode"),
   };
-  const fillable = new Set(included.filter((entry) => entry.read));
+  const fillable = new Set(included.filter((entry) => entry.pageOne === "read"));
   return entries.map((entry) => (fillable.has(entry) ? filled(entry, batch, references) : entry));
 }
