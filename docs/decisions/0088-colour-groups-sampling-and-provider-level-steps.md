@@ -133,3 +133,5 @@ A review found gaps between this decision and the code; each is closed as follow
   request must not hold a claim with no end), runs its backfills before touching `decisions` under a 30 s
   lock timeout, and refuses a downgrade only while a decision has no person; one practice failing its daily
   draw no longer stops the others.
+
+Amended by [0098](0098-today-checks-and-least-certain-samples.md): a round also samples the notes where Bodha's reading is least certain, capped at a fifth of the random sample and at 5; Today shows the samples to check.

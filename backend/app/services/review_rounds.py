@@ -6,14 +6,14 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import and_, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.em import em_ladder, is_em_code
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
-from app.models import Note, Practice, Provider, utcnow
+from app.models import Note, Practice, Provider, Suggestion, utcnow
 from app.models.review_rounds import (
     AGREED,
     BILLED_LOWER,
@@ -26,6 +26,8 @@ from app.models.review_rounds import (
 )
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes_for
+from app.services.finding import VISIT_KIND
+from app.services.level_doubt import DOUBT_KEYS, doubt_cap, doubt_signs, least_certain
 from app.services.placement import SETTLED_STATUSES
 from app.services.round_members import advance, assign_samples, live_member, locked_round, reading_closed, release
 from app.services.round_sampling import sample_size, stratified_sample
@@ -124,6 +126,7 @@ async def draw_for_practice(db: AsyncSession, practice: Practice, group: str, *,
     size = sample_size(len(note_ids), percent)
     by_code, rng = await _by_visit_code(db, note_ids), random.Random(round_.seed)
     sampled = set(stratified_sample(by_code, size, rng)) | await _risk_picks(db, by_code, rng)
+    sampled |= await _doubt_picks(db, [note_id for note_id in note_ids if note_id not in sampled], size, rng)
     await _add_members(db, round_, note_ids, sampled)
     await assign_samples(db, round_, sorted(sampled), fallback=drawn_by)
     return Drawn(round_, len(sampled), len(note_ids))
@@ -212,6 +215,22 @@ async def _risk_picks(db: AsyncSession, by_code: dict[str, list[str]], rng: rand
     return picks | {
         rng.choice(sorted(notes)) for provider, notes in sorted(by_provider.items()) if provider not in seasoned
     }
+
+
+async def _doubt_picks(db: AsyncSession, candidates: list[str], size: int, rng: random.Random) -> set[str]:
+    if not candidates:
+        return set()
+    visit = and_(Suggestion.analysis_id == Note.current_analysis_id, Suggestion.kind == VISIT_KIND)
+    rows = await db.execute(
+        select(Note.id, Suggestion.code_after, *(Suggestion.detail[key] for key in DOUBT_KEYS))
+        .join(Suggestion, visit)
+        .where(Note.id.in_(candidates))
+    )
+    doubts = {
+        note_id: len(doubt_signs(dict(zip(DOUBT_KEYS, values, strict=True)), code))
+        for note_id, code, *values in rows.all()
+    }
+    return set(least_certain(doubts, doubt_cap(size), rng))
 
 
 def _is_top_level(code: str) -> bool:

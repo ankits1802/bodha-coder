@@ -17,6 +17,7 @@ from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
 from app.services.compliance_queries import FLAGGER_REFUSED
+from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
 from app.services.level_changes import level_request
 from app.services.note_returns import ReturnReason, return_to_coder, undecided_items
@@ -51,7 +52,6 @@ __all__ = [
     "latest_reasoned",
 ]
 
-VISIT_KIND = "em"
 APPROVED_REASON = "approved"
 UNCONFIRMED_REFUSAL = (
     "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"

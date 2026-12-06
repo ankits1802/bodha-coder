@@ -1,14 +1,19 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
 
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Activity, AddendumRequest, Note, Practice, UserToken
+from app.models import LANES, Activity, AddendumRequest, Analysis, Note, Practice, UserToken
 from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, items_for, practice_attention
-from app.services.digests import send_due_digests
-from tests.api.request_rows import add_request
-from tests.builders import invite_member, reviewed_note
+from app.services.digests import DigestParts, DigestPractice, digest_text, send_due_digests
+from app.services.today_figures import LevelShare
+from tests.api.inbox_helpers import ask_provider
+from tests.api.quality_helpers import matching_report
+from tests.api.request_rows import date_requests
+from tests.api.round_helpers import GREEN, draw
+from tests.builders import invite_member, maintenance, reviewed_note
 
 HALF_PAST_SIX_IN_CHICAGO = datetime(2026, 11, 27, 12, 30, tzinfo=UTC)
 HALF_PAST_SEVEN_IN_CHICAGO = datetime(2026, 11, 27, 13, 30, tzinfo=UTC)
@@ -124,14 +129,17 @@ async def test_an_admin_hears_about_an_invite_that_expired_until_it_is_sent_agai
         assert (await practice_attention(db, practice.id, now=HALF_PAST_SEVEN_IN_CHICAGO))[EXPIRED_INVITES] == 0
 
 
-async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marked_escalated(harness, icd_catalog):
+async def test_notes_waiting_on_a_provider_two_days_reach_admins_once_and_are_marked_escalated(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
-    await add_request(note_id, keys=("dx:N18.30",), sent_at=HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49))
+    await ask_provider(harness, practice.admin, note_id)
+    await date_requests(note_id, asked_at=HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49))
 
     sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
 
-    assert "Provider questions with no answer after 48 hours: 1" in sent[ADMIN].splitlines()
+    lines = sent[ADMIN].splitlines()
+    waiting = lines.index("Notes waiting on providers more than 2 days: 1")
+    assert lines[waiting + 1] == f"{get_settings().app_url}/queue?lane=provider&reason=waiting_on_provider&long_wait=1"
     assert "Needs your help" not in sent[CODER]
     assert not any(word in body for body in sent.values() for word in ("Marisol", "REYES", "N18", "kidney"))
     async with SessionFactory() as db:
@@ -141,16 +149,17 @@ async def test_questions_unanswered_for_two_days_reach_admins_once_and_are_marke
         assert list(recorded) == ["1 requests"]
 
 
-async def test_the_two_days_run_from_when_the_provider_was_told_not_from_when_the_question_was_written(
+async def test_the_two_days_run_from_when_the_provider_was_first_emailed_not_from_when_the_question_was_written(
     harness, icd_catalog
 ):
-    _, note_id = await reviewed_note(harness, icd_catalog)
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await ask_provider(harness, practice.admin, note_id)
     written = HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=49)
-    await add_request(note_id, keys=("dx:N18.30",), sent_at=written, notify_at=written + timedelta(hours=20))
+    await date_requests(note_id, asked_at=written + timedelta(hours=20), written_at=written)
 
     sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
 
-    assert "Provider questions with no answer after 48 hours: 1" not in sent[ADMIN].splitlines()
+    assert not any(line.startswith("Notes waiting on providers") for line in sent[ADMIN].splitlines())
     async with SessionFactory() as db:
         request = await db.scalar(select(AddendumRequest).where(AddendumRequest.note_id == note_id))
         assert request.escalated_at is None
@@ -182,3 +191,45 @@ def test_copied_text_patterns_reach_admins_and_compliance_but_not_coders():
     assert [(item.key, count) for item, count in items_for("compliance", counts)] == [(COPIED_TEXT, 2)]
     assert [(item.key, count) for item, count in items_for("admin", counts)] == [(COPIED_TEXT, 2)]
     assert items_for("coder", counts) == []
+
+
+async def _read_at(note_id: str, moment: datetime) -> None:
+    async with SessionFactory() as db:
+        await maintenance(db)
+        await db.execute(update(Analysis).where(Analysis.note_id == note_id).values(finished_at=moment))
+        await db.commit()
+
+
+async def test_samples_waiting_to_be_checked_reach_admins_with_a_link_to_their_round(harness, icd_catalog):
+    practice, _ = await reviewed_note(harness, icd_catalog, matching_report())
+    await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
+    await draw(harness, practice, GREEN)
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    lines = sent[ADMIN].splitlines()
+    at = lines.index("Level correct samples to check: 1")
+    assert lines[at + 1] == f"{get_settings().app_url}/queue?group=level_correct"
+    assert "Needs your help" not in sent[CODER]
+
+
+async def test_an_admin_reads_the_weeks_level_correct_share_in_the_summary(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, matching_report())
+    await invite_member(harness, practice, name="Priya Nair", email=CODER, role="coder")
+    await _read_at(note_id, HALF_PAST_SEVEN_IN_CHICAGO - timedelta(hours=1))
+
+    sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
+
+    assert "Level correct this week: 100% (1 of 1)" in sent[ADMIN].splitlines()
+    assert not any(line.startswith("Level correct this week") for line in sent[CODER].splitlines())
+
+
+def test_the_share_line_shows_a_tenth_of_a_percent_and_is_left_out_when_nothing_was_read():
+    practice = DigestPractice("practice-1", "Lakeside", date(2026, 11, 27), ZoneInfo("America/Chicago"))
+    lanes = {lane: {"total": 0, "due_soon": 0} for lane in LANES}
+
+    def lines(share: LevelShare) -> list[str]:
+        return digest_text(practice, DigestParts(lanes, 0, [], True, share)).splitlines()
+
+    assert "Level correct this week: 66.7% (2 of 3)" in lines(LevelShare(correct=2, read=3))
+    assert not any(line.startswith("Level correct this week") for line in lines(LevelShare(correct=0, read=0)))

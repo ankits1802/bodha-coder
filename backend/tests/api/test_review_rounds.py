@@ -2,12 +2,14 @@ from datetime import UTC, datetime, time
 
 from sqlalchemy import select, update
 
+from app.ai.contracts import UnverifiedQuote
 from app.core.calendar import zone_named
 from app.core.db import SessionFactory
 from app.models import Activity, Note, Practice
 from app.models.review_rounds import ReviewRound, RoundNote
 from app.services.daily_rounds import draw_daily_rounds
 from app.services.placement import refresh_placement
+from tests.api.quality_helpers import matching_report, read_note
 from tests.api.review_helpers import decide, note_detail, review_settings
 from tests.api.round_helpers import (
     GREEN,
@@ -20,6 +22,14 @@ from tests.api.round_helpers import (
     group_view,
     orange_notes,
 )
+from tests.builders import practice_with_provider
+
+DROPPED = UnverifiedQuote(element="data", item="Hemoglobin", field="quote", quote="Hemoglobin 9.1")
+
+
+def dropped_quote_report():
+    report = matching_report()
+    return report.model_copy(update={"em": report.em.model_copy(update={"unverified": [DROPPED]})})
 
 
 async def test_a_round_samples_at_least_five_and_one_click_approves_the_rest(harness, icd_catalog):
@@ -124,7 +134,7 @@ async def test_accepting_bodhas_higher_level_on_a_sampled_note_keeps_it_in_the_r
 
 
 async def test_a_sampled_note_that_moves_leaves_without_a_result_and_another_note_takes_its_place(harness, icd_catalog):
-    practice, _ = await green_notes(harness, icd_catalog, 7)
+    practice, _ = await green_notes(harness, icd_catalog, 9)
     round_ = await draw(harness, practice, GREEN)
     moved = round_["samples"][0]["note_id"]
 
@@ -132,13 +142,13 @@ async def test_a_sampled_note_that_moves_leaves_without_a_result_and_another_not
 
     assert flagged.status_code == 200, flagged.text
     view = (await group_view(harness, practice))["round"]
-    assert view["notes"] == 6
+    assert view["notes"] == 8
     assert [sample["result"] for sample in view["samples"] if sample["note_id"] == moved] == [None]
     assert len(view["samples"]) == len(round_["samples"]) + 1
 
 
 async def test_a_note_read_again_leaves_the_round_it_was_drawn_into(harness, icd_catalog):
-    practice, _ = await green_notes(harness, icd_catalog, 7)
+    practice, _ = await green_notes(harness, icd_catalog, 9)
     round_ = await draw(harness, practice, GREEN)
     async with SessionFactory() as db:
         member = await db.scalar(select(RoundNote).where(RoundNote.sampled.is_(False)).limit(1))
@@ -150,7 +160,19 @@ async def test_a_note_read_again_leaves_the_round_it_was_drawn_into(harness, icd
 
     view = await group_view(harness, practice)
 
-    assert (view["round"]["id"], view["round"]["notes"], view["waiting"]) == (round_["id"], 6, 1)
+    assert (view["round"]["id"], view["round"]["notes"], view["waiting"]) == (round_["id"], 8, 1)
+
+
+async def test_a_note_whose_reading_dropped_a_quote_is_always_in_the_sample(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    for index in range(1, 7):
+        await read_note(harness, practice, icd_catalog, index, matching_report())
+    doubted = await read_note(harness, practice, icd_catalog, 7, dropped_quote_report())
+
+    round_ = await draw(harness, practice, GREEN)
+
+    assert round_["notes"] == 7
+    assert doubted in {sample["note_id"] for sample in round_["samples"]}
 
 
 async def test_bodha_draws_each_sampled_group_at_seven_in_the_morning_when_enough_notes_wait(harness, icd_catalog):

@@ -4271,6 +4271,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/today/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["figures_api_today_figures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/training": {
         parameters: {
             query?: never;
@@ -6063,6 +6079,10 @@ export interface components {
             notes: number;
             start: string;
         };
+        LevelShare: {
+            correct: number;
+            read: number;
+        };
         LineComparison: {
             add_ons: components["schemas"]["LineSetComparison"];
             place_of_service: components["schemas"]["PlaceComparison"];
@@ -7238,6 +7258,10 @@ export interface components {
             sample: components["schemas"]["SampleOverview"];
             summary: components["schemas"]["AgreementSides"];
         };
+        SamplesToCheck: {
+            level_group: "level_correct" | "billed_lower";
+            waiting: number;
+        };
         SavedView: {
             filters: components["schemas"]["QueueViewFilters"];
             id: string;
@@ -7539,6 +7563,11 @@ export interface components {
             coding: number;
             complete: number;
             queries: number;
+        };
+        TodayFigures: {
+            level_correct_week: components["schemas"]["LevelShare"] | null;
+            long_wait: number | null;
+            samples: components["schemas"]["SamplesToCheck"][];
         };
         TodaySummary: {
             batches: components["schemas"]["BatchProgress"][];
@@ -23474,6 +23503,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodaySummary"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    figures_api_today_figures_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayFigures"];
                 };
             };
             401: {

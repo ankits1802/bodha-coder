@@ -1,8 +1,12 @@
 import { request, requestNothing } from "./client";
-import type { ComplianceList, FlaggedNotes, QueuePage, QueueQuery, QueueViewBody, QueueViews, SavedView, TodaySummary } from "./types";
+import type { ComplianceList, FlaggedNotes, QueuePage, QueueQuery, QueueViewBody, QueueViews, SavedView, TodayFigures, TodaySummary } from "./types";
 
 export function getToday(): Promise<TodaySummary> {
   return request<TodaySummary>("/api/today");
+}
+
+export function getTodayFigures(): Promise<TodayFigures> {
+  return request<TodayFigures>("/api/today/figures");
 }
 
 export function getQueue(query: QueueQuery): Promise<QueuePage> {

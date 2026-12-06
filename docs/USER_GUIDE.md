@@ -74,6 +74,12 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - The figures under **Waiting for review** (**Ready to approve**, **Needs a coder**, **Questions to send**,
   **Waiting on provider**, **Compliance**) each open the list they count. **Start reviewing** opens the
   first note up next.
+- **Checks** shows **Level correct this week**: of the visit levels Bodha read since Monday (in the
+  practice's time zone), the share that were level correct, with the count behind it ("41 of 50 visit
+  levels"). **Level correct samples to check** and **Billed lower samples to check** count the sampled
+  notes of open rounds that nobody has checked yet and open the queue on that colour, where the sample panel
+  lists them. **Waiting on provider more than 2 days** opens **Waiting on provider** with **Asked: More than 2
+  days**, ready for **Remind N**.
 
 ### Work only admins can do
 
@@ -238,7 +244,8 @@ The app calls this role **Coder**. You start on **Today**. Your sidebar holds **
 
 **Start reviewing** opens your next note: the first one assigned to you, else the first unassigned one.
 When there is none it opens the queue on **My work**. The figures under **Waiting for review** open each
-list, and **Up next** lists the notes due soonest.
+list, and **Up next** lists the notes due soonest. **Checks** counts the sampled notes waiting to be checked
+in each colour and opens the queue on that colour's sample panel (compliance sees the same).
 
 ### Review queue
 
@@ -746,7 +753,10 @@ round instead of one by one.
 1. In the queue, pick **Visit level** **Level correct** (or **Billed lower**). The panel says how many notes
    wait and what share is sampled. **Draw a sample** puts every waiting note of that colour in a round and
    picks the sample: the admin's share, at least 5 notes, spread across visit codes, plus one note of each
-   top visit level and one of each provider new to Bodha. Sampled notes are assigned to the coders. With
+   top visit level, one of each provider new to Bodha, and the notes where Bodha's own reading is least sure
+   (its answers on the level differed, a quote it gave was not in the note, or the level rests on just two of
+   the three decision-making elements), at most a fifth of the sample and never more than 5. Sampled notes are
+   assigned to the coders. With
    sampling on, Bodha also draws a round of each colour by itself at 7 in the morning when no round is open
    and at least 5 notes wait.
 2. Open each sampled note and mark **Bodha is right** or **Not right** in its **Sample check** bar (or in the
@@ -805,10 +815,12 @@ theme. It holds:
 - **Appearance**, first on the page; see below.
 - **Email**: **Email me a daily summary** and **Email me when a provider answers or a request expires**
   (both on to begin with), for everyone who can open notes. Admins and compliance still get the 07:00
-  email on days something needs their help (**Needs your help**): unanswered or expired provider
-  requests, notes due with no one assigned, notes Bodha could not read, compliance cases past due,
-  refused emailed notes, failed EHR pulls, invites that expired before the person joined (resend them
-  from Team), and payment, plan, claim or join notices.
+  email on days something needs their help (**Needs your help**): notes waiting on providers more than 2
+  days (linking to that list) and provider requests that expired, notes due with no one assigned, samples
+  to check in each colour, notes Bodha could not read, compliance cases past due, refused emailed notes,
+  failed EHR pulls, invites that expired before the person joined (resend them from Team), and payment,
+  plan, claim or join notices. An admin's daily summary also gives **Level correct this week** with its
+  count, on weeks Bodha has read a visit level.
 
 ### Appearance
 

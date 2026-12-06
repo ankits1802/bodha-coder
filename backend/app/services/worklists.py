@@ -38,7 +38,8 @@ ASSIGNED_PATTERN = r"^(me|none|[0-9a-f-]{36})$"
 QUEUE_SORTS = ("due", "impact")
 DUE_SORT, IMPACT_SORT = QUEUE_SORTS
 PROVIDER_LANE = "provider"
-PROVIDER_REASONS = ("questions", "waiting_on_provider")
+WAITING_ON_PROVIDER = "waiting_on_provider"
+PROVIDER_REASONS = ("questions", WAITING_ON_PROVIDER)
 SORT_ORDERS: dict[str, tuple[Any, ...]] = {
     DUE_SORT: (Note.due_at, Note.created_at, Note.id),
     IMPACT_SORT: (func.abs(Note.impact_cents).desc().nulls_last(), Note.due_at, Note.created_at, Note.id),
@@ -57,6 +58,9 @@ class QueueFilter:
     overdue: bool = False
     long_wait: bool = False
     sort: str = DUE_SORT
+
+
+LONG_WAIT_VIEW = QueueFilter(lane=PROVIDER_LANE, reason=WAITING_ON_PROVIDER, long_wait=True)
 
 
 async def lane_counts(db: AsyncSession, practice_id: str, *, now: datetime | None = None) -> dict[str, dict[str, int]]:
@@ -129,20 +133,26 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
     return found
 
 
-def _open_since_before(moment: datetime, now: datetime) -> ColumnElement[bool]:
-    return (
+def asked_and_open(moment: datetime, now: datetime) -> tuple[ColumnElement[bool], ...]:
+    first_asked = (
         select(ProviderMessageRequest.id)
         .join(ProviderMessage, ProviderMessage.id == ProviderMessageRequest.message_id)
-        .join(AddendumRequest, AddendumRequest.id == ProviderMessageRequest.request_id)
         .where(
-            AddendumRequest.note_id == Note.id,
-            AddendumRequest.status == "sent",
-            AddendumRequest.expires_at > now,
+            ProviderMessageRequest.request_id == AddendumRequest.id,
             ProviderMessageRequest.role == ASKED,
             ProviderMessage.created_at <= moment,
         )
         .exists()
     )
+    return AddendumRequest.status == "sent", AddendumRequest.expires_at > now, first_asked
+
+
+async def long_wait_count(db: AsyncSession, practice_id: str, *, now: datetime) -> int:
+    return await count_of(db, queue_query(practice_id, LONG_WAIT_VIEW, now=now))
+
+
+def _open_since_before(moment: datetime, now: datetime) -> ColumnElement[bool]:
+    return select(AddendumRequest.id).where(AddendumRequest.note_id == Note.id, *asked_and_open(moment, now)).exists()
 
 
 async def count_of(db: AsyncSession, query: Select[Any]) -> int:

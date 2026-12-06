@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.core.calendar import day_bounds, day_range, month_bounds, month_of, zone_named
+from app.core.calendar import day_bounds, day_range, month_bounds, month_of, week_bounds, zone_named
 from app.core.errors import Invalid
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -20,6 +20,23 @@ def test_the_day_daylight_saving_ends_lasts_twenty_five_hours():
     start, end = day_bounds(date(2026, 11, 1), CHICAGO)
     assert (start, end) == (datetime(2026, 11, 1, 5, tzinfo=UTC), datetime(2026, 11, 2, 6, tzinfo=UTC))
     assert (end - start).total_seconds() == 25 * 3600
+
+
+@pytest.mark.parametrize("name", ["", "Mars/Olympus_Mons", "../etc/passwd", "x" * 65])
+def test_a_week_runs_from_monday_midnight_to_the_next_monday_in_the_practices_zone():
+    sunday_evening_in_chicago = datetime(2026, 12, 7, 3, tzinfo=UTC)
+    assert week_bounds(sunday_evening_in_chicago, CHICAGO) == (
+        datetime(2026, 11, 30, 6, tzinfo=UTC),
+        datetime(2026, 12, 7, 6, tzinfo=UTC),
+    )
+    monday_morning_in_chicago = datetime(2026, 12, 7, 6, tzinfo=UTC)
+    assert week_bounds(monday_morning_in_chicago, CHICAGO)[0] == datetime(2026, 12, 7, 6, tzinfo=UTC)
+
+
+def test_the_week_daylight_saving_ends_in_lasts_one_hour_more():
+    start, end = week_bounds(datetime(2026, 11, 1, 12, tzinfo=UTC), CHICAGO)
+    assert (start, end) == (datetime(2026, 10, 26, 5, tzinfo=UTC), datetime(2026, 11, 2, 6, tzinfo=UTC))
+    assert (end - start).total_seconds() == (7 * 24 + 1) * 3600
 
 
 @pytest.mark.parametrize("name", ["", "Mars/Olympus_Mons", "../etc/passwd", "x" * 65])

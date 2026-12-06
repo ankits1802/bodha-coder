@@ -16,12 +16,14 @@ from app.api.responses.work import (
     QueueViews,
     SavedView,
     SearchResults,
+    TodayFigures,
     TodaySummary,
 )
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
-from app.core.roles import COMPLIANCE, NOTE_READERS, STAFF_ROLES
-from app.services import provider_month, queue_views, worklists
+from app.core.roles import APPROVERS, COMPLIANCE, NOTE_READERS, STAFF_ROLES
+from app.models import utcnow
+from app.services import provider_month, queue_views, today_figures, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QueueFilter
@@ -36,6 +38,11 @@ async def today(db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))])
     if actor.role == "viewer":
         summary["next_up"] = []
     return summary
+
+
+@router.get("/today/figures", response_model=TodayFigures)
+async def figures(db: Db, actor: Annotated[Actor, Depends(require(*APPROVERS))]) -> dict[str, Any]:
+    return await today_figures.today_figures(db, actor, now=utcnow())
 
 
 @router.get("/notes", response_model=QueuePage)

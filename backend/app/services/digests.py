@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,11 +13,11 @@ from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
 from app.core.errors import Unavailable
-from app.core.roles import NOTE_READERS
+from app.core.roles import ADMIN_ROLE, NOTE_READERS
 from app.models import LANES, Activity, Note, Practice, PracticeMembership, User
 from app.services.attention import (
     ADMIN_INBOX,
-    UNANSWERED,
+    PROVIDER_WAITS,
     AttentionItem,
     items_for,
     mark_escalated,
@@ -25,6 +26,7 @@ from app.services.attention import (
 )
 from app.services.audit_log import record_activity
 from app.services.memberships import active_members
+from app.services.today_figures import LevelShare, level_share
 from app.services.worklists import QUEUE_STATUSES, lane_counts
 
 logger = logging.getLogger("bodha.digests")
@@ -32,6 +34,7 @@ DIGEST_TIME = time(7)
 DIGEST_SENT = "digest sent"
 PREFERENCE_CHANGED = "digest preference"
 HELP_HEADING = "Needs your help"
+LEVEL_SHARE_LABEL = "Level correct this week"
 LANE_NAMES = {
     "approve": "Ready to approve",
     "coder": "Needs a coder",
@@ -45,6 +48,7 @@ class DigestPractice:
     id: str
     name: str
     day: date
+    zone: ZoneInfo
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,7 @@ class DigestParts:
     assigned: int
     help: list[tuple[AttentionItem, int]]
     summary: bool
+    level_share: LevelShare | None = None
 
 
 async def send_due_digests(db: AsyncSession, messenger: Messenger, now: datetime) -> int:
@@ -83,7 +88,7 @@ def digest_text(practice: DigestPractice, parts: DigestParts) -> str:
             lines.extend([f"{item.label}: {count}", f"{url}{item.path}"])
         lines.append("")
     if parts.summary:
-        lines.extend(_summary_lines(parts.lanes, parts.assigned))
+        lines.extend(_summary_lines(parts))
     lines.append(f"Open Today: {url}/today")
     return "\n".join(lines)
 
@@ -92,16 +97,24 @@ def digest_subject(practice: DigestPractice, parts: DigestParts) -> str:
     return f"Needs your help at {practice.name}" if parts.help else f"Daily summary for {practice.name}"
 
 
-def _summary_lines(lanes: dict[str, dict[str, int]], assigned: int) -> list[str]:
+def _summary_lines(parts: DigestParts) -> list[str]:
+    lanes = parts.lanes
     waiting = sum(item["total"] for item in lanes.values())
     due_soon = sum(item["due_soon"] for item in lanes.values())
     return [
         f"Waiting for review: {waiting}",
         *(f"{LANE_NAMES[lane]}: {lanes[lane]['total']}" for lane in LANES),
         f"Due within 24 hours: {due_soon}",
-        f"Assigned to you: {assigned}",
+        f"Assigned to you: {parts.assigned}",
+        *_share_lines(parts.level_share),
         "",
     ]
+
+
+def _share_lines(share: LevelShare | None) -> list[str]:
+    if share is None or share.percent is None:
+        return []
+    return [f"{LEVEL_SHARE_LABEL}: {share.percent}% ({share.correct} of {share.read})"]
 
 
 async def set_digest_preference(db: AsyncSession, actor: Actor, *, enabled: bool) -> bool:
@@ -118,10 +131,11 @@ async def _due_practices(db: AsyncSession, now: datetime) -> list[DigestPractice
         .order_by(Practice.created_at)
     )
     due: list[DigestPractice] = []
-    for practice_id, name, zone, renews_on in rows.all():
-        local = now.astimezone(zone_named(zone))
+    for practice_id, name, zone_name, renews_on in rows.all():
+        zone = zone_named(zone_name)
+        local = now.astimezone(zone)
         if local.time() >= DIGEST_TIME and (renews_on is None or renews_on >= local.date()):
-            due.append(DigestPractice(practice_id, name, local.date()))
+            due.append(DigestPractice(practice_id, name, local.date(), zone))
     return due
 
 
@@ -146,16 +160,18 @@ async def _send_practice_digest(db: AsyncSession, messenger: Messenger, practice
     assigned = await _assigned_counts(db, practice.id)
     counts = await practice_attention(db, practice.id, now=now)
     people = await _recipients(db, practice.id)
-    inbox = await unread_admin_inbox(db, practice.id, [person.id for person in people if person.role == "admin"])
+    inbox = await unread_admin_inbox(db, practice.id, [person.id for person in people if person.role == ADMIN_ROLE])
+    share = await level_share(db, practice.id, practice.zone, now=now)
     sent, escalated = 0, False
     for person in people:
         help_items = items_for(person.role, {**counts, ADMIN_INBOX: inbox.get(person.id, 0)})
         if not help_items and not person.wants_summary:
             continue
-        parts = DigestParts(lanes, assigned.get(person.id, 0), help_items, person.wants_summary)
+        admin_share = share if person.role == ADMIN_ROLE else None
+        parts = DigestParts(lanes, assigned.get(person.id, 0), help_items, person.wants_summary, admin_share)
         delivered = await _send(messenger, person, digest_subject(practice, parts), digest_text(practice, parts))
         sent += delivered
-        escalated = escalated or bool(delivered and any(item.key == UNANSWERED for item, _ in help_items))
+        escalated = escalated or bool(delivered and any(item.key == PROVIDER_WAITS for item, _ in help_items))
     if escalated:
         await mark_escalated(db, practice.id, now=now)
     record_activity(db, None, DIGEST_SENT, practice_id=practice.id, detail=practice.day.isoformat())

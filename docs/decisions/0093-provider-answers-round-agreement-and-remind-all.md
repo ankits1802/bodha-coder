@@ -52,3 +52,5 @@ predicts.
 - No migration: every figure is read from existing tables.
 - A failed send for one provider stops the bulk reminder after the providers already committed; sending again
   skips those within the day.
+
+Amended by [0098](0098-today-checks-and-least-certain-samples.md): the long-wait definition is shared with Today, the morning email and the escalation.
