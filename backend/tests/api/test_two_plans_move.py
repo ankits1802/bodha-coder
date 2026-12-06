@@ -11,8 +11,8 @@ VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 AS_BEFORE = "UPDATE practices SET service_tier = 'queries', chart_rate_cents = :rate WHERE id = :id"
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0040", VERSIONS / "0040_two_plans.py")
+def _migration(file_name: str = "0040_two_plans.py"):
+    spec = importlib.util.spec_from_file_location(f"migration_{file_name[:4]}", VERSIONS / file_name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -22,7 +22,9 @@ async def test_0040_moves_each_coding_and_feedback_practice_to_complete_once_kee
     lakeside = await practice_with_provider(harness)
     hillside = await practice_with_provider(harness, name="Hillside", admin_email="admin@hillside.example.com")
     module = _migration()
+    narrowed = _migration("0042_practice_tiers_only.py").PRACTICE_TIER_CHECK
     async with SessionFactory() as db:
+        await db.execute(text(f"ALTER TABLE practices DROP CONSTRAINT {narrowed}"))
         await db.execute(text(AS_BEFORE), {"rate": None, "id": lakeside.id})
         await db.execute(text(AS_BEFORE), {"rate": 40, "id": hillside.id})
         checks_before = await db.scalar(select(Practice.checks).where(Practice.id == lakeside.id))

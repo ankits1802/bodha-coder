@@ -509,11 +509,18 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
    Count once more. Above 0 means a chart was read between the two counts: start the worker again (step 5's
    commands), wait five minutes and repeat this step.
 3. **Release** as usual (the commit on the private origin's `main`; `deploy.yml` runs `release.sh`). The
-   migrate task runs 0038 to 0041 (0040 moves Coding and feedback practices to Complete). `release.sh`
-   registers new task definitions and updates the services without touching their desired counts, so the
-   worker stays at 0. Then, in the break-glass session, `SELECT count(*) FROM practices WHERE service_tier =
-   'queries';` must answer 0. A practice the release before put on Coding and feedback while it still served
-   during the restart is moved the way 0040 moves it:
+   migrate task runs 0038 to 0042 in one transaction, in this window while the worker is stopped: 0040 moves
+   Coding and feedback practices to Complete, and 0042 then replaces the practices' tier check with one that
+   allows only Coding and Complete. 0042 holds an exclusive lock on `practices` from its first change until
+   the migrations commit (it waits at most 30 seconds for the lock, and requests reading practices wait
+   behind it), so release at the quiet hour this step already needs. `release.sh` registers new task
+   definitions and updates the services without touching their desired counts, so the worker stays at 0.
+   From then on the database refuses Coding and feedback on a practice: the release before, still serving
+   during the restart, can no longer put a practice on it (that request fails). In the break-glass session,
+   `SELECT count(*) FROM practices WHERE service_tier = 'queries';` must answer 0. If the release before put
+   a practice on Coding and feedback between 0040's move and 0042's count, 0042 stops the migrate task with
+   the count and changes nothing; release again (0040 then moves it), or move it the way 0040 does and run
+   the migrate task again:
 
    ```sql
    WITH moved AS (

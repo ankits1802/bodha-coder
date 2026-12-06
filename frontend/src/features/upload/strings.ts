@@ -128,6 +128,7 @@ export const UPLOAD_TEXT = {
     leave: "Stop sending notes and leave this page?",
   },
   done: {
+    title: "Upload complete",
     accepted: (count: number) => (count === 1 ? "1 note is being read." : `${notes(count)} are being read.`),
     batches: (count: number) => (count === 1 ? "1 batch" : `${formatCount(count)} batches`),
     duplicates: (names: string) => `Already uploaded: ${names}`,

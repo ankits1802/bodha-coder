@@ -17,7 +17,7 @@ from app.core.errors import Conflict, Forbidden, Invalid, NotFound, Unauthorized
 from app.core.realms import Site
 from app.core.security import TokenError, issue_token, read_token
 from app.models import PRACTICE_REALM, User, utcnow
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import record_activity
 from app.services.auth import MfaChallenge, Tokens, sign_in_user
 from app.services.domain_join import JoinTicket, join_offer_for, send_join_offer
@@ -102,15 +102,16 @@ async def check_email_signup(db: AsyncSession, form: EmailSignup, *, ip: str | N
 async def request_email_signup(
     db: AsyncSession, messenger: Messenger, signer: RecordSigner, form: EmailSignup, client: Client
 ) -> None:
-    if await email_in_use(db, form.email, PRACTICE_REALM):
-        await _send_existing_account(messenger, normal_email(form.email))
+    address = await hold_email(db, form.email)
+    if await email_in_use(db, address, PRACTICE_REALM):
+        await _send_existing_account(messenger, address)
         return
-    if await requires_sso(db, form.email):
-        await _send_single_sign_on(messenger, normal_email(form.email))
+    if await requires_sso(db, address):
+        await _send_single_sign_on(messenger, address)
         return
-    offer = await join_offer_for(db, form.email)
+    offer = await join_offer_for(db, address)
     if offer is not None:
-        ticket = JoinTicket(normal_email(form.email), form.name.strip(), form.practice_name.strip(), form.time_zone)
+        ticket = JoinTicket(address, form.name.strip(), form.practice_name.strip(), form.time_zone)
         await send_join_offer(messenger, ticket, offer)
         return
     await start_email_trial(db, messenger, signer, form, client)
@@ -160,7 +161,8 @@ async def complete_identity_signup(
     zone_named(form.time_zone)
     await hit(db, SIGNUP_PER_IP, client.ip)
     await ensure_service_allowed(db, identity.email)
-    person = await account_by_email(db, identity.email, (PRACTICE_REALM,))
+    address = await hold_email(db, identity.email)
+    person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is None:
         created = await _identity_practice(db, identity, form)
     else:

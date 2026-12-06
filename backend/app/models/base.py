@@ -37,9 +37,9 @@ class LedgerMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
 
 
-def one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:
+def one_of(column: str, values: tuple[str, ...], *, name: str | None = None) -> CheckConstraint:
     allowed = ", ".join(f"'{value}'" for value in values)
-    return CheckConstraint(f"{column} IN ({allowed})", name=f"{column}_allowed")
+    return CheckConstraint(f"{column} IN ({allowed})", name=name or f"{column}_allowed")
 
 
 def timestamp(*, nullable: bool = True) -> Any:
