@@ -147,3 +147,13 @@ An independent review of the change found six faults. Each is fixed as follows.
   error handlers, so the screen names the file itself: "scan.pdf is too large to upload".
 
 Not changed: the focus when Done replaces the Sending notes panel.
+
+## Amended 2026-12-06: the focus after an upload
+
+When Done replaced the Sending notes panel the focused heading went with the panel and keyboard focus fell to
+the page. Done now opens with **Upload complete** as a level-2 heading (`tabIndex` -1, out of the tab order)
+that takes the focus through the feature's `useFocusWhen`, as Sending notes does, so a screen reader reads
+where the person is before the alerts and actions below it. It names the end of the upload whether notes
+were sent or every file was already uploaded. Not chosen: a `ref` on `Button` and `ButtonLink` to focus the
+first action, which would skip the alerts that say what happened and changes two shared primitives for one
+screen. `UploadDone.test.tsx` swaps the Sending notes panel for Done and checks the focus.

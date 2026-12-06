@@ -27,7 +27,7 @@ from app.models import (
     User,
     utcnow,
 )
-from app.services.account_lookup import account_by_email, email_in_use
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity
 from app.services.expenditure import SPEND_TIME_ZONE, month_to_date, spend_since
 from app.services.hq_organizations import organization_count
@@ -234,10 +234,11 @@ async def create_practice(
 
 
 async def _practice_with_admin(db: AsyncSession, draft: PracticeDraft, admin: AdminDraft) -> NewPractice:
-    person = await account_by_email(db, admin.email, (PRACTICE_REALM,))
+    address = await hold_email(db, admin.email)
+    person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is not None:
         return await add_practice_for_person(db, draft, person)
-    if await email_in_use(db, admin.email, PRACTICE_REALM):
+    if await email_in_use(db, address, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)
     return await add_practice_with_admin(db, draft, admin)
 

@@ -147,3 +147,31 @@ price goes up; Coding practices keep 20 cents and their features until they move
 Amends [0071](0071-service-tiers.md) (three tiers, lowering switches checks off), [0074](0074-per-chart-billing.md)
 (three listed prices, prices kept per lookup key, every refused send counted toward giving up) and
 [0087](0087-wider-screens-and-quicker-setup.md) (the Coding and feedback tier name).
+
+## Amended 2026-12-06: the practices' tier check is narrowed (migration 0042)
+
+The later migration the choice above left open is 0042, and it ships in the same release as 0040, so it
+runs in step (3) while the worker is stopped ([DEPLOY](../DEPLOY.md#two-plans)).
+
+- **What it does.** With `SET LOCAL lock_timeout = '30s'` it counts the practices on `queries` and, with
+  any, stops before it changes anything, giving the count, the query that lists them and how to move them
+  (the way 0040 does, then migrate again). Otherwise it adds `ck_practices_practice_tier_allowed`
+  (`service_tier IN ('coding', 'complete')`) `NOT VALID`, validates it, and drops
+  `ck_practices_service_tier_allowed`. Its downgrade puts the wide check back the same way (added `NOT VALID`,
+  validated, then the narrow one dropped).
+- **The lock.** Adding and dropping a check each take an ACCESS EXCLUSIVE lock on `practices`, and `env.py`
+  runs the whole upgrade in one transaction, so that lock is held from the `ADD` until the release's
+  migrations commit; 0042 is the last of them, and the validation it covers reads one row per practice.
+  Splitting the steps into transactions of their own would take the exclusive lock twice (for the `ADD` and
+  the `DROP`) and could leave a half-done 0042 behind a failure; the 30-second timeout bounds how long the
+  `ADD` waits, and holds up the reads queued behind it, when a request holds a practice row.
+- **The release before.** Once 0042 has run, a practice can no longer be put on `queries` by the release
+  still serving during the restart: the database refuses the write (HQ or a practice choosing Coding and
+  feedback in that minute gets an error; a Stripe webhook naming it fails, Stripe sends it again, and the new
+  release applies the subscription without a tier no longer offered). Step (3)'s count must still answer 0,
+  and the moving query is no longer needed.
+- **The model** describes the narrow check: `one_of("service_tier", PRACTICE_TIERS, name="practice_tier_allowed")`
+  (`models.base.one_of` takes an optional `name` for a check that is not `<column>_allowed`).
+  `chart_usages.tier` keeps the stored vocabulary `SERVICE_TIERS`, since charts read on Coding and feedback
+  keep that tier. `tests/api/test_two_plans_move.py` drops the narrow check inside its rolled-back
+  transaction before it puts practices back on `queries`.

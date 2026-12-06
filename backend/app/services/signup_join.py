@@ -11,7 +11,7 @@ from app.adapters.seal_keys import RecordSigner
 from app.core.deps import Client
 from app.core.errors import Conflict
 from app.models import PRACTICE_REALM, User
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.auth import MfaChallenge, Tokens, sign_in_user
 from app.services.domain_join import (
     AUTO,
@@ -56,6 +56,7 @@ async def complete_email_join(
     ensure_signup_open()
     ticket = read_join_ticket(token)
     await hit(db, SIGNUP_PER_IP, client.ip)
+    await hold_email(db, ticket.email)
     if await email_in_use(db, ticket.email, PRACTICE_REALM):
         raise Conflict(HAS_ACCOUNT)
     await ensure_service_allowed(db, ticket.email)
@@ -90,6 +91,7 @@ async def complete_identity_join(
     identity = pending_identity(token)
     await hit(db, SIGNUP_PER_IP, client.ip)
     await ensure_service_allowed(db, identity.email)
+    await hold_email(db, identity.email)
     offer = await _open_offer(db, identity.email)
     if offer.mode == AUTO and await room_for(db, offer.practice_id):
         person = await _person_for(db, identity, name=name, role=offer.role, client=client)

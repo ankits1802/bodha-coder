@@ -7,13 +7,18 @@ from app.core.db import SessionFactory
 from app.models import OrganizationMembership, PracticeMembership, User
 from app.services.organization_people import ALREADY_THERE
 from app.services.provider_accounts import TEAM_EMAIL
+from app.services.signup_join import HAS_ACCOUNT
 from app.services.team import ALREADY_MEMBER, EMAIL_TAKEN
-from tests.api.organization_helpers import organization_of_two, organization_path
+from tests.api.organization_helpers import join_token, organization_of_two, organization_path, verified_domain
 from tests.api.provider_account_helpers import VARGA, invite_to_sign_in, second_provider
+from tests.api.sso_helpers import assertion_for, post_back, sign_in_location, sso_ready, start
 from tests.api.test_hq_admins import appoint, hq_of
 from tests.api.test_hq_team import first_hq
 from tests.api.test_hq_team import invite as invite_hq
+from tests.api.test_identity_signup import FORM, arrive_at_sign_up
+from tests.api.test_self_signup import signup_body
 from tests.builders import practice_with_provider
+from tests.saml_idp import encoded, signed_response
 
 NEWCOMER = "lee@lakeside.example.com"
 
@@ -35,6 +40,11 @@ def _statuses(replies: list[Response]) -> list[int]:
 
 def _refusal(replies: list[Response]) -> str:
     return next(reply.json()["message"] for reply in replies if reply.status_code == 409)
+
+
+def _team_invite(harness, practice, role: str = "coder"):
+    body = {"name": "Lee Park", "email": NEWCOMER, "role": role}
+    return harness.client.post("/api/team", headers=practice.admin, json=body)
 
 
 async def test_two_team_invites_sent_at_once_make_one_account_and_the_second_is_told(harness):
@@ -134,3 +144,71 @@ async def test_two_hq_invites_sent_at_once_make_one_account_and_the_second_is_to
     assert _statuses(replies) == [200, 409], [reply.text for reply in replies]
     assert _refusal(replies) == EMAIL_TAKEN
     assert await _accounts(NEWCOMER) == 1
+
+
+async def test_an_email_sign_up_and_an_invite_for_one_new_email_at_once_make_one_account(harness):
+    practice = await practice_with_provider(harness)
+
+    invited, signed_up = await asyncio.gather(
+        _team_invite(harness, practice), harness.client.post("/api/signup", json=signup_body(email=NEWCOMER))
+    )
+
+    assert (invited.status_code, signed_up.status_code) == (200, 204), (invited.text, signed_up.text)
+    assert await _accounts(NEWCOMER) == 1
+
+
+async def test_a_sign_up_with_google_and_an_invite_for_one_new_email_at_once_make_one_account(harness):
+    practice = await practice_with_provider(harness)
+    await arrive_at_sign_up(harness, email=NEWCOMER)
+
+    replies = await asyncio.gather(
+        _team_invite(harness, practice), harness.client.post("/api/signup/identity", json=FORM)
+    )
+
+    assert _statuses(replies) == [200, 200], [reply.text for reply in replies]
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 2)
+
+
+async def test_joining_by_email_domain_and_an_invite_for_one_new_email_at_once_make_one_account(harness):
+    practice = await practice_with_provider(harness)
+    await verified_domain(harness, practice.admin, mode="auto")
+    assert (await harness.client.post("/api/signup", json=signup_body(email=NEWCOMER))).status_code == 204
+    token = join_token(harness, NEWCOMER)
+
+    replies = await asyncio.gather(
+        _team_invite(harness, practice), harness.client.post("/api/signup/join", json={"token": token, "join": True})
+    )
+
+    assert _statuses(replies) == [200, 409], [reply.text for reply in replies]
+    assert _refusal(replies) in (ALREADY_MEMBER, HAS_ACCOUNT)
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 1)
+
+
+async def test_a_first_single_sign_on_and_an_invite_for_one_new_email_at_once_make_one_account(harness, idp):
+    practice = await practice_with_provider(harness)
+    setup = await sso_ready(harness, practice, idp, create_people=True, new_person_role="coder")
+    started = await start(harness, setup.connection_id)
+    facts = assertion_for(setup.connection_id, in_response_to=started.request_id, email=NEWCOMER, name="Lee Park")
+
+    invited, back = await asyncio.gather(
+        _team_invite(harness, practice, role="cdi"),
+        post_back(harness, setup.connection_id, encoded(signed_response(facts, idp)), started.relay),
+    )
+
+    assert back.headers["location"] == sign_in_location("signed_in"), back.text
+    assert invited.status_code in (200, 409), invited.text
+    assert invited.status_code == 200 or invited.json()["message"] == ALREADY_MEMBER
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 1)
+
+
+async def test_hq_adding_a_practice_and_an_invite_for_its_new_admin_at_once_make_one_account(harness):
+    practice = await practice_with_provider(harness)
+    hq = await hq_of(harness, practice)
+    body = {"name": "Harbor", "admin_name": "Lee Park", "admin_email": NEWCOMER, "plan": "per_chart", "seats": 5}
+
+    replies = await asyncio.gather(
+        _team_invite(harness, practice), harness.client.post("/api/hq/practices", headers=hq, json=body)
+    )
+
+    assert _statuses(replies) == [200, 200], [reply.text for reply in replies]
+    assert (await _accounts(NEWCOMER), await _memberships(NEWCOMER)) == (1, 2)

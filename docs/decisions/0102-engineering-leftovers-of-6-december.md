@@ -99,3 +99,50 @@ retired Stripe settings still in OpenTofu (0074).
   locks the practice before it creates the account).
 - Every note detail response now asks the object store whether a Word original exists: one `HEAD` on S3
   per detail, decision and billed-code save.
+
+## Amended 2026-12-06: the email lock on every path that creates an account
+
+The three paths the Follows above left open now take `account_lookup.hold_email`, and so do the two that
+sign-up hands on to (joining a practice by its email domain, by email or through a sign-in service):
+
+- **Self sign-up by email** (`signup.request_email_signup`, the background task) takes it before it asks
+  whether the email has an account. Of a sign-up and an invite sent at the same moment, a sign-up that comes
+  second emails "You already have a Bodha Assure account", as it would a moment later; an invite that comes
+  second adds the new practice's admin to the team (200).
+- **Self sign-up with Google, Microsoft or Yahoo** (`signup.complete_identity_signup`) takes it after the
+  rate-limit count, which commits, and before the account lookup. Second, it takes the existing-account path:
+  the invited account becomes admin of the new practice, its invitation accepted.
+- **Joining by email domain** (`signup_join.complete_email_join` and `complete_identity_join`) takes it after
+  the rate-limit count. Second, the email join answers 409 "this email already has an account; sign in
+  instead", and the invite 409 "this person is already on the team".
+- **A first single sign-on sign-in** (`sso_sign_in._sign_in`) takes it after the assertion is consumed
+  (which commits) and before the account lookup, so before the practice row that `_new_person` locks for the
+  seat count. Second, it signs in to the invited account and accepts its invitation; the invite answers 409
+  "this person is already on the team".
+- **HQ adding a practice with its admin** (`hq._practice_with_admin`) takes it before the account lookup.
+  Second, the existing account becomes the new practice's admin, as when HQ names an email that already signs
+  in.
+
+**The lock order** of every path that creates or invites an account:
+
+1. the row the request acts on, when there is one: the provider row (a provider sign-in invite) or the join
+   request row (approving a request to join);
+2. the email lock, after the request's last commit (a rate-limit count, a consumed single sign-on assertion)
+   and before the account is looked up;
+3. then practice or organization rows: the practice (HQ appointing a practice admin; a first single sign-on
+   sign-in, for the seat count), each practice placed (an organization adding a person), the organization
+   (HQ naming an organization admin).
+
+The team invite, self sign-up, joining by email domain and HQ adding a practice lock no practice or
+organization row (the practice sign-up or HQ adds is new). No path takes a practice or organization row
+before the email lock, and none takes a provider or join request row after it.
+
+Single sign-on now takes the email lock before the practice row, rather than every path taking the practice
+row first. Inserting a membership takes a key-share lock on its practice row through the foreign key, which a
+`FOR UPDATE` on that row blocks: a team invite holding the email lock while it inserts the membership, and a
+single sign-on sign-in holding the practice row while it waits for the email, would deadlock, and Postgres
+would end one of them with an error (a 500). Taking the practice row first everywhere would have meant locking
+the practice in every team, provider and organization invite as well.
+
+Tests: `tests/api/test_simultaneous_invites.py` sends each of the five at the same moment as a team invite for
+the same new email and expects one account and the answers above, never a 500.

@@ -1,14 +1,10 @@
 import importlib.util
 from pathlib import Path
 
-from sqlalchemy import CheckConstraint
-
-from app.models import Base
 from app.models.service_tiers import RETIRED_TIERS, SERVICE_TIERS, TIER_RATES_CENTS
 from app.services.service_tiers import TIER_CHANGED
 
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
-TIER_CHECK = "ck_practices_service_tier_allowed"
 
 
 def _migration():
@@ -47,17 +43,10 @@ class _RowsOnly:
         return self._bind
 
 
-def test_0040_follows_0039_and_leaves_the_practices_tier_check_allowing_every_stored_tier():
+def test_0040_follows_0039_and_retires_coding_and_feedback():
     module = _migration()
     assert (module.revision, module.down_revision) == ("0040", "0039")
     assert (module.RETIRED_TIER,) == RETIRED_TIERS
-    practices = Base.metadata.tables["practices"]
-    checks = {
-        constraint.name: str(constraint.sqltext)
-        for constraint in practices.constraints
-        if isinstance(constraint, CheckConstraint)
-    }
-    assert checks[TIER_CHECK] == "service_tier IN ('coding', 'queries', 'complete')"
     assert SERVICE_TIERS == ("coding", "queries", "complete")
 
 

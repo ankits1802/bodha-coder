@@ -760,9 +760,9 @@ upload**) to be taken there with the files.
    **Add files** below the table adds more.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and
    place, how many are to check and how many have a code to fix, and **Show** goes to the field that holds
-   back the first such file, on whichever page it is. The page then confirms how many are being read; **Open
-   in the review queue** (one batch) or **Go to Today**, or **Upload more**. When every file was already
-   uploaded, only **Upload more** is offered.
+   back the first such file, on whichever page it is. The page then shows **Upload complete**, where the
+   keyboard focus lands, and confirms how many are being read; **Open in the review queue** (one batch) or
+   **Go to Today**, or **Upload more**. When every file was already uploaded, only **Upload more** is offered.
 
 #### Thousands of notes at once
 

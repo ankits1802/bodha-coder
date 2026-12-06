@@ -17,7 +17,7 @@ from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.realms import Site
 from app.core.security import TokenError, digest, issue_token, random_token, read_token
 from app.models import PRACTICE_REALM, DomainClaim, Practice, SsoAssertion, SsoConnection, SsoVersion, User, utcnow
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.auth import MfaChallenge, Tokens, sign_in_user, start_session
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
@@ -241,7 +241,8 @@ async def _sign_in(
     claim = await _claim_for(db, connection, identity.email)
     if claim is None:
         raise SsoStopped("domain", email=identity.email)
-    user = await account_by_email(db, identity.email, (PRACTICE_REALM,))
+    address = await hold_email(db, identity.email)
+    user = await account_by_email(db, address, (PRACTICE_REALM,))
     if user is None:
         user = await _new_person(db, version, claim, identity)
     await _admit(db, user, identity, client)
