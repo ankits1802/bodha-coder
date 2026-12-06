@@ -88,12 +88,11 @@ variable "public_url" {
 
 variable "billing" {
   type = object({
-    stripe_prices               = map(string)
+    stripe                      = bool
     stripe_portal_configuration = string
     paypal_client_id            = string
     paypal_webhook_id           = string
     paypal_environment          = string
-    paypal_plans                = map(string)
   })
 }
 

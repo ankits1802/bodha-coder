@@ -53,12 +53,14 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
 ## Billing
 
 Follow "Set up Stripe and PayPal" in `docs/DEPLOY.md`, then put the keys in Secrets Manager before
-naming any price, because a task cannot start while a secret it reads is empty:
+turning a processor on, because a task cannot start while a secret it reads is empty:
 `aws secretsmanager put-secret-value --secret-id bodha/staging/<name> --secret-string file://<file>`
 for `stripe-secret-key`, `stripe-webhook-secret` and `paypal-client-secret`. Then set `billing` in
-`production.auto.tfvars` (`stripe_prices` and `paypal_plans` keyed `essentials_monthly`,
-`essentials_annual`, `professional_monthly`, `professional_annual`, plus `paypal_client_id`,
-`paypal_webhook_id` and `paypal_environment`), apply and force a new deployment.
+`production.auto.tfvars`: `stripe = true` (required; it hands the tasks the two Stripe secrets),
+optionally `stripe_portal_configuration`, and for PayPal `paypal_client_id`, `paypal_webhook_id` and
+`paypal_environment`; apply and force a new deployment. Billing is per chart, so no price or plan id is
+set here ([0074](../../docs/decisions/0074-per-chart-billing.md),
+[0076](../../docs/decisions/0076-paypal-charged-monthly-from-a-saved-account.md)).
 
 ## Texts
 

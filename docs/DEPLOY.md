@@ -479,8 +479,8 @@ account, close a month, a declined charge, a cancellation), then live.
 3. Webhooks: add `{APP_URL}/api/billing-webhooks/paypal` with `VAULT.PAYMENT-TOKEN.DELETED`,
    `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED` and `PAYMENT.CAPTURE.DECLINED`; copy its id into
    `PAYPAL_WEBHOOK_ID`.
-4. Set `PAYPAL_ENVIRONMENT` to `live` for the live app. PayPal plan ids (`PAYPAL_PLAN_*`) are no longer
-   read.
+4. Set `PAYPAL_ENVIRONMENT` to `live` for the live app. PayPal plan ids (`PAYPAL_PLAN_*`) are not read,
+   and `infra/tofu` no longer sets them or the Stripe price ids.
 
 A declined charge is tried again a day later; after the third decline the subscription is past due and
 the grace period applies. A payer who removes Bodha in PayPal's automatic payments page ends the
@@ -585,7 +585,7 @@ generated ones are written once during apply and never appear in a plan or the s
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
 | `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
-| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap, once billing names their prices |
+| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
 | `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and bootstrap as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
 | `bootstrap-hq` | the first HQ account's email and generated password | the bootstrap task |
 
