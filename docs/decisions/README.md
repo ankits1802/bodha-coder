@@ -101,9 +101,9 @@ line; their date is the commit that added them.
 | [0091](0091-repeat-visit-windows.md) | Repeat visits checked against windows the practice sets | 2026-12-05 | amended by [0094](0094-owner-calls-of-6-december.md), [0099](0099-copied-text-window-follows-repeat-visits.md), [0100](0100-notes-from-outside-ai-tools.md) |
 | [0092](0092-upload-guesses.md) | Upload guesses are kept per field and must be confirmed | 2026-12-06 | current |
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | amended by [0098](0098-today-checks-and-least-certain-samples.md) |
-| [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | current |
+| [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | amended by [0095](0095-two-plans.md) |
 | [0095](0095-two-plans.md) | Two plans: Complete at 50 cents per chart, and Enterprise at a rate arranged with Bodha | 2026-12-06 | current |
-| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | current |
+| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | amended by [0097](0097-original-pdf-on-the-provider-note-page.md) |
 | [0097](0097-original-pdf-on-the-provider-note-page.md) | The original PDF on the provider's note page | 2026-12-06 | current |
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
