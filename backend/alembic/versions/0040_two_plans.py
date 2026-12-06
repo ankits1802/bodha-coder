@@ -9,11 +9,8 @@ branch_labels = None
 depends_on = None
 
 TABLE = "practices"
-TIER_CHECK = "ck_practices_service_tier_allowed"
 RETIRED_TIER = "queries"
 MOVED_TO = "complete"
-TIERS_BEFORE = ("coding", "queries", "complete")
-TIERS_AFTER = ("coding", "complete")
 MOVED_TO_RATE_CENTS = 50
 LOCK_TIMEOUT = "SET LOCAL lock_timeout = '30s'"
 TIER_CHANGED = "service tier changed"
@@ -34,10 +31,6 @@ MOVED_RECORDS = (
 DOWNGRADE_REFUSED = "0040 moved practices from Coding and feedback to Complete and is not downgraded"
 
 
-def allowed(tiers: tuple[str, ...]) -> str:
-    return f"service_tier IN ({', '.join(repr(tier) for tier in tiers)})"
-
-
 def moved_detail(rate_cents: int | None) -> str:
     return f"{MOVED_TO}, {MOVED_TO_RATE_CENTS if rate_cents is None else rate_cents} cents per chart"
 
@@ -53,15 +46,9 @@ def move_practices(bind: sa.Connection) -> list[str]:
 def upgrade() -> None:
     bind = op.get_bind()
     bind.exec_driver_sql(LOCK_TIMEOUT)
-    op.drop_constraint(op.f(TIER_CHECK), TABLE, type_="check")
     move_practices(bind)
-    op.create_check_constraint(op.f(TIER_CHECK), TABLE, allowed(TIERS_AFTER))
 
 
 def downgrade() -> None:
-    bind = op.get_bind()
-    if bind.scalar(sa.text(MOVED_RECORDS)):
+    if op.get_bind().scalar(sa.text(MOVED_RECORDS)):
         raise RuntimeError(DOWNGRADE_REFUSED)
-    bind.exec_driver_sql(LOCK_TIMEOUT)
-    op.drop_constraint(op.f(TIER_CHECK), TABLE, type_="check")
-    op.create_check_constraint(op.f(TIER_CHECK), TABLE, allowed(TIERS_BEFORE))

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -32,12 +33,20 @@ def main(argv: list[str] | None = None) -> int:
     api = StripePlans(key)
     try:
         plan = plan_moves(api)
-        lines = plan_lines(plan) + (apply_plan(api, plan) if chosen.apply else [DRY_RUN])
+        write(plan_lines(plan))
+        if not chosen.apply:
+            write([DRY_RUN])
+            return 0
+        applied = apply_plan(api, plan)
     except MoveRefused as refused:
         sys.stderr.write(f"{refused}\n")
         return 1
+    write(applied.lines)
+    return 0 if applied.finished else 1
+
+
+def write(lines: Sequence[str]) -> None:
     sys.stdout.write("".join(f"{line}\n" for line in lines))
-    return 0
 
 
 if __name__ == "__main__":

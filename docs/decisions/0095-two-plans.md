@@ -22,7 +22,8 @@ price goes up; Coding practices keep 20 cents and their features until they move
   Enterprise from it. The plan catalog's Enterprise entry (pricing `custom`) stays the public card.
 - **Tiers.** `models/service_tiers.py` keeps `SERVICE_TIERS` (`coding`, `queries`, `complete`) as the
   vocabulary of stored chart reads, adds `RETIRED_TIERS` (`queries`) and `PRACTICE_TIERS` (`coding`,
-  `complete`, the only tiers a practice can be on, enforced by `ck_practices_service_tier_allowed`), and
+  `complete`, the only tiers a practice can be put on, enforced by the API's request bodies and
+  `set_service_tier`; the database check still allows `queries`, see the migration below), and
   becomes the home of `TIER_RATES_CENTS` (Coding 20, Complete 50) so the Stripe tool can read it without the
   app's settings. `service_tiers.OFFERED_TIERS` is Complete alone. Feedback for providers comes with
   Complete; Coding stays without it.
@@ -30,8 +31,11 @@ price goes up; Coding practices keep 20 cents and their features until they move
   through `refuse_unoffered_tier`: a practice may take an offered tier or keep the one it is on, so Coding is
   kept, never given. HQ's Change tier offers Complete, Enterprise (Complete with a rate, required) and, for
   a practice already on it, Coding (with an optional arranged rate). A subscribed Coding practice also sees
-  **Move to Complete** on its Plan page; nothing moves it otherwise. A subscription whose metadata names a
-  tier no longer offered is never applied to the practice.
+  **Move to Complete** on its Plan page; nothing moves it otherwise. A Coding practice without a live
+  subscription (in its trial, or after its plan lapsed) picks its Service tier before Subscribe: Coding,
+  selected, or Complete. Checkout accepts Coding for a practice already on it, so such a practice keeps its
+  20 cents unless it chooses to move; offering it Complete alone would have moved it at checkout. A
+  subscription whose metadata names a tier no longer offered is never applied to the practice.
 - **Moving up never switches a feature on.** A practice moved from Coding and feedback (or from Coding) to
   Complete keeps its feature switches as they were: what was on stays on, and quality measures and risk
   adjustment, off by default and off under the old tier, stay off until the practice's admin or HQ turns
@@ -39,21 +43,42 @@ price goes up; Coding practices keep 20 cents and their features until they move
   model work the practice did not choose; the price does not change either way. Since no tier can now be
   lowered, `adopt_tier` no longer switches checks off.
 - **The database move is migration 0040**, not a one-off: it runs in the release's migrate task, inside
-  the release, before the new code serves. It moves every `queries` practice to `complete` (arranged rates
-  untouched), writes one `service tier changed` activity row per practice by Bodha (`complete, 50 cents per
-  chart`, the before and after of the tier), and narrows the practices' tier check to Coding and Complete.
-  Its downgrade refuses once it has moved a practice, because moving it back would undo the owner's price
-  and feature decision without the practice knowing.
+  the release, before the new code serves. It changes rows only: it moves every `queries` practice to
+  `complete` (arranged rates untouched) and writes one `service tier changed` activity row per practice by
+  Bodha (`complete, 50 cents per chart`, the before and after of the tier). It leaves the practices' tier
+  check `ck_practices_service_tier_allowed` allowing `queries`. Dropping and adding a check takes an ACCESS
+  EXCLUSIVE lock on `practices`, which waits behind every request and worker holding a lock on a practice
+  row and stops every read of `practices` queued behind it, and a narrower check would make the release
+  before this one fail wherever it still writes `queries` while both run. The model describes the check as
+  it stands (`one_of("service_tier", SERVICE_TIERS)`). Narrowing it to Coding and Complete is left to a later
+  migration: add the narrower check `NOT VALID` with a short lock timeout and `VALIDATE` it (which takes only
+  a SHARE UPDATE EXCLUSIVE lock), once no running release writes `queries` and no practice is on it. The debt
+  register cannot take this entry (the hygiene check refuses a rise in its count), so this decision is its
+  record. 0040's downgrade refuses once it has moved a practice, because moving it back would undo the
+  owner's price and feature decision without the practice knowing.
 - **Stripe.** Prices are immutable, so the tool `tools/stripe_plans/move_to_two_plans.py` (dry run unless
   `--apply`, the key from `STRIPE_SECRET_KEY`) creates a 50 cent price on Complete's existing product and
-  meter with `transfer_lookup_key`, so `bodha_chart_complete` names it and the app finds it with no price id
-  in settings or infrastructure. It then lists the subscriptions on the retired prices: a subscription item
-  on the 75 cent Complete price is replaced by the new price on the same item (never added beside it: two
-  items on one meter would each bill the whole usage); a subscription on the Coding and feedback price gets
-  the new Complete price added beside it (a different meter, so its earlier charts still bill at 50 cents and
-  nothing is lost), and its `tier` metadata becomes `complete`. A subscription already billing the Complete
-  meter twice is held for a person. It archives nothing, and it is idempotent: a second run finds nothing to
-  do.
+  meter, without a lookup key. It then moves the subscriptions on the retired prices, each read again just
+  before it is changed: a subscription item on the 75 cent Complete price is replaced by the new price on the
+  same item (never added beside it: two items on one meter would each bill the whole usage); a subscription
+  on the Coding and feedback price gets the new Complete price added beside it (a different meter, so its
+  earlier charts still bill at 50 cents and nothing is lost), and its `tier` metadata becomes `complete`. A
+  subscription already billing the Complete meter twice, or one Stripe refuses (the error class, code and
+  request id are printed; nothing else of the error is), is held: the tool goes on with the others and lists
+  every held subscription. Only when none is held does it move `bodha_chart_complete` to the new price
+  (`transfer_lookup_key`), last, so the app finds it with no price id in settings or infrastructure; with
+  one held it leaves the key where it was, says how to finish, and exits with 1. A later run finds the
+  50 cent price it created (the active price on Complete's meter at 50 cents, keyed or not), creates
+  nothing twice, retries what is left and then moves the key; once everything has moved, a run finds nothing
+  to do. It archives nothing. Moving the key first, as the first version did, left every subscription not yet
+  moved on a 75 cent price without the lookup key when a later update failed.
+- **A price without its lookup key is still a price per chart.** Until every subscription has moved, some
+  carry the 75 cent price, which loses its key when the key moves; `subscription_state` drops a price it
+  cannot recognise, and `apply_subscription` ignores a subscription with no price per chart, so its
+  webhooks (a failed payment, a cancellation) would be lost. The adapter therefore counts a price as one per
+  chart by a `bodha_chart_` lookup key, or by `tier` metadata on a metered price or on one marked `app`
+  `bodha-assure` (what the adapter writes on the prices it creates; the listed prices made by hand carry
+  `tier` and a meter).
 - **Charts already reported this period.** For a replaced item Stripe rates usage by the subscription's
   billing mode. Subscriptions created from this app's Stripe version are in flexible billing mode; the
   tool passes `proration_behavior=create_prorations`, so charts reported before the move are billed at the
@@ -64,29 +89,52 @@ price goes up; Coding practices keep 20 cents and their features until they move
   lowers or keeps a price.
 - **The app never bills a chart at another rate.** `StripeBilling` keeps the price it found per chart price
   (tier, rate, listed or arranged), refuses a price found under a lookup key whose amount is not the chart's
-  rate (the payment service counts as unavailable, so the chart is retried), and refuses to add an item for a
-  meter the subscription already bills at another price. This replaces the cache per lookup key, which would
-  have kept the 75 cent price after the key moved, and it means the release and the tool can run in either
-  order without a double charge.
+  rate, and refuses to add an item for a meter the subscription already bills at another price. Both
+  refusals are `PriceNotReady`, a kind of `BillingUnavailable`, so checkout and a change of tier answer "try
+  again". This replaces the cache per lookup key, which would have kept the 75 cent price after the key
+  moved. It does not make the order of release and tool free: the release before this one still caches the
+  75 cent price id it found under the lookup key and has no meter check, so a task of that release that
+  sends a chart after the tool replaced a subscription's 75 cent item adds that item back beside the 50 cent
+  one, and both bill every chart. The release therefore stops the worker, the only process that sends
+  charts, before the old release can see a moved subscription (What follows).
+- **A chart whose price is not ready waits; it is not a failed send.** A chart was given up after ten failed
+  sends (50 minutes) and never billed. Counting `PriceNotReady` as a failure would give up every chart read
+  while a price is not ready (the tool not run yet, or a subscription held), and those charts would never be
+  billed. `chart_usage` now treats it as a third outcome, waiting: it writes no `chart_usage_sends` row,
+  counts nothing toward giving up, and tries the chart again on the next run. Within a run it passes over
+  that practice's other charts at the same price without asking Stripe, and pages on past waiting charts,
+  so the charts behind them are still sent. A chart recorded at a listed rate the tier no longer lists
+  (Complete at 75 cents read by the release before and not yet sent) can never be ready: its refusal is a
+  failed send (`the listed price of this chart's rate now bills another rate`) and counts, so it is given up
+  and billed less, never more. Real failures count as before. Each run logs `chart reads reported` with the
+  counts `sent`, `failed`, `skipped`, `waiting` and `unsent` (no ids, nothing about a patient), as a warning
+  when a chart waited or failed.
 - **PayPal** already charges each chart at the rate recorded when it was read (`chart_usages.rate_cents`,
   from `chart_price` at the time), so it follows the new rates without a change.
 - **Where it shows.** Checkout and the Plan page offer Complete with Enterprise as a contact card ("Custom",
   "rate arranged with Bodha", Contact sales); an Enterprise practice sees its own rate on the Enterprise
-  card as its current plan, and a Coding practice sees Coding in Service tier. The public pricing page and
-  the landing teaser show the trial, Complete at 50 cents and Enterprise with no number. Terms 1.4: Complete
-  is 50 cents per chart, Enterprise is a rate in an Order, an earlier plan keeps its rate until it moves, a
-  change in plan or rate during a period charges each chart at the rate in force when it was read, and a
-  lower price may apply sooner than the 30 days' notice a rise needs.
+  card as its current plan, and a Coding practice sees Coding in Service tier. The month's amount on the
+  Plan page and HQ's practice page adds each chart recorded for billing at the rate recorded when it was
+  read, and only the other charts (a trial's, say) at the current rate; multiplying every chart by the
+  current rate showed charts read at 75 cents at 50. The public pricing page and the landing teaser show the
+  trial, Complete at 50 cents and Enterprise with no number. Terms 1.4: Complete is 50 cents per chart,
+  Enterprise is a rate in an Order, an earlier plan keeps its rate until it moves, a change in plan or rate
+  during a period charges each chart at the rate in force when it was read, and a lower price may apply
+  sooner than the 30 days' notice a rise needs.
 
 ## What follows
 
-- Release order: deploy (migration 0040 runs first), wait one worker run (5 minutes) so charts the old code
-  recorded at 75 cents are sent before their price moves, then run the tool without `--apply`, read it, and
-  run it with `--apply`. Until the tool runs, new Complete charts wait (the 50 cent price does not exist yet)
-  and new card checkouts answer "try again"; a chart left waiting more than ten runs (50 minutes) is given
-  up, which bills the practice less, never more.
-- During the release's rolling restart the old code may still record a chart of a practice just moved from
-  Coding and feedback at 75 cents; such a chart is billed at 75 cents. Release at a quiet hour.
+- Release order ([DEPLOY](../DEPLOY.md#two-plans) has the commands): (1) before, `tofu apply` (the Textract
+  permission, the Terms 1.4 label and the task definitions) and a dry run of the tool against the live
+  account; (2) wait until every recorded chart has been sent, then scale the worker service to 0, so the old
+  release reads, records and sends nothing more; (3) release (migrations 0038 to 0041; `release.sh` leaves
+  the worker's desired count as it is); (4) the tool's dry run, `--apply`, and a dry run showing nothing to
+  move; (5) the worker back to its usual one task, and a check that charts are sent. Between (3) and (4) card
+  checkouts for Complete answer "try again"; no chart is read until (5), so none waits for the price. Release
+  at a quiet hour: notes uploaded while the worker is stopped wait in the queue.
+- The release before this one may still write `queries` on a practice while it serves during the restart
+  (HQ or the practice choosing Coding and feedback, or a checkout for it completing), which the check allows;
+  step (3) looks for such a practice and moves it the way 0040 does.
 - `AGREEMENT_VERSION` in `infra/tofu/modules/app/tasks.tf` becomes `Terms 1.4, BAA 1.2`; it needs a
   `tofu apply`.
 - The 75 cent Complete price keeps no lookup key and stays active; archive it by hand once no subscription
@@ -94,7 +142,8 @@ price goes up; Coding practices keep 20 cents and their features until they move
   keep its item, and charts read before the move are still sent to it.
 - Coding and feedback subscriptions at a rate HQ arranged move on their next chart: the app adds that rate's
   Complete price and meter as it does for any arranged rate.
+- Narrowing `ck_practices_service_tier_allowed` to Coding and Complete waits for a later migration (above).
 
 Amends [0071](0071-service-tiers.md) (three tiers, lowering switches checks off), [0074](0074-per-chart-billing.md)
-(three listed prices, prices kept per lookup key) and [0087](0087-wider-screens-and-quicker-setup.md) (the
-Coding and feedback tier name).
+(three listed prices, prices kept per lookup key, every refused send counted toward giving up) and
+[0087](0087-wider-screens-and-quicker-setup.md) (the Coding and feedback tier name).

@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from app.core.db import SessionFactory
 from app.services.service_tiers import TIER_CHANGED, TIER_NOT_OFFERED
+from tests.api.billing_helpers import send_event, stripe_state
 from tests.builders import (
     Harness,
     Practice,
@@ -14,6 +15,7 @@ from tests.builders import (
     sign_in,
     upload_note,
 )
+from tests.fakes import NOTE_TEXT
 
 EVERY_CHECK = {"em": True, "icd": True, "cdi": True, "audit": True, "mips": True, "hcc": True}
 CODING_ONLY = {"em": True, "icd": True, "cdi": False, "audit": True, "mips": False, "hcc": False}
@@ -195,6 +197,28 @@ async def test_hq_and_the_plan_page_count_each_chart_read_this_month_once_at_the
     assert page["service"] == expected
     assert page["tier_rates"] == {"coding": 20, "complete": 50}
     assert plan["service"] == expected
+
+
+async def test_the_plan_page_adds_up_this_month_s_charts_at_the_rate_each_was_recorded_at(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await kept_on_coding(practice.id)
+    await send_event(harness, "evt_1", stripe_state(practice.id, chart_tiers=("coding",)))
+    assert (await upload_note(harness, practice)).status_code == 200
+    await read_next_note(harness, icd_catalog)
+    hq = await _hq(harness, practice)
+    assert (await _set_tier(harness, hq, practice, {"tier": "complete"})).status_code == 204
+    second = await upload_note(harness, practice, file_name="second.pdf", body=f"{NOTE_TEXT} Seen again.")
+    assert second.status_code == 200, second.text
+    await read_next_note(harness, icd_catalog)
+
+    service = (await harness.client.get("/api/plan", headers=practice.admin)).json()["service"]
+
+    assert (service["tier"], service["rate_cents"], service["charts"], service["amount_cents"]) == (
+        "complete",
+        50,
+        2,
+        20 + 50,
+    )
 
 
 async def test_a_new_practice_starts_on_the_complete_tier_at_its_default_rate(harness):

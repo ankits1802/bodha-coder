@@ -47,10 +47,12 @@ function offeredTiers(catalog: PlanCatalog): ServiceTier[] {
   return catalog.tiers.map((tier) => tier.tier);
 }
 
-export function checkoutTier(catalog: PlanCatalog, service: ServiceUsage | null): ServiceTier {
+export function checkoutTiers(catalog: PlanCatalog, service: ServiceUsage | null): [ServiceTier, ...ServiceTier[]] {
   const offered = offeredTiers(catalog);
-  if (service && (service.custom_rate || offered.includes(service.tier))) return service.tier;
-  return offered[0] ?? DEFAULT_TIER;
+  if (service?.custom_rate) return [service.tier];
+  const kept = service && !offered.includes(service.tier) ? [service.tier] : [];
+  const [first = DEFAULT_TIER, ...rest] = [...kept, ...offered];
+  return [first, ...rest];
 }
 
 export function moveTarget(catalog: PlanCatalog, service: ServiceUsage | null): ServiceTier | null {

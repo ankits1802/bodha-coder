@@ -195,15 +195,17 @@ provider's usual payor; notes from the EHR take the provider's usual payor.
 The tab opens **Plan and billing**: the current plan, its standing (**Trial**, **Active**, **Payment
 due**, **Ending**, **Canceled**, **Ended**), renewal or end date, and active providers and users. Below
 it, **Service tier** shows your plan (**Complete** or **Enterprise**, or **Coding** if your practice is
-still on it), the rate **Per chart**, the **Charts read** this month and **This month**'s amount.
+still on it), the rate **Per chart**, the **Charts read** this month and **This month**'s amount, with each
+billed chart at its rate when it was read.
 
 - A paid practice pays per chart read. **Complete** is $0.50 a chart with every feature: visit level,
   diagnoses, feedback for providers, audit risk, quality measures (MIPS) and risk adjustment (HCC).
   **Enterprise** has the same features at a rate per chart arranged with Bodha for larger groups; ask with
   **Contact sales**. A practice still on **Coding** keeps $0.20 and its features until it moves. Each note
   counts once, the first time Bodha reads it, and the month's charts are charged at the end of the month.
-- **Subscribe** pays by card. When PayPal is offered, **Pay with** chooses **Card** or **PayPal**; with
-  PayPal you approve saving your PayPal account and Bodha charges it at the start of each month for the
+- **Subscribe** pays by card. A practice still on **Coding** first picks its **Service tier**: **Coding**
+  (selected, at $0.20) or **Complete**. When PayPal is offered, **Pay with** chooses **Card** or **PayPal**;
+  with PayPal you approve saving your PayPal account and Bodha charges it at the start of each month for the
   month before. A practice paying on **Coding** sees **Move to Complete**: charts read from then on are
   charged at $0.50, and features stay as they were until you switch them on under **Features**. If Bodha
   arranged your rate, the **Enterprise** card shows it, the page says so, and only Bodha changes it.

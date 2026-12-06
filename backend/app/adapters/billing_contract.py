@@ -22,6 +22,7 @@ __all__ = [
     "ChartRead",
     "CheckoutRequest",
     "ProcessorEvent",
+    "PriceNotReady",
     "ProcessorSubscription",
     "SubscriptionRef",
     "VaultBilling",
@@ -47,6 +48,10 @@ class WebhookRefused(AppError):
 class BillingUnavailable(Unavailable):
     def __init__(self) -> None:
         super().__init__("the payment service did not answer; try again")
+
+
+class PriceNotReady(BillingUnavailable):
+    pass
 
 
 @dataclass(frozen=True)

@@ -15,6 +15,7 @@ from app.adapters.billing_contract import (
     ChartPrice,
     ChartRead,
     CheckoutRequest,
+    PriceNotReady,
     ProcessorEvent,
     ProcessorSubscription,
     SubscriptionRef,
@@ -48,6 +49,8 @@ SIGNATURE_TOLERANCE_SECONDS = 300
 NETWORK_RETRIES = 2
 CHART_KEY_PREFIX = "bodha_chart_"
 TIER_KEY = "tier"
+APP_KEY = "app"
+APP_NAME = "bodha-assure"
 CUSTOMER_PAYLOAD_KEY = "stripe_customer_id"
 VALUE_PAYLOAD_KEY = "value"
 CHARTS_PER_READ = "1"
@@ -167,7 +170,7 @@ class StripeBilling:
             return
         if price_meter(listed) in _meters(items):
             logger.warning("a subscription already bills the meter of %s at another price", chart_key(price))
-            raise BillingUnavailable()
+            raise PriceNotReady()
         await self._api.create_subscription_item({"subscription": subscription_id, "price": listed["id"]})
 
     async def report_read(self, read: ChartRead) -> None:
@@ -178,7 +181,7 @@ class StripeBilling:
             found = await self._api.find_price(chart_key(price)) or await self._custom_price(price)
             if found.get("unit_amount") != price.rate_cents:
                 logger.warning("the Stripe price %s does not bill %s cents", chart_key(price), price.rate_cents)
-                raise BillingUnavailable()
+                raise PriceNotReady()
             self._prices[price] = found
         return self._prices[price]
 
@@ -292,15 +295,17 @@ def _meters(items: list[Mapping[str, Any]]) -> set[str]:
 
 
 def _chart_tiers(items: list[Mapping[str, Any]]) -> tuple[str, ...]:
-    tiers: list[str] = []
-    for item in items:
-        price = item.get("price")
-        if not isinstance(price, Mapping) or not str(price.get("lookup_key") or "").startswith(CHART_KEY_PREFIX):
-            continue
-        tier = (price.get("metadata") or {}).get(TIER_KEY)
-        if tier:
-            tiers.append(str(tier))
-    return tuple(dict.fromkeys(tiers))
+    return tuple(dict.fromkeys(tier for item in items if (tier := _chart_tier(item.get("price")))))
+
+
+def _chart_tier(price: Any) -> str | None:
+    if not isinstance(price, Mapping):
+        return None
+    metadata = price.get("metadata") or {}
+    tier = metadata.get(TIER_KEY)
+    keyed = str(price.get("lookup_key") or "").startswith(CHART_KEY_PREFIX)
+    marked = metadata.get(APP_KEY) == APP_NAME or price_meter(price) is not None
+    return str(tier) if tier and (keyed or marked) else None
 
 
 def _meter_params(price: ChartPrice) -> dict[str, Any]:
@@ -322,7 +327,7 @@ def price_params(price: ChartPrice, product_id: str, meter_id: str) -> dict[str,
         "recurring": {"interval": "month", "usage_type": "metered", "meter": meter_id},
         "lookup_key": chart_key(price),
         "nickname": f"{price.tier} at {price.rate_cents} cents per chart",
-        "metadata": {"app": "bodha-assure", TIER_KEY: price.tier},
+        "metadata": {APP_KEY: APP_NAME, TIER_KEY: price.tier},
     }
 
 

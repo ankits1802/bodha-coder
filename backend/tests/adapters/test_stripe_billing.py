@@ -12,6 +12,7 @@ from app.adapters.billing_contract import (
     ChartPrice,
     ChartRead,
     CheckoutRequest,
+    PriceNotReady,
     SubscriptionRef,
     WebhookRefused,
 )
@@ -213,17 +214,18 @@ async def test_a_rate_arranged_by_hq_gets_its_own_meter_and_price_under_the_tier
 async def test_a_listed_price_that_is_missing_makes_the_service_unavailable():
     api = RecordingStripe()
     api.prices.pop("bodha_chart_complete")
-    with pytest.raises(BillingUnavailable):
+    with pytest.raises(BillingUnavailable) as refused:
         await StripeBilling(api, webhook_secret=SECRET).checkout_url(request(prices=(COMPLETE,)))
+    assert not isinstance(refused.value, PriceNotReady)
 
 
 async def test_a_listed_price_that_bills_another_rate_is_never_used_until_it_bills_the_chart_s_rate():
     api = RecordingStripe(stripe_subscription())
     api.prices["bodha_chart_complete"] = ("price_complete_75", 75)
     billing = StripeBilling(api, webhook_secret=SECRET)
-    with pytest.raises(BillingUnavailable):
+    with pytest.raises(PriceNotReady):
         await billing.checkout_url(request(prices=(COMPLETE,)))
-    with pytest.raises(BillingUnavailable):
+    with pytest.raises(PriceNotReady):
         await billing.cover_price("sub_1", COMPLETE)
     api.prices["bodha_chart_complete"] = ("price_complete", 50)
     await billing.cover_price("sub_1", COMPLETE)
@@ -235,7 +237,7 @@ async def test_a_listed_price_that_bills_another_rate_is_never_used_until_it_bil
 async def test_a_meter_the_subscription_already_bills_at_another_price_never_gets_a_second_item():
     old_item = {"id": "si_9", "price": {**chart_price_object("price_complete_75", "complete"), "unit_amount": 75}}
     api = RecordingStripe(stripe_subscription(items={"data": [old_item]}))
-    with pytest.raises(BillingUnavailable):
+    with pytest.raises(PriceNotReady):
         await StripeBilling(api, webhook_secret=SECRET).cover_price("sub_1", COMPLETE)
     assert [call for call in api.calls if call[0] == "add item"] == []
 
@@ -310,6 +312,15 @@ def test_only_prices_per_chart_count_as_tiers_and_each_tier_once():
     ]
     state = subscription_state(stripe_subscription(items={"data": items}, metadata={}))
     assert (state.chart_tiers, state.tier, state.current_period_end) == (("queries", "coding"), None, None)
+
+
+def test_a_price_per_chart_without_its_lookup_key_still_names_its_tier_by_its_metadata():
+    moved = {**chart_price_object("price_complete_75", "complete"), "lookup_key": None, "unit_amount": 75}
+    by_hand = {"id": "price_by_hand", "lookup_key": None, "metadata": {"tier": "coding"}, "recurring": {"meter": "m"}}
+    flat = {"id": "price_flat", "lookup_key": None, "metadata": {"tier": "queries"}, "recurring": {"interval": "month"}}
+    items = [{"id": f"si_{index}", "price": price} for index, price in enumerate((moved, by_hand, flat))]
+    state = subscription_state(stripe_subscription(items={"data": items}))
+    assert state.chart_tiers == ("complete", "coding")
 
 
 @pytest.mark.parametrize(

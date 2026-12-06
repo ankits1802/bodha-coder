@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
+import stripe
+
 from app.adapters.billing_contract import ChartPrice
 from app.adapters.stripe_billing import (
     ORGANIZATION_KEY,
@@ -22,7 +24,9 @@ __all__ = [
     "FEEDBACK_KEY",
     "HOLD",
     "KEEP",
+    "KEY_PARAMS",
     "REPLACE",
+    "Applied",
     "Move",
     "MovePlan",
     "MoveRefused",
@@ -49,6 +53,8 @@ CLASSIC, FLEXIBLE = "classic", "flexible"
 NO_PRORATION = "none"
 PRORATIONS = {FLEXIBLE: "create_prorations", CLASSIC: NO_PRORATION}
 NEW_PRICE = "the new Complete price"
+KEY_PARAMS = {"lookup_key": COMPLETE_KEY, "transfer_lookup_key": True}
+HELD_TWICE = "more than one item bills the Complete meter; move it by hand"
 EARLIER_USAGE = {
     FLEXIBLE: "charts reported before the move this period stay at the old rate",
     CLASSIC: "charts reported before the move this period are not billed",
@@ -64,9 +70,13 @@ class PlanStripe(Protocol):
 
     def create_price(self, params: dict[str, Any]) -> dict[str, Any]: ...
 
+    def update_price(self, price_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
+
     def prices_of(self, product_id: str) -> list[dict[str, Any]]: ...
 
     def subscriptions_on(self, price_id: str) -> list[dict[str, Any]]: ...
+
+    def subscription(self, subscription_id: str) -> dict[str, Any]: ...
 
     def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -74,6 +84,7 @@ class PlanStripe(Protocol):
 @dataclass(frozen=True)
 class PlanPrices:
     current: str | None
+    named: str
     product: str
     meter: str
     retired: tuple[str, ...]
@@ -97,6 +108,19 @@ class MovePlan:
     moves: tuple[Move, ...]
 
 
+@dataclass(frozen=True)
+class Applied:
+    lines: tuple[str, ...]
+    held: tuple[str, ...]
+    finished: bool
+
+
+@dataclass(frozen=True)
+class _Outcome:
+    line: str
+    held: bool = False
+
+
 def find_prices(api: PlanStripe) -> PlanPrices:
     listed = api.find_price(COMPLETE_KEY)
     if listed is None:
@@ -104,14 +128,20 @@ def find_prices(api: PlanStripe) -> PlanPrices:
     meter, product = price_meter(listed), object_id(listed.get("product"))
     if meter is None or product is None:
         raise MoveRefused(f"the price {listed['id']} is not a metered price of a product")
-    current = listed["id"] if listed.get("unit_amount") == COMPLETE_PRICE.rate_cents else None
-    retired = tuple(
-        price["id"]
-        for price in api.prices_of(product)
-        if price_meter(price) == meter and price.get("unit_amount") != COMPLETE_PRICE.rate_cents
-    )
+    on_meter = [price for price in api.prices_of(product) if price_meter(price) == meter]
+    retired = tuple(price["id"] for price in on_meter if price.get("unit_amount") != COMPLETE_PRICE.rate_cents)
     feedback = api.find_price(FEEDBACK_KEY)
-    return PlanPrices(current, product, meter, retired, feedback["id"] if feedback else None)
+    current = _current_price(listed, on_meter)
+    return PlanPrices(current, str(listed["id"]), product, meter, retired, feedback["id"] if feedback else None)
+
+
+def _current_price(listed: Mapping[str, Any], on_meter: list[dict[str, Any]]) -> str | None:
+    if listed.get("unit_amount") == COMPLETE_PRICE.rate_cents:
+        return str(listed["id"])
+    rate = COMPLETE_PRICE.rate_cents
+    return next(
+        (str(price["id"]) for price in on_meter if price.get("active") and price.get("unit_amount") == rate), None
+    )
 
 
 def plan_moves(api: PlanStripe) -> MovePlan:
@@ -144,7 +174,8 @@ def move_for(subscription: Mapping[str, Any], prices: PlanPrices) -> Move:
 
 
 def new_price_params(prices: PlanPrices) -> dict[str, Any]:
-    return {**price_params(COMPLETE_PRICE, prices.product, prices.meter), "transfer_lookup_key": True}
+    params = price_params(COMPLETE_PRICE, prices.product, prices.meter)
+    return {key: value for key, value in params.items() if key != "lookup_key"}
 
 
 def move_params(move: Move, new_price: str) -> dict[str, Any]:
@@ -165,23 +196,79 @@ def plan_lines(plan: MovePlan) -> list[str]:
         head = f"Complete price: to be created at {rate} cents per chart on meter {prices.meter}"
     return [
         head,
+        _key_line(prices),
         f"retired Complete prices: {', '.join(prices.retired) or 'none'}",
         f"Coding and feedback price: {prices.feedback or 'none'}",
         *(_move_line(move, prices.current or NEW_PRICE) for move in plan.moves),
     ]
 
 
-def apply_plan(api: PlanStripe, plan: MovePlan) -> list[str]:
-    lines: list[str] = []
-    current = plan.prices.current
-    if current is None:
-        current = str(api.create_price(new_price_params(plan.prices))["id"])
-        lines.append(f"created the Complete price {current}; {COMPLETE_KEY} now names it")
-    for move in plan.moves:
-        if move.action in MOVING:
-            api.update_subscription(move.subscription_id, move_params(move, current))
-            lines.append(f"moved {move.subscription_id}")
-    return lines
+def apply_plan(api: PlanStripe, plan: MovePlan) -> Applied:
+    prices = plan.prices
+    current = prices.current or _create_price(api, prices)
+    created = [] if prices.current else [f"created the Complete price {current} without a lookup key"]
+    outcomes = [(move.subscription_id, _apply_move(api, move, prices, current)) for move in plan.moves]
+    done = [(subscription_id, outcome) for subscription_id, outcome in outcomes if outcome is not None]
+    lines = [*created, *(outcome.line for _, outcome in done)]
+    held = [subscription_id for subscription_id, outcome in done if outcome.held]
+    key_lines, finished = _move_key(api, prices, current, held)
+    return Applied((*lines, *key_lines), tuple(held), finished)
+
+
+def _create_price(api: PlanStripe, prices: PlanPrices) -> str:
+    try:
+        return str(api.create_price(new_price_params(prices))["id"])
+    except stripe.StripeError as error:
+        raise MoveRefused(f"the Complete price was not created ({_described(error)}); nothing moved") from error
+
+
+def _apply_move(api: PlanStripe, move: Move, prices: PlanPrices, current: str) -> _Outcome | None:
+    if move.action == KEEP:
+        return None
+    try:
+        fresh = move_for(api.subscription(move.subscription_id), prices)
+        if fresh.action == HOLD:
+            return _Outcome(f"held {move.subscription_id}: {HELD_TWICE}", held=True)
+        if fresh.action not in MOVING:
+            return _Outcome(f"{move.subscription_id}: nothing left to move")
+        api.update_subscription(fresh.subscription_id, move_params(fresh, current))
+    except stripe.StripeError as error:
+        return _Outcome(f"held {move.subscription_id}: Stripe refused it ({_described(error)})", held=True)
+    return _Outcome(f"moved {move.subscription_id}")
+
+
+def _move_key(api: PlanStripe, prices: PlanPrices, current: str, held: list[str]) -> tuple[list[str], bool]:
+    if prices.named == current:
+        return [f"lookup key {COMPLETE_KEY} already names {current}"], True
+    if held:
+        return _key_held(current, len(held)), False
+    try:
+        api.update_price(current, dict(KEY_PARAMS))
+    except stripe.StripeError as error:
+        failed = f"every subscription moved, but the lookup key {COMPLETE_KEY} did not ({_described(error)})"
+        return [f"{failed}; run again with --apply"], False
+    return [f"moved the lookup key {COMPLETE_KEY} from {prices.named} to {current}"], True
+
+
+def _key_held(current: str, count: int) -> list[str]:
+    return [
+        f"lookup key {COMPLETE_KEY} not moved: {count} subscription(s) held; new Complete charts wait until it moves",
+        f"to finish: in the Stripe Dashboard leave each subscription held for its items one item on the Complete meter,"
+        f" at {current}; then run again with --apply, which retries the others and moves the key once none is held",
+    ]
+
+
+def _described(error: stripe.StripeError) -> str:
+    code = f" {error.code}" if error.code else ""
+    request = f", request {error.request_id}" if error.request_id else ""
+    return f"{type(error).__name__}{code}{request}"
+
+
+def _key_line(prices: PlanPrices) -> str:
+    if prices.named == prices.current:
+        return f"lookup key {COMPLETE_KEY}: {prices.named}"
+    target = prices.current or NEW_PRICE
+    return f"lookup key {COMPLETE_KEY}: {prices.named}; moves to {target} last, once no subscription is held"
 
 
 def _move_line(move: Move, new_price: str) -> str:
@@ -192,7 +279,7 @@ def _move_line(move: Move, new_price: str) -> str:
     if move.action == ADD:
         return f"{head} add {new_price} beside the Coding and feedback price"
     if move.action == HOLD:
-        return f"{head} hold: more than one item bills the Complete meter; move it by hand"
+        return f"{head} hold: {HELD_TWICE}"
     return f"{head} nothing to move"
 
 
