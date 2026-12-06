@@ -639,8 +639,10 @@ notes, and no money, audit risk or reviewers' notes.
   this practice, each with the visit date, the patient, what is asked (**2 questions** or **Visit level**) and
   **Answer by** with the deadline. **Waiting** lists the notes you signed an addendum for while Bodha reads
   them again. **Done this month** counts your notes this month whose visit level was correct.
-- Open a note to answer it exactly as on the secure link below: your note, the questions, the addendum
-  preview, your signature and **Sign and add to note**. A visit level request also lists, for **Problems**,
+- Open a note to answer it exactly as on the secure link below. **Your note** is on the left as the original
+  PDF, with the parts the questions and the visit level rows quote highlighted; **Text** shows the note as
+  text instead, and your device remembers the choice. On the right are the questions, the addendum
+  preview, your signature and **Sign and add to note**. On a phone the note comes first. A visit level request also lists, for **Problems**,
   **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
   the quotes.
 - Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with **Sign in to

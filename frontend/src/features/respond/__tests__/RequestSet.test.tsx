@@ -80,6 +80,13 @@ describe("answering every open request in one sitting", () => {
     expect(within(preview).queryByRole("textbox")).not.toBeInTheDocument();
   });
 
+  it("keeps the note folded in each request with Open PDF on the secure link", () => {
+    render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
+    const first = section("Visit 25 Nov 2026");
+    expect(within(first).getByRole("button", { name: "Open PDF" })).toBeInTheDocument();
+    expect(within(first).getByText("Your note", { selector: "summary" })).toBeInTheDocument();
+  });
+
   it("shows what was signed earlier and says when nothing is waiting", () => {
     const signed = providerRequest({ status: "answered", addendum_text: PREVIEW, answered_at: "2026-12-04T10:00:00+00:00" });
     const { unmount } = render(<RequestSet data={providerRequests([signed])} session={SESSION} />);

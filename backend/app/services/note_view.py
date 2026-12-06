@@ -18,6 +18,7 @@ from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
+from app.services.note_files import NotePdf, served_pdf
 from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
 from app.services.note_texts import current_texts
@@ -32,12 +33,6 @@ from app.services.routing import choices_for
 from app.services.worklists import assignee_name, summary
 
 PROVIDER_FIELDS = ("id", "name", "credential", "specialty", "channel")
-
-
-@dataclass(frozen=True)
-class NotePdf:
-    content: bytes
-    file_name: str
 
 
 @dataclass(frozen=True)
@@ -245,8 +240,7 @@ async def pdf_link(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: 
 
 
 async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> NotePdf:
-    note = await _opened_pdf(db, actor, note_id)
-    return NotePdf(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}.pdf")
+    return await served_pdf(store, await _opened_pdf(db, actor, note_id))
 
 
 async def _opened_pdf(db: AsyncSession, actor: Actor, note_id: str) -> Note:

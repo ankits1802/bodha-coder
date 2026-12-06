@@ -2,20 +2,22 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { MarkHandler } from "@/components/shared/highlightMarks";
+import { NotePdfView } from "@/components/shared/note-pdf/NotePdfView";
+import { NOTE_PDF_TEXT } from "@/components/shared/note-pdf/strings";
+import { useNotePdfFile } from "@/components/shared/note-pdf/useNotePdfFile";
+import { useNoteView, type NoteView } from "@/components/shared/note-pdf/useNoteView";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { getNoteDocumentFile } from "@/lib/api/notes";
 import type { Finding, NoteText } from "@/lib/api/types";
 import { containsQuote, type Mark } from "@/lib/highlight";
 import { marksFor } from "../findings";
 import { useQuoteFocus, type FocusedQuote } from "../quoteFocus";
 import type { ShownEntry } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
-import { useNotePdfFile } from "../useNotePdfFile";
-import { useNoteView, type NoteView } from "../useNoteView";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
-import { NotePdfView } from "./NotePdfView";
 import { NoteTexts } from "./NoteTexts";
 
 export interface NotePdf {
@@ -34,8 +36,8 @@ interface NotePanelProps {
 }
 
 const VIEWS = [
-  { value: "text" as const, label: REVIEW_TEXT.noteView.text },
-  { value: "pdf" as const, label: REVIEW_TEXT.noteView.pdf },
+  { value: "text" as const, label: NOTE_PDF_TEXT.noteView.text },
+  { value: "pdf" as const, label: NOTE_PDF_TEXT.noteView.pdf },
 ];
 const FOCUSED_OPENER = "[data-focused] [role='button'], [data-focused][role='button']";
 
@@ -61,7 +63,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
   const sources = useMemo(() => ordered.filter((text) => text.source === "document").map((text) => text.text), [ordered]);
   const addenda = useMemo(() => ordered.filter((text) => text.source === "addendum"), [ordered]);
   const revision = ordered.findLast((text) => text.source === "document")?.revision ?? 0;
-  const loadPdf = useNotePdfFile(pdf?.noteId ?? "", revision);
+  const loadPdf = useNotePdfFile(getNoteDocumentFile, pdf?.noteId ?? "", revision);
   const onMark: MarkHandler | undefined = shown && onShow ? (keys, element, opener) => setPeek(peekAt(keys, element, opener)) : undefined;
   const view: NoteView = pdf ? choice.view : "text";
 
@@ -89,13 +91,13 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
         <h2 className="m-0 font-sans text-body-lg font-semibold">{REVIEW_TEXT.notePanel}</h2>
         <div className="flex flex-wrap items-center gap-3.5">
           <NoteLegend />
-          {pdf ? <SegmentedControl size="sm" label={REVIEW_TEXT.noteView.label} value={view} segments={VIEWS} onChange={choice.choose} /> : null}
+          {pdf ? <SegmentedControl size="sm" label={NOTE_PDF_TEXT.noteView.label} value={view} segments={VIEWS} onChange={choice.choose} /> : null}
         </div>
       </div>
       <div ref={body}>
         {choice.failed ? (
           <div className="px-5 pt-3.5">
-            <InlineAlert tone="bad">{REVIEW_TEXT.pdf.failed}</InlineAlert>
+            <InlineAlert tone="bad">{NOTE_PDF_TEXT.pdf.failed}</InlineAlert>
           </div>
         ) : null}
         {pdf && view === "pdf" ? (

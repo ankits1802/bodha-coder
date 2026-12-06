@@ -6,12 +6,16 @@ import type { ProviderRequest } from "@/lib/api/types";
 import { formatCalendarDay, formatDateTime } from "@/lib/format";
 import { RESPOND_TEXT } from "./strings";
 
+export interface PdfOpener {
+  pending: boolean;
+  error: string | null;
+  open: () => void;
+}
+
 interface RequestHeaderProps {
   request: ProviderRequest;
   headingId: string;
-  pdfPending: boolean;
-  pdfError: string | null;
-  onOpenPdf: () => void;
+  pdf: PdfOpener | null;
 }
 
 export function visitHeading(request: ProviderRequest): string {
@@ -27,7 +31,7 @@ function DocumentIcon() {
   );
 }
 
-export function RequestHeader({ request, headingId, pdfPending, pdfError, onOpenPdf }: RequestHeaderProps) {
+export function RequestHeader({ request, headingId, pdf }: RequestHeaderProps) {
   const label = request.purpose === "level_change" ? RESPOND_TEXT.levelLabel : RESPOND_TEXT.requestLabel(request.questions.length);
   return (
     <header className="flex flex-col gap-3">
@@ -52,12 +56,14 @@ export function RequestHeader({ request, headingId, pdfPending, pdfError, onOpen
             ) : null}
           </p>
         </div>
-        <Button onClick={onOpenPdf} pending={pdfPending}>
-          {pdfPending ? null : <DocumentIcon />}
-          {RESPOND_TEXT.openPdf}
-        </Button>
+        {pdf ? (
+          <Button onClick={pdf.open} pending={pdf.pending}>
+            {pdf.pending ? null : <DocumentIcon />}
+            {RESPOND_TEXT.openPdf}
+          </Button>
+        ) : null}
       </div>
-      {pdfError ? <InlineAlert tone="bad">{pdfError}</InlineAlert> : null}
+      {pdf?.error ? <InlineAlert tone="bad">{pdf.error}</InlineAlert> : null}
     </header>
   );
 }

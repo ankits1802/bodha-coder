@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+from app.adapters.object_store import ObjectStore
 from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
 from app.core.config import get_settings
 from app.core.errors import Invalid
+from app.models import Note
 
 __all__ = [
     "DOCX_SUFFIX",
@@ -17,11 +19,13 @@ __all__ = [
     "PDF_SUFFIX",
     "PDF_TYPE",
     "NoteFile",
+    "NotePdf",
     "check_pdf",
     "check_size",
     "is_note_file",
     "note_file",
     "read_note_file",
+    "served_pdf",
 ]
 
 PDF_MAGIC = b"%PDF"
@@ -36,6 +40,12 @@ ONLY_NOTE_FILES = "only PDF and Word (.docx) files are read"
 class NoteFile:
     pdf: bytes
     original: bytes | None
+
+
+@dataclass(frozen=True)
+class NotePdf:
+    content: bytes
+    file_name: str
 
 
 def is_note_file(name: str, content_type: str = "") -> bool:
@@ -58,6 +68,10 @@ def note_file(name: str, data: bytes) -> NoteFile:
 
 async def read_note_file(name: str, data: bytes) -> NoteFile:
     return await asyncio.to_thread(note_file, name, data)
+
+
+async def served_pdf(store: ObjectStore, note: Note) -> NotePdf:
+    return NotePdf(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}{PDF_SUFFIX}")
 
 
 def check_pdf(name: str, data: bytes) -> None:

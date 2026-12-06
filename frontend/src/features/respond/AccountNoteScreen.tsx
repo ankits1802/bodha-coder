@@ -6,13 +6,26 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
 import { getMyNote } from "@/lib/api/myNotes";
+import type { ProviderRequests } from "@/lib/api/types";
 import { MY_NOTES_PATH } from "@/lib/paths";
+import { NoteBeside } from "./NoteBeside";
 import { ACCOUNT_CHANNEL, type SessionHandle } from "./providerSession";
 import { RequestSet } from "./RequestSet";
 import { RESPOND_TEXT } from "./strings";
 
 const REMOTE_TEXT = { loading: RESPOND_TEXT.loading, empty: RESPOND_TEXT.noteDone, retry: RESPOND_TEXT.retry };
 const SIGNED_IN = () => undefined;
+
+function NoteAndRequests({ noteId, data, session }: { noteId: string; data: ProviderRequests; session: SessionHandle }) {
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      <NoteBeside noteId={noteId} requests={data.requests} session={session} />
+      <div className="min-w-0 flex-[1_1_28rem]">
+        <RequestSet data={data} session={session} note="beside" />
+      </div>
+    </div>
+  );
+}
 
 function AccountNote({ noteId }: { noteId: string }) {
   const remote = useRemote(`my-note-${noteId}`, () => getMyNote(noteId));
@@ -31,7 +44,7 @@ function AccountNote({ noteId }: { noteId: string }) {
         }
       />
       <RemoteView state={remote.state} text={REMOTE_TEXT} isEmpty={(loaded) => loaded === null} onRetry={remote.reload}>
-        {(loaded) => (loaded ? <RequestSet data={loaded} session={session} /> : null)}
+        {(loaded) => (loaded ? <NoteAndRequests noteId={noteId} data={loaded} session={session} /> : null)}
       </RemoteView>
     </div>
   );

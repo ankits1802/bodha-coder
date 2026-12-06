@@ -17,9 +17,11 @@ from app.services import level_changes, provider_session, provider_signing, requ
 from app.services.addenda import shown_questions
 from app.services.addendum_text import Answer
 from app.services.attestations import attestation_for
+from app.services.note_files import NotePdf, served_pdf
 
 __all__ = [
     "answer_level",
+    "document_file",
     "document_url",
     "draft_signature",
     "moment",
@@ -50,6 +52,10 @@ async def requests_view(
 async def document_url(db: AsyncSession, store: ObjectStore, actor: ProviderActor, request_id: str) -> str:
     key = await provider_session.provider_document_key(db, actor, request_id)
     return await store.signed_url(key, seconds=get_settings().pdf_link_seconds)
+
+
+async def document_file(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> NotePdf:
+    return await served_pdf(store, await provider_session.provider_pdf_note(db, actor, note_id))
 
 
 async def save_draft(db: AsyncSession, actor: ProviderActor, request_id: str, body: DraftBody) -> str | None:

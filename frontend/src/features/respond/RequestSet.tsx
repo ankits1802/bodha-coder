@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/Panel";
 import type { ProviderRequest, ProviderRequests, SignedAddendum } from "@/lib/api/types";
 import { isSignable, storedDrafts, type RequestDraft, type RequestDrafts } from "./answers";
 import { LevelSide } from "./LevelSide";
+import type { NotePlacement } from "./providerNote";
 import type { SessionHandle } from "./providerSession";
 import { visitHeading } from "./RequestHeader";
 import { RequestSection } from "./RequestSection";
@@ -16,6 +17,7 @@ import { RESPOND_TEXT } from "./strings";
 interface RequestSetProps {
   data: ProviderRequests;
   session: SessionHandle;
+  note?: NotePlacement;
 }
 
 function SignedList({ title, requests, signed }: { title: string; requests: ProviderRequest[]; signed: SignedAddendum[] }) {
@@ -44,7 +46,7 @@ function asSigned(requests: ProviderRequest[]): SignedAddendum[] {
   return requests.map((request) => ({ request_id: request.id, addendum_text: request.addendum_text ?? "" }));
 }
 
-export function RequestSet({ data, session }: RequestSetProps) {
+export function RequestSet({ data, session, note = "inline" }: RequestSetProps) {
   const open = data.requests.filter(isSignable);
   const levels = data.requests.filter((request) => request.status === "sent" && request.level_change !== null);
   const earlier = data.requests.filter((request) => request.status === "answered" && request.addendum_text);
@@ -65,6 +67,7 @@ export function RequestSet({ data, session }: RequestSetProps) {
           request={request}
           draft={drafts[request.id] ?? { answers: {}, wording: null }}
           session={session}
+          note={note}
           onChange={(draft) => change(request.id, draft)}
         />
       ))}
@@ -77,6 +80,7 @@ export function RequestSet({ data, session }: RequestSetProps) {
             remembered={data.signature}
             providerName={data.provider_name}
             session={session}
+            note={note}
           />
         ) : null,
       )}
