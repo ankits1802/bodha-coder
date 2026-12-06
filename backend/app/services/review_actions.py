@@ -19,7 +19,7 @@ from app.services.finding import Encounter
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
-from app.services.pattern_findings import pattern_findings
+from app.services.pattern_findings import kept_outside_ai, pattern_findings
 from app.services.payers import payer_changed
 from app.services.placement import current_decisions, current_findings, refresh_placement
 from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
@@ -188,7 +188,8 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
         templated_time=await is_templated_time(db, note.id),
     )
     patterns = await pattern_findings(db, note, derived, billed, at=utcnow())
-    save_findings(db, derived, [*findings, *patterns])
+    drafted = await kept_outside_ai(db, current, derived)
+    save_findings(db, derived, [*findings, *patterns, *drafted])
     await db.flush()
     await refresh_placement(db, note)
     await refresh_later_visits(db, note)

@@ -14,7 +14,9 @@ from app.core.deps import Actor
 from app.core.errors import NotFound
 from app.models import VOIDED, Note, NoteText, Passage, PassageCluster, PassageNote, Provider, User, utcnow
 from app.services.audit_log import record_access, record_activity
-from app.services.copied_text import CARRIED_VISITS, PATTERN_WINDOW_DAYS, SAME_PATIENTS, open_clusters
+from app.services.copied_text import CARRIED_VISITS, SAME_PATIENTS, open_clusters
+from app.services.copied_text_window import practice_window_days
+from app.services.outside_ai_report import outside_ai_notes
 
 __all__ = [
     "APPROVED_ACTION",
@@ -64,25 +66,31 @@ def month_patterns(rows: Sequence[PatternRow], first: date, after: date) -> list
 
 async def copied_text_month(db: AsyncSession, actor: Actor, month: str) -> dict[str, Any]:
     first, after = month_bounds(month)
-    patterns = await _patterns(db, actor.practice_id, first, after)
+    window_days = await practice_window_days(db, actor.practice_id)
+    patterns = await _patterns(db, actor.practice_id, first, after, window_days=window_days)
+    drafted = await outside_ai_notes(db, actor.practice_id, first, after)
     names = dict(
         (await db.execute(select(Provider.id, Provider.name).where(Provider.practice_id == actor.practice_id))).all()
     )
-    grouped: dict[str, list[Pattern]] = {}
+    grouped: dict[str, list[Pattern]] = {provider_id: [] for provider_id in drafted}
     for pattern in patterns:
         grouped.setdefault(pattern.provider_id, []).append(pattern)
     providers = [
-        _provider_view(provider_id, names.get(provider_id, ""), found) for provider_id, found in grouped.items()
+        _provider_view(provider_id, names.get(provider_id, ""), found, drafted.get(provider_id, []))
+        for provider_id, found in grouped.items()
     ]
-    providers.sort(key=lambda row: (-len(row["patterns"]), row["provider_name"], row["provider_id"]))
-    record_access(db, actor, "listed copied text", detail=f"{len(patterns)} patterns in {month}")
+    providers.sort(key=_provider_order)
+    drafted_count = sum(len(notes) for notes in drafted.values())
+    detail = f"{len(patterns)} patterns and {drafted_count} outside AI notes in {month}"
+    record_access(db, actor, "listed copied text", detail=detail)
     await db.commit()
-    return {"month": month, "providers": providers}
+    return {"month": month, "window_days": window_days, "providers": providers}
 
 
 async def copied_text_counts(db: AsyncSession, practice_id: str, first: date, after: date) -> dict[str, int]:
     notes: dict[str, set[str]] = {}
-    for pattern in await _patterns(db, practice_id, first, after):
+    window_days = await practice_window_days(db, practice_id)
+    for pattern in await _patterns(db, practice_id, first, after, window_days=window_days):
         notes.setdefault(pattern.provider_id, set()).update(pattern.month_notes)
     return {provider_id: len(found) for provider_id, found in notes.items()}
 
@@ -143,7 +151,11 @@ def _pattern_order(pattern: Pattern) -> tuple[str, date, int]:
     return pattern.provider_id, pattern.first_date, pattern.cluster_id
 
 
-async def _patterns(db: AsyncSession, practice_id: str, first: date, after: date) -> list[Pattern]:
+def _provider_order(row: dict[str, Any]) -> tuple[int, int, str, str]:
+    return -len(row["patterns"]), -len(row["outside_ai_notes"]), row["provider_name"], row["provider_id"]
+
+
+async def _patterns(db: AsyncSession, practice_id: str, first: date, after: date, *, window_days: int) -> list[Pattern]:
     rows = await db.execute(
         select(
             Passage.cluster_id,
@@ -160,7 +172,7 @@ async def _patterns(db: AsyncSession, practice_id: str, first: date, after: date
             PassageCluster.practice_id == practice_id,
             PassageCluster.flagged_at.is_not(None),
             *open_clusters(),
-            PassageNote.service_date >= first - timedelta(days=PATTERN_WINDOW_DAYS),
+            PassageNote.service_date >= first - timedelta(days=window_days),
             PassageNote.service_date < after,
             Note.status != VOIDED,
         )
@@ -200,12 +212,13 @@ async def _cluster(db: AsyncSession, actor: Actor, cluster_id: int) -> PassageCl
     return cluster
 
 
-def _provider_view(provider_id: str, name: str, patterns: list[Pattern]) -> dict[str, Any]:
+def _provider_view(provider_id: str, name: str, patterns: list[Pattern], drafted: list[Any]) -> dict[str, Any]:
     notes = set().union(*(pattern.month_notes for pattern in patterns))
     return {
         "provider_id": provider_id,
         "provider_name": name,
         "notes": len(notes),
+        "outside_ai_notes": [_note_view(row) for row in drafted],
         "patterns": [
             {
                 "cluster_id": pattern.cluster_id,

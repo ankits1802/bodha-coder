@@ -30,7 +30,7 @@ export function highlightTone(finding: Pick<Finding, "kind" | "action">): Highli
   return null;
 }
 
-const PATTERN_SOURCES = ["copied_text", "repeat_visit"] as const;
+const PATTERN_SOURCES = ["copied_text", "repeat_visit", "outside_ai"] as const;
 export type PatternSource = (typeof PATTERN_SOURCES)[number];
 const PATTERN_TONE: HighlightTone = "warn";
 

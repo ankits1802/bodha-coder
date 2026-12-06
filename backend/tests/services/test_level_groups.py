@@ -48,12 +48,12 @@ def test_a_change_counts_as_lower_only_when_the_approved_level_is_clearly_lower(
     assert change_direction(("99214", "99309")) == "raise"
 
 
-def test_a_note_with_a_copied_text_or_repeat_visit_risk_is_never_sampled_nor_sent_to_compliance():
+def test_a_note_with_a_pattern_risk_is_never_sampled_nor_sent_to_compliance():
     green = [_visit("keep", "99214", "99214", "keep")]
     orange = [_visit("raise", "99213", "99214", "keep")]
-    for source in ("copied_text", "repeat_visit"):
+    for source in ("copied_text", "repeat_visit", "outside_ai"):
         risk = Finding(
-            "audit_risk", f"{source}:1", "info", "Seen again", "", severity="Medium", detail={"source": source}
+            "audit_risk", f"{source}:1", "info", "Seen again", "", severity="High", detail={"source": source}
         )
         for findings in ([*green, risk], [*orange, risk]):
             assert is_sampleable(findings, _placed(findings), billed_diagnoses=True) is False

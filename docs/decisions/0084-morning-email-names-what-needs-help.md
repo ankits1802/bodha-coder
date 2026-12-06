@@ -47,3 +47,6 @@ Amends [0015](0015-assignment-digests-and-provider-switch.md) (who gets the morn
 and [0017](0017-remittance-intake-query-governance.md) (escalation).
 
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): Today and the queue count the colour groups.
+
+Amended by [0100](0100-notes-from-outside-ai-tools.md): notes with signs of an outside AI tool are in the list for admins and
+compliance.

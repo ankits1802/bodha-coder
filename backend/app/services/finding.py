@@ -7,6 +7,7 @@ from typing import Any
 __all__ = [
     "CODE_CHANGE_ACTIONS",
     "COPIED_TEXT_SOURCE",
+    "OUTSIDE_AI_SOURCE",
     "PATTERN_SOURCES",
     "REPEAT_VISIT_SOURCE",
     "SEVERE_AUDIT",
@@ -19,7 +20,8 @@ CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
 SEVERE_AUDIT = ("Critical",)
 COPIED_TEXT_SOURCE = "copied_text"
 REPEAT_VISIT_SOURCE = "repeat_visit"
-PATTERN_SOURCES = (COPIED_TEXT_SOURCE, REPEAT_VISIT_SOURCE)
+OUTSIDE_AI_SOURCE = "outside_ai"
+PATTERN_SOURCES = (COPIED_TEXT_SOURCE, REPEAT_VISIT_SOURCE, OUTSIDE_AI_SOURCE)
 
 
 @dataclass(frozen=True)

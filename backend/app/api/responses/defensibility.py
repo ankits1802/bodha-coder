@@ -103,18 +103,6 @@ class CopiedPattern(View):
     last_date: str
 
 
-class CopiedTextProvider(View):
-    provider_id: str
-    provider_name: str
-    notes: int
-    patterns: list[CopiedPattern]
-
-
-class CopiedTextMonth(View):
-    month: str
-    providers: list[CopiedTextProvider]
-
-
 class CopiedTextNote(View):
     id: str
     patient_name: str | None
@@ -124,6 +112,20 @@ class CopiedTextNote(View):
     lane: Lane | None
     lane_reason: LaneReason | None
     headline: str | None
+
+
+class CopiedTextProvider(View):
+    provider_id: str
+    provider_name: str
+    notes: int
+    patterns: list[CopiedPattern]
+    outside_ai_notes: list[CopiedTextNote]
+
+
+class CopiedTextMonth(View):
+    month: str
+    window_days: int
+    providers: list[CopiedTextProvider]
 
 
 class CopiedPatternDetail(View):

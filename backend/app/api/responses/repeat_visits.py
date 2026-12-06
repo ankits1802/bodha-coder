@@ -12,3 +12,4 @@ class RepeatVisits(View):
     windows: list[RepeatWindowView]
     skip_specialties: list[str]
     include_facility_rounds: bool
+    copied_text_days: int

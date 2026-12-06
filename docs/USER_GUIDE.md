@@ -134,7 +134,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   because daily rounds are routine, unless **Include hospital rounds** is on. Nursing facility visits are
   always checked. **Save**
   keeps the change and checks the notes still waiting again, so a removed window or a skipped specialty
-  clears their repeat visit risks.
+  clears their repeat visit risks. **Copied text window** shows how far back Bodha looks for copied text:
+  your longest window, at least 60 days and at most 180 (90 days out of the box). It changes for notes read or
+  edited after you save; copied text risks already on a note keep the counts they were raised with.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -325,7 +327,7 @@ shows **Read again**.
 
 **Audit risk** can hold copied text: "This assessment and plan also appears in 8 other patients' notes by
 Elena Varga since 3 Nov 2026" when the provider used the same passage for three or more patients within
-60 days, "carried forward unchanged from the patient's 2 previous visits" when a history or assessment
+the practice's copied text window (see **Copied text window** under Repeat visits), "carried forward unchanged from the patient's 2 previous visits" when a history or assessment
 repeats across the patient's last three visits, and "This time statement appears word for word" when the
 same total-time sentence, minutes included, is in three patients' notes. The passage is marked in the
 note as **Needs detail**. Check that it describes this visit; the risk is High or Medium and never sends
@@ -341,8 +343,17 @@ provider never count. When an earlier visit is read later, or its billed codes c
 visits still waiting again, so the order the notes are read in does not matter; the note's history then shows
 **Repeat visits checked again**.
 
-Copied text and repeat visits belong to the audit feature under **Features**: with it off, Bodha raises
-neither. A note with either risk is never approved by Bodha on its own or sampled in a round, so a person
+**Audit risk** labelled **Outside AI tool** reads "Signs this note was drafted in an outside AI tool" when
+the note looks like it was written in a public AI chat tool such as ChatGPT: the page's printed header or footer,
+or the PDF's own title, names the tool or its web address (High), or the note has at least two of these
+together: markdown left in (`**bold**`, `###` headings, `---` lines, tables drawn with `|`), chat wording
+("Certainly! Here is...", "I hope this helps") and em dashes in a third or more of its lines (Medium). Em dashes
+alone are never enough. The lines that gave it away are marked in the note. It never sends the note to
+Compliance by itself; Compliance sees these notes by provider under **Copied text**.
+
+Copied text, repeat visits and outside AI tools belong to the audit feature under **Features**: with it off,
+Bodha raises none of them. A note with any of these risks is never approved by Bodha on its own or sampled in a
+round, so a person
 opens it.
 
 ### Asking the provider
@@ -435,11 +446,14 @@ the note supports, or when it carries a high audit risk.
    billed too low and notes with a high audit risk. Open a provider to see each flagged note: the patient, the day seen, who
    flagged it, the reason they gave (kept even after compliance has acted on the note) and where the note
    is now. A note opens from the list.
-6. **Copied text**, below, follows the same **Month**. It lists each provider who used one passage for
-   three or more patients, or for three or more visits of one patient, in that month or the 60 days
-   before it, with the number of their notes in the month and their **patterns**. Open a provider to see
+6. **Copied text**, below, follows the same **Month**, and shows the practice's window beside it
+   (**90-day window**). It lists each provider who used one passage for three or more patients, or for three
+   or more visits of one patient, in that month or the window before it, with the number of their notes in
+   the month and their **patterns**, and each provider with notes in the month that show signs of an outside
+   AI tool (**outside AI notes**). Open a provider to see
    each pattern: its section (**Assessment and plan**, **History of present illness**, **Exam**,
-   **Review of systems** or **Time statement**), its notes, patients and first and last day. Open a
+   **Review of systems** or **Time statement**), its notes, patients and first and last day, and below
+   the patterns the provider's outside AI notes (patient, day seen and where the note is now; each opens). Open a
    pattern to read the passage and the notes that hold it; a note opens from the list. Opening a passage
    is written to the access log. **Mark as approved template** silences a passage the practice accepts
    (a standard exam, for example): it leaves the list and raises no more audit risks. The approval is in
@@ -761,7 +775,7 @@ round instead of one by one.
 How often the checked samples were right, per colour and over any dates, is on **Insights**, **Quality**,
 under **Sampled rounds** (admins and compliance).
 
-Billed-higher notes, and notes with a **Copied text** or **Repeat visits** risk, are never sampled. Approving one at the lower level asks the provider to accept it or add
+Billed-higher notes, and notes with a **Copied text**, **Repeat visits** or **Outside AI tool** risk, are never sampled. Approving one at the lower level asks the provider to accept it or add
 an addendum (unless an admin turned that off), and the claim bar says so before you approve; a provider with
 no email or phone on file is not asked and the claim goes on. A billed-lower note bills as billed unless you
 accept the higher level; with **Ask the provider to approve a higher visit level** on, that asks the provider
@@ -803,7 +817,7 @@ theme. It holds:
   (both on to begin with), for everyone who can open notes. Admins and compliance still get the 07:00
   email on days something needs their help (**Needs your help**): unanswered or expired provider
   requests, notes due with no one assigned, notes Bodha could not read, compliance cases past due,
-  refused emailed notes, failed EHR pulls, invites that expired before the person joined (resend them
+  new copied-text patterns and notes with signs of an outside AI tool in the last day, refused emailed notes, failed EHR pulls, invites that expired before the person joined (resend them
   from Team), and payment, plan, claim or join notices.
 
 ### Appearance

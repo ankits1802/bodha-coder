@@ -5074,6 +5074,7 @@ export interface components {
         CopiedTextMonth: {
             month: string;
             providers: components["schemas"]["CopiedTextProvider"][];
+            window_days: number;
         };
         CopiedTextNote: {
             file_name: string;
@@ -5087,6 +5088,7 @@ export interface components {
         };
         CopiedTextProvider: {
             notes: number;
+            outside_ai_notes: components["schemas"]["CopiedTextNote"][];
             patterns: components["schemas"]["CopiedPattern"][];
             provider_id: string;
             provider_name: string;
@@ -7046,6 +7048,7 @@ export interface components {
             reopened: string[];
         };
         RepeatVisits: {
+            copied_text_days: number;
             include_facility_rounds: boolean;
             skip_specialties: string[];
             windows: components["schemas"]["RepeatWindowView"][];

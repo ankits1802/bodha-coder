@@ -4,15 +4,39 @@ import { useId, useState } from "react";
 import { Chevron } from "@/components/ui/Chevron";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { CopiedTextProvider } from "@/lib/api/types";
-import { patternCount, providerFacts } from "../copiedText";
+import { outsideAiCount, patternCount, providerFacts } from "../copiedText";
 import { COMPLIANCE_TEXT } from "../strings";
+import { CopiedNoteRow } from "./CopiedNoteRow";
 import { CopiedPatternItem } from "./CopiedPatternItem";
 
 const words = COMPLIANCE_TEXT.copiedText;
+const LIST = "m-0 list-none divide-y divide-hairline border-t border-hairline";
+
+function ProviderLists({ row }: { row: CopiedTextProvider }) {
+  return (
+    <>
+      {row.patterns.length > 0 ? (
+        <ul aria-label={words.patternsLabel(row.provider_name)} className={`${LIST} p-0`}>
+          {row.patterns.map((pattern) => (
+            <CopiedPatternItem key={pattern.cluster_id} pattern={pattern} providerId={row.provider_id} />
+          ))}
+        </ul>
+      ) : null}
+      {row.outside_ai_notes.length > 0 ? (
+        <ul aria-label={words.outsideAiLabel(row.provider_name)} className={`${LIST} py-0 pr-4.5 pl-8`}>
+          {row.outside_ai_notes.map((note) => (
+            <CopiedNoteRow key={note.id} note={note} />
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
 
 export function CopiedTextProviderItem({ row }: { row: CopiedTextProvider }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const facts = providerFacts(row);
   return (
     <li>
       <button
@@ -24,19 +48,14 @@ export function CopiedTextProviderItem({ row }: { row: CopiedTextProvider }) {
       >
         <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="truncate text-body-lg font-semibold">{row.provider_name}</span>
-          <span className="text-subhead text-secondary">{providerFacts(row).join(" · ")}</span>
+          {facts.length > 0 ? <span className="text-subhead text-secondary">{facts.join(" · ")}</span> : null}
         </span>
-        <StatusDot tone="warn">{patternCount(row)}</StatusDot>
+        {row.patterns.length > 0 ? <StatusDot tone="warn">{patternCount(row)}</StatusDot> : null}
+        {row.outside_ai_notes.length > 0 ? <StatusDot tone="warn">{outsideAiCount(row)}</StatusDot> : null}
         <Chevron direction={open ? "down" : "right"} />
       </button>
       <div id={listId} hidden={!open}>
-        {open ? (
-          <ul aria-label={words.patternsLabel(row.provider_name)} className="m-0 list-none divide-y divide-hairline border-t border-hairline p-0">
-            {row.patterns.map((pattern) => (
-              <CopiedPatternItem key={pattern.cluster_id} pattern={pattern} providerId={row.provider_id} />
-            ))}
-          </ul>
-        ) : null}
+        {open ? <ProviderLists row={row} /> : null}
       </div>
     </li>
   );

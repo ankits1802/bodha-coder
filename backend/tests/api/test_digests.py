@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Activity, AddendumRequest, Note, Practice, UserToken
-from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, items_for, practice_attention
+from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, OUTSIDE_AI, items_for, practice_attention
 from app.services.digests import send_due_digests
 from tests.api.request_rows import add_request
 from tests.builders import invite_member, reviewed_note
@@ -182,3 +182,15 @@ def test_copied_text_patterns_reach_admins_and_compliance_but_not_coders():
     assert [(item.key, count) for item, count in items_for("compliance", counts)] == [(COPIED_TEXT, 2)]
     assert [(item.key, count) for item, count in items_for("admin", counts)] == [(COPIED_TEXT, 2)]
     assert items_for("coder", counts) == []
+
+
+def test_notes_from_an_outside_ai_tool_reach_admins_and_compliance_after_copied_text_but_not_coders():
+    counts = {OUTSIDE_AI: 1, COPIED_TEXT: 2}
+    expected = [(COPIED_TEXT, 2), (OUTSIDE_AI, 1)]
+
+    assert [(item.key, count) for item, count in items_for("compliance", counts)] == expected
+    assert [(item.key, count) for item, count in items_for("admin", counts)] == expected
+    assert items_for("coder", counts) == []
+    assert [item.label for item, _ in items_for("admin", {OUTSIDE_AI: 1})] == [
+        "Notes with signs of an outside AI tool in the last day"
+    ]

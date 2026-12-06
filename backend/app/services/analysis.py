@@ -28,7 +28,7 @@ from app.services.findings import build_findings
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
-from app.services.pattern_findings import AUDIT_SECTION, pattern_findings
+from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
 from app.services.payers import review_payer
 from app.services.placement import refresh_placement
 from app.services.practice_rules import practice_rules, rules_record
@@ -92,7 +92,8 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     encounter = Encounter(note.place_code, note.service_date)
     findings = build_findings(outcome.report, billed, icd, encounter=encounter, templated_time=templated)
     patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
-    save_findings(db, analysis, [*findings, *patterns])
+    drafted = await outside_ai_findings(db, note, analysis, source.pdf)
+    save_findings(db, analysis, [*findings, *patterns, *drafted])
     await refresh_placement(db, note)
     await refresh_later_visits(db, note)
     await db.commit()
@@ -101,7 +102,7 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
 @dataclass(frozen=True)
 class NoteSource:
     text: str | None
-    pdf: bytes | None
+    pdf: bytes
     revision: int | None
 
 

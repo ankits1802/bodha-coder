@@ -56,6 +56,9 @@ export const COMPLIANCE_TEXT = {
   copiedText: {
     title: "Copied text",
     label: (month: string) => `Copied text in ${month}`,
+    window: (days: string) => `${days}-day window`,
+    outsideAi: (count: string, total: number) => (total === 1 ? "1 outside AI note" : `${count} outside AI notes`),
+    outsideAiLabel: (provider: string) => `Outside AI notes by ${provider}`,
     loading: "Loading copied text",
     empty: "No copied text in this month",
     retry: "Try again",

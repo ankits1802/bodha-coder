@@ -9,6 +9,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useAction } from "@/hooks/useAction";
 import { saveRepeatVisits } from "@/lib/api/practice";
 import type { RepeatVisits } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
 import {
   MAX_WINDOWS,
   draftFrom,
@@ -105,6 +106,10 @@ export function RepeatVisitsForm({ stored, onSaved }: RepeatVisitsFormProps) {
           {WORDS.facilityRounds}
         </span>
         <Toggle label={WORDS.facilityRounds} checked={draft.facilityRounds} onChange={(facilityRounds) => change({ ...draft, facilityRounds })} />
+      </div>
+      <div className={`flex items-center justify-between gap-4 ${ROW}`}>
+        <span className="text-body">{WORDS.copiedTextWindow}</span>
+        <span className="text-secondary tabular-nums">{WORDS.windowDays(formatCount(stored.copied_text_days))}</span>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline px-4 py-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}

@@ -10,7 +10,7 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.repeat_visits import RepeatVisits
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, STAFF_ROLES
-from app.services import repeat_visit_refresh, repeat_visit_settings
+from app.services import copied_text_window, repeat_visit_refresh, repeat_visit_settings
 from app.services.repeat_visit_settings import (
     MAX_DAYS,
     MAX_SPECIALTIES,
@@ -41,7 +41,7 @@ class RepeatVisitsBody(Body):
 
 @router.get("/practice/repeat-visits", response_model=RepeatVisits)
 async def repeat_visits(actor: Member) -> dict[str, Any]:
-    return repeat_visit_settings.settings_view(repeat_visit_settings.repeat_settings(actor.own_practice))
+    return copied_text_window.repeat_visits_view(repeat_visit_settings.repeat_settings(actor.own_practice))
 
 
 @router.put("/practice/repeat-visits", response_model=RepeatVisits)

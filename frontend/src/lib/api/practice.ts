@@ -14,6 +14,7 @@ import type {
   ProviderInput,
   ProviderRemoval,
   RepeatVisits,
+  RepeatVisitsInput,
   ReviewSettings,
   SecuritySettings,
   SetupSectionKey,
@@ -49,7 +50,7 @@ export function getRepeatVisits(): Promise<RepeatVisits> {
   return request<RepeatVisits>(REPEAT_VISITS);
 }
 
-export function saveRepeatVisits(settings: RepeatVisits): Promise<RepeatVisits> {
+export function saveRepeatVisits(settings: RepeatVisitsInput): Promise<RepeatVisits> {
   return request<RepeatVisits>(REPEAT_VISITS, { method: "PUT", body: settings });
 }
 

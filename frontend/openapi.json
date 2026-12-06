@@ -5211,10 +5211,15 @@
             },
             "title": "Providers",
             "type": "array"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
           }
         },
         "required": [
           "month",
+          "window_days",
           "providers"
         ],
         "title": "CopiedTextMonth",
@@ -5329,6 +5334,13 @@
             "title": "Notes",
             "type": "integer"
           },
+          "outside_ai_notes": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedTextNote"
+            },
+            "title": "Outside Ai Notes",
+            "type": "array"
+          },
           "patterns": {
             "items": {
               "$ref": "#/components/schemas/CopiedPattern"
@@ -5349,7 +5361,8 @@
           "provider_id",
           "provider_name",
           "notes",
-          "patterns"
+          "patterns",
+          "outside_ai_notes"
         ],
         "title": "CopiedTextProvider",
         "type": "object"
@@ -18486,6 +18499,10 @@
       "RepeatVisits": {
         "additionalProperties": false,
         "properties": {
+          "copied_text_days": {
+            "title": "Copied Text Days",
+            "type": "integer"
+          },
           "include_facility_rounds": {
             "title": "Include Facility Rounds",
             "type": "boolean"
@@ -18508,7 +18525,8 @@
         "required": [
           "windows",
           "skip_specialties",
-          "include_facility_rounds"
+          "include_facility_rounds",
+          "copied_text_days"
         ],
         "title": "RepeatVisits",
         "type": "object"

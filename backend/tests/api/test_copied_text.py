@@ -28,6 +28,7 @@ HISTORIES = {
     "A": "She walked to the dining room twice this week and had one fall without injury on the night shift.",
     "B": "He reports knee pain after physical therapy, uses the walker indoors and sleeps well with no cough.",
     "C": "Family visited on Sunday, appetite is fair, weight is down two pounds and the wound is healing well.",
+    "D": "She slept through the night, took all her medicines and joined the music group on Tuesday afternoon.",
 }
 VISITS = {
     "A": (date(2026, 11, 2), "Ana Diaz"),
@@ -37,6 +38,15 @@ VISITS = {
 REPORT = ReviewReport(em=EmReview(code="99214", basis="Time", time_minutes=35, justification="Time documented."))
 MONTH = {"month": "2026-11"}
 COPIED = "/api/compliance/copied-text"
+REPEAT_SETTINGS = "/api/practice/repeat-visits"
+SHORT_WINDOWS = [{"visits": 4, "days": 7}, {"visits": 6, "days": 30}]
+LONG_WINDOWS = [*SHORT_WINDOWS, {"visits": 10, "days": 120}]
+SPREAD_VISITS = {
+    "A": (date(2026, 9, 1), "Ana Diaz"),
+    "B": (date(2026, 10, 20), "Ben Cole"),
+    "C": (date(2026, 11, 16), "Cara Lim"),
+    "D": (date(2026, 11, 23), "Dan Ruiz"),
+}
 
 
 def _note(marker: str, day: date, patient: str) -> NoteFile:
@@ -297,3 +307,59 @@ async def test_the_nightly_prune_drops_old_rows_voided_notes_and_empty_clusters(
         assert await prune_passages(db, date(2027, 6, 1)) == 1
         assert await db.scalar(select(func.count()).select_from(Passage)) == 0
         assert await db.scalar(select(func.count()).select_from(PassageCluster)) == 0
+
+
+async def _windows(harness, practice: Practice, windows: list[dict]) -> int:
+    body = {"windows": windows, "skip_specialties": [], "include_facility_rounds": False}
+    saved = await harness.client.put(REPEAT_SETTINGS, headers=practice.admin, json=body)
+    assert saved.status_code == 200, saved.text
+    return saved.json()["copied_text_days"]
+
+
+async def _spread_visit(harness, icd_catalog, practice: Practice, marker: str) -> str:
+    day, patient = SPREAD_VISITS[marker]
+    note = _note(marker, day, patient)
+    await upload_batch(harness, practice, practice.provider_id, day, [note])
+    await _read(harness, icd_catalog, 1)
+    return (await note_ids_by_file(harness, practice))[note.name]
+
+
+async def _month_plan(harness, practice: Practice) -> tuple[int, dict]:
+    listing = await harness.client.get(COPIED, headers=practice.admin, params=MONTH)
+    assert listing.status_code == 200, listing.text
+    [provider] = listing.json()["providers"]
+    [plan] = [pattern for pattern in provider["patterns"] if pattern["section"] == "assessment_plan"]
+    return listing.json()["window_days"], {**plan, "month_notes": provider["notes"]}
+
+
+async def test_a_longer_repeat_visit_window_lengthens_the_copied_text_window_for_new_reads_only(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert await _windows(harness, practice, SHORT_WINDOWS) == 60
+    ids = {marker: await _spread_visit(harness, icd_catalog, practice, marker) for marker in "ABC"}
+    assert _copied(await _note_detail(harness, practice, ids["C"])) == {}
+
+    assert await _windows(harness, practice, LONG_WINDOWS) == 120
+    ids["D"] = await _spread_visit(harness, icd_catalog, practice, "D")
+
+    assert _copied(await _note_detail(harness, practice, ids["C"])) == {}
+    plan = _copied(await _note_detail(harness, practice, ids["D"]))["same_passage"]
+    assert plan["title"] == (
+        "This assessment and plan also appears in 3 other patients' notes by Elena Varga since 1 Sep 2026"
+    )
+    assert (plan["detail"]["notes"], plan["detail"]["patients"], plan["detail"]["window_days"]) == (4, 4, 120)
+    window, pattern = await _month_plan(harness, practice)
+    assert (window, pattern["notes"], pattern["patients"], pattern["first_date"], pattern["month_notes"]) == (
+        120,
+        4,
+        4,
+        "2026-09-01",
+        2,
+    )
+    providers = await harness.client.get("/api/insights/providers", headers=practice.admin, params=MONTH)
+    assert providers.json()["providers"][0]["copied_text"] == 2
+
+    assert await _windows(harness, practice, SHORT_WINDOWS) == 60
+    window, pattern = await _month_plan(harness, practice)
+    assert (window, pattern["notes"], pattern["patients"], pattern["first_date"]) == (60, 3, 3, "2026-10-20")
+    kept = _copied(await _note_detail(harness, practice, ids["D"]))["same_passage"]
+    assert (kept["detail"]["patients"], kept["detail"]["window_days"]) == (4, 120)
