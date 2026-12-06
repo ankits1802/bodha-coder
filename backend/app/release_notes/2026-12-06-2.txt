@@ -1,0 +1,33 @@
+Bodha Assure: two plans at 50 cents, highlights on scans, and uploads of thousands of notes
+Hello from Bodha Assure. This release settles pricing as agreed in the 5 December meeting and finishes the remaining work from it.
+
+Two plans
+Complete is 50 cents per chart and includes every feature, feedback for providers among them. Enterprise has the same features at a per-chart rate Bodha arranges with the customer, lower as providers are added; its rate is never shown publicly. Practices on Complete now pay 50 cents instead of 75, and practices on Coding and feedback move to Complete at the same 50 cents. Practices on Coding keep 20 cents and their features until they or HQ move them. Rates HQ arranged stay as they are. The Terms are version 1.4.
+
+Highlights on scanned PDFs
+Bodha now reads the words on scanned pages, so the highlights in note review land on scans too.
+
+The original PDF for providers
+A provider's note page shows the original PDF with only the sentences their questions are about highlighted, beside their questions.
+
+Today and the morning email
+Today shows admins the share of visit levels Bodha found correct this week, the samples waiting to be checked in each colour, and the notes waiting on providers more than 2 days. The morning email carries the same figures, with the share over the last 7 days.
+
+Samples where Bodha is least sure
+Each review round also picks a few notes where Bodha's own reading was least certain: its answers disagreed, a quote could not be found in the note, or the level rests on the fewest elements.
+
+Copied text follows the repeat-visit windows
+The copied-text window is now the longer of 60 days and the practice's longest repeat-visit window, up to 180 days.
+
+Notes drafted in outside AI tools
+Bodha flags a note that shows signs of being drafted in a public chatbot, such as a browser print header naming one, so compliance can ask how it was written. It follows the practice's audit switch.
+
+Uploads of thousands of notes
+Uploading a provider's three years of notes now works: files are read and sent in small groups with retries and a running count, one day stays one batch, and the screen stays signed in while it works.
+
+Smaller changes
+Note review offers the original Word file for notes that arrived as .docx. Two invites to the same new email at once no longer fail. A voided note leaves its review round.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
