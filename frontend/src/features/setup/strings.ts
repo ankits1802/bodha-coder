@@ -114,6 +114,8 @@ export const SETUP_TEXT = {
     specialties: "Specialties not checked",
     specialtiesExample: "Cardiology\nSurgery, General",
     facilityRounds: "Include hospital rounds",
+    copiedTextWindow: "Copied text window",
+    windowDays: (days: string) => `${days} days`,
     save: "Save",
     saved: "Saved",
     errors: {

@@ -162,3 +162,6 @@ on a cluster, the cluster's `flagged_at` is set.
   changed word, so most copies are caught by the exact hash after normalising.
 - A cluster is a passage's text as first seen; a passage edited a little at a time can drift into a new
   cluster, which then counts on its own.
+
+Amended by [0099](0099-copied-text-window-follows-repeat-visits.md): the 60-day window is now the practice's copied-text window,
+the longer of 60 days and its longest repeat-visit window, at most 180 days.

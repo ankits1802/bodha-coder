@@ -22,10 +22,18 @@ class NoteFile:
 
 
 def lines_pdf(lines: list[str]) -> bytes:
+    return pages_pdf([lines])
+
+
+def pages_pdf(pages: list[list[str]], *, title: str | None = None) -> bytes:
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=LETTER)
-    for index, line in enumerate(lines):
-        canvas.drawString(40, TOP - index * LINE_STEP, line)
+    if title is not None:
+        canvas.setTitle(title)
+    for lines in pages:
+        for index, line in enumerate(lines):
+            canvas.drawString(40, TOP - index * LINE_STEP, line)
+        canvas.showPage()
     canvas.save()
     return buffer.getvalue()
 

@@ -49,3 +49,6 @@ and [0017](0017-remittance-intake-query-governance.md) (escalation).
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): Today and the queue count the colour groups.
 
 Amended by [0098](0098-today-checks-and-least-certain-samples.md): the provider item counts notes waiting more than 2 days from the first email, linking to that view; samples to check join the help items; admins' summary adds the week's level correct share.
+
+Amended by [0100](0100-notes-from-outside-ai-tools.md): notes with signs of an outside AI tool are in the list for admins and
+compliance.

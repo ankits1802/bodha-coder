@@ -93,6 +93,28 @@ describe("repeat visits", () => {
   });
 });
 
+describe("outside AI tool", () => {
+  const header = "https://chatgpt.com/c/6751a2b3 1/2";
+  const drafted = finding({
+    key: "outside_ai",
+    kind: "audit_risk",
+    action: "info",
+    severity: "High",
+    title: "Signs this note was drafted in an outside AI tool",
+    evidence: [header],
+    detail: { source: "outside_ai", signals: ["header_footer"], chatbots: ["ChatGPT"] },
+  });
+
+  it("knows an outside AI audit risk by its source and only as an audit risk", () => {
+    expect(patternSource(drafted)).toBe("outside_ai");
+    expect(patternSource(finding({ kind: "cdi_gap", detail: { source: "outside_ai" } }))).toBeNull();
+  });
+
+  it("highlights the lines that gave it away as needing a look", () => {
+    expect(marksFor([drafted])).toEqual([{ quote: header, tone: "warn", keys: ["outside_ai"] }]);
+  });
+});
+
 describe("openQuestions", () => {
   it("keeps only question findings still set to ask", () => {
     const asked = finding({ key: "dx:N18.30", action: "ask", choice: "ask" });

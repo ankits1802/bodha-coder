@@ -1,4 +1,4 @@
-import type { RepeatVisits } from "@/lib/api/types";
+import type { RepeatVisits, RepeatVisitsInput } from "@/lib/api/types";
 import { SETUP_TEXT } from "./strings";
 
 const ERRORS = SETUP_TEXT.repeatVisits.errors;
@@ -79,7 +79,7 @@ export function specialtyError(text: string): string | null {
   return distinct.size === names.length ? null : ERRORS.repeatedSpecialty;
 }
 
-export function settingsFrom(draft: RepeatDraft): RepeatVisits | null {
+export function settingsFrom(draft: RepeatDraft): RepeatVisitsInput | null {
   if (windowErrors(draft.windows).size > 0 || specialtyError(draft.specialties) !== null) return null;
   return {
     windows: draft.windows.map((row) => ({ visits: Number(row.visits.trim()), days: Number(row.days.trim()) })),

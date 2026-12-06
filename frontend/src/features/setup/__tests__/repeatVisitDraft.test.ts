@@ -9,6 +9,7 @@ const DEFAULTS = {
   ],
   skip_specialties: ["Cardiology", "Surgery, General"],
   include_facility_rounds: false,
+  copied_text_days: 90,
 };
 
 describe("repeat visit windows", () => {

@@ -13,6 +13,7 @@ from app.models import Analysis, Note, PassageNote, Practice
 from app.services.analysis_records import derive_analysis, save_findings
 from app.services.audit_log import record_activity
 from app.services.code_sets import latest_codes
+from app.services.copied_text_window import repeat_visits_view
 from app.services.finding import REPEAT_VISIT_SOURCE, Finding
 from app.services.pattern_findings import repeat_findings
 from app.services.placement import current_findings, refresh_placement
@@ -23,7 +24,6 @@ from app.services.repeat_visit_settings import (
     longest_days,
     repeat_settings,
     settings_detail,
-    settings_view,
     stored_settings,
 )
 
@@ -62,7 +62,7 @@ async def save_repeat_settings(
     record_activity(db, actor, SAVED, practice_id=practice.id, detail=settings_detail(settings))
     await refresh_ready_notes(db, practice.id)
     await db.commit()
-    return settings_view(settings)
+    return repeat_visits_view(settings)
 
 
 async def refresh_later_visits(db: AsyncSession, note: Note) -> int:

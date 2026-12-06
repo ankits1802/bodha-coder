@@ -205,7 +205,7 @@ export const REVIEW_TEXT = {
     compliant: "Meets",
     notCompliant: "Does not meet",
     severity: (value: string) => `${value} risk`,
-    sources: { copied_text: "Copied text", repeat_visit: "Repeat visits" },
+    sources: { copied_text: "Copied text", repeat_visit: "Repeat visits", outside_ai: "Outside AI tool" },
     mips: "Quality measures",
     measureStatus: { met: "Met", missing: "Missing", not_applicable: "Not applicable" },
     practiceMeasure: (identifier: string | null) => (identifier ? `Practice measure · ${identifier}` : "Practice measure"),

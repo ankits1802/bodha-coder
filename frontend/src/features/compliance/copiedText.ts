@@ -13,9 +13,13 @@ export function patternFacts(pattern: CopiedPattern): string[] {
 }
 
 export function providerFacts(row: CopiedTextProvider): string[] {
-  return [words.notes(formatCount(row.notes), row.notes)];
+  return row.patterns.length > 0 ? [words.notes(formatCount(row.notes), row.notes)] : [];
 }
 
 export function patternCount(row: CopiedTextProvider): string {
   return words.patterns(formatCount(row.patterns.length), row.patterns.length);
+}
+
+export function outsideAiCount(row: CopiedTextProvider): string {
+  return words.outsideAi(formatCount(row.outside_ai_notes.length), row.outside_ai_notes.length);
 }

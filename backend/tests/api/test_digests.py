@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import LANES, Activity, AddendumRequest, Analysis, Note, Practice, UserToken
-from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, items_for, practice_attention
+from app.services.attention import COPIED_TEXT, EXPIRED_INVITES, OUTSIDE_AI, items_for, practice_attention
 from app.services.digests import DigestParts, DigestPractice, digest_text, send_due_digests
 from app.services.today_figures import LevelShare
 from tests.api.inbox_helpers import ask_provider
@@ -233,3 +233,15 @@ def test_the_share_line_shows_a_tenth_of_a_percent_and_is_left_out_when_nothing_
 
     assert "Level correct this week: 66.7% (2 of 3)" in lines(LevelShare(correct=2, read=3))
     assert not any(line.startswith("Level correct this week") for line in lines(LevelShare(correct=0, read=0)))
+
+
+def test_notes_from_an_outside_ai_tool_reach_admins_and_compliance_after_copied_text_but_not_coders():
+    counts = {OUTSIDE_AI: 1, COPIED_TEXT: 2}
+    expected = [(COPIED_TEXT, 2), (OUTSIDE_AI, 1)]
+
+    assert [(item.key, count) for item, count in items_for("compliance", counts)] == expected
+    assert [(item.key, count) for item, count in items_for("admin", counts)] == expected
+    assert items_for("coder", counts) == []
+    assert [item.label for item, _ in items_for("admin", {OUTSIDE_AI: 1})] == [
+        "Notes with signs of an outside AI tool in the last day"
+    ]

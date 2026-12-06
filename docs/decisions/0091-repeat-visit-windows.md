@@ -135,3 +135,7 @@ What follows:
   queries each, and writes only where the finding changed.
 - A derived revision changes the note's current analysis, as a billed-code edit does, so a note that left an
   ended review round and then loses its finding can be sampled again.
+
+Amended by [0099](0099-copied-text-window-follows-repeat-visits.md): the copied-text window now follows the longest window
+("Not changed: the copied-text window" no longer holds), and by [0100](0100-notes-from-outside-ai-tools.md): signs of an
+outside AI tool are a third pattern risk.

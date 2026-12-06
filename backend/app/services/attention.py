@@ -15,6 +15,7 @@ from app.services.audit_log import record_activity
 from app.services.auth import INVITE_PURPOSE
 from app.services.copied_text import count_new_patterns
 from app.services.memberships import INVITED
+from app.services.outside_ai_report import count_new_outside_ai
 from app.services.round_members import samples_to_check
 from app.services.worklists import LONG_WAIT, LONG_WAIT_VIEW, QUEUE_STATUSES, asked_and_open, long_wait_count
 
@@ -23,6 +24,7 @@ __all__ = [
     "ADMIN_INBOX_KINDS",
     "COPIED_TEXT",
     "ATTENTION_ITEMS",
+    "OUTSIDE_AI",
     "ESCALATE_AFTER",
     "ESCALATED",
     "EXPIRED_INVITES",
@@ -48,6 +50,7 @@ UNASSIGNED_DUE = "unassigned_due"
 FAILED_READS = "failed_reads"
 COMPLIANCE_OVERDUE = "compliance_overdue"
 COPIED_TEXT = "copied_text"
+OUTSIDE_AI = "outside_ai"
 REFUSED_INTAKE = "refused_intake"
 EHR_FAILED = "ehr_failed"
 EXPIRED_INVITES = "expired_invites"
@@ -73,6 +76,7 @@ ATTENTION_ITEMS: tuple[AttentionItem, ...] = (
     AttentionItem(FAILED_READS, "Notes Bodha could not read", "/queue"),
     AttentionItem(COMPLIANCE_OVERDUE, "Compliance cases past their due time", "/compliance"),
     AttentionItem(COPIED_TEXT, "New copied-text patterns in the last day", "/compliance"),
+    AttentionItem(OUTSIDE_AI, "Notes with signs of an outside AI tool in the last day", "/compliance"),
     AttentionItem(REFUSED_INTAKE, "Emailed notes refused in the last day", "/settings/setup"),
     AttentionItem(EHR_FAILED, "EHR pulls that failed in the last day", "/settings/setup"),
     AttentionItem(EXPIRED_INVITES, "Invites that expired before the person joined", "/settings/team"),
@@ -80,7 +84,7 @@ ATTENTION_ITEMS: tuple[AttentionItem, ...] = (
 )
 ROLE_ITEMS: Mapping[str, tuple[str, ...]] = {
     "admin": tuple(item.key for item in ATTENTION_ITEMS),
-    "compliance": (COMPLIANCE_OVERDUE, COPIED_TEXT),
+    "compliance": (COMPLIANCE_OVERDUE, COPIED_TEXT, OUTSIDE_AI),
 }
 
 
@@ -99,6 +103,7 @@ async def practice_attention(db: AsyncSession, practice_id: str, *, now: datetim
         FAILED_READS: await _count(db, Note, (Note.practice_id == practice_id, Note.status == "failed")),
         COMPLIANCE_OVERDUE: await _count(db, Note, _compliance_overdue(practice_id, now)),
         COPIED_TEXT: await count_new_patterns(db, practice_id, since=now - LOOKBACK),
+        OUTSIDE_AI: await count_new_outside_ai(db, practice_id, since=now - LOOKBACK),
         REFUSED_INTAKE: await _count(db, IntakeMessage, _refused_intake(practice_id, now)),
         EHR_FAILED: await _count(db, EhrPullRun, _failed_pulls(practice_id, now)),
         EXPIRED_INVITES: await _count(db, PracticeMembership, _expired_invites(practice_id, now)),
