@@ -8,7 +8,7 @@ from typing import Any
 from tests.e2e_seed.accounts import practice_caller
 from tests.e2e_seed.notes import SyntheticNote, upload_notes, write_pdfs
 from tests.e2e_seed.organizations import create_organization
-from tests.e2e_seed.practices import VARGA_NPI
+from tests.e2e_seed.practices import VARGA_NPI, away_from_daily_draw, turn_audit_off
 from tests.e2e_seed.review import adopt_signature, approve, ask_provider, assign, verification_code
 from tests.e2e_seed.run import SeedRun
 from tests.e2e_seed.sweep import sweep_day
@@ -16,6 +16,18 @@ from tests.e2e_seed.sweep import sweep_day
 __all__ = ["SCENARIOS"]
 
 Scenario = Callable[[SeedRun], Awaitable[dict[str, Any]]]
+ROUND_PATIENTS = (
+    ("Aino", "Virtanen"),
+    ("Bruno", "Castell"),
+    ("Clara", "Okonkwo"),
+    ("Dario", "Fenwick"),
+    ("Edith", "Saarinen"),
+    ("Felix", "Moravec"),
+    ("Greta", "Lindahl"),
+    ("Hamid", "Rostami"),
+    ("Ilse", "Brandt"),
+    ("Jonas", "Ferreira"),
+)
 
 
 async def admin_day(run: SeedRun) -> dict[str, Any]:
@@ -115,6 +127,19 @@ async def biller_day(run: SeedRun) -> dict[str, Any]:
     return {"biller": biller.view(), "patients": list(ids)}
 
 
+async def rounds_day(run: SeedRun) -> dict[str, Any]:
+    practice = await run.practice("Rounds Clinic")
+    await away_from_daily_draw(practice)
+    await turn_audit_off(run.api, practice)
+    coder = await run.member(practice, name="Casey Coder", role="coder")
+    provider = await run.provider(practice, name="Elena Varga", npi=VARGA_NPI)
+    notes = [SyntheticNote(first, last, "matches", provider) for first, last in ROUND_PATIENTS]
+    caller = await practice_caller(coder, practice.id)
+    ids = await upload_notes(run.api, caller, notes)
+    await adopt_signature(run.api, caller, name=coder.name)
+    return {"coder": coder.view(), "notes": [{"patient": patient, "id": ids[patient]} for patient in ids]}
+
+
 async def organization_day(run: SeedRun) -> dict[str, Any]:
     north = await run.practice("North Clinic")
     south = await run.second_practice("South Clinic", north.admin)
@@ -161,6 +186,7 @@ SCENARIOS: dict[str, Scenario] = {
     "provider-account-day": provider_account_day,
     "compliance-day": compliance_day,
     "biller-day": biller_day,
+    "rounds-day": rounds_day,
     "organization-day": organization_day,
     "hq-day": hq_day,
     "verify-day": verify_day,

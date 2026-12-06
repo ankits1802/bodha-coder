@@ -10,6 +10,7 @@ __all__ = [
     "PATTERN_SOURCES",
     "REPEAT_VISIT_SOURCE",
     "SEVERE_AUDIT",
+    "VISIT_KIND",
     "Encounter",
     "Finding",
     "is_pattern_risk",
@@ -17,6 +18,7 @@ __all__ = [
 
 CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
 SEVERE_AUDIT = ("Critical",)
+VISIT_KIND = "em"
 COPIED_TEXT_SOURCE = "copied_text"
 REPEAT_VISIT_SOURCE = "repeat_visit"
 PATTERN_SOURCES = (COPIED_TEXT_SOURCE, REPEAT_VISIT_SOURCE)

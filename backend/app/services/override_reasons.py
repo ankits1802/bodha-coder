@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from app.core.errors import Invalid
 from app.models import OVERRIDE_NOTE_LENGTH, OVERRIDE_REASONS
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 from app.services.routing import CHANGE_KINDS
 
 __all__ = [
@@ -27,7 +27,6 @@ OTHER_REASON = "other"
 PROPOSAL_ACTIONS = ("lower", "raise", "replace", "add", "remove")
 FLAGGING_ACTIONS = ("ask", "review")
 REJECTING_CHOICES = ("keep", "skip")
-VISIT_KIND = "em"
 PROPOSING_VISIT_ACTIONS = ("raise", "replace")
 ACCEPTED = "accept"
 REASON_LABELS = {

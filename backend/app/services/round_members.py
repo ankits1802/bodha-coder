@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Exists, or_, select
+from sqlalchemy import Exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Note, PracticeMembership, utcnow
@@ -14,6 +14,7 @@ from app.models.review_rounds import (
     CHECKING,
     ENDED,
     OPEN_ROUND_STATUSES,
+    SAMPLED_GROUPS,
     ReviewRound,
     RoundNote,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "on_approved",
     "reading_closed",
     "release",
+    "samples_to_check",
     "sampling_closed",
     "skip",
 ]
@@ -84,6 +86,24 @@ def reading_closed(note_id: Any, analysis_id: Any) -> Exists:
         )
         .exists()
     )
+
+
+async def samples_to_check(db: AsyncSession, practice_id: str) -> dict[str, int]:
+    rows = await db.execute(
+        select(ReviewRound.level_group, func.count())
+        .select_from(RoundNote)
+        .join(ReviewRound, ReviewRound.id == RoundNote.round_id)
+        .where(
+            RoundNote.practice_id == practice_id,
+            RoundNote.sampled.is_(True),
+            RoundNote.result.is_(None),
+            RoundNote.released_at.is_(None),
+            ReviewRound.status.in_(OPEN_ROUND_STATUSES),
+        )
+        .group_by(ReviewRound.level_group)
+    )
+    found = dict(rows.tuples().all())
+    return {group: found.get(group, 0) for group in SAMPLED_GROUPS}
 
 
 async def sampling_closed(db: AsyncSession, note: Note) -> bool:

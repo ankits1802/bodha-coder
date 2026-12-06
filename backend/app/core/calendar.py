@@ -8,6 +8,7 @@ from app.core.errors import Invalid
 
 MAX_ZONE_NAME = 64
 MONTHS_PER_YEAR = 12
+DAYS_PER_WEEK = 7
 MONTH_PATTERN = re.compile(r"(\d{4})-(\d{2})")
 
 
@@ -28,6 +29,12 @@ def day_bounds(day: date, zone: ZoneInfo) -> tuple[datetime, datetime]:
 
 def today_in(zone: ZoneInfo) -> date:
     return datetime.now(zone).date()
+
+
+def week_bounds(moment: datetime, zone: ZoneInfo) -> tuple[datetime, datetime]:
+    local_day = moment.astimezone(zone).date()
+    monday = local_day - timedelta(days=local_day.weekday())
+    return day_bounds(monday, zone)[0], day_bounds(monday + timedelta(days=DAYS_PER_WEEK), zone)[0]
 
 
 def shift_years(day: date, years: int) -> date:

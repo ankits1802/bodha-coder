@@ -3,17 +3,20 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import STAFF_ROLES
 from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note, PracticeMembership, UserToken
+from app.models.review_rounds import BILLED_LOWER, LEVEL_CORRECT
 from app.services.audit_log import record_activity
 from app.services.auth import INVITE_PURPOSE
 from app.services.copied_text import count_new_patterns
 from app.services.memberships import INVITED
-from app.services.worklists import QUEUE_STATUSES
+from app.services.round_members import samples_to_check
+from app.services.worklists import LONG_WAIT, LONG_WAIT_VIEW, QUEUE_STATUSES, asked_and_open, long_wait_count
 
 __all__ = [
     "ADMIN_INBOX",
@@ -23,8 +26,9 @@ __all__ = [
     "ESCALATE_AFTER",
     "ESCALATED",
     "EXPIRED_INVITES",
+    "PROVIDER_WAITS",
     "ROLE_ITEMS",
-    "UNANSWERED",
+    "SAMPLE_ITEMS",
     "AttentionItem",
     "items_for",
     "mark_escalated",
@@ -32,12 +36,13 @@ __all__ = [
     "unread_admin_inbox",
 ]
 
-ESCALATE_AFTER = timedelta(hours=48)
+ESCALATE_AFTER = LONG_WAIT
 LOOKBACK = timedelta(hours=24)
 DUE_WITHIN = timedelta(hours=24)
 ESCALATED = "provider requests escalated"
 ADMIN_INBOX_KINDS = ("payment_failed", "plan_ending", "claim_rejected", "join_requested")
-UNANSWERED = "unanswered_requests"
+PROVIDER_WAITS = "provider_waits"
+SAMPLE_ITEMS = {LEVEL_CORRECT: "samples_level_correct", BILLED_LOWER: "samples_billed_lower"}
 EXPIRED = "expired_requests"
 UNASSIGNED_DUE = "unassigned_due"
 FAILED_READS = "failed_reads"
@@ -47,6 +52,9 @@ REFUSED_INTAKE = "refused_intake"
 EHR_FAILED = "ehr_failed"
 EXPIRED_INVITES = "expired_invites"
 ADMIN_INBOX = "admin_inbox"
+LONG_WAIT_PATH = urlencode(
+    {"lane": LONG_WAIT_VIEW.lane, "reason": LONG_WAIT_VIEW.reason, "long_wait": int(LONG_WAIT_VIEW.long_wait)}
+)
 
 
 @dataclass(frozen=True)
@@ -57,9 +65,11 @@ class AttentionItem:
 
 
 ATTENTION_ITEMS: tuple[AttentionItem, ...] = (
-    AttentionItem(UNANSWERED, "Provider questions with no answer after 48 hours", "/queue?lane=provider"),
+    AttentionItem(PROVIDER_WAITS, "Notes waiting on providers more than 2 days", f"/queue?{LONG_WAIT_PATH}"),
     AttentionItem(EXPIRED, "Provider requests that expired in the last day", "/inbox"),
     AttentionItem(UNASSIGNED_DUE, "Notes due within 24 hours with no one assigned", "/queue?assigned=none&sort=due"),
+    AttentionItem(SAMPLE_ITEMS[LEVEL_CORRECT], "Level correct samples to check", f"/queue?group={LEVEL_CORRECT}"),
+    AttentionItem(SAMPLE_ITEMS[BILLED_LOWER], "Billed lower samples to check", f"/queue?group={BILLED_LOWER}"),
     AttentionItem(FAILED_READS, "Notes Bodha could not read", "/queue"),
     AttentionItem(COMPLIANCE_OVERDUE, "Compliance cases past their due time", "/compliance"),
     AttentionItem(COPIED_TEXT, "New copied-text patterns in the last day", "/compliance"),
@@ -80,8 +90,10 @@ def items_for(role: str, counts: Mapping[str, int]) -> list[tuple[AttentionItem,
 
 
 async def practice_attention(db: AsyncSession, practice_id: str, *, now: datetime) -> dict[str, int]:
+    samples = await samples_to_check(db, practice_id)
     return {
-        UNANSWERED: await _count(db, AddendumRequest, _unanswered(practice_id, now)),
+        PROVIDER_WAITS: await long_wait_count(db, practice_id, now=now),
+        **{key: samples[group] for group, key in SAMPLE_ITEMS.items()},
         EXPIRED: await _count(db, AddendumRequest, _expired(practice_id, now)),
         UNASSIGNED_DUE: await _count(db, Note, _unassigned_due(practice_id, now)),
         FAILED_READS: await _count(db, Note, (Note.practice_id == practice_id, Note.status == "failed")),
@@ -129,12 +141,7 @@ async def _count(db: AsyncSession, table: type, conditions: Iterable[ColumnEleme
 
 
 def _unanswered(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:
-    return (
-        AddendumRequest.practice_id == practice_id,
-        AddendumRequest.status == "sent",
-        func.coalesce(AddendumRequest.notify_at, AddendumRequest.created_at) <= now - ESCALATE_AFTER,
-        AddendumRequest.expires_at > now,
-    )
+    return AddendumRequest.practice_id == practice_id, *asked_and_open(now - ESCALATE_AFTER, now)
 
 
 def _expired(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:

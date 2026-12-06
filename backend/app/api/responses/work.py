@@ -1,6 +1,7 @@
 from typing import Literal
 
 from app.api.responses.base import Lane, NoteStatus, View
+from app.api.responses.rounds import SampledGroup
 from app.models.review_rounds import LEVEL_GROUPS
 from app.models.tables import LANE_REASONS
 from app.services.queue_views import BUILTIN_KEYS
@@ -18,6 +19,7 @@ __all__ = [
     "LaneCount",
     "LaneCounts",
     "LaneReason",
+    "LevelShare",
     "LevelGroup",
     "BuiltinView",
     "NoteSummary",
@@ -27,8 +29,10 @@ __all__ = [
     "QueueSort",
     "QueueViewFilters",
     "QueueViews",
+    "SamplesToCheck",
     "SavedView",
     "SearchResults",
+    "TodayFigures",
     "TodaySummary",
 ]
 
@@ -105,6 +109,22 @@ class TodaySummary(View):
     groups: GroupCounts
     next_up: list[QueueRow]
     batches: list[BatchProgress]
+
+
+class LevelShare(View):
+    correct: int
+    read: int
+
+
+class SamplesToCheck(View):
+    level_group: SampledGroup
+    waiting: int
+
+
+class TodayFigures(View):
+    level_correct_week: LevelShare | None
+    samples: list[SamplesToCheck]
+    long_wait: int | None
 
 
 class QueuePage(View):

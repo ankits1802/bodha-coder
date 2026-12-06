@@ -11373,6 +11373,25 @@
         "title": "LevelMixWindow",
         "type": "object"
       },
+      "LevelShare": {
+        "additionalProperties": false,
+        "properties": {
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "correct",
+          "read"
+        ],
+        "title": "LevelShare",
+        "type": "object"
+      },
       "LineComparison": {
         "additionalProperties": false,
         "properties": {
@@ -19565,6 +19584,29 @@
         "title": "SampleResults",
         "type": "object"
       },
+      "SamplesToCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_group",
+          "waiting"
+        ],
+        "title": "SamplesToCheck",
+        "type": "object"
+      },
       "SavedView": {
         "additionalProperties": false,
         "properties": {
@@ -21378,6 +21420,46 @@
           "complete"
         ],
         "title": "TierRates",
+        "type": "object"
+      },
+      "TodayFigures": {
+        "additionalProperties": false,
+        "properties": {
+          "level_correct_week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelShare"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "long_wait": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Long Wait"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SamplesToCheck"
+            },
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level_correct_week",
+          "samples",
+          "long_wait"
+        ],
+        "title": "TodayFigures",
         "type": "object"
       },
       "TodaySummary": {
@@ -47925,6 +48007,75 @@
           }
         },
         "summary": "Today",
+        "tags": [
+          "work"
+        ]
+      }
+    },
+    "/api/today/figures": {
+      "get": {
+        "operationId": "figures_api_today_figures_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayFigures"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Figures",
         "tags": [
           "work"
         ]

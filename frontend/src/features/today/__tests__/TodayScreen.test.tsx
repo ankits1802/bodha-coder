@@ -9,15 +9,15 @@ import { getPlanStatus } from "@/lib/api/plan";
 import { dismissFirstRun, getSetup, saveChecks, saveSecurity } from "@/lib/api/practice";
 import { getTraining } from "@/lib/api/quality";
 import { getTeam } from "@/lib/api/team";
-import type { Role, TodaySummary, TrainingOverview } from "@/lib/api/types";
-import { getToday } from "@/lib/api/work";
+import type { Role, TodayFigures, TodaySummary, TrainingOverview } from "@/lib/api/types";
+import { getToday, getTodayFigures } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { RECOMMENDED_SECURITY } from "../checklist/checklistModel";
 import { TodayScreen } from "../TodayScreen";
 import { setupWith, teamOf } from "./firstRunFixtures";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/today" }));
-vi.mock("@/lib/api/work", () => ({ getToday: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({ getToday: vi.fn(), getTodayFigures: vi.fn() }));
 vi.mock("@/lib/api/practice", () => ({ getSetup: vi.fn(), saveChecks: vi.fn(), saveSecurity: vi.fn(), dismissFirstRun: vi.fn() }));
 vi.mock("@/lib/api/team", () => ({ getTeam: vi.fn(), inviteMember: vi.fn() }));
 vi.mock("@/lib/api/plan", () => ({ getPlanStatus: vi.fn() }));
@@ -36,8 +36,9 @@ const QUIET: TodaySummary = {
   next_up: [],
   batches: [],
 };
+const FIGURES: TodayFigures = { level_correct_week: { correct: 9, read: 12 }, samples: [{ level_group: "level_correct", waiting: 2 }], long_wait: 1 };
 const NOTHING_ASSIGNED = { sets: [], scores: { claim: { notes: 0 } } } as unknown as TrainingOverview;
-const KEYS = ["today", "practice-setup", "team", "plan-status", "training", "places"];
+const KEYS = ["today", "today-figures", "practice-setup", "team", "plan-status", "training", "places"];
 
 function signIn(role: Role): void {
   setSession({ access_token: "token", user: { ...CODER, role } });
@@ -48,6 +49,7 @@ describe("TodayScreen", () => {
     vi.clearAllMocks();
     KEYS.forEach(forgetRemote);
     vi.mocked(getToday).mockResolvedValue(QUIET);
+    vi.mocked(getTodayFigures).mockResolvedValue(FIGURES);
     vi.mocked(getSetup).mockResolvedValue(setupWith());
     vi.mocked(getTeam).mockResolvedValue(teamOf(1));
     vi.mocked(getPlanStatus).mockResolvedValue(planStatus());
@@ -101,11 +103,13 @@ describe("TodayScreen", () => {
     expect(screen.queryByRole("region", { name: "Get set up" })).not.toBeInTheDocument();
   });
 
-  it("starts a coder on their own next note and never asks for the practice setup", async () => {
+  it("starts a coder on their own next note, shows the samples to check and never asks for the practice setup", async () => {
     signIn("coder");
     vi.mocked(getToday).mockResolvedValue({ ...QUIET, waiting: 1, next_up: [{ ...ROW, id: "note-7", assigned_to: CODER.id }] });
     render(<TodayScreen />);
     expect(await screen.findByRole("link", { name: "Start reviewing" })).toHaveAttribute("href", "/notes/note-7?lane=coder");
+    const checks = await screen.findByRole("region", { name: "Checks" });
+    expect(within(checks).getByRole("link", { name: "Level correct samples to check, 2" })).toHaveAttribute("href", "/queue?group=level_correct");
     expect(getSetup).not.toHaveBeenCalled();
   });
 
@@ -118,6 +122,7 @@ describe("TodayScreen", () => {
     signIn("biller");
     render(<TodayScreen />);
     expect(await screen.findByRole("link", { name: "Start billing" })).toHaveAttribute("href", "/billing");
+    expect(getTodayFigures).not.toHaveBeenCalled();
   });
 
   it("shows open assigned training so it is reachable without a sidebar entry", async () => {

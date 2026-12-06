@@ -8,16 +8,17 @@ import { useShortcuts } from "@/components/shared/shortcuts/useShortcuts";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { usePlaceNames } from "@/hooks/usePlaceNames";
-import { useRemote } from "@/hooks/useRemote";
-import type { TodaySummary, User } from "@/lib/api/types";
-import { getToday } from "@/lib/api/work";
+import { useRemote, type Remote } from "@/hooks/useRemote";
+import type { TodayFigures, TodaySummary, User } from "@/lib/api/types";
+import { getToday, getTodayFigures } from "@/lib/api/work";
 import { formatDay } from "@/lib/format";
-import { canUse } from "@/lib/roles";
+import { canDo, canUse } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { FirstRunChecklist } from "./checklist/FirstRunChecklist";
 import { useFirstRun } from "./checklist/useFirstRun";
 import { AssignedTrainingCard } from "./components/AssignedTrainingCard";
 import { BeingRead } from "./components/BeingRead";
+import { FigureCells } from "./components/FigureCells";
 import { LaneCells } from "./components/LaneCells";
 import { TodayActions } from "./components/TodayActions";
 import { UpNext } from "./components/UpNext";
@@ -26,14 +27,22 @@ import { GroupCells } from "./components/GroupCells";
 import { startFor } from "./todayStart";
 
 const REMOTE_TEXT = { loading: TODAY_TEXT.loading, empty: TODAY_TEXT.empty, retry: TODAY_TEXT.retry };
+const FIGURES_KEY = "today-figures";
 
-function TodayBody({ data, user }: { data: TodaySummary; user: User }) {
+interface TodayBodyProps {
+  data: TodaySummary;
+  user: User;
+  figures: Remote<TodayFigures> | null;
+}
+
+function TodayBody({ data, user, figures }: TodayBodyProps) {
   const placeNames = usePlaceNames();
   const role = user.role;
   return (
     <>
       <LaneCells counts={data.lanes} reasons={data.provider_reasons} user={user} />
       <GroupCells counts={data.groups} user={user} />
+      {figures ? <FigureCells remote={figures} user={user} /> : null}
       <div className="flex flex-wrap items-start gap-6">
         {canUse(role, "queue") ? <UpNext rows={data.next_up} placeNames={placeNames} /> : null}
         <BeingRead
@@ -50,6 +59,8 @@ function TodayBody({ data, user }: { data: TodaySummary; user: User }) {
 function TodayContent({ user }: { user: User }) {
   const router = useRouter();
   const today = useRemote("today", getToday);
+  const checks = canDo(user.role, "approve");
+  const figures = useRemote(checks ? FIGURES_KEY : null, getTodayFigures);
   const [now] = useState(() => new Date());
   const summary = today.state.status === "success" ? today.state.data : null;
   const start = summary ? startFor(user.role, summary, user.id) : null;
@@ -71,7 +82,7 @@ function TodayContent({ user }: { user: User }) {
       <FirstRunChecklist firstRun={firstRun} lead={checklistLeads} />
       <AssignedTrainingCard enabled={canUse(user.role, "queue")} />
       <RemoteView state={today.state} text={REMOTE_TEXT} onRetry={today.reload}>
-        {(data) => <TodayBody data={data} user={user} />}
+        {(data) => <TodayBody data={data} user={user} figures={checks ? figures : null} />}
       </RemoteView>
     </>
   );
