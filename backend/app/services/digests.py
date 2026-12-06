@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -34,7 +34,8 @@ DIGEST_TIME = time(7)
 DIGEST_SENT = "digest sent"
 PREFERENCE_CHANGED = "digest preference"
 HELP_HEADING = "Needs your help"
-LEVEL_SHARE_LABEL = "Level correct this week"
+LEVEL_SHARE_LABEL = "Level correct in the last 7 days"
+SHARE_DAYS = timedelta(days=7)
 LANE_NAMES = {
     "approve": "Ready to approve",
     "coder": "Needs a coder",
@@ -161,7 +162,7 @@ async def _send_practice_digest(db: AsyncSession, messenger: Messenger, practice
     counts = await practice_attention(db, practice.id, now=now)
     people = await _recipients(db, practice.id)
     inbox = await unread_admin_inbox(db, practice.id, [person.id for person in people if person.role == ADMIN_ROLE])
-    share = await level_share(db, practice.id, practice.zone, now=now)
+    share = await level_share(db, practice.id, start=now - SHARE_DAYS, end=now)
     sent, escalated = 0, False
     for person in people:
         help_items = items_for(person.role, {**counts, ADMIN_INBOX: inbox.get(person.id, 0)})

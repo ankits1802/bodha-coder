@@ -58,10 +58,11 @@ def test_a_print_footer_anywhere_on_the_page_counts_as_a_page_footer():
     assert chatbots_named("https://claude.ai/chat/0f1e2d3c 2/3") == ("Claude",)
 
 
-def test_a_page_title_naming_a_chatbot_counts_in_a_header_and_in_the_pdf_title():
-    stamped = _page(f"{HEADER} Discharge summary - Claude", *BODY)
+def test_a_page_title_naming_a_chatbot_counts_in_a_printed_header_and_in_the_pdf_title():
+    stamped = _page(f"{HEADER} Discharge summary - Claude", *BODY, "https://example.org/share/visit 1/2")
 
     assert _signals([stamped])["header_footer"] is True
+    assert _signals([_page(f"{HEADER} Discharge summary - Claude", *BODY)])["header_footer"] is False
     assert _signals([_page(*BODY)], {"Title": "Visit summary | Perplexity"})["pdf_metadata"] is True
     assert _signals([_page(*BODY)], {"Producer": "ChatGPT export"})["pdf_metadata"] is True
     assert _signals([_page(*BODY)], {"Title": "Progress note", "Producer": "Skia/PDF m131"})["pdf_metadata"] is False
@@ -76,6 +77,31 @@ def test_a_person_named_like_a_chatbot_and_a_chatbot_named_in_the_body_are_not_s
     )
     assert chatbots_named("billing@claude.ai.example.org") == ()
     assert outside_ai_finding(read_draft_signs([middle], {}), 1) is None
+
+
+def test_ordinary_headers_names_and_clinical_words_are_not_chatbots():
+    edges = [
+        ["MRN 55821 | DOB 03/14/1950 | DUPONT, JEAN-CLAUDE", *BODY],
+        ["12/05/2026 3:41 PM Signed - Claude", *BODY],
+        [*BODY, "Patient has been asking ChatGPT about his diet and sugars."],
+        [*BODY, "Breast cancer with bone meta AI therapy continued"],
+    ]
+
+    for lines in edges:
+        assert outside_ai_finding(read_draft_signs([_page(*lines)], {}), 1) is None, lines[0]
+    assert _signals([_page(*BODY)], {"Title": "Progress Note - DUPONT, JEAN-CLAUDE"})["pdf_metadata"] is False
+
+
+def test_problem_lists_and_clinical_phrasing_beside_em_dashes_raise_nothing():
+    plain = [
+        [f"# {line}" for line in DASHED],
+        [*DASHED, "Absolutely no NSAIDs given the kidney function."],
+        [*DASHED, "certainly worth a repeat level next week"],
+        [*DASHED, "Please let me know if you would like me to see her again."],
+    ]
+
+    for lines in plain:
+        assert read_draft_signs([_page(*BODY, *lines)], {}).raised is False, lines[-1]
 
 
 def test_em_dashes_in_nearly_every_line_alone_raise_nothing():

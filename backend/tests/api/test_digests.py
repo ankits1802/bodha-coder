@@ -220,8 +220,8 @@ async def test_an_admin_reads_the_weeks_level_correct_share_in_the_summary(harne
 
     sent = await _digests(harness, HALF_PAST_SEVEN_IN_CHICAGO)
 
-    assert "Level correct this week: 100% (1 of 1)" in sent[ADMIN].splitlines()
-    assert not any(line.startswith("Level correct this week") for line in sent[CODER].splitlines())
+    assert "Level correct in the last 7 days: 100% (1 of 1)" in sent[ADMIN].splitlines()
+    assert not any(line.startswith("Level correct in the last") for line in sent[CODER].splitlines())
 
 
 def test_the_share_line_shows_a_tenth_of_a_percent_and_is_left_out_when_nothing_was_read():
@@ -231,8 +231,8 @@ def test_the_share_line_shows_a_tenth_of_a_percent_and_is_left_out_when_nothing_
     def lines(share: LevelShare) -> list[str]:
         return digest_text(practice, DigestParts(lanes, 0, [], True, share)).splitlines()
 
-    assert "Level correct this week: 66.7% (2 of 3)" in lines(LevelShare(correct=2, read=3))
-    assert not any(line.startswith("Level correct this week") for line in lines(LevelShare(correct=0, read=0)))
+    assert "Level correct in the last 7 days: 66.7% (2 of 3)" in lines(LevelShare(correct=2, read=3))
+    assert not any(line.startswith("Level correct in the last") for line in lines(LevelShare(correct=0, read=0)))
 
 
 def test_notes_from_an_outside_ai_tool_reach_admins_and_compliance_after_copied_text_but_not_coders():

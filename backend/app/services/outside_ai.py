@@ -84,21 +84,19 @@ TABLE_RULE = re.compile(r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$")
 TABLE_ROW = re.compile(r"^\|.*\|$")
 MARKUP = (
     re.compile(r"\*\*[^*\n]+\*\*"),
-    re.compile(r"^#{1,6}\s+\S"),
+    re.compile(r"^#{2,6}\s+\S"),
     re.compile(r"^(?:-{3}|\*{3}|_{3})$"),
     TABLE_RULE,
 )
-BOILERPLATE = tuple(
-    re.compile(pattern, re.IGNORECASE)
-    for pattern in (
-        r"^(?:certainly|absolutely)\b",
-        r"^(?:sure|of course)!",
-        r"^here(?:\s+is|['\u2019]s)\s+(?:a|an|the|your)\b",
-        r"\bi hope this helps\b",
-        r"\bas an ai\b",
-        r"\blet me know if you(?:['\u2019]d| would)? like\b",
-        r"\bwould you like me to\b",
-    )
+BOILERPLATE = (
+    re.compile(r"^(?:Certainly|Absolutely|Sure|Of course)[!,]"),
+    re.compile(r"^Here(?:\s+is|['\u2019]s)\s+(?:a|an|the|your)\b"),
+    re.compile(r"\bI hope this helps\b", re.IGNORECASE),
+    re.compile(r"\bas an AI\b", re.IGNORECASE),
+)
+SOFT_BOILERPLATE = (
+    re.compile(r"\blet me know if you(?:['\u2019]d| would)? like\b", re.IGNORECASE),
+    re.compile(r"\bwould you like me to\b", re.IGNORECASE),
 )
 
 
@@ -125,24 +123,26 @@ class DraftReading:
         return self.strong or len(weak) >= WEAK_SIGNALS_NEEDED
 
 
-def chatbots_named(text: str, *, title: str | None = None) -> tuple[str, ...]:
+def chatbots_named(text: str, *, title: str | None = None, words: bool = True) -> tuple[str, ...]:
     return tuple(
-        name
-        for name, anywhere, titles in _MATCHERS
-        if any(pattern.search(text) for pattern in anywhere)
-        or (title is not None and any(pattern.search(title) for pattern in titles))
+        matcher.name
+        for matcher in _MATCHERS
+        if any(pattern.search(text) for pattern in matcher.hosts)
+        or (words and any(pattern.search(text) for pattern in matcher.words))
+        or (title is not None and any(pattern.search(title) for pattern in matcher.titles))
     )
 
 
 def read_draft_signs(pages: Sequence[str], metadata: Mapping[str, str]) -> DraftReading:
     page_lines = [_lines(page) for page in pages]
-    framing = [line for lines in page_lines for line in _framing(lines)]
+    framing = [(line, _printed(lines)) for lines in page_lines for line in _framing(lines)]
     body = [line for lines in page_lines for line in lines]
     texts = [line for line in body if len(line.split()) >= TEXT_LINE_WORDS]
-    named = tuple(line for line in framing if _line_chatbots(line))
+    hits = [(line, _line_chatbots(line, printed)) for line, printed in framing]
+    named = tuple(dict.fromkeys(line for line, bots in hits if bots))
     fields = tuple(name for name in METADATA_FIELDS if _field_chatbots(name, metadata.get(name, "")))
     dashed = tuple(line for line in texts if EM_DASH in line)
-    canned = tuple(line for line in body if any(pattern.search(line) for pattern in BOILERPLATE))
+    canned = _canned(body)
     marked = _markdown(body)
     signs = (
         Sign(HEADER_FOOTER, named, bool(named)),
@@ -151,7 +151,7 @@ def read_draft_signs(pages: Sequence[str], metadata: Mapping[str, str]) -> Draft
         Sign(MARKDOWN, marked, len(marked) >= MARKDOWN_LINES),
         Sign(EM_DASHES, dashed, len(dashed) >= EM_DASH_LINES and len(dashed) >= EM_DASH_SHARE * len(texts)),
     )
-    found = {bot for line in named for bot in _line_chatbots(line)}
+    found = {bot for _, bots in hits for bot in bots}
     found |= {bot for name in fields for bot in _field_chatbots(name, metadata[name])}
     return DraftReading(signs, tuple(sorted(found)), len(texts))
 
@@ -186,18 +186,33 @@ def _host(host: str) -> re.Pattern[str]:
 
 
 def _word(word: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<!\w){re.escape(word)}(?!\w)", re.IGNORECASE)
+    return re.compile(rf"(?<!\w){re.escape(word)}(?!\w)")
 
 
 def _title(name: str) -> re.Pattern[str]:
-    return re.compile(rf"(?:^|[{re.escape(SEPARATORS)}]\s*){re.escape(name)}\s*$", re.IGNORECASE)
+    return re.compile(rf"(?:^|\s[{re.escape(SEPARATORS)}]\s+){re.escape(name)}\s*$", re.IGNORECASE)
+
+
+def _whole(name: str) -> re.Pattern[str]:
+    return re.compile(rf"^{re.escape(name)}$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class _Matcher:
+    name: str
+    hosts: tuple[re.Pattern[str], ...]
+    words: tuple[re.Pattern[str], ...]
+    titles: tuple[re.Pattern[str], ...]
+    alone: tuple[re.Pattern[str], ...]
 
 
 _MATCHERS = tuple(
-    (
+    _Matcher(
         bot.name,
-        tuple(_host(host) for host in bot.hosts) + tuple(_word(word) for word in bot.words),
+        tuple(_host(host) for host in bot.hosts),
+        tuple(_word(word) for word in bot.words),
         tuple(_title(name) for name in bot.titles),
+        tuple(_whole(name) for name in bot.titles),
     )
     for bot in CHATBOTS
 )
@@ -216,9 +231,24 @@ def _is_print_line(line: str) -> bool:
     return PRINT_STAMP.match(line) is not None or PAGE_COUNTER.search(line) is not None
 
 
-def _line_chatbots(line: str) -> tuple[str, ...]:
+def _printed(lines: list[str]) -> bool:
+    return any(PAGE_COUNTER.search(line) for line in lines)
+
+
+def _line_chatbots(line: str, printed: bool) -> tuple[str, ...]:
     stamp = PRINT_STAMP.match(line)
-    return chatbots_named(line, title=line[stamp.end() :].strip() if stamp else line)
+    title = line[stamp.end() :].strip() if stamp and printed else None
+    named = chatbots_named(line, title=title, words=_is_print_line(line))
+    alone = tuple(matcher.name for matcher in _MATCHERS if any(pattern.match(line) for pattern in matcher.alone))
+    return tuple(dict.fromkeys(named + alone))
+
+
+def _canned(lines: list[str]) -> tuple[str, ...]:
+    strong = {line for line in lines if any(pattern.search(line) for pattern in BOILERPLATE)}
+    if not strong:
+        return ()
+    soft = {line for line in lines if any(pattern.search(line) for pattern in SOFT_BOILERPLATE)}
+    return tuple(line for line in lines if line in strong or line in soft)
 
 
 def _field_chatbots(field: str, value: str) -> tuple[str, ...]:

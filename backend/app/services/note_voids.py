@@ -11,6 +11,7 @@ from app.models import VOIDED, AddendumRequest, Analysis, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
+from app.services.round_members import leave_if_moved
 
 __all__ = [
     "REASON_LENGTH",
@@ -105,6 +106,7 @@ async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:
     note.voided_at, note.voided_by, note.void_reason = utcnow(), actor.user.id, why
     record_note_change(db, actor, note, "status", old=previous, new=VOIDED, reason=why)
     record_access(db, actor, VOIDED_ACTION, note_id=note.id, detail=f"was {previous}")
+    await leave_if_moved(db, note, None)
 
 
 async def _refuse_taken_file(db: AsyncSession, note: Note) -> None:

@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import Exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Note, PracticeMembership, utcnow
+from app.models import VOIDED, Note, PracticeMembership, utcnow
 from app.models.review_rounds import (
     APPROVABLE,
     CHANGED,
@@ -93,8 +93,10 @@ async def samples_to_check(db: AsyncSession, practice_id: str) -> dict[str, int]
         select(ReviewRound.level_group, func.count())
         .select_from(RoundNote)
         .join(ReviewRound, ReviewRound.id == RoundNote.round_id)
+        .join(Note, Note.id == RoundNote.note_id)
         .where(
             RoundNote.practice_id == practice_id,
+            Note.status != VOIDED,
             RoundNote.sampled.is_(True),
             RoundNote.result.is_(None),
             RoundNote.released_at.is_(None),

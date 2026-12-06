@@ -859,8 +859,8 @@ theme. It holds:
   days (linking to that list) and provider requests that expired, notes due with no one assigned, samples
   to check in each colour, notes Bodha could not read, compliance cases past due, new copied-text patterns and notes with signs of an outside AI tool in the last day, refused emailed notes,
   failed EHR pulls, invites that expired before the person joined (resend them from Team), and payment,
-  plan, claim or join notices. An admin's daily summary also gives **Level correct this week** with its
-  count, on weeks Bodha has read a visit level.
+  plan, claim or join notices. An admin's daily summary also gives **Level correct in the last 7 days**
+  with its count, when Bodha read a visit level in them.
 
 ### Appearance
 

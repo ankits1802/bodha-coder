@@ -71,3 +71,16 @@ async def test_a_group_with_sampling_off_and_nothing_to_check_is_left_out(harnes
         "samples": [{"level_group": "billed_lower", "waiting": 0}],
         "long_wait": 0,
     }
+
+
+async def test_a_voided_sample_leaves_its_round_and_is_no_longer_waiting_to_be_checked(harness, icd_catalog):
+    practice = await _week_of_notes(harness, icd_catalog)
+    round_ = await draw(harness, practice, GREEN)
+    voided = round_["samples"][0]["note_id"]
+
+    response = await harness.client.post(
+        "/api/notes/void", headers=practice.admin, json={"note_ids": [voided], "reason": "Uploaded twice"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert (await harness.client.get(FIGURES, headers=practice.admin)).json()["samples"][0]["waiting"] == 1

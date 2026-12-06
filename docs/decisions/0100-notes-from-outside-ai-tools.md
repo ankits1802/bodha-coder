@@ -97,3 +97,21 @@ footer are that text's first and last lines.
   title; a panel of its own was not worth a second Month menu on the page.
 - Amends [0084](0084-morning-email-names-what-needs-help.md) (one more item in the morning email) and
   [0091](0091-repeat-visit-windows.md) (a third pattern source).
+
+## Amended after review
+
+A review ran ordinary notes through the check and found false signs; these rules replace the ones above where
+they differ.
+
+- **Names.** A chatbot's product words (ChatGPT, Google Gemini, Meta AI and the rest) count only on a print line
+  (a line starting with a date and time, or ending with an address and a page counter) or in the PDF metadata,
+  and match with their capitals, so "bone meta AI therapy" and a patient "asking ChatGPT about his diet" in the
+  last line raise nothing. Web addresses still count on any header or footer line.
+- **Page titles.** A title naming a chatbot counts in the PDF Title, on a date-and-time line of a page that also
+  carries a browser footer (address and page counter), or as a header or footer line that is the name alone. A
+  separator counts only with spaces around it, so "DUPONT, JEAN-CLAUDE" and an EHR stamp "Signed - Claude" on a
+  page without a browser footer raise nothing.
+- **Markdown.** A single `#` heading is not markup (problem lists use it); `##` and deeper are.
+- **Chatbot wording.** "Certainly", "Absolutely", "Sure" and "Of course" count only capitalised at the start of a
+  line and followed by "!" or ","; "let me know if you would like" and "would you like me to" count only beside
+  another chatbot phrase, so a consult letter's closing line is not a sign.

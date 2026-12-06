@@ -37,7 +37,7 @@ records how its level was reached ([0078](0078-evidence-locked-visit-levels.md))
   people who keep it on. For admins, "Provider questions with no answer after 48 hours" becomes **Notes waiting on
   providers more than 2 days**, linking to the Asked: More than 2 days view; sending it still marks the requests
   behind it escalated. **Level correct samples to check** and **Billed lower samples to check** join the help
-  items, each linking to its group. Admins' summary adds **Level correct this week: 82% (41 of 50)** when a visit
+  items, each linking to its group. Admins' summary adds **Level correct in the last 7 days: 82% (41 of 50)** (the last 7 days rather than the calendar week, amended after review: at 07:00 on a Monday the week holds nothing yet) when a visit
   level was read this week (a tenth of a percent at most, as on Today). Counts and links only, never a patient.
 - **Least-certain picks.** After the random stratified sample and the risk picks, a round adds the notes where
   Bodha's reading is least certain (`services.level_doubt`). Each note's doubt is the number of these signs in the

@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,8 +34,7 @@ class LevelShare:
         return f"{self.correct * 100 / self.read:.{DECIMALS}f}".removesuffix(".0")
 
 
-async def level_share(db: AsyncSession, practice_id: str, zone: ZoneInfo, *, now: datetime) -> LevelShare:
-    start, end = week_bounds(now, zone)
+async def level_share(db: AsyncSession, practice_id: str, *, start: datetime, end: datetime) -> LevelShare:
     read_in_week = select(Analysis.note_id).where(
         Analysis.revision == FIRST_READING, Analysis.finished_at >= start, Analysis.finished_at < end
     )
@@ -66,6 +64,7 @@ async def today_figures(db: AsyncSession, actor: Actor, *, now: datetime) -> dic
     samples = sample_figures(practice, await samples_to_check(db, practice.id))
     if actor.role != ADMIN_ROLE:
         return {"level_correct_week": None, "samples": samples, "long_wait": None}
-    share = await level_share(db, practice.id, actor.zone, now=now)
+    start, end = week_bounds(now, actor.zone)
+    share = await level_share(db, practice.id, start=start, end=end)
     waits = await long_wait_count(db, practice.id, now=now)
     return {"level_correct_week": asdict(share), "samples": samples, "long_wait": waits}
