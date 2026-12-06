@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.bodies import Body
 from app.api.responses.base import ExactRoute
-from app.api.responses.rounds import GroupRound, RoundApproved, SampledGroup
+from app.api.responses.rounds import GroupRound, RoundApproved, SampledGroup, SampleResult
 from app.api.wiring import Mail, Sealer
 from app.core.deps import Actor, Db, require
 from app.core.roles import APPROVERS, NOTE_READERS
@@ -22,7 +22,7 @@ class DrawBody(Body):
 
 
 class CheckBody(Body):
-    agreed: bool
+    result: SampleResult
 
 
 @router.get("/{level_group}", response_model=GroupRound)
@@ -38,7 +38,7 @@ async def draw(body: DrawBody, db: Db, actor: Approver) -> dict[str, Any]:
 
 @router.post("/{round_id}/samples/{note_id}", response_model=GroupRound)
 async def check(round_id: str, note_id: str, body: CheckBody, db: Db, actor: Approver) -> dict[str, Any]:
-    round_ = await review_rounds.check_sample(db, actor, round_id, note_id, agreed=body.agreed)
+    round_ = await review_rounds.check_sample(db, actor, round_id, note_id, result=body.result)
     return await review_rounds.round_view(db, actor, round_.level_group)
 
 

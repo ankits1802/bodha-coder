@@ -75,15 +75,6 @@ export const LANE_VIEWS: readonly LaneView[] = [
   { key: "compliance", lane: "compliance", reason: null, label: LANE_LABELS.compliance },
 ];
 
-export const RETURN_REASONS: readonly ReturnReason[] = [
-  "level_not_supported",
-  "documentation_missing",
-  "coding_error",
-  "ask_provider",
-  "payer_policy",
-  "other",
-];
-
 export const RETURN_REASON_LABELS: Record<ReturnReason, string> = {
   level_not_supported: "Level not supported",
   documentation_missing: "Documentation missing",

@@ -26,7 +26,7 @@ from app.models import (
 )
 from app.services.code_sets import latest_codes_for
 from app.services.copied_text_report import copied_text_counts
-from app.services.finding import SEVERE_AUDIT
+from app.services.finding import SEVERE_AUDIT, VISIT_KIND
 from app.services.placement import SETTLED_STATUSES
 from app.services.query_governance import ASKED_STATUSES
 
@@ -209,7 +209,7 @@ def _visits_in(practice_id: str, first: date, after: date) -> tuple[Any, ...]:
 
 
 async def _visits(db: AsyncSession, practice_id: str, first: date, after: date) -> list[MonthVisit]:
-    em = (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == "em")
+    em = (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == VISIT_KIND)
     rows = (
         await db.execute(
             select(

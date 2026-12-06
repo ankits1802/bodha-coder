@@ -9,11 +9,12 @@ from app.api.responses.review_records import (
     RequestPurpose,
     SnapshotRecord,
 )
+from app.api.responses.rounds import SampleResult
 from app.api.responses.work import NoteSummary
 from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
-from app.models.review_rounds import SAMPLE_RESULTS, SAMPLED_GROUPS
+from app.models.review_rounds import SAMPLED_GROUPS
 from app.services.page_words import WORDS_STATES
 
 __all__ = [
@@ -91,6 +92,7 @@ class NoteHeader(NoteSummary):
     provider: ProviderRef
     voided: VoidInfo | None
     returned: ReturnView | None
+    word_original: bool
 
 
 class TextRevision(View):
@@ -321,7 +323,7 @@ class AddendumRequestView(View):
 class NoteSample(View):
     round_id: str
     level_group: Literal[SAMPLED_GROUPS]
-    result: Literal[SAMPLE_RESULTS] | None
+    result: SampleResult | None
 
 
 class NoteDetail(View):

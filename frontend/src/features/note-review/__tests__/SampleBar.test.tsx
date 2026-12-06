@@ -27,7 +27,7 @@ describe("sample bar", () => {
     render(<SampleBar detail={sampled(null)} canCheck onChecked={onChecked} />);
     expect(screen.getByRole("region", { name: "Sample check" })).toHaveTextContent("In the billed-lower sample");
     await userEvent.click(screen.getByRole("button", { name: "Bodha is right for Ana Diaz" }));
-    expect(checkSample).toHaveBeenCalledWith("round-1", "note-1", true);
+    expect(checkSample).toHaveBeenCalledWith("round-1", "note-1", "agreed");
     expect(onChecked).toHaveBeenCalledTimes(1);
   });
 

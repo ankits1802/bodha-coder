@@ -17,7 +17,7 @@ from app.services.defense_record_layout import (
     packet_moment,
     record_blocks,
 )
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 
 __all__ = [
     "ADDENDUM_LABEL",
@@ -33,7 +33,12 @@ __all__ = [
 
 TITLE = "Audit defense packet"
 NOT_RECORDED = "Not recorded"
-KIND_LABELS = {"em": "Visit level", "diagnosis": "Diagnosis", "code_review": "Procedure code", "modifier": "Modifier"}
+KIND_LABELS = {
+    VISIT_KIND: "Visit level",
+    "diagnosis": "Diagnosis",
+    "code_review": "Procedure code",
+    "modifier": "Modifier",
+}
 MDM_ELEMENTS = (
     ("problems", "Problems addressed"),
     ("data", "Data reviewed and analysed"),

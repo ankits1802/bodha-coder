@@ -55,3 +55,5 @@ tier instead of a plan. No Bodha subscription existed in Stripe on that day.
 Amends [0028](0028-subscription-billing.md) (per-provider plans and PayPal),
 [0044](0044-organizations-and-domain-join.md) (combined billing quantity) and
 [0071](0071-service-tiers.md) (card billing per provider).
+
+Amended by [0102](0102-engineering-leftovers-of-6-december.md): `infra/tofu` no longer sets `STRIPE_PRICE_*` or the PayPal plan ids; `billing.stripe` decides whether the tasks get the Stripe secrets.

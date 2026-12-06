@@ -3,9 +3,10 @@ from typing import Literal
 from app.api.responses.base import View
 from app.models.review_rounds import ROUND_STATUSES, SAMPLE_RESULTS, SAMPLED_GROUPS
 
-__all__ = ["GroupRound", "RoundApproved", "RoundDetail", "RoundSample", "SampledGroup"]
+__all__ = ["GroupRound", "RoundApproved", "RoundDetail", "RoundSample", "SampleResult", "SampledGroup"]
 
 SampledGroup = Literal[SAMPLED_GROUPS]
+SampleResult = Literal[SAMPLE_RESULTS]
 
 
 class RoundSample(View):
@@ -14,7 +15,7 @@ class RoundSample(View):
     provider_name: str
     service_date: str
     assigned_to: str | None
-    result: Literal[SAMPLE_RESULTS] | None
+    result: SampleResult | None
 
 
 class RoundDetail(View):

@@ -2143,6 +2143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/document/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["word_original_api_notes__note_id__document_original_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/{note_id}/document/words": {
         parameters: {
             query?: never;
@@ -4765,7 +4781,7 @@ export interface components {
             items: components["schemas"]["Charge"][];
         };
         CheckBody: {
-            agreed: boolean;
+            result: "agreed" | "changed";
         };
         CheckTiers: {
             audit: "coding" | "queries" | "complete";
@@ -5032,10 +5048,9 @@ export interface components {
             claim: components["schemas"]["ElementComparison"];
         };
         ComplianceBody: {
-            decision: "confirm" | "return" | "keep";
+            decision: "confirm" | "keep";
             override?: components["schemas"]["OverrideBody"] | null;
             reason?: string | null;
-            return_reason?: components["schemas"]["ReturnReasonBody"] | null;
         };
         ComplianceList: {
             items: components["schemas"]["ComplianceRow"][];
@@ -6307,6 +6322,7 @@ export interface components {
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
             visit_type: string;
             voided: components["schemas"]["VoidInfo"] | null;
+            word_original: boolean;
         };
         NoteHistory: {
             analyses: components["schemas"]["AnalysisRevision"][];
@@ -7159,10 +7175,6 @@ export interface components {
         };
         RetryBody: {
             note_ids?: string[] | null;
-        };
-        ReturnReasonBody: {
-            note?: string | null;
-            reason: "level_not_supported" | "documentation_missing" | "coding_error" | "ask_provider" | "payer_policy" | "other";
         };
         ReturnRecord: {
             at: string;
@@ -15291,6 +15303,61 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    word_original_api_notes__note_id__document_original_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
                 };
             };
             401: {

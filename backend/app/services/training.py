@@ -13,10 +13,11 @@ from app.services.agreement import summarize
 from app.services.audit_log import record_access
 from app.services.audit_samples import reference_elements
 from app.services.blind_review import reviewer_item
+from app.services.finding import VISIT_KIND
 
 __all__ = ["FEEDBACK_KINDS", "my_training", "training_feedback"]
 
-FEEDBACK_KINDS = ("em", "diagnosis", "modifier", "code_review")
+FEEDBACK_KINDS = (VISIT_KIND, "diagnosis", "modifier", "code_review")
 
 
 async def my_training(db: AsyncSession, actor: Actor) -> dict[str, Any]:

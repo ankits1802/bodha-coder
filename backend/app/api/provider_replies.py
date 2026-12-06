@@ -17,7 +17,7 @@ from app.services import level_changes, provider_session, provider_signing, requ
 from app.services.addenda import shown_questions
 from app.services.addendum_text import Answer
 from app.services.attestations import attestation_for
-from app.services.note_files import NotePdf, served_pdf
+from app.services.note_files import ServedDocument, served_pdf
 
 __all__ = [
     "answer_level",
@@ -54,7 +54,7 @@ async def document_url(db: AsyncSession, store: ObjectStore, actor: ProviderActo
     return await store.signed_url(key, seconds=get_settings().pdf_link_seconds)
 
 
-async def document_file(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> NotePdf:
+async def document_file(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> ServedDocument:
     return await served_pdf(store, await provider_session.provider_pdf_note(db, actor, note_id))
 
 

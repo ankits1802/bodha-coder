@@ -5,15 +5,16 @@ import { useState } from "react";
 import { DefensePacketButton } from "@/components/shared/defense/DefensePacketButton";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { Button } from "@/components/ui/Button";
+import { DownloadButton } from "@/components/ui/DownloadButton";
 import { Select } from "@/components/ui/Select";
-import { voidNotes } from "@/lib/api/notes";
+import { downloadAuditPackage } from "@/lib/api/defensibility";
+import { downloadWordOriginal, voidNotes } from "@/lib/api/notes";
 import type { NoteHeader } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
 import { VOID_REASON_MAX, VOID_REASON_MIN } from "@/lib/validation";
 import type { ReviewPermissions } from "../permissions";
 import { REVIEW_TEXT } from "../strings";
 import { AssigneeControl } from "./AssigneeControl";
-import { AuditPackageButton } from "./AuditPackageButton";
 import { PayerSelect } from "./PayerSelect";
 
 interface NoteToolsProps {
@@ -59,8 +60,13 @@ export function NoteTools({ note, permissions, readAgainPending, onVisitType, on
           {words.readAgain}
         </Button>
       ) : null}
+      {note.word_original ? (
+        <DownloadButton size="sm" label={words.wordOriginal} fileName={words.wordOriginalFile} download={() => downloadWordOriginal(note.id)} />
+      ) : null}
       <DefensePacketButton noteId={note.id} size="sm" />
-      {permissions.auditPackage ? <AuditPackageButton noteId={note.id} /> : null}
+      {permissions.auditPackage ? (
+        <DownloadButton size="sm" label={words.auditPackage} fileName={words.auditPackageFile} download={() => downloadAuditPackage(note.id)} />
+      ) : null}
       {permissions.voidNote ? (
         <Button size="sm" variant="plain" onClick={() => setVoiding(true)}>
           {words.void}

@@ -20,7 +20,7 @@ from app.services.compliance_queries import FLAGGER_REFUSED
 from app.services.finding import VISIT_KIND
 from app.services.findings import Finding
 from app.services.level_changes import level_request
-from app.services.note_returns import ReturnReason, return_to_coder, undecided_items
+from app.services.note_returns import undecided_items
 from app.services.override_reasons import (
     OTHER_REASON,
     OverrideReason,
@@ -39,6 +39,7 @@ from app.services.signatures import person_signature
 
 __all__ = [
     "APPROVED_REASON",
+    "COMPLIANCE_DECISIONS",
     "ROUND_STATEMENT",
     "SHARED_ROUND_STATEMENT",
     "SIGNED_STATEMENTS",
@@ -60,7 +61,7 @@ MISSING_REASONS = "choose a reason for each choice that departs from Bodha befor
 UNDECIDED_RETURN = "decide again on what compliance returned before approving"
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
-NO_RETURN_REASON = "choose why the note goes back to the coder"
+COMPLIANCE_DECISIONS = ("confirm", "keep")
 ROUND_STATEMENT = "I approve this claim in a review round whose random sample I checked and found right."
 SHARED_ROUND_STATEMENT = "I approve this claim in a review round whose random sample was checked and found right."
 SIGNED_STATEMENTS = {
@@ -165,24 +166,19 @@ async def compliance_decision(
     decision: str,
     reason: str | None,
     override: OverrideReason | None = None,
-    returned: ReturnReason | None = None,
 ) -> Note:
+    if decision not in COMPLIANCE_DECISIONS:
+        raise Invalid(f"{decision} is not a compliance decision")
     note = await open_note(db, actor, note_id)
     if note.lane != "compliance":
         raise Conflict("this note is not waiting for compliance")
     if note.flagged_by == actor.user.id:
         raise Forbidden(FLAGGER_REFUSED)
-    if decision == "return":
-        if returned is None:
-            raise Invalid(NO_RETURN_REASON)
-        await return_to_coder(db, actor, note, returned)
-        await db.commit()
-        return note
     if decision == "keep":
         if not reason:
             raise Invalid("explain why the billed level is kept")
         kept = override or checked_reason(OTHER_REASON, reason)
-        db.add(new_decision(note, actor, "em", "keep", kept))
+        db.add(new_decision(note, actor, VISIT_KIND, "keep", kept))
         await db.flush()
     if reason:
         record_access(db, actor, f"compliance {decision}", note_id=note.id, detail=reason)

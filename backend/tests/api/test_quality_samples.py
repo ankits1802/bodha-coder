@@ -229,6 +229,7 @@ BLIND_ROUTES = (
     "/document",
     "/document/file",
     "/document/words",
+    "/document/original",
     "/defense-packet",
     "/claim-checks",
     "/day",

@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
@@ -14,6 +15,11 @@ UNBOUND = "a job lock needs a session bound to an engine"
 async def get_session() -> AsyncIterator[AsyncSession]:
     async with SessionFactory() as session:
         yield session
+
+
+def violated_constraint(error: IntegrityError) -> str | None:
+    driver_error = getattr(error.orig, "orig", None)
+    return getattr(driver_error, "constraint_name", None)
 
 
 async def hold_transaction_lock(db: AsyncSession, name: str) -> None:

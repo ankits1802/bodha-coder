@@ -16,11 +16,9 @@ import {
 import type { ComplianceDecision } from "@/lib/api/types";
 import { openDocument } from "@/lib/openDocument";
 
-export type ComplianceChoice = Exclude<ComplianceDecision, "return">;
-
 interface ReviewCallbacks {
   approved: () => void;
-  complianceDone: (decision: ComplianceChoice) => void;
+  complianceDone: (decision: ComplianceDecision) => void;
   changed: () => void;
 }
 
@@ -28,7 +26,7 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
   const signatureGate = useSignatureGate();
   const approve = useAction(signatureGate.gated(() => approveNote(noteId)));
   const compliance = useAction(
-    signatureGate.gated((decision: ComplianceChoice, reason: string | null) => decideCompliance(noteId, decision, reason)),
+    signatureGate.gated((decision: ComplianceDecision, reason: string | null) => decideCompliance(noteId, decision, reason)),
   );
   const retry = useAction(() => retryNote(noteId));
   const reopen = useAction(() => reopenNote(noteId));
@@ -50,7 +48,7 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
     approve: async () => {
       if ((await approve.run()).ok) callbacks.approved();
     },
-    decideCompliance: async (decision: ComplianceChoice, reason: string | null) => {
+    decideCompliance: async (decision: ComplianceDecision, reason: string | null) => {
       const outcome = await compliance.run(decision, reason);
       if (outcome.ok) callbacks.complianceDone(decision);
       return outcome;

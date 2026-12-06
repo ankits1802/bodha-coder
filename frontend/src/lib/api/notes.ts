@@ -1,4 +1,4 @@
-import { request, requestFile } from "./client";
+import { request, requestFile, type DownloadedFile } from "./client";
 import type {
   ApprovedNotes,
   AskBody,
@@ -40,6 +40,10 @@ export async function getNoteDocumentFile(noteId: string, signal?: AbortSignal):
 
 export function getNoteDocumentWords(noteId: string, signal?: AbortSignal): Promise<DocumentWords> {
   return request<DocumentWords>(notePath(noteId, "/document/words"), { signal });
+}
+
+export function downloadWordOriginal(noteId: string): Promise<DownloadedFile> {
+  return requestFile(notePath(noteId, "/document/original"));
 }
 
 export function replaceNoteDocument(noteId: string, file: File): Promise<NoteState> {

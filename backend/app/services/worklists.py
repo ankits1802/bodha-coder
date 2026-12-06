@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.models.review_rounds import LEVEL_GROUPS
 from app.services.batch_progress import recent_batches
+from app.services.finding import VISIT_KIND
 from app.services.request_activity import ASKED
 
 PAGE_SIZE = 50
@@ -259,7 +260,7 @@ async def _em_actions(db: AsyncSession, analysis_ids: list[str]) -> dict[str, st
         return {}
     rows = await db.execute(
         select(Suggestion.analysis_id, Suggestion.action).where(
-            Suggestion.analysis_id.in_(analysis_ids), Suggestion.kind == "em"
+            Suggestion.analysis_id.in_(analysis_ids), Suggestion.kind == VISIT_KIND
         )
     )
     return {analysis_id: action for analysis_id, action in rows.all()}

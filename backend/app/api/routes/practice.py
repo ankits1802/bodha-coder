@@ -91,7 +91,8 @@ async def dismiss_first_run(db: Db, actor: Admin) -> None:
 
 @router.put("/practice/review-settings", response_model=ReviewSettings)
 async def save_review_settings(body: ReviewSettingsBody, db: Db, actor: Admin) -> dict[str, Any]:
-    return await practice_setup.save_review_settings(db, actor, body.model_dump())
+    values = practice_setup.ReviewSettingValues(**body.model_dump())
+    return await practice_setup.save_review_settings(db, actor, values)
 
 
 @router.get("/payers", response_model=list[PayerOption])

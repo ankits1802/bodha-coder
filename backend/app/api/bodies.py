@@ -16,13 +16,13 @@ from app.models import (
     OVERRIDE_NOTE_LENGTH,
     OVERRIDE_REASONS,
     QUEUE_VIEW_NAME_LENGTH,
-    RETURN_REASONS,
     SIGNATURE_SOURCES,
     SIGNER_NAME_LENGTH,
     TOUR_OUTCOMES,
     TOUR_VERSION_LIMIT,
 )
 from app.models.tables import LANE_REASONS
+from app.services.approval import COMPLIANCE_DECISIONS
 from app.services.note_voids import REASON_LENGTH
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
@@ -98,16 +98,10 @@ class FlagBody(Body):
     reason: str = Field(min_length=3, max_length=2000)
 
 
-class ReturnReasonBody(Body):
-    reason: Literal[RETURN_REASONS]
-    note: str | None = Field(default=None, max_length=OVERRIDE_NOTE_LENGTH)
-
-
 class ComplianceBody(Body):
-    decision: Literal["confirm", "return", "keep"]
+    decision: Literal[COMPLIANCE_DECISIONS]
     reason: str | None = Field(default=None, max_length=ACCESS_DETAIL_LENGTH)
     override: OverrideBody | None = None
-    return_reason: ReturnReasonBody | None = None
 
 
 class BulkApproveBody(Body):

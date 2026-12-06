@@ -19,7 +19,7 @@ __all__ = [
     "PDF_SUFFIX",
     "PDF_TYPE",
     "NoteFile",
-    "NotePdf",
+    "ServedDocument",
     "check_pdf",
     "check_size",
     "is_note_file",
@@ -43,7 +43,7 @@ class NoteFile:
 
 
 @dataclass(frozen=True)
-class NotePdf:
+class ServedDocument:
     content: bytes
     file_name: str
 
@@ -70,8 +70,8 @@ async def read_note_file(name: str, data: bytes) -> NoteFile:
     return await asyncio.to_thread(note_file, name, data)
 
 
-async def served_pdf(store: ObjectStore, note: Note) -> NotePdf:
-    return NotePdf(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}{PDF_SUFFIX}")
+async def served_pdf(store: ObjectStore, note: Note) -> ServedDocument:
+    return ServedDocument(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}{PDF_SUFFIX}")
 
 
 def check_pdf(name: str, data: bytes) -> None:

@@ -3,7 +3,8 @@ import type { TextItem, TextMarkedContent, TextStyle } from "pdfjs-dist/types/sr
 import type { OpenPdf, PdfFile, PdfPageSource, PdfRender, PdfTextRun } from "./pdfFile";
 
 export const PDF_ASSET_ROOT = "/pdfjs";
-const WORKER_FILE = "pdf.worker.min.mjs";
+export const PDF_WORKER_FILE = "pdf.worker.min.mjs";
+export const PDF_ASSET_FOLDERS = { decoders: "wasm/", fonts: "standard_fonts/", cmaps: "cmaps/" } as const;
 
 type PdfLibrary = typeof import("pdfjs-dist");
 
@@ -13,7 +14,7 @@ export function pdfAssetUrl(version: string, file = ""): string {
 
 async function library(): Promise<PdfLibrary> {
   const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfAssetUrl(pdfjs.version, WORKER_FILE);
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfAssetUrl(pdfjs.version, PDF_WORKER_FILE);
   return pdfjs;
 }
 
@@ -66,9 +67,9 @@ export const openPdf: OpenPdf = async (data) => {
   const task = pdfjs.getDocument({
     data: new Uint8Array(data.slice(0)),
     useWasm: false,
-    wasmUrl: pdfAssetUrl(pdfjs.version, "wasm/"),
-    standardFontDataUrl: pdfAssetUrl(pdfjs.version, "standard_fonts/"),
-    cMapUrl: pdfAssetUrl(pdfjs.version, "cmaps/"),
+    wasmUrl: pdfAssetUrl(pdfjs.version, PDF_ASSET_FOLDERS.decoders),
+    standardFontDataUrl: pdfAssetUrl(pdfjs.version, PDF_ASSET_FOLDERS.fonts),
+    cMapUrl: pdfAssetUrl(pdfjs.version, PDF_ASSET_FOLDERS.cmaps),
     cMapPacked: true,
     enableXfa: false,
     disableWorkerRendering: true,

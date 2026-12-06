@@ -12,7 +12,7 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.realms import realm_url
 from app.core.roles import INVITABLE_ROLES, STAFF_ROLES
 from app.models import PRACTICE_REALM, Practice, PracticeMembership, User, utcnow
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_access, record_activity, record_practice_access
 from app.services.auth import INVITE_PURPOSE, issue_user_token
 from app.services.auth_events import AuthEventFacts, record_auth_event
@@ -114,7 +114,7 @@ async def invite(db: AsyncSession, messenger: Messenger, actor: Actor, *, name: 
 async def bring_in(
     db: AsyncSession, messenger: Messenger, practice: Practice, newcomer: Newcomer, *, by: User
 ) -> Arrival:
-    address = normal_email(newcomer.email)
+    address = await hold_email(db, newcomer.email)
     person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is None and await email_in_use(db, address, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)

@@ -10,7 +10,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.roles import HQ_ROLE
 from app.models import HQ_REALM, User
-from app.services.account_lookup import account_by_email, email_in_use, normal_email
+from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity
 from app.services.team import EMAIL_TAKEN, send_invite
 from app.services.user_sessions import end_all_sessions
@@ -50,9 +50,10 @@ async def hq_team(db: AsyncSession) -> list[User]:
 async def invite_hq_member(
     db: AsyncSession, messenger: Messenger, actor: Actor | None, *, name: str, email: str
 ) -> User:
-    if await email_in_use(db, email, HQ_REALM):
+    address = await hold_email(db, email)
+    if await email_in_use(db, address, HQ_REALM):
         raise Conflict(EMAIL_TAKEN)
-    user = User(email=normal_email(email), name=name.strip(), role=HQ_ROLE, status="invited")
+    user = User(email=address, name=name.strip(), role=HQ_ROLE, status="invited")
     db.add(user)
     await db.flush()
     await send_invite(db, messenger, user, team_name=HQ_TEAM_NAME)

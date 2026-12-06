@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.em import em_ladder, is_em_code
 from app.core.deps import Actor
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, Invalid, NotFound
 from app.models import Note, Practice, Provider, Suggestion, utcnow
 from app.models.review_rounds import (
     AGREED,
@@ -57,6 +57,7 @@ SAMPLING_OFF = "sampling is off for this group; approve the notes one by one"
 ROUND_OPEN = "a round of this group is already open"
 NOTHING_TO_SAMPLE = "no notes of this group are waiting to be sampled"
 NOT_A_SAMPLE = "this note is not a sample waiting to be checked"
+CHECKED_DETAILS = {AGREED: "right", CHANGED: "not right"}
 
 
 @dataclass(frozen=True)
@@ -132,7 +133,9 @@ async def draw_for_practice(db: AsyncSession, practice: Practice, group: str, *,
     return Drawn(round_, len(sampled), len(note_ids))
 
 
-async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: str, *, agreed: bool) -> ReviewRound:
+async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: str, *, result: str) -> ReviewRound:
+    if result not in CHECKED_DETAILS:
+        raise Invalid(f"{result} is not a sample result")
     await round_for(db, actor, round_id)
     note = await db.get(Note, note_id, with_for_update=True, populate_existing=True)
     round_ = await locked_round(db, round_id)
@@ -142,13 +145,13 @@ async def check_sample(db: AsyncSession, actor: Actor, round_id: str, note_id: s
     if not member.sampled or member.result is not None:
         raise Conflict(NOT_A_SAMPLE)
     member.checked_by, member.checked_at = actor.user.id, utcnow()
-    if agreed:
+    if result == AGREED:
         member.result = AGREED
         await advance(db, round_)
     else:
         note.sampleable = False
         await release(db, member, round_, result=CHANGED)
-    record_access(db, actor, "sample checked", note_id=note_id, detail="right" if agreed else "not right")
+    record_access(db, actor, "sample checked", note_id=note_id, detail=CHECKED_DETAILS[result])
     await db.commit()
     return round_
 

@@ -8,9 +8,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore
+from app.adapters.object_store import ObjectStore, word_original_key
 from app.core.config import get_settings
 from app.core.deps import Actor
+from app.core.errors import NotFound
 from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Provider, User
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
@@ -18,7 +19,7 @@ from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
-from app.services.note_files import NotePdf, served_pdf
+from app.services.note_files import ServedDocument, served_pdf
 from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
 from app.services.note_texts import current_texts
@@ -34,6 +35,8 @@ from app.services.routing import choices_for
 from app.services.worklists import assignee_name, summary
 
 PROVIDER_FIELDS = ("id", "name", "credential", "specialty", "channel")
+WORD_FILE_OPENED = "opened original Word file"
+NO_WORD_FILE = "this note did not arrive as a Word file"
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,7 @@ class FindingMarks:
     amounts: Mapping[str, float | None]
 
 
-async def note_detail(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, Any]:
+async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> dict[str, Any]:
     note = await note_for(db, actor, note_id)
     provider = await db.get_one(Provider, note.provider_id)
     findings = await current_findings(db, note)
@@ -59,7 +62,7 @@ async def note_detail(db: AsyncSession, actor: Actor, note_id: str) -> dict[str,
         amounts=amount_changes(await _claim_context(db, note, findings, choices)),
     )
     return {
-        "note": await _header(db, note, provider),
+        "note": {**await _header(db, note, provider), "word_original": await _has_word_file(store, note)},
         "failure": await _latest_failure(db, note.id) if note.status == "failed" else None,
         "texts": await _texts(db, note.id),
         "analysis": _analysis(analysis, changed=payer_changed(actor.practice, note, analysis)),
@@ -93,6 +96,10 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
         "voided": await _voided(db, note),
         "returned": await _returned(db, note),
     }
+
+
+async def _has_word_file(store: ObjectStore, note: Note) -> bool:
+    return await store.exists(word_original_key(note.file_key))
 
 
 async def _claim_context(
@@ -240,7 +247,7 @@ async def pdf_link(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: 
     return await store.signed_url(note.file_key, seconds=get_settings().pdf_link_seconds)
 
 
-async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> NotePdf:
+async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> ServedDocument:
     return await served_pdf(store, await _opened_pdf(db, actor, note_id))
 
 
@@ -251,6 +258,16 @@ async def pdf_words(db: AsyncSession, store: ObjectStore, actor: Actor, note_id:
         record_access(db, actor, SCAN_TEXT_ACTION, note_id=note.id)
         await db.commit()
     return words
+
+
+async def word_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> ServedDocument:
+    note = await note_for(db, actor, note_id)
+    if not await _has_word_file(store, note):
+        raise NotFound(NO_WORD_FILE)
+    record_access(db, actor, WORD_FILE_OPENED, note_id=note.id)
+    await db.commit()
+    content = await store.get(word_original_key(note.file_key))
+    return ServedDocument(content=content, file_name=f"bodha-note-{note.id[:8]}-original.docx")
 
 
 async def _opened_pdf(db: AsyncSession, actor: Actor, note_id: str) -> Note:

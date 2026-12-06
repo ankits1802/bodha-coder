@@ -1,0 +1,15 @@
+{
+  "target": "public/pdfjs/",
+  "copies": [
+    { "from": "LICENSE", "to": "LICENSE" },
+    { "from": "build/pdf.worker.min.mjs", "to": "pdf.worker.min.mjs" },
+    { "from": "wasm/jbig2_nowasm_fallback.js", "to": "wasm/jbig2_nowasm_fallback.js" },
+    { "from": "wasm/LICENSE_JBIG2", "to": "wasm/LICENSE_JBIG2" },
+    { "from": "wasm/LICENSE_PDFJS_JBIG2", "to": "wasm/LICENSE_PDFJS_JBIG2" },
+    { "from": "wasm/openjpeg_nowasm_fallback.js", "to": "wasm/openjpeg_nowasm_fallback.js" },
+    { "from": "wasm/LICENSE_OPENJPEG", "to": "wasm/LICENSE_OPENJPEG" },
+    { "from": "wasm/LICENSE_PDFJS_OPENJPEG", "to": "wasm/LICENSE_PDFJS_OPENJPEG" },
+    { "from": "standard_fonts/", "to": "standard_fonts/" },
+    { "from": "cmaps/", "to": "cmaps/" }
+  ]
+}

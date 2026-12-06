@@ -14,6 +14,9 @@ FILE_ROUTES = {
     ("get", "/api/notes/{note_id}/addendum.txt"): "text/plain",
     ("post", "/api/notes/{note_id}/audit-package"): "application/zip",
     ("get", "/api/billing/exports/{export_id}/file"): "application/octet-stream",
+    ("get", "/api/notes/{note_id}/document/original"): (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ),
 }
 
 

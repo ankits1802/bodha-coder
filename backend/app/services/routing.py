@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, Finding, is_pattern_risk
+from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, VISIT_KIND, Finding, is_pattern_risk
 
 __all__ = [
     "ACCEPTING_CHOICES",
@@ -26,13 +26,13 @@ __all__ = [
 
 COMPLIANCE_LEVEL_GAP = 2
 QUESTION_KINDS = ("cdi_query", "diagnosis")
-CHANGE_KINDS = ("em", "diagnosis", "code_review", "modifier")
-REPLACING_KINDS = ("em", "diagnosis", "code_review")
+CHANGE_KINDS = (VISIT_KIND, "diagnosis", "code_review", "modifier")
+REPLACING_KINDS = (VISIT_KIND, "diagnosis", "code_review")
 ACCEPTING_CHOICES = ("accept", "add")
 RETURNED_LANE_REASON = "returned"
 LEVEL_GROUP_OF = {"keep": LEVEL_CORRECT, "raise": BILLED_LOWER, "lower": BILLED_HIGHER, "replace": BILLED_HIGHER}
 ADDED_HEADLINES = (
-    ("em", "Visit code missing"),
+    (VISIT_KIND, "Visit code missing"),
     ("diagnosis", "Diagnosis missing"),
     ("modifier", "Modifier missing"),
     ("code_review", "Add-on code missing"),
@@ -72,7 +72,7 @@ def place(
     billed_diagnoses: bool,
     returned: bool = False,
 ) -> Placement:
-    em = next((item for item in findings if item.kind == "em"), None)
+    em = next((item for item in findings if item.kind == VISIT_KIND), None)
     severe = [item for item in findings if item.kind == "audit_risk" and item.severity in SEVERE_AUDIT]
     gap = em.detail.get("level_difference", 0) if em else 0
     automatic = bool(severe) or (em is not None and em.action == "lower" and gap >= COMPLIANCE_LEVEL_GAP)
@@ -95,7 +95,7 @@ def place(
 
 
 def level_group(findings: Iterable[Finding]) -> str | None:
-    em = next((item for item in findings if item.kind == "em"), None)
+    em = next((item for item in findings if item.kind == VISIT_KIND), None)
     if em is None:
         return None
     if em.action == "add" or (em.action == "replace" and em.detail.get("pays_more")):
@@ -109,13 +109,13 @@ def is_sampleable(findings: list[Finding], placement: Placement, *, billed_diagn
     group = level_group(findings)
     if group == LEVEL_CORRECT:
         return placement.lane == "approve" and placement.reason == "matches"
-    visit = next((item for item in findings if item.kind == "em"), None)
+    visit = next((item for item in findings if item.kind == VISIT_KIND), None)
     if group != BILLED_LOWER or visit is None or visit.action != "raise":
         return False
     if placement.lane != "coder" or placement.reason != "code_changes":
         return False
     changes = [item for item in findings if _needs_coder(item, billed_diagnoses=billed_diagnoses)]
-    if any(item.kind != "em" for item in changes):
+    if any(item.kind != VISIT_KIND for item in changes):
         return False
     return not open_questions(findings, choices_for(findings, {}))
 
@@ -157,7 +157,9 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
     for code in billed:
         item = by_before.get(code.code)
         kept += _apply(code, item, choices[item.key] if item else "keep")
-    em = next((item for item in accepted if item.kind == "em" and item.code_before is None and item.code_after), None)
+    em = next(
+        (item for item in accepted if item.kind == VISIT_KIND and item.code_before is None and item.code_after), None
+    )
     if em is not None and choices[em.key] == "accept" and not any(code.type == "CPT" for code in kept):
         kept.insert(0, Code(em.code_after or "", "CPT"))
     codes = _unique(kept + [code for item in accepted if (code := _added_code(item)) is not None])

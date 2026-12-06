@@ -6,11 +6,11 @@ from app.ai.contracts import UnverifiedQuote
 from app.core.calendar import zone_named
 from app.core.db import SessionFactory
 from app.models import Activity, Note, Practice
-from app.models.review_rounds import ReviewRound, RoundNote
+from app.models.review_rounds import AGREED, CHANGED, ReviewRound, RoundNote
 from app.services.daily_rounds import draw_daily_rounds
 from app.services.placement import refresh_placement
 from tests.api.quality_helpers import matching_report, read_note
-from tests.api.review_helpers import decide, note_detail, review_settings
+from tests.api.review_helpers import access_rows, decide, note_detail, review_settings
 from tests.api.round_helpers import (
     GREEN,
     ORANGE,
@@ -43,7 +43,7 @@ async def test_a_round_samples_at_least_five_and_one_click_approves_the_rest(har
     assert 5 <= len(round_["samples"]) <= 7 and all(sample["assigned_to"] for sample in round_["samples"])
     assert (await harness.client.post(f"{ROUNDS}/{round_['id']}/approve", headers=practice.admin)).status_code == 409
     for sample in round_["samples"]:
-        checked = await check(harness, practice, round_["id"], sample["note_id"], agreed=True)
+        checked = await check(harness, practice, round_["id"], sample["note_id"], result=AGREED)
     assert checked["round"]["status"] == "approvable"
 
     approved = await harness.client.post(f"{ROUNDS}/{round_['id']}/approve", headers=practice.admin)
@@ -62,9 +62,9 @@ async def test_a_note_marked_not_right_stays_out_of_the_round_when_the_sample_st
     round_ = await draw(harness, practice, GREEN)
     [missed, *rest] = [sample["note_id"] for sample in round_["samples"]]
 
-    await check(harness, practice, round_["id"], missed, agreed=False)
+    await check(harness, practice, round_["id"], missed, result=CHANGED)
     for note_id in rest:
-        checked = await check(harness, practice, round_["id"], note_id, agreed=True)
+        checked = await check(harness, practice, round_["id"], note_id, result=AGREED)
     approved = (await harness.client.post(f"{ROUNDS}/{round_['id']}/approve", headers=practice.admin)).json()
 
     assert checked["round"]["status"] == "approvable"
@@ -73,17 +73,38 @@ async def test_a_note_marked_not_right_stays_out_of_the_round_when_the_sample_st
     assert (await group_view(harness, practice))["waiting"] == 0
 
 
+async def test_a_sample_is_checked_with_the_result_the_round_stores(harness, icd_catalog):
+    practice, _ = await green_notes(harness, icd_catalog, 5)
+    assert (await review_settings(harness, practice, sample_pass_percent=50)).status_code == 200
+    round_ = await draw(harness, practice, GREEN)
+    [first, second, *_] = [sample["note_id"] for sample in round_["samples"]]
+    path = f"{ROUNDS}/{round_['id']}/samples/{first}"
+
+    refused = [
+        await harness.client.post(path, headers=practice.admin, json=body)
+        for body in ({"agreed": True}, {"result": "right"}, {"result": None})
+    ]
+    await check(harness, practice, round_["id"], first, result=AGREED)
+    view = await check(harness, practice, round_["id"], second, result=CHANGED)
+
+    assert [reply.status_code for reply in refused] == [422, 422, 422]
+    results = {sample["note_id"]: sample["result"] for sample in view["round"]["samples"]}
+    assert (results[first], results[second]) == ("agreed", "changed")
+    checked = [row["detail"] for row in await access_rows(harness, practice) if row["action"] == "sample checked"]
+    assert sorted(checked) == ["not right", "right"]
+
+
 async def test_a_sample_below_the_pass_mark_is_widened_once_then_left_for_one_by_one_review(harness, icd_catalog):
     practice, _ = await green_notes(harness, icd_catalog, 7)
     round_ = await draw(harness, practice, GREEN)
     first = [sample["note_id"] for sample in round_["samples"]]
 
-    await check(harness, practice, round_["id"], first[0], agreed=False)
+    await check(harness, practice, round_["id"], first[0], result=CHANGED)
     for note_id in first[1:]:
-        view = await check(harness, practice, round_["id"], note_id, agreed=True)
+        view = await check(harness, practice, round_["id"], note_id, result=AGREED)
     while view["round"] is not None and any(sample["result"] is None for sample in view["round"]["samples"]):
         pending = next(sample for sample in view["round"]["samples"] if sample["result"] is None)
-        view = await check(harness, practice, round_["id"], pending["note_id"], agreed=True)
+        view = await check(harness, practice, round_["id"], pending["note_id"], result=AGREED)
 
     assert (view["round"], view["ended"], view["waiting"]) == (None, True, 0)
 
@@ -113,9 +134,9 @@ async def test_approving_notes_together_skips_round_notes_and_the_notes_of_an_en
     assert view["round"]["status"] == "checking"
     assert all(sample["result"] is None for sample in view["round"]["samples"])
     [missed, *rest] = [sample["note_id"] for sample in round_["samples"]]
-    await check(harness, practice, round_["id"], missed, agreed=False)
+    await check(harness, practice, round_["id"], missed, result=CHANGED)
     for note_id in rest:
-        ended = await check(harness, practice, round_["id"], note_id, agreed=True)
+        ended = await check(harness, practice, round_["id"], note_id, result=AGREED)
     assert (ended["round"], ended["ended"], ended["waiting"]) == (None, True, 0)
     assert await approve_together(harness, practice, ids) == []
 

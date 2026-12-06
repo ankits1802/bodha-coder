@@ -2610,13 +2610,17 @@
       "CheckBody": {
         "additionalProperties": false,
         "properties": {
-          "agreed": {
-            "title": "Agreed",
-            "type": "boolean"
+          "result": {
+            "enum": [
+              "agreed",
+              "changed"
+            ],
+            "title": "Result",
+            "type": "string"
           }
         },
         "required": [
-          "agreed"
+          "result"
         ],
         "title": "CheckBody",
         "type": "object"
@@ -4475,7 +4479,6 @@
           "decision": {
             "enum": [
               "confirm",
-              "return",
               "keep"
             ],
             "title": "Decision",
@@ -4502,16 +4505,6 @@
               }
             ],
             "title": "Reason"
-          },
-          "return_reason": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReturnReasonBody"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
@@ -12869,6 +12862,10 @@
                 "type": "null"
               }
             ]
+          },
+          "word_original": {
+            "title": "Word Original",
+            "type": "boolean"
           }
         },
         "required": [
@@ -12894,7 +12891,8 @@
           "patient_sex",
           "provider",
           "voided",
-          "returned"
+          "returned",
+          "word_original"
         ],
         "title": "NoteHeader",
         "type": "object"
@@ -18902,40 +18900,6 @@
           }
         },
         "title": "RetryBody",
-        "type": "object"
-      },
-      "ReturnReasonBody": {
-        "additionalProperties": false,
-        "properties": {
-          "note": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "reason": {
-            "enum": [
-              "level_not_supported",
-              "documentation_missing",
-              "coding_error",
-              "ask_provider",
-              "payer_policy",
-              "other"
-            ],
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "title": "ReturnReasonBody",
         "type": "object"
       },
       "ReturnRecord": {
@@ -35285,6 +35249,95 @@
           }
         },
         "summary": "Document File",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/{note_id}/document/original": {
+      "get": {
+        "operationId": "word_original_api_notes__note_id__document_original_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A file"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Word Original",
         "tags": [
           "notes"
         ]

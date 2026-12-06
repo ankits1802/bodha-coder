@@ -1,7 +1,8 @@
+from app.services.compliance_queries import ASKED_BY_COMPLIANCE
+from tests.api.return_helpers import ask_for_addendum
 from tests.builders import create_hq_user, invite_member, new_practice, reviewed_note, sign_in
 
 FLAG = "Exam text copied from the last visit"
-RETURN = "The exam was repeated and documented"
 CODER = {"name": "Priya Nair", "email": "priya@lakeside.example.com", "role": "coder"}
 
 
@@ -9,21 +10,20 @@ def _changes(detail: dict) -> list[tuple]:
     return [(row["field"], row["old"], row["new"], row["reason"], row["by"]) for row in detail["history"]["changes"]]
 
 
-async def test_a_flag_and_its_return_by_compliance_are_kept_with_old_and_new_values(harness, icd_catalog):
+async def test_a_flag_and_its_clearing_by_compliance_are_kept_with_old_and_new_values(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
     path = f"/api/notes/{note_id}"
     assert (await harness.client.post(f"{path}/flag", headers=practice.admin, json={"reason": FLAG})).status_code == 200
     await invite_member(harness, practice, name="Jordan Diaz", email="jordan@lakeside.example.com", role="compliance")
     compliance = await sign_in(harness.client, "jordan@lakeside.example.com", secret_box=practice.secrets)
 
-    body = {"decision": "return", "return_reason": {"reason": "documentation_missing", "note": RETURN}}
-    returned = await harness.client.post(f"{path}/compliance", headers=compliance, json=body)
+    asked = await ask_for_addendum(harness, compliance, note_id)
 
-    assert returned.status_code == 200, returned.text
+    assert asked.status_code == 200, asked.text
     detail = (await harness.client.get(path, headers=practice.admin)).json()
     assert _changes(detail) == [
         ("flag", None, FLAG, None, "Practice Admin"),
-        ("flag", FLAG, None, f"Documentation missing: {RETURN}", "Jordan Diaz"),
+        ("flag", FLAG, None, ASKED_BY_COMPLIANCE, "Jordan Diaz"),
     ]
 
 

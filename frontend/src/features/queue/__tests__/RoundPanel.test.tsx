@@ -44,7 +44,7 @@ describe("round panel", () => {
     vi.mocked(checkSample).mockResolvedValue(roundView("checking", [sample("n1", "changed")]));
     render(<RoundPanel group="level_correct" canAct onApproved={vi.fn()} />);
     await userEvent.click(await screen.findByRole("button", { name: "Not right for Patient n1" }));
-    expect(checkSample).toHaveBeenCalledWith("round-1", "n1", false);
+    expect(checkSample).toHaveBeenCalledWith("round-1", "n1", "changed");
     expect(await screen.findByText("Checked: not right")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Bodha is right for Patient n1" })).not.toBeInTheDocument();
   });

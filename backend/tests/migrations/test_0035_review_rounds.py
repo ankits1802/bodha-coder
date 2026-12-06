@@ -43,3 +43,38 @@ def test_the_purge_deletes_rounds_before_the_requests_and_the_downgrade_takes_th
         module.purge_with_rounds(upgraded)
     with pytest.raises(RuntimeError):
         module.purge_without_rounds(PURGE_BODY)
+
+
+class _Bind:
+    def __init__(self, rows: int) -> None:
+        self.rows, self.read = rows, []
+
+    def scalar(self, statement, *_):
+        self.read.append(str(statement))
+        return self.rows
+
+
+class _Operations:
+    def __init__(self, bind: _Bind) -> None:
+        self.bind, self.changes = bind, []
+
+    def get_bind(self) -> _Bind:
+        return self.bind
+
+    def __getattr__(self, name: str):
+        return lambda *args, **kwargs: self.changes.append(name)
+
+
+def test_the_downgrade_refuses_while_rounds_exist_before_it_changes_anything(monkeypatch):
+    module = _migration()
+    operations = _Operations(_Bind(rows=3))
+    monkeypatch.setattr(module, "op", operations)
+
+    with pytest.raises(RuntimeError, match="review rounds or round notes exist; 0035 is not downgraded"):
+        module.downgrade()
+
+    assert operations.bind.read == [module.DOWNGRADE_BLOCKERS]
+    assert operations.changes == []
+    assert module.DOWNGRADE_BLOCKERS == (
+        "SELECT (SELECT count(*) FROM review_rounds) + (SELECT count(*) FROM review_round_notes)"
+    )

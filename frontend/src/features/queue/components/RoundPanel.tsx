@@ -13,7 +13,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
 import { approveRound, checkSample, drawRound, getGroupRound } from "@/lib/api/rounds";
-import type { GroupRound, RoundApproved, RoundSample, SampledGroup } from "@/lib/api/types";
+import type { GroupRound, RoundApproved, RoundSample, SampledGroup, SampleResult } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { notePath } from "@/lib/paths";
@@ -35,11 +35,11 @@ interface SampleRowProps {
 }
 
 function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
-  const check = useAction((agreed: boolean) => checkSample(roundId, sample.note_id, agreed));
+  const check = useAction((result: SampleResult) => checkSample(roundId, sample.note_id, result));
   const name = sample.patient_name ?? WORDS.unnamed;
 
-  async function mark(agreed: boolean): Promise<void> {
-    const outcome = await check.run(agreed);
+  async function mark(result: SampleResult): Promise<void> {
+    const outcome = await check.run(result);
     if (outcome.ok) onChecked(outcome.value);
   }
 
@@ -54,7 +54,7 @@ function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
       {sample.result ? (
         <StatusDot tone={sample.result === "agreed" ? "ok" : "bad"}>{SAMPLE_CHECK_TEXT.results[sample.result]}</StatusDot>
       ) : canAct ? (
-        <SampleCheckButtons name={name} pending={check.pending} onCheck={(agreed) => void mark(agreed)} />
+        <SampleCheckButtons name={name} pending={check.pending} onCheck={(result) => void mark(result)} />
       ) : (
         <StatusDot tone="neutral">{WORDS.waiting}</StatusDot>
       )}

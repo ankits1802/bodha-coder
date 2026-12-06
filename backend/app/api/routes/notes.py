@@ -23,7 +23,7 @@ from app.api.bodies import (
     VoidNotesBody,
 )
 from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody, RemindNotesBody
-from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
+from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file, private_attachment
 from app.api.responses.note_actions import (
     ApprovedNotes,
     AssignedNotes,
@@ -65,8 +65,7 @@ from app.services import (
     reminders,
     review_actions,
 )
-from app.services.note_files import PDF_TYPE
-from app.services.note_returns import checked_return_reason
+from app.services.note_files import DOCX_TYPE, PDF_TYPE
 from app.services.override_reasons import OverrideReason, checked_reason
 from app.services.records import NewDocument, replace_document
 from app.services.written_questions import WrittenInput
@@ -81,8 +80,8 @@ def override(body: OverrideBody) -> OverrideReason:
 
 
 @router.get("/{note_id}", response_model=NoteDetail)
-async def detail(note_id: str, db: Db, actor: SightedReader) -> dict[str, Any]:
-    return await note_view.note_detail(db, actor, note_id)
+async def detail(note_id: str, db: Db, actor: SightedReader, store: Store) -> dict[str, Any]:
+    return await note_view.note_detail(db, store, actor, note_id)
 
 
 @router.get("/{note_id}/document", response_model=DocumentLink)
@@ -101,6 +100,12 @@ async def document_words(note_id: str, db: Db, actor: SightedReader, store: Stor
     return await note_view.pdf_words(db, store, actor, note_id)
 
 
+@router.get("/{note_id}/document/original", **file_download(DOCX_TYPE))
+async def word_original(note_id: str, db: Db, actor: SightedReader, store: Store) -> Response:
+    original = await note_view.word_file(db, store, actor, note_id)
+    return private_attachment(original.content, DOCX_TYPE, original.file_name)
+
+
 @router.post("/{note_id}/document", response_model=NoteState)
 async def replace_pdf(
     note_id: str,
@@ -115,16 +120,18 @@ async def replace_pdf(
 
 
 @router.put("/{note_id}/decisions", response_model=NoteDetail)
-async def decide(note_id: str, body: DecisionsBody, db: Db, actor: SightedDecider) -> dict[str, Any]:
+async def decide(note_id: str, body: DecisionsBody, db: Db, actor: SightedDecider, store: Store) -> dict[str, Any]:
     reasons = {key: override(reason) for key, reason in body.reasons.items()}
     await review_actions.decide(db, actor, note_id, body.choices, reasons)
-    return await note_view.note_detail(db, actor, note_id)
+    return await note_view.note_detail(db, store, actor, note_id)
 
 
 @router.put("/{note_id}/billed-codes", response_model=NoteDetail)
-async def billed_codes(note_id: str, body: BilledBody, db: Db, actor: SightedDecider, icd: Icd) -> dict[str, Any]:
+async def billed_codes(
+    note_id: str, body: BilledBody, db: Db, actor: SightedDecider, icd: Icd, *, store: Store
+) -> dict[str, Any]:
     await review_actions.update_billed(db, actor, note_id, body.codes, icd, reason=override(body.reason))
-    return await note_view.note_detail(db, actor, note_id)
+    return await note_view.note_detail(db, store, actor, note_id)
 
 
 @router.get("/{note_id}/pointers", response_model=ClaimPointers)
@@ -176,10 +183,8 @@ async def compliance(
     actor: Annotated[Actor, Depends(require(*COMPLIANCE))],
 ) -> dict[str, str | None]:
     kept = override(body.override) if body.override else None
-    given = body.return_reason
-    returned = checked_return_reason(given.reason, given.note) if given else None
     note = await approval.compliance_decision(
-        db, mail, signer, actor, note_id, decision=body.decision, reason=body.reason, override=kept, returned=returned
+        db, mail, signer, actor, note_id, decision=body.decision, reason=body.reason, override=kept
     )
     return {"status": note.status, "lane": note.lane}
 

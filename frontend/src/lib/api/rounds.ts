@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { GroupRound, RoundApproved, SampledGroup } from "./types";
+import type { GroupRound, RoundApproved, SampledGroup, SampleResult } from "./types";
 
 export function getGroupRound(group: SampledGroup): Promise<GroupRound> {
   return request<GroupRound>(`/api/rounds/${encodeURIComponent(group)}`);
@@ -9,8 +9,8 @@ export function drawRound(group: SampledGroup): Promise<GroupRound> {
   return request<GroupRound>("/api/rounds", { body: { level_group: group } });
 }
 
-export function checkSample(roundId: string, noteId: string, agreed: boolean): Promise<GroupRound> {
-  return request<GroupRound>(`/api/rounds/${encodeURIComponent(roundId)}/samples/${encodeURIComponent(noteId)}`, { body: { agreed } });
+export function checkSample(roundId: string, noteId: string, result: SampleResult): Promise<GroupRound> {
+  return request<GroupRound>(`/api/rounds/${encodeURIComponent(roundId)}/samples/${encodeURIComponent(noteId)}`, { body: { result } });
 }
 
 export function approveRound(roundId: string): Promise<RoundApproved> {

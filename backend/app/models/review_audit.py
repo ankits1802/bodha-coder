@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +34,8 @@ LEVEL_CHANGE_PURPOSE = "level_change"
 REQUEST_PURPOSES = (QUESTIONS_PURPOSE, LEVEL_CHANGE_PURPOSE)
 EXPORT_FORMATS = ("csv", "claim_lines_csv", "claim_lines_json")
 ATTESTATION_ANSWERS = ("signed", "confirm", "disagree", "accept", "addendum", "approve", "keep")
+ONE_LEVEL_ANSWER = "uq_provider_attestations_level_request"
+LEVEL_ANSWERS_ONLY = f"purpose = '{LEVEL_CHANGE_PURPOSE}'"
 VIA_LINK = "link"
 VIA_ACCOUNT = "account"
 PROVIDER_VIAS = (VIA_LINK, VIA_ACCOUNT)
@@ -104,6 +106,7 @@ class ProviderAttestation(LedgerMixin, Base):
         one_of("answer", ATTESTATION_ANSWERS),
         CheckConstraint("confirmed", name="confirmed_ticked"),
         Index("ix_provider_attestations_note", "note_id", "created_at"),
+        Index(ONE_LEVEL_ANSWER, "request_id", unique=True, postgresql_where=text(LEVEL_ANSWERS_ONLY)),
         one_of("via", PROVIDER_VIAS),
         CheckConstraint(f"(via = '{VIA_LINK}') = (user_id IS NULL)", name="signer_link"),
     )

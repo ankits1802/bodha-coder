@@ -4,15 +4,19 @@ from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import violated_constraint
 from app.core.deps import ProviderActor
 from app.core.errors import Conflict
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ProviderAttestation
+from app.models.review_audit import ONE_LEVEL_ANSWER
 from app.services.note_texts import current_texts, note_texts
 
 __all__ = [
     "ADDENDUM_ATTESTATION",
+    "ALREADY_ANSWERED",
     "LEVEL_ATTESTATION",
     "Statement",
     "attestation_for",
@@ -24,6 +28,7 @@ __all__ = [
 
 ADDENDUM_ATTESTATION = "This is clinically accurate"
 LEVEL_ATTESTATION = "I reviewed the billed and approved visit levels and the evidence shown"
+ALREADY_ANSWERED = "this request was already answered"
 AGENT_LENGTH = 300
 
 
@@ -67,8 +72,18 @@ async def record_attestation(
         via=actor.via,
         user_id=actor.user_id,
     )
-    db.add(attestation)
+    await _keep(db, attestation)
     return attestation
+
+
+async def _keep(db: AsyncSession, attestation: ProviderAttestation) -> None:
+    try:
+        async with db.begin_nested():
+            db.add(attestation)
+    except IntegrityError as error:
+        if violated_constraint(error) != ONE_LEVEL_ANSWER:
+            raise
+        raise Conflict(ALREADY_ANSWERED) from error
 
 
 async def note_attestations(db: AsyncSession, note_id: str) -> list[ProviderAttestation]:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
@@ -162,6 +163,15 @@ async def save_security(
     await db.commit()
 
 
+@dataclass(frozen=True)
+class ReviewSettingValues:
+    ask_raise_approval: bool
+    ask_lower_acceptance: bool
+    sample_percent_correct: int
+    sample_percent_lower: int
+    sample_pass_percent: int
+
+
 def review_settings(practice: Practice) -> dict[str, Any]:
     return {
         "ask_raise_approval": practice.ask_raise_approval,
@@ -172,13 +182,13 @@ def review_settings(practice: Practice) -> dict[str, Any]:
     }
 
 
-async def save_review_settings(db: AsyncSession, actor: Actor, values: dict[str, Any]) -> dict[str, Any]:
+async def save_review_settings(db: AsyncSession, actor: Actor, values: ReviewSettingValues) -> dict[str, Any]:
     practice = actor.own_practice
-    practice.ask_raise_approval = bool(values["ask_raise_approval"])
-    practice.ask_lower_acceptance = bool(values["ask_lower_acceptance"])
-    practice.sample_percent_correct = int(values["sample_percent_correct"])
-    practice.sample_percent_lower = int(values["sample_percent_lower"])
-    practice.sample_pass_percent = int(values["sample_pass_percent"])
+    practice.ask_raise_approval = values.ask_raise_approval
+    practice.ask_lower_acceptance = values.ask_lower_acceptance
+    practice.sample_percent_correct = values.sample_percent_correct
+    practice.sample_percent_lower = values.sample_percent_lower
+    practice.sample_pass_percent = values.sample_pass_percent
     saved = review_settings(practice)
     detail = (
         f"ask provider for a higher level {'on' if saved['ask_raise_approval'] else 'off'}; "

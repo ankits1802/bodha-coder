@@ -2,7 +2,14 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.models import AccessLog
-from tests.api.return_helpers import CODER, FLAG, compliance_member, flag, matching_report_with_critical_risk, send_back
+from tests.api.return_helpers import (
+    CODER,
+    FLAG,
+    ask_for_addendum,
+    compliance_member,
+    flag,
+    matching_report_with_critical_risk,
+)
 from tests.builders import invite_member, read_next_note, reviewed_note, sign_in, upload_note
 
 SECOND = "2026-11-25 - PIKE JONAH - 99215 - Progress.pdf"
@@ -29,8 +36,8 @@ async def test_a_provider_s_flagged_notes_keep_the_recorded_reason_after_complia
     await read_next_note(harness, icd_catalog)
     await flag(harness, practice.admin, flagged_id)
     compliance = await compliance_member(harness, practice)
-    returned = await send_back(harness, compliance, flagged_id)
-    assert returned.status_code == 200, returned.text
+    asked = await ask_for_addendum(harness, compliance, flagged_id)
+    assert asked.status_code == 200, asked.text
 
     listed = await harness.client.get(_path(practice.provider_id), headers=compliance)
 
@@ -45,7 +52,7 @@ async def test_a_provider_s_flagged_notes_keep_the_recorded_reason_after_complia
         FLAG,
         "Practice Admin",
     )
-    assert (item["status"], item["lane"], item["lane_reason"]) == ("ready", "coder", "returned")
+    assert (item["status"], item["lane"], item["lane_reason"]) == ("ready", "provider", "waiting_on_provider")
     assert await _listed(practice.id) == [("listed flagged notes", "1 rows in 2026-11")]
 
 
