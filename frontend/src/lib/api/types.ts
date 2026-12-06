@@ -506,7 +506,7 @@ export type DemoRequest = Schemas["DemoBody"];
 export type SampleInput = Schemas["SampleBody"];
 export type TrainingInput = Schemas["TrainingBody"];
 export type PayerInput = Omit<Payer, "id">;
-export type ProviderInput = Omit<Provider, "id" | "channel" | "sign_in"> & { channel: Channel | null };
+export type ProviderInput = Omit<Provider, "id" | "channel" | "sign_in" | "sign_in_email"> & { channel: Channel | null };
 
 export type MdmLevel = "Straightforward" | "Low" | "Moderate" | "High";
 
