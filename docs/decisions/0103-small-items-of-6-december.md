@@ -24,7 +24,7 @@ reachable only through the address (0069), the Word original read from the objec
 - **The follow-up Bodha sends is recorded as Bodha's.** After a provider chooses **Add an addendum**,
   `level_followups.ask_for_addendum` sent the gap questions with `sent_by` copied from the level request, so
   the note's requests, the defense packet ("Sent ... by Cora Lin") and the provider's card ("Requested by Cora
-  Lin") named the coder as the one who asked them. Migration 0043 makes `addendum_requests.sent_by` nullable
+  Lin") named the coder as the one who asked them. Migration 0042 makes `addendum_requests.sent_by` nullable
   and adds `follows_request_id` (a key to the request it follows), with `ck_addendum_requests_one_sender`:
   exactly one of the two is set, so a request is sent either by a person or by Bodha after another request. The
   new column joins the table's write-once trigger, so neither can be rewritten later. The follow-up now has
@@ -75,12 +75,17 @@ reachable only through the address (0069), the Word original read from the objec
   and older months from the address), [0088](0088-colour-groups-sampling-and-provider-level-steps.md) (the
   addendum's gap questions are sent by Bodha) and [0089](0089-provider-accounts.md) (the sign-in email on the
   row).
-- Migration 0043 is named after 0042, which another change of the same day adds; it rewrites no row, so
-  follow-ups Bodha sent before it still name the coder (OPERATIONS, Migration 0043, says how to find them).
+- Migration 0042 comes before 0043, the practices' tier check another change of the same day adds, so the
+  release takes the lock on `practices` last ([0095](0095-two-plans.md)); both run in the follow-up release
+  with the worker stopped ([DEPLOY](../DEPLOY.md#follow-up-release)). It rewrites no row, so follow-ups Bodha
+  sent before it still name the coder (OPERATIONS, Migration 0042, says how to find them).
+- Accepted: until the restart of that release ends, a task of the release before answers 500 for a note
+  holding a request Bodha sent, since its note view reads `sent_by` as always set. Only a provider choosing
+  **Add an addendum** in those minutes creates one, which is unlikely, and the window is minutes.
 - Tests: `backend/tests/api/test_level_confirmations.py` (the follow-up has no sender and follows the level
   request; the note view's `sent_by` and `asked_by`; the packet line; on expiry the coder gets the Inbox
   notice and the email), `backend/tests/services/test_request_askers.py`,
-  `backend/tests/migrations/test_0043_bodha_sent_requests.py`, `backend/tests/api/test_provider_accounts.py`
+  `backend/tests/migrations/test_0042_bodha_sent_requests.py`, `backend/tests/api/test_provider_accounts.py`
   (the sign-in email for admins only, a change of case is not a difference),
   `frontend/src/features/note-review/__tests__/visitLevel.test.tsx` and `permissions.test.ts`,
   `features/setup/__tests__/ProviderSignInCell.test.tsx`, `features/help/__tests__/HelpScreen.test.tsx`,

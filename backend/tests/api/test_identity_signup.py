@@ -95,6 +95,18 @@ async def test_a_missing_or_expired_sign_up_cookie_is_refused(harness):
         assert (await db.scalars(select(Practice))).all() == []
 
 
+async def test_a_pending_sign_up_makes_one_practice_and_is_refused_when_sent_again(harness):
+    await arrive_at_sign_up(harness)
+    pending = harness.client.cookies.get("bodha_signup", **SIGNUP_COOKIE)
+    assert (await harness.client.post("/api/signup/identity", json=FORM)).status_code == 200
+    harness.client.cookies.set("bodha_signup", pending, **SIGNUP_COOKIE)
+
+    again = await harness.client.post("/api/signup/identity", json={**FORM, "practice_name": "Harbor Pediatrics East"})
+
+    assert (again.status_code, again.json()["message"]) == (409, "this sign-up is already complete; sign in")
+    assert [practice.name for practice, _, _ in await practice_people()] == ["Harbor Pediatrics"]
+
+
 async def test_completing_sign_up_needs_the_agreement_and_a_name(harness):
     await arrive_at_sign_up(harness)
     for changes in ({"agreed": False}, {"name": ""}, {"practice_name": "H"}):

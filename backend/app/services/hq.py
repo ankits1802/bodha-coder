@@ -63,6 +63,8 @@ RENEWAL_IN_PAST = "choose a renewal date after today"
 NO_END_DATE = "no end date"
 UNKNOWN_PLAN = "choose a plan"
 PRACTICE_CLOSED = "practice closed by HQ"
+REPEAT_WINDOW = timedelta(minutes=5)
+JUST_ADDED = "{name} was just added for this admin; refresh the practices"
 
 
 async def overview(db: AsyncSession) -> dict[str, Any]:
@@ -237,10 +239,25 @@ async def _practice_with_admin(db: AsyncSession, draft: PracticeDraft, admin: Ad
     address = await hold_email(db, admin.email)
     person = await account_by_email(db, address, (PRACTICE_REALM,))
     if person is not None:
+        await _refuse_repeat(db, person, draft.name.strip())
         return await add_practice_for_person(db, draft, person)
     if await email_in_use(db, address, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)
     return await add_practice_with_admin(db, draft, admin)
+
+
+async def _refuse_repeat(db: AsyncSession, person: User, name: str) -> None:
+    query = (
+        select(Practice.id)
+        .join(PracticeMembership, PracticeMembership.practice_id == Practice.id)
+        .where(
+            PracticeMembership.user_id == person.id,
+            func.lower(Practice.name) == name.lower(),
+            Practice.created_at >= utcnow() - REPEAT_WINDOW,
+        )
+    )
+    if await db.scalar(query.limit(1)) is not None:
+        raise Conflict(JUST_ADDED.format(name=name))
 
 
 async def update_practice(db: AsyncSession, actor: Actor, practice_id: str, changes: dict[str, Any]) -> Practice:

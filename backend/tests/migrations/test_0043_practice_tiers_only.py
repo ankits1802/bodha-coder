@@ -14,7 +14,7 @@ WIDE = "service_tier IN ('coding', 'queries', 'complete')"
 
 
 def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0042", VERSIONS / "0042_practice_tiers_only.py")
+    spec = importlib.util.spec_from_file_location("migration_0043", VERSIONS / "0043_practice_tiers_only.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -54,9 +54,9 @@ def _run(monkeypatch, step: str, left_on_retired: int = 0) -> list[str]:
     return bind.statements
 
 
-def test_0042_follows_0041_and_the_model_allows_a_practice_only_coding_or_complete():
+def test_0043_follows_0042_and_the_model_allows_a_practice_only_coding_or_complete():
     module = _migration()
-    assert (module.revision, module.down_revision) == ("0042", "0041")
+    assert (module.revision, module.down_revision) == ("0043", "0042")
     practices = _checks("practices")
     assert practices[module.PRACTICE_TIER_CHECK] == NARROW
     assert module.WIDE_CHECK not in practices

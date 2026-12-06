@@ -31,7 +31,8 @@ async def close_organization(db: AsyncSession, actor: Actor, organization_id: st
         raise Conflict("this organization is already closed")
     if is_live(await organization_subscription(db, organization.id)):
         raise Conflict("cancel the organization's subscription before closing it")
-    practices = await db.scalars(select(Practice).where(Practice.organization_id == organization.id).with_for_update())
+    members = select(Practice).where(Practice.organization_id == organization.id).order_by(Practice.id)
+    practices = await db.scalars(members.with_for_update())
     for practice in practices.all():
         await set_combined(db, actor, organization, practice, combined=False)
         practice.organization_id = None

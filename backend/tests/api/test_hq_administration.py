@@ -28,6 +28,7 @@ from app.models import (
     User,
     UserToken,
 )
+from app.services import hq as hq_service
 from tests.builders import (
     DOCUMENTED,
     accept_invite,
@@ -150,6 +151,23 @@ async def test_renewing_sets_the_chosen_end_date_or_no_end_date_and_refuses_toda
         "per_chart, no end date",
         "per_chart, renews 2099-06-30",
     ]
+
+
+async def test_hq_adding_the_same_practice_for_the_same_admin_again_within_five_minutes_is_refused(
+    harness, monkeypatch
+):
+    hq = await _hq(harness)
+    body = {"name": "Harbor", "admin_name": "Practice Admin", "admin_email": "admin@harbor.example.com", "seats": 5}
+
+    async def add(name: str):
+        return await harness.client.post("/api/hq/practices", headers=hq, json={**body, "name": name, "plan": "trial"})
+
+    first, again, other = await add("Harbor"), await add("HARBOR"), await add("Harbor East")
+    monkeypatch.setattr(hq_service, "REPEAT_WINDOW", timedelta(0))
+    later = await add("Harbor")
+
+    assert [reply.status_code for reply in (first, again, other, later)] == [200, 409, 200, 200]
+    assert again.json()["message"] == "HARBOR was just added for this admin; refresh the practices"
 
 
 async def test_a_new_plan_from_hq_moves_a_trial_to_active_and_back(harness):

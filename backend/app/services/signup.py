@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
@@ -16,7 +17,7 @@ from app.core.deps import Actor, Client
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound, Unauthorized
 from app.core.realms import Site
 from app.core.security import TokenError, issue_token, read_token
-from app.models import PRACTICE_REALM, User, utcnow
+from app.models import PRACTICE_REALM, Practice, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import record_activity
 from app.services.auth import MfaChallenge, Tokens, sign_in_user
@@ -43,6 +44,7 @@ TRIAL = "trial"
 SIGNED_UP = "practice signed up"
 NOT_AVAILABLE = "Self sign-up is not available"
 START_AGAIN = "start sign-up again"
+SIGNUP_USED = "this sign-up is already complete; sign in"
 NEW_PRACTICE_PATH = "/practices/new"
 AGREEMENT_STATEMENT = "I accept the Terms and the Business Associate Agreement, version {version}, for this practice."
 
@@ -62,6 +64,12 @@ class IdentitySignup:
     practice_name: str
     time_zone: str
     agreed: bool
+
+
+@dataclass(frozen=True)
+class PendingSignup:
+    identity: ProviderIdentity
+    issued_at: datetime
 
 
 @dataclass(frozen=True)
@@ -135,7 +143,7 @@ def identity_token(identity: ProviderIdentity) -> str:
     return issue_token(SIGNUP_TOKEN, identity.subject, SIGNUP_MINUTES, **claims)
 
 
-def pending_identity(token: str | None) -> ProviderIdentity:
+def pending_signup(token: str | None) -> PendingSignup:
     ensure_signup_open()
     if not token:
         raise Unauthorized(START_AGAIN)
@@ -146,7 +154,12 @@ def pending_identity(token: str | None) -> ProviderIdentity:
     provider = str(claims.get("idp"))
     if provider not in PROVIDERS:
         raise Unauthorized(START_AGAIN)
-    return ProviderIdentity(provider, str(claims["sub"]), str(claims["email"]), str(claims.get("name") or ""))
+    identity = ProviderIdentity(provider, str(claims["sub"]), str(claims["email"]), str(claims.get("name") or ""))
+    return PendingSignup(identity, datetime.fromtimestamp(int(claims["iat"]), UTC))
+
+
+def pending_identity(token: str | None) -> ProviderIdentity:
+    return pending_signup(token).identity
 
 
 async def has_account(db: AsyncSession, email: str) -> bool:
@@ -156,7 +169,8 @@ async def has_account(db: AsyncSession, email: str) -> bool:
 async def complete_identity_signup(
     db: AsyncSession, signer: RecordSigner, token: str | None, form: IdentitySignup, client: Client
 ) -> Tokens | MfaChallenge:
-    identity = pending_identity(token)
+    pending = pending_signup(token)
+    identity = pending.identity
     _require_agreement(form.agreed)
     zone_named(form.time_zone)
     await hit(db, SIGNUP_PER_IP, client.ip)
@@ -166,6 +180,7 @@ async def complete_identity_signup(
     if person is None:
         created = await _identity_practice(db, identity, form)
     else:
+        await _refuse_used(db, person, pending)
         await admit(db, person, identity, client)
         created = await _trial_practice_for(db, person, form.practice_name, form.time_zone)
     created.practice.signup = _signup_record(created, identity.provider, client.ip)
@@ -183,6 +198,16 @@ async def _identity_practice(db: AsyncSession, identity: ProviderIdentity, form:
     created = await _trial_practice(db, form.practice_name, form.time_zone, admin)
     await bind_identity(db, created.admin, identity.provider, identity.subject)
     return created
+
+
+async def _refuse_used(db: AsyncSession, person: User, pending: PendingSignup) -> None:
+    query = select(Practice.id).where(
+        Practice.signup["accepted_by"].astext == person.id,
+        Practice.signup["method"].astext == pending.identity.provider,
+        Practice.created_at >= pending.issued_at,
+    )
+    if await db.scalar(query.limit(1)) is not None:
+        raise Conflict(SIGNUP_USED)
 
 
 async def start_another_practice(db: AsyncSession, user: User, form: AnotherPractice, client: Client) -> str:
