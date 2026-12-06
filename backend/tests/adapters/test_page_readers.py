@@ -91,7 +91,7 @@ async def test_textract_is_sent_the_page_bytes_and_named():
 
 @pytest.mark.parametrize(
     "code",
-    ["BadDocumentException", "UnsupportedDocumentException", "DocumentTooLargeException", "InvalidParameterException"],
+    ["BadDocumentException", "UnsupportedDocumentException", "DocumentTooLargeException"],
 )
 async def test_a_page_textract_cannot_read_is_refused_for_good(code: str):
     reader = TextractPageReader("us-east-1", client=FakeTextract(error=_refusal(code)))
@@ -107,6 +107,7 @@ async def test_a_page_textract_cannot_read_is_refused_for_good(code: str):
         _refusal("ProvisionedThroughputExceededException"),
         _refusal("AccessDeniedException"),
         _refusal("InternalServerError"),
+        _refusal("InvalidParameterException"),
         EndpointConnectionError(endpoint_url="https://textract.us-east-1.amazonaws.com"),
     ],
 )

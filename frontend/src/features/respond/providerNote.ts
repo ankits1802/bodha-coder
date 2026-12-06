@@ -12,7 +12,7 @@ function questionMarks(request: ProviderRequest): Mark[] {
 }
 
 function rowMarks(rows: readonly ProviderLevelRow[] | null): Mark[] {
-  return (rows ?? []).flatMap((row) => row.quotes.map((quote): Mark => ({ quote, tone: row.met === false ? "warn" : "ok" })));
+  return (rows ?? []).flatMap((row) => row.quotes.map((quote): Mark => ({ quote, tone: row.met === true ? "ok" : "warn" })));
 }
 
 export function providerMarks(requests: readonly ProviderRequest[]): Mark[] {

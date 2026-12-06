@@ -5,9 +5,10 @@ from typing import Any, Protocol
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.core.config import Settings
+from app.core.errors import Unavailable
 
 DOCUMENT_SUFFIX = ".pdf"
 WORD_SUFFIX = ".docx"
@@ -113,6 +114,7 @@ def provider_signature_key(practice_id: str, signature_id: str) -> str:
 
 DELETE_BATCH = 1000
 MISSING_OBJECT_CODES = ("404", "NoSuchKey", "NotFound")
+STORE_UNANSWERED = "the document store did not answer"
 
 
 class S3ObjectStore:
@@ -152,7 +154,9 @@ class S3ObjectStore:
         except ClientError as error:
             if error.response.get("Error", {}).get("Code") in MISSING_OBJECT_CODES:
                 return False
-            raise
+            raise Unavailable(STORE_UNANSWERED) from error
+        except BotoCoreError as error:
+            raise Unavailable(STORE_UNANSWERED) from error
         return True
 
     async def check_bucket(self) -> None:

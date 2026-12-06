@@ -1,7 +1,9 @@
 import pytest
+from pypdf.errors import ParseError
 from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError
 
+from app.adapters import pdf_pages
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.ocr import OcrUnavailable, PageLines
 from app.core.db import SessionFactory
@@ -113,6 +115,41 @@ async def test_an_unavailable_reader_stops_the_pass_writes_nothing_and_is_tried_
     reader = FakePageReader(SCAN_LINES)
     assert await read_scanned_pages_once(harness.store, reader) == 1
     assert len(reader.pages) == 2
+
+
+async def test_a_page_that_cannot_be_cut_out_is_skipped_once_and_never_sent_again(harness, icd_catalog, monkeypatch):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, None]))
+    cut = pdf_pages._single_page
+
+    def broken_second_page(reader, number: int) -> bytes:
+        if number == 2:
+            raise ParseError("broken page")
+        return cut(reader, number)
+
+    monkeypatch.setattr(pdf_pages, "_single_page", broken_second_page)
+    reader = FakePageReader(SCAN_LINES)
+
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+    assert await read_scanned_pages_once(harness.store, reader) == 0
+
+    assert page_widths(reader.pages) == [scan_width(1)]
+    assert await _runs(note_id) == [(await _file_sha256(note_id), "read", "fake", 1, 1)]
+
+
+async def test_a_pdf_missing_from_the_store_is_refused_once_and_not_read_again(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None]))
+    async with SessionFactory() as db:
+        key = (await db.get_one(Note, note_id)).file_key
+    harness.store.objects.pop(key)
+    reader = FakePageReader(SCAN_LINES)
+
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+    assert await read_scanned_pages_once(harness.store, reader) == 0
+
+    assert reader.pages == []
+    assert [run[1] for run in await _runs(note_id)] == ["refused"]
 
 
 async def test_the_words_of_the_current_pdf_are_served_to_its_readers_and_logged(harness, icd_catalog):

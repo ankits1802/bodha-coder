@@ -15,9 +15,7 @@ __all__ = ["REFUSED_CODES", "TEXTRACT", "TextractPageReader", "page_lines"]
 
 logger = logging.getLogger("bodha.ocr")
 TEXTRACT = "textract"
-REFUSED_CODES = frozenset(
-    {"BadDocumentException", "DocumentTooLargeException", "UnsupportedDocumentException", "InvalidParameterException"}
-)
+REFUSED_CODES = frozenset({"BadDocumentException", "DocumentTooLargeException", "UnsupportedDocumentException"})
 UNREADABLE_ANSWER = "page reading answered in a form Bodha cannot read"
 Block = Mapping[str, Any]
 

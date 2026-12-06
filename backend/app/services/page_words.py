@@ -21,6 +21,7 @@ __all__ = [
     "WordsFile",
     "current_run",
     "document_words",
+    "shows_words",
     "stored_words",
     "words_file",
 ]
@@ -57,6 +58,10 @@ def stored_words(data: bytes) -> WordsFile:
 
 async def current_run(db: AsyncSession, note: Note) -> OcrRun | None:
     return await db.scalar(select(OcrRun).where(OcrRun.note_id == note.id, OcrRun.file_sha256 == note.file_sha256))
+
+
+def shows_words(words: dict[str, Any]) -> bool:
+    return any(page["lines"] for page in words["pages"])
 
 
 async def document_words(db: AsyncSession, store: ObjectStore, note: Note) -> dict[str, Any]:

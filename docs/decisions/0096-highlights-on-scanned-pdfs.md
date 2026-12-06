@@ -18,9 +18,10 @@ Textract to read the scanned pages. This amends 0090's rule for scans.
   and `OcrUnavailable` (an `Unavailable`: try again later). `TextractPageReader` sends the page's bytes to
   `DetectDocumentText` (synchronous, one page a call, in `S3_REGION` beside the documents, boto3's standard
   retries) and builds lines from the `LINE` blocks and their `WORD` children in Textract's reading order, each
-  box clamped into the page. `BadDocumentException`, `UnsupportedDocumentException`,
-  `DocumentTooLargeException` and `InvalidParameterException` are refused; throttling, access denied, service
-  errors and network failures are unavailable. It logs the error code only, never page content.
+  box clamped into the page. `BadDocumentException`, `UnsupportedDocumentException` and
+  `DocumentTooLargeException` are refused; throttling, access denied, `InvalidParameterException` (which also
+  answers a fault on Bodha's side, so a refusal would be final for a page that could be read), service errors
+  and network failures are unavailable. It logs the error code only, never page content.
   `FakePageReader` checks the same contract, keeps the pages it was sent and answers the lines it was given
   (none by default). `adapters/ocr_readers.build_page_reader` picks one by `OCR_BACKEND`: `textract` (the
   default) or `fake`, which the settings refuse in production as they refuse the demo model.
@@ -46,7 +47,9 @@ Textract to read the scanned pages. This amends 0090's rule for scans.
   under the advisory lock `scanned page reading:<note>` taken on its own connection, so two worker tasks never
   read the same note. A replaced PDF has a new SHA-256 and is read again; the earlier row and its words stay.
   Each row records `outcome` (`read`: words stored; `not_needed`: every page has its own text and nothing was
-  sent; `refused`: the PDF could not be opened, or every page sent was refused), `engine` (`textract` or
+  sent; `refused`: the PDF could not be opened or is missing from the store, or every page sent was refused; a
+  page pypdf cannot cut out, whatever pypdf raises, counts as skipped, so a broken file is settled once and
+  never sent again), `engine` (`textract` or
   `fake`, empty when nothing was sent), `pages_read`, `pages_skipped` and `words_key`. Rows are append-only
   (stamped by Postgres; updates, deletes and truncation refused) and removed with their practice by
   `bodha_purge_practice`.
@@ -105,3 +108,12 @@ Textract to read the scanned pages. This amends 0090's rule for scans.
   routes in `test_quality_samples.py`, `components/shared/pdf-view/__tests__/scanText.test.ts` (words to
   placeable text with hand-computed boxes, quotes not placed), `usePdfDocumentWords.test.tsx`,
   `features/note-review/__tests__/NotePdfView.test.tsx` and `lib/api/__tests__/noteDocumentFile.test.ts`.
+
+## Amended after review
+
+- `InvalidParameterException` is unavailable, not refused (above).
+- Any pypdf failure (`PyPdfError` and the plain errors its writer raises on a broken page) refuses the document
+  or skips the page, and a PDF missing from the store is refused, so no note is retried every pass and sent
+  to Textract again.
+- The access log records `opened scanned page text` only when a page with words is served
+  (`page_words.shows_words`), not for blank scanned pages.

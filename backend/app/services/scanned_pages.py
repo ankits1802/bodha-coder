@@ -66,6 +66,8 @@ async def read_scanned_pages(db: AsyncSession, store: ObjectStore, reader: PageR
 
 async def _new_run(store: ObjectStore, reader: PageReader, document: NoteDocument) -> OcrRun:
     run = OcrRun(id=new_id(), note_id=document.note_id, file_sha256=document.file_sha256, pages_read=0)
+    if not await store.exists(document.file_key):
+        return _ended(run, OCR_REFUSED)
     pdf = await store.get(document.file_key)
     try:
         lacking = (await asyncio.to_thread(pdf_pages, pdf)).without_text

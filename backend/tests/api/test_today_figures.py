@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from app.models import utcnow
+from app.models.review_rounds import AGREED
 from tests.api.inbox_helpers import ask_provider
 from tests.api.quality_helpers import matching_report, read_lower_billed_note, read_note
 from tests.api.request_rows import date_requests
@@ -37,7 +38,7 @@ async def test_an_admin_sees_the_weeks_level_correct_share_the_samples_to_check_
         "samples": [{"level_group": "level_correct", "waiting": 2}, {"level_group": "billed_lower", "waiting": 0}],
         "long_wait": 1,
     }
-    await check(harness, practice, round_["id"], round_["samples"][0]["note_id"], agreed=True)
+    await check(harness, practice, round_["id"], round_["samples"][0]["note_id"], result=AGREED)
     assert (await harness.client.get(FIGURES, headers=practice.admin)).json()["samples"][0]["waiting"] == 1
 
 

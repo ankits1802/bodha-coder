@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.object_store import ObjectStore, word_original_key
 from app.core.config import get_settings
 from app.core.deps import Actor
-from app.core.errors import NotFound
+from app.core.errors import NotFound, Unavailable
 from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Provider, User
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
@@ -24,7 +24,7 @@ from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
 from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
-from app.services.page_words import SCAN_TEXT_ACTION, document_words
+from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_words
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
@@ -99,7 +99,10 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
 
 
 async def _has_word_file(store: ObjectStore, note: Note) -> bool:
-    return await store.exists(word_original_key(note.file_key))
+    try:
+        return await store.exists(word_original_key(note.file_key))
+    except Unavailable:
+        return False
 
 
 async def _claim_context(
@@ -254,7 +257,7 @@ async def pdf_file(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: 
 async def pdf_words(db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str) -> dict[str, Any]:
     note = await note_for(db, actor, note_id)
     words = await document_words(db, store, note)
-    if words["pages"]:
+    if shows_words(words):
         record_access(db, actor, SCAN_TEXT_ACTION, note_id=note.id)
         await db.commit()
     return words

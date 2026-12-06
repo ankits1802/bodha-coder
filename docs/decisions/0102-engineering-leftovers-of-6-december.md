@@ -12,8 +12,9 @@ retired Stripe settings still in OpenTofu (0074).
 
 - **Invites sent at the same moment.** Every invite path (team, provider sign-in, HQ appointing a practice
   admin, HQ naming an organization admin, an organization adding a person, the HQ team) starts with
-  `account_lookup.hold_email`: a transaction advisory lock on the normalised email, taken before any
-  other lock of that transaction. The second of two invites waits for the first to commit and then answers
+  `account_lookup.hold_email`: a transaction advisory lock on the normalised email, taken before the
+  account is looked up (a provider invite holds the provider row first and a join approval the request row
+  first; no path takes those locks in the other order). The second of two invites waits for the first to commit and then answers
   exactly as it would a moment later: 409 when the person is already there ("this person is already on the
   team", "this email already signs in to this practice", "someone already uses that email"), or the person
   added when another practice or organization invites them; HQ appointing an invited admin twice gives
@@ -54,7 +55,9 @@ retired Stripe settings still in OpenTofu (0074).
   `opened original Word file` to the access log; 404 "this note did not arrive as a Word file" otherwise.
   The note header carries `word_original`, read from the object store (`exists` on the derived key)
   rather than from the file name, because an EHR pull names every file `<sha256>.pdf` and Word is
-  detected by content; a document replaced by a PDF or another Word file is followed. Note review shows
+  detected by content; a document replaced by a PDF or another Word file is followed. A store that does not
+  answer (the S3 adapter's `exists` now raises `Unavailable`) reads as no Word file, so a note still opens and a
+  save that committed is never reported as failed. Note review shows
   **Original Word file** beside the defense packet only then. The defense packet, the audit package and
   the original share `components/ui/DownloadButton`; `AuditPackageButton` is removed.
 - **The PDF viewer in production**, checked read-only on 6 December: www.bodhaai.co sends `worker-src

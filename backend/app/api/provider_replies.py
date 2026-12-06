@@ -62,7 +62,7 @@ async def document_file(db: AsyncSession, store: ObjectStore, actor: ProviderAct
 async def document_words(db: AsyncSession, store: ObjectStore, actor: ProviderActor, note_id: str) -> dict[str, Any]:
     note = await provider_session.provider_shown_note(db, actor, note_id)
     words = await page_words.document_words(db, store, note)
-    if words["pages"]:
+    if page_words.shows_words(words):
         await provider_session.record_scan_text(db, actor, note)
     return words
 
