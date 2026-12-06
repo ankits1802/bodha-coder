@@ -135,3 +135,5 @@ A review found gaps between this decision and the code; each is closed as follow
   draw no longer stops the others.
 
 Amended by [0098](0098-today-checks-and-least-certain-samples.md): a round also samples the notes where Bodha's reading is least certain, capped at a fifth of the random sample and at 5; Today shows the samples to check.
+
+Amended by [0103](0103-small-items-of-6-december.md): the gap questions sent after **Add an addendum** are recorded as sent by Bodha, following the level request (migration 0043); they still answer to the person who sent the level request.

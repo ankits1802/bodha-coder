@@ -52,3 +52,5 @@ read as written.
 - The gold set gains GS-49 (99309 billed on "continue current medications": 99308) and GS-50 (amlodipine increased,
   metformin continued: 99309 holds), 50 cases in all.
 - The screen does not show `detail.billed_code` or `detail.rail` yet; they are recorded with every suggestion.
+
+Amended by [0103](0103-small-items-of-6-december.md): the visit-level card shows `detail.rail` with `detail.model_code` in one line (the last consequence above no longer holds for the rail); `detail.billed_code` on CDI items is still not shown.
