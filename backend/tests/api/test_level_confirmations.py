@@ -1,10 +1,13 @@
 from datetime import timedelta
 
-from sqlalchemy import select, update
+import pytest
+from sqlalchemy import func, select, update
 
-from app.core.db import SessionFactory
-from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
-from app.services.attestations import LEVEL_ATTESTATION
+from app.core.db import SessionFactory, violated_constraint
+from app.core.deps import ProviderActor
+from app.core.errors import Conflict
+from app.models import ONE_LEVEL_ANSWER, AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
+from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
 from app.services.reminders import expire_requests
 from tests.api.review_helpers import (
     REVIEW_SETTINGS,
@@ -139,6 +142,27 @@ async def test_disagreeing_is_no_longer_an_answer(harness, icd_catalog):
     raising = await _answer(harness, provider, level_id, "approve")
 
     assert (refused.status_code, raising.status_code) == (422, 422)
+
+
+async def test_a_visit_level_request_keeps_one_answer_even_past_the_open_check(harness, icd_catalog):
+    _, _, link = await _approved_and_asked(harness, icd_catalog)
+    provider = await provider_session(harness, link)
+    level_id = (await _level(harness, provider))["id"]
+    assert (await _answer(harness, provider, level_id, "accept")).status_code == 200
+
+    again = await _answer(harness, provider, level_id, "addendum")
+    [first] = await _attestations()
+    actor = ProviderActor(first.provider_id, first.practice_id, None, None, None, utcnow())
+    async with SessionFactory() as db:
+        request = await db.get_one(AddendumRequest, level_id)
+        with pytest.raises(Conflict, match=ALREADY_ANSWERED) as refused:
+            await record_attestation(db, actor, request, Statement(LEVEL_ATTESTATION, first.shown, "addendum", None))
+        still_usable = await db.scalar(select(func.count()).select_from(ProviderAttestation))
+
+    assert (again.status_code, again.json()["message"]) == (409, ALREADY_ANSWERED)
+    assert violated_constraint(refused.value.__cause__) == ONE_LEVEL_ANSWER
+    assert still_usable == 1
+    assert [row.answer for row in await _attestations()] == ["accept"]
 
 
 async def test_an_unanswered_lower_level_bills_at_the_level_the_coder_approved(harness, icd_catalog):

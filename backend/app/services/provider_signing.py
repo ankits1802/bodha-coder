@@ -13,7 +13,13 @@ from app.core.errors import Conflict, Invalid
 from app.models import QUESTIONS_PURPOSE, AddendumDraft, AddendumRequest, Note, NoteText, Practice, Provider, utcnow
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
 from app.services.analysis import next_revision, request_analysis
-from app.services.attestations import ADDENDUM_ATTESTATION, Statement, checked_wording, record_attestation
+from app.services.attestations import (
+    ADDENDUM_ATTESTATION,
+    ALREADY_ANSWERED,
+    Statement,
+    checked_wording,
+    record_attestation,
+)
 from app.services.audit_log import record_provider_access
 from app.services.inbox import Notice, notify
 from app.services.provider_links import is_open
@@ -99,7 +105,7 @@ async def _signable(db: AsyncSession, actor: ProviderActor, request_id: str) -> 
     if _signed_by(request, actor):
         return request
     if not is_open(request, utcnow()):
-        raise Conflict("this request was already answered")
+        raise Conflict(ALREADY_ANSWERED)
     return request
 
 

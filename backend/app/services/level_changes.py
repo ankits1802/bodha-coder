@@ -15,7 +15,13 @@ from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
-from app.services.attestations import LEVEL_ATTESTATION, Statement, checked_wording, record_attestation
+from app.services.attestations import (
+    ALREADY_ANSWERED,
+    LEVEL_ATTESTATION,
+    Statement,
+    checked_wording,
+    record_attestation,
+)
 from app.services.audit_log import record_access, record_provider_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import Finding
@@ -215,7 +221,7 @@ async def answer_level_change(
     if request.purpose != LEVEL_CHANGE_PURPOSE:
         raise Conflict("answer the questions with the addendum form instead")
     if not is_open(request, utcnow()):
-        raise Conflict("this request was already answered")
+        raise Conflict(ALREADY_ANSWERED)
     note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
     comment = _checked_reply(reply, answers_for(request, await direction_of(db, request)))
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
