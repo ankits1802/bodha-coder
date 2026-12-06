@@ -23,9 +23,9 @@ def _migration():
     return module
 
 
-def test_the_migration_follows_0037_and_allows_exactly_the_outcomes_the_model_names():
+def test_the_migration_follows_0038_and_allows_exactly_the_outcomes_the_model_names():
     module = _migration()
-    assert (module.revision, module.down_revision) == ("0039", "0037")
+    assert (module.revision, module.down_revision) == ("0039", "0038")
     assert (module.OUTCOMES, module.ENGINE_LENGTH) == (OCR_OUTCOMES, OCR_ENGINE_LENGTH)
     columns = {"id", "created_at", "note_id", "file_sha256", "outcome", "engine", "pages_read", "pages_skipped"}
     assert set(Base.metadata.tables[module.RUNS].columns.keys()) == columns | {"words_key"}
