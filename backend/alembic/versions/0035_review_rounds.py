@@ -41,6 +41,9 @@ UPDATE notes SET sampleable = true
 WHERE level_group = 'level_correct' AND status = 'ready' AND lane = 'approve' AND lane_reason = 'matches'
 """
 
+DOWNGRADE_BLOCKERS = f"SELECT (SELECT count(*) FROM {ROUNDS}) + (SELECT count(*) FROM {ROUND_NOTES})"
+DOWNGRADE_REFUSED = "review rounds or round notes exist; 0035 is not downgraded, so no round record is dropped"
+
 
 def purge_with_rounds(definition: str) -> str:
     if definition.count(PURGE_ANCHOR) != 1 or PURGE_STEPS in definition:
@@ -69,6 +72,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if op.get_bind().scalar(sa.text(DOWNGRADE_BLOCKERS)):
+        raise RuntimeError(DOWNGRADE_REFUSED)
     _run(purge_without_rounds(_purge_definition()))
     op.drop_index("uq_review_round_notes_round_note", table_name=ROUND_NOTES)
     op.drop_index("uq_review_round_notes_live_note", table_name=ROUND_NOTES)
