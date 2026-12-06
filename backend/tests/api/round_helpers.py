@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.models import AddendumRequest
+from app.models.review_rounds import AGREED
 from tests.api.quality_helpers import matching_report, read_lower_billed_note, read_note
 from tests.api.review_helpers import review_settings
 from tests.builders import Harness, Practice, practice_with_provider
@@ -38,9 +39,9 @@ async def group_view(harness: Harness, practice: Practice, group: str = "level_c
     return view.json()
 
 
-async def check(harness: Harness, practice: Practice, round_id: str, note_id: str, *, agreed: bool) -> dict:
+async def check(harness: Harness, practice: Practice, round_id: str, note_id: str, *, result: str) -> dict:
     checked = await harness.client.post(
-        f"{ROUNDS}/{round_id}/samples/{note_id}", headers=practice.admin, json={"agreed": agreed}
+        f"{ROUNDS}/{round_id}/samples/{note_id}", headers=practice.admin, json={"result": result}
     )
     assert checked.status_code == 200, checked.text
     return checked.json()
@@ -49,7 +50,7 @@ async def check(harness: Harness, practice: Practice, round_id: str, note_id: st
 async def check_all(harness: Harness, practice: Practice, round_: dict) -> dict:
     view: dict = {}
     for sample in round_["samples"]:
-        view = await check(harness, practice, round_["id"], sample["note_id"], agreed=True)
+        view = await check(harness, practice, round_["id"], sample["note_id"], result=AGREED)
     return view
 
 

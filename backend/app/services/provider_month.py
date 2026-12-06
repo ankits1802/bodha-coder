@@ -15,6 +15,7 @@ from app.core.errors import NotFound
 from app.models import (
     LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
+    VISIT_KIND,
     VOIDED,
     AddendumRequest,
     Note,
@@ -209,7 +210,7 @@ def _visits_in(practice_id: str, first: date, after: date) -> tuple[Any, ...]:
 
 
 async def _visits(db: AsyncSession, practice_id: str, first: date, after: date) -> list[MonthVisit]:
-    em = (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == "em")
+    em = (Suggestion.analysis_id == Note.current_analysis_id) & (Suggestion.kind == VISIT_KIND)
     rows = (
         await db.execute(
             select(

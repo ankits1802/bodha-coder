@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import violated_constraint
 from app.core.deps import ProviderActor
 from app.core.errors import Conflict
-from app.models import LEVEL_CHANGE_PURPOSE, ONE_LEVEL_ANSWER, AddendumRequest, ProviderAttestation
+from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ProviderAttestation
+from app.models.review_audit import ONE_LEVEL_ANSWER
 from app.services.note_texts import current_texts, note_texts
 
 __all__ = [

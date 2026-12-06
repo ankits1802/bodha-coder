@@ -16,6 +16,7 @@ from app.codes.catalog_pfs import MLN_EDITION
 from app.codes.icd import fiscal_year_for
 from app.core.deps import Actor
 from app.models import (
+    VISIT_KIND,
     AccessLog,
     AddendumRequest,
     Analysis,
@@ -137,7 +138,7 @@ async def _facts(db: AsyncSession, store: ObjectStore, actor: Actor, note: Note)
         claim=claim,
         billed=await latest_codes(db, note.id, "billed"),
         estimate=claim_estimate(claim, note.place_code, note.service_date),
-        em=next((item for item in findings if item.kind == "em"), None),
+        em=next((item for item in findings if item.kind == VISIT_KIND), None),
         decided=_decided(findings, decisions, names),
         checks=_checks(note, findings),
         requests=await _requests(db, note, visit.provider_label, names),

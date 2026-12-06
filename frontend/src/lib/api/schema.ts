@@ -4716,7 +4716,7 @@ export interface components {
             items: components["schemas"]["Charge"][];
         };
         CheckBody: {
-            agreed: boolean;
+            result: "agreed" | "changed";
         };
         CheckTiers: {
             audit: "coding" | "queries" | "complete";

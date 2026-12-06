@@ -16,6 +16,7 @@ from app.core.deps import ProviderActor
 from app.models import (
     LEVEL_CHANGE_PURPOSE,
     QUESTIONS_PURPOSE,
+    VISIT_KIND,
     AddendumRequest,
     ApprovedClaim,
     Decision,
@@ -59,7 +60,6 @@ SUPPORT_QUESTION = (
     "Is there anything about the problems addressed, the data reviewed or the risk of this visit "
     "that the note does not yet say?"
 )
-VISIT_KIND = "em"
 KEEP = "keep"
 PROVIDER_ROLE = "provider"
 NEWS = {

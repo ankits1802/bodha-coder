@@ -1,7 +1,8 @@
 import importlib.util
 from pathlib import Path
 
-from app.models import LEVEL_CHANGE_PURPOSE, ONE_LEVEL_ANSWER, Base
+from app.models import LEVEL_CHANGE_PURPOSE, Base
+from app.models.review_audit import ONE_LEVEL_ANSWER
 
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 MIGRATION = VERSIONS / "0038_one_level_answer.py"

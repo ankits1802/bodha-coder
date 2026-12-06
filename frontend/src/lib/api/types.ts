@@ -60,6 +60,7 @@ export type LevelGroup = NonNullable<NoteSummary["level_group"]>;
 export type GroupCounts = Schemas["GroupCounts"];
 export type GroupRound = Schemas["GroupRound"];
 export type RoundSample = Schemas["RoundSample"];
+export type SampleResult = Schemas["CheckBody"]["result"];
 export type RoundApproved = Schemas["RoundApproved"];
 export type SampledGroup = GroupRound["level_group"];
 export type LaneCount = Schemas["LaneCount"];

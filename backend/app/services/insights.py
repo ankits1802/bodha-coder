@@ -11,7 +11,7 @@ from sqlalchemy import Date, cast, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, claim_changes
-from app.models import VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
+from app.models import VISIT_KIND, VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
 from app.services.billing import AUTO_APPROVER
 from app.services.code_sets import latest_codes_for
 from app.services.estimates import estimate_difference, money
@@ -20,9 +20,9 @@ from app.services.placement import SETTLED_STATUSES
 __all__ = ["ApprovedNote", "coder_productivity", "estimated_differences", "insights"]
 
 OUTCOME_BY_ACTION = {
-    ("em", "keep"): "matched",
-    ("em", "raise"): "billed_too_low",
-    ("em", "lower"): "billed_too_high",
+    (VISIT_KIND, "keep"): "matched",
+    (VISIT_KIND, "raise"): "billed_too_low",
+    (VISIT_KIND, "lower"): "billed_too_high",
     ("diagnosis", "replace"): "diagnosis_changes",
     ("diagnosis", "add"): "diagnosis_changes",
     ("diagnosis", "remove"): "diagnosis_changes",
@@ -159,7 +159,7 @@ async def _outcomes(db: AsyncSession, practice_id: str, since: Any) -> dict[str,
             Note.practice_id == practice_id,
             Note.status != VOIDED,
             Note.created_at >= since,
-            Suggestion.kind.in_(("em", "diagnosis")),
+            Suggestion.kind.in_((VISIT_KIND, "diagnosis")),
         )
         .group_by(Suggestion.kind, Suggestion.action)
     )

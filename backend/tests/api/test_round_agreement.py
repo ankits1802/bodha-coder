@@ -20,9 +20,9 @@ async def _checked_round(harness, icd_catalog):
     drawn = await harness.client.post(ROUNDS, headers=practice.admin, json={"level_group": "level_correct"})
     round_ = drawn.json()["round"]
     [missed, *rest] = [sample["note_id"] for sample in round_["samples"]]
-    for note_id, agreed in [(missed, False), *((note_id, True) for note_id in rest)]:
+    for note_id, result in [(missed, "changed"), *((note_id, "agreed") for note_id in rest)]:
         checked = await harness.client.post(
-            f"{ROUNDS}/{round_['id']}/samples/{note_id}", headers=practice.admin, json={"agreed": agreed}
+            f"{ROUNDS}/{round_['id']}/samples/{note_id}", headers=practice.admin, json={"result": result}
         )
         assert checked.status_code == 200, checked.text
     return practice, len(rest)

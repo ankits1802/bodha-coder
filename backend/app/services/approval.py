@@ -11,7 +11,7 @@ from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code, format_code_list
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
-from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
+from app.models import VISIT_KIND, AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
 from app.models.review_rounds import AGREED, CHANGED
 from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
@@ -51,7 +51,6 @@ __all__ = [
     "latest_reasoned",
 ]
 
-VISIT_KIND = "em"
 APPROVED_REASON = "approved"
 UNCONFIRMED_REFUSAL = (
     "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"
@@ -182,7 +181,7 @@ async def compliance_decision(
         if not reason:
             raise Invalid("explain why the billed level is kept")
         kept = override or checked_reason(OTHER_REASON, reason)
-        db.add(new_decision(note, actor, "em", "keep", kept))
+        db.add(new_decision(note, actor, VISIT_KIND, "keep", kept))
         await db.flush()
     if reason:
         record_access(db, actor, f"compliance {decision}", note_id=note.id, detail=reason)

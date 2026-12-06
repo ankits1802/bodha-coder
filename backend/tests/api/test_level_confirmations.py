@@ -6,7 +6,8 @@ from sqlalchemy import func, select, update
 from app.core.db import SessionFactory, violated_constraint
 from app.core.deps import ProviderActor
 from app.core.errors import Conflict
-from app.models import ONE_LEVEL_ANSWER, AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
+from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
+from app.models.review_audit import ONE_LEVEL_ANSWER
 from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
 from app.services.reminders import expire_requests
 from tests.api.review_helpers import (

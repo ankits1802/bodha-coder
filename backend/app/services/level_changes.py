@@ -14,7 +14,7 @@ from app.codes.em import is_em_code, lower_em
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
-from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
+from app.models import LEVEL_CHANGE_PURPOSE, VISIT_KIND, AddendumRequest, ApprovedClaim, Note, Provider, utcnow
 from app.services.attestations import (
     ALREADY_ANSWERED,
     LEVEL_ATTESTATION,
@@ -166,7 +166,7 @@ def _not_asked(db: AsyncSession, actor: Actor, note: Note, direction: str) -> No
 
 
 def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -> str:
-    em = next((item for item in findings if item.kind == "em"), None)
+    em = next((item for item in findings if item.kind == VISIT_KIND), None)
     if em is None or em.code_before != change[0]:
         return change_direction(change)
     if em.action in RAISING_ACTIONS or em.detail.get("pays_more"):
@@ -192,7 +192,7 @@ def _level_request(
     change: tuple[str | None, str | None],
     direction: str,
 ) -> AddendumRequest:
-    em = next((item for item in findings if item.kind == "em"), None)
+    em = next((item for item in findings if item.kind == VISIT_KIND), None)
     question = {
         "key": LEVEL_KEY,
         "text": level_text(change[0], change[1], note.service_date),

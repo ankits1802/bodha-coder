@@ -72,7 +72,7 @@ async def test_the_round_statement_says_the_approver_checked_the_sample_only_whe
     round_ = await draw(harness, practice, GREEN)
     for sample in round_["samples"]:
         path = f"{ROUNDS}/{round_['id']}/samples/{sample['note_id']}"
-        checked = await harness.client.post(path, headers=coder, json={"agreed": True})
+        checked = await harness.client.post(path, headers=coder, json={"result": "agreed"})
         assert checked.status_code == 200, checked.text
 
     await approve_round(harness, practice, round_["id"])

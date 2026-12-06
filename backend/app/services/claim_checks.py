@@ -19,7 +19,7 @@ from app.codes.nursing_stays import EarlierVisit, initial_nursing_visits, repeat
 from app.codes.payer_rules import PayerClaim, PayerFlag, payer_flags, payer_for
 from app.codes.same_day import same_day_flags
 from app.core.deps import Actor
-from app.models import VOIDED, Note, Provider
+from app.models import VISIT_KIND, VOIDED, Note, Provider
 from app.services.audit_log import record_access
 from app.services.finding import Finding
 from app.services.payers import listed_payer
@@ -31,7 +31,6 @@ from app.services.visit_levels import visit_codes
 __all__ = ["PHYSICIAN_CREDENTIALS", "claim_checks", "edits_for", "stay_history", "visit_mdm"]
 
 PHYSICIAN_CREDENTIALS = frozenset({"MD", "DO"})
-VISIT_KIND = "em"
 HISTORY_COLUMNS = (
     Note.id,
     Note.patient_name,

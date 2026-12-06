@@ -12,6 +12,7 @@ from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
+from app.models import VISIT_KIND
 from app.services import code_additions as additions
 from app.services.finding import Encounter, Finding
 from app.services.finding_why import with_why
@@ -78,7 +79,7 @@ def suggested_claim(
     templated_time: bool = False,
 ) -> tuple[Code, ...]:
     findings = build_findings(report, billed, icd, encounter=encounter, templated_time=templated_time)
-    raised = {item.key: "accept" for item in findings if item.kind == "em" and item.action == "raise"}
+    raised = {item.key: "accept" for item in findings if item.kind == VISIT_KIND and item.action == "raise"}
     return claim(billed, findings, choices_for(findings, {}) | raised)
 
 

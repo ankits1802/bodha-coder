@@ -2596,13 +2596,17 @@
       "CheckBody": {
         "additionalProperties": false,
         "properties": {
-          "agreed": {
-            "title": "Agreed",
-            "type": "boolean"
+          "result": {
+            "enum": [
+              "agreed",
+              "changed"
+            ],
+            "title": "Result",
+            "type": "string"
           }
         },
         "required": [
-          "agreed"
+          "result"
         ],
         "title": "CheckBody",
         "type": "object"

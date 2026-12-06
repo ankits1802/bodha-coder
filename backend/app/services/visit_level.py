@@ -18,6 +18,7 @@ from app.codes.em import (
     step_up,
 )
 from app.codes.mdm import ELEMENTS
+from app.models import VISIT_KIND
 from app.services.em_evidence import EvidenceCount, count_evidence, counted_labels
 from app.services.finding import SEVERE_AUDIT, Finding
 from app.services.finding_why import visit_why
@@ -116,7 +117,9 @@ def em_finding(
     evidence = count.quotes()
     default = "keep" if action in KEEPING_ACTIONS else "accept"
     code_after = level.code if action != "review" else None
-    return Finding("em", "em", action, title or "", reasoning, billed_em, code_after, evidence, None, detail, default)
+    return Finding(
+        VISIT_KIND, VISIT_KIND, action, title or "", reasoning, billed_em, code_after, evidence, None, detail, default
+    )
 
 
 def visit_reasoning(billed: str | None, supported: str | None, direction: str, because: str) -> str:

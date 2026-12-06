@@ -42,8 +42,9 @@ ACCESS_LOG_MIN_YEARS = 7
 ACCESS_LOG_MAX_YEARS = 10
 LANES = ("approve", "coder", "provider", "compliance")
 ANALYSIS_STATUSES = ("queued", "running", "succeeded", "failed", "superseded")
+VISIT_KIND = "em"
 SUGGESTION_KINDS = (
-    "em",
+    VISIT_KIND,
     "diagnosis",
     "modifier",
     "code_review",

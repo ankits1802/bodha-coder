@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfFacts, PdfHeading, PdfPageBreak, PdfTable, PdfText
 from app.codes.billing_codes import Code
 from app.codes.fees import ClaimEstimate
+from app.models import VISIT_KIND
 from app.services.certificate_layout import CertificateFacts, certificate_blocks
 from app.services.defense_record_layout import (
     ADDENDUM_LABEL,
@@ -33,7 +34,12 @@ __all__ = [
 
 TITLE = "Audit defense packet"
 NOT_RECORDED = "Not recorded"
-KIND_LABELS = {"em": "Visit level", "diagnosis": "Diagnosis", "code_review": "Procedure code", "modifier": "Modifier"}
+KIND_LABELS = {
+    VISIT_KIND: "Visit level",
+    "diagnosis": "Diagnosis",
+    "code_review": "Procedure code",
+    "modifier": "Modifier",
+}
 MDM_ELEMENTS = (
     ("problems", "Problems addressed"),
     ("data", "Data reviewed and analysed"),

@@ -13,6 +13,7 @@ from app.codes.billing_codes import Code
 from app.core.calendar import today_in
 from app.models import (
     LANES,
+    VISIT_KIND,
     VOIDED,
     AddendumRequest,
     Batch,
@@ -250,7 +251,7 @@ async def _em_actions(db: AsyncSession, analysis_ids: list[str]) -> dict[str, st
         return {}
     rows = await db.execute(
         select(Suggestion.analysis_id, Suggestion.action).where(
-            Suggestion.analysis_id.in_(analysis_ids), Suggestion.kind == "em"
+            Suggestion.analysis_id.in_(analysis_ids), Suggestion.kind == VISIT_KIND
         )
     )
     return {analysis_id: action for analysis_id, action in rows.all()}

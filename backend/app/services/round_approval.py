@@ -9,7 +9,7 @@ from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
 from app.core.deps import Actor
 from app.core.errors import Conflict
-from app.models import Note, Provider, utcnow
+from app.models import VISIT_KIND, Note, Provider, utcnow
 from app.models.review_rounds import APPROVABLE, APPROVED, BILLED_LOWER, ReviewRound, RoundNote
 from app.services.approval import APPROVED_REASON, ROUND_STATEMENT, SHARED_ROUND_STATEMENT, Signing, approve_in_round
 from app.services.audit_log import record_activity
@@ -22,7 +22,6 @@ from app.services.sealed_records import APPROVAL_EVENT
 
 __all__ = ["NOT_APPROVABLE", "ROUND_APPROVED", "RoundOutcome", "approve_round"]
 
-VISIT_KEY = "em"
 ACCEPT = "accept"
 ROUND_APPROVED = "review round approved"
 NOT_APPROVABLE = "check every sampled note before approving the round"
@@ -100,7 +99,7 @@ async def _approve_member(
         await db.commit()
         return MemberOutcome(approved=False)
     if plan.raise_level:
-        db.add(new_decision(note, actor, VISIT_KEY, ACCEPT, None))
+        db.add(new_decision(note, actor, VISIT_KIND, ACCEPT, None))
         await db.flush()
     request = await approve_in_round(db, signer, actor, note_id, plan.signing)
     return MemberOutcome(approved=True, asked=request.provider_id if request is not None else None)
