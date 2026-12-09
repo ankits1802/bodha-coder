@@ -50,3 +50,5 @@ side of note review, and to close the review findings of the day.
 
 Amended by [0095](0095-two-plans.md): pricing is no longer with the owner. The owner set two plans, Complete at
 50 cents per chart with every feature (provider questions included) and Enterprise at a rate arranged with Bodha.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): the evidence stays on the right: the visit's quotes lead the Overview and every other finding keeps its Evidence in the note.

@@ -46,3 +46,5 @@ dialog's clipped edge and the dialog did not scroll.
 Amends [0043](0043-one-findings-list-and-returns.md) (order, filters, returns from the screens).
 
 Amended by [0102](0102-engineering-leftovers-of-6-december.md): the API no longer accepts `decision: "return"`; returns stored before keep working.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): questions have their own tab, each with an Ask / Skip toggle; Ask for addendum counts the questions ticked; the suggested assessment and plan is a row of the Overview's Details.

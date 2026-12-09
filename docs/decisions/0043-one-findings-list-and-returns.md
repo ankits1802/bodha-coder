@@ -85,3 +85,5 @@ note's own summary.
   `bodha_purge_practice` removes the practice's returns before its note changes.
 - Keystroke counts for the coder flow (three notes, one billed-code edit) were counted from the key paths
   rather than measured again; they are in the change description.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): the one findings list and its filters become four tabs (Overview, CDI, Audit readiness, Questions); blocking items sit first in the folded row they belong to, which opens by itself.

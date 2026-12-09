@@ -126,3 +126,5 @@ together.
   `quoteSpans`, NFKC), `lib/api/__tests__/noteDocumentFile.test.ts`,
   `lib/__tests__/contentSecurityPolicy.test.ts`, `__tests__/proxy.test.ts` and
   `backend/tests/api/test_note_pdf_file.py`.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): the PDF's scrolling region is as tall as the note column on a wide screen.

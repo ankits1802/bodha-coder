@@ -1,0 +1,98 @@
+# 0104 Note review in four tabs, side by side, with every detail folded in place
+
+Date: 2026-12-09
+
+Context: the owner approved a redesign of note review (the design canvas of 7 December: the prototype and
+its Overview, CDI, Audit readiness and Questions boards). The screen it replaces put a summary card with the
+whole visit-level table above the note ([0079](0079-visit-level-card-and-why.md)), then the note beside one
+long findings list with Overview, Questions, Changes, Audit risk, HCC and Guidance filters
+([0043](0043-one-findings-list-and-returns.md), [0066](0066-ask-for-addendum-and-questions-first.md)), and the
+whole page scrolled as one ([0087](0087-wider-screens-and-quicker-setup.md)): a coder reading the findings lost
+their place in the note, and the first screen was a table. The redesign leads with the answer, shows why at a
+glance, folds every detail into a row that opens in place, and gives CDI and audit readiness tabs of their own.
+
+## Choice
+
+- **Layout.** The top bar and the patient header stay; the header now carries the note's status dot (the
+  summary card's) beside the due dot. Below it the Visit note and the findings sit side by side and fill the
+  window above the claim bar; each is its own scroll container and the page does not scroll. Under 1,024 px
+  they stack and the page scrolls, as before. The PDF's own region is sized to the note column with container
+  query units from note review (`NotePanel`), so the shared PDF viewer is unchanged.
+- **Four tabs.** Overview, CDI (the count of specificity gaps and code links), Audit readiness (the compliance
+  score) and Questions (the count of questions) in the existing `Tabs` control, with History beside them. A
+  tab shows only when it has something or is the one chosen. The tab lives in `?tab=`; old links open on the
+  nearest tab (`reviewView.ts`): changes and HCC on Overview, wording and guidance on CDI, audit and risk on
+  Audit readiness, questions on Questions, `tab=history` and `?history=1` open the drawer.
+- **One source for the ladder.** The Overview draws the visit's code family as a ladder. The family comes
+  from `codes/em.py`, the one E/M table: the note detail gains `visit_ladder` (the family's label, every level
+  with its decision making, and the four decision-making steps), built by `services.level_card.visit_ladder`
+  from the visit finding's suggested code, else its billed code; null without a visit code or for a family of
+  one level. Every level of the family is drawn, 99211 and 99281 included. Rejected: a TypeScript copy of the
+  families (two tables kept equal by tests) and a ladder of only the billed and suggested codes (no sense of
+  distance). The billed code is ringed in the verdict's colour and the suggested code filled; a billed code of
+  another family is not on the ladder.
+- **Meters from the level rows.** Problems, Data and Risk are drawn from the visit finding's `detail.levels`
+  (what the billed level needs, what the note shows, met or short), the same rows the card showed, over the
+  steps the ladder carries. Time stays in the Visit level row's table.
+- **Details fold, nothing is dropped.** Every section of the earlier list is a `Disclosure` row with a short
+  summary: Visit level, Changes, Suggested assessment and plan, Claim checks, Guidance, Risk adjustment,
+  Quality measures, Same day, Supported codes, Billed codes. Rows open in place by `grid-template-rows` and are
+  inert while folded. A row opens by itself when it holds something that blocks approval (the earlier "Before
+  you approve" items: a missing override reason, an item to decide again, a billed code Bodha could not
+  confirm, a critical audit risk while compliance holds the note) or a change nobody has decided, and it stays
+  open after the decision instead of folding under the person's hands (`openSections.ts` keeps the rows open
+  at load and those the person opened or closed). The "Before you approve" group itself is gone: its items sit
+  first in the row they belong to. Keyboard navigation, `y`, `n`, `e` and Show in findings open the row they
+  reach. Claim checks and Same day load once per row and share the answer between the summary and the body;
+  Same day stays hidden while it loads and when the day holds only this note with nothing flagged, as the
+  banner did. Accept all supported sits beside the Supported codes row so it works while folded.
+- **CDI.** Medical necessity is read from what the reading already stores: the audit's CMS standard whose
+  name contains "medical necessity" (as `ai.audit.with_medical_necessity_risk` reads it), and Not met whenever
+  a "No medical necessity" risk area is present, which wins over the standard. MEAT shows what each diagnosis
+  finding stores and no more: the diagnoses prompt returns a status (`supported` means an assessment at this
+  visit and at least one of Monitor, Evaluate or Treat; `needs_specificity` also has MEAT; `unsupported` has
+  none; `suspected` is an uncertain diagnosis) and one or two sentences in `meat` naming the elements found or
+  missing. So each condition gets a tick, a cross or a dash from its status, and the stored sentence; the
+  canvas's four columns of Monitor, Evaluate, Assess and Treat are not drawn, because no per-element answer
+  is stored and inventing one from the sentence would be a guess. Specificity gaps are the CDI gap findings by
+  priority; code linking the reading's `codeLinkingOpportunities`; a section with nothing is hidden.
+- **Audit readiness.** The ring is `overallComplianceScore`, rounded and held to 0 to 100. Beside it the
+  highest audit risk with how many, not a "Ready" word: the product has no readiness threshold and this record
+  does not invent one. Required elements are ticked or crossed; audit risks and the audit's own findings (moved
+  out of the old Guidance group) follow as rows by severity; coding checks and CMS documentation fold.
+- **Questions.** Each question is a card with an Ask / Skip toggle: `SegmentedControl` in a new `pill`
+  variant with a straight tick and cross, still radios, so `j`, `k`, `y`, `n` and the arrows work as before; a
+  billed diagnosis's question keeps Keep and its code as the second choice. Answer choices fold. The requests
+  already sent move here. Ask for addendum in the claim bar counts the questions ticked to ask.
+- **Shared pieces.** `components/ui/Disclosure` (heading button, `aria-expanded`, `aria-controls`, inert
+  body, mounted on first open, no transition under reduced motion), `CrossMark`, and `CheckMark` redrawn as a
+  straight polyline with mitred joins, which also straightens the ticks in Select, the menus and the landing,
+  as the owner's rule asks everywhere. `Tabs` gains a count and actions beside the tab list. The Why and
+  Comment toggles inside findings are `Disclosure` rows too. The motion rule gains two exceptions: the
+  disclosure's height and the segments' fill cross-fade.
+- **Words.** Suggested code, Billed higher, Billed lower, Level correct, Could not confirm; never "upcoded" or
+  "downcoded" on screen (the finding's stored verdict values keep their names).
+
+## Follows
+
+- Amends [0043](0043-one-findings-list-and-returns.md) and [0066](0066-ask-for-addendum-and-questions-first.md)
+  (four tabs replace the one list and its filters; questions have their own tab),
+  [0079](0079-visit-level-card-and-why.md) (the visit-level card becomes the Overview's hero, ladder and
+  meters and the Visit level row), [0087](0087-wider-screens-and-quicker-setup.md) (note review still fills
+  the window; the note and the findings now scroll on their own),
+  [0090](0090-original-pdf-in-note-review.md) (the PDF's region is as tall as the note column) and
+  [0094](0094-owner-calls-of-6-december.md) (the evidence stays on the right, the visit's quotes on the
+  Overview).
+- The API change is additive (`NoteDetail.visit_ladder`); no migration.
+- Open: ticking Monitor, Evaluate, Assess and Treat one by one needs the diagnoses contract to return them:
+  a `meat` object on `ai.contracts.DiagnosisFinding` with the four booleans and a quote for each, asked for in
+  `ai/prompts/diagnoses.py` under a new prompt version, kept in the finding's detail by
+  `services.findings._status_finding`, and read by `cdiView.meatRows`; readings stored before it keep the
+  sentence.
+- Tests: `backend/tests/services/test_visit_ladder.py`, `backend/tests/api/test_visit_ladder_view.py`;
+  `frontend/src/components/ui/__tests__/Disclosure.test.tsx`, `SegmentedControl.test.tsx`, `Tabs.test.tsx`;
+  `features/note-review/__tests__/reviewList.test.ts`, `reviewTabs.test.ts`, `ReviewPanel.test.tsx`,
+  `ReviewTabs.test.tsx`, `OverviewHero.test.tsx`, `VisitSection.test.tsx`, `CdiTab.test.tsx`,
+  `AuditTab.test.tsx`, `AuditRow.test.tsx`; `components/shared/claim-checks/__tests__/ClaimChecksPanel.test.tsx`,
+  `day-checks/__tests__/DayBannerView.test.tsx`; the journeys `coder-review` (each tab passes axe),
+  `ask-provider` and `compliance-ask` (the requests are on Questions).
