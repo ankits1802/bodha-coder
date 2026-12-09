@@ -92,6 +92,7 @@ class FilenameFacts:
     service_date: date | None
     patient_name: str | None
     cpt: str | None
+    conventional: bool = False
 
 
 def is_known_cpt(code: str) -> bool:
@@ -193,7 +194,13 @@ def parse_note_filename(file_name: str) -> FilenameFacts:
     cpt = next((part.upper() for part in parts if CPT_PATTERN.match(part.upper())), None)
     names = [part for part in parts if _PATIENT_NAME.match(part) and _date_from(part) is None]
     patient_name = names[0].title() if len(parts) >= 3 and names else None
-    return FilenameFacts(service_date, patient_name, cpt)
+    return FilenameFacts(service_date, patient_name, cpt, _follows_convention(parts))
+
+
+def _follows_convention(parts: list[str]) -> bool:
+    if len(parts) < 3 or _date_from(parts[0]) is None:
+        return False
+    return bool(_PATIENT_NAME.match(parts[1])) and bool(CPT_PATTERN.match(parts[2].upper()))
 
 
 def _date_from(text: str) -> date | None:

@@ -253,6 +253,7 @@ class Note(IdMixin, Base):
             postgresql_where=text(f"status <> '{VOIDED}'"),
         ),
         Index("ix_notes_work", "practice_id", "status", "lane", "due_at"),
+        Index("ix_notes_visit", "practice_id", "service_date", "provider_id"),
         one_of("status", NOTE_STATUSES),
         CheckConstraint("lane IS NULL OR lane IN ('approve', 'coder', 'provider', 'compliance')", name="lane_allowed"),
         CheckConstraint(

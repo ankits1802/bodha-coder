@@ -19,7 +19,7 @@ from app.services.provider_messages import send_now_safely
 from app.services.review_actions import new_decision
 from app.services.review_rounds import ROUND_PAGE, round_for
 from app.services.round_members import live_member, locked_round, skip
-from app.services.same_visits import open_same_visits
+from app.services.same_visits import held_note_ids
 from app.services.sealed_records import APPROVAL_EVENT
 
 __all__ = ["NOT_APPROVABLE", "ROUND_APPROVED", "RoundOutcome", "approve_round"]
@@ -42,6 +42,7 @@ class RoundPlan:
     level_group: str
     signing: Signing
     raise_level: bool
+    held: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,10 @@ async def approve_round(
     round_ = await round_for(db, actor, round_id)
     if round_.status != APPROVABLE:
         raise Conflict(NOT_APPROVABLE)
-    plan = await _plan(db, actor, round_)
+    page = await _page(db, round_.id)
+    plan = await _plan(db, actor, round_, page)
     approved, skipped, asked = [], [], set()
-    for note_id in await _page(db, round_.id):
+    for note_id in page:
         outcome = await _approve_member(db, signer, actor, plan, note_id)
         if outcome is None:
             continue
@@ -72,14 +74,15 @@ async def approve_round(
     return RoundOutcome(approved, skipped, more)
 
 
-async def _plan(db: AsyncSession, actor: Actor, round_: ReviewRound) -> RoundPlan:
+async def _plan(db: AsyncSession, actor: Actor, round_: ReviewRound, page: list[str]) -> RoundPlan:
     checked = await db.scalar(
         select(RoundNote.id).where(RoundNote.round_id == round_.id, RoundNote.checked_by == actor.user.id).limit(1)
     )
     statement = ROUND_STATEMENT if checked is not None else SHARED_ROUND_STATEMENT
     signing = Signing(APPROVED_REASON, APPROVAL_EVENT, statement, basis=f"round {round_.id}")
     raise_level = round_.level_group == BILLED_LOWER and actor.own_practice.ask_raise_approval
-    return RoundPlan(round_.id, round_.level_group, signing, raise_level)
+    notes = list((await db.scalars(select(Note).where(Note.id.in_(page)))).all())
+    return RoundPlan(round_.id, round_.level_group, signing, raise_level, frozenset(await held_note_ids(db, notes)))
 
 
 async def _page(db: AsyncSession, round_id: str) -> list[str]:
@@ -103,13 +106,13 @@ async def _approve_member(
     if plan.raise_level:
         db.add(new_decision(note, actor, VISIT_KIND, ACCEPT, None))
         await db.flush()
-    request = await approve_in_round(db, signer, actor, note_id, plan.signing)
+    request = await approve_in_round(db, signer, actor, note_id, plan.signing, held=plan.held)
     return MemberOutcome(approved=True, asked=request.provider_id if request is not None else None)
 
 
 async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: RoundPlan) -> bool:
     same = note.current_analysis_id == member.analysis_id and note.level_group == plan.level_group
-    if note.status != "ready" or not note.sampleable or not same or await open_same_visits(db, note):
+    if note.status != "ready" or not note.sampleable or not same or note.id in plan.held:
         return False
     return not plan.raise_level or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
 

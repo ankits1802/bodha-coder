@@ -21,9 +21,10 @@ from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, first_page_text, read_note_file
-from app.services.payers import INACTIVE_PAYER, is_active_payer
+from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
-from app.services.upload_matching import seen_patient
+from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
+from app.services.upload_preview import active_providers
 
 UPLOADED_NOTES = "uploaded notes"
 UPLOAD_SOURCE = "upload"
@@ -95,6 +96,7 @@ class Uploader:
     user_id: str | None
     source: str
     run: str | None = None
+    provider_names: tuple[str, ...] = ()
 
 
 PlannedBatch = tuple[UploadPlan, list[UploadFile]]
@@ -179,6 +181,7 @@ async def _store_batches(
     if not batches or not all(files for _, files in batches):
         raise Invalid("add at least one note")
     practice = await db.get_one(Practice, uploader.practice_id)
+    uploader = replace(uploader, provider_names=tuple(row.name for row in await active_providers(db, practice.id)))
     for plan, files in batches:
         await _check_plan(db, uploader.practice_id, plan)
         for file in files:
@@ -188,7 +191,7 @@ async def _store_batches(
     run = await _run_so_far(db, uploader, batches, opened)
     results = []
     for plan, files in batches:
-        usual = await _usual_payer(db, practice, plan.provider_id)
+        usual = await usual_payer(db, practice, plan.provider_id)
         results.append(await _store_batch(db, store, uploader, (plan, files), run, usual=usual))
     return _combined(results)
 
@@ -240,11 +243,6 @@ async def _run_so_far(
 def _check_payer(practice: Practice, file: UploadFile) -> None:
     if file.payer and not is_active_payer(practice, file.payer):
         raise Invalid(f"{file.name}: {INACTIVE_PAYER}")
-
-
-async def _usual_payer(db: AsyncSession, practice: Practice, provider_id: str) -> str | None:
-    provider = await db.get_one(Provider, provider_id)
-    return provider.payer if is_active_payer(practice, provider.payer) else None
 
 
 def _note_payer(file: UploadFile, usual: str | None) -> str | None:
@@ -345,7 +343,7 @@ async def _visit_seen_before(db: AsyncSession, uploader: Uploader, plan: UploadP
     if uploader.source != UPLOAD_SOURCE or file.upload_anyway:
         return False
     text = await asyncio.to_thread(first_page_text, file.data)
-    seen = seen_patient(text, parse_note_filename(file.name).patient_name)
+    seen = seen_patient(text, conventional_patient(parse_note_filename(file.name), uploader.provider_names))
     visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date)
     return await visit_held(db, uploader.practice_id, visit)
 
@@ -360,7 +358,7 @@ def _new_note(uploader: Uploader, plan: UploadPlan, file: UploadFile, sha256: st
         file_name=file.name[:255],
         file_sha256=sha256,
         file_bytes=len(file.data),
-        patient_name=parse_note_filename(file.name).patient_name,
+        patient_name=file_name_patient(parse_note_filename(file.name), uploader.provider_names),
         service_date=plan.service_date,
         visit_type=file.visit_type or plan.visit_type,
         place_code=plan.place_code,

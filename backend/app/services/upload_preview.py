@@ -14,13 +14,14 @@ from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
 from app.core.deps import Actor
 from app.core.errors import Invalid
+from app.core.roles import NOTE_READERS
 from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
 from app.services.held_files import held_digests
 from app.services.note_files import first_page_text, read_note_file
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.same_visits import SameVisit, Visit, same_day_notes
-from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file, seen_patient
+from app.services.upload_matching import FileMatch, Matched, ProviderRef, conventional_patient, match_file, seen_patient
 
 __all__ = ["PreviewFile", "active_places", "active_providers", "preview_files"]
 
@@ -69,8 +70,9 @@ async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile])
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files])
     pages = [await _page_one(file, directory) for file in files]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
+    shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
     previews = [
-        _view(page, duplicate=page.file.sha256 in held, same_visits=found)
+        _view(page, duplicate=page.file.sha256 in held, same_visits=shown(page, found))
         | _payer_view(payer_in(page.text, directory.payers))
         for page, found in zip(pages, seen, strict=True)
     ]
@@ -97,18 +99,18 @@ async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
     facts = parse_note_filename(file.name)
     text = await asyncio.to_thread(first_page_text, file.data)
     match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
-    patient = seen_patient(text, facts.patient_name)
+    patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
     visit = Visit(match.provider.value, match.service_date.value, patient.name, patient.birth_date)
     return PageOne(file, facts, text, match, visit)
 
 
-def _view(page: PageOne, *, duplicate: bool, same_visits: list[SameVisit]) -> dict[str, Any]:
+def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | None]]) -> dict[str, Any]:
     match = page.match
     return {
         "file_name": page.file.name,
         "cpt": page.facts.cpt,
         "duplicate": duplicate,
-        "same_visits": [_same_visit_view(row) for row in same_visits],
+        "same_visits": same_visits,
         "provider_id": match.provider.value,
         "service_date": match.service_date.value.isoformat() if match.service_date.value else None,
         "place_code": match.place.value,
@@ -125,13 +127,30 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[SameVisit]) -> di
     }
 
 
-def _same_visit_view(row: SameVisit) -> dict[str, str]:
-    return {
-        "note_id": row.id,
-        "provider_id": row.provider_id,
-        "service_date": row.service_date.isoformat(),
-        "file_name": row.file_name,
-    }
+def _named_visits(page: PageOne, found: list[SameVisit]) -> list[dict[str, str | None]]:
+    return [
+        {
+            "note_id": row.id,
+            "provider_id": row.provider_id,
+            "service_date": row.service_date.isoformat(),
+            "file_name": row.file_name,
+        }
+        for row in found
+    ]
+
+
+def _visit_flag(page: PageOne, found: list[SameVisit]) -> list[dict[str, str | None]]:
+    visit = page.visit
+    if visit.service_date is None or not any(row.provider_id == visit.provider_id for row in found):
+        return []
+    return [
+        {
+            "note_id": None,
+            "provider_id": visit.provider_id,
+            "service_date": visit.service_date.isoformat(),
+            "file_name": None,
+        }
+    ]
 
 
 def _payer_view(payer: Matched[str]) -> dict[str, Any]:

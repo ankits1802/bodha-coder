@@ -14,7 +14,16 @@ from app.ai.contracts import (
 )
 from app.core.db import SessionFactory
 from app.models import AuditRun, AuditSample, Note, User, utcnow
-from tests.builders import BILLED, DOCUMENTED, Harness, Practice, patient_named, read_next_note, upload_note
+from tests.builders import (
+    BILLED,
+    DOCUMENTED,
+    Harness,
+    Practice,
+    marisol_report,
+    patient_named,
+    read_next_note,
+    upload_note,
+)
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT
 
@@ -58,6 +67,10 @@ def higher_report() -> ReviewReport:
     )
 
 
+def read_as(report: ReviewReport, patient: str | None) -> ReviewReport:
+    return report.model_copy(update={"patient": report.patient.model_copy(update={"name": patient})})
+
+
 async def read_note(
     harness: Harness, practice: Practice, icd_catalog, index: int, report=None, *, billed: str = BILLED
 ) -> str:
@@ -69,7 +82,7 @@ async def read_note(
         billed=billed,
     )
     assert upload.status_code == 200, upload.text
-    await read_next_note(harness, icd_catalog, report)
+    await read_next_note(harness, icd_catalog, read_as(report or marisol_report(), patient_named(index)))
     listing = await harness.client.get(f"/api/notes?batch_id={upload.json()['batch_id']}", headers=practice.admin)
     return listing.json()["items"][0]["id"]
 

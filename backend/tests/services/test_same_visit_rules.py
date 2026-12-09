@@ -45,6 +45,44 @@ def test_a_note_holds_a_visit_only_for_the_same_patient():
     assert not held.sees(Visit("p1", SEEN, None))
 
 
+def _read(note_id: str, stored: str | None, reading: str | None, **changes) -> SameVisit:
+    values = {"provider_id": "p1", "service_date": SEEN, "birth_date": None, **changes}
+    return SameVisit(
+        note_id,
+        values["provider_id"],
+        values["service_date"],
+        f"{note_id}.pdf",
+        "ready",
+        datetime(2026, 11, 26),
+        stored,
+        values["birth_date"],
+        reading,
+    )
+
+
+def test_two_read_notes_are_one_visit_only_when_their_readings_and_their_names_agree():
+    rescan = _read("n2", "Marisol Reyes", "Marisol Reyes")
+    assert _read("n1", "REYES MARISOL", "Marisol Reyes").same_visit_as(rescan)
+    assert not _read("n1", "REYES MARISOL", "Jonah Pike").same_visit_as(rescan)
+    assert not _read("n1", "Jonah Pike", "Marisol Reyes").same_visit_as(rescan)
+    assert not _read("n1", "Office Visit", "Jonah Pike").same_visit_as(_read("n2", "Office Visit", "Oda Vale"))
+
+
+def test_a_name_known_only_from_the_file_name_never_makes_a_visit():
+    named = _read("n2", "Reyes Marisol", "Marisol Reyes")
+    assert not _read("n1", "Reyes Marisol", None).same_visit_as(named)
+    assert not named.same_visit_as(_read("n1", "Reyes Marisol", None))
+    assert not named.same_visit_as(named)
+
+
+def test_one_visit_needs_the_same_provider_day_and_birth_date():
+    rescan = _read("n2", "Marisol Reyes", "Marisol Reyes", birth_date=BORN)
+    assert _read("n1", "Marisol Reyes", "Marisol Reyes").same_visit_as(rescan)
+    assert not _read("n1", "Marisol Reyes", "Marisol Reyes", provider_id="p2").same_visit_as(rescan)
+    assert not _read("n1", "Marisol Reyes", "Marisol Reyes", service_date=date(2026, 11, 24)).same_visit_as(rescan)
+    assert not _read("n1", "Marisol Reyes", "Marisol Reyes", birth_date=date(1960, 1, 2)).same_visit_as(rescan)
+
+
 def _placed(items: list[Finding], **flags: bool) -> Placement:
     given = {"flagged": False, "cleared": False, "awaiting_provider": False, "billed_diagnoses": True, **flags}
     return place(items, **given)

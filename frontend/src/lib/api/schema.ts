@@ -6785,8 +6785,8 @@ export interface components {
             notify_request_updates?: boolean | null;
         };
         PreviewSameVisit: {
-            file_name: string;
-            note_id: string;
+            file_name: string | null;
+            note_id: string | null;
             provider_id: string;
             service_date: string;
         };

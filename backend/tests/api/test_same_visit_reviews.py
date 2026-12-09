@@ -1,15 +1,15 @@
 from sqlalchemy import select, update
 
-from app.ai.contracts import PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note
+from app.services import placement as placement_service
+from app.services import same_visits
 from app.services.approval import SAME_VISIT_REFUSAL
-from tests.api.quality_helpers import approved_note, matching_report, read_note
+from tests.api.quality_helpers import approved_note, matching_report, read_as
 from tests.api.review_helpers import access_rows, approve, note_detail
 from tests.api.round_helpers import GREEN, approve_round, approve_together, check_all, draw, green_notes
+from tests.api.same_visit_helpers import SAME_DAY, SAME_VISIT, one_visit_twice, placement, rescan, separate
 from tests.builders import (
-    Harness,
-    Practice,
     adopt_signature,
     invite_member,
     patient_named,
@@ -21,38 +21,31 @@ from tests.builders import (
 )
 from tests.fakes import NOTE_TEXT
 
-SAME_DAY = "Seen twice that day: morning visit and an evening visit"
-SAME_VISIT = ("coder", "same_visit", "Same visit as another note")
+
+def counted_visit_reads(monkeypatch) -> list[int]:
+    looked: list[int] = []
+    real = same_visits.open_same_visits_of
+
+    async def counted(db, notes):
+        looked.append(len(notes))
+        return await real(db, notes)
+
+    monkeypatch.setattr(same_visits, "open_same_visits_of", counted)
+    return looked
 
 
-def as_patient(report: ReviewReport, name: str) -> ReviewReport:
-    return report.model_copy(update={"patient": PatientFacts(name=name, age=67, sex="female")})
-
-
-async def rescan(harness: Harness, icd_catalog, practice: Practice, patient: str, name: str = "scan-0042.pdf") -> str:
-    sent = await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} Scanned again as {name}.")
-    assert (sent.status_code, sent.json()["accepted"]) == (200, [name])
-    await read_next_note(harness, icd_catalog, as_patient(matching_report(), patient))
-    listing = await harness.client.get(f"/api/notes?batch_id={sent.json()['batch_id']}", headers=practice.admin)
-    return listing.json()["items"][0]["id"]
-
-
-async def one_visit_twice(harness: Harness, icd_catalog) -> tuple[Practice, str, str]:
+async def read_with_stored_name(harness, icd_catalog, stored: str, readings: list[str | None]) -> list[str]:
     practice = await practice_with_provider(harness)
-    first = await read_note(harness, practice, icd_catalog, 1, matching_report())
-    second = await rescan(harness, icd_catalog, practice, "Marisol Reyes")
-    return practice, first, second
-
-
-async def placement(note_id: str) -> tuple[str | None, str | None, str | None]:
+    for index in range(len(readings)):
+        sent = await upload_note(harness, practice, file_name=f"visit-{index}.pdf", body=f"{NOTE_TEXT} {index}")
+        assert sent.status_code == 200, sent.text
     async with SessionFactory() as db:
-        note = await db.get_one(Note, note_id)
-        return note.lane, note.lane_reason, note.headline
-
-
-async def separate(harness: Harness, practice: Practice, note_id: str, other: str, reason: str = SAME_DAY):
-    path = f"/api/notes/{note_id}/separate-visits"
-    return await harness.client.post(path, headers=practice.admin, json={"other_note_id": other, "reason": reason})
+        await db.execute(update(Note).where(Note.practice_id == practice.id).values(patient_name=stored))
+        await db.commit()
+    for reading in readings:
+        await read_next_note(harness, icd_catalog, read_as(matching_report(), reading))
+    async with SessionFactory() as db:
+        return list((await db.scalars(select(Note.id).where(Note.practice_id == practice.id))).all())
 
 
 async def test_two_read_notes_of_one_visit_wait_for_a_decision_and_neither_is_approved(harness, icd_catalog):
@@ -101,7 +94,7 @@ async def test_separate_visits_confirmed_on_one_note_clear_both_and_are_kept_wit
 
 async def test_separate_visits_need_a_reason_and_two_notes_of_one_visit(harness, icd_catalog):
     practice, first, second = await one_visit_twice(harness, icd_catalog)
-    stranger = await rescan(harness, icd_catalog, practice, "Jonah Pike", "scan-0043.pdf")
+    stranger = await rescan(harness, icd_catalog, practice, "Jonah Pike", name="scan-0043.pdf")
 
     assert (await separate(harness, practice, first, second, reason=" ")).status_code == 422
     assert (await separate(harness, practice, first, stranger)).status_code == 409
@@ -164,3 +157,53 @@ async def test_a_same_visit_found_after_the_round_was_drawn_is_left_out_of_the_r
     assert target not in outcome["approved"]
     assert sorted(outcome["approved"]) == sorted(note_id for note_id in ids if note_id != target)
     assert await placement(target) == SAME_VISIT
+
+
+async def test_bulk_approval_passes_over_a_note_that_left_the_lane_and_reads_the_visits_once(
+    harness, icd_catalog, monkeypatch
+):
+    practice, ids = await green_notes(harness, icd_catalog, 3)
+    moved = ids[1]
+    flagged = await harness.client.post(f"/api/notes/{moved}/flag", headers=practice.admin, json={"reason": "Check"})
+    assert flagged.status_code == 200, flagged.text
+    looked = counted_visit_reads(monkeypatch)
+
+    approved = await approve_together(harness, practice, ids)
+
+    assert approved == [ids[0], ids[2]]
+    assert looked == [3]
+    assert (await placement(moved))[0] == "compliance"
+
+
+async def test_voiding_locks_the_rounds_of_the_note_and_its_partner_in_one_ordered_call(
+    harness, icd_catalog, monkeypatch
+):
+    practice, first, second = await one_visit_twice(harness, icd_catalog)
+    locked: list[list[str]] = []
+    real = placement_service.lock_open_rounds
+
+    async def recorded(db, note_ids):
+        locked.append(list(note_ids))
+        await real(db, note_ids)
+
+    monkeypatch.setattr(placement_service, "lock_open_rounds", recorded)
+
+    voided = await harness.client.post(
+        "/api/notes/void", headers=practice.admin, json={"note_ids": [second], "reason": "Rescan of the same visit"}
+    )
+
+    assert voided.status_code == 200, voided.text
+    assert locked == [sorted([first, second])]
+    assert (await placement(first))[:2] == ("approve", "matches")
+
+
+async def test_a_name_in_the_file_name_holds_nothing_when_the_readings_name_different_patients(harness, icd_catalog):
+    ids = await read_with_stored_name(harness, icd_catalog, "Office Visit", ["Jonah Pike", "Oda Vale"])
+
+    assert [(await placement(note_id))[:2] for note_id in ids] == [("approve", "matches")] * 2
+
+
+async def test_a_reading_that_names_no_patient_holds_nothing(harness, icd_catalog):
+    ids = await read_with_stored_name(harness, icd_catalog, "Reyes Marisol", [None, None])
+
+    assert [(await placement(note_id))[:2] for note_id in ids] == [("approve", "matches")] * 2

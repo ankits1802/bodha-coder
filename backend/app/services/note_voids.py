@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
@@ -12,9 +11,10 @@ from app.core.roles import ADMINS
 from app.models import VOIDED, AddendumRequest, Analysis, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
+from app.services.held_files import unless_held
 from app.services.note_change_history import record_note_change
-from app.services.placement import refresh_placement, refresh_visit_partners
-from app.services.round_members import leave_if_moved, lock_open_rounds
+from app.services.placement import locked_visit_partners, refresh_placement, refresh_placements
+from app.services.round_members import leave_if_moved
 from app.services.same_visits import open_same_visits
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "OPEN_REQUEST",
     "READ_BY_BODHA",
     "REASON_LENGTH",
+    "TAKEN_FILE",
     "VOIDABLE_UNREAD",
     "VOIDED_NOTE",
     "given_reason",
@@ -39,6 +40,7 @@ READING = "reading"
 READY = "ready"
 ALREADY_VOIDED, BEING_READ, READ_BY_BODHA, OPEN_REQUEST = "voided", "reading", "read", "provider_request"
 VOIDED_NOTE = "this note is voided; an admin can restore it"
+TAKEN_FILE = "another note now holds this PDF"
 VOIDED_ACTION, RESTORED_ACTION = "voided note", "restored note"
 IN_FLIGHT_REFUSED = "a note being read or already voided cannot be voided"
 REFUSAL_ERRORS: dict[str, tuple[type[AppError], str]] = {
@@ -72,11 +74,10 @@ async def void_refusals(db: AsyncSession, actor: Actor, notes: Sequence[Note]) -
 
 
 async def void_locked_notes(db: AsyncSession, actor: Actor, notes: Sequence[Note], why: str) -> None:
-    await lock_open_rounds(db, [note.id for note in notes])
+    partners = await locked_visit_partners(db, notes)
     for note in notes:
         await _void(db, actor, note, why)
-    for note in notes:
-        await refresh_visit_partners(db, note)
+    await refresh_placements(db, partners)
 
 
 async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str) -> Note:
@@ -84,20 +85,20 @@ async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str
     note = (await _locked_notes(db, actor, [note_id]))[0]
     if note.status != VOIDED:
         raise Conflict("only a voided note can be restored")
-    await _refuse_taken_file(db, note)
     restored = note.status_before_void or "failed"
-    note.status, note.status_before_void = restored, None
-    note.voided_at, note.voided_by, note.void_reason = None, None, None
+
+    async def unvoid() -> None:
+        note.status, note.status_before_void = restored, None
+        note.voided_at, note.voided_by, note.void_reason = None, None, None
+
+    if not await unless_held(db, unvoid):
+        raise Conflict(TAKEN_FILE)
     if restored == "queued":
         await request_analysis(db, note, reason="restored")
     await _place_restored(db, note)
     record_note_change(db, actor, note, "status", old=VOIDED, new=restored, reason=why)
     record_access(db, actor, RESTORED_ACTION, note_id=note.id, detail=f"back to {restored}")
-    try:
-        await db.commit()
-    except IntegrityError as error:
-        await db.rollback()
-        raise Conflict("another note now holds this PDF") from error
+    await db.commit()
     return note
 
 
@@ -159,19 +160,7 @@ async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:
 
 
 async def _place_restored(db: AsyncSession, note: Note) -> None:
+    partners = await locked_visit_partners(db, [note])
     if note.status == READY and await open_same_visits(db, note):
         await refresh_placement(db, note)
-    await refresh_visit_partners(db, note)
-
-
-async def _refuse_taken_file(db: AsyncSession, note: Note) -> None:
-    holder = await db.scalar(
-        select(Note.id).where(
-            Note.practice_id == note.practice_id,
-            Note.file_sha256 == note.file_sha256,
-            Note.status != VOIDED,
-            Note.id != note.id,
-        )
-    )
-    if holder is not None:
-        raise Conflict("another note now holds this PDF")
+    await refresh_placements(db, partners)

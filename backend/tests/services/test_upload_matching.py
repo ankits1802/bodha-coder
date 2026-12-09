@@ -2,12 +2,14 @@ from datetime import date
 
 import pytest
 
-from app.codes.billing_codes import FilenameFacts
+from app.codes.billing_codes import FilenameFacts, parse_note_filename
 from app.services.upload_matching import (
     CHECK_BELOW,
     ProviderRef,
     SeenPatient,
     birth_date_in,
+    conventional_patient,
+    file_name_patient,
     match_file,
     patient_in,
     place_in,
@@ -164,3 +166,31 @@ def test_the_patient_seen_is_the_labelled_name_with_its_birth_date_else_the_file
     assert seen_patient(page, "Pike Jonah") == SeenPatient("Marisol Reyes", date(1959, 3, 14))
     assert seen_patient("Scanned page", "Pike Jonah") == SeenPatient("Pike Jonah", None)
     assert seen_patient("", None) == SeenPatient(None, None)
+
+
+@pytest.mark.parametrize(
+    ("file_name", "named", "conventional"),
+    [
+        ("2026-11-25 - REYES MARISOL - 99215.pdf", "Reyes Marisol", "Reyes Marisol"),
+        ("2026-11-25 - REYES MARISOL - 99215 - Faxed.pdf", "Reyes Marisol", "Reyes Marisol"),
+        ("REYES MARISOL - 2026-11-25 - 99215.pdf", "Reyes Marisol", None),
+        ("2026-11-25 - 99215 - REYES MARISOL.pdf", "Reyes Marisol", None),
+        ("2026-11-25 - Office Visit - 99213.pdf", None, None),
+        ("2026-11-25 - PROGRESS NOTE - 99213.pdf", None, None),
+        ("2026-11-25 - Follow-up - 99213.pdf", None, None),
+        ("2026-11-25 - VARGA ELENA - 99213.pdf", None, None),
+        ("2026-11-25 - Elena Varga MD - 99213.pdf", None, None),
+        ("2026-11-25 - VARGA - 99213.pdf", None, None),
+        ("2026-11-25 - VARGA PETER - 99213.pdf", "Varga Peter", "Varga Peter"),
+        ("scan-0042.pdf", None, None),
+    ],
+)
+def test_a_file_name_names_a_patient_only_when_its_name_is_no_document_word_or_provider(file_name, named, conventional):
+    facts = parse_note_filename(file_name)
+    names = [VARGA.name, HADDAD.name]
+    assert (file_name_patient(facts, names), conventional_patient(facts, names)) == (named, conventional)
+
+
+def test_the_page_names_no_patient_from_a_file_named_for_the_document():
+    facts = parse_note_filename("2026-11-25 - Office Visit - 99213.pdf")
+    assert match_file("Seen by Dr. Haddad", facts, PROVIDERS, PLACES, today=TODAY).patient.value is None

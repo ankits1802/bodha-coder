@@ -25,14 +25,17 @@ const EDITABLE_COLUMNS = 4;
 
 function SameVisitNote({ entry }: { entry: UploadEntry }) {
   const held = sameVisitOf(entry);
-  if (!held) return null;
   return (
-    <>
-      {UPLOAD_TEXT.row.sameVisitAs}{" "}
-      <Link href={notePath(held.note_id)} className="font-medium break-all text-label underline underline-offset-2">
-        {held.file_name}
-      </Link>
-    </>
+    <Td className="align-top text-secondary">
+      {held?.note_id && held.file_name ? (
+        <>
+          {UPLOAD_TEXT.row.sameVisitAs}{" "}
+          <Link href={notePath(held.note_id)} className="font-medium break-all text-label underline underline-offset-2">
+            {held.file_name}
+          </Link>
+        </>
+      ) : null}
+    </Td>
   );
 }
 
@@ -47,15 +50,26 @@ function LeftOutCell({ entry, status }: { entry: UploadEntry; status: EntryStatu
   return (
     <Td colSpan={EDITABLE_COLUMNS} className="align-top text-secondary">
       {status === "duplicate" ? UPLOAD_TEXT.row.sameAsAbove : null}
-      {status === "sameVisit" ? <SameVisitNote entry={entry} /> : null}
     </Td>
   );
 }
 
-export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfirm, onRemove }: FileRowProps) {
+function PlacedCells({ entry, status, references, onPlace, onPayer, onUpdate }: FileRowProps & { status: EntryStatus }) {
+  const name = entry.patientName ?? entry.file.name;
+  return (
+    <>
+      <FilePlacementCells entry={entry} name={name} references={references} onPlace={onPlace}>
+        {references.payers.length > 0 ? <FilePayerSelect entry={entry} name={name} payers={references.payers} onPayer={onPayer} /> : null}
+      </FilePlacementCells>
+      {status === "sameVisit" ? <SameVisitNote entry={entry} /> : <FileRowInputs entry={entry} name={name} onUpdate={onUpdate} />}
+    </>
+  );
+}
+
+export function FileRow(props: FileRowProps) {
+  const { entry, onUpdate, onConfirm, onRemove } = props;
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
-  const name = entry.patientName ?? entry.file.name;
   return (
     <Tr data-entry={entry.id}>
       <Td className="min-w-32 align-top">
@@ -64,16 +78,7 @@ export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfi
         </span>
         <span className="mt-0.5 block text-caption break-all text-tertiary">{entry.file.name}</span>
       </Td>
-      {isLeftOut(status) ? (
-        <LeftOutCell entry={entry} status={status} />
-      ) : (
-        <>
-          <FilePlacementCells entry={entry} name={name} references={references} onPlace={onPlace}>
-            {references.payers.length > 0 ? <FilePayerSelect entry={entry} name={name} payers={references.payers} onPayer={onPayer} /> : null}
-          </FilePlacementCells>
-          <FileRowInputs entry={entry} name={name} onUpdate={onUpdate} />
-        </>
-      )}
+      {isLeftOut(status) && status !== "sameVisit" ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
       <FileStatusCell
         entry={entry}
         onKeep={(id) => onUpdate(id, { keep: true })}

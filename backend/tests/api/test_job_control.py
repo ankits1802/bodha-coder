@@ -2,20 +2,39 @@ import asyncio
 import logging
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError, OperationalError
 
 from app import worker
 from app.core.config import get_settings
-from app.core.db import SessionFactory
-from app.models import Analysis, Note
+from app.core.db import DEADLOCK, LOCK_NOT_AVAILABLE, SERIALIZATION_FAILURE, SessionFactory
+from app.models import Analysis, AnalysisFailure, Note, utcnow
 from app.services.analysis import claim_next
 from app.services.job_control import queue_counts, requeue_interrupted
 from tests.builders import analysis_deps, marisol_report, practice_with_provider, read_next_note, upload_note
-from tests.fakes import NOTE_TEXT, ScriptedReviewer
+from tests.fakes import NOTE_TEXT, FailingReviewer, ScriptedReviewer
 
 CLAIM_SECONDS = 10
 WORKER_LOGGER = "bodha.worker"
+UNIQUE_VIOLATION = "23505"
+
+
+class DriverError(Exception):
+    def __init__(self, sqlstate: str) -> None:
+        super().__init__(f"sqlstate {sqlstate}")
+        self.sqlstate = sqlstate
+
+
+async def read_failing_with(harness, icd_catalog, sqlstate: str) -> tuple[str, str, AnalysisFailure]:
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    failing = FailingReviewer(OperationalError("UPDATE notes", {}, DriverError(sqlstate)))
+    assert await worker.process_one(analysis_deps(harness, icd_catalog, failing), get_settings()) is True
+    async with SessionFactory() as db:
+        analysis = await db.scalar(select(Analysis))
+        failure = await db.scalar(select(AnalysisFailure))
+        note = await db.get_one(Note, analysis.note_id)
+        return analysis.status, note.status, failure
 
 
 async def test_an_interrupted_read_goes_back_to_the_queue_without_using_an_attempt(harness):
@@ -120,3 +139,27 @@ async def test_a_database_error_while_claiming_leaves_the_worker_reading(
         assert await queue_counts(db) == (1, 0)
     await read_next_note(harness, icd_catalog)
     assert len(claims) == 2
+
+
+@pytest.mark.parametrize("sqlstate", [DEADLOCK, SERIALIZATION_FAILURE, LOCK_NOT_AVAILABLE])
+async def test_a_read_that_meets_a_lock_held_by_another_change_is_read_again(harness, icd_catalog, sqlstate):
+    analysis, note, failure = await read_failing_with(harness, icd_catalog, sqlstate)
+
+    assert (analysis, note) == ("queued", "reading")
+    assert (failure.error, failure.retried) == (worker.LOCK_CONFLICT_REASON, True)
+    async with SessionFactory() as db:
+        await db.execute(update(Analysis).values(requested_at=utcnow()))
+        await db.commit()
+    await read_next_note(harness, icd_catalog)
+    async with SessionFactory() as db:
+        assert (await db.scalar(select(Note.status))) == "ready"
+
+
+async def test_any_other_database_error_still_fails_the_read(harness, icd_catalog):
+    analysis, note, failure = await read_failing_with(harness, icd_catalog, UNIQUE_VIOLATION)
+
+    assert (analysis, note) == ("failed", "failed")
+    assert (failure.error, failure.retried) == (
+        "Something went wrong while reading this note (OperationalError).",
+        False,
+    )

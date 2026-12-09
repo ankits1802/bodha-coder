@@ -11,7 +11,15 @@ from app.services import ehr_documents, uploads
 from app.services.uploads import FHIR_SOURCE, INTAKE_SOURCE, UploadFile, UploadPlan, stage_intake_upload
 from tests.api.ehr_helpers import connected, documents, one_note, poll
 from tests.batches import add_provider
-from tests.builders import FILE_NAME, Practice, practice_with_provider, read_next_note, upload_note
+from tests.builders import (
+    FILE_NAME,
+    Practice,
+    invite_member,
+    practice_with_provider,
+    read_next_note,
+    sign_in,
+    upload_note,
+)
 from tests.ehr_fakes import document
 from tests.fakes import NOTE_TEXT, text_pdf
 
@@ -24,6 +32,9 @@ NO_PROVIDER = text_pdf("Patient: Marisol Reyes Date of service: 11/25/2026")
 OTHER_BIRTH = text_pdf(f"Patient: Marisol Reyes DOB: 01/02/1960 Date of service: 11/25/2026 {VARGA}")
 HADDAD_COPY = text_pdf("Patient: REYES, MARISOL Date of service: 11/25/2026 Seen with Dr. Haddad.")
 FAXED = "2026-11-25 - REYES MARISOL - 99215 - Faxed.pdf"
+VIEWER = "vera@lakeside.example.com"
+NAMED_FOR_THE_DOCUMENT = "2026-11-25 - Office Visit - 99213.pdf"
+NAMED_FOR_THE_PROVIDER = "2026-11-25 - VARGA ELENA - 99213.pdf"
 
 
 def part(name: str, pdf: bytes) -> tuple[str, tuple[str, bytes, str]]:
@@ -76,6 +87,42 @@ async def test_the_preview_lists_notes_of_the_same_patient_on_the_same_day_with_
     rows = previewed.json()
     assert [row["same_visits"] for row in rows] == [[found], [], [], [found]]
     assert (rows[0]["provider_id"], rows[3]["provider_id"]) == (practice.provider_id, None)
+
+
+async def test_a_viewer_learns_only_that_the_row_is_a_same_visit(harness):
+    practice = await practice_with_provider(harness)
+    held = await first_note(harness, practice)
+    await invite_member(harness, practice, name="Vera Lind", email=VIEWER, role="viewer")
+    viewer = await sign_in(harness.client, VIEWER, secret_box=practice.secrets)
+    files = [part("rescan.pdf", RESCAN), part("no-provider.pdf", NO_PROVIDER)]
+
+    previewed = await harness.client.post("/api/uploads/preview", headers=viewer, files=files)
+
+    assert previewed.status_code == 200, previewed.text
+    flag = {"note_id": None, "provider_id": practice.provider_id, "service_date": "2026-11-25", "file_name": None}
+    assert [row["same_visits"] for row in previewed.json()] == [[flag], []]
+    assert held not in previewed.text and FILE_NAME not in previewed.text
+
+
+async def test_a_file_named_for_the_document_or_the_provider_names_no_patient_and_no_same_visit(harness):
+    practice = await practice_with_provider(harness)
+    for name in (NAMED_FOR_THE_DOCUMENT, NAMED_FOR_THE_PROVIDER):
+        assert (await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} {name}")).status_code == 200
+    again = {
+        "2026-11-25 - OFFICE VISIT - 99214.pdf": text_pdf(f"Seen today. {VARGA}"),
+        "2026-11-25 - Elena Varga - 99214.pdf": text_pdf(f"Seen again today. {VARGA}"),
+    }
+
+    previewed = await harness.client.post(
+        "/api/uploads/preview", headers=practice.admin, files=[part(name, pdf) for name, pdf in again.items()]
+    )
+    sent = await send(harness, practice, again, [placed(practice.provider_id), placed(practice.provider_id)])
+
+    assert [(row["patient_name"], row["same_visits"]) for row in previewed.json()] == [(None, []), (None, [])]
+    assert (sent.json()["accepted"], sent.json()["same_visits"]) == (list(again), [])
+    async with SessionFactory() as db:
+        names = (await db.scalars(select(Note.patient_name).where(Note.practice_id == practice.id))).all()
+    assert list(names) == [None] * 4
 
 
 async def test_a_birth_date_both_sides_know_must_agree_for_a_same_visit(harness):

@@ -5,6 +5,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, Note
+from app.services.note_voids import TAKEN_FILE
 from app.worker import process_one
 from tests.builders import analysis_deps, invite_member, practice_with_provider, reviewed_note, sign_in, upload_note
 from tests.fakes import ScriptedReviewer
@@ -132,6 +133,21 @@ async def test_a_voided_pdf_can_be_uploaded_again_and_then_the_void_stands(harne
         f"/api/notes/{note_id}/restore", headers=practice.admin, json={"reason": "x y"}
     )
     assert restored.status_code == 409
+
+
+async def test_a_read_note_whose_pdf_another_note_now_holds_stays_voided(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _void(harness, practice.admin, [note_id])
+    assert (await upload_note(harness, practice)).status_code == 200
+
+    restored = await harness.client.post(
+        f"/api/notes/{note_id}/restore", headers=practice.admin, json={"reason": "voided by mistake"}
+    )
+
+    assert (restored.status_code, restored.json()["message"]) == (409, TAKEN_FILE)
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+    assert detail["note"]["status"] == "voided"
+    assert [(row["old"], row["new"]) for row in detail["history"]["changes"]] == [("ready", "voided")]
 
 
 async def test_a_voided_note_is_not_edited(harness, icd_catalog):

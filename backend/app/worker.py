@@ -30,7 +30,7 @@ from app.ai.review import review_note
 from app.codes.em import em_ladder
 from app.codes.icd import IcdCatalog, IcdReleaseUnavailable, load_catalog
 from app.core.config import Settings, get_settings
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, is_lock_conflict
 from app.core.error_reports import start_error_reports
 from app.core.logging import configure_logging, log_queue_metrics
 from app.core.model_prices import PriceBook
@@ -81,9 +81,12 @@ OCR_BATCH = 20
 OCR_SECONDS = 120
 STALE_EVALUATION = timedelta(hours=6)
 PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
+LOCK_CONFLICT_REASON = "Another change to this visit was being saved at the same moment."
 
 
 def failure_reason(error: Exception) -> str:
+    if isinstance(error, DBAPIError) and is_lock_conflict(error):
+        return LOCK_CONFLICT_REASON
     if isinstance(error, TimeoutError):
         return "Reading this note took too long."
     if isinstance(error, PERMANENT_FAILURES + (ModelUnavailable,)) and str(error):
@@ -115,12 +118,22 @@ async def process_one(deps: AnalysisDeps, settings: Settings) -> bool:
             reason, retry_in = failure_reason(error), None
         except (ModelUnavailable, TimeoutError, OSError) as error:
             reason, retry_in = failure_reason(error), retry_delay(attempts, settings)
+        except DBAPIError as error:
+            reason, retry_in = failure_reason(error), _database_retry(analysis_id, error, attempts, settings)
         except Exception as error:
             logger.exception("analysis %s failed unexpectedly", analysis_id)
             reason, retry_in = failure_reason(error), None
         await db.rollback()
         await fail_attempt(db, await db.get_one(Analysis, analysis_id), reason, retry_in=retry_in)
         return True
+
+
+def _database_retry(analysis_id: str, error: DBAPIError, attempts: int, settings: Settings) -> timedelta | None:
+    if is_lock_conflict(error):
+        logger.warning("analysis %s met a lock held by another change; it is read again", analysis_id)
+        return retry_delay(attempts, settings)
+    logger.exception("analysis %s failed unexpectedly", analysis_id)
+    return None
 
 
 async def _claim(db: AsyncSession) -> Analysis | None:

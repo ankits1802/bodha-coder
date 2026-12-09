@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
@@ -10,6 +10,8 @@ from app.core.config import get_settings
 engine = create_async_engine(get_settings().database_url, pool_pre_ping=True)
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 UNBOUND = "a job lock needs a session bound to an engine"
+DEADLOCK, SERIALIZATION_FAILURE, LOCK_NOT_AVAILABLE = "40P01", "40001", "55P03"
+LOCK_CONFLICTS = (DEADLOCK, SERIALIZATION_FAILURE, LOCK_NOT_AVAILABLE)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
@@ -20,6 +22,10 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 def violated_constraint(error: IntegrityError) -> str | None:
     driver_error = getattr(error.orig, "orig", None)
     return getattr(driver_error, "constraint_name", None)
+
+
+def is_lock_conflict(error: DBAPIError) -> bool:
+    return getattr(error.orig, "sqlstate", None) in LOCK_CONFLICTS
 
 
 async def hold_transaction_lock(db: AsyncSession, name: str) -> None:

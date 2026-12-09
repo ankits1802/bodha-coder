@@ -19,6 +19,7 @@ import { visitTypeFor } from "./visitTypes";
 type PageOneField = FilePreview["to_check"][number];
 
 const PAGE_ONE_FIELDS: Record<PlacementField, PageOneField> = { providerId: "provider", serviceDate: "service_date", placeCode: "place" };
+const VISIT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate"];
 
 function pageOneValues(preview: FilePreview): Placement {
   return {
@@ -75,9 +76,14 @@ function followingPlace(entry: UploadEntry, providerId: string, references: Refe
   return { placeCode: usual, guessed: withFields(entry.guessed, ["placeCode"]), toCheck: withoutFields(entry.toCheck, ["placeCode"]) };
 }
 
+function movedVisit(entry: UploadEntry, change: Partial<Placement>): boolean {
+  return VISIT_FIELDS.some((field) => change[field] !== undefined && change[field] !== entry[field]);
+}
+
 export function placed(entry: UploadEntry, change: Partial<Placement>, references: References): UploadEntry {
   const fields = PLACEMENT_FIELDS.filter((field) => change[field] !== undefined);
-  const next = { ...entry, ...change, guessed: withoutFields(entry.guessed, fields), toCheck: withoutFields(entry.toCheck, fields) };
+  const uploadAnyway = entry.uploadAnyway && !movedVisit(entry, change);
+  const next = { ...entry, ...change, uploadAnyway, guessed: withoutFields(entry.guessed, fields), toCheck: withoutFields(entry.toCheck, fields) };
   if (change.providerId === undefined) return next;
   const payer = providerPayer(entry, change.providerId, references);
   if (change.placeCode !== undefined) return { ...next, ...payer };

@@ -28,6 +28,7 @@ __all__ = [
     "remove_payer",
     "require_active_payer",
     "review_payer",
+    "usual_payer",
 ]
 
 SECTION = "payers"
@@ -65,6 +66,11 @@ def require_active_payer(practice: Practice | None, payer_key: str) -> None:
 def review_payer(practice: Practice | None, payer_key: str | None) -> Payer | None:
     listed = listed_payer(practice, payer_key)
     return payer_for(listed.get("plan_type"), listed.get("name")) if listed else None
+
+
+async def usual_payer(db: AsyncSession, practice: Practice, provider_id: str) -> str | None:
+    provider = await db.get_one(Provider, provider_id)
+    return provider.payer if is_active_payer(practice, provider.payer) else None
 
 
 def payer_changed(practice: Practice | None, note: Note, analysis: Analysis | None) -> bool:

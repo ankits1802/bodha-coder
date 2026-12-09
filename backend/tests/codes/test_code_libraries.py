@@ -65,6 +65,15 @@ def test_filenames_give_date_patient_and_visit_code():
     assert facts.service_date == date(2026, 11, 25)
     assert facts.patient_name == "Reyes Marisol"
     assert facts.cpt == "99215"
+    assert facts.conventional
+
+
+def test_only_a_date_then_a_name_then_a_code_follows_the_file_name_convention():
+    assert parse_note_filename("2026-11-25 - REYES MARISOL - 99215.pdf").conventional
+    assert not parse_note_filename("REYES MARISOL - 2026-11-25 - 99215.pdf").conventional
+    assert not parse_note_filename("2026-11-25 - 99215 - REYES MARISOL.pdf").conventional
+    assert not parse_note_filename("2026-11-25 - REYES MARISOL.pdf").conventional
+    assert not parse_note_filename("scan_0042.pdf").conventional
 
 
 def test_a_word_note_name_and_its_checksum_name_keep_the_visit_code():

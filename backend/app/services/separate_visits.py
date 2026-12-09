@@ -9,7 +9,8 @@ from app.models import Note
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
 from app.services.note_voids import given_reason
-from app.services.placement import refresh_placement
+from app.services.placement import refresh_placements
+from app.services.round_members import lock_open_rounds
 from app.services.same_visits import SEPARATE_VISITS, open_same_visits
 
 __all__ = ["CONFIRMED_ACTION", "NOT_SAME_VISIT", "confirm_separate_visits"]
@@ -27,8 +28,9 @@ async def confirm_separate_visits(db: AsyncSession, actor: Actor, note_id: str, 
     record_note_change(db, actor, other, SEPARATE_VISITS, old=None, new=note.id, reason=why)
     record_access(db, actor, CONFIRMED_ACTION, note_id=note.id, detail=f"with note {other.id}")
     await db.flush()
-    for decided in sorted((note, other), key=lambda item: item.id):
-        await refresh_placement(db, decided)
+    pair = sorted((note, other), key=lambda item: item.id)
+    await lock_open_rounds(db, [item.id for item in pair])
+    await refresh_placements(db, pair)
     await db.commit()
 
 

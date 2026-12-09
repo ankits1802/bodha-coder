@@ -13,11 +13,13 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.models import VOIDED, AddendumRequest, Analysis, Note, NoteText
 from app.services.analysis import next_revision, request_analysis
 from app.services.audit_log import record_access
+from app.services.held_files import unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, NoteFile, read_note_file
 
-__all__ = ["NewDocument", "replace_document"]
+__all__ = ["HELD_ELSEWHERE", "NewDocument", "replace_document"]
 
 FIXED_DOCUMENT_STATUSES = ("exported", "reading", VOIDED)
+HELD_ELSEWHERE = "this PDF is already uploaded as another note"
 
 
 @dataclass(frozen=True)
@@ -37,9 +39,14 @@ async def replace_document(
     await _check_new_file(db, note, sha256)
     revision = await next_revision(db, NoteText, note.id)
     key = note_document_revision_key(note.practice_id, note.id, revision)
+
+    async def take_file() -> None:
+        note.file_key, note.file_name, note.file_sha256 = key, document.name[:255], sha256
+
+    if not await unless_held(db, take_file):
+        raise Conflict(HELD_ELSEWHERE)
     await _store(store, key, received)
     db.add(NoteText(note_id=note.id, revision=revision, source="document", text=text))
-    note.file_key, note.file_name, note.file_sha256 = key, document.name[:255], sha256
     note.file_bytes, note.status, note.approved_by, note.approved_at = len(received.pdf), "queued", None, None
     await db.execute(
         update(Analysis).where(Analysis.note_id == note.id, Analysis.status == "queued").values(status="superseded")
@@ -90,4 +97,4 @@ async def _check_new_file(db: AsyncSession, note: Note, sha256: str) -> None:
     if holder == note.id:
         raise Conflict("this PDF is already the note's document")
     if holder is not None:
-        raise Conflict("this PDF is already uploaded as another note")
+        raise Conflict(HELD_ELSEWHERE)

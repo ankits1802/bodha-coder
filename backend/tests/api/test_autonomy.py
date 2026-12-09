@@ -4,9 +4,10 @@ from sqlalchemy import select
 from app.core.db import SessionFactory
 from app.core.errors import Conflict
 from app.models import AccessLog, ApprovedClaim, CodeSet, Note, Provider
-from app.services import auto_approval
+from app.services import auto_approval, same_visits
 from app.services.auto_approval import auto_approve, auto_approve_eligible, held_for_quality_check
 from app.services.autonomy import provider_eligibility
+from app.services.placement import refresh_placement
 from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id
 from tests.builders import practice_with_provider
 
@@ -153,3 +154,30 @@ async def test_a_note_in_an_open_review_round_waits_for_the_round(harness, icd_c
 
     async with SessionFactory() as db:
         assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False
+
+
+async def test_a_placement_reads_the_same_visits_once_and_auto_approves_on_that_reading(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id, reviewer_id = await matching_note(harness, icd_catalog)
+    await seed_audit(note_id, reviewer_id, ["match"] * 35)
+    await harness.client.put(
+        f"/api/quality/providers/{practice.provider_id}/auto-approve", headers=practice.admin, json={"on": True}
+    )
+    monkeypatch.setattr(auto_approval, "held_for_quality_check", lambda note_id: False)
+    looked: list[int] = []
+    real = same_visits.open_same_visits_of
+
+    async def counted(db, notes):
+        looked.append(len(notes))
+        return await real(db, notes)
+
+    monkeypatch.setattr(same_visits, "open_same_visits_of", counted)
+
+    async with SessionFactory() as db:
+        await refresh_placement(db, await db.get_one(Note, note_id))
+        await db.commit()
+
+    async with SessionFactory() as db:
+        assert (await db.get_one(Note, note_id)).status == "approved"
+    assert looked == [1]

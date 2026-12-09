@@ -1,8 +1,10 @@
 from sqlalchemy import select
 
 from app.core.db import SessionFactory
-from app.models import Analysis, NoteText
-from tests.builders import marisol_report, read_next_note, reviewed_note
+from app.models import Analysis, Note, NoteText
+from app.services import records
+from app.services.records import HELD_ELSEWHERE
+from tests.builders import marisol_report, read_next_note, reviewed_note, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
 
 AMENDED = "Amended after review. " + NOTE_TEXT
@@ -102,3 +104,26 @@ async def test_the_pdf_cannot_be_replaced_after_export_or_by_a_file_that_is_not_
     exported = await _replace(harness, practice, note_id, text_pdf(AMENDED))
     assert exported.status_code == 409
     assert await _texts(note_id) == [(1, "document", NOTE_TEXT)]
+
+
+async def test_a_pdf_another_note_stored_in_the_same_moment_is_refused_and_the_note_kept(
+    harness, icd_catalog, monkeypatch
+):
+    practice, _ = await reviewed_note(harness, icd_catalog)
+    sent = await upload_note(harness, practice, file_name="2026-11-25 - PIKE JONAH - 99213 - Visit.pdf", body="Pike")
+    async with SessionFactory() as db:
+        other = await db.scalar(select(Note).where(Note.batch_id == sent.json()["batch_id"]))
+    stored, texts = set(harness.store.objects), await _texts(other.id)
+
+    async def checked_before_the_other_stored_it(db, note, sha256) -> None:
+        return None
+
+    monkeypatch.setattr(records, "_check_new_file", checked_before_the_other_stored_it)
+
+    replaced = await _replace(harness, practice, other.id, text_pdf(NOTE_TEXT))
+
+    assert (replaced.status_code, replaced.json()["message"]) == (409, HELD_ELSEWHERE)
+    async with SessionFactory() as db:
+        kept = await db.get_one(Note, other.id)
+    assert (kept.status, kept.file_name, kept.file_sha256) == ("queued", other.file_name, other.file_sha256)
+    assert (set(harness.store.objects), await _texts(other.id)) == (stored, texts)

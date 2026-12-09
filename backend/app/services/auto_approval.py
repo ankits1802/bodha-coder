@@ -12,14 +12,16 @@ from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import codes_edited, latest_codes, next_revision
 from app.services.finding import SEVERE_AUDIT, is_pattern_risk
-from app.services.round_members import excluded_from_bulk
+from app.services.round_members import kept_by_round
 from app.services.routing import choices_for, claim, open_questions
+from app.services.same_visits import open_same_visits
 
 __all__ = [
     "AUTO_ACTOR_ID",
     "AUTO_ACTOR_NAME",
     "AUTO_REASON",
     "QUALITY_CHECK_EVERY",
+    "approve_if_eligible",
     "auto_approve",
     "auto_approve_eligible",
     "held_for_quality_check",
@@ -42,6 +44,21 @@ def held_for_quality_check(note_id: str) -> bool:
 
 
 async def auto_approve_eligible(db: AsyncSession, note: Note) -> bool:
+    return await _eligible_but_for_the_visit(db, note) and not await open_same_visits(db, note)
+
+
+async def auto_approve(db: AsyncSession, note: Note) -> None:
+    if not await auto_approve_eligible(db, note):
+        raise Conflict("this note is not eligible for auto-approval")
+    await _approve_automatically(db, note)
+
+
+async def approve_if_eligible(db: AsyncSession, note: Note, *, same_visit: bool) -> None:
+    if not same_visit and await _eligible_but_for_the_visit(db, note):
+        await _approve_automatically(db, note)
+
+
+async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
     if not _waiting_as_a_match(note) or held_for_quality_check(note.id):
         return False
     provider = await db.get(Provider, note.provider_id)
@@ -49,14 +66,12 @@ async def auto_approve_eligible(db: AsyncSession, note: Note) -> bool:
         return False
     if not await _clean_findings(db, note) or await placement.awaiting_provider(db, note.id):
         return False
-    if await excluded_from_bulk(db, note) or await codes_edited(db, note.id, BILLED):
+    if await kept_by_round(db, note) or await codes_edited(db, note.id, BILLED):
         return False
     return (await provider_eligibility(db, provider)).eligible
 
 
-async def auto_approve(db: AsyncSession, note: Note) -> None:
-    if not await auto_approve_eligible(db, note):
-        raise Conflict("this note is not eligible for auto-approval")
+async def _approve_automatically(db: AsyncSession, note: Note) -> None:
     findings = await placement.current_findings(db, note)
     choices = choices_for(findings, await placement.current_decisions(db, note.id))
     codes = claim(await latest_codes(db, note.id, "billed"), findings, choices)

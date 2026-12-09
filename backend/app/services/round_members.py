@@ -19,14 +19,13 @@ from app.models.review_rounds import (
     RoundNote,
 )
 from app.services.round_sampling import passes
-from app.services.same_visits import open_same_visits
 
 __all__ = [
     "CODER_ROLE",
     "SampleCheck",
     "advance",
     "assign_samples",
-    "excluded_from_bulk",
+    "kept_by_round",
     "leave_if_moved",
     "live_member",
     "live_membership",
@@ -122,10 +121,8 @@ async def sampling_closed(db: AsyncSession, note: Note) -> bool:
     return bool(await db.scalar(select(reading_closed(note.id, note.current_analysis_id))))
 
 
-async def excluded_from_bulk(db: AsyncSession, note: Note) -> bool:
-    if await live_membership(db, note.id) is not None or await sampling_closed(db, note):
-        return True
-    return bool(await open_same_visits(db, note))
+async def kept_by_round(db: AsyncSession, note: Note) -> bool:
+    return await live_membership(db, note.id) is not None or await sampling_closed(db, note)
 
 
 async def leave_if_moved(db: AsyncSession, note: Note, left_as: str | None) -> None:

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
 from app.codes.billing_codes import FilenameFacts
 from app.codes.npi import is_valid_npi
+from app.services.remittance_matching import name_tokens, same_person
 
 __all__ = [
     "CHECK_BELOW",
@@ -15,6 +16,8 @@ __all__ = [
     "ProviderRef",
     "SeenPatient",
     "birth_date_in",
+    "conventional_patient",
+    "file_name_patient",
     "match_file",
     "patient_in",
     "place_in",
@@ -106,6 +109,55 @@ STOP_WORDS = {
     "male",
     "female",
 }
+DOCUMENT_WORDS = {
+    "addendum",
+    "admission",
+    "amended",
+    "annual",
+    "assessment",
+    "chart",
+    "clinic",
+    "consult",
+    "consultation",
+    "corrected",
+    "discharge",
+    "document",
+    "established",
+    "evaluation",
+    "exam",
+    "fax",
+    "faxed",
+    "follow",
+    "followup",
+    "history",
+    "hospital",
+    "inpatient",
+    "letter",
+    "note",
+    "notes",
+    "nursing",
+    "office",
+    "outpatient",
+    "patient",
+    "physical",
+    "plan",
+    "procedure",
+    "progress",
+    "record",
+    "records",
+    "referral",
+    "report",
+    "rescan",
+    "results",
+    "scan",
+    "scanned",
+    "signed",
+    "soap",
+    "summary",
+    "telehealth",
+    "wellness",
+}
+NOT_A_PATIENT = frozenset(STOP_WORDS | DOCUMENT_WORDS)
 
 
 @dataclass(frozen=True)
@@ -167,7 +219,7 @@ def match_file(
         provider=provider,
         service_date=service_date_in(flat, facts.service_date, today=today),
         place=place_in(flat, places, chosen),
-        patient=patient_in(flat, facts.patient_name),
+        patient=patient_in(flat, file_name_patient(facts, [item.name for item in providers])),
     )
 
 
@@ -229,6 +281,17 @@ def birth_date_in(text: str) -> date | None:
     return None
 
 
+def file_name_patient(facts: FilenameFacts, provider_names: Iterable[str]) -> str | None:
+    name = facts.patient_name
+    if not name or name_tokens(name) & NOT_A_PATIENT:
+        return None
+    return None if any(_names_provider(name, provider) for provider in provider_names) else name
+
+
+def conventional_patient(facts: FilenameFacts, provider_names: Iterable[str]) -> str | None:
+    return file_name_patient(facts, provider_names) if facts.conventional else None
+
+
 def seen_patient(text: str, from_name: str | None) -> SeenPatient:
     flat = " ".join(text.split())
     return SeenPatient(patient_in(flat, from_name).value, birth_date_in(flat))
@@ -276,6 +339,10 @@ def _date_of(match: re.Match[str]) -> date | None:
         return date(int(numbers[0]), int(numbers[1]), int(numbers[2]))
     except ValueError:
         return None
+
+
+def _names_provider(name: str, provider: str) -> bool:
+    return name_tokens(name) <= name_tokens(provider) or same_person(name, provider)
 
 
 def _name_after(rest: str) -> str | None:

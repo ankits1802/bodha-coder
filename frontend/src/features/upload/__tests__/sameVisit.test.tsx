@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PreviewSameVisit, Provider } from "@/lib/api/types";
 import { FileTable } from "../components/FileTable";
 import { UploadDone } from "../components/UploadDone";
+import { placed } from "../uploadEdits";
 import { entryStatus, makeUploadForm, newEntry, sameVisitOf, type References, type UploadEntry } from "../uploadEntries";
 
 const REFERENCES: References = {
@@ -12,6 +13,8 @@ const REFERENCES: References = {
   payers: [],
 };
 const HELD: PreviewSameVisit = { note_id: "note-9", provider_id: "prov-1", service_date: "2026-11-25", file_name: "visit.pdf" };
+const FLAG_ONLY: PreviewSameVisit = { note_id: null, provider_id: "prov-1", service_date: "2026-11-25", file_name: null };
+const OTHER_VISIT: PreviewSameVisit = { note_id: "note-7", provider_id: "prov-2", service_date: "2026-11-25", file_name: "other.pdf" };
 
 function rescan(change: Partial<UploadEntry> = {}): UploadEntry {
   const file = new File(["%PDF rescan"], "rescan.pdf", { type: "application/pdf" });
@@ -44,6 +47,19 @@ describe("a file of a visit already uploaded", () => {
   it("an identical file already uploaded stays Already uploaded", () => {
     expect(entryStatus(rescan({ serverDuplicate: true }))).toBe("uploaded");
   });
+
+  it("asks again once the row moves to another provider or date of service, and not for another place", () => {
+    const anyway = rescan({ uploadAnyway: true, sameVisits: [HELD, OTHER_VISIT] });
+    const moved = placed(anyway, { providerId: "prov-2" }, REFERENCES);
+    expect([moved.uploadAnyway, entryStatus(moved)]).toEqual([false, "sameVisit"]);
+    expect(placed(anyway, { serviceDate: "2026-11-24" }, REFERENCES).uploadAnyway).toBe(false);
+    expect(placed(anyway, { providerId: "prov-1" }, REFERENCES).uploadAnyway).toBe(true);
+    expect(placed(anyway, { placeCode: "31" }, REFERENCES).uploadAnyway).toBe(true);
+  });
+
+  it("is still a same visit when only a flag says so, without naming the note", () => {
+    expect(entryStatus(rescan({ sameVisits: [FLAG_ONLY] }))).toBe("sameVisit");
+  });
 });
 
 describe("the same visit in the file table", () => {
@@ -58,10 +74,23 @@ describe("the same visit in the file table", () => {
     expect(within(line).getByRole("link", { name: "visit.pdf" })).toHaveAttribute("href", "/notes/note-9");
     expect(screen.getByText("1 same visit")).toBeInTheDocument();
     expect(within(line).queryByRole("textbox", { name: "Billed codes for rescan.pdf" })).not.toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Provider for rescan.pdf" })).toBeEnabled();
+    expect(within(line).getByRole("textbox", { name: "Date of service for rescan.pdf" })).toBeEnabled();
 
     await userEvent.setup().click(within(line).getByRole("button", { name: "Upload anyway, rescan.pdf" }));
 
     expect(onUpdate).toHaveBeenCalledWith("file-1", { uploadAnyway: true });
+  });
+
+  it("names no note when only a flag says it is the same visit", () => {
+    const actions = { onUpdate: vi.fn(), onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    render(<FileTable entries={[rescan({ sameVisits: [FLAG_ONLY] })]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
+
+    const line = screen.getByText("rescan.pdf").closest("tr");
+    if (!line) throw new Error("no row for rescan.pdf");
+    expect(within(line).getByText("Same visit")).toBeInTheDocument();
+    expect(within(line).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Upload anyway, rescan.pdf" })).toBeInTheDocument();
   });
 
   it("reports the files the upload left out as the same visit", () => {

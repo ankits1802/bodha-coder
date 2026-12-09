@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -32,8 +32,8 @@ from app.services.override_reasons import (
 from app.services.placement import current_decisions, current_findings
 from app.services.provider_messages import send_now
 from app.services.review_actions import current_claim, new_decision, note_for, open_note
-from app.services.round_members import SampleCheck, excluded_from_bulk, on_approved
-from app.services.same_visits import open_same_visits
+from app.services.round_members import SampleCheck, kept_by_round, on_approved
+from app.services.same_visits import held_note_ids, open_same_visits
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
@@ -65,6 +65,7 @@ SAME_VISIT_REFUSAL = "another note holds the same visit; void one of them or con
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
 COMPLIANCE_DECISIONS = ("confirm", "keep")
+APPROVE_LANE = "approve"
 ROUND_STATEMENT = "I approve this claim in a review round whose random sample I checked and found right."
 SHARED_ROUND_STATEMENT = "I approve this claim in a review round whose random sample was checked and found right."
 SIGNED_STATEMENTS = {
@@ -98,8 +99,10 @@ async def approve(
     *,
     reason: str = APPROVED_REASON,
     event: str = APPROVAL_EVENT,
+    held: Set[str] | None = None,
 ) -> Note:
-    approval = await _signed_approval(db, signer, actor, note_id, Signing(reason, event, SIGNED_STATEMENTS[reason]))
+    signing = Signing(reason, event, SIGNED_STATEMENTS[reason])
+    approval = await _signed_approval(db, signer, actor, note_id, signing, held=held)
     agreed = agrees_with_bodha(approval.findings, await current_decisions(db, note_id))
     await on_approved(db, approval.note, SampleCheck(AGREED if agreed else CHANGED, actor.user.id))
     if approval.request is not None:
@@ -109,23 +112,23 @@ async def approve(
 
 
 async def approve_in_round(
-    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing
+    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing, *, held: Set[str]
 ) -> AddendumRequest | None:
-    approval = await _signed_approval(db, signer, actor, note_id, signing)
+    approval = await _signed_approval(db, signer, actor, note_id, signing, held=held)
     await on_approved(db, approval.note, None)
     await db.commit()
     return approval.request
 
 
 async def _signed_approval(
-    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing
+    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing, *, held: Set[str] | None
 ) -> Approval:
     note = await open_note(db, actor, note_id)
     if note.lane == "compliance" and signing.event == APPROVAL_EVENT:
         raise Conflict(AWAITING_COMPLIANCE)
     signature = await person_signature(db, actor)
     findings = await current_findings(db, note)
-    await _refuse_unready(db, note, findings)
+    await _refuse_unready(db, note, findings, held)
     codes = await current_claim(db, note)
     if not codes:
         raise Conflict("there are no codes to bill")
@@ -145,17 +148,17 @@ async def approve_many(
     db: AsyncSession, messenger: Messenger, signer: RecordSigner, actor: Actor, note_ids: list[str]
 ) -> list[str]:
     await person_signature(db, actor)
+    notes = [await note_for(db, actor, note_id) for note_id in dict.fromkeys(note_ids)]
+    if any(note.returned_at is not None for note in notes):
+        raise Conflict(RETURNED_ALONE)
+    held = await held_note_ids(db, notes)
     approved: list[str] = []
-    for note_id in note_ids:
-        note = await note_for(db, actor, note_id)
-        if note.returned_at is not None:
-            raise Conflict(RETURNED_ALONE)
-        if note.lane != "approve":
-            raise Conflict("only notes whose codes match the note can be approved together")
-        if await excluded_from_bulk(db, note):
+    for note in notes:
+        await db.refresh(note)
+        if note.lane != APPROVE_LANE or note.id in held or await kept_by_round(db, note):
             continue
-        await approve(db, messenger, signer, actor, note_id)
-        approved.append(note_id)
+        await approve(db, messenger, signer, actor, note.id, held=held)
+        approved.append(note.id)
     return approved
 
 
@@ -207,7 +210,7 @@ async def latest_reasoned(db: AsyncSession, note_id: str) -> dict[str, Reasoned]
     return {key: Reasoned(key, choice, reason) for key, choice, reason in rows.all()}
 
 
-async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding]) -> None:
+async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding], held: Set[str] | None) -> None:
     reasoned = await latest_reasoned(db, note.id)
     if any(is_unconfirmed(item, reasoned) for item in findings):
         raise Conflict(UNCONFIRMED_REFUSAL)
@@ -218,8 +221,14 @@ async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding])
         raise Conflict(f"{MISSING_REASONS}: {', '.join(missing)}")
     if await undecided_items(db, note, findings):
         raise Conflict(UNDECIDED_RETURN)
-    if await open_same_visits(db, note):
+    if await _same_visit(db, note, held):
         raise Conflict(SAME_VISIT_REFUSAL)
+
+
+async def _same_visit(db: AsyncSession, note: Note, held: Set[str] | None) -> bool:
+    if held is not None:
+        return note.id in held
+    return bool(await open_same_visits(db, note))
 
 
 async def _final_set(db: AsyncSession, actor: Actor, note: Note, codes: tuple[Code, ...], reason: str) -> CodeSet:

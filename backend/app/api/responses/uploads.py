@@ -25,10 +25,10 @@ class MatchConfidence(View):
 
 
 class PreviewSameVisit(View):
-    note_id: str
+    note_id: str | None
     provider_id: str
     service_date: str
-    file_name: str
+    file_name: str | None
 
 
 class FilePreview(View):
