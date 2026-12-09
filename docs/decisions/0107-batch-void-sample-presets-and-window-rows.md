@@ -40,7 +40,7 @@ line with its words below it, because `Input` always carries `w-full` and a `w-2
 - **The screen.** Recent uploads on Upload notes gives admins a `···` menu per row (Open in the review queue,
   Void batch… in the bad text colour). The dialog names the batch (provider, date of service, note count, who
   uploaded it and when), offers the three reasons with Uploaded by mistake chosen, and Void N notes as the
-  primary, N being the batch's notes not voided. Afterwards an ok alert counts the notes voided and a warn
+  danger button, as every other void in Bodha, N being the batch's notes not voided. Afterwards an ok alert counts the notes voided and a warn
   alert counts each kind refused; the list reloads, and a batch with no live note leaves it.
 - **Sample presets.** Sample of level-correct notes and Sample of billed-lower notes become a segmented
   control 2% · 5% · 10% · Other. Other shows the compact number field with "%", keeps the current share until

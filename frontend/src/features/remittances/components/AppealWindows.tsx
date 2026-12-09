@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Input } from "@/components/ui/Input";
+import { NumberInput } from "@/components/ui/Input";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useAction } from "@/hooks/useAction";
@@ -48,7 +48,7 @@ function WindowsForm({ stored, onSaved }: { stored: AppealDays; onSaved: (days: 
         <label key={plan} className="flex h-12 items-center justify-between gap-3 border-t border-hairline px-4 text-body">
           <span>{REMITTANCE_TEXT.planTypes[plan]}</span>
           <span className="flex items-center gap-2 text-secondary">
-            <Input
+            <NumberInput
               type="number"
               min={1}
               max={MAX_DAYS}
@@ -60,7 +60,7 @@ function WindowsForm({ stored, onSaved }: { stored: AppealDays; onSaved: (days: 
                 setSaved(false);
                 setDraft((current) => ({ ...current, [plan]: event.target.value }));
               }}
-              className="w-24 text-right tabular-nums"
+              className="w-20"
             />
             {REMITTANCE_TEXT.days}
           </span>

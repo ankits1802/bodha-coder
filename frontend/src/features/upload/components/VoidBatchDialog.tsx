@@ -36,7 +36,7 @@ export function VoidBatchDialog({ batch, onClose, onVoided }: VoidBatchDialogPro
   const footer = (
     <>
       <Button onClick={onClose}>{words.cancel}</Button>
-      <Button variant="primary" pending={action.pending} onClick={() => void submit()}>
+      <Button variant="danger" pending={action.pending} onClick={() => void submit()}>
         {words.submit(count)}
       </Button>
     </>
