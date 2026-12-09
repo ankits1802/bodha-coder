@@ -280,6 +280,7 @@ export type LevelAnswer = LevelChangeBody["answer"];
 export type LevelChangeResult = Schemas["LevelChangeResult"];
 export type ProviderRequests = Schemas["ProviderRequests"];
 export type ProviderLevelRow = Schemas["ProviderLevelRow"];
+export type MissingKind = Schemas["MissingKind"];
 export type MyNotes = Schemas["MyNotes"];
 export type MyNoteRow = Schemas["MyNoteRow"];
 export type RespondLink = Schemas["RespondLink"];

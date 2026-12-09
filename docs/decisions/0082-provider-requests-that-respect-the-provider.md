@@ -117,3 +117,5 @@ expired request no longer blocks a repeat).
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): a level request is answered with the provider's two choices, holds the claim while open, and an expired one releases a lower level or reopens a higher one.
 
 Amended by [0089](0089-provider-accounts.md): a provider with an account is nudged to sign in, with no link token or code, instead of sent a link.
+
+Amended by [0106](0106-whats-missing-for-the-provider.md): the email lists, before the button, each visit day and month with the kinds of things missing and how many ("Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail"); still never a patient, year, diagnosis, code or question.

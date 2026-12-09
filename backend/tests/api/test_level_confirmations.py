@@ -10,6 +10,7 @@ from app.core.deps import ProviderActor
 from app.core.errors import Conflict
 from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
 from app.models.review_audit import ONE_LEVEL_ANSWER
+from app.services import level_changes
 from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
 from app.services.reminders import expire_requests
 from tests.api.inbox_helpers import entries, inbox_of
@@ -102,7 +103,10 @@ async def test_a_lower_level_is_held_until_the_provider_accepts_it(harness, icd_
         "shown": SHOWN,
         "direction": "lower",
         "answers": ["accept", "addendum"],
+        "steps": ["99213", "99214", "99215"],
     }
+    assert level["level_rows"] is None
+    assert level["missing"] == [{"kind": "visit_level", "count": 3, "elements": ["problems", "data", "risk"]}]
     answered = await _answer(harness, provider, level["id"], "accept")
 
     assert answered.json() == {"status": "answered", "answer": "accept"}
@@ -158,6 +162,24 @@ async def test_the_gap_questions_after_an_addendum_are_sent_by_bodha_and_answer_
     assert "by Bodha, after the request from Practice Admin" in text
     assert ("request_expired", "Bodha", note_id, {"purpose": "questions"}) in inbox
     assert harness.messenger.sent[-1][0] == "admin@lakeside.example.com"
+
+
+async def test_a_change_named_accept_only_offers_and_takes_only_accept(harness, icd_catalog, monkeypatch):
+    monkeypatch.setattr(level_changes, "ACCEPT_ONLY_LEVEL_CHANGES", frozenset({("99215", "99214")}))
+    _, _, link = await _approved_and_asked(harness, icd_catalog)
+    provider = await provider_session(harness, link)
+    level = await _level(harness, provider)
+    async with SessionFactory() as db:
+        stored = await db.get_one(AddendumRequest, level["id"])
+
+    refused = await _answer(harness, provider, level["id"], "addendum")
+    accepted = await _answer(harness, provider, level["id"], "accept")
+
+    assert level["level_change"]["answers"] == ["accept"]
+    assert stored.questions[0]["options"] == ["Accept the approved level"]
+    assert (refused.status_code, refused.json()["message"]) == (422, "answer accept")
+    assert accepted.json() == {"status": "answered", "answer": "accept"}
+    assert [row.answer for row in await _attestations()] == ["accept"]
 
 
 async def test_disagreeing_is_no_longer_an_answer(harness, icd_catalog):

@@ -677,20 +677,25 @@ notes, and no money, audit risk or reviewers' notes.
   them again. **Done this month** counts your notes this month whose visit level was correct.
 - Open a note to answer it exactly as on the secure link below. **Your note** is on the left as the original
   PDF, with the parts the questions and the visit level rows quote highlighted; **Text** shows the note as
-  text instead, and your device remembers the choice. On the right are the questions, the addendum
-  preview, your signature and **Sign and add to note**. On a phone the note comes first. A visit level request also lists, for **Problems**,
+  text instead, and your device remembers the choice. On the right, **What's missing** comes first, then the
+  questions (folded under **Questions · 2 to answer**; open them to answer), the addendum preview, your
+  signature and **Sign and add to note**. On a phone the note comes first. A visit level request also lists, for **Problems**,
   **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
   the quotes.
-- Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with **Sign in to
-  Bodha Assure**. It carries no link to the requests and no code. The **Inbox** shows "3 notes need you".
+- Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with the deadline,
+  one line per visit day saying what is missing ("Visit of 25 Nov · 3 things missing: Visit level · Medical
+  necessity · Diagnosis detail") and **Sign in to Bodha Assure**. It carries no link to the requests and no
+  code. The **Inbox** shows "3 notes need you".
 
 ## Provider answering through the secure link
 
 Providers who were not invited to sign in answer through a link. When a coder, CDI specialist, compliance or an admin asks a question, the
 provider gets an email from "{Practice} via Bodha Assure", replying to the person who asked. It greets them
 by name, says who asked, how many notes and questions and about how long they take, the deadline, that the
-answers become a signed addendum in their own words, how to reach the practice and why they received it. It
-never names a patient, a date of service or anything clinical. One email a day covers every note waiting on
+answers become a signed addendum in their own words, how to reach the practice and why they received it.
+Before the button, one line per visit day says what is missing by kind and how many ("Visit of 25 Nov · 3
+things missing: Visit level · Medical necessity · Diagnosis detail"). It never names a patient, the year of a
+visit, a diagnosis, a code, the questions or anything clinical. One email a day covers every note waiting on
 them at that practice (a request that holds the claim is sent at once), and a withdrawn request is mentioned
 in the next one. Texts carry the practice, the count, the deadline, the link and "Reply STOP to opt out", and
 are sent only when the practice can send texts.
@@ -707,9 +712,11 @@ flowchart LR
    **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
    **Remember this device for 30 days** (not ticked; tick it only on a device that is yours) lets this device skip the code next time; **Forget this
    device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
-2. Every note waiting on you at that practice is listed, each headed **Visit** and its date. Open **Your
-   note** (or **Open PDF** for the original) and read the **Questions**; each quotes the part of the note
-   it is about, and some say which section of the note the answer belongs in.
+2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What's
+   missing**: in plain words what the questions and the visit level ask you to add, by kind (**Visit level**,
+   **Medical necessity**, **Diagnosis detail**, **Other questions**). Open **Your note** (or **Open PDF** for
+   the original) and open **Questions** to read them; each quotes the part of the note it is about, and some
+   say which section of the note the answer belongs in.
 3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. Answers
    are saved as you go (**Saved**), so a dropped connection or an expired session loses nothing.
 4. Each note shows its **Addendum preview**: "Late entry by" you, the day you sign and the visit, then one
@@ -719,11 +726,13 @@ flowchart LR
    signature for this practice** if you like), tick **This is clinically accurate** and **Sign N addenda**
    (or **Sign and add to note** for one). Each note still gets its own signed, sealed addendum.
 
-A **Visit level change** request shows the billed and approved levels and the evidence. When the approved
-level is lower, choose **Accept 99214** or **Add an addendum**: the addendum opens the questions about what
-the note is missing (shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note
-again. The coder who asked about the level is still told when you answer. After one addendum only
-**Accept** is offered. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
+A **Visit level change** request shows the levels as a small ladder (the supported level filled, the billed
+level as a ring), the billed and approved levels and the evidence. When the approved level is lower, choose
+**Accept 99214** or **Add an addendum**: the addendum opens the questions about what the note is missing
+(shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note again. The coder who
+asked about the level is still told when you answer. After one addendum only **Accept** is offered, and a
+99310 the note supports as 99309 offers only **Accept 99309**: a stable patient's visit cannot become a
+99310 by an addendum. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.
 

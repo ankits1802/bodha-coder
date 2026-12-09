@@ -1,7 +1,5 @@
 import random
 
-from app.models import AddendumRequest
-from app.services.level_changes import answers_for
 from app.services.round_sampling import passes, sample_size, stratified_sample
 
 
@@ -36,12 +34,3 @@ def test_the_sample_spreads_across_visit_codes_in_proportion_and_keeps_a_code_of
 def test_the_same_seed_draws_the_same_sample():
     by_code = {"99213": [f"n{index}" for index in range(30)]}
     assert stratified_sample(by_code, 5, random.Random(3)) == stratified_sample(by_code, 5, random.Random(3))
-
-
-def test_after_one_addendum_a_lower_level_can_only_be_accepted():
-    first = AddendumRequest(questions=[{"direction": "lower", "addendum_used": False}])
-    again = AddendumRequest(questions=[{"direction": "lower", "addendum_used": True}])
-    raising = AddendumRequest(questions=[{"direction": "raise"}])
-    assert list(answers_for(first, "lower")) == ["accept", "addendum"]
-    assert list(answers_for(again, "lower")) == ["accept"]
-    assert list(answers_for(raising, "raise")) == ["approve", "keep"]

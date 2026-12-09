@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from app.core.roles import ROLE_TITLES
 from app.core.security import digest, random_token
 from app.models import (
     AddendumRequest,
+    Note,
     Practice,
     PracticeMembership,
     Provider,
@@ -35,6 +36,7 @@ from app.services.provider_mail import (
     DAILY_SEND,
     Asker,
     Bundle,
+    VisitMissing,
     bundle_email,
     bundle_subject,
     bundle_text,
@@ -42,6 +44,7 @@ from app.services.provider_mail import (
     nudge_subject,
     nudge_text,
 )
+from app.services.provider_missing import MissingItem, MissingKind, by_kind, missing_items, summed_kinds
 from app.services.request_activity import ASKED, REMINDER, WITHDRAWN, MessageFacts, message_facts
 from app.services.request_askers import asker_of
 
@@ -262,7 +265,19 @@ async def _bundle(db: AsyncSession, practice: Practice, provider: Provider, plan
         reminder=not plan.new,
         contact_phone=_phone(phone),
         link=link,
+        visits=await _visits(db, plan.mailed),
     )
+
+
+async def _visits(db: AsyncSession, requests: Sequence[AddendumRequest]) -> tuple[VisitMissing, ...]:
+    by_note: dict[str, list[MissingItem]] = {}
+    for request in requests:
+        by_note.setdefault(request.note_id, []).extend(await missing_items(db, request))
+    by_day: dict[date, list[list[MissingKind]]] = {}
+    for note_id, items in by_note.items():
+        note = await db.get_one(Note, note_id)
+        by_day.setdefault(note.service_date, []).append(by_kind(items))
+    return tuple(VisitMissing(day, len(notes), tuple(summed_kinds(notes))) for day, notes in sorted(by_day.items()))
 
 
 async def _askers(db: AsyncSession, practice_id: str, user_ids: Sequence[str | None]) -> tuple[Asker, ...]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime
 from typing import Any
 
@@ -12,8 +13,16 @@ from app.api.bodies import SignatureDraftBody
 from app.api.request_bodies import DraftBody, LevelChangeBody, ProviderSigningBody, SignBody
 from app.core.config import get_settings
 from app.core.deps import ProviderActor
-from app.models import Practice, Provider
-from app.services import level_changes, page_words, provider_session, provider_signing, request_updates, signatures
+from app.models import AddendumRequest, Practice, Provider
+from app.services import (
+    level_changes,
+    page_words,
+    provider_missing,
+    provider_session,
+    provider_signing,
+    request_updates,
+    signatures,
+)
 from app.services.addenda import shown_questions
 from app.services.addendum_text import Answer
 from app.services.attestations import attestation_for
@@ -138,6 +147,12 @@ async def _card_view(db: AsyncSession, card: provider_session.RequestCard) -> di
         "attestation": attestation_for(request.purpose),
         "level_change": await level_changes.level_view(db, request),
         "level_rows": card.levels,
+        "missing": await _missing(db, request),
         "draft": {"answers": card.draft.answers, "wording": card.draft.wording} if card.draft else None,
         "preview": card.preview,
     }
+
+
+async def _missing(db: AsyncSession, request: AddendumRequest) -> list[dict[str, Any]]:
+    items = await provider_missing.missing_items(db, request)
+    return [asdict(kind) for kind in provider_missing.by_kind(items)]

@@ -32,7 +32,7 @@ const PDF_PAGE = page(
   run(`${QUESTION_QUOTE}.`, 50, 686, { endsLine: true }),
   run(`${UNQUOTED}.`, 50, 672, { endsLine: true }),
 );
-const CHANGE: LevelChangeView = { billed: "99215", approved: "99214", shown: "Billed level: 99215", direction: "lower", answers: ["accept", "addendum"] };
+const CHANGE: LevelChangeView = { billed: "99215", approved: "99214", shown: "Billed level: 99215", direction: "lower", answers: ["accept", "addendum"], steps: ["99213", "99214", "99215"] };
 const QUESTIONS = providerRequest({
   texts: TEXTS,
   questions: [{ key: "dx:M17.0", text: "Which knee?", topic: null, context: [QUESTION_QUOTE], options: ["Both knees", "Other"] }],

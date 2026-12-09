@@ -61,7 +61,9 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
+  await expect(visit.getByRole("region", { name: RESPOND_TEXT.missing.title })).toBeVisible();
   await expectAccessible(provider);
+  await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await expect(visit.getByRole("region", { name: RESPOND_TEXT.previewTitle })).toContainText("Late entry by");
   await provider.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();

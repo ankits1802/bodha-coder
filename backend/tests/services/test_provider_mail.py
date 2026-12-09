@@ -1,10 +1,34 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from app.services.provider_mail import Asker, Bundle, bundle_email, bundle_subject, bundle_text, next_daily_send
+from app.services.provider_mail import (
+    Asker,
+    Bundle,
+    VisitMissing,
+    bundle_email,
+    bundle_subject,
+    bundle_text,
+    next_daily_send,
+    nudge_email,
+    visit_lines,
+)
+from app.services.provider_missing import DIAGNOSIS, MEDICAL_NECESSITY, OTHER, VISIT_LEVEL, MissingKind
 
 CHICAGO = ZoneInfo("America/Chicago")
 LINK = "https://app.example.com/respond#token"
+SIGN_IN = "https://app.example.com/my-notes?practice=p-1"
+NOVEMBER_25 = VisitMissing(
+    date(2026, 11, 25),
+    1,
+    (
+        MissingKind(VISIT_LEVEL, 1, ("data",)),
+        MissingKind(MEDICAL_NECESSITY, 1, ()),
+        MissingKind(DIAGNOSIS, 1, ()),
+    ),
+)
+NOVEMBER_26 = VisitMissing(
+    date(2026, 11, 26), 2, (MissingKind(VISIT_LEVEL, 2, ("data", "risk")), MissingKind(OTHER, 1, ()))
+)
 
 
 def _bundle(**changes) -> Bundle:
@@ -19,6 +43,7 @@ def _bundle(**changes) -> Bundle:
         "reminder": False,
         "contact_phone": "(555) 123-4567",
         "link": LINK,
+        "visits": (NOVEMBER_25, NOVEMBER_26),
     }
     return Bundle(**{**values, **changes})
 
@@ -33,6 +58,8 @@ def test_the_email_says_who_asked_how_much_by_when_and_why_it_came():
         "Hello Elena Varga,",
         "Cora Lin (Coder) and Priya Shah (CDI specialist) at Sunrise SNF asked about 3 of your visit notes: "
         "5 questions, about 8 minutes.",
+        "Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
+        "2 visits of 26 Nov · 3 things missing: Visit level (2) · Other questions",
         "Please answer by Mon 7 Dec 2026, 14:00 CST.",
         "Your answers become a signed addendum on each note, in your own words.",
         f"Open your requests: {LINK}",
@@ -62,3 +89,31 @@ def test_the_daily_send_is_the_next_nine_o_clock_in_the_practice_time_zone():
     late = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)
     assert next_daily_send(early, CHICAGO) == datetime(2026, 12, 4, 9, 0, tzinfo=CHICAGO)
     assert next_daily_send(late, CHICAGO) == datetime(2026, 12, 5, 9, 0, tzinfo=CHICAGO)
+
+
+def test_the_nudge_gives_the_deadline_and_what_each_visit_misses_before_the_sign_in_button():
+    lines = nudge_email(_bundle(notes=3, link=SIGN_IN)).splitlines()
+    assert lines[:5] == [
+        "Hello Elena Varga,",
+        "3 visit notes need you at Sunrise SNF. Answer by Mon 7 Dec 2026, 14:00 CST.",
+        "Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
+        "2 visits of 26 Nov · 3 things missing: Visit level (2) · Other questions",
+        f"Sign in to Bodha Assure: {SIGN_IN}",
+    ]
+
+
+def test_a_visit_with_only_a_higher_level_to_approve_says_the_level_is_to_confirm():
+    assert visit_lines([VisitMissing(date(2026, 11, 25), 1, ())]) == ["Visit of 25 Nov · Visit level to confirm"]
+    assert visit_lines([VisitMissing(date(2026, 12, 1), 1, (MissingKind(OTHER, 1, ()),))]) == [
+        "Visit of 1 Dec · 1 thing missing: Other questions"
+    ]
+
+
+def test_at_most_ten_visit_days_are_listed_and_the_rest_are_counted():
+    days = [VisitMissing(date(2026, 11, day), 1, (MissingKind(DIAGNOSIS, 1, ()),)) for day in range(1, 14)]
+    lines = visit_lines(days)
+    assert len(lines) == 11
+    assert lines[0] == "Visit of 1 Nov · 1 thing missing: Diagnosis detail"
+    assert lines[9] == "Visit of 10 Nov · 1 thing missing: Diagnosis detail"
+    assert lines[10] == "3 more visit days"
+    assert visit_lines(days[:11])[-1] == "1 more visit day"

@@ -37,7 +37,9 @@ test("a provider signs in, answers from My notes and reaches nothing else", asyn
   await expect(note.getByRole("group", { name: PDF_VIEW_TEXT.controls })).toBeVisible();
   await expect(note.getByRole("region", { name: NOTE_PDF_TEXT.pdf.pages }).getByRole("img", { name: /^Page 1 of / })).toBeVisible();
   await expect(note.getByText(NOTE_PDF_TEXT.pdf.failed)).toHaveCount(0);
+  await expect(visit.getByRole("region", { name: RESPOND_TEXT.missing.title })).toBeVisible();
   await expectAccessible(page);
+  await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await page.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();
   await page.getByRole("checkbox", { name: ATTESTATION }).check();

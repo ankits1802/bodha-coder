@@ -1,18 +1,17 @@
 "use client";
 
 import { useId } from "react";
-import { Panel } from "@/components/ui/Panel";
 import { useAction } from "@/hooks/useAction";
 import type { ProviderRequest } from "@/lib/api/types";
 import { openDocument } from "@/lib/openDocument";
 import { AddendumPreview } from "./AddendumPreview";
-import { draftFor, type AnswerDraft, type RequestDraft } from "./answers";
+import type { AnswerDraft, RequestDraft } from "./answers";
+import { MissingCard } from "./MissingCard";
 import { NotePanel } from "./NotePanel";
 import type { NotePlacement } from "./providerNote";
 import { useDraftAutosave, type SessionHandle } from "./providerSession";
-import { QuestionCard } from "./QuestionCard";
+import { QuestionList } from "./QuestionList";
 import { RequestHeader, type PdfOpener } from "./RequestHeader";
-import { RESPOND_TEXT } from "./strings";
 
 interface RequestSectionProps {
   request: ProviderRequest;
@@ -43,18 +42,9 @@ export function RequestSection({ request, draft, session, note, onChange }: Requ
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-separator pt-7 first:border-t-0 first:pt-0">
       <RequestHeader request={request} headingId={headingId} pdf={pdf} />
+      <MissingCard missing={request.missing} />
       {note === "inline" ? <NotePanel request={request} /> : null}
-      <Panel aria-label={RESPOND_TEXT.questions}>
-        {request.questions.map((question, index) => (
-          <QuestionCard
-            key={question.key}
-            number={index + 1}
-            question={question}
-            draft={draftFor(draft.answers, question.key)}
-            onChange={(next) => answer(question.key, next)}
-          />
-        ))}
-      </Panel>
+      <QuestionList questions={request.questions} answers={draft.answers} onAnswer={answer} />
       <AddendumPreview
         preview={autosave.preview}
         wording={draft.wording}

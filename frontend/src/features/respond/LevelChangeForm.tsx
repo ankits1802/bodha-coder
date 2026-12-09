@@ -8,6 +8,7 @@ import { TextArea } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { RadioOption } from "@/components/ui/RadioOption";
 import type { LevelAnswer, LevelChangeBody, LevelChangeView, SignatureView } from "@/lib/api/types";
+import { LevelLadder } from "./LevelLadder";
 import { ProviderSignature } from "./ProviderSignature";
 import { RESPOND_TEXT } from "./strings";
 import { useProviderSigning, type ProviderSigning } from "./useProviderSigning";
@@ -38,26 +39,38 @@ export function answerLabel(answer: LevelAnswer, change: LevelChangeView): strin
   return words.addendum;
 }
 
+export function onlyAnswer(change: LevelChangeView): LevelAnswer | null {
+  return change.answers.length === 1 ? (change.answers[0] ?? null) : null;
+}
+
+function AnswerChoices({ change, answer, onChoose }: { change: LevelChangeView; answer: LevelAnswer | null; onChoose: (answer: LevelAnswer) => void }) {
+  const name = useId();
+  return (
+    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+      <legend className="mb-1 p-0 text-subhead font-semibold">{RESPOND_TEXT.levelAnswer}</legend>
+      {change.answers.map((option) => (
+        <RadioOption key={option} name={name} value={option} checked={answer === option} onSelect={() => onChoose(option)}>
+          {answerLabel(option, change)}
+        </RadioOption>
+      ))}
+    </fieldset>
+  );
+}
+
 export function LevelChangeForm(props: LevelChangeFormProps) {
   const { change, attestation, pending, error, remembered, providerName, onSend } = props;
-  const name = useId();
-  const [answer, setAnswer] = useState<LevelAnswer | null>(null);
+  const only = onlyAnswer(change);
+  const [chosen, setChosen] = useState<LevelAnswer | null>(null);
   const [comment, setComment] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const signing = useProviderSigning(remembered, providerName);
-  const reply = signing.ready ? levelReply(answer, comment, confirmed, attestation) : null;
+  const reply = signing.ready ? levelReply(only ?? chosen, comment, confirmed, attestation) : null;
 
   return (
     <Panel aria-label={RESPOND_TEXT.levelLabel} className="flex flex-col gap-4 px-5 py-4.5">
+      <LevelLadder change={change} />
       <p className="m-0 text-body-lg whitespace-pre-line">{change.shown}</p>
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 p-0 text-subhead font-semibold">{RESPOND_TEXT.levelAnswer}</legend>
-        {change.answers.map((option) => (
-          <RadioOption key={option} name={name} value={option} checked={answer === option} onSelect={() => setAnswer(option)}>
-            {answerLabel(option, change)}
-          </RadioOption>
-        ))}
-      </fieldset>
+      {only ? null : <AnswerChoices change={change} answer={chosen} onChoose={setChosen} />}
       <Field label={RESPOND_TEXT.levelComment} optional={RESPOND_TEXT.optional}>
         {(control) => <TextArea {...control} value={comment} onChange={(event) => setComment(event.target.value)} />}
       </Field>
@@ -68,7 +81,7 @@ export function LevelChangeForm(props: LevelChangeFormProps) {
       </label>
       {error ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
       <Button variant="primary" size="lg" className="w-full" disabled={reply === null} pending={pending} onClick={() => reply && onSend(reply, signing)}>
-        {RESPOND_TEXT.levelSend}
+        {only ? answerLabel(only, change) : RESPOND_TEXT.levelSend}
       </Button>
     </Panel>
   );

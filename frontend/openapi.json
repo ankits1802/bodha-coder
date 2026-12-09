@@ -11302,6 +11302,13 @@
           "shown": {
             "title": "Shown",
             "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
           }
         },
         "required": [
@@ -11309,7 +11316,8 @@
           "approved",
           "shown",
           "direction",
-          "answers"
+          "answers",
+          "steps"
         ],
         "title": "LevelChangeView",
         "type": "object"
@@ -11853,6 +11861,44 @@
           "appliedAt"
         ],
         "title": "MipsScope",
+        "type": "object"
+      },
+      "MissingKind": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "elements": {
+            "items": {
+              "enum": [
+                "problems",
+                "data",
+                "risk"
+              ],
+              "type": "string"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "visit_level",
+              "medical_necessity",
+              "diagnosis",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "elements"
+        ],
+        "title": "MissingKind",
         "type": "object"
       },
       "ModifierComparison": {
@@ -16827,6 +16873,13 @@
             ],
             "title": "Level Rows"
           },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingKind"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
           "patient": {
             "$ref": "#/components/schemas/RequestPatient"
           },
@@ -16931,6 +16984,7 @@
           "attestation",
           "level_change",
           "level_rows",
+          "missing",
           "draft",
           "preview"
         ],

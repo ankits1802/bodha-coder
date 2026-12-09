@@ -4,13 +4,14 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
 from app.codes.billing_codes import Code
-from app.codes.em import is_em_code, lower_em
+from app.codes.em import em_ladder, is_em_code, lower_em
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
@@ -27,8 +28,6 @@ from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND, Finding
 from app.services.level_followups import (
     ADDENDUM,
-    LOWER,
-    RAISE,
     addendum_already_added,
     ask_for_addendum,
     direction_of,
@@ -37,24 +36,26 @@ from app.services.level_followups import (
     tell_approver,
 )
 from app.services.provider_channels import reachable_channel
+from app.services.provider_levels import LOWER, RAISE
 from app.services.provider_links import is_open
 from app.services.provider_session import session_request
 from app.services.sealing import provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
 __all__ = [
+    "ACCEPT_ONLY_LEVEL_CHANGES",
     "ANSWERS_BY_DIRECTION",
     "LEVEL_ANSWERS",
     "LEVEL_KEY",
-    "LOWER",
-    "RAISE",
     "LevelAnswer",
     "answer_level_change",
     "answers_for",
     "level_change",
     "level_request",
+    "level_steps",
     "level_text",
     "level_view",
+    "offered_answers",
     "shown_text",
 ]
 
@@ -65,6 +66,7 @@ ANSWERS_BY_DIRECTION = {
     RAISE: {"approve": "Approve the higher level", "keep": "Keep the billed level"},
 }
 LEVEL_ANSWERS = {**ANSWERS_BY_DIRECTION[LOWER], **ANSWERS_BY_DIRECTION[RAISE]}
+ACCEPT_ONLY_LEVEL_CHANGES: frozenset[tuple[str, str]] = frozenset({("99310", "99309")})
 NO_LEVEL = "none"
 ACTIONS = {
     "accept": "accepted the approved visit level",
@@ -78,6 +80,9 @@ NOT_ASKED = "provider not asked: no contact on file"
 UNREACHABLE = "the provider has no email or phone on file; add one or keep the billed level"
 
 
+LevelPair = tuple[str | None, str | None]
+
+
 @dataclass(frozen=True)
 class LevelAnswer:
     request_id: str
@@ -88,9 +93,18 @@ class LevelAnswer:
     signature: SignatureChoice
 
 
-def level_change(billed: Sequence[Code], approved: Sequence[Code]) -> tuple[str | None, str | None] | None:
+def level_change(billed: Sequence[Code], approved: Sequence[Code]) -> LevelPair | None:
     before, after = _visit_code(billed), _visit_code(approved)
     return None if before == after else (before, after)
+
+
+def level_steps(change: LevelPair) -> list[str]:
+    billed, approved = change
+    ladder = [code for code, _ in em_ladder(billed or "")]
+    if billed is None or approved not in ladder:
+        return []
+    low, high = sorted((ladder.index(billed), ladder.index(approved)))
+    return ladder[max(low - 1, 0) : high + 2]
 
 
 def level_text(billed: str | None, approved: str | None, service_date: date) -> str:
@@ -107,23 +121,28 @@ def shown_text(request: AddendumRequest) -> str:
     return "\n".join([question["text"], *(["Evidence from the note:", *quotes] if quotes else [])])
 
 
-async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, str | None] | None:
+async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, Any] | None:
     if request.purpose != LEVEL_CHANGE_PURPOSE or request.approved_claim_id is None:
         return None
-    snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
-    before, after = level_change(original_billed(snapshot), snapshot_codes(snapshot)) or (None, None)
+    change = await _request_change(db, request)
     direction = await direction_of(db, request)
     return {
-        "billed": before,
-        "approved": after,
+        "billed": change[0],
+        "approved": change[1],
         "shown": shown_text(request),
         "direction": direction,
-        "answers": list(answers_for(request, direction)),
+        "answers": list(answers_for(request, direction, change)),
+        "steps": level_steps(change),
     }
 
 
-def answers_for(request: AddendumRequest, direction: str) -> dict[str, str]:
-    capped = bool(request.questions and request.questions[0].get("addendum_used"))
+def answers_for(request: AddendumRequest, direction: str, change: LevelPair) -> dict[str, str]:
+    used = bool(request.questions and request.questions[0].get("addendum_used"))
+    return offered_answers(direction, change, addendum_used=used)
+
+
+def offered_answers(direction: str, change: LevelPair, *, addendum_used: bool) -> dict[str, str]:
+    capped = addendum_used or change in ACCEPT_ONLY_LEVEL_CHANGES
     allowed = ANSWERS_BY_DIRECTION[direction]
     return {key: label for key, label in allowed.items() if not (capped and key == ADDENDUM)}
 
@@ -148,8 +167,9 @@ async def level_request(
     if channel is None:
         _not_asked(db, actor, note, direction)
         return None
-    request = _level_request(note, provider, snapshot=snapshot, findings=findings, change=change, direction=direction)
-    request.questions = [{**request.questions[0], "addendum_used": await addendum_already_added(db, note.id)}]
+    used = await addendum_already_added(db, note.id)
+    question = _level_question(note, findings, change=change, direction=direction, addendum_used=used)
+    request = _level_request(note, provider, snapshot=snapshot, question=question)
     request.channel, request.sent_by, request.notify_at = channel, actor.user.id, utcnow()
     db.add(request)
     await db.flush()
@@ -165,7 +185,7 @@ def _not_asked(db: AsyncSession, actor: Actor, note: Note, direction: str) -> No
     record_access(db, actor, NOT_ASKED, note_id=note.id)
 
 
-def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -> str:
+def _direction(change: LevelPair, findings: list[Finding]) -> str:
     em = next((item for item in findings if item.kind == VISIT_KIND), None)
     if em is None or em.code_before != change[0]:
         return change_direction(change)
@@ -176,30 +196,30 @@ def _direction(change: tuple[str | None, str | None], findings: list[Finding]) -
     return change_direction(change)
 
 
-def change_direction(change: tuple[str | None, str | None]) -> str:
+def change_direction(change: LevelPair) -> str:
     before, after = change
     if before and after and before != after and lower_em(before, after) == after:
         return LOWER
     return RAISE
 
 
-def _level_request(
-    note: Note,
-    provider: Provider,
-    *,
-    snapshot: ApprovedClaim,
-    findings: list[Finding],
-    change: tuple[str | None, str | None],
-    direction: str,
-) -> AddendumRequest:
+def _level_question(
+    note: Note, findings: list[Finding], *, change: LevelPair, direction: str, addendum_used: bool
+) -> dict[str, Any]:
     em = next((item for item in findings if item.kind == VISIT_KIND), None)
-    question = {
+    return {
         "key": LEVEL_KEY,
         "text": level_text(change[0], change[1], note.service_date),
         "context": list(em.evidence) if em else [],
-        "options": list(ANSWERS_BY_DIRECTION[direction].values()),
+        "options": list(offered_answers(direction, change, addendum_used=addendum_used).values()),
         "direction": direction,
+        "addendum_used": addendum_used,
     }
+
+
+def _level_request(
+    note: Note, provider: Provider, *, snapshot: ApprovedClaim, question: dict[str, Any]
+) -> AddendumRequest:
     return AddendumRequest(
         practice_id=note.practice_id,
         note_id=note.id,
@@ -223,7 +243,8 @@ async def answer_level_change(
     if not is_open(request, utcnow()):
         raise Conflict(ALREADY_ANSWERED)
     note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
-    comment = _checked_reply(reply, answers_for(request, await direction_of(db, request)))
+    allowed = answers_for(request, await direction_of(db, request), await _request_change(db, request))
+    comment = _checked_reply(reply, allowed)
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
     signature = await provider_signature(db, actor, reply.signature)
     request.answers = [{"key": LEVEL_KEY, "choice": LEVEL_ANSWERS[reply.answer], "comment": comment}]
@@ -261,6 +282,13 @@ def _checked_reply(reply: LevelAnswer, allowed: dict[str, str]) -> str | None:
     if not reply.confirmed:
         raise Invalid("confirm you reviewed the levels and the evidence")
     return (reply.comment or "").strip() or None
+
+
+async def _request_change(db: AsyncSession, request: AddendumRequest) -> LevelPair:
+    if request.approved_claim_id is None:
+        return None, None
+    snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
+    return level_change(original_billed(snapshot), snapshot_codes(snapshot)) or (None, None)
 
 
 def _visit_code(codes: Sequence[Code]) -> str | None:

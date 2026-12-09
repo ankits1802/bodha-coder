@@ -8,9 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Suggestion
 from app.services.finding import VISIT_KIND
 
-__all__ = ["LEVEL_ROW_FIELDS", "level_rows", "provider_level_rows"]
+__all__ = ["LEVEL_ROW_FIELDS", "LOWER", "RAISE", "level_rows", "provider_level_rows", "stored_direction"]
 
 LEVEL_ROW_FIELDS = ("element", "needed", "shown", "met", "quotes")
+LOWER, RAISE = "lower", "raise"
+
+
+def stored_direction(request: AddendumRequest) -> str | None:
+    stored = request.questions[0].get("direction") if request.questions else None
+    return stored if stored in (LOWER, RAISE) else None
 
 
 async def level_rows(db: AsyncSession, request: AddendumRequest) -> list[dict[str, Any]] | None:
