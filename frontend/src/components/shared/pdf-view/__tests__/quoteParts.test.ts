@@ -29,12 +29,36 @@ describe("quoteParts", () => {
     ]);
   });
 
-  it("finds a part at every place it occurs, as a whole quote is", () => {
+  it("draws the longest part at every place it occurs, as a whole quote is", () => {
     const text = "Lungs clear to auscultation bilaterally. Heart regular. Lungs clear to auscultation bilaterally.";
 
     expect(partsIn(text, "lungs clear to auscultation bilaterally without wheezes")).toEqual([
       "Lungs clear to auscultation bilaterally",
       "Lungs clear to auscultation bilaterally",
+    ]);
+  });
+
+  it("draws another part that occurs twice only where it is nearest the longest part", () => {
+    const text =
+      "HPI: Patient denies chest pain shortness of breath today. She reports fatigue for two weeks and poor appetite. " +
+      "ROS: Cardiac: patient denies chest pain shortness of breath. Skin: no rash.";
+    const quote = "patient denies chest pain shortness of breath, reports fatigue for two weeks and poor appetite";
+
+    expect(partsIn(text, quote)).toEqual([
+      "reports fatigue for two weeks and poor appetite",
+      "Patient denies chest pain shortness of breath",
+    ]);
+  });
+
+  it("looks both ways from the longest part for the nearest place of another part", () => {
+    const text =
+      "ROS: Patient denies chest pain shortness of breath. Exam: lungs clear, heart regular, abdomen soft. " +
+      "HPI: she reports fatigue for two weeks and poor appetite. On review the patient denies chest pain shortness of breath.";
+    const quote = "reports fatigue for two weeks and poor appetite, patient denies chest pain shortness of breath";
+
+    expect(partsIn(text, quote)).toEqual([
+      "reports fatigue for two weeks and poor appetite",
+      "patient denies chest pain shortness of breath",
     ]);
   });
 

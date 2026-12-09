@@ -19,7 +19,7 @@ from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
-from app.services.level_card import visit_ladder
+from app.services.level_card import visit_ladder_for
 from app.services.note_files import ServedDocument, served_pdf
 from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
@@ -69,7 +69,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "texts": await _texts(db, note.id),
         "analysis": _analysis(analysis, changed=payer_changed(actor.practice, note, analysis)),
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
-        "visit_ladder": visit_ladder(_visit_code(findings)),
+        "visit_ladder": _visit_ladder(findings),
         "claim": [code.label() for code in claim],
         "estimate": await note_estimate(db, note, claim) if analysis else None,
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
@@ -78,9 +78,9 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
     }
 
 
-def _visit_code(findings: list[Finding]) -> str | None:
+def _visit_ladder(findings: list[Finding]) -> dict[str, Any] | None:
     visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
-    return (visit.code_after or visit.code_before) if visit else None
+    return visit_ladder_for(visit.code_before, visit.code_after) if visit else None
 
 
 async def _sample(db: AsyncSession, note_id: str) -> dict[str, Any] | None:

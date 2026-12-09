@@ -1,17 +1,49 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Suggestion
+from app.codes.billing_codes import Code
+from app.codes.em import is_em_code
+from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, ApprovedClaim, Suggestion
+from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND
 
-__all__ = ["LEVEL_ROW_FIELDS", "LOWER", "RAISE", "level_rows", "provider_level_rows", "stored_direction"]
+__all__ = [
+    "LEVEL_ROW_FIELDS",
+    "LOWER",
+    "RAISE",
+    "LevelPair",
+    "level_change",
+    "level_rows",
+    "provider_level_rows",
+    "request_change",
+    "stored_direction",
+    "visit_code",
+]
 
 LEVEL_ROW_FIELDS = ("element", "needed", "shown", "met", "quotes")
 LOWER, RAISE = "lower", "raise"
+LevelPair = tuple[str | None, str | None]
+
+
+def visit_code(codes: Sequence[Code]) -> str | None:
+    return next((code.code for code in codes if code.type == "CPT" and is_em_code(code.code)), None)
+
+
+def level_change(billed: Sequence[Code], approved: Sequence[Code]) -> LevelPair | None:
+    before, after = visit_code(billed), visit_code(approved)
+    return None if before == after else (before, after)
+
+
+async def request_change(db: AsyncSession, request: AddendumRequest) -> LevelPair:
+    if request.approved_claim_id is None:
+        return None, None
+    snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
+    return level_change(original_billed(snapshot), snapshot_codes(snapshot)) or (None, None)
 
 
 def stored_direction(request: AddendumRequest) -> str | None:

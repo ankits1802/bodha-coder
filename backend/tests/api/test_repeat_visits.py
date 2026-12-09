@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import date
+
+from sqlalchemy import select
 
 from app.ai.contracts import EmReview, ReviewReport
 from app.core.config import get_settings
+from app.core.db import SessionFactory
+from app.models import Note
 from app.worker import process_one
 from tests.batches import NoteFile, lines_pdf, note_ids_by_file, upload_batch
 from tests.builders import DOCUMENTED, Practice, analysis_deps, practice_with_provider
@@ -26,6 +31,7 @@ CHANGED_PLAN = [
     "blood pressure tablet until the review.",
 ]
 DAYS = {"A": date(2026, 11, 2), "B": date(2026, 11, 4), "C": date(2026, 11, 6), "D": date(2026, 11, 8)}
+READ_SECONDS = 30
 TIME_STATEMENT = "Total time spent on the date of the encounter was 25 minutes."
 REPORT = ReviewReport(em=EmReview(code="99213", basis="Time", time_minutes=25, justification="Time documented."))
 REPEATED = "R42"
@@ -129,6 +135,22 @@ async def test_visits_read_out_of_order_raise_the_same_risk_on_the_fourth_visit(
     assert risk["detail"]["dates"] == ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-08"]
     for marker in "ABC":
         assert await _repeat_risks(harness, practice, ids[marker]) == []
+
+
+async def test_a_later_visit_another_transaction_holds_is_passed_over_and_caught_up_later(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    names = {marker: await _visit(harness, practice, marker) for marker in "DCBA"}
+    await _read(harness, icd_catalog, 3)
+    fourth = (await note_ids_by_file(harness, practice))[names["D"]]
+
+    async with SessionFactory() as holder:
+        await holder.scalar(select(Note).where(Note.id == fourth).with_for_update())
+        await asyncio.wait_for(_read(harness, icd_catalog, 1), timeout=READ_SECONDS)
+        await holder.rollback()
+
+    assert await _repeat_risks(harness, practice, fourth) == []
+    await _save(harness, practice, DEFAULTS)
+    assert len(await _repeat_risks(harness, practice, fourth)) == 1
 
 
 async def test_a_changed_plan_is_not_a_repeat_visit_risk(harness, icd_catalog):

@@ -12,14 +12,24 @@ from app.models import Batch, Note
 from app.services.audit_log import record_activity
 from app.services.note_voids import ALREADY_VOIDED, BEING_READ, OPEN_REQUEST, void_locked_notes, void_refusals
 
-__all__ = ["BATCH_REFUSALS", "BATCH_VOIDED", "BATCH_VOID_REASONS", "BatchVoid", "RefusedNote", "void_batch"]
+__all__ = [
+    "ALREADY_EXPORTED",
+    "BATCH_REFUSALS",
+    "BATCH_VOIDED",
+    "BATCH_VOID_REASONS",
+    "BatchVoid",
+    "RefusedNote",
+    "void_batch",
+]
 
 BATCH_VOID_REASONS = {
     "uploaded_by_mistake": "Uploaded by mistake",
     "wrong_provider_or_date": "Wrong provider or date",
     "uploaded_twice": "Uploaded twice",
 }
-BATCH_REFUSALS = (BEING_READ, OPEN_REQUEST)
+EXPORTED = "exported"
+ALREADY_EXPORTED = "exported"
+BATCH_REFUSALS = (BEING_READ, OPEN_REQUEST, ALREADY_EXPORTED)
 BATCH_VOIDED = "batch voided"
 
 
@@ -45,7 +55,7 @@ async def void_batch(db: AsyncSession, actor: Actor, batch_id: str, reason: str)
         raise Invalid(f"{reason} is not a reason to void a batch")
     batch = await _batch(db, actor, batch_id)
     notes = await _locked_batch_notes(db, batch)
-    refusals = await void_refusals(db, actor, notes)
+    refusals = await _batch_refusals(db, actor, notes)
     voidable = [note for note in notes if note.id not in refusals]
     await void_locked_notes(db, actor, voidable, why)
     settled = [note_id for note_id, refusal in refusals.items() if refusal == ALREADY_VOIDED]
@@ -62,6 +72,11 @@ async def _batch(db: AsyncSession, actor: Actor, batch_id: str) -> Batch:
     if batch is None:
         raise NotFound("batch not found")
     return batch
+
+
+async def _batch_refusals(db: AsyncSession, actor: Actor, notes: list[Note]) -> dict[str, str]:
+    exported = {note.id: ALREADY_EXPORTED for note in notes if note.status == EXPORTED}
+    return {**await void_refusals(db, actor, notes), **exported}
 
 
 async def _locked_batch_notes(db: AsyncSession, batch: Batch) -> list[Note]:

@@ -3,7 +3,7 @@ import type { BatchRefusal, VoidedBatch } from "@/lib/api/types";
 import { UPLOAD_TEXT } from "../strings";
 
 const words = UPLOAD_TEXT.voidBatch;
-const REFUSALS: readonly BatchRefusal[] = ["reading", "provider_request"];
+const REFUSALS: readonly BatchRefusal[] = ["exported", "reading", "provider_request"];
 
 export function BatchVoidOutcome({ outcome }: { outcome: VoidedBatch }) {
   const refused = REFUSALS.map((reason) => ({ reason, count: outcome.refused.filter((note) => note.reason === reason).length }));

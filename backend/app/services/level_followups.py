@@ -9,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.message_errors import MessageNotSent
 from app.adapters.messenger import Messenger
-from app.codes.billing_codes import Code
-from app.codes.em import is_em_code, lower_em
+from app.codes.em import lower_em
 from app.core.config import get_settings
 from app.core.deps import ProviderActor
 from app.models import (
@@ -33,7 +32,7 @@ from app.services.finding import VISIT_KIND
 from app.services.inbox import Notice, notify
 from app.services.level_questions import LEVEL_SUPPORT_KEY, level_questions
 from app.services.placement import current_findings, refresh_placement
-from app.services.provider_levels import LOWER, RAISE, stored_direction
+from app.services.provider_levels import LOWER, RAISE, stored_direction, visit_code
 
 __all__ = [
     "ADDENDUM",
@@ -71,14 +70,10 @@ async def direction_of(db: AsyncSession, request: AddendumRequest) -> str:
     snapshot = await db.get(ApprovedClaim, request.approved_claim_id) if request.approved_claim_id else None
     if snapshot is None:
         return RAISE
-    billed = _visit_code(list(original_billed(snapshot)))
-    approved = _visit_code(list(snapshot_codes(snapshot)))
+    billed = visit_code(original_billed(snapshot))
+    approved = visit_code(snapshot_codes(snapshot))
     lowered = billed and approved and billed != approved and lower_em(billed, approved) == approved
     return LOWER if lowered else RAISE
-
-
-def _visit_code(codes: list[Code]) -> str | None:
-    return next((code.code for code in codes if code.type == "CPT" and is_em_code(code.code)), None)
 
 
 async def addendum_already_added(db: AsyncSession, note_id: str) -> bool:

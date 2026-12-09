@@ -80,3 +80,14 @@ list such quotes rather than match loosely; this amends that choice.
   `note-pdf/__tests__/UnplacedQuotes.test.tsx` and `NotePdfParts.test.tsx` (the view with a fake adapter), and
   `lib/__tests__/highlight.test.ts` (`foldedWords`, `markedRangesFrom`). The whole-match tests are unchanged
   apart from passing no sources.
+
+## Amended after review
+
+- **A part is drawn where it belongs, not at every place it occurs.** Each chosen part was drawn wherever its
+  words occur, so a part such as "patient denies chest pain shortness of breath" of a quote from the history
+  also lit up in the review of systems. Now the quote's longest part (the first chosen) is still drawn at every
+  place it occurs, as a whole quote is, and every other part that occurs more than once is drawn only at the
+  place nearest an occurrence of the longest part, by the number of words between them (the earlier place on a
+  tie). A part that occurs once is drawn as before; whole quotes are unchanged.
+- Tests: `components/shared/pdf-view/__tests__/quoteParts.test.ts` (the longest part at every place, another
+  part only where it is nearest, looking before and after the longest part).

@@ -12,6 +12,7 @@ __all__ = [
     "MAX_WORDING",
     "Answer",
     "addendum_body",
+    "asked_sentence",
     "calendar_day",
     "late_entry_header",
     "signed_text",
@@ -42,10 +43,14 @@ def calendar_day(day: date) -> str:
     return f"{day.day} {day:%b %Y}"
 
 
-def topic_of(text: str) -> str:
+def asked_sentence(text: str) -> str:
     sentences = [part for part in SENTENCES.split(" ".join(text.split())) if part]
     label = LEAD_IN.sub("", sentences[-1] if sentences else "").rstrip(TRAILING)
-    label = label[:1].upper() + label[1:]
+    return label[:1].upper() + label[1:]
+
+
+def topic_of(text: str) -> str:
+    label = asked_sentence(text)
     if len(label) <= TOPIC_LENGTH:
         return label
     return label[:TOPIC_LENGTH].rsplit(" ", 1)[0].rstrip(TRAILING)

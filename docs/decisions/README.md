@@ -108,7 +108,7 @@ line; their date is the commit that added them.
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
 | [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | current |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | current |

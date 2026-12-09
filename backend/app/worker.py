@@ -8,6 +8,9 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.adapters.billing_contract import BillingProvider
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.demo_answers import DemoCodeBook
@@ -98,7 +101,7 @@ def retry_delay(attempts: int, settings: Settings) -> timedelta | None:
 
 async def process_one(deps: AnalysisDeps, settings: Settings) -> bool:
     async with SessionFactory() as db:
-        claimed = await claim_next(db)
+        claimed = await _claim(db)
         if claimed is None:
             return False
         analysis_id, attempts = claimed.id, claimed.attempts
@@ -120,6 +123,15 @@ async def process_one(deps: AnalysisDeps, settings: Settings) -> bool:
         return True
 
 
+async def _claim(db: AsyncSession) -> Analysis | None:
+    try:
+        return await claim_next(db)
+    except (DBAPIError, OSError) as error:
+        logger.warning("claiming the next analysis failed (%s); trying again on the next poll", type(error).__name__)
+        await db.rollback()
+        return None
+
+
 async def _hand_back(analysis_id: str) -> None:
     async with SessionFactory() as db:
         await requeue_interrupted(db, analysis_id)
@@ -132,15 +144,13 @@ async def worker_loop(deps: AnalysisDeps, settings: Settings) -> None:
             await asyncio.sleep(settings.ai_poll_seconds)
 
 
-async def recovery_loop(settings: Settings) -> None:
+async def recover_stale_once(settings: Settings) -> None:
     older_than = timedelta(seconds=settings.ai_job_timeout_seconds * 2)
-    while True:
-        async with SessionFactory() as db:
-            for analysis in await stale_running(db, older_than=older_than):
-                await fail_attempt(
-                    db, analysis, "worker stopped while running", retry_in=retry_delay(analysis.attempts, settings)
-                )
-        await asyncio.sleep(RECOVERY_INTERVAL_SECONDS)
+    async with SessionFactory() as db:
+        for analysis in await stale_running(db, older_than=older_than):
+            await fail_attempt(
+                db, analysis, "worker stopped while running", retry_in=retry_delay(analysis.attempts, settings)
+            )
 
 
 async def reminder_loop(messenger: Messenger) -> None:
@@ -343,7 +353,7 @@ async def run() -> None:
     link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     everything = asyncio.gather(
         *loops,
-        recovery_loop(settings),
+        every(RECOVERY_INTERVAL_SECONDS, "stale read recovery", lambda: recover_stale_once(settings)),
         reminder_loop(messenger),
         metrics_loop(),
         purge_loop(),

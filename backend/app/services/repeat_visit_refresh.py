@@ -94,7 +94,14 @@ async def refresh_ready_notes(db: AsyncSession, practice_id: str) -> int:
 async def rederive_repeat_visit(db: AsyncSession, note: Note) -> bool:
     if await _repeat_change(db, note) is None:
         return False
-    locked = await db.get_one(Note, note.id, with_for_update=True, populate_existing=True)
+    locked = await db.scalar(
+        select(Note)
+        .where(Note.id == note.id)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    if locked is None:
+        return False
     change = await _repeat_change(db, locked)
     if change is None:
         return False

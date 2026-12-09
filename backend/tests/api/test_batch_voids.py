@@ -7,6 +7,7 @@ from app.models import Activity, Note
 from app.models.review_rounds import RoundNote
 from app.services.analysis import claim_next
 from tests.api.inbox_helpers import ask_provider
+from tests.api.review_helpers import approve, keep_i10_with_reason
 from tests.api.round_helpers import GREEN, draw, green_notes
 from tests.batches import NoteFile, upload_batch
 from tests.builders import (
@@ -109,6 +110,32 @@ async def test_notes_being_read_or_waiting_on_the_provider_are_refused_and_the_r
     assert [(row["id"], sum(row["counts"].values())) for row in history] == [(batch_id, 2)]
     assert await _batch_activity() == [
         ("Practice Admin", f"batch {batch_id}: 1 voided, 2 refused (Wrong provider or date)")
+    ]
+
+
+async def test_an_exported_note_is_refused_as_already_exported_and_the_rest_voided(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    batch_id = await _batch_of(harness, practice, 2)
+    for _ in range(2):
+        await read_next_note(harness, icd_catalog)
+    exported, ready = sorted(await _statuses(batch_id))
+    await keep_i10_with_reason(harness, practice, exported)
+    assert (await approve(harness, practice, exported)).status_code == 200
+    assert (await harness.client.post("/api/billing/export", headers=practice.admin, json={})).status_code == 200
+    assert await _statuses(batch_id) == {exported: "exported", ready: "ready"}
+
+    voided = await _void_batch(harness, practice.admin, batch_id)
+
+    assert voided.status_code == 200, voided.text
+    assert voided.json() == {
+        "batch_id": batch_id,
+        "voided": [ready],
+        "already_voided": [],
+        "refused": [{"note_id": exported, "reason": "exported"}],
+    }
+    assert await _statuses(batch_id) == {exported: "exported", ready: "voided"}
+    assert await _batch_activity() == [
+        ("Practice Admin", f"batch {batch_id}: 1 voided, 1 refused (Uploaded by mistake)")
     ]
 
 

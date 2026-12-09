@@ -137,6 +137,12 @@ export const UPLOAD_TEXT = {
     },
     cancel: "Cancel",
     submit: (count: number) => `Void ${notes(count)}`,
+    approved: (count: number) =>
+      count === 1 ? "1 note is approved and will be voided" : `${notes(count)} are approved and will be voided`,
+    exported: (count: number) =>
+      count === 1
+        ? "1 note is already exported and will not be voided"
+        : `${notes(count)} are already exported and will not be voided`,
     voided: (count: number) => `${notes(count)} voided`,
     alreadyVoided: "This batch is already voided",
     refused: {
@@ -146,6 +152,10 @@ export const UPLOAD_TEXT = {
         count === 1
           ? "1 note has an open provider request and was not voided"
           : `${notes(count)} have an open provider request and were not voided`,
+      exported: (count: number) =>
+        count === 1
+          ? "1 note is already exported and was not voided"
+          : `${notes(count)} are already exported and were not voided`,
     },
   },
   sending: {

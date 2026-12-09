@@ -91,8 +91,10 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - Void a whole batch uploaded by mistake: on **Upload notes**, under **Recent uploads**, open the **···** menu of
   the batch and choose **Void batch…**, pick the reason (**Uploaded by mistake**, **Wrong provider or date** or
   **Uploaded twice**) and press **Void N notes**. Every note of the batch is voided as one note is, and kept; a
-  note being read or with an open provider request is left alone and counted after the void, so you can deal with
-  it and void it on its own. Each voided note can still be restored one by one.
+  note being read, already exported or with an open provider request is left alone and counted after the void,
+  so you can deal with it and void it on its own. Before you void, the dialog says how many notes are already
+  exported and how many are approved; **Void N notes** counts only the notes not exported. Each voided note can
+  still be restored one by one.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
   evaluation of Bodha's accuracy (**Evaluation**, **Run evaluation**, and **Add notes** to the evaluation
   set), and turn **Auto-approve** on for a provider under **Autonomy** once the provider is shown as
@@ -314,9 +316,9 @@ The findings have four tabs, with **History** at the end of the row:
   **Suggested code** in large figures, the billed code struck beside it with the
   estimated difference, and one line with the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
-  rests on. A ladder shows every level of the visit's family, the billed level ringed and the suggested level
-  filled, and three meters show **Problems**, **Data** and **Risk**: what the note shows against what the
-  billed level needs. **Evidence in the note** lists the quotes the level rests on. Under **Details** the rest
+  rests on. A ladder shows every level of the visit's family (the billed code's; the suggested code's only when
+  nothing billed has one), the billed level ringed and the suggested level filled, and three meters show
+  **Problems**, **Data** and **Risk**: what the note shows against what the billed level needs. **Evidence in the note** lists the quotes the level rests on. Under **Details** the rest
   of the review waits folded, one row each with a short summary: **Visit level**, **Changes**, **Suggested
   assessment and plan**, **Claim checks**, **Guidance**, **Risk adjustment** (only when the practice checks
   HCC), **Quality measures**, **Same day**, **Supported codes** and **Billed codes**. Click a row to open it in
@@ -768,7 +770,8 @@ level as a ring), the billed and approved levels and the evidence. When the appr
 (shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note again. The coder who
 asked about the level is still told when you answer. After one addendum only **Accept** is offered, and a
 99310 the note supports as 99309 offers only **Accept 99309**: a stable patient's visit cannot become a
-99310 by an addendum. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
+99310 by an addendum, so such a request lists nothing under **What's missing** and Bodha never asks you
+what would support 99310. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.
 

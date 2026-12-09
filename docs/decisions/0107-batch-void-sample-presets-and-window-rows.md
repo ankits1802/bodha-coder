@@ -65,3 +65,37 @@ line with its words below it, because `Input` always carries `w-full` and a `w-2
 - [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the sample shares are chosen as presets or
   Other, not typed in three fields in a row.
 - [0091](0091-repeat-visit-windows.md): each window is one line of compact fields.
+
+## Amended after review
+
+A review of the change found three faults. Each is fixed as follows.
+
+- **One click voided billed claims.** The batch void now refuses a note whose status is `exported`, with the
+  reason `exported` (`batch_voids.ALREADY_EXPORTED`, in `BATCH_REFUSALS` and the API's `RefusedNote.reason`):
+  its claim has left Bodha, and a batch uploaded by mistake should not take billed claims with it. "Adds no
+  refusal of its own" above no longer holds for exported notes. Approved notes are still voided. The single-note
+  void keeps its own rules: an admin can still void an exported note on its own, with a reason typed by hand.
+  The dialog says, above the reasons, how many notes are already exported and will not be voided and how many
+  are approved and will be voided (warn alerts from the row's `counts`), and its button counts the notes not
+  exported ("Void 5 notes", disabled when none is left); afterwards a warn alert counts the notes refused as
+  already exported.
+- **The void and the worker could deadlock.** The void locks the batch's notes, then supersedes their queued
+  analyses; the worker's claim locked a queued analysis, then updated its note. In opposite orders, Postgres
+  aborts one of the two. `analysis.claim_next` now takes the analysis and its note in one
+  `FOR UPDATE OF analyses, notes SKIP LOCKED` and moves to the next candidate when either is held, so a claim
+  never waits on a note; the passed-over read is claimed on a later poll. A rarer cycle, the worker holding the
+  note it read while `repeat_visit_refresh.rederive_repeat_visit` waited for a later visit of the same patient
+  that the void held, is gone too: that lock is now `SKIP LOCKED`, and a note another transaction holds keeps
+  its repeat-visit finding until the next refresh (its own read, a read or billed-code edit of an earlier
+  visit, or saving the repeat-visit settings, which passes over a held note the same way).
+- **A lost claim stopped the worker.** A database error while claiming (`DBAPIError`, which covers a deadlock
+  or a dropped connection, or an `OSError` from the connection) escaped `process_one` and ended every loop of
+  the worker. It is now logged by its type only, rolled back, and the loop polls again after its usual wait.
+  The stale-read recovery loop runs under the worker's `every` like the other jobs, so an error there is logged
+  and retried too.
+- Tests: `backend/tests/api/test_batch_voids.py` (an exported note refused, the rest voided),
+  `test_job_control.py` (a claim passes over a note another transaction holds and takes the next; a deadlock
+  or a dropped connection while claiming leaves the worker reading), `test_repeat_visits.py` (a later visit
+  another transaction holds is passed over and caught up when the settings are saved);
+  `frontend/src/features/upload/__tests__/VoidBatch.test.tsx` (the counts in the dialog, the button, the
+  refusal).
