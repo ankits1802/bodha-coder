@@ -1,0 +1,11 @@
+Bodha Assure: MEAT for each condition, element by element
+Hello from Bodha Assure. This release follows the 7 December call's ask for MEAT per condition.
+
+MEAT by element
+The CDI tab now shows, for each condition, whether the note documents Monitor, Evaluate, Assess and Treat at this visit, each with the sentence from the note behind it. Bodha checks every quote against the note: an element is ticked only when its words are found there, and one the reading claimed but could not show is marked as not found. The elements never change a diagnosis or a code suggestion. Notes read before this release keep their one-line MEAT summary.
+
+The defense packet lists the MEAT elements met for each condition with their quotes.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
