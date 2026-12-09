@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from itertools import accumulate
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from itertools import accumulate
 from zoneinfo import ZoneInfo
 
 from app.services.provider_missing import DIAGNOSIS, MEDICAL_NECESSITY, OTHER, VISIT_LEVEL, MissingKind
