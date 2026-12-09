@@ -1,0 +1,24 @@
+Bodha Assure: note review in four tabs, what's missing for providers, and voiding a batch
+Hello from Bodha Assure. This release builds the Bodha items from the 7 December call.
+
+Note review in four tabs
+Note review opens on an Overview: the code the note supports in large numerals beside the billed code and the estimated difference, the visit's level ladder, a Problems, Data and Risk meter that marks what the billed level needs, and the sentences behind it highlighted in the note. Every earlier section is still there, folded into a row that opens in place; a row holding something to decide opens by itself. CDI shows medical necessity as met or not met and MEAT for each condition. Audit readiness shows the audit score, the required elements and each risk. Questions lists what Bodha would ask the provider, each with Ask or Skip. Anything that blocks approval is listed at the top of the Overview and marked on its tab. The note and the findings scroll on their own, and on a phone the claim bar is a single row.
+
+Quotes on the PDF in part
+When the PDF holds a quote's words in a different order from the note's text, Bodha marks the parts it can find, with a dashed line along their top.
+
+What's missing, for providers
+The provider's note page and email now say what each visit is missing by kind (visit level, medical necessity, diagnosis detail), never wording to paste. The email numbers the visits and names no patient, date or code. A visit billed 99310 and supported as 99309 is only for the provider to accept; Bodha asks nothing about documenting the higher level.
+
+Voiding a batch
+Admins can void a whole upload batch with a reason (uploaded by mistake, wrong provider or date, uploaded twice). Notes already exported are left alone, and the dialog says how many notes are approved or exported first.
+
+Review settings
+The sample share offers 2%, 5% and 10% presets, and each repeat-visit window is one compact line instead of full-width fields.
+
+Smaller changes
+A coder opening a note held by compliance sees "With compliance" in the claim bar. Risk items read in words rather than internal names. Green status words are darker so they meet contrast on every grey. The worker no longer stops if a batch is voided while it reads a note from it.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
