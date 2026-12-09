@@ -1,8 +1,9 @@
 from typing import Literal
 
 from app.api.responses.base import NoteStatus, View
+from app.services.batch_voids import BATCH_REFUSALS
 
-__all__ = ["BatchPage", "FilePreview", "MatchConfidence", "UploadResult", "UploadedBatch"]
+__all__ = ["BatchPage", "FilePreview", "MatchConfidence", "RefusedNote", "UploadResult", "UploadedBatch", "VoidedBatch"]
 
 PlacementField = Literal["provider", "service_date", "place"]
 
@@ -54,3 +55,15 @@ class BatchPage(View):
     total: int
     offset: int
     page_size: int
+
+
+class RefusedNote(View):
+    note_id: str
+    reason: Literal[BATCH_REFUSALS]
+
+
+class VoidedBatch(View):
+    batch_id: str
+    voided: list[str]
+    already_voided: list[str]
+    refused: list[RefusedNote]

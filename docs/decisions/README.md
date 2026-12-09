@@ -45,7 +45,7 @@ line; their date is the commit that added them.
 | [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md) |
 | [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
 | [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md) |
-| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md) |
+| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0039](0039-first-sign-in-tour.md) | A tour on first sign-in | 2026-11-28 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md) |
@@ -95,10 +95,10 @@ line; their date is the commit that added them.
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
 | [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
 | [0087](0087-wider-screens-and-quicker-setup.md) | Wider screens, quicker setup and upload, and highlights that lead to their finding | 2026-12-05 | amended by [0092](0092-upload-guesses.md), [0094](0094-owner-calls-of-6-december.md), [0095](0095-two-plans.md) |
-| [0088](0088-colour-groups-sampling-and-provider-level-steps.md) | Colour groups, sampled approval, and the provider's two choices on a visit level | 2026-12-05 | amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0098](0098-today-checks-and-least-certain-samples.md), [0102](0102-engineering-leftovers-of-6-december.md), [0103](0103-small-items-of-6-december.md) |
+| [0088](0088-colour-groups-sampling-and-provider-level-steps.md) | Colour groups, sampled approval, and the provider's two choices on a visit level | 2026-12-05 | amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0098](0098-today-checks-and-least-certain-samples.md), [0102](0102-engineering-leftovers-of-6-december.md), [0103](0103-small-items-of-6-december.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0089](0089-provider-accounts.md) | Providers sign in to Bodha Assure | 2026-12-06 | amended by [0094](0094-owner-calls-of-6-december.md), [0097](0097-original-pdf-on-the-provider-note-page.md), [0103](0103-small-items-of-6-december.md) |
 | [0090](0090-original-pdf-in-note-review.md) | The original PDF in note review, with the highlights drawn over it | 2026-12-05 | amended by [0096](0096-highlights-on-scanned-pdfs.md), [0097](0097-original-pdf-on-the-provider-note-page.md), [0102](0102-engineering-leftovers-of-6-december.md) |
-| [0091](0091-repeat-visit-windows.md) | Repeat visits checked against windows the practice sets | 2026-12-05 | amended by [0094](0094-owner-calls-of-6-december.md), [0099](0099-copied-text-window-follows-repeat-visits.md), [0100](0100-notes-from-outside-ai-tools.md) |
+| [0091](0091-repeat-visit-windows.md) | Repeat visits checked against windows the practice sets | 2026-12-05 | amended by [0094](0094-owner-calls-of-6-december.md), [0099](0099-copied-text-window-follows-repeat-visits.md), [0100](0100-notes-from-outside-ai-tools.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0092](0092-upload-guesses.md) | Upload guesses are kept per field and must be confirmed | 2026-12-06 | current |
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | amended by [0098](0098-today-checks-and-least-certain-samples.md) |
 | [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | amended by [0095](0095-two-plans.md) |
@@ -111,6 +111,7 @@ line; their date is the commit that added them.
 | [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | current |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
+| [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

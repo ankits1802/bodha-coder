@@ -88,6 +88,11 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - Void any note that is not being read, and **Restore** a voided note (both ask for a reason). Coders can
   void only notes Bodha has not read yet. A note with an open provider request must have the request
   cancelled first.
+- Void a whole batch uploaded by mistake: on **Upload notes**, under **Recent uploads**, open the **···** menu of
+  the batch and choose **Void batch…**, pick the reason (**Uploaded by mistake**, **Wrong provider or date** or
+  **Uploaded twice**) and press **Void N notes**. Every note of the batch is voided as one note is, and kept; a
+  note being read or with an open provider request is left alone and counted after the void, so you can deal with
+  it and void it on its own. Each voided note can still be restored one by one.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
   evaluation of Bodha's accuracy (**Evaluation**, **Run evaluation**, and **Add notes** to the evaluation
   set), and turn **Auto-approve** on for a provider under **Autonomy** once the provider is shown as
@@ -130,8 +135,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
 - **Features**: choose which features Bodha runs and **Save features**. A feature your service tier does not
   include is off and cannot be switched on, with the tier that includes it beside it. **Review workflow**
   holds **Ask the provider to accept a lower visit level** (on to begin with), **Ask the provider to approve
-  a higher visit level** (off), **Sample of level-correct notes, %** (5), **Sample of billed-lower notes, %**
-  (10) and **Pass mark, %** (95); see [Sampled approval](#sampled-approval). Under
+  a higher visit level** (off), **Sample of level-correct notes** (5%) and **Sample of billed-lower notes**
+  (10%), each chosen as **2%**, **5%** or **10%**, or **Other** to type any whole number from 0 to 100, and
+  **Pass mark** (95%); see [Sampled approval](#sampled-approval). Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
   **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
   (more than three a week), 6 in 30 days and 10 in 90 days, with Cardiology not checked. **Add window** adds a
@@ -798,7 +804,9 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   sums the rest in one row, **N more uploads**, with **All uploads** to see them here.
 
 **Recent uploads** lists every batch with who uploaded it, how many notes it holds and whether they have
-been read, including batches from email, the watched folder and the EHR connection. If no provider has
+been read, including batches from email, the watched folder and the EHR connection. An admin can void a batch
+from its **···** menu (see [Work only admins can do](#work-only-admins-can-do)); a batch whose notes are all
+voided leaves the list. If no provider has
 been added yet the page says **Add a provider in Practice setup first.**, and an admin sees **Open
 Practice setup**.
 

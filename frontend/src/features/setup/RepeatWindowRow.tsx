@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { NumberInput } from "@/components/ui/Input";
 import { DAYS_RANGE, VISITS_RANGE, type WindowDraft, type WindowErrors, type WindowField } from "./repeatVisitDraft";
 import { SETUP_TEXT } from "./strings";
 
@@ -22,9 +22,8 @@ export function RepeatWindowRow({ row, number, errors, onChange, onLeave, onRemo
 
   function control(field: WindowField) {
     return (
-      <Input
+      <NumberInput
         type="number"
-        inputMode="numeric"
         min={ranges[field].min}
         max={ranges[field].max}
         aria-label={labels[field]}
@@ -33,22 +32,27 @@ export function RepeatWindowRow({ row, number, errors, onChange, onLeave, onRemo
         value={row[field]}
         onChange={(event) => onChange({ ...row, [field]: event.target.value })}
         onBlur={() => onLeave(field)}
-        className="w-20 text-right tabular-nums"
       />
     );
   }
 
   return (
-    <li className="flex flex-col gap-1 border-t border-hairline px-4 py-2.5">
-      <span className="flex flex-wrap items-center gap-2 text-body">
-        {control("visits")}
-        <span>{WORDS.visitsWithin}</span>
-        {control("days")}
-        <span>{WORDS.days}</span>
-        <Button size="sm" variant="plain" className="ml-auto" aria-label={WORDS.removeFor(number)} onClick={onRemove}>
+    <li className="flex flex-col gap-1 border-t border-hairline px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body">
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {control("visits")}
+            <span>{WORDS.visitsWithin}</span>
+          </span>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            {control("days")}
+            <span>{WORDS.days}</span>
+          </span>
+        </span>
+        <Button size="sm" variant="plain" aria-label={WORDS.removeFor(number)} onClick={onRemove}>
           {WORDS.remove}
         </Button>
-      </span>
+      </div>
       {FIELDS.map((field) =>
         errors[field] ? (
           <span key={field} id={errorId(field)} className="text-footnote text-bad-text">

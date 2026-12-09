@@ -120,6 +120,33 @@ export const UPLOAD_TEXT = {
     read: "Read",
     reading: (count: string) => `${count} being read`,
     failed: (count: string) => `${count} could not be read`,
+    actions: "Actions",
+    actionsFor: (provider: string, day: string) => `Actions for ${provider}, ${day}`,
+    openInQueue: "Open in the review queue",
+    voidBatch: "Void batch…",
+  },
+  voidBatch: {
+    title: (day: string) => `Void the batch of ${day}?`,
+    facts: (provider: string, count: number, day: string, by: string) =>
+      by ? `${provider} · ${notes(count)} · uploaded ${day} by ${by}` : `${provider} · ${notes(count)} · uploaded ${day}`,
+    reason: "Reason",
+    reasons: {
+      uploaded_by_mistake: "Uploaded by mistake",
+      wrong_provider_or_date: "Wrong provider or date",
+      uploaded_twice: "Uploaded twice",
+    },
+    cancel: "Cancel",
+    submit: (count: number) => `Void ${notes(count)}`,
+    voided: (count: number) => `${notes(count)} voided`,
+    alreadyVoided: "This batch is already voided",
+    refused: {
+      reading: (count: number) =>
+        count === 1 ? "1 note is being read and was not voided" : `${notes(count)} are being read and were not voided`,
+      provider_request: (count: number) =>
+        count === 1
+          ? "1 note has an open provider request and was not voided"
+          : `${notes(count)} have an open provider request and were not voided`,
+    },
   },
   sending: {
     title: "Sending notes",

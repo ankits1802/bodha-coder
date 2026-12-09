@@ -24,7 +24,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/uploads", () => ({ getUploadHistory: vi.fn(), getPlaces: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getUploadHistory: vi.fn(), getPlaces: vi.fn(), voidBatch: vi.fn() }));
 
 const BATCH: UploadedBatch = {
   id: "batch-1",

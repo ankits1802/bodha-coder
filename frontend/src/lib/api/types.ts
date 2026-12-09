@@ -158,6 +158,9 @@ export type MatchConfidence = Schemas["MatchConfidence"];
 export type UploadResult = Schemas["UploadResult"];
 export type UploadedBatch = Schemas["UploadedBatch"];
 export type BatchPage = Schemas["BatchPage"];
+export type BatchVoidReason = Schemas["VoidBatchBody"]["reason"];
+export type VoidedBatch = Schemas["VoidedBatch"];
+export type BatchRefusal = Schemas["RefusedNote"]["reason"];
 
 export type ProviderDetails = Schemas["ProviderDetails"];
 export type BillsUnder = NonNullable<ProviderDetails["bills_under"]>;

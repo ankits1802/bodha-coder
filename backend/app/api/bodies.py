@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.models.tables import LANE_REASONS
 from app.services.approval import COMPLIANCE_DECISIONS
+from app.services.batch_voids import BATCH_VOID_REASONS
 from app.services.note_voids import REASON_LENGTH
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
@@ -119,6 +120,10 @@ class VoidNotesBody(Body):
 
 class RestoreNoteBody(Body):
     reason: str = Field(min_length=3, max_length=REASON_LENGTH)
+
+
+class VoidBatchBody(Body):
+    reason: Literal[tuple(BATCH_VOID_REASONS)]
 
 
 class AssignBody(Body):

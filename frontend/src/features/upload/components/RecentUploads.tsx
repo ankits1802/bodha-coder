@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Pager, offsetFrom } from "@/components/ui/Pager";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -7,11 +8,14 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { usePlaceNames } from "@/hooks/usePlaceNames";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
+import type { UploadedBatch, VoidedBatch } from "@/lib/api/types";
 import { getUploadHistory } from "@/lib/api/uploads";
-import { canReach } from "@/lib/roles";
+import { canDo, canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { UPLOAD_TEXT } from "../strings";
+import { BatchVoidOutcome } from "./BatchVoidOutcome";
 import { UploadHistoryTable } from "./UploadHistoryTable";
+import { VoidBatchDialog } from "./VoidBatchDialog";
 
 const words = UPLOAD_TEXT.history;
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: words.retry };
@@ -22,6 +26,8 @@ export function RecentUploads({ refresh }: { refresh: number }) {
   const offset = offsetFrom(query.get("offset"));
   const history = useRemote(`upload-history:${offset}:${refresh}`, () => getUploadHistory(offset));
   const placeNames = usePlaceNames();
+  const [voiding, setVoiding] = useState<UploadedBatch | null>(null);
+  const [outcome, setOutcome] = useState<VoidedBatch | null>(null);
   const page = history.state.status === "success" ? history.state.data : null;
   const pager = page ? (
     <Pager
@@ -34,17 +40,32 @@ export function RecentUploads({ refresh }: { refresh: number }) {
     />
   ) : null;
 
+  function voided(result: VoidedBatch): void {
+    setVoiding(null);
+    setOutcome(result);
+    history.reload();
+  }
+
   return (
     <Panel aria-label={words.title}>
       <PanelHeader title={words.title} actions={pager} />
+      {outcome ? <BatchVoidOutcome outcome={outcome} /> : null}
       <RemoteView
         state={history.state}
         text={REMOTE_TEXT}
         isEmpty={(data) => data.items.length === 0 && data.offset === 0}
         onRetry={history.reload}
       >
-        {(data) => <UploadHistoryTable batches={data.items} placeNames={placeNames} linked={canReach(user, "queue")} />}
+        {(data) => (
+          <UploadHistoryTable
+            batches={data.items}
+            placeNames={placeNames}
+            linked={canReach(user, "queue")}
+            onVoid={canDo(user?.role, "voidBatch") ? setVoiding : undefined}
+          />
+        )}
       </RemoteView>
+      {voiding ? <VoidBatchDialog batch={voiding} onClose={() => setVoiding(null)} onVoided={voided} /> : null}
     </Panel>
   );
 }

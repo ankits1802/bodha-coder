@@ -479,6 +479,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/batches/{batch_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["void_batch_api_batches__batch_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/billing": {
         parameters: {
             query?: never;
@@ -7059,6 +7075,10 @@ export interface components {
         RedirectLink: {
             url: string;
         };
+        RefusedNote: {
+            note_id: string;
+            reason: "reading" | "provider_request";
+        };
         RemindBody: {
             extend?: boolean;
             request_id?: string | null;
@@ -7757,6 +7777,9 @@ export interface components {
         VisitTypeBody: {
             visit_type: string;
         };
+        VoidBatchBody: {
+            reason: "uploaded_by_mistake" | "wrong_provider_or_date" | "uploaded_twice";
+        };
         VoidInfo: {
             at: string;
             by: string | null;
@@ -7766,6 +7789,12 @@ export interface components {
         VoidNotesBody: {
             note_ids: string[];
             reason: string;
+        };
+        VoidedBatch: {
+            already_voided: string[];
+            batch_id: string;
+            refused: components["schemas"]["RefusedNote"][];
+            voided: string[];
         };
         VoidedNotes: {
             voided: string[];
@@ -9135,6 +9164,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchPage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    void_batch_api_batches__batch_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidBatchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoidedBatch"];
                 };
             };
             401: {

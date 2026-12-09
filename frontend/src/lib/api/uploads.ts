@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { BatchPage, FileDetail, FilePreview, Place, Provider, UploadResult } from "./types";
+import type { BatchPage, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadResult, VoidedBatch } from "./types";
 
 export function previewFiles(files: File[]): Promise<FilePreview[]> {
   const form = new FormData();
@@ -22,6 +22,10 @@ export function uploadNotes(form: FormData): Promise<UploadResult> {
 
 export function getUploadHistory(offset: number): Promise<BatchPage> {
   return request<BatchPage>("/api/batches", { query: { offset } });
+}
+
+export function voidBatch(batchId: string, reason: BatchVoidReason): Promise<VoidedBatch> {
+  return request<VoidedBatch>(`/api/batches/${encodeURIComponent(batchId)}/void`, { body: { reason } });
 }
 
 export function getProviders(): Promise<Provider[]> {
