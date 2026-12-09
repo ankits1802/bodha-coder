@@ -1,0 +1,15 @@
+Bodha Assure: the same visit is never read or billed twice
+Hello from Bodha Assure. This release closes a gap found while reviewing how duplicate notes are caught.
+
+Same visit, different file
+Bodha already skipped a file identical to one it holds. A re-exported or re-scanned PDF of the same visit has different bytes, so it was read again. Now the upload preview marks a file "Same visit" when the practice already holds a note for that patient, provider and date of service, and leaves it out unless someone chooses Upload anyway. A corrected note belongs in Replace PDF on the earlier note.
+
+Held until someone decides
+Whatever the channel (upload, email, watched folder or EHR), when two read notes turn out to be the same visit, neither can be approved, auto-approved or exported until someone voids one or confirms Separate visits with a reason. The note review lists it under Needs a decision, linked to the other note.
+
+Smaller changes
+Two uploads of the same file at the same moment now report "already uploaded" instead of failing. Bulk approve skips notes that left the approve lane instead of stopping partway.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
