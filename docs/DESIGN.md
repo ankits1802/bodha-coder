@@ -37,7 +37,7 @@ Light is the default; Dark is the same tokens with other values, chosen by the p
 | secondary, tertiary | #6E6E73 | #AEAEB2 (7.7:1 on surface, 5.1:1 on the lightest fill) | secondary text and the smallest labels |
 | action | #3A2470 (hover #2D1B59) | #7357CC (hover #664CBA); white text 5.3:1 and 6.4:1, 3.2:1 against the surface | the primary action button only |
 | ok, warn, bad, low | #34C759, #FF9F0A, #FF3B30, #0A84FF | #30D158, #FF9F0A, #FF453A, #0A84FF | status dots and fills |
-| ok, warn, bad text | #248A3D, #C93400, #D70015 | #30D158 (8.4:1), #FFA930 (8.9:1), #FF6961 (6.0:1, 5.1:1 on row fills) | status words |
+| ok, warn, bad text | #1F7A35 (5.4:1 on white, 4.9:1 on the sidebar grey), #C93400, #D70015 | #30D158 (8.4:1), #FFA930 (8.9:1), #FF6961 (6.0:1, 5.1:1 on row fills) | status words |
 | focus | #1D1D1F | #F5F5F7 | focus ring and the current finding's bar |
 | inverse, on inverse | #1D1D1F on #FFFFFF | #F5F5F7 on #1C1C1E | the chosen calendar day, count badges, dark fills in product pictures |
 | segment on | #FFFFFF | #48484C | the chosen segment and tab |
