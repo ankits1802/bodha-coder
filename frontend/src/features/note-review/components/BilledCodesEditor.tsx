@@ -53,7 +53,7 @@ function BilledCodesForm({ noteId, codes, onEditing, onSaved }: BilledCodesFormP
   return (
     <form
       ref={form}
-      className="flex flex-wrap items-end gap-2 border-t border-hairline bg-footer-panel px-5 py-4"
+      className="flex flex-wrap items-end gap-2 rounded-field bg-muted-panel p-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -85,9 +85,8 @@ function BilledCodesForm({ noteId, codes, onEditing, onSaved }: BilledCodesFormP
 export function BilledCodesEditor({ editable, editing, ...form }: BilledCodesEditorProps) {
   if (editing && editable) return <BilledCodesForm {...form} />;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline bg-footer-panel px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-subhead text-secondary">{words.label}</span>
         {form.codes.length > 0 ? <CodeList codes={form.codes} /> : <span className="text-subhead text-tertiary">{words.none}</span>}
       </span>
       {editable ? (

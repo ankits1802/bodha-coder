@@ -27,6 +27,7 @@ export function useFindingKeys({ detail, permissions, focus, prompt, decisions, 
     const finding = detail.findings.find((item) => item.key === focus.currentKey);
     const choice = finding ? choiceFor(finding, accept) : null;
     if (!finding || !choice) return;
+    focus.reach(finding.key);
     prompt.request(finding, choice);
     if (!departsWith(finding, choice)) focus.moveAfter(finding.key);
   }

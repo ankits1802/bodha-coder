@@ -23,11 +23,12 @@ interface ClaimBarProps {
   onKeep: () => void;
 }
 
-function AskButton({ permissions, onAsk, primary }: Pick<ClaimBarProps, "permissions" | "onAsk"> & { primary: boolean }) {
+function AskButton({ permissions, onAsk, questionCount, primary }: Pick<ClaimBarProps, "permissions" | "onAsk" | "questionCount"> & { primary: boolean }) {
   if (!permissions.ask) return null;
+  const words = REVIEW_TEXT.actions;
   return (
     <Button variant={primary ? "primary" : "secondary"} onClick={onAsk}>
-      {REVIEW_TEXT.actions.askForAddendum} <KeyHint shortcut="askProvider" onPrimary={primary} />
+      {questionCount > 0 ? words.askCount(questionCount) : words.askForAddendum} <KeyHint shortcut="askProvider" onPrimary={primary} />
     </Button>
   );
 }

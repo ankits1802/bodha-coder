@@ -53,7 +53,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
   }, [loaded, next]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <ReviewTopBar
         backHref={nav.backHref}
         title={title}
@@ -63,7 +63,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
         pdfPending={actions.pdfPending}
         replacePdf={detail && canReplacePdf(user?.role, detail.note.status) ? { noteId, onReplaced: note.reload } : null}
       />
-      <main id="main" className="flex flex-1 flex-col">
+      <main id="main" className="flex flex-1 flex-col lg:min-h-0">
         {note.state.status === "loading" ? (
           <NoteSkeleton label={REVIEW_TEXT.loading} />
         ) : (

@@ -31,6 +31,7 @@ test("compliance asks the provider for an addendum, sees the request wait on the
 
   await page.goto(`/notes/${day.note.id}`);
   await expect(heading(page, day.note.patient)).toBeVisible();
+  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.questions}`) }).click();
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Remind after / })).toBeDisabled();
   await expect(page.getByRole("button", { name: REVIEW_TEXT.questions.cancelRequest })).toBeVisible();

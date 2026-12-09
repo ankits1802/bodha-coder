@@ -7,14 +7,13 @@ import { NOTE_PDF_TEXT } from "@/components/shared/note-pdf/strings";
 import { useNotePdfFile, useNoteScanWords, type NoteWordsDownload } from "@/components/shared/note-pdf/useNotePdfFile";
 import { useNoteView, type NoteView } from "@/components/shared/note-pdf/useNoteView";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Panel } from "@/components/ui/Panel";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { getNoteDocumentFile, getNoteDocumentWords } from "@/lib/api/notes";
 import type { Finding, NoteText } from "@/lib/api/types";
 import { containsQuote, type Mark } from "@/lib/highlight";
 import { marksFor } from "../findings";
 import { useQuoteFocus, type FocusedQuote } from "../quoteFocus";
-import type { ShownEntry } from "../reviewList";
+import type { ShownEntry } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
@@ -42,6 +41,9 @@ const VIEWS = [
   { value: "pdf" as const, label: NOTE_PDF_TEXT.noteView.pdf },
 ];
 const FOCUSED_OPENER = "[data-focused] [role='button'], [data-focused][role='button']";
+const PANEL = "flex min-w-0 flex-col border-hairline bg-muted-panel lg:min-h-0 lg:flex-[1_1_0] lg:border-r";
+const BODY =
+  "min-w-0 focus-visible:outline-offset-[-2px] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[container-type:size] lg:[&_[data-pdf-pages]]:max-h-[calc(100cqh-3.25rem)]";
 
 function focusMarkIn(body: HTMLElement | null): void {
   requestAnimationFrame(() => body?.querySelector<HTMLElement>(FOCUSED_OPENER)?.focus());
@@ -89,15 +91,15 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
   }
 
   return (
-    <Panel aria-label={REVIEW_TEXT.notePanel} className="min-w-0 flex-[1_1_31rem]" data-usage-step="note">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
+    <section aria-label={REVIEW_TEXT.notePanel} className={PANEL} data-usage-step="note">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <h2 className="m-0 font-sans text-body-lg font-semibold">{REVIEW_TEXT.notePanel}</h2>
         <div className="flex flex-wrap items-center gap-3.5">
           <NoteLegend />
           {pdf ? <SegmentedControl size="sm" label={NOTE_PDF_TEXT.noteView.label} value={view} segments={VIEWS} onChange={choice.choose} /> : null}
         </div>
       </div>
-      <div ref={body}>
+      <div ref={body} tabIndex={0} className={BODY}>
         {choice.failed ? (
           <div className="px-5 pt-3.5">
             <InlineAlert tone="bad">{NOTE_PDF_TEXT.pdf.failed}</InlineAlert>
@@ -128,6 +130,6 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
         />
       </div>
       <FindingPeek peek={peek} findings={findings} onShow={showEntry} onClose={close} />
-    </Panel>
+    </section>
   );
 }

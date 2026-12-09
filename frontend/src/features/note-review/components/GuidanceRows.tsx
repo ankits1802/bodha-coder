@@ -1,52 +1,77 @@
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
+import { CodeChange } from "@/components/ui/CodeChange";
+import { StatusDot } from "@/components/ui/StatusDot";
 import type { Finding } from "@/lib/api/types";
-import { patternSource, severityTone, textValue } from "../findings";
+import { markTone, patternSource, severityTone, textValue } from "../findings";
 import { REVIEW_TEXT } from "../strings";
+import { DetailRow } from "./DetailRow";
+import { QuoteList } from "./QuoteButton";
 
-const ROW = "flex scroll-mt-16 scroll-mb-32 flex-col gap-1.5 border-t border-hairline px-5 py-4 first:border-t-0";
+const WORDS = REVIEW_TEXT.wording;
 
-export function WordingBlock({ gap }: { gap: Finding }) {
-  const words = REVIEW_TEXT.wording;
+function WordingAdvice({ gap }: { gap: Finding }) {
   const recommendation = textValue(gap.detail.recommendation);
   const suggested = textValue(gap.detail.suggested_text);
+  return (
+    <>
+      {recommendation ? <span className="text-callout">{recommendation}</span> : null}
+      {suggested ? (
+        <figure className="m-0 rounded-field bg-muted-panel px-3.5 py-2.5">
+          <figcaption className="text-caption text-secondary">{WORDS.suggested}</figcaption>
+          <p className="m-0 whitespace-pre-wrap">{suggested}</p>
+        </figure>
+      ) : null}
+    </>
+  );
+}
+
+export function WordingBlock({ gap }: { gap: Finding }) {
   const current = gap.evidence[0];
   return (
     <div className="flex flex-col gap-1.5">
       {current ? (
         <span className="text-callout text-secondary">
-          {words.current} <q>{current}</q>
+          {WORDS.current} <q>{current}</q>
         </span>
       ) : null}
-      {recommendation ? <span className="text-callout">{recommendation}</span> : null}
-      {suggested ? (
-        <figure className="m-0 rounded-field bg-muted-panel px-3.5 py-2.5">
-          <figcaption className="text-caption text-secondary">{words.suggested}</figcaption>
-          <p className="m-0 whitespace-pre-wrap">{suggested}</p>
-        </figure>
-      ) : null}
+      <WordingAdvice gap={gap} />
     </div>
   );
 }
 
-function marker(finding: Finding): { tone: StatusTone; label: string } | null {
-  if (!finding.severity) return null;
-  if (finding.kind === "cdi_gap") return { tone: "neutral", label: REVIEW_TEXT.wording.priority(finding.severity) };
-  return { tone: severityTone(finding.severity), label: REVIEW_TEXT.audit.severity(finding.severity) };
+export function AuditRow({ finding, needsDecision }: { finding: Finding; needsDecision: boolean }) {
+  const source = patternSource(finding);
+  const title = (
+    <span className="flex flex-col">
+      {source ? <span className="text-footnote text-secondary">{REVIEW_TEXT.audit.sources[source]}</span> : null}
+      <span>{finding.title}</span>
+    </span>
+  );
+  const severity = finding.severity ? <StatusDot tone={severityTone(finding.severity)}>{REVIEW_TEXT.audit.severity(finding.severity)}</StatusDot> : null;
+  return (
+    <div data-finding-key={finding.key} className="scroll-mt-16 scroll-mb-32">
+      <DetailRow id={finding.key} title={title} aside={severity} needsDecision={needsDecision}>
+        {finding.reasoning ? <p className="m-0 text-body leading-relaxed text-label-soft">{finding.reasoning}</p> : null}
+        <QuoteList quotes={finding.evidence} tone={markTone(finding)} />
+      </DetailRow>
+    </div>
+  );
 }
 
-export function GuidanceRow({ finding }: { finding: Finding }) {
-  const shown = marker(finding);
-  const gap = finding.kind === "cdi_gap";
-  const source = patternSource(finding);
+export function GapRow({ gap }: { gap: Finding }) {
+  const priority = gap.severity ? WORDS.priority(gap.severity) : null;
+  const title = (
+    <span className="flex flex-wrap items-center gap-2">
+      <CodeChange before={gap.code_before} after={gap.code_after} addedLabel={REVIEW_TEXT.addedCode} changedLabel={REVIEW_TEXT.changedCode} />
+      <span>{gap.title}</span>
+    </span>
+  );
   return (
-    <li data-finding-key={finding.key} className={ROW}>
-      {source ? <span className="text-footnote text-secondary">{REVIEW_TEXT.audit.sources[source]}</span> : null}
-      <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-medium">{finding.title}</span>
-        {shown ? <StatusDot tone={shown.tone}>{shown.label}</StatusDot> : null}
-      </span>
-      {!gap && finding.reasoning ? <span className="text-callout text-secondary">{finding.reasoning}</span> : null}
-      {gap ? <WordingBlock gap={finding} /> : null}
-    </li>
+    <div data-finding-key={gap.key} className="scroll-mt-16 scroll-mb-32">
+      <DetailRow id={gap.key} title={title} aside={priority}>
+        {gap.reasoning ? <p className="m-0 text-body leading-relaxed text-label-soft">{gap.reasoning}</p> : null}
+        <QuoteList quotes={gap.evidence} tone={markTone(gap)} />
+        <WordingAdvice gap={gap} />
+      </DetailRow>
+    </div>
   );
 }

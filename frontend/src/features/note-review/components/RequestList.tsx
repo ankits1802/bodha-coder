@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import { ExportAddendumLink } from "@/components/shared/query-governance/ExportAddendumLink";
@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { CHANNEL_LABELS } from "@/lib/labels";
 import { remindWaits, requestActivity } from "../requestActivity";
 import { REVIEW_TEXT } from "../strings";
+import { SectionLabel } from "./SectionLabel";
 
 const TONES: Record<RequestStatus, StatusTone> = { sent: "warn", answered: "ok", expired: "bad", cancelled: "neutral" };
 
@@ -62,7 +63,7 @@ function RequestItem({ noteId, request, controls }: { noteId: string; request: A
   const words = REVIEW_TEXT.questions;
   const activity = requestActivity(request);
   return (
-    <li className="flex flex-col gap-2 border-t border-hairline px-5 py-4 first:border-t-0">
+    <li className="flex flex-col gap-2 border-t border-hairline px-1 py-4 first:border-t-0">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <StatusDot tone={TONES[request.status]}>{words.requestStatus[request.status]}</StatusDot>
         <span className="text-footnote text-secondary">
@@ -93,11 +94,12 @@ function RequestItem({ noteId, request, controls }: { noteId: string; request: A
 }
 
 export function RequestList({ noteId, requests, controls }: RequestListProps) {
+  const headingId = useId();
   if (requests.length === 0) return null;
   return (
-    <section className="border-t border-hairline">
-      <h3 className="m-0 px-5 pt-4 font-sans text-subhead font-semibold text-secondary">{REVIEW_TEXT.questions.requests}</h3>
-      <ul className="m-0 list-none p-0">
+    <section aria-labelledby={headingId} className="flex flex-col gap-1">
+      <SectionLabel id={headingId}>{REVIEW_TEXT.questions.requests}</SectionLabel>
+      <ul className="m-0 list-none border-b border-hairline p-0">
         {requests.map((request) => (
           <RequestItem key={request.id} noteId={noteId} request={request} controls={controls} />
         ))}

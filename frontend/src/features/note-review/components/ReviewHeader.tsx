@@ -1,0 +1,43 @@
+import type { NoteDetail } from "@/lib/api/types";
+import type { ReviewPermissions } from "../permissions";
+import type { ReviewActions } from "../useReviewActions";
+import { NoteHeading } from "./NoteHeading";
+import { NoteTools } from "./NoteTools";
+import { SampleBar } from "./SampleBar";
+import { StatusBanner } from "./StatusBanner";
+
+interface ReviewHeaderProps {
+  detail: NoteDetail;
+  placeLabel: string;
+  permissions: ReviewPermissions;
+  actions: ReviewActions;
+  onReload: () => void;
+}
+
+export function ReviewHeader({ detail, placeLabel, permissions, actions, onReload }: ReviewHeaderProps) {
+  return (
+    <div data-usage-step="summary" className="flex flex-none flex-col gap-3.5 bg-surface px-4 pt-5 pb-4 sm:px-7">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <NoteHeading note={detail.note} placeLabel={placeLabel} />
+        <NoteTools
+          note={detail.note}
+          permissions={permissions}
+          readAgainPending={actions.pending}
+          onVisitType={(visitType) => void actions.changeVisitType(visitType)}
+          onReadAgain={() => void actions.retry()}
+          onChanged={onReload}
+        />
+      </div>
+      <StatusBanner
+        note={detail.note}
+        reason={detail.failure}
+        onRetry={permissions.retry ? () => void actions.retry() : null}
+        onReopen={permissions.reopen ? () => void actions.reopen() : null}
+        retryPending={actions.pending}
+        canRestore={permissions.restore}
+        onRestored={onReload}
+      />
+      <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ export interface FindingFocus {
   moveAfter: (key: string) => void;
   step: (direction: 1 | -1) => void;
   focusIn: (key: string) => void;
+  reach: (key: string) => void;
 }
 
 interface Position {
@@ -43,12 +44,13 @@ export function currentFindingKey(order: string[], position: Position | null): s
   return order.includes(position.key) ? position.key : (order[0] ?? null);
 }
 
-export function useFindingFocus(order: string[]): FindingFocus {
+export function useFindingFocus(order: string[], reach: (key: string) => void = () => undefined): FindingFocus {
   const [position, setPosition] = useState<Position | null>(null);
   const currentKey = currentFindingKey(order, position);
 
   function moveTo(key: string | null): void {
     setPosition({ key });
+    if (key !== null) reach(key);
     window.requestAnimationFrame(() => focusTarget(key));
   }
 
@@ -59,5 +61,6 @@ export function useFindingFocus(order: string[]): FindingFocus {
     focusIn: (key) => {
       if (order.includes(key) && key !== currentKey) setPosition({ key });
     },
+    reach,
   };
 }

@@ -32,6 +32,14 @@ export function dayFacts(day: ProviderDay): string[] {
   return facts;
 }
 
+export function isQuietDay(day: ProviderDay): boolean {
+  return day.notes.length <= 1 && day.flags.length === 0;
+}
+
+export function daySummary(day: ProviderDay): string {
+  return day.flags.length === 0 ? DAY_TEXT.clear : day.flags.map((flag) => DAY_TEXT.flags[flag]).join(", ");
+}
+
 export function noteHref(noteId: string): string {
   return `/notes/${encodeURIComponent(noteId)}`;
 }

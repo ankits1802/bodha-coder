@@ -5,7 +5,9 @@ import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
 import { askableQuestions } from "@/components/shared/noteQuestions";
+import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
+import { reviewView } from "../reviewView";
 import type { Neighbours } from "../useNoteData";
 import type { ReviewActions } from "../useReviewActions";
 import { useDecisions } from "../useDecisions";
@@ -15,15 +17,10 @@ import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useNoteEntries } from "../useNoteEntries";
 import { useReviewShortcuts } from "../useReviewShortcuts";
 import { ClaimBar } from "./ClaimBar";
-import { NoteHeading } from "./NoteHeading";
-import { NoteTools } from "./NoteTools";
 import { NotePanel } from "./NotePanel";
 import { ReviewDialogs, type OpenDialog } from "./ReviewDialogs";
+import { ReviewHeader } from "./ReviewHeader";
 import { ReviewPanel } from "./ReviewPanel";
-import { StatusBanner } from "./StatusBanner";
-import { SampleBar } from "./SampleBar";
-import { SummaryPanel } from "./SummaryPanel";
-import { DayBanner } from "@/components/shared/day-checks/DayBanner";
 import { SignatureGateDialog } from "@/components/shared/signature/SignatureDialog";
 
 interface ReviewWorkspaceProps {
@@ -40,14 +37,16 @@ interface ReviewWorkspaceProps {
 }
 
 export function ReviewWorkspace(props: ReviewWorkspaceProps) {
-  const { detail, placeLabel, permissions, neighbours, onGo, onReplace, onReload, onComplianceDone } = props;
+  const { detail, permissions, neighbours, onGo, onReplace, onReload, onComplianceDone } = props;
   const query = useQueryParams();
+  const view = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") });
   const [dialog, setDialog] = useState<OpenDialog>(() => (permissions.ask && query.get(ASK_PARAM) === ASK_OPEN ? "ask" : null));
   const decisions = useDecisions(detail, onReplace, props.onDecided);
   const prompt = useOverridePrompt(decisions);
   const comments = useNoteComments(detail.note.id, permissions.seeRemovedComments);
   const quotes = useFocusedQuote();
-  const entries = useNoteEntries(detail);
+  const sections = useOpenSections(detail);
+  const entries = useNoteEntries(detail, view.tab, sections);
   const actions: ReviewActions = {
     ...props.actions,
     approve: async () => {
@@ -74,29 +73,9 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   return (
     <CommentsContext value={comments}>
       <QuoteFocusContext value={quotes.api}>
-        <div data-usage-step="summary" className="flex w-full flex-col gap-6 px-4 pt-8 pb-10 sm:px-8">
-          <NoteHeading note={detail.note} placeLabel={placeLabel} />
-          <NoteTools
-            note={detail.note}
-            permissions={permissions}
-            readAgainPending={actions.pending}
-            onVisitType={(visitType) => void actions.changeVisitType(visitType)}
-            onReadAgain={() => void actions.retry()}
-            onChanged={onReload}
-          />
-          <StatusBanner
-            note={detail.note}
-            reason={detail.failure}
-            onRetry={permissions.retry ? () => void actions.retry() : null}
-            onReopen={permissions.reopen ? () => void actions.reopen() : null}
-            retryPending={actions.pending}
-            canRestore={permissions.restore}
-            onRestored={onReload}
-          />
-          <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
-          <SummaryPanel detail={detail} />
-          <DayBanner noteId={detail.note.id} />
-          <div className="flex flex-wrap items-start gap-6">
+        <SectionsContext value={sections}>
+          <ReviewHeader detail={detail} placeLabel={props.placeLabel} permissions={permissions} actions={actions} onReload={onReload} />
+          <div className="flex flex-col border-t border-separator lg:min-h-0 lg:flex-1 lg:flex-row">
             <NotePanel
               texts={detail.texts}
               findings={detail.findings}
@@ -113,35 +92,36 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               prompt={prompt}
               onReplace={onReplace}
               onAsk={openAsk}
-              supportedOpen={entries.supportedOpen}
-              onSupportedOpen={entries.setSupportedOpen}
+              view={view}
+              onView={query.update}
+              entries={entries}
             />
           </div>
-        </div>
-        <ClaimBar
-          detail={detail}
-          permissions={permissions}
-          actions={actions}
-          questionCount={questions.length}
-          onAsk={() => setDialog("ask")}
-          onFlag={() => setDialog("flag")}
-          onKeep={() => setDialog("keep")}
-        />
-        <div data-usage-step="dialog" className="contents">
-          <ReviewDialogs
-            open={dialog}
+          <ClaimBar
             detail={detail}
-            questions={questions}
-            onClose={closeDialog}
-            onChanged={() => {
-              closeDialog();
-              onReload();
-            }}
-            onComplianceDone={onComplianceDone}
-            gate={actions.signatureGate}
+            permissions={permissions}
+            actions={actions}
+            questionCount={questions.length}
+            onAsk={() => setDialog("ask")}
+            onFlag={() => setDialog("flag")}
+            onKeep={() => setDialog("keep")}
           />
-          <SignatureGateDialog gate={actions.signatureGate} />
-        </div>
+          <div data-usage-step="dialog" className="contents">
+            <ReviewDialogs
+              open={dialog}
+              detail={detail}
+              questions={questions}
+              onClose={closeDialog}
+              onChanged={() => {
+                closeDialog();
+                onReload();
+              }}
+              onComplianceDone={onComplianceDone}
+              gate={actions.signatureGate}
+            />
+            <SignatureGateDialog gate={actions.signatureGate} />
+          </div>
+        </SectionsContext>
       </QuoteFocusContext>
     </CommentsContext>
   );

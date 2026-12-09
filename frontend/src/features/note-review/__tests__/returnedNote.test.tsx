@@ -32,7 +32,9 @@ describe("a note compliance returned", () => {
     const em = finding({ kind: "em", key: "em", action: "lower", code_before: "99215", code_after: "99213", choice: "accept", allowed: ["accept", "keep"] });
     const added = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], amount_change: 0 });
     const groups = reviewGroups(noteDetail([added, { ...em, decide_again: true }]));
-    expect(groups.blocking.map((row) => row.finding.key)).toEqual(["em"]);
-    expect(groups.changes.map((row) => row.finding.key)).toEqual(["dx:E11.65"]);
+    expect(groups.changes.map((row) => [row.finding.key, row.blocking])).toEqual([
+      ["em", true],
+      ["dx:E11.65", false],
+    ]);
   });
 });

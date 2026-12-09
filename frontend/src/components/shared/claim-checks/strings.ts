@@ -5,6 +5,7 @@ export const CLAIM_CHECK_TEXT = {
   loading: "Checking the claim",
   retry: "Try again",
   clean: "No claim edits",
+  flagged: (count: number) => `${count} claim edits`,
   notLoaded: (quarter: string) => `NCCI ${quarter} not loaded for this date`,
   payerNotSet: "Payor not set",
   pair: (first: string, second: string) => `${first} with ${second}`,

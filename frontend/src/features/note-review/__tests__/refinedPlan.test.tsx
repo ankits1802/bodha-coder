@@ -35,7 +35,7 @@ describe("the refined assessment and plan", () => {
     const user = userEvent.setup();
     render(<RefinedPlan text={TEXT} />);
 
-    const section = screen.getByRole("heading", { name: "Suggested assessment and plan" }).closest("section") as HTMLElement;
+    const section = screen.getByRole("group", { name: "Suggested assessment and plan" });
     const marks = section.querySelectorAll("mark");
     expect([...marks].map((mark) => mark.textContent)).toEqual([
       "Missing: [stage not documented] end of missing detail",
