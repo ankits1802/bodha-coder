@@ -20,7 +20,7 @@ export function DetailRow({ id, title, aside, needsDecision = false, actions, ch
   const shown = needsDecision ? (
     <>
       <StatusDot tone="warn">{REVIEW_TEXT.details.needsDecision}</StatusDot>
-      {aside ? <span className="truncate">{aside}</span> : null}
+      {aside ? <span className="ml-2.5">{aside}</span> : null}
     </>
   ) : (
     aside
