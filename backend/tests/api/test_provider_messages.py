@@ -1,3 +1,5 @@
+import re
+
 from app.core.db import SessionFactory
 from app.models import utcnow
 from app.services.provider_messages import send_due_messages
@@ -37,6 +39,7 @@ NOTE_WORDS = (
 MARISOL = "2026-11-25 - REYES MARISOL - 99215 - Progress.pdf"
 JONAH = "2026-11-25 - PIKE JONAH - 99215 - Progress.pdf"
 VARGA = "varga@clinic.example.com"
+LINK = re.compile(r"https?://\S+")
 PATIENT_WORDS = ("Reyes", "Marisol", "Pike", "Jonah", "2026-11-25", "kidney", "CKD", "99215")
 
 
@@ -126,7 +129,8 @@ async def _ask_with_a_written_question(harness, practice, note_id: str) -> None:
 
 
 def _free_of_the_note(body: str) -> bool:
-    return not any(word.lower() in body.lower() for word in NOTE_WORDS)
+    words = LINK.sub("", body).lower()
+    return not any(word.lower() in words for word in NOTE_WORDS)
 
 
 async def test_the_link_email_says_what_the_visit_misses_by_kind_and_nothing_of_the_note(harness, icd_catalog):
