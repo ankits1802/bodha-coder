@@ -6,16 +6,17 @@ import { NOTE_PDF_TEXT } from "./strings";
 
 interface UnplacedQuotesProps {
   quotes: readonly string[];
+  partial: number;
   onQuote: (quote: string) => void;
 }
 
 export const FIRST_UNPLACED = 3;
 
-export function UnplacedQuotes({ quotes, onQuote }: UnplacedQuotesProps) {
+export function UnplacedQuotes({ quotes, partial, onQuote }: UnplacedQuotesProps) {
   const [all, setAll] = useState(false);
   const list = useId();
   if (quotes.length === 0) return null;
-  const heading = NOTE_PDF_TEXT.pdf.unplaced(quotes.length);
+  const heading = NOTE_PDF_TEXT.pdf.unplaced(quotes.length, partial);
   const folds = quotes.length > FIRST_UNPLACED;
   const listed = all || !folds ? quotes : quotes.slice(0, FIRST_UNPLACED);
   return (

@@ -9,7 +9,7 @@ describe("UnplacedQuotes", () => {
   it("lists the first three quotes and folds the rest behind Show all, so the pages stay near the top", async () => {
     const onQuote = vi.fn();
     const user = userEvent.setup();
-    render(<UnplacedQuotes quotes={QUOTES} onQuote={onQuote} />);
+    render(<UnplacedQuotes quotes={QUOTES} partial={0} onQuote={onQuote} />);
     const region = screen.getByRole("region", { name: "5 quotes could not be placed on the PDF" });
     expect(within(region).getAllByRole("listitem")).toHaveLength(3);
     const toggle = within(region).getByRole("button", { name: "Show all 5" });
@@ -24,13 +24,21 @@ describe("UnplacedQuotes", () => {
   });
 
   it("lists three or fewer quotes without a toggle", () => {
-    render(<UnplacedQuotes quotes={QUOTES.slice(0, 3)} onQuote={vi.fn()} />);
+    render(<UnplacedQuotes quotes={QUOTES.slice(0, 3)} partial={0} onQuote={vi.fn()} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: /^Show / })).not.toBeInTheDocument();
   });
 
-  it("shows nothing when every quote was placed", () => {
-    const { container } = render(<UnplacedQuotes quotes={[]} onQuote={vi.fn()} />);
+  it("says how many more were placed in part", () => {
+    const { rerender } = render(<UnplacedQuotes quotes={QUOTES.slice(0, 2)} partial={3} onQuote={vi.fn()} />);
+    expect(screen.getByRole("region", { name: "2 quotes could not be placed on the PDF and 3 were placed in part" })).toBeInTheDocument();
+
+    rerender(<UnplacedQuotes quotes={QUOTES.slice(0, 1)} partial={1} onQuote={vi.fn()} />);
+    expect(screen.getByRole("region", { name: "1 quote could not be placed on the PDF and 1 was placed in part" })).toBeInTheDocument();
+  });
+
+  it("shows nothing when every quote was placed, whole or in part", () => {
+    const { container } = render(<UnplacedQuotes quotes={[]} partial={2} onQuote={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

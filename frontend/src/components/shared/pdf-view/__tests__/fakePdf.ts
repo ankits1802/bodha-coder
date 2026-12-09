@@ -19,6 +19,17 @@ export function page(...runs: PdfTextRun[]): PageText {
   return { frame: LETTER, runs };
 }
 
+export const SPLIT_QUOTE = "continue lisinopril 20 mg daily and recheck blood pressure in two weeks";
+export const SPLIT_NOTE = `Plan: ${SPLIT_QUOTE}. Vitals: BP 150/90 sitting. Pulse 88, weight 82 kg.`;
+export const TWO_COLUMNS = page(
+  run("Plan: continue lisinopril 20 mg daily", 50, 700),
+  run(" ", 300, 700),
+  run("Vitals: BP 150/90 sitting", 330, 700, { endsLine: true }),
+  run("and recheck blood pressure in two weeks.", 50, 686),
+  run(" ", 300, 686),
+  run("Pulse 88, weight 82 kg", 330, 686, { endsLine: true }),
+);
+
 export interface FakePdfOptions {
   brokenPages?: number[];
   brokenTexts?: number[];

@@ -297,8 +297,9 @@ The supported codes are listed open, each with the sentences that support it.
 The Visit note shows the original **PDF** with the marks drawn on its pages; **Text** shows the words Bodha
 read from it instead, and this device remembers your choice. Above the pages: **Zoom out**, the zoom,
 **Zoom in**, **Fit width**, the page you are on ("Page 3 of 5") and **Open in new tab**. Addenda follow the
-PDF. When a quoted sentence cannot be found on the PDF's pages, "2 quotes could not be placed on the PDF"
-lists them; click one to see it marked in the text. A scanned page carries no words of its own, so Bodha
+PDF. When the PDF's pages split a quoted sentence (two columns, a table, a page break), the pieces found on
+the page are marked with a dashed line along their top and open the same finding. When too little of a quote
+can be found, "2 quotes could not be placed on the PDF" lists it; click one to see it marked in the text. A scanned page carries no words of its own, so Bodha
 reads its words from the image within a minute of reading the note, and the marks then show on the scan as
 on any PDF; a scanned page Bodha cannot read keeps its quotes in that list. Until a scan's words are read it
 says "This PDF is a scan, so highlights show in Text view". If the PDF cannot be shown, the note opens as text.

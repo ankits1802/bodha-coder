@@ -1,5 +1,6 @@
+import { runOverBox } from "./pdfBoxes";
 import type { PageFrame, PageText, PdfTextRun, ScanPage, ScanWord } from "./pdfFile";
-import { MIN_TEXT_LAYER_CHARS, pdfText, runOverBox } from "./pdfMarks";
+import { MIN_TEXT_LAYER_CHARS, pdfText } from "./pdfMarks";
 
 const PAGE_SPACE: readonly number[] = [1, 0, 0, 1, 0, 0];
 const WORD_GAP: PdfTextRun = { text: " ", transform: PAGE_SPACE, width: 0, height: 0, font: "", endsLine: false };

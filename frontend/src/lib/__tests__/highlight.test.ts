@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsQuote, highlightSegments, markedRanges, quoteFinder, quoteSpans } from "@/lib/highlight";
+import { containsQuote, foldedWords, highlightSegments, markedRanges, markedRangesFrom, quoteFinder, quoteSpans, type Mark } from "@/lib/highlight";
 
 describe("containsQuote", () => {
   it("finds a quote verbatim after folding case and whitespace", () => {
@@ -159,5 +159,38 @@ describe("markedRanges", () => {
       { start: 0, end: 21, tone: "ok", focused: false, keys: ["em", "icd:I10"] },
       { start: 34, end: 45, tone: "bad", focused: true, keys: [] },
     ]);
+  });
+});
+
+describe("markedRangesFrom", () => {
+  it("resolves the spans a finder gives as markedRanges does: one highlight that keeps every finding", () => {
+    const find = (quote: string) => (quote === "elsewhere" ? [] : [{ start: 2, end: 6 }]);
+    const marks: Mark[] = [
+      { quote: "first", tone: "ok", keys: ["a"] },
+      { quote: "second", tone: "warn", keys: ["b"] },
+      { quote: "elsewhere", tone: "bad", keys: ["c"] },
+    ];
+
+    expect(markedRangesFrom(find, marks)).toEqual([{ start: 2, end: 6, tone: "ok", focused: false, keys: ["a", "b"] }]);
+  });
+});
+
+describe("foldedWords", () => {
+  it("splits the folded text into words, each with the source characters it came from", () => {
+    expect(foldedWords("BP: Blood   Pressure, 150/90")).toEqual([
+      { word: "bp", start: 0, end: 2 },
+      { word: "blood", start: 4, end: 9 },
+      { word: "pressure", start: 12, end: 20 },
+      { word: "150", start: 22, end: 25 },
+      { word: "90", start: 26, end: 28 },
+    ]);
+  });
+
+  it("joins a word hyphenated at the end of a line, as the quote matcher does", () => {
+    expect(foldedWords("hyper-\ntension")).toEqual([{ word: "hypertension", start: 0, end: 14 }]);
+  });
+
+  it("finds no words in blank text", () => {
+    expect(foldedWords(" \n ")).toEqual([]);
   });
 });
