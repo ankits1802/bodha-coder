@@ -54,7 +54,8 @@ glance, folds every detail into a row that opens in place, and gives CDI and aud
   none; `suspected` is an uncertain diagnosis) and one or two sentences in `meat` naming the elements found or
   missing. So each condition gets a tick, a cross or a dash from its status, and the stored sentence; the
   canvas's four columns of Monitor, Evaluate, Assess and Treat are not drawn, because no per-element answer
-  is stored and inventing one from the sentence would be a guess. Specificity gaps are the CDI gap findings by
+  is stored and inventing one from the sentence would be a guess (amended by [0108](0108-meat-by-element.md):
+  the reading now returns each element with a quote, and the tab draws them). Specificity gaps are the CDI gap findings by
   priority; code linking the reading's `codeLinkingOpportunities`; a section with nothing is hidden.
 - **Audit readiness.** The ring is `overallComplianceScore`, rounded and held to 0 to 100. Beside it the
   highest audit risk with how many, not a "Ready" word: the product has no readiness threshold and this record
@@ -88,7 +89,8 @@ glance, folds every detail into a row that opens in place, and gives CDI and aud
   a `meat` object on `ai.contracts.DiagnosisFinding` with the four booleans and a quote for each, asked for in
   `ai/prompts/diagnoses.py` under a new prompt version, kept in the finding's detail by
   `services.findings._status_finding`, and read by `cdiView.meatRows`; readings stored before it keep the
-  sentence.
+  sentence. Amended by [0108](0108-meat-by-element.md): done under prompt 2026.12.2 as `meat_elements` beside
+  the `meat` sentence, each element locked to a quote found in the note.
 - Tests: `backend/tests/services/test_visit_ladder.py`, `backend/tests/api/test_visit_ladder_view.py`;
   `frontend/src/components/ui/__tests__/Disclosure.test.tsx`, `SegmentedControl.test.tsx`, `Tabs.test.tsx`;
   `features/note-review/__tests__/reviewList.test.ts`, `reviewTabs.test.ts`, `ReviewPanel.test.tsx`,

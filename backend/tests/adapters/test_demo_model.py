@@ -119,6 +119,20 @@ async def test_patient_facts_and_quotes_come_from_the_note(client, icd_catalog):
     assert quotes["dx:E11.65"] == ("1. Type 2 diabetes with hyperglycemia. Increase metformin.",)
 
 
+async def test_each_diagnosis_is_assessed_and_treated_with_quotes_the_note_holds(client, icd_catalog):
+    report = await reviewed(client, inputs(REYES))
+    findings = build_findings(report, BILLED, icd_catalog.for_service_date(SERVICE_DATE))
+    elements = {finding.key: finding.detail["meat_elements"] for finding in findings if finding.kind == "diagnosis"}
+    assert elements["dx:E11.65"] == {
+        "monitor": {"state": "no", "quote": ""},
+        "evaluate": {"state": "no", "quote": ""},
+        "assess": {"state": "met", "quote": "Type 2 diabetes with hyperglycemia"},
+        "treat": {"state": "met", "quote": "Increase metformin"},
+    }
+    assert elements["dx:I10"]["assess"] == {"state": "met", "quote": "Hypertension above goal"}
+    assert elements["dx:I10"]["treat"] == {"state": "met", "quote": "Add amlodipine"}
+
+
 async def test_a_scan_is_read_from_the_pdf_checksum(client):
     report = await reviewed(client, inputs(None, pdf=b"abc"))
     assert report.extracted_text == "Scanned visit note."

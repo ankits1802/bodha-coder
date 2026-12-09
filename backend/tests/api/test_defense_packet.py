@@ -5,8 +5,9 @@ import re
 
 from pypdf import PdfReader
 
+from app.ai.contracts import MeatElements
 from tests.api.review_helpers import provider_requests, sign_answers
-from tests.builders import practice_with_provider, read_next_note, reviewed_note
+from tests.builders import marisol_report, practice_with_provider, read_next_note, reviewed_note
 
 QUESTION = "What stage is the kidney disease?"
 SIGNED_ADDENDUM = re.compile(
@@ -63,6 +64,30 @@ async def test_the_packet_defends_the_approved_claim_with_its_evidence_and_the_s
     assert SIGNED_ADDENDUM.search(inside)
     assert "Late entry by Elena Varga, MD on " in inside
     assert "for the visit of 25 Nov 2026: CKD, stable: Yes." in inside
+
+
+async def test_the_packet_names_the_meat_elements_found_in_the_note_with_their_quotes(harness, icd_catalog):
+    elements = MeatElements.model_validate(
+        {
+            "evaluate": {"present": True, "quote": "BP 148/92", "state": "met"},
+            "assess": {"present": True, "quote": "Hypertension above goal", "state": "met"},
+            "treat": {"present": True, "quote": "stop lisinopril", "state": "not_found"},
+        }
+    )
+    report = marisol_report()
+    diagnoses = [
+        item.model_copy(update={"meat_elements": elements}) if item.icd10 == "I12.9" else item
+        for item in report.diagnoses or []
+    ]
+    practice, note_id = await reviewed_note(harness, icd_catalog, report.model_copy(update={"diagnoses": diagnoses}))
+
+    response = await harness.client.get(f"/api/notes/{note_id}/defense-packet", headers=practice.admin)
+
+    assert response.status_code == 200, response.text
+    inside = " ".join(_pages(response.content)[1:])
+    assert "MEAT in the note: Evaluate, Assess " in inside
+    assert "Evaluate: “BP 148/92”" in inside and "Assess: “Hypertension above goal”" in inside
+    assert "stop lisinopril" not in inside and "Treat: “" not in inside
 
 
 async def test_downloading_the_packet_is_written_to_the_access_log(harness, icd_catalog):

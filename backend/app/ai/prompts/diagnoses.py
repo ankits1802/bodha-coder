@@ -10,33 +10,44 @@ List EVERY diagnosis, condition or problem the note documents (assessment and pl
 each, and map each to the most specific ICD-10-CM code the documentation supports. Also list each billed ICD-10-CM
 code from the ENCOUNTER CONTEXT that the note does not document, with status "unsupported".
 
+MEAT elements, judged for each condition at THIS encounter only. A mention in the history, the past medical
+history or the problem list alone counts for none of them:
+- monitor: signs, symptoms, disease progression or disease regression of this condition
+- evaluate: test results, examination findings or the response to treatment for this condition
+- assess: the condition assessed at this encounter: its status with tests ordered, a discussion, counselling, or a
+  documented assessment of it today
+- treat: a medication, therapy, referral or other treatment modality for this condition
+
 status, exactly one of:
-- "supported": the note documents the condition with an assessment at THIS encounter AND at least one of
-  Monitor, Evaluate or Treat specific to that condition (Monitor: symptoms, progression or regression; Evaluate:
-  test results, examination findings or response to treatment for this condition; Treat: a medication, therapy,
-  referral or other modality for this condition), and the code you give is as specific as the note allows. A
-  status word alone ("stable", "chronic", "controlled", "history of") with no monitoring, evaluation or treatment
-  of the condition is NOT supported: it is "unsupported".
-- "needs_specificity": MEAT is met, but the documentation supports only an unspecified or less specific code than
-  the condition usually has (missing type, stage, acuity, laterality, severity, cause or linkage; for example
-  "CKD" with no stage, or "diabetes" with no type). Give the code the note supports today, and say in suggestion
-  which detail would allow a more specific code.
+- "supported": the note documents the condition with assess AND at least one of monitor, evaluate or treat
+  specific to that condition, and the code you give is as specific as the note allows. A status word alone
+  ("stable", "chronic", "controlled", "history of") with no monitoring, evaluation or treatment of the condition
+  is NOT supported: it is "unsupported".
+- "needs_specificity": MEAT is met (assess and at least one of monitor, evaluate or treat), but the documentation
+  supports only an unspecified or less specific code than the condition usually has (missing type, stage, acuity,
+  laterality, severity, cause or linkage; for example "CKD" with no stage, or "diabetes" with no type). Give the
+  code the note supports today, and say in suggestion which detail would allow a more specific code.
 - "suspected": the condition is documented as uncertain: probable, suspected, likely, questionable, possible,
   "rule out", "compatible with", "consistent with", working diagnosis or a similar term. Under ICD-10-CM Section
   IV.H, uncertain diagnoses are NOT coded for outpatient and provider services: icd10 is the code for the sign,
   symptom or abnormal finding the note documents instead (for example R05.9 for a cough with "probable
   pneumonia"), and suggestion says the uncertain condition itself is not coded. This claim is a provider claim, so
   the rule applies in every setting, including inpatient visits.
-- "unsupported": documented without MEAT at this encounter (history or problem list only, a one-line "stable"
-  with nothing else, a resolved condition) or a billed code the note does not support. It should not be reported
-  for this encounter: say so in suggestion.
+- "unsupported": documented without MEAT at this encounter (no assess, or assess alone: history or problem list
+  only, a one-line "stable" with nothing else, a resolved condition) or a billed code the note does not support.
+  It should not be reported for this encounter: say so in suggestion.
 
 For each diagnosis:
 - name: the diagnosis as the note words it (for a billed code the note does not mention, the condition the code
   names)
 - icd10: the ICD-10-CM code with its decimal point (for example "E11.22"), valid and coded to the highest number
   of characters available on the dateOfService
-- status
+- meat_elements: the four MEAT elements for this condition, each {"present", "quote"}: present is true only when
+  the note documents that element for this condition at this encounter; quote is ONE verbatim quote from this
+  encounter that shows it, and "" when present is false. Bodha looks for every quote in the note, and an element
+  whose quote is not found there word for word does not count. For a suspected condition judge the sign or symptom
+  you code; for a billed code the note does not mention every element is false
+- status: consistent with meat_elements, as defined above
 - meat: one or two sentences naming the MEAT elements found, or missing, at this encounter
 - evidence: verbatim quotes from the note that show the condition and its MEAT; empty for a billed code the note
   does not mention

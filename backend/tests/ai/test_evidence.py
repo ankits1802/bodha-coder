@@ -83,7 +83,7 @@ async def test_review_note_stores_only_verified_evidence_with_the_new_prompt_ver
     em = _em().model_dump(exclude={"unverified"})
     client = FakeModelClient([as_text({"patient": patient_answer(), "em": em})])
     outcome = await review_note(client, review_inputs(sections=("em",), note_text=NOTE))
-    assert outcome.prompt_version == PROMPT_VERSION == "2026.12.1"
+    assert outcome.prompt_version == PROMPT_VERSION == "2026.12.2"
     assert outcome.report.em is not None
     assert [item.name for item in outcome.report.em.problems] == ["Hypertension", "Hyperlipidemia"]
     assert len(outcome.report.em.unverified) == 4

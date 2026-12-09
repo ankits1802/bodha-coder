@@ -26,8 +26,8 @@ def _context(prompt: str) -> dict:
     return json.loads(found[1])
 
 
-def test_the_prompt_version_moved_with_the_coding_rule_fixes():
-    assert PROMPT_VERSION == "2026.12.1"
+def test_the_prompt_version_moved_with_meat_by_element():
+    assert PROMPT_VERSION == "2026.12.2"
 
 
 async def test_an_unknown_payer_is_null_in_the_context_and_the_steps_apply_as_written():

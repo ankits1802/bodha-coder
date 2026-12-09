@@ -1,6 +1,6 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
 import type { Finding } from "@/lib/api/types";
-import { stringList, textValue } from "./findings";
+import { recordValue, stringList, textValue } from "./findings";
 
 export type VisitVerdict = "upcoded" | "downcoded" | "supported" | "unconfirmed";
 export type LevelElement = "problems" | "data" | "risk" | "time";
@@ -53,12 +53,8 @@ const BLOCKS: readonly RaiseBlock[] = ["critical_audit_risk", "time_only"];
 const RAILS: readonly LevelRail[] = ["mdm", "time", "code_review"];
 const BECAUSE = " because ";
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
 function records(value: unknown): Record<string, unknown>[] {
-  return Array.isArray(value) ? value.map(record).filter((item): item is Record<string, unknown> => item !== null) : [];
+  return Array.isArray(value) ? value.map(recordValue).filter((item): item is Record<string, unknown> => item !== null) : [];
 }
 
 function figure(value: unknown): string | number | null {

@@ -325,8 +325,14 @@ The findings have four tabs, with **History** at the end of the row:
   place. A row holding something to decide before you approve opens by itself and says **Needs decision**.
 - **CDI** says first whether **Medical necessity** is **Met** or **Not met**, with the **CDI score**, then the
   **MEAT** line Bodha wrote for each condition with a tick (met), a cross (not met) or a dash (an uncertain
-  diagnosis, or no rating), then the **Specificity gaps** and **Code linking** opportunities, each a row that
-  opens with its quote and wording. A section with nothing in it is not shown.
+  diagnosis, or no rating). Under each condition four small marks, **M**, **E**, **A** and **T**, show
+  Monitor, Evaluate, Assess and Treat: a tick when the note documents it and Bodha found the quote in the
+  note, a cross when it is not documented, an orange dash when the quote could not be found in the note, so
+  it does not count. Click the condition to see each element's quote, and click a quote to mark it in the
+  note. The marks never change the diagnosis Bodha suggests. Notes Bodha read before the marks existed show
+  the MEAT line only. Then the **Specificity
+  gaps** and **Code linking** opportunities, each a row that opens with its quote and wording. A section with
+  nothing in it is not shown.
 - **Audit readiness** shows the compliance score as a ring with the highest audit risk, the **Required
   elements** ticked or crossed, the **Findings and risk areas** (each a row that opens to its
   recommendation), and the **Coding checks** and **CMS documentation** folded with how many pass.

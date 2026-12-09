@@ -51,6 +51,25 @@ describe("MEAT for each condition", () => {
       ["E11.65", "unknown"],
     ]);
     expect(meatRows([finding({ key: "hcc:18", detail: { meat: "x", status: "supported" } }), finding({})])).toEqual([]);
+    expect(meatRows([DIABETES, LIPIDS]).map((row) => row.elements)).toEqual([null, null]);
+  });
+
+  it("reads each element's state and quote, keeps a quote only where one was claimed, and leaves the rest unrated", () => {
+    const stored = {
+      monitor: { state: "no", quote: "BP stable" },
+      evaluate: { state: "met", quote: "A1c 8.4" },
+      assess: { state: "not_found", quote: "Diabetes improving" },
+      treat: { state: "guessed", quote: "metformin" },
+    };
+    const [rated, unrated] = meatRows([finding({ ...DIABETES, detail: { ...DIABETES.detail, meat_elements: stored } }), LIPIDS]);
+    expect(rated?.elements).toEqual([
+      { name: "monitor", state: "no", quote: null },
+      { name: "evaluate", state: "met", quote: "A1c 8.4" },
+      { name: "assess", state: "not_found", quote: "Diabetes improving" },
+      { name: "treat", state: "unrated", quote: null },
+    ]);
+    expect(unrated?.elements?.map((element) => element.state)).toEqual(["unrated", "unrated", "unrated", "unrated"]);
+    expect(rated?.state).toBe("met");
   });
 });
 
@@ -63,8 +82,9 @@ describe("the CDI tab", () => {
     expect(screen.getByText("92")).toBeInTheDocument();
     const meat = screen.getByRole("list", { name: "Monitor, evaluate, assess and treat for each condition" });
     const rows = within(meat).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Type 2 diabetesE11.65MEAT met");
-    expect(rows[1]).toHaveTextContent("HyperlipidemiaE78.5MEAT not met");
+    expect(rows[0]).toHaveTextContent("Type 2 diabetes E11.65 MEAT met");
+    expect(rows[1]).toHaveTextContent("Hyperlipidemia E78.5 MEAT not met");
+    expect(within(meat).queryByRole("img")).not.toBeInTheDocument();
     const gap = screen.getByRole("button", { name: /CKD stage not documented/ });
     expect(gap).toHaveTextContent("High priority");
     expect(screen.queryByText("Document the CKD stage.")).not.toBeInTheDocument();
@@ -73,6 +93,18 @@ describe("the CDI tab", () => {
     expect(screen.getByText("“CKD, stable”")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /E11.65 with N18.30/ }));
     expect(screen.getByText(LINK.suggestion)).toBeInTheDocument();
+  });
+
+  it("draws four marks per condition once the reading has elements and opens a condition to its quotes", async () => {
+    const user = userEvent.setup();
+    const elements = { monitor: { state: "no", quote: "" }, evaluate: { state: "met", quote: "A1c 8.4" }, assess: { state: "met", quote: "Type 2 diabetes" }, treat: { state: "met", quote: "increase metformin" } };
+    const rated = finding({ ...DIABETES, detail: { ...DIABETES.detail, meat_elements: elements } });
+    render(<CdiTab detail={noteDetail([rated, LIPIDS], analysis([NECESSITY_MET]))} />);
+    expect(screen.getByRole("img", { name: "Treat: met" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "Treat: not rated" })).toHaveLength(1);
+    expect(screen.getByText("“increase metformin”")).not.toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Type 2 diabetes E11.65 MEAT met" }));
+    expect(screen.getByText("“increase metformin”")).toBeVisible();
   });
 
   it("hides a section that has nothing and says Not met without a tick", () => {

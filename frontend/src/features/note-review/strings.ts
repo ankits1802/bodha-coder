@@ -10,6 +10,8 @@ import type {
 } from "@/lib/api/types";
 import { sentenceCase } from "@/lib/format";
 
+const NOT_IN_NOTE = "not found in the note";
+
 export const REVIEW_TEXT = {
   pageTitle: "Note review",
   loading: "Loading note",
@@ -89,6 +91,11 @@ export const REVIEW_TEXT = {
     meat: "MEAT",
     meatLabel: "Monitor, evaluate, assess and treat for each condition",
     meatStates: { met: "MEAT met", not_met: "MEAT not met", uncertain: "Uncertain diagnosis", unknown: "Not rated" },
+    elements: { monitor: "Monitor", evaluate: "Evaluate", assess: "Assess", treat: "Treat" },
+    letters: { monitor: "M", evaluate: "E", assess: "A", treat: "T" },
+    elementStates: { met: "met", not_found: NOT_IN_NOTE, no: "not met", unrated: "not rated" },
+    elementMark: (element: string, state: string) => `${element}: ${state}`,
+    notFound: sentenceCase(NOT_IN_NOTE),
     gaps: "Specificity gaps",
     links: "Code linking",
     related: "In the note",
@@ -412,7 +419,7 @@ export const REVIEW_TEXT = {
       time: (code: string) => `Bodha's reading of the note gave ${code}, above what the verified total time supports`,
       code_review: (code: string) => `Bodha's reading of the note gave ${code}; the billed-code review lowered it`,
     },
-    dropped: "Not found in the note",
+    dropped: sentenceCase(NOT_IN_NOTE),
     droppedItem: (item: string, quote: string) => (item ? `${item}: “${quote}”` : `“${quote}”`),
     notCounted: "Not counted in full",
     notCountedItem: (label: string, reason: string) => `${label}: ${reason}`,

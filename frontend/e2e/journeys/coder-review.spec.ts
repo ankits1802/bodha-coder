@@ -32,6 +32,14 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   expect(next).toBeDefined();
   await expectAccessible(page);
   await expect(page.getByText(REVIEW_TEXT.hero.suggested)).toBeVisible();
+  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.cdi}`) }).click();
+  const meat = REVIEW_TEXT.cdi;
+  await expect(page.getByRole("img", { name: meat.elementMark(meat.elements.treat, meat.elementStates.met) }).first()).toBeVisible();
+  const diabetes = page.getByRole("button", { name: new RegExp(`E11\\.65 ${meat.meatStates.met}$`) });
+  await diabetes.click();
+  await expect(diabetes).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("button", { name: `${REVIEW_TEXT.level.showQuote}: “increase metformin”` })).toBeVisible();
+  await expectAccessible(page);
   for (const name of [REVIEW_TEXT.tabs.cdi, REVIEW_TEXT.tabs.audit, REVIEW_TEXT.tabs.questions, REVIEW_TEXT.tabs.overview]) {
     const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
     await tab.click();

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Annotated, Any, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol, get_args
 
 from pydantic import BaseModel, Field, WithJsonSchema, field_validator
 from pydantic.json_schema import SkipJsonSchema
@@ -23,6 +23,9 @@ DiagnosisStatus = Literal["supported", "needs_specificity", "suspected", "unsupp
 Verdict = Literal["keep", "lower", "raise", "replace", "remove"]
 MdmLevel = Literal["Straightforward", "Low", "Moderate", "High"]
 EvidenceElement = Literal["problems", "data", "risk", "time"]
+MeatElementName = Literal["monitor", "evaluate", "assess", "treat"]
+MeatState = Literal["met", "not_found", "no"]
+MEAT_ELEMENT_NAMES: tuple[MeatElementName, ...] = get_args(MeatElementName)
 
 
 @dataclass(frozen=True)
@@ -194,9 +197,26 @@ class EmReview(BaseModel):
         return _bare_codes_as("code", value)
 
 
+class MeatElement(BaseModel):
+    present: bool = False
+    quote: str = ""
+    state: SkipJsonSchema[MeatState | None] = None
+
+
+class MeatElements(BaseModel):
+    monitor: MeatElement = Field(default_factory=MeatElement)
+    evaluate: MeatElement = Field(default_factory=MeatElement)
+    assess: MeatElement = Field(default_factory=MeatElement)
+    treat: MeatElement = Field(default_factory=MeatElement)
+
+    def by_name(self) -> dict[MeatElementName, MeatElement]:
+        return {name: getattr(self, name) for name in MEAT_ELEMENT_NAMES}
+
+
 class DiagnosisFinding(BaseModel):
     name: str
     icd10: str
+    meat_elements: MeatElements | SkipJsonSchema[None] = None
     status: DiagnosisStatus
     meat: str = ""
     evidence: list[str] = Field(default_factory=list)

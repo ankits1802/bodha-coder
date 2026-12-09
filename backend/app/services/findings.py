@@ -6,6 +6,7 @@ from typing import Any
 
 from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
+from app.ai.evidence import meat_states
 from app.codes.billing_codes import Code, is_known_cpt
 from app.codes.em import is_em_code
 from app.codes.fees import pays_more
@@ -180,7 +181,7 @@ def _billed_diagnosis(
             code,
             format_icd(sibling.icd10),
             tuple(sibling.evidence),
-            detail={"meat": sibling.meat},
+            detail=_meat_detail(sibling),
         )
     if entry is None or not entry.billable:
         return Finding(
@@ -203,7 +204,7 @@ def _billed_diagnosis(
 
 
 def _status_finding(code: str, dx: DiagnosisFinding, billable: bool) -> Finding:
-    detail = {"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status}
+    detail = _diagnosis_detail(dx)
     if not billable:
         return Finding(
             "diagnosis",
@@ -251,10 +252,20 @@ def _unbilled_diagnosis(code: str, dx: DiagnosisFinding, icd: IcdRelease) -> lis
             None,
             code,
             tuple(dx.evidence),
-            detail={"meat": dx.meat, "suggestion": dx.suggestion, "status": dx.status},
+            detail=_diagnosis_detail(dx),
             default_choice=choice,
         )
     ]
+
+
+def _diagnosis_detail(dx: DiagnosisFinding) -> dict[str, Any]:
+    return {**_meat_detail(dx), "suggestion": dx.suggestion, "status": dx.status}
+
+
+def _meat_detail(dx: DiagnosisFinding) -> dict[str, Any]:
+    if dx.meat_elements is None:
+        return {"meat": dx.meat}
+    return {"meat": dx.meat, "meat_elements": meat_states(dx.meat_elements)}
 
 
 def _replacement_reason(code: str, documented_code: str, icd: IcdRelease) -> str:

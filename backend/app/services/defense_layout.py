@@ -7,6 +7,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.adapters.pdf_writer import PdfBlock, PdfDocument, PdfFacts, PdfHeading, PdfPageBreak, PdfTable, PdfText
+from app.ai.contracts import MEAT_ELEMENT_NAMES
 from app.codes.billing_codes import Code
 from app.codes.fees import ClaimEstimate
 from app.services.certificate_layout import CertificateFacts, certificate_blocks
@@ -44,6 +45,7 @@ MDM_ELEMENTS = (
     ("data", "Data reviewed and analysed"),
     ("risk", "Risk of management"),
 )
+MET_ELEMENT = "met"
 _NAME_PARTS = re.compile(r"[\s,.-]+")
 
 
@@ -231,9 +233,30 @@ def _decided(facts: PacketFacts) -> list[PdfBlock]:
             PdfText(f"{line} · {CHOICE_LABELS[item.choice]}{when}", "secondary"),
         ]
         blocks += [PdfText(finding.reasoning)] if finding.reasoning else []
+        blocks += _meat_blocks(finding)
         blocks += [PdfText(f"Override reason: {item.reason}")] if item.reason else []
         blocks += _quotes(finding.evidence)
     return blocks
+
+
+def _meat_blocks(finding: Finding) -> list[PdfBlock]:
+    elements: dict[str, Any] = finding.detail.get("meat_elements") or {}
+    met = [
+        (name.capitalize(), elements[name].get("quote", ""))
+        for name in MEAT_ELEMENT_NAMES
+        if _is_met(elements.get(name))
+    ]
+    if not met:
+        return []
+    names = ", ".join(label for label, _ in met)
+    return [
+        PdfText(f"MEAT in the note: {names}", "secondary"),
+        *(PdfText(f"{label}: “{quote}”", "quote") for label, quote in met),
+    ]
+
+
+def _is_met(element: Any) -> bool:
+    return isinstance(element, dict) and element.get("state") == MET_ELEMENT
 
 
 def _checks(facts: PacketFacts) -> list[PdfBlock]:

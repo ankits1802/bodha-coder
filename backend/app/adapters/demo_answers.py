@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal, get_args
 
+from app.ai.contracts import MEAT_ELEMENT_NAMES
+
 __all__ = ["DEMO_OUTCOMES", "BilledLine", "DemoCodeBook", "DemoOutcome", "DemoRequest", "demo_bundle"]
 
 DemoOutcome = Literal["matches", "billed_too_high", "billed_too_low", "cdi_query", "audit_risk"]
@@ -33,6 +35,7 @@ _PATIENT = re.compile(
 _AGE = re.compile(r"\b(\d{1,3})-year-old\b")
 _PLAN_LINE = re.compile(r"^\s*\d+\.\s+\S.*$", re.M)
 _WORD = re.compile(r"[a-z]{4,}")
+_CLAUSE = re.compile(r"\.(?=\s|$)|[\n;]")
 _DRUG = re.compile(r"\b(?:increase|add|start|stop|continue|change)\s+([A-Za-z]{4,})", re.I)
 _MEASURE = re.compile(
     r"\b(?:A1c|BP|blood pressure|heart rate|glucose|INR|TSH|creatinine)\b[^.\n]{0,20}?\d[\d./%]*", re.I
@@ -176,6 +179,7 @@ def _diagnoses(request: DemoRequest, names: dict[str, str]) -> list[dict[str, An
         {
             "name": names[line.code],
             "icd10": line.code,
+            "meat_elements": _meat_elements(request.note, names[line.code]),
             "status": "supported",
             "meat": "Assessed and managed in the plan.",
             "evidence": _matching_quote(request.note, names[line.code]),
@@ -183,6 +187,38 @@ def _diagnoses(request: DemoRequest, names: dict[str, str]) -> list[dict[str, An
         }
         for line in _diagnoses_of(request)
     ]
+
+
+def _meat_elements(note: str, name: str) -> dict[str, dict[str, Any]]:
+    clauses = [part.strip()[:MAX_QUOTE] for part in _CLAUSE.split(note) if part.strip()]
+    at = _condition_clause(clauses, name)
+    if at is None:
+        return {element: _element("") for element in MEAT_ELEMENT_NAMES}
+    measure = _MEASURE.search(clauses[at])
+    return {
+        "monitor": _element(""),
+        "evaluate": _element(measure[0] if measure else ""),
+        "assess": _element(clauses[at]),
+        "treat": _element(_treatment(clauses, at)),
+    }
+
+
+def _condition_clause(clauses: list[str], name: str) -> int | None:
+    wanted = set(_WORD.findall(name.casefold()))
+
+    def rank(index: int) -> tuple[int, bool]:
+        return len(wanted & set(_WORD.findall(clauses[index].casefold()))), bool(_treatment(clauses, index))
+
+    best = max(range(len(clauses)), key=rank, default=None)
+    return best if best is not None and rank(best)[0] > 0 else None
+
+
+def _treatment(clauses: list[str], at: int) -> str:
+    return next((found[0] for clause in clauses[at : at + 2] if (found := _DRUG.search(clause))), "")
+
+
+def _element(quote: str) -> dict[str, Any]:
+    return {"present": bool(quote), "quote": quote}
 
 
 def _code_review(visit: _Visit, request: DemoRequest) -> dict[str, Any]:

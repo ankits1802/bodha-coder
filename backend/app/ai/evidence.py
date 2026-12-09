@@ -2,10 +2,20 @@ from __future__ import annotations
 
 import re
 
-from app.ai.contracts import DataEvidence, EmReview, ProblemEvidence, RiskEvidence, UnverifiedQuote
+from app.ai.contracts import (
+    DataEvidence,
+    DiagnosisFinding,
+    EmReview,
+    MeatElement,
+    MeatElements,
+    MeatState,
+    ProblemEvidence,
+    RiskEvidence,
+    UnverifiedQuote,
+)
 from app.core.quotes import NoteQuotes
 
-__all__ = ["verified_em"]
+__all__ = ["meat_states", "verified_diagnoses", "verified_em"]
 
 _NUMBER = re.compile(r"\d+")
 
@@ -26,6 +36,15 @@ def verified_em(em: EmReview, note_text: str | None) -> EmReview:
         "unverified": dropped,
     }
     return em.model_copy(update=update)
+
+
+def verified_diagnoses(diagnoses: list[DiagnosisFinding], note_text: str | None) -> list[DiagnosisFinding]:
+    quotes = NoteQuotes(note_text or "")
+    return [_with_checked_meat(diagnosis, quotes) for diagnosis in diagnoses]
+
+
+def meat_states(elements: MeatElements) -> dict[str, dict[str, str]]:
+    return {name: _stored_element(element) for name, element in elements.by_name().items()}
 
 
 def _problem(item: ProblemEvidence, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> ProblemEvidence | None:
@@ -71,3 +90,22 @@ def _time(em: EmReview, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> t
         UnverifiedQuote(element="time", item=f"{em.time_minutes} minutes", field="time_quote", quote=em.time_quote)
     )
     return None, ""
+
+
+def _with_checked_meat(diagnosis: DiagnosisFinding, quotes: NoteQuotes) -> DiagnosisFinding:
+    if diagnosis.meat_elements is None:
+        return diagnosis
+    checked = {name: _checked_element(element, quotes) for name, element in diagnosis.meat_elements.by_name().items()}
+    return diagnosis.model_copy(update={"meat_elements": MeatElements(**checked)})
+
+
+def _checked_element(element: MeatElement, quotes: NoteQuotes) -> MeatElement:
+    if not element.present:
+        return MeatElement(present=False, quote="", state="no")
+    state: MeatState = "met" if quotes.contains(element.quote) else "not_found"
+    return element.model_copy(update={"state": state})
+
+
+def _stored_element(element: MeatElement) -> dict[str, str]:
+    state: MeatState = element.state or ("not_found" if element.present else "no")
+    return {"state": state, "quote": "" if state == "no" else element.quote}

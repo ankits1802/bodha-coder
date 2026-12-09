@@ -234,6 +234,10 @@ export function textValue(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;
 }
 
+export function recordValue(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
 export interface EmDetail {
   mdm: MdmElements | null;
   basis: string | null;
