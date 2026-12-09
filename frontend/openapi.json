@@ -11105,6 +11105,32 @@
         "title": "JwksView",
         "type": "object"
       },
+      "LadderLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "mdm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mdm"
+          }
+        },
+        "required": [
+          "code",
+          "mdm"
+        ],
+        "title": "LadderLevel",
+        "type": "object"
+      },
       "LaneCount": {
         "additionalProperties": false,
         "properties": {
@@ -12568,6 +12594,16 @@
             },
             "title": "Texts",
             "type": "array"
+          },
+          "visit_ladder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisitLadder"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12576,6 +12612,7 @@
           "texts",
           "analysis",
           "findings",
+          "visit_ladder",
           "claim",
           "estimate",
           "history",
@@ -22566,6 +22603,36 @@
           "practice_name"
         ],
         "title": "VerifiedDomain",
+        "type": "object"
+      },
+      "VisitLadder": {
+        "additionalProperties": false,
+        "properties": {
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LadderLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "mdm_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mdm Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "family",
+          "levels",
+          "mdm_steps"
+        ],
+        "title": "VisitLadder",
         "type": "object"
       },
       "VisitTypeBody": {

@@ -17,6 +17,7 @@ __all__ = [
     "needed_mdm",
     "reaches",
     "verdict_for",
+    "visit_ladder",
 ]
 
 VERDICTS = {"lower": "upcoded", "raise": "downcoded", "keep": "supported", "review": "unconfirmed"}
@@ -25,6 +26,7 @@ PROBLEMS = "problems"
 ELEMENTS_TO_MEET = 2
 TIME_NEED = "a total time of {minutes} minutes or more on the date of service"
 ANY_TIME_NEED = "a total time on the date of service"
+LADDER_MIN_LEVELS = 2
 
 
 def verdict_for(action: str) -> str | None:
@@ -38,6 +40,18 @@ def needed_mdm(code: str | None) -> str | None:
     family, index = position
     leveled = [item for item in family.levels if item.mdm in MDM_LEVELS]
     return MDM_LEVELS[0] if leveled[0] == family.levels[index] else family.levels[index].mdm
+
+
+def visit_ladder(code: str | None) -> dict[str, Any] | None:
+    position = em_position(code) if code else None
+    if position is None or len(position[0].levels) < LADDER_MIN_LEVELS:
+        return None
+    family = position[0]
+    return {
+        "family": family.label,
+        "levels": [{"code": level.code, "mdm": level.mdm or None} for level in family.levels],
+        "mdm_steps": list(MDM_LEVELS),
+    }
 
 
 def reaches(count: EvidenceCount, code: str) -> bool:

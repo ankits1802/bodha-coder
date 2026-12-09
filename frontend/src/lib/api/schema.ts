@@ -6062,6 +6062,10 @@ export interface components {
         JwksView: {
             keys: components["schemas"]["PublicJwk"][];
         };
+        LadderLevel: {
+            code: string;
+            mdm: string | null;
+        };
         LaneCount: {
             due_soon: number;
             total: number;
@@ -6301,6 +6305,7 @@ export interface components {
             requests: components["schemas"]["AddendumRequestView"][];
             sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
+            visit_ladder: components["schemas"]["VisitLadder"] | null;
         };
         NoteExportRecord: {
             again: boolean;
@@ -7753,6 +7758,11 @@ export interface components {
         VerifiedDomain: {
             domain: string;
             practice_name: string;
+        };
+        VisitLadder: {
+            family: string;
+            levels: components["schemas"]["LadderLevel"][];
+            mdm_steps: string[];
         };
         VisitTypeBody: {
             visit_type: string;
