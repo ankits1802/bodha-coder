@@ -312,7 +312,12 @@ The findings have four tabs, with **History** at the end of the row:
 - **Overview** starts, while anything holds approval, with **Needs a decision**: one line for each item to
   settle first (a missing reason, an item compliance sent back, a billed code Bodha could not confirm, a
   critical audit risk while compliance holds the note), with where it lives. Click one to open its tab and row
-  with the item in focus. A tab holding such an item carries a small orange dot. Then it leads with the
+  with the item in focus. A tab holding such an item carries a small orange dot. When another note Bodha has
+  read is the same visit (the same patient, provider and date of service), the card first says **Same visit
+  as** and names that note, with a link to it. The note waits in **Needs a coder** as "Same visit as another
+  note" and cannot be approved, alone, in bulk or in a sampled round, until someone decides: an admin voids one
+  of the two notes, or you press **Separate visits** and give the reason (two real visits that day). The
+  decision clears both notes and is kept in **History** with who made it and why. Then it leads with the
   **Suggested code** in large figures, the billed code struck beside it with the
   estimated difference, and one line with the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
@@ -527,7 +532,9 @@ Compliance decisions are signed, like approvals. The person who flagged a note c
 **Same day** panel checks each provider's day for **Time over a plausible day**, **Cloned text** (two
 notes of that day share a copied passage that is not an approved template), **High-level share** (a visit
 family whose two highest levels are more than 15 points above the CMS share for the provider's specialty,
-with five or more visits), **Admission with another visit** and **Two visits for one patient**.
+with five or more visits), **Admission with another visit** and **Two visits for one patient**. These are
+for reading; two notes of one patient by one provider on one day are held separately, as **Same visit**, until
+someone decides.
 
 ### More of your work
 
@@ -812,7 +819,11 @@ upload**) to be taken there with the files.
    **Payor for all** (recommended, never required) and **Visit type** in one go.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
    **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
-   file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Left out** (Bodha cannot
+   file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Same visit** (a note of the
+   same patient, provider and date of service is already in Bodha, for example a re-scan or a second export of
+   the visit; the row names that note and links to it, and the file is left out unless you press **Upload
+   anyway**, for two real visits on one day; for a corrected note, open that note and use **Replace PDF**
+   instead), **Left out** (Bodha cannot
    take the file, and the row says why, for example "scan.pdf is larger than 40 MB") or **Optional** (no
    billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
@@ -822,6 +833,10 @@ upload**) to be taken there with the files.
    back the first such file, on whichever page it is. The page then shows **Upload complete**, where the
    keyboard focus lands, and confirms how many are being read; **Open in the review queue** (one batch) or
    **Go to Today**, or **Upload more**. When every file was already uploaded, only **Upload more** is offered.
+   A file Bodha found to be the same visit only while uploading (for example two files of one visit in the same
+   drop) is named under **Same visit, left out**; add it again and press **Upload anyway** if it is a separate
+   visit. Notes that arrive by email, the watched folder or the EHR are never left out this way; once read they
+   wait for the decision below.
 
 #### Thousands of notes at once
 

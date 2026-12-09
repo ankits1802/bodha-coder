@@ -13,8 +13,10 @@ from tests.batches import NoteFile, upload_batch
 from tests.builders import (
     BILLED,
     invite_member,
+    patient_named,
     practice_with_provider,
     read_next_note,
+    report_for,
     sign_in,
 )
 from tests.fakes import NOTE_TEXT, text_pdf
@@ -116,8 +118,8 @@ async def test_notes_being_read_or_waiting_on_the_provider_are_refused_and_the_r
 async def test_an_exported_note_is_refused_as_already_exported_and_the_rest_voided(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     batch_id = await _batch_of(harness, practice, 2)
-    for _ in range(2):
-        await read_next_note(harness, icd_catalog)
+    for index in (1, 2):
+        await read_next_note(harness, icd_catalog, report_for(patient_named(index)))
     exported, ready = sorted(await _statuses(batch_id))
     await keep_i10_with_reason(harness, practice, exported)
     assert (await approve(harness, practice, exported)).status_code == 200

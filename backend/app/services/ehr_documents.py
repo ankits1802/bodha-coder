@@ -222,7 +222,7 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
         return DUPLICATE, held
     try:
         async with shelf.db.begin_nested():
-            await stage_intake_upload(
+            result = await stage_intake_upload(
                 shelf.db,
                 shelf.store,
                 shelf.practice,
@@ -235,7 +235,7 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
     note_id = await _held_note(shelf, sha256)
     if note_id is None:
         raise RuntimeError("an accepted EHR document has no note")
-    return ACCEPTED, note_id
+    return (ACCEPTED if result.accepted else DUPLICATE), note_id
 
 
 async def _held_note(shelf: Shelf, sha256: str) -> str | None:

@@ -161,3 +161,9 @@ screen. `UploadDone.test.tsx` swaps the Sending notes panel for Done and checks 
 Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md) (after review): `claim_next` takes the read
 and its note together `FOR UPDATE SKIP LOCKED` and passes over a read whose note another transaction holds; a
 database error while claiming is logged and the loop polls again instead of stopping the worker.
+
+Amended by [0109](0109-same-visit-duplicates.md): the provider row lock still serialises two requests for one
+provider, and a file stored by a request for another provider (or by intake) in the same moment is now answered
+as already uploaded rather than failing the request: each note goes in with its batch in a savepoint before its PDF
+is stored. A person's upload also leaves out a file whose provider, date of service and patient a note already
+holds, naming it in `same_visits`, unless the file is marked Upload anyway.

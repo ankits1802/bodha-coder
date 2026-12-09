@@ -43,3 +43,6 @@ a 1,366 px laptop; and an upload of files that were all already uploaded opened 
 ## Follows
 
 - 0087's upload defaults are replaced by the order above; its "Check" no longer lets Start reading through.
+- Amended by [0109](0109-same-visit-duplicates.md): a row whose provider, date of service and patient a note already
+  holds shows Same visit and is left out until Upload anyway, like a duplicate until Keep; and a batch now opens
+  with the first note it keeps, so "no empty batch" also holds when another request stores the same file at once.

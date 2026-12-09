@@ -27,4 +27,5 @@ export interface ReviewTabProps {
   supported: SupportedAccept;
   onFocusFinding: (key: string) => void;
   onReveal: (item: Blocker) => void;
+  onReplace: (detail: NoteDetail) => void;
 }

@@ -8,7 +8,7 @@ from app.services.code_sets import next_revision
 from app.services.passage_backfill import backfill_note, unindexed_notes
 from app.worker import index_missing_passages_once
 from tests.api.review_helpers import read_note_for
-from tests.builders import practice_with_provider, reviewed_note
+from tests.builders import patient_named, practice_with_provider, reviewed_note
 
 SINCE = date(2026, 1, 1)
 
@@ -53,7 +53,7 @@ async def test_a_document_without_text_replaces_the_old_passages_and_is_not_pick
 
 async def test_one_pass_keeps_indexing_while_each_batch_comes_back_full(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    names = [f"2026-11-2{day} - REYES MARISOL - 99215 - Progress.pdf" for day in (3, 4, 5)]
+    names = [f"2026-11-2{day} - {patient_named(day)} - 99215 - Progress.pdf" for day in (3, 4, 5)]
     note_ids = [await read_note_for(harness, icd_catalog, practice, name) for name in names]
     async with SessionFactory() as db:
         await db.execute(update(Note).where(Note.id.in_(note_ids)).values(service_date=utcnow().date()))

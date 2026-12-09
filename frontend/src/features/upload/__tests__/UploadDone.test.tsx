@@ -4,8 +4,8 @@ import type { UploadResult } from "@/lib/api/types";
 import { UploadDone } from "../components/UploadDone";
 import { UploadProgress } from "../components/UploadProgress";
 
-const ONE_BATCH: UploadResult = { accepted: ["a.pdf", "b.pdf"], batch_id: "batch-1", batch_ids: ["batch-1"], duplicates: [] };
-const ALL_UPLOADED: UploadResult = { accepted: [], batch_id: null, batch_ids: [], duplicates: ["a.pdf"] };
+const ONE_BATCH: UploadResult = { accepted: ["a.pdf", "b.pdf"], batch_id: "batch-1", batch_ids: ["batch-1"], duplicates: [], same_visits: [] };
+const ALL_UPLOADED: UploadResult = { accepted: [], batch_id: null, batch_ids: [], duplicates: ["a.pdf"], same_visits: [] };
 
 describe("UploadDone", () => {
   it("takes the focus to its heading when it replaces the Sending notes panel", () => {

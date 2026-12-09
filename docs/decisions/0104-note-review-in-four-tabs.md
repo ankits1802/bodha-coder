@@ -156,6 +156,16 @@ A review of the built screen found five gaps; each is closed as follows.
 - Tests: `backend/tests/services/test_visit_ladder.py` and `backend/tests/api/test_visit_ladder_view.py`
   (billed 99215 with 99309 suggested keeps the office ladder).
 
+## Amended 2026-12-09: the same visit needs a decision
+
+[0109](0109-same-visit-duplicates.md) adds a fifth item that holds approval, and it is not a finding: another read
+note of the same provider, date of service and patient. "Needs a decision" lists each such note first, as "Same
+visit as scan-0042.pdf" with the file name a link to that note and Separate visits (secondary, small) for those
+who can approve or confirm the note, which asks for a reason in a dialog and shows the note the server answers.
+The card shows while any item or same visit holds approval, and the Overview tab's "needs a decision" count
+includes the same visits (`reviewTabs.tabItems`, `NoteDetail.same_visits`). `reviewList.isBlocking` is unchanged:
+it judges findings, and the server's approval refusal is the guard for both.
+
 ## Amended 2026-12-09: a held note says so, risk items in words, a frosted top bar
 
 Screenshots of the merged screen found three small gaps.

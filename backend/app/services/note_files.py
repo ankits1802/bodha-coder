@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass
 
 from app.adapters.object_store import ObjectStore
+from app.adapters.pdf_text import DocumentUnreadable, read_first_page_text
 from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
 from app.core.config import MEGABYTE, get_settings
 from app.core.errors import Invalid
@@ -22,6 +23,7 @@ __all__ = [
     "ServedDocument",
     "check_pdf",
     "check_size",
+    "first_page_text",
     "is_note_file",
     "note_file",
     "read_note_file",
@@ -68,6 +70,13 @@ def note_file(name: str, data: bytes) -> NoteFile:
 
 async def read_note_file(name: str, data: bytes) -> NoteFile:
     return await asyncio.to_thread(note_file, name, data)
+
+
+def first_page_text(data: bytes) -> str:
+    try:
+        return read_first_page_text(data)
+    except DocumentUnreadable:
+        return ""
 
 
 async def served_pdf(store: ObjectStore, note: Note) -> ServedDocument:

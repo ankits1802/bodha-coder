@@ -31,9 +31,10 @@ from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
 from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
 from app.services.payers import review_payer
-from app.services.placement import refresh_placement
+from app.services.placement import refresh_placement, refresh_visit_partners
 from app.services.practice_rules import practice_rules, rules_record
 from app.services.repeat_visit_refresh import refresh_later_visits
+from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
@@ -108,7 +109,9 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
+    await lock_visit(db, note)
     await refresh_placement(db, note)
+    await refresh_visit_partners(db, note)
     await refresh_later_visits(db, note)
     await db.commit()
 

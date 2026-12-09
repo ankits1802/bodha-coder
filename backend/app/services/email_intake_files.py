@@ -18,10 +18,10 @@ from app.models import Note, Practice
 from app.services.intake import ALREADY_UPLOADED, arrival_name
 from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
-from app.services.note_files import ONLY_NOTE_FILES
+from app.services.note_files import ONLY_NOTE_FILES, first_page_text
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file
-from app.services.upload_preview import active_places, active_providers, first_page_text
+from app.services.upload_preview import active_places, active_providers
 from app.services.uploads import (
     PlannedBatch,
     UploadFile,

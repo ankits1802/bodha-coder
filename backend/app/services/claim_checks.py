@@ -24,7 +24,7 @@ from app.services.audit_log import record_access
 from app.services.finding import VISIT_KIND, Finding
 from app.services.payers import listed_payer
 from app.services.placement import current_findings
-from app.services.remittance_matching import same_person
+from app.services.remittance_matching import same_patient
 from app.services.review_actions import current_claim, note_for
 from app.services.visit_levels import visit_codes
 
@@ -85,7 +85,11 @@ async def stay_history(db: AsyncSession, note: Note, *, since: date | None = Non
             *window,
         )
     )
-    same = [row for row in rows.all() if _same_patient(note, row.patient_name, row.patient_birth_date)]
+    same = [
+        row
+        for row in rows.all()
+        if same_patient(note.patient_name, note.patient_birth_date, row.patient_name, row.patient_birth_date)
+    ]
     codes = await visit_codes(db, [row.id for row in same])
     return [
         EarlierVisit(row.service_date, row.place_code, codes[row.id], row.specialty, row.provider_id)
@@ -127,12 +131,6 @@ def _zero_day_global(codes: tuple[Code, ...], note: Note) -> frozenset[str]:
     if schedule is None:
         return frozenset()
     return frozenset(code.code for code in codes if code.type == "CPT" and schedule.is_zero_day_global(code.code))
-
-
-def _same_patient(note: Note, name: str, birth_date: date | None) -> bool:
-    if note.patient_birth_date and birth_date and note.patient_birth_date != birth_date:
-        return False
-    return same_person(note.patient_name or "", name)
 
 
 def _note_payer(actor: Actor, note: Note) -> Mapping[str, Any] | None:

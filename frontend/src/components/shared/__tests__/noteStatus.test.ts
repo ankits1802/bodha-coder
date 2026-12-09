@@ -17,6 +17,10 @@ describe("noteStatus", () => {
     expect(noteStatus(ready({ lane: "compliance", lane_reason: "flagged", headline: "Flagged for compliance" })).tone).toBe("warn");
     expect(noteStatus(ready({ lane: "provider", lane_reason: "waiting_on_provider", headline: "Waiting on provider" })).tone).toBe("warn");
     expect(noteStatus(ready({ lane: "approve", lane_reason: "matches", headline: "Matches the note" })).tone).toBe("ok");
+    expect(noteStatus(ready({ lane_reason: "same_visit", headline: "Same visit as another note" }))).toEqual({
+      tone: "warn",
+      label: "Same visit as another note",
+    });
   });
 
   it("tells billed too high from billed too low by the visit code suggestion, not the wording", () => {

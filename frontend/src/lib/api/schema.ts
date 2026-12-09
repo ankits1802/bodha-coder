@@ -2319,6 +2319,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/separate-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["separate_api_notes__note_id__separate_visits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/{note_id}/visit-type": {
         parameters: {
             query?: never;
@@ -5111,7 +5127,7 @@ export interface components {
             id: string;
             impact_cents: number | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
@@ -5178,7 +5194,7 @@ export interface components {
             headline: string | null;
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             patient_name: string | null;
             service_date: string;
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
@@ -5638,6 +5654,7 @@ export interface components {
             place_code: string | null;
             place_read: boolean;
             provider_id: string | null;
+            same_visits: components["schemas"]["PreviewSameVisit"][];
             service_date: string | null;
             to_check: ("provider" | "service_date" | "place")[];
         };
@@ -5684,7 +5701,7 @@ export interface components {
             headline: string | null;
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             patient_name: string | null;
             service_date: string;
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
@@ -6282,7 +6299,7 @@ export interface components {
         NoteChangeRecord: {
             at: string;
             by: string | null;
-            field: "status" | "flag" | "payer" | "assignee" | "visit_type";
+            field: "status" | "flag" | "payer" | "assignee" | "visit_type" | "separate_visit";
             new: string | null;
             old: string | null;
             reason: string | null;
@@ -6325,6 +6342,7 @@ export interface components {
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
+            same_visits: components["schemas"]["SameVisitNote"][];
             sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
             visit_ladder: components["schemas"]["VisitLadder"] | null;
@@ -6352,7 +6370,7 @@ export interface components {
             headline: string | null;
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_age: number | null;
             patient_name: string | null;
@@ -6401,7 +6419,7 @@ export interface components {
             headline: string | null;
             id: string;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
@@ -6766,6 +6784,12 @@ export interface components {
             notify_digest?: boolean | null;
             notify_request_updates?: boolean | null;
         };
+        PreviewSameVisit: {
+            file_name: string;
+            note_id: string;
+            provider_id: string;
+            service_date: string;
+        };
         PreviousIntakeAddress: {
             address: string | null;
             since: string;
@@ -7020,7 +7044,7 @@ export interface components {
             id: string;
             impact_cents: number | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
             patient_name: string | null;
             payer: string | null;
@@ -7040,7 +7064,7 @@ export interface components {
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             overdue: boolean;
             provider_id: string | null;
-            reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             sort: "due" | "impact";
         };
         QueueViewFiltersBody: {
@@ -7048,7 +7072,7 @@ export interface components {
             lane?: ("approve" | "coder" | "provider" | "compliance") | null;
             overdue?: boolean;
             provider_id?: string | null;
-            reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+            reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             sort?: "due" | "impact";
         };
         QueueViews: {
@@ -7281,6 +7305,12 @@ export interface components {
             result: ("agreed" | "changed") | null;
             service_date: string;
         };
+        SameVisitNote: {
+            file_name: string;
+            note_id: string;
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            uploaded_at: string;
+        };
         SampleBody: {
             end: string;
             provider_id?: string | null;
@@ -7384,6 +7414,10 @@ export interface components {
         };
         SenderBody: {
             sender: string;
+        };
+        SeparateVisitsBody: {
+            other_note_id: string;
+            reason: string;
         };
         ServiceTierBody: {
             rate_cents?: number | null;
@@ -7707,6 +7741,7 @@ export interface components {
             batch_id: string | null;
             batch_ids: string[];
             duplicates: string[];
+            same_visits: string[];
         };
         UploadedBatch: {
             counts: {
@@ -13974,7 +14009,7 @@ export interface operations {
         parameters: {
             query?: {
                 lane?: ("approve" | "coder" | "provider" | "compliance") | null;
-                reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned") | null;
+                reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
                 search?: string | null;
                 provider_id?: string | null;
                 group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
@@ -16051,6 +16086,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteState"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    separate_api_notes__note_id__separate_visits_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeparateVisitsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteDetail"];
                 };
             };
             401: {

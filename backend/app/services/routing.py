@@ -14,6 +14,7 @@ __all__ = [
     "COMPLIANCE_LEVEL_GAP",
     "QUESTION_KINDS",
     "RETURNED_LANE_REASON",
+    "SAME_VISIT_LANE_REASON",
     "Placement",
     "choices_for",
     "claim",
@@ -30,6 +31,7 @@ CHANGE_KINDS = (VISIT_KIND, "diagnosis", "code_review", "modifier")
 REPLACING_KINDS = (VISIT_KIND, "diagnosis", "code_review")
 ACCEPTING_CHOICES = ("accept", "add")
 RETURNED_LANE_REASON = "returned"
+SAME_VISIT_LANE_REASON = "same_visit"
 LEVEL_GROUP_OF = {"keep": LEVEL_CORRECT, "raise": BILLED_LOWER, "lower": BILLED_HIGHER, "replace": BILLED_HIGHER}
 ADDED_HEADLINES = (
     (VISIT_KIND, "Visit code missing"),
@@ -47,6 +49,7 @@ class Placement:
 
 
 RETURNED_PLACEMENT = Placement("coder", RETURNED_LANE_REASON, "Returned")
+SAME_VISIT_PLACEMENT = Placement("coder", SAME_VISIT_LANE_REASON, "Same visit as another note")
 
 
 def choices_for(findings: Iterable[Finding], decisions: Mapping[str, str]) -> dict[str, str]:
@@ -71,6 +74,7 @@ def place(
     awaiting_provider: bool,
     billed_diagnoses: bool,
     returned: bool = False,
+    same_visit: bool = False,
 ) -> Placement:
     em = next((item for item in findings if item.kind == VISIT_KIND), None)
     severe = [item for item in findings if item.kind == "audit_risk" and item.severity in SEVERE_AUDIT]
@@ -80,6 +84,8 @@ def place(
         return _compliance_placement(flagged, gap)
     if awaiting_provider:
         return Placement("provider", "waiting_on_provider", "Waiting on provider")
+    if same_visit:
+        return SAME_VISIT_PLACEMENT
     if returned:
         return RETURNED_PLACEMENT
     changes = [item for item in findings if _needs_coder(item, billed_diagnoses=billed_diagnoses)]

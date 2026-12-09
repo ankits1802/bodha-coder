@@ -34,6 +34,7 @@ from app.services.request_askers import asker_in
 from app.services.review_actions import allowed_choices, current_claim, note_for
 from app.services.round_members import live_membership
 from app.services.routing import choices_for
+from app.services.same_visits import open_same_visits
 from app.services.worklists import assignee_name, summary
 
 PROVIDER_FIELDS = ("id", "name", "credential", "specialty", "channel")
@@ -75,7 +76,22 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
         "requests": await _requests(db, note.id),
         "sample": await _sample(db, note.id),
+        "same_visits": await _same_visits(db, note),
     }
+
+
+async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
+    if note.status != "ready":
+        return []
+    return [
+        {
+            "note_id": row.id,
+            "file_name": row.file_name,
+            "status": row.status,
+            "uploaded_at": row.uploaded_at.isoformat(),
+        }
+        for row in await open_same_visits(db, note)
+    ]
 
 
 def _visit_ladder(findings: list[Finding]) -> dict[str, Any] | None:

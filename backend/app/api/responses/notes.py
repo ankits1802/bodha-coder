@@ -50,6 +50,7 @@ __all__ = [
     "ReturnReason",
     "ReturnRecord",
     "ReturnView",
+    "SameVisitNote",
     "ScanPage",
     "ScanWord",
     "TextRevision",
@@ -329,6 +330,13 @@ class NoteSample(View):
     result: SampleResult | None
 
 
+class SameVisitNote(View):
+    note_id: str
+    file_name: str
+    status: NoteStatus
+    uploaded_at: str
+
+
 class LadderLevel(View):
     code: str
     mdm: str | None
@@ -352,6 +360,7 @@ class NoteDetail(View):
     history: NoteHistory
     requests: list[AddendumRequestView]
     sample: NoteSample | None
+    same_visits: list[SameVisitNote]
 
 
 class ScanWord(View):

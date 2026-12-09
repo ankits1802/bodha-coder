@@ -13,10 +13,13 @@ __all__ = [
     "FileMatch",
     "Matched",
     "ProviderRef",
+    "SeenPatient",
+    "birth_date_in",
     "match_file",
     "patient_in",
     "place_in",
     "provider_in",
+    "seen_patient",
     "service_date_in",
     "text_dates",
 ]
@@ -36,6 +39,7 @@ FILE_NAME_PATIENT = 0.85
 CHECK_BELOW = 0.8
 MAX_NAME_WORDS = 4
 DOB_LOOKBEHIND = 24
+FULL_YEAR_DIGITS = 4
 MONTHS = {
     name: number
     for number, names in enumerate(
@@ -70,6 +74,7 @@ DATE_LABEL = re.compile(
     re.IGNORECASE,
 )
 DOB_LABEL = re.compile(r"\b(?:dob|d\.o\.b|date\s+of\s+birth|birth\s*date|born)\b", re.IGNORECASE)
+LABEL_GAP = re.compile(r"[\s:#.-]*")
 PATIENT_LABEL = re.compile(r"\b(?:patient\s+name|patient)\b\s*[:#-]\s*", re.IGNORECASE)
 PLACE_LABEL = re.compile(r"\b(?:place\s+of\s+service|pos)\b\s*[:#-]?\s*", re.IGNORECASE)
 NPI_DIGITS = re.compile(r"(?<!\d)(\d{10})(?!\d)")
@@ -118,6 +123,12 @@ class Matched[T]:
 
 
 NOTHING: Matched = Matched(None, 0.0)
+
+
+@dataclass(frozen=True)
+class SeenPatient:
+    name: str | None
+    birth_date: date | None
 
 
 @dataclass(frozen=True)
@@ -209,6 +220,20 @@ def patient_in(text: str, from_name: str | None) -> Matched[str]:
     return Matched(from_name, FILE_NAME_PATIENT) if from_name else NOTHING
 
 
+def birth_date_in(text: str) -> date | None:
+    for label in DOB_LABEL.finditer(text):
+        found = DATE.match(text, LABEL_GAP.match(text, label.end()).end())
+        day = _date_of(found) if found and _full_year(found) else None
+        if day is not None:
+            return day
+    return None
+
+
+def seen_patient(text: str, from_name: str | None) -> SeenPatient:
+    flat = " ".join(text.split())
+    return SeenPatient(patient_in(flat, from_name).value, birth_date_in(flat))
+
+
 def text_dates(text: str) -> list[tuple[date, int]]:
     found: list[tuple[date, int]] = []
     for match in DATE.finditer(text):
@@ -225,6 +250,10 @@ def _labelled_date(text: str, today: date) -> date | None:
         if day is not None and day <= today:
             return day
     return None
+
+
+def _full_year(match: re.Match[str]) -> bool:
+    return match["uy"] is None or len(match["uy"]) == FULL_YEAR_DIGITS
 
 
 def _after_birth_label(text: str, at: int) -> bool:

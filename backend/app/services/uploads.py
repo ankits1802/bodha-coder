@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
-from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -19,8 +19,11 @@ from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
+from app.services.held_files import held_digests, unless_held
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, first_page_text, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer
+from app.services.same_visits import Visit, visit_held
+from app.services.upload_matching import seen_patient
 
 UPLOADED_NOTES = "uploaded notes"
 UPLOAD_SOURCE = "upload"
@@ -30,6 +33,7 @@ INTAKE_ACTOR = SystemActor("bodha-intake", "Bodha intake")
 FHIR_ACTOR = SystemActor("bodha-ehr", "Bodha EHR connection")
 SYSTEM_ACTORS = {INTAKE_SOURCE: INTAKE_ACTOR, FHIR_SOURCE: FHIR_ACTOR}
 NO_PAYER = ""
+ACCEPTED, HELD, SAME_VISIT = "accepted", "held", "same_visit"
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,7 @@ class UploadFile:
     visit_type: str | None
     payer: str | None = None
     original: bytes | None = None
+    upload_anyway: bool = False
 
     @property
     def as_sent(self) -> bytes:
@@ -67,6 +72,7 @@ class UploadResult:
     accepted: list[str]
     duplicates: list[str]
     sent_before: list[str] = field(default_factory=list)
+    same_visits: list[str] = field(default_factory=list)
 
     @property
     def batch_id(self) -> str | None:
@@ -193,6 +199,7 @@ def _combined(results: list[UploadResult]) -> UploadResult:
         [name for result in results for name in result.accepted],
         [name for result in results for name in result.duplicates],
         [name for result in results for name in result.sent_before],
+        [name for result in results for name in result.same_visits],
     )
 
 
@@ -256,22 +263,21 @@ async def _store_batch(
     usual: str | None,
 ) -> UploadResult:
     plan, files = planned
-    digests = {file_digest(file) for file in files}
-    if not digests - await held_digests(db, uploader.practice_id, digests):
-        earlier = run.opened.get(plan) if digests & run.stored else None
-        return _held_result([earlier] if earlier else [], [], files, run)
-    batch = await _open_batch(db, uploader, plan, run.opened)
-    accepted, held = [], []
-    for file in files:
-        note = await _add_note(db, store, uploader, batch, file, payer=_note_payer(file, usual))
-        (accepted if note else held).append(file)
-    return _held_result([batch.id], [file.name for file in accepted], held, run)
-
-
-def _held_result(batch_ids: list[str], accepted: list[str], held: list[UploadFile], run: RunSoFar) -> UploadResult:
+    outcomes = [
+        (file, await _add_note(db, store, uploader, plan, file, opened=run.opened, payer=_note_payer(file, usual)))
+        for file in files
+    ]
+    held = [file for file, outcome in outcomes if outcome == HELD]
     sent_before = [file.name for file in held if file_digest(file) in run.stored]
-    duplicates = [file.name for file in held if file_digest(file) not in run.stored]
-    return UploadResult(batch_ids, accepted, duplicates, sent_before)
+    kept = any(outcome == ACCEPTED for _, outcome in outcomes) or bool(sent_before)
+    batch_id = run.opened.get(plan) if kept else None
+    return UploadResult(
+        [batch_id] if batch_id else [],
+        [file.name for file, outcome in outcomes if outcome == ACCEPTED],
+        [file.name for file in held if file_digest(file) not in run.stored],
+        sent_before,
+        [file.name for file, outcome in outcomes if outcome == SAME_VISIT],
+    )
 
 
 async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, opened: OpenBatches) -> Batch:
@@ -290,7 +296,6 @@ async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, op
     )
     db.add(batch)
     await db.flush()
-    opened[plan] = batch.id
     return batch
 
 
@@ -305,52 +310,67 @@ async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> N
 
 
 async def _add_note(
-    db: AsyncSession, store: ObjectStore, uploader: Uploader, batch: Batch, file: UploadFile, *, payer: str | None
-) -> Note | None:
+    db: AsyncSession,
+    store: ObjectStore,
+    uploader: Uploader,
+    plan: UploadPlan,
+    file: UploadFile,
+    *,
+    opened: OpenBatches,
+    payer: str | None,
+) -> str:
     sha256 = file_digest(file)
     if await held_digests(db, uploader.practice_id, {sha256}):
-        return None
-    billed = billed_codes_for(file)
-    facts = parse_note_filename(file.name)
-    note_id = new_id()
-    key = note_document_key(uploader.practice_id, note_id)
-    await store.put(key, file.data, content_type=PDF_TYPE)
+        return HELD
+    if await _visit_seen_before(db, uploader, plan, file):
+        return SAME_VISIT
+    note = _new_note(uploader, plan, file, sha256, payer=payer)
+
+    async def place() -> None:
+        note.batch_id = (await _open_batch(db, uploader, plan, opened)).id
+        db.add(note)
+
+    if not await unless_held(db, place):
+        return HELD
+    opened[plan] = note.batch_id
+    await store.put(note.file_key, file.data, content_type=PDF_TYPE)
     if file.original is not None:
-        await store.put(word_original_key(key), file.original, content_type=DOCX_TYPE)
-    note = Note(
+        await store.put(word_original_key(note.file_key), file.original, content_type=DOCX_TYPE)
+    db.add(_billed_set(note.id, uploader, billed_codes_for(file)))
+    await request_analysis(db, note, reason="upload")
+    return ACCEPTED
+
+
+async def _visit_seen_before(db: AsyncSession, uploader: Uploader, plan: UploadPlan, file: UploadFile) -> bool:
+    if uploader.source != UPLOAD_SOURCE or file.upload_anyway:
+        return False
+    text = await asyncio.to_thread(first_page_text, file.data)
+    seen = seen_patient(text, parse_note_filename(file.name).patient_name)
+    visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date)
+    return await visit_held(db, uploader.practice_id, visit)
+
+
+def _new_note(uploader: Uploader, plan: UploadPlan, file: UploadFile, sha256: str, *, payer: str | None) -> Note:
+    note_id = new_id()
+    return Note(
         id=note_id,
         practice_id=uploader.practice_id,
-        batch_id=batch.id,
-        provider_id=batch.provider_id,
-        file_key=key,
+        provider_id=plan.provider_id,
+        file_key=note_document_key(uploader.practice_id, note_id),
         file_name=file.name[:255],
         file_sha256=sha256,
         file_bytes=len(file.data),
-        patient_name=facts.patient_name,
-        service_date=batch.service_date,
-        visit_type=file.visit_type or batch.visit_type,
-        place_code=batch.place_code,
-        due_at=due_at(batch.service_date, uploader.zone),
+        patient_name=parse_note_filename(file.name).patient_name,
+        service_date=plan.service_date,
+        visit_type=file.visit_type or plan.visit_type,
+        place_code=plan.place_code,
+        due_at=due_at(plan.service_date, uploader.zone),
         payer=payer,
     )
-    db.add(note)
-    await db.flush()
-    db.add(_billed_set(note_id, uploader, billed))
-    await request_analysis(db, note, reason="upload")
-    return note
 
 
 def file_digest(file: UploadFile) -> str:
     return hashlib.sha256(file.data).hexdigest()
-
-
-async def held_digests(db: AsyncSession, practice_id: str, digests: Collection[str]) -> set[str]:
-    rows = await db.scalars(
-        select(Note.file_sha256).where(
-            Note.practice_id == practice_id, Note.file_sha256.in_(sorted(digests)), Note.status != VOIDED
-        )
-    )
-    return set(rows.all())
 
 
 def _billed_set(note_id: str, uploader: Uploader, billed: tuple[Code, ...]) -> CodeSet:

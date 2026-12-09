@@ -64,6 +64,7 @@ LANE_REASONS = (
     "questions",
     "matches",
     "returned",
+    "same_visit",
 )
 DEFAULT_TIME_ZONE = "America/Chicago"
 DEFAULT_SAMPLE_CORRECT = 5

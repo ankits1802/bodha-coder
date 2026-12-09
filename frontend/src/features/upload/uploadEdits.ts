@@ -53,6 +53,7 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       pageOne: "read",
       refusal: null,
       serverDuplicate: preview.duplicate,
+      sameVisits: preview.same_visits,
     };
   });
 }

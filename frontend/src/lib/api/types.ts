@@ -125,6 +125,7 @@ export type AddendumAnswer = Schemas["AddendumAnswer"];
 export type AddendumRequestView = Schemas["AddendumRequestView"];
 export type RequestStatus = AddendumRequestView["status"];
 export type NoteDetail = Schemas["NoteDetail"];
+export type SameVisitNote = Schemas["SameVisitNote"];
 export type VisitLadder = Schemas["VisitLadder"];
 export type LadderLevel = Schemas["LadderLevel"];
 export type EstimateLine = Schemas["EstimateLine"];
@@ -156,6 +157,7 @@ export type PayerFlagRule = PayerFlag["rule"];
 export type PayerFlagSeverity = PayerFlag["severity"];
 
 export type FilePreview = Schemas["FilePreview"];
+export type PreviewSameVisit = Schemas["PreviewSameVisit"];
 export type MatchConfidence = Schemas["MatchConfidence"];
 export type UploadResult = Schemas["UploadResult"];
 export type UploadedBatch = Schemas["UploadedBatch"];
@@ -551,6 +553,7 @@ export interface FileDetail extends FilePlacement {
   billed: string | null;
   visit_type: string | null;
   payer: string | null;
+  upload_anyway: boolean;
 }
 
 export interface UploadPlan extends FilePlacement {

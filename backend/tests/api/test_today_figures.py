@@ -7,7 +7,7 @@ from tests.api.quality_helpers import matching_report, read_lower_billed_note, r
 from tests.api.request_rows import date_requests
 from tests.api.review_helpers import read_note_for, review_settings
 from tests.api.round_helpers import GREEN, check, draw
-from tests.builders import invite_member, practice_with_provider, sign_in
+from tests.builders import invite_member, patient_named, practice_with_provider, sign_in
 
 FIGURES = "/api/today/figures"
 CODER = "cora@lakeside.example.com"
@@ -18,7 +18,7 @@ async def _week_of_notes(harness, icd_catalog):
     for index in (1, 2):
         await read_note(harness, practice, icd_catalog, index, matching_report())
     await read_lower_billed_note(harness, practice, icd_catalog, 3)
-    asked = await read_note_for(harness, icd_catalog, practice, "asked.pdf")
+    asked = await read_note_for(harness, icd_catalog, practice, f"2026-11-25 - {patient_named(4)} - 99215 - Asked.pdf")
     await ask_provider(harness, practice.admin, asked)
     await date_requests(asked, asked_at=utcnow() - timedelta(hours=49))
     return practice

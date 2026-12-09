@@ -15,6 +15,11 @@ interface UploadDoneProps {
   onMore: () => void;
 }
 
+function LeftOut({ names, listed, counted }: { names: string[]; listed: (names: string) => string; counted: (count: number) => string }) {
+  if (names.length === 0) return null;
+  return <InlineAlert tone="warn">{names.length > NAMES_LISTED ? counted(names.length) : listed(names.join(", "))}</InlineAlert>;
+}
+
 export function UploadDone({ result, onMore }: UploadDoneProps) {
   const words = UPLOAD_TEXT.done;
   const heading = useFocusWhen<HTMLHeadingElement>(true);
@@ -26,11 +31,8 @@ export function UploadDone({ result, onMore }: UploadDoneProps) {
         {words.title}
       </h2>
       {accepted > 0 ? <InlineAlert tone="ok">{words.accepted(accepted)}</InlineAlert> : null}
-      {result.duplicates.length > 0 ? (
-        <InlineAlert tone="warn">
-          {result.duplicates.length > NAMES_LISTED ? words.duplicateCount(result.duplicates.length) : words.duplicates(result.duplicates.join(", "))}
-        </InlineAlert>
-      ) : null}
+      <LeftOut names={result.duplicates} listed={words.duplicates} counted={words.duplicateCount} />
+      <LeftOut names={result.same_visits} listed={words.sameVisits} counted={words.sameVisitCount} />
       <div className="flex flex-wrap gap-2.5">
         {accepted > 0 ? (
           <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">

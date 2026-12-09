@@ -72,6 +72,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
     supported: { toAccept, onAcceptAll: toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null, pending: decisions.savingKey === ALL_KEYS },
     onFocusFinding: focus.focusIn,
     onReveal: openBlocker,
+    onReplace: props.onReplace,
   };
   const tabs = tabItems(detail, groups, view.tab);
   const history = (

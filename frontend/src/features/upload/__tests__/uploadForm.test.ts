@@ -32,9 +32,9 @@ describe("makeUploadForm", () => {
     expect(form.get("visit_type")).toBe("Established patient");
     expect(form.get("provider_id")).toBeNull();
     expect(JSON.parse(String(form.get("details")))).toEqual([
-      { billed: "99215, I10", visit_type: null, provider_id: "prov-1", service_date: "2026-11-25", place_code: "11", payer: "payer-medicare" },
-      { billed: null, visit_type: null, provider_id: "prov-2", service_date: "2026-11-24", place_code: "31", payer: null },
-      { billed: "99204", visit_type: "New patient", provider_id: "prov-1", service_date: "2026-11-25", place_code: "11", payer: null },
+      { billed: "99215, I10", visit_type: null, provider_id: "prov-1", service_date: "2026-11-25", place_code: "11", payer: "payer-medicare", upload_anyway: false },
+      { billed: null, visit_type: null, provider_id: "prov-2", service_date: "2026-11-24", place_code: "31", payer: null, upload_anyway: false },
+      { billed: "99204", visit_type: "New patient", provider_id: "prov-1", service_date: "2026-11-25", place_code: "11", payer: null, upload_anyway: false },
     ]);
     expect((form.getAll("files") as File[]).map((file) => file.name)).toEqual([
       "2026-11-25 - REYES MARISOL - 99215.pdf",

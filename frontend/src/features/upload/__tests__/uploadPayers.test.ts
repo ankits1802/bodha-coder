@@ -26,6 +26,7 @@ function preview(change: Partial<FilePreview>): FilePreview {
     file_name: "a.pdf",
     cpt: null,
     duplicate: false,
+    same_visits: [],
     provider_id: "prov-medicare",
     service_date: "2026-11-24",
     place_code: "11",

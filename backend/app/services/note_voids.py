@@ -13,7 +13,9 @@ from app.models import VOIDED, AddendumRequest, Analysis, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
+from app.services.placement import refresh_placement, refresh_visit_partners
 from app.services.round_members import leave_if_moved, lock_open_rounds
+from app.services.same_visits import open_same_visits
 
 __all__ = [
     "ALREADY_VOIDED",
@@ -23,6 +25,7 @@ __all__ = [
     "REASON_LENGTH",
     "VOIDABLE_UNREAD",
     "VOIDED_NOTE",
+    "given_reason",
     "refuse_voided",
     "restore_note",
     "void_locked_notes",
@@ -33,6 +36,7 @@ __all__ = [
 REASON_LENGTH = 2000
 VOIDABLE_UNREAD = ("queued", "failed")
 READING = "reading"
+READY = "ready"
 ALREADY_VOIDED, BEING_READ, READ_BY_BODHA, OPEN_REQUEST = "voided", "reading", "read", "provider_request"
 VOIDED_NOTE = "this note is voided; an admin can restore it"
 VOIDED_ACTION, RESTORED_ACTION = "voided note", "restored note"
@@ -51,7 +55,7 @@ def refuse_voided(note: Note) -> None:
 
 
 async def void_notes(db: AsyncSession, actor: Actor, note_ids: list[str], reason: str) -> list[str]:
-    why = _reason(reason)
+    why = given_reason(reason)
     notes = await _locked_notes(db, actor, note_ids)
     refusals = await void_refusals(db, actor, notes)
     for note in notes:
@@ -71,10 +75,12 @@ async def void_locked_notes(db: AsyncSession, actor: Actor, notes: Sequence[Note
     await lock_open_rounds(db, [note.id for note in notes])
     for note in notes:
         await _void(db, actor, note, why)
+    for note in notes:
+        await refresh_visit_partners(db, note)
 
 
 async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str) -> Note:
-    why = _reason(reason)
+    why = given_reason(reason)
     note = (await _locked_notes(db, actor, [note_id]))[0]
     if note.status != VOIDED:
         raise Conflict("only a voided note can be restored")
@@ -84,6 +90,7 @@ async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str
     note.voided_at, note.voided_by, note.void_reason = None, None, None
     if restored == "queued":
         await request_analysis(db, note, reason="restored")
+    await _place_restored(db, note)
     record_note_change(db, actor, note, "status", old=VOIDED, new=restored, reason=why)
     record_access(db, actor, RESTORED_ACTION, note_id=note.id, detail=f"back to {restored}")
     try:
@@ -94,7 +101,7 @@ async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str
     return note
 
 
-def _reason(reason: str) -> str:
+def given_reason(reason: str) -> str:
     why = reason.strip()
     if not why:
         raise Invalid("give the reason")
@@ -149,6 +156,12 @@ async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:
     record_note_change(db, actor, note, "status", old=previous, new=VOIDED, reason=why)
     record_access(db, actor, VOIDED_ACTION, note_id=note.id, detail=f"was {previous}")
     await leave_if_moved(db, note, None)
+
+
+async def _place_restored(db: AsyncSession, note: Note) -> None:
+    if note.status == READY and await open_same_visits(db, note):
+        await refresh_placement(db, note)
+    await refresh_visit_partners(db, note)
 
 
 async def _refuse_taken_file(db: AsyncSession, note: Note) -> None:

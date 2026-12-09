@@ -20,6 +20,7 @@ export function mergedResult(earlier: UploadResult | null, next: UploadResult): 
     batch_ids: batchIds,
     accepted: [...earlier.accepted, ...next.accepted],
     duplicates: [...earlier.duplicates, ...next.duplicates],
+    same_visits: [...earlier.same_visits, ...next.same_visits],
   };
 }
 

@@ -5,7 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import Response
 
-from app.api.blinding import SightedDecider, SightedReader
+from app.api.blinding import SightedDecider, SightedReader, sighted
 from app.api.bodies import (
     AssignBody,
     BilledBody,
@@ -19,6 +19,7 @@ from app.api.bodies import (
     PointersBody,
     RestoreNoteBody,
     RetryBody,
+    SeparateVisitsBody,
     VisitTypeBody,
     VoidNotesBody,
 )
@@ -64,6 +65,7 @@ from app.services import (
     note_voids,
     reminders,
     review_actions,
+    separate_visits,
 )
 from app.services.note_files import DOCX_TYPE, PDF_TYPE
 from app.services.override_reasons import OverrideReason, checked_reason
@@ -73,6 +75,7 @@ from app.services.written_questions import WrittenInput
 router = APIRouter(prefix="/notes", tags=["notes"], route_class=ExactRoute)
 Decider = Annotated[Actor, Depends(require(*DECIDERS))]
 Approver = Annotated[Actor, Depends(require(*APPROVERS))]
+SightedApprover = Annotated[Actor, Depends(sighted(*APPROVERS))]
 
 
 def override(body: OverrideBody) -> OverrideReason:
@@ -202,6 +205,14 @@ async def restore(
 ) -> dict[str, str]:
     note = await note_voids.restore_note(db, actor, note_id, body.reason)
     return {"status": note.status}
+
+
+@router.post("/{note_id}/separate-visits", response_model=NoteDetail)
+async def separate(
+    note_id: str, body: SeparateVisitsBody, db: Db, actor: SightedApprover, store: Store
+) -> dict[str, Any]:
+    await separate_visits.confirm_separate_visits(db, actor, note_id, body.other_note_id, body.reason)
+    return await note_view.note_detail(db, store, actor, note_id)
 
 
 @router.put("/{note_id}/visit-type", response_model=NoteState)

@@ -33,6 +33,7 @@ from app.services.placement import current_decisions, current_findings
 from app.services.provider_messages import send_now
 from app.services.review_actions import current_claim, new_decision, note_for, open_note
 from app.services.round_members import SampleCheck, excluded_from_bulk, on_approved
+from app.services.same_visits import open_same_visits
 from app.services.sealed_records import APPROVAL_EVENT, COMPLIANCE_EVENT
 from app.services.sealing import person_signer, seal_snapshot
 from app.services.signatures import person_signature
@@ -41,6 +42,7 @@ __all__ = [
     "APPROVED_REASON",
     "COMPLIANCE_DECISIONS",
     "ROUND_STATEMENT",
+    "SAME_VISIT_REFUSAL",
     "SHARED_ROUND_STATEMENT",
     "SIGNED_STATEMENTS",
     "UNCONFIRMED_REFUSAL",
@@ -59,6 +61,7 @@ UNCONFIRMED_REFUSAL = (
 )
 MISSING_REASONS = "choose a reason for each choice that departs from Bodha before approving"
 UNDECIDED_RETURN = "decide again on what compliance returned before approving"
+SAME_VISIT_REFUSAL = "another note holds the same visit; void one of them or confirm separate visits before approving"
 RETURNED_ALONE = "a note returned by compliance is approved on its own"
 AWAITING_COMPLIANCE = "this note is waiting for compliance, so only compliance can approve it"
 COMPLIANCE_DECISIONS = ("confirm", "keep")
@@ -215,6 +218,8 @@ async def _refuse_unready(db: AsyncSession, note: Note, findings: list[Finding])
         raise Conflict(f"{MISSING_REASONS}: {', '.join(missing)}")
     if await undecided_items(db, note, findings):
         raise Conflict(UNDECIDED_RETURN)
+    if await open_same_visits(db, note):
+        raise Conflict(SAME_VISIT_REFUSAL)
 
 
 async def _final_set(db: AsyncSession, actor: Actor, note: Note, codes: tuple[Code, ...], reason: str) -> CodeSet:

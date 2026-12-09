@@ -12,7 +12,7 @@ from app.codes.em_benchmarks import BENCHMARK_FAMILIES, EmBenchmarks, benchmark_
 from app.codes.nursing_stays import EarlierVisit
 from app.codes.same_day import same_day_flags
 from app.services.em_mix import POINTS_LIMIT
-from app.services.remittance_matching import same_person
+from app.services.remittance_matching import same_patient
 from app.services.visit_levels import TOP_LEVELS
 
 __all__ = [
@@ -63,7 +63,7 @@ def level_families(codes: Iterable[str | None], shares: Shares | None) -> list[d
 def repeat_visits(visits: Sequence[DayVisit], service_date: date) -> list[dict[str, str]]:
     found = []
     for first, second in combinations([visit for visit in visits if visit.code], 2):
-        if not _same_patient(first, second):
+        if not same_patient(first.patient_name, first.birth_date, second.patient_name, second.birth_date):
             continue
         earlier = EarlierVisit(service_date, second.place_code, second.code or "", None, second.provider_id)
         flags = same_day_flags(
@@ -96,11 +96,3 @@ def _family_row(family_id: str, counts: Mapping[str, int], shares: Shares | None
         "benchmark": round(benchmark, SHARE_DECIMALS) if benchmark is not None else None,
         "flagged": flagged,
     }
-
-
-def _same_patient(first: DayVisit, second: DayVisit) -> bool:
-    if not first.patient_name or not second.patient_name:
-        return False
-    if first.birth_date and second.birth_date and first.birth_date != second.birth_date:
-        return False
-    return same_person(first.patient_name, second.patient_name)

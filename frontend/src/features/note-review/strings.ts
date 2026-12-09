@@ -67,6 +67,16 @@ export const REVIEW_TEXT = {
   blockers: {
     title: "Needs a decision",
     tab: (count: number) => (count === 1 ? "1 needs a decision" : `${count} need a decision`),
+    sameVisit: "Same visit as",
+    separate: "Separate visits",
+    separateLabel: (name: string) => `Separate visits, ${name}`,
+  },
+  separateDialog: {
+    title: "Separate visits",
+    reason: "Reason",
+    submit: "Confirm",
+    cancel: "Cancel",
+    tooShort: "Write at least 3 characters.",
   },
   details: {
     title: "Details",
@@ -310,6 +320,7 @@ export const REVIEW_TEXT = {
       payer: "Payor",
       assignee: "Assigned to",
       visit_type: "Visit type",
+      separate_visit: "Separate visits",
     } satisfies Record<NoteChangeField, string>,
     noteStatus: {
       queued: "Waiting to be read",

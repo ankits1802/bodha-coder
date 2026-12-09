@@ -262,3 +262,10 @@ case cannot carry, and a second E/M line on one claim is not something Bodha's c
   [0059](0059-payer-known-when-the-note-is-read.md) (the payer step).
 - Not done: CCM and APCM; manifestation codes without "classified elsewhere" in the title; Excludes1 notes qualified
   in words; reading the hospice enrollment or the MDS long-term status.
+
+## Amended 2026-12-09: two notes of one visit are held
+
+`visit_same_day` and `admission_same_day` stay lines to read in the provider day and the note's Same day row. Two
+read notes of one patient by the same provider on one date of service are now also held from approval until one is
+voided or the pair is confirmed as separate visits ([0109](0109-same-visit-duplicates.md)); the patient match of
+the day, of stay history and of that hold is one function, `remittance_matching.same_patient`.

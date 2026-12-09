@@ -3,6 +3,7 @@ import { REVIEW_TEXT } from "../strings";
 import { HistoryEntry, HistoryList, joinMeta } from "./HistoryEntry";
 
 const words = REVIEW_TEXT.history;
+const UNVALUED: readonly NoteChangeRecord["field"][] = ["separate_visit"];
 
 function isNoteStatus(value: string): value is NoteStatus {
   return value in words.noteStatus;
@@ -23,7 +24,7 @@ export function HistoryChanges({ changes }: { changes: NoteChangeRecord[] }) {
           title={
             <>
               <span className="font-medium">{words.field[change.field]}</span>
-              <span>{words.change(changeValue(change, change.old), changeValue(change, change.new))}</span>
+              {UNVALUED.includes(change.field) ? null : <span>{words.change(changeValue(change, change.old), changeValue(change, change.new))}</span>}
             </>
           }
           meta={joinMeta([change.reason, words.by(change.by ?? words.system)])}
