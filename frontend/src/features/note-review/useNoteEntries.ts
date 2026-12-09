@@ -1,30 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQueryParams } from "@/hooks/useQueryParams";
+import { useMemo } from "react";
 import type { NoteDetail } from "@/lib/api/types";
-import { reviewGroups, shownEntries, type ShownEntry } from "./reviewList";
-import { reviewView } from "./reviewView";
+import type { OpenSections } from "./openSections";
+import { reviewGroups } from "./reviewList";
+import { tabEntries, type ShownEntry } from "./reviewTabs";
+import type { ReviewTab } from "./reviewView";
 import { revealFinding } from "./useFindingFocus";
 
 export interface NoteEntries {
   shown: Map<string, ShownEntry>;
-  supportedOpen: boolean;
-  setSupportedOpen: (open: boolean) => void;
   show: (entry: ShownEntry) => void;
+  reach: (key: string) => void;
+  open: (section: string) => void;
 }
 
-export function useNoteEntries(detail: NoteDetail): NoteEntries {
-  const query = useQueryParams();
-  const [supportedOpen, setSupportedOpen] = useState(true);
-  const filter = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") }).filter;
-  const shown = useMemo(() => shownEntries(reviewGroups(detail), filter), [detail, filter]);
+export function useNoteEntries(detail: NoteDetail, tab: ReviewTab, sections: OpenSections): NoteEntries {
+  const shown = useMemo(() => tabEntries(detail, reviewGroups(detail), tab), [detail, tab]);
+
+  function reach(key: string): void {
+    const section = shown.get(key)?.section;
+    if (section) sections.setOpen(section, true);
+  }
+
   return {
     shown,
-    supportedOpen,
-    setSupportedOpen,
+    reach,
+    open: (section) => sections.setOpen(section, true),
     show: (entry) => {
-      if (entry.supported) setSupportedOpen(true);
+      if (entry.section) sections.setOpen(entry.section, true);
       window.requestAnimationFrame(() => revealFinding(entry.row));
     },
   };

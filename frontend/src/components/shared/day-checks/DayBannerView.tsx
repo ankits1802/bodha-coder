@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Panel } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { TextButton } from "@/components/ui/TextButton";
 import type { DayFlag, DayNote, ProviderDay } from "@/lib/api/types";
@@ -46,9 +45,8 @@ export function DayBannerView({ day, noteId }: DayBannerViewProps) {
   const partners = clonedWith(day, noteId);
   const others = day.notes.filter((note) => note.id !== noteId);
   return (
-    <Panel aria-label={DAY_TEXT.bannerLabel} className="flex flex-col gap-2.5 px-4.5 py-3.5">
+    <section aria-label={DAY_TEXT.bannerLabel} className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <h2 className="m-0 font-sans text-callout font-semibold">{DAY_TEXT.title}</h2>
         <DayFlags flags={day.flags} />
         <span className="text-subhead text-secondary tabular-nums">{dayFacts(day).join(" · ")}</span>
       </div>
@@ -64,6 +62,6 @@ export function DayBannerView({ day, noteId }: DayBannerViewProps) {
           ))}
         </ul>
       ) : null}
-    </Panel>
+    </section>
   );
 }

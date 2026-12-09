@@ -1,28 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Panel } from "@/components/ui/Panel";
-import { useQueryParams } from "@/hooks/useQueryParams";
-import type { Choice, Finding, NoteDetail } from "@/lib/api/types";
+import { Tabs } from "@/components/ui/Tabs";
+import type { QueryChanges } from "@/hooks/useQueryParams";
+import type { NoteDetail } from "@/lib/api/types";
 import { decisionOrder } from "../decisionFlow";
-import { codeLabel, latestBilled } from "../findings";
-import { departsWith } from "../overrideReasons";
 import type { ReviewPermissions } from "../permissions";
-import { filterCounts, reviewGroups, shownFilters, supportedToAccept, visibleRows } from "../reviewList";
-import { filterChanges, historyChanges, reviewView } from "../reviewView";
+import { reviewGroups, supportedToAccept } from "../reviewList";
+import { SECTIONS, shownTabs, tabCounts, tabRows } from "../reviewTabs";
+import { historyChanges, tabChanges, type ReviewView } from "../reviewView";
 import { REVIEW_TEXT } from "../strings";
+import type { ReviewTabProps } from "../tabProps";
 import { ALL_KEYS, type Decisions } from "../useDecisions";
 import { useFindingFocus } from "../useFindingFocus";
 import { useFindingKeys } from "../useFindingKeys";
+import type { NoteEntries } from "../useNoteEntries";
 import type { OverridePrompt } from "../useOverridePrompt";
+import { decisionProps, useQuestionControls } from "../usePanelControls";
 import type { ReviewActions } from "../useReviewActions";
-import { BilledCodesEditor } from "./BilledCodesEditor";
-import type { DecisionProps } from "./DecidableRow";
-import { FindingsList, filtersWithExtras } from "./FindingsList";
 import { HistoryDrawer } from "./HistoryDrawer";
-import { ReviewFilterBar } from "./ReviewFilterBar";
-import { SupportedGroup } from "./SupportedGroup";
+import { ReviewTabBody } from "./ReviewTabBody";
+import styles from "./review.module.css";
 
 interface ReviewPanelProps {
   detail: NoteDetail;
@@ -32,103 +32,70 @@ interface ReviewPanelProps {
   prompt: OverridePrompt;
   onReplace: (detail: NoteDetail) => void;
   onAsk: (() => void) | null;
-  supportedOpen: boolean;
-  onSupportedOpen: (open: boolean) => void;
+  view: ReviewView;
+  onView: (changes: QueryChanges) => void;
+  entries: NoteEntries;
 }
 
-export function ReviewPanel(props: ReviewPanelProps) {
-  const { detail, permissions, actions, decisions, prompt, onReplace, onAsk, supportedOpen, onSupportedOpen } = props;
-  const query = useQueryParams();
-  const view = reviewView({ filter: query.get("filter"), tab: query.get("tab"), history: query.get("history") });
-  const [reminded, setReminded] = useState(false);
-  const [editingCodes, setEditingCodes] = useState(false);
-  const groups = reviewGroups(detail);
-  const focus = useFindingFocus(decisionOrder(visibleRows(groups, view.filter)));
-  const toAccept = permissions.decide ? supportedToAccept(groups) : [];
-  useFindingKeys({ detail, permissions, focus, prompt, decisions, toAccept, onEditCodes: () => setEditingCodes(true) });
+const PANEL = "min-w-0 focus-visible:outline-offset-[-2px] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain";
 
-  async function remind(requestId: string, extend: boolean): Promise<void> {
-    setReminded((await actions.remind(requestId, extend)).ok);
+export function ReviewPanel(props: ReviewPanelProps) {
+  const { detail, permissions, decisions, prompt, view, onView, entries } = props;
+  const [editingCodes, setEditingCodes] = useState(false);
+  const groups = useMemo(() => reviewGroups(detail), [detail]);
+  const focus = useFindingFocus(decisionOrder(tabRows(groups, view.tab)), entries.reach);
+  const toAccept = permissions.decide ? supportedToAccept(groups) : [];
+  const questions = useQuestionControls(props.actions, permissions, props.onAsk);
+
+  function editCodes(): void {
+    if (view.tab !== "overview") onView(tabChanges(view, "overview"));
+    entries.open(SECTIONS.billed);
+    setEditingCodes(true);
   }
 
-  const decision: DecisionProps = {
-    editable: permissions.decide,
-    savingKey: decisions.savingKey,
-    currentKey: focus.currentKey,
-    onChoose: prompt.request,
-    onPicked: (finding: Finding, choice: Choice) => {
-      if (!departsWith(finding, choice)) focus.moveAfter(finding.key);
-    },
-    prompt: {
-      ...prompt,
-      confirm: (override) => {
-        const finding = prompt.pending?.finding;
-        prompt.confirm(override);
-        if (finding) focus.moveAfter(finding.key);
-      },
-    },
+  useFindingKeys({ detail, permissions, focus, prompt, decisions, toAccept, onEditCodes: editCodes });
+
+  const tab: ReviewTabProps = {
+    detail,
+    groups,
+    permissions,
+    questions,
+    decision: decisionProps(permissions, decisions, prompt, focus),
+    billed: { editing: editingCodes, onEditing: setEditingCodes, onSaved: props.onReplace },
+    supported: { toAccept, onAcceptAll: toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null, pending: decisions.savingKey === ALL_KEYS },
+    onFocusFinding: focus.focusIn,
   };
-  const questions = {
-    onAsk,
-    requests: {
-      canManage: () => permissions.remind,
-      canAskAgain: permissions.askAgain,
-      remind: (requestId: string, extend: boolean) => void remind(requestId, extend),
-      remindPending: actions.remindPending,
-      remindMessage: actions.remindError ?? (reminded ? REVIEW_TEXT.questions.reminded : null),
-      cancel: (requestId: string) => void actions.cancelRequest(requestId),
-      cancelPending: actions.cancelPending,
-      askAgain: (requestId: string) => void actions.askAgain(requestId),
-      askAgainPending: actions.askAgainPending,
-    },
-  };
-  const supported = (
-    <SupportedGroup
-      findings={groups.supported}
-      texts={detail.texts}
-      open={supportedOpen}
-      onToggle={() => onSupportedOpen(!supportedOpen)}
-      onAcceptAll={toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null}
-      pending={decisions.savingKey === ALL_KEYS}
-    />
+  const counts = tabCounts(detail, groups);
+  const tabs = shownTabs(detail, groups, view.tab).map((value) => ({ value, label: REVIEW_TEXT.tabs[value], count: counts[value] }));
+  const history = (
+    <Button variant="plain" size="sm" onClick={() => onView(historyChanges(view, true))}>
+      {REVIEW_TEXT.historyOpen}
+    </Button>
   );
 
-  const counts = filterCounts(groups);
-
   return (
-    <Panel aria-label={REVIEW_TEXT.reviewLabel} className="min-w-0 flex-[1_1_34rem]" data-usage-step="findings">
-      <ReviewFilterBar
-        filter={view.filter}
-        filters={shownFilters(counts, view.filter, filtersWithExtras(detail, questions))}
-        counts={counts}
-        onFilter={(filter) => query.update(filterChanges(view, filter))}
-        onHistory={() => query.update(historyChanges(view, true))}
-      />
-      {decisions.error ? (
-        <div className="px-5 pt-4">
-          <InlineAlert tone="bad">{decisions.error}</InlineAlert>
+    <section aria-label={REVIEW_TEXT.reviewLabel} data-usage-step="findings" className="flex min-w-0 flex-col bg-surface lg:min-h-0 lg:flex-[1.25_1_0]">
+      <Tabs
+        label={REVIEW_TEXT.tabsLabel}
+        tabs={tabs}
+        value={view.tab}
+        onChange={(next) => onView(tabChanges(view, next))}
+        headerClassName="flex flex-none flex-wrap items-center justify-between gap-3 px-4 pt-3.5 pb-2 sm:px-7"
+        panelClassName={PANEL}
+        actions={history}
+      >
+        {decisions.error ? (
+          <div className="px-4 pt-4 sm:px-7">
+            <InlineAlert tone="bad">{decisions.error}</InlineAlert>
+          </div>
+        ) : null}
+        <div key={view.tab} className={`px-4 pt-5 pb-12 sm:px-7 ${styles.rise}`}>
+          <ReviewTabBody tab={view.tab} props={tab} />
         </div>
-      ) : null}
-      <FindingsList
-        detail={detail}
-        groups={groups}
-        filter={view.filter}
-        decision={decision}
-        questions={questions}
-        supported={supported}
-        onFocusFinding={focus.focusIn}
-      />
-      <BilledCodesEditor
-        noteId={detail.note.id}
-        codes={latestBilled(detail.history).map(codeLabel)}
-        editable={permissions.decide}
-        editing={editingCodes}
-        onEditing={setEditingCodes}
-        onSaved={onReplace}
-      />
+      </Tabs>
       <div data-usage-step="history" className="contents">
-        <HistoryDrawer open={view.history} detail={detail} onClose={() => query.update(historyChanges(view, false))} />
+        <HistoryDrawer open={view.history} detail={detail} onClose={() => onView(historyChanges(view, false))} />
       </div>
-    </Panel>
+    </section>
   );
 }

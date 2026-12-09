@@ -132,3 +132,5 @@ on the PDF is drawn in its parts, runs of at least four of its words that togeth
 it, each with the tone's tint and underline and a dashed line in the tone's colour along its top, named by its
 words and ", part of the quote". Only a quote with no such part is listed as not placed, and the heading counts
 the quotes placed in part. Whole matches are unchanged.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): the PDF's scrolling region is as tall as the note column on a wide screen.

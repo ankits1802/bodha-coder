@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { decisionOrder } from "../decisionFlow";
+import { reviewGroups } from "../reviewList";
+import { decisionSections, shownTabs, tabCounts, tabEntries, tabRows } from "../reviewTabs";
+import { finding, noteDetail } from "./fixtures";
+import { ALL, LOWER } from "./reviewSet";
+
+const MEAT = finding({ key: "dx:E78.5", title: "Hyperlipidemia", detail: { meat: "Assessed, statin continued.", status: "supported" } });
+const READ = { analysis: { status: "succeeded", cdi: { codeLinkingOpportunities: [{ diagnosis: "E11.65 with N18.30", relatedFindings: "", suggestion: "Link them" }] }, audit: { overallComplianceScore: 93.6 } } as never };
+
+describe("what each tab holds", () => {
+  const groups = reviewGroups(noteDetail(ALL));
+
+  it("moves through the changes and suspected conditions on the overview, and through the questions on their tab", () => {
+    expect(decisionOrder(tabRows(groups, "overview"))).toEqual(["mod:25", "em", "addon:96127", "dx:E11.65", "hcc:18"]);
+    expect(decisionOrder(tabRows(groups, "questions"))).toEqual(["cdiq-1"]);
+    expect(tabRows(groups, "audit").map((row) => row.finding.key)).toEqual(["risk-1", "risk-2", "finding:0"]);
+    expect(tabRows(groups, "cdi")).toEqual([]);
+  });
+
+  it("leads every highlight on the overview to its row and the section that holds it", () => {
+    const entries = tabEntries(noteDetail(ALL), groups, "overview");
+    expect(entries.get("em")).toEqual({ row: "em", section: "changes" });
+    expect(entries.get("gap-1")).toEqual({ row: "dx:E11.65", section: "changes" });
+    expect(entries.get("hcc:18")).toEqual({ row: "hcc:18", section: "hcc" });
+    expect(entries.get("dx:I10")).toEqual({ row: "dx:I10", section: "supported" });
+    expect(entries.has("cdiq-1")).toBe(false);
+    expect(entries.has("risk-1")).toBe(false);
+  });
+
+  it("gives each audit risk and specificity gap its own row to open, and leaves the MEAT rows open", () => {
+    const detail = noteDetail([...ALL, MEAT]);
+    const audit = tabEntries(detail, reviewGroups(detail), "audit");
+    expect(audit.get("risk-1")).toEqual({ row: "risk-1", section: "risk-1" });
+    const cdi = tabEntries(detail, reviewGroups(detail), "cdi");
+    expect(cdi.get("gap-2")).toEqual({ row: "gap-2", section: "gap-2" });
+    expect(cdi.get("dx:E78.5")).toEqual({ row: "dx:E78.5", section: null });
+    expect(cdi.has("em")).toBe(false);
+  });
+
+  it("opens the sections that need a decision", () => {
+    expect([...decisionSections(groups)]).toEqual(["changes"]);
+    const compliance = reviewGroups(noteDetail(ALL, { note: { lane: "compliance" } as never }));
+    expect([...decisionSections(compliance)]).toEqual(["changes", "risk-1"]);
+    expect([...decisionSections(reviewGroups(noteDetail([{ ...LOWER, decided: true }])))]).toEqual([]);
+  });
+});
+
+describe("the tab row", () => {
+  it("counts the CDI items, shows the audit score and counts the questions", () => {
+    const detail = noteDetail(ALL, READ);
+    expect(tabCounts(detail, reviewGroups(detail))).toEqual({ overview: null, cdi: 3, audit: 94, questions: 1 });
+  });
+
+  it("shows a tab only when it has something, or when it is the one chosen", () => {
+    const detail = noteDetail([LOWER]);
+    expect(shownTabs(detail, reviewGroups(detail), "overview")).toEqual(["overview"]);
+    expect(shownTabs(detail, reviewGroups(detail), "audit")).toEqual(["overview", "audit"]);
+    const full = noteDetail(ALL);
+    expect(shownTabs(full, reviewGroups(full), "overview")).toEqual(["overview", "cdi", "audit", "questions"]);
+  });
+});

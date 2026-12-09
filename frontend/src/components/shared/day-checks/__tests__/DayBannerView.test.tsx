@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DayBannerView } from "../DayBannerView";
+import { daySummary, isQuietDay } from "../dayFacts";
 import { BUSY_DAY, QUIET_DAY } from "./fixtures";
 
 vi.mock("next/link", () => ({
@@ -53,5 +54,18 @@ describe("DayBannerView", () => {
     expect(screen.getByRole("region", { name: "Same provider, same day" })).toHaveTextContent(
       "2 notes · 35 min documented · Office visit, established patient 0% at the two highest levels (CMS 61.5%)",
     );
+  });
+});
+
+describe("the day in one line", () => {
+  it("names the day's flags, or says it is clear", () => {
+    expect(daySummary(BUSY_DAY)).toBe("Time over a plausible day, Cloned text, Two visits for one patient");
+    expect(daySummary(QUIET_DAY)).toBe("No same-day issues");
+  });
+
+  it("leaves out a day with this note alone and nothing flagged", () => {
+    expect(isQuietDay(QUIET_DAY)).toBe(false);
+    expect(isQuietDay({ ...QUIET_DAY, notes: QUIET_DAY.notes.slice(0, 1) })).toBe(true);
+    expect(isQuietDay({ ...BUSY_DAY, notes: BUSY_DAY.notes.slice(0, 1) })).toBe(false);
   });
 });

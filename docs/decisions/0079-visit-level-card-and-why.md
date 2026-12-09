@@ -62,3 +62,5 @@ had no questions for the provider unless the CDI task happened to write one.
 Amended by [0087](0087-wider-screens-and-quicker-setup.md): the verdicts read Level correct (green), Billed higher (red), Billed lower (orange) and Could not confirm (grey), and the summary strikes through the billed code.
 
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the visit-level confirmation becomes the provider's two choices: accept the lower level or add an addendum (one addendum at most), approve the higher level or keep the billed one; Disagree is gone.
+
+Amended by [0104](0104-note-review-in-four-tabs.md): the visit-level card becomes the Overview's suggested code, level ladder and meters, with the element table and its notes in the Visit level row of Details.

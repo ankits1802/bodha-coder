@@ -31,6 +31,13 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   const next = day.notes.find((note) => note.patient !== first.trim());
   expect(next).toBeDefined();
   await expectAccessible(page);
+  await expect(page.getByText(REVIEW_TEXT.hero.suggested)).toBeVisible();
+  for (const name of [REVIEW_TEXT.tabs.cdi, REVIEW_TEXT.tabs.audit, REVIEW_TEXT.tabs.questions, REVIEW_TEXT.tabs.overview]) {
+    const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expectAccessible(page);
+  }
 
   const visit = await moveToFinding(page, VISIT_KEY);
   await expect(visit).toContainText("99213");

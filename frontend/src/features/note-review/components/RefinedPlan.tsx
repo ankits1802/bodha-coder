@@ -5,14 +5,13 @@ import { Button } from "@/components/ui/Button";
 import { useCopy } from "@/hooks/useCopy";
 import { planParts } from "../refinedPlan";
 import { REVIEW_TEXT } from "../strings";
-import { ReviewSection } from "./ReviewSection";
 
 const words = REVIEW_TEXT.refined;
 
 export function RefinedPlan({ text }: { text: string }) {
   const copier = useCopy();
   return (
-    <ReviewSection title={words.title}>
+    <div role="group" aria-label={words.title} className="flex flex-col gap-2.5">
       <span className="text-footnote text-secondary">{words.source}</span>
       <p className="m-0 rounded-field border border-dashed border-separator bg-page px-3.5 py-3 whitespace-pre-wrap break-words">
         {planParts(text).map((part, index) =>
@@ -37,6 +36,6 @@ export function RefinedPlan({ text }: { text: string }) {
           </span>
         ) : null}
       </span>
-    </ReviewSection>
+    </div>
   );
 }

@@ -37,6 +37,7 @@ __all__ = [
     "EstimateLine",
     "Finding",
     "FindingAction",
+    "LadderLevel",
     "MipsScope",
     "NoteChangeRecord",
     "NoteDetail",
@@ -52,6 +53,7 @@ __all__ = [
     "ScanPage",
     "ScanWord",
     "TextRevision",
+    "VisitLadder",
     "VoidInfo",
 ]
 
@@ -327,12 +329,24 @@ class NoteSample(View):
     result: SampleResult | None
 
 
+class LadderLevel(View):
+    code: str
+    mdm: str | None
+
+
+class VisitLadder(View):
+    family: str
+    levels: list[LadderLevel]
+    mdm_steps: list[str]
+
+
 class NoteDetail(View):
     note: NoteHeader
     failure: str | None
     texts: list[NoteText]
     analysis: AnalysisView | None
     findings: list[Finding]
+    visit_ladder: VisitLadder | None
     claim: list[str]
     estimate: ClaimEstimates | None
     history: NoteHistory

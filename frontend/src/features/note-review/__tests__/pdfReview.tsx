@@ -6,7 +6,7 @@ import { getNoteDocumentFile, getNoteDocumentWords } from "@/lib/api/notes";
 import type { DocumentWords, NoteText } from "@/lib/api/types";
 import { NotePanel } from "../components/NotePanel";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
-import type { ShownEntry } from "../reviewList";
+import type { ShownEntry } from "../reviewTabs";
 import { finding } from "./fixtures";
 
 export const TEXT = {
@@ -37,8 +37,8 @@ export const SCANNED_WORDS: DocumentWords = {
 const PRESSURE = finding({ key: "dx:I10", action: "keep", title: "Hypertension", reasoning: "Monitored with vitals", evidence: ["blood pressure 150/90"] });
 const KNEE = finding({ key: "cdiq-1", kind: "cdi_query", action: "ask", title: "Which knee", evidence: ["Knee pain on both sides"] });
 const SHOWN = new Map<string, ShownEntry>([
-  ["dx:I10", { row: "dx:I10", supported: true }],
-  ["cdiq-1", { row: "cdiq-1", supported: false }],
+  ["dx:I10", { row: "dx:I10", section: "supported" }],
+  ["cdiq-1", { row: "cdiq-1", section: null }],
 ]);
 
 export const PRESSURE_QUOTE = "blood pressure 150/90";

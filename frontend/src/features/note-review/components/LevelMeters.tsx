@@ -1,0 +1,47 @@
+import { REVIEW_TEXT } from "../strings";
+import type { LevelRow } from "../visitLevel";
+import styles from "./review.module.css";
+
+const WORDS = REVIEW_TEXT.hero;
+
+function stepOf(steps: string[], value: string | number | null): number {
+  return typeof value === "string" ? steps.indexOf(value) : -1;
+}
+
+export function meterText(row: Pick<LevelRow, "shown" | "needed" | "met">): string {
+  const shown = typeof row.shown === "string" ? row.shown : WORDS.meterNone;
+  if (row.met === false && typeof row.needed === "string") return WORDS.meterShort(shown, row.needed);
+  return row.met === true ? WORDS.meterMet(shown) : shown;
+}
+
+function cellClass(index: number, shown: number, needed: number): string {
+  if (index <= shown) return `bg-inverse ${styles.fill}`;
+  if (index === needed) return "bg-transparent shadow-[inset_0_0_0_1.5px_var(--color-bad)]";
+  return "bg-fill";
+}
+
+function Meter({ row, steps }: { row: LevelRow; steps: string[] }) {
+  const shown = stepOf(steps, row.shown);
+  const needed = stepOf(steps, row.needed);
+  return (
+    <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,13rem)]">
+      <dt className="text-body">{REVIEW_TEXT.level.elements[row.element]}</dt>
+      <dd aria-hidden="true" className="m-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((step, index) => (
+          <span key={step} className={`h-1.5 rounded-full ${cellClass(index, shown, needed)}`} />
+        ))}
+      </dd>
+      <dd className="col-start-2 m-0 text-subhead text-secondary sm:col-start-auto">{meterText(row)}</dd>
+    </div>
+  );
+}
+
+export function LevelMeters({ rows, steps }: { rows: LevelRow[]; steps: string[] }) {
+  return (
+    <dl className="m-0 flex flex-col gap-3">
+      {rows.map((row) => (
+        <Meter key={row.element} row={row} steps={steps} />
+      ))}
+    </dl>
+  );
+}

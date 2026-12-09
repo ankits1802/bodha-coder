@@ -4,7 +4,8 @@ import { getClaimChecks } from "@/lib/api/claimChecks";
 import { ApiError } from "@/lib/api/errors";
 import type { ClaimChecks } from "@/lib/api/types";
 import { ClaimChecksPanel } from "../ClaimChecksPanel";
-import { claimCheckItems } from "../claimCheckItems";
+import { claimCheckItems, claimCheckSummary } from "../claimCheckItems";
+import { useClaimChecks } from "../useClaimChecks";
 
 vi.mock("@/lib/api/claimChecks", () => ({ getClaimChecks: vi.fn() }));
 
@@ -21,6 +22,10 @@ const CHECKS: ClaimChecks = {
   payer_flags: [{ rule: "complexity_with_25", severity: "denial", codes: ["99214-25", "G2211"] }],
 };
 
+function Checks({ noteId, claim }: { noteId: string; claim: string[] }) {
+  return <ClaimChecksPanel checks={useClaimChecks(noteId, claim)} />;
+}
+
 function rows(): HTMLElement[] {
   return within(screen.getByRole("list", { name: "Claim checks" })).getAllByRole("listitem");
 }
@@ -28,7 +33,7 @@ function rows(): HTMLElement[] {
 describe("ClaimChecksPanel", () => {
   it("lists each edit and payor flag with a dot and a word", async () => {
     vi.mocked(getClaimChecks).mockResolvedValue(CHECKS);
-    render(<ClaimChecksPanel noteId="note-1" claim={["99214", "20610"]} />);
+    render(<Checks noteId="note-1" claim={["99214", "20610"]} />);
 
     expect(await screen.findByText("Bypassed with 59")).toBeInTheDocument();
     const listed = rows();
@@ -45,7 +50,7 @@ describe("ClaimChecksPanel", () => {
 
   it("says when the claim is clean and the payor is not set", async () => {
     vi.mocked(getClaimChecks).mockResolvedValue({ ...CHECKS, edits: [], payer: null, payer_flags: [] });
-    render(<ClaimChecksPanel noteId="note-2" claim={["99213"]} />);
+    render(<Checks noteId="note-2" claim={["99213"]} />);
 
     expect(await screen.findByText("No claim edits")).toBeInTheDocument();
     expect(screen.getByText("Payor not set")).toBeInTheDocument();
@@ -53,7 +58,7 @@ describe("ClaimChecksPanel", () => {
 
   it("shows the error with a retry", async () => {
     vi.mocked(getClaimChecks).mockRejectedValue(new ApiError(404, "not_found", "note not found"));
-    render(<ClaimChecksPanel noteId="note-3" claim={[]} />);
+    render(<Checks noteId="note-3" claim={[]} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Note not found");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
@@ -61,9 +66,20 @@ describe("ClaimChecksPanel", () => {
 
   it("shows loading until the checks arrive", () => {
     vi.mocked(getClaimChecks).mockReturnValue(new Promise(() => {}));
-    render(<ClaimChecksPanel noteId="note-4" claim={[]} />);
+    render(<Checks noteId="note-4" claim={[]} />);
 
     expect(screen.getByText("Checking the claim")).toBeInTheDocument();
+  });
+});
+
+describe("claimCheckSummary", () => {
+  it("names the one edit, counts several, and says when the claim is clean", () => {
+    expect(claimCheckSummary(CHECKS)).toBe("5 claim edits");
+    expect(claimCheckSummary({ ...CHECKS, edits: [], payer_flags: [{ rule: "g2211_replaced", severity: "denial", codes: ["G2211"] }] })).toBe(
+      "G2211 replaced by modifier B1",
+    );
+    expect(claimCheckSummary({ ...CHECKS, edits: [], payer_flags: [] })).toBe("No claim edits");
+    expect(claimCheckSummary({ ...CHECKS, edits: [], payer_flags: [], payer: null })).toBe("No claim edits");
   });
 });
 

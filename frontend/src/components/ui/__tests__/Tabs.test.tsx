@@ -60,4 +60,15 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Setup" })).toHaveAttribute("tabindex", "0");
     expect(screen.getByRole("tab", { name: "Team" })).toHaveAttribute("tabindex", "-1");
   });
+
+  it("shows a count beside a label and keeps the header's own actions beside the tabs", () => {
+    render(
+      <Tabs label="Findings" tabs={[{ value: "overview", label: "Overview" }, { value: "audit", label: "Audit readiness", count: 94 }]} value="overview" onChange={vi.fn()} actions={<button type="button">History</button>}>
+        <p>Overview panel</p>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tab", { name: /^Audit readiness\s*94$/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "History" })).toBeInTheDocument();
+  });
 });

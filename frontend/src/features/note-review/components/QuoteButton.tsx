@@ -5,36 +5,51 @@ import type { HighlightTone } from "@/lib/highlight";
 import { useQuoteFocus } from "../quoteFocus";
 import { REVIEW_TEXT } from "../strings";
 
+export type QuoteVariant = "inline" | "block";
+
 interface QuoteButtonProps {
   quote: string;
   tone?: HighlightTone | null;
+  variant?: QuoteVariant;
 }
 
-export function QuoteButton({ quote, tone = null }: QuoteButtonProps) {
+const LOOKS: Record<QuoteVariant, { button: string; text: string }> = {
+  inline: {
+    button: "text-footnote text-secondary underline decoration-dotted underline-offset-2 hover:text-label aria-pressed:text-label",
+    text: "text-footnote text-secondary",
+  },
+  block: {
+    button: "rounded-chip text-body leading-relaxed text-label hover:underline hover:decoration-dotted hover:underline-offset-4",
+    text: "text-body leading-relaxed text-label",
+  },
+};
+
+export function QuoteButton({ quote, tone = null, variant = "inline" }: QuoteButtonProps) {
   const focus = useQuoteFocus();
-  const quoted = `“${quote}”`;
+  const look = LOOKS[variant];
+  const quoted = variant === "inline" ? `“${quote}”` : quote;
   const text = tone ? <mark className={`text-label ${HIGHLIGHT_TONES[tone]}`}>{quoted}</mark> : quoted;
-  if (!focus) return <span className="text-footnote text-secondary">{text}</span>;
+  if (!focus) return <span className={look.text}>{text}</span>;
   return (
     <button
       type="button"
-      aria-label={`${REVIEW_TEXT.level.showQuote}: ${quoted}`}
+      aria-label={`${REVIEW_TEXT.level.showQuote}: “${quote}”`}
       aria-pressed={focus.focused === quote}
       onClick={() => focus.focus(quote)}
-      className="cursor-pointer border-0 bg-transparent p-0 text-left text-footnote text-secondary underline decoration-dotted underline-offset-2 hover:text-label aria-pressed:text-label"
+      className={`cursor-pointer border-0 bg-transparent p-0 text-left ${look.button}`}
     >
       {text}
     </button>
   );
 }
 
-export function QuoteList({ quotes, tone = null }: { quotes: string[]; tone?: HighlightTone | null }) {
+export function QuoteList({ quotes, tone = null, variant = "inline" }: { quotes: string[]; tone?: HighlightTone | null; variant?: QuoteVariant }) {
   if (quotes.length === 0) return null;
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0">
+    <ul className={`m-0 flex list-none flex-col p-0 ${variant === "block" ? "gap-2.5" : "gap-1"}`}>
       {quotes.map((quote) => (
         <li key={quote}>
-          <QuoteButton quote={quote} tone={tone} />
+          <QuoteButton quote={quote} tone={tone} variant={variant} />
         </li>
       ))}
     </ul>

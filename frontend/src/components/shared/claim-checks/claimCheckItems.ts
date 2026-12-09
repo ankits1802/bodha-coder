@@ -51,6 +51,15 @@ function notice(key: string, tone: StatusTone, status: string): ClaimCheckItem {
   return { key, tone, status, codes: [], detail: null };
 }
 
+const FLAGGED: readonly StatusTone[] = ["bad", "warn"];
+
+export function claimCheckSummary(checks: ClaimChecks): string {
+  const items = claimCheckItems(checks);
+  const flagged = items.filter((item) => FLAGGED.includes(item.tone));
+  if (flagged.length > 1) return WORDS.flagged(flagged.length);
+  return (flagged[0] ?? items[0])?.status ?? WORDS.clean;
+}
+
 export function claimCheckItems(checks: ClaimChecks): ClaimCheckItem[] {
   const items = [...checks.edits.map(editItem), ...checks.payer_flags.map(flagItem)];
   const notices: ClaimCheckItem[] = [];

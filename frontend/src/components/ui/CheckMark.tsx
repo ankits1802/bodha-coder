@@ -1,11 +1,12 @@
 interface CheckMarkProps {
   className?: string;
+  size?: number;
 }
 
-export function CheckMark({ className = "" }: CheckMarkProps) {
+export function CheckMark({ className = "", size = 12 }: CheckMarkProps) {
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={className}>
-      <path d="M2.5 6.4l2.3 2.3 4.7-5.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" className={className}>
+      <polyline points="3,8.5 6.5,12 13,4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter" strokeLinecap="square" />
     </svg>
   );
 }

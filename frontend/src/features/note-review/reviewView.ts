@@ -1,15 +1,26 @@
 import type { QueryChanges } from "@/hooks/useQueryParams";
 import { HISTORY_OPEN } from "@/lib/paths";
-import { REVIEW_FILTERS, type ReviewFilter } from "./reviewList";
 
-const OLD_LINKS: Record<string, ReviewFilter> = {
-  codes: "changes",
+export type ReviewTab = "overview" | "cdi" | "audit" | "questions";
+
+export const REVIEW_TABS: readonly ReviewTab[] = ["overview", "cdi", "audit", "questions"];
+
+const OLD_TABS: Record<string, ReviewTab> = {
+  codes: "overview",
+  wording: "cdi",
+  risk: "audit",
+  hcc: "overview",
+  history: "overview",
+};
+
+const OLD_FILTERS: Record<string, ReviewTab> = {
+  all: "overview",
   questions: "questions",
-  wording: "guidance",
+  changes: "overview",
   audit: "audit",
   risk: "audit",
-  hcc: "hcc",
-  history: "all",
+  hcc: "overview",
+  guidance: "cdi",
 };
 
 export interface ReviewParams {
@@ -19,33 +30,33 @@ export interface ReviewParams {
 }
 
 export interface ReviewView {
-  filter: ReviewFilter;
+  tab: ReviewTab;
   history: boolean;
 }
 
-function isFilter(value: string | null): value is ReviewFilter {
-  return value !== null && (REVIEW_FILTERS as readonly string[]).includes(value);
+function isTab(value: string | null): value is ReviewTab {
+  return value !== null && (REVIEW_TABS as readonly string[]).includes(value);
 }
 
-function oldLink(value: string | null): ReviewFilter | undefined {
-  return value !== null && Object.hasOwn(OLD_LINKS, value) ? OLD_LINKS[value] : undefined;
+function lookup(table: Record<string, ReviewTab>, value: string | null): ReviewTab | undefined {
+  return value !== null && Object.hasOwn(table, value) ? table[value] : undefined;
 }
 
 export function reviewView({ filter, tab, history }: ReviewParams): ReviewView {
   return {
-    filter: isFilter(filter) ? filter : (oldLink(filter) ?? oldLink(tab) ?? "all"),
+    tab: isTab(tab) ? tab : (lookup(OLD_TABS, tab) ?? lookup(OLD_FILTERS, filter) ?? "overview"),
     history: history === HISTORY_OPEN || tab === "history",
   };
 }
 
-function filterParam(filter: ReviewFilter): string | null {
-  return filter === "all" ? null : filter;
+function tabParam(tab: ReviewTab): string | null {
+  return tab === "overview" ? null : tab;
 }
 
-export function filterChanges(view: ReviewView, filter: ReviewFilter): QueryChanges {
-  return { filter: filterParam(filter), tab: null, history: view.history ? HISTORY_OPEN : null };
+export function tabChanges(view: ReviewView, tab: ReviewTab): QueryChanges {
+  return { tab: tabParam(tab), filter: null, history: view.history ? HISTORY_OPEN : null };
 }
 
 export function historyChanges(view: ReviewView, open: boolean): QueryChanges {
-  return { filter: filterParam(view.filter), tab: null, history: open ? HISTORY_OPEN : null };
+  return { tab: tabParam(view.tab), filter: null, history: open ? HISTORY_OPEN : null };
 }

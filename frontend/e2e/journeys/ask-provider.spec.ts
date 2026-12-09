@@ -40,6 +40,8 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expectAccessible(page);
   await send.click();
   await expect(ask).toBeHidden();
+  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.questions}`) }).click();
+  await expect(page).toHaveURL(/[?&]tab=questions/);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
 
   const questions = await nextMessage(day.provider.email, asksProvider(day.practice));

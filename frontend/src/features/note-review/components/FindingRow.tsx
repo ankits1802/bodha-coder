@@ -28,7 +28,7 @@ export function FindingRow({ finding, decision, quote = null, current = false, c
     <li
       data-finding-key={finding.key}
       aria-current={current || undefined}
-      className={`flex scroll-mt-16 scroll-mb-32 flex-col gap-3 border-t border-hairline px-5 py-4 first:border-t-0 ${current ? CURRENT : ""}`}
+      className={`flex scroll-mt-16 scroll-mb-32 flex-col gap-3 border-t border-hairline px-4 py-4 transition-colors first:border-t-0 ${current ? CURRENT : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="flex min-w-0 flex-[1_1_17rem] flex-col gap-1.25">
