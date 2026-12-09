@@ -145,7 +145,7 @@ async def test_compliance_cannot_confirm_a_held_note_while_its_visit_is_open(har
 
 
 async def test_a_same_visit_found_after_the_round_was_drawn_is_left_out_of_the_round_approval(harness, icd_catalog):
-    practice, ids = await green_notes(harness, icd_catalog, 5)
+    practice, ids = await green_notes(harness, icd_catalog, 7)
     round_ = await draw(harness, practice, GREEN)
     await check_all(harness, practice, round_)
     sampled = {sample["note_id"] for sample in round_["samples"]}

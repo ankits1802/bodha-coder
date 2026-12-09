@@ -74,7 +74,7 @@ describe("the same visit in the file table", () => {
     expect(within(line).getByRole("link", { name: "visit.pdf" })).toHaveAttribute("href", "/notes/note-9");
     expect(screen.getByText("1 same visit")).toBeInTheDocument();
     expect(within(line).queryByRole("textbox", { name: "Billed codes for rescan.pdf" })).not.toBeInTheDocument();
-    expect(within(line).getByRole("button", { name: "Provider for rescan.pdf" })).toBeEnabled();
+    expect(within(line).getByRole("combobox", { name: "Provider for rescan.pdf" })).toBeEnabled();
     expect(within(line).getByRole("textbox", { name: "Date of service for rescan.pdf" })).toBeEnabled();
 
     await userEvent.setup().click(within(line).getByRole("button", { name: "Upload anyway, rescan.pdf" }));
