@@ -13,8 +13,8 @@ async function settled(page: Page): Promise<void> {
 }
 
 export async function expectAccessible(page: Page): Promise<void> {
-  await expect(page, "the page has a title once its metadata has streamed in").toHaveTitle(SOME_TEXT);
   await settled(page);
+  await expect(page, "the page has a title once its metadata has streamed in").toHaveTitle(SOME_TEXT);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const blocking = results.violations
     .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
