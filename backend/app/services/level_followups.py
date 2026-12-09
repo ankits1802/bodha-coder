@@ -31,20 +31,18 @@ from app.services.audit_log import SystemActor, record_provider_access, record_s
 from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND
 from app.services.inbox import Notice, notify
-from app.services.level_questions import level_questions
+from app.services.level_questions import LEVEL_SUPPORT_KEY, level_questions
 from app.services.placement import current_findings, refresh_placement
+from app.services.provider_levels import LOWER, RAISE, stored_direction
 
 __all__ = [
     "ADDENDUM",
     "ANSWERED_NOTICE",
-    "LOWER",
-    "RAISE",
     "addendum_already_added",
     "ask_for_addendum",
     "cancel_open_request",
     "direction_of",
     "keep_billed_level",
-    "stored_direction",
     "on_level_closed",
     "reopen_for_review",
     "tell_approver",
@@ -52,10 +50,8 @@ __all__ = [
 
 logger = logging.getLogger("bodha.levels")
 ANSWERED_NOTICE = "level_disagreed"
-LOWER, RAISE = "lower", "raise"
 ADDENDUM = "addendum"
 EXPIRY_ACTOR = SystemActor("bodha-levels", "Bodha")
-SUPPORT_KEY = "level_support"
 SUPPORT_QUESTION = (
     "Is there anything about the problems addressed, the data reviewed or the risk of this visit "
     "that the note does not yet say?"
@@ -66,11 +62,6 @@ NEWS = {
     "keep": "a provider kept the billed visit level",
     "addendum": "a provider is adding an addendum to support the billed visit level",
 }
-
-
-def stored_direction(request: AddendumRequest) -> str | None:
-    stored = request.questions[0].get("direction") if request.questions else None
-    return stored if stored in (LOWER, RAISE) else None
 
 
 async def direction_of(db: AsyncSession, request: AddendumRequest) -> str:
@@ -189,7 +180,7 @@ async def _gap_questions(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
         return [question_payload(item, item.title) for item in gaps]
     return [
         {
-            "key": SUPPORT_KEY,
+            "key": LEVEL_SUPPORT_KEY,
             "text": SUPPORT_QUESTION,
             "topic": "Visit level",
             "section": None,

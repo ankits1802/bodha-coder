@@ -1,10 +1,38 @@
 from app.core.db import SessionFactory
 from app.models import utcnow
 from app.services.provider_messages import send_due_messages
+from tests.api.provider_account_helpers import provider_account
 from tests.api.review_helpers import provider_requests, provider_session, read_note_for, send_morning_messages
-from tests.builders import practice_with_provider
+from tests.builders import practice_with_provider, reviewed_note
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
+WRITTEN = "Please document the decision you made about each blood pressure medication at this visit."
+MISSING_ON_25_NOVEMBER = "Visit of 25 Nov · 2 things missing: Medical necessity · Diagnosis detail"
+NOTE_WORDS = (
+    "Reyes",
+    "Marisol",
+    "female",
+    "2026-11-25",
+    "25 Nov 2026",
+    "99215",
+    "99214",
+    "I10",
+    "E11",
+    "I12",
+    "N18",
+    "R20",
+    "diabetes",
+    "hypertens",
+    "CKD",
+    "kidney",
+    "tingling",
+    "blood pressure",
+    "medication",
+    "stage",
+    "decision",
+    "What stage",
+    "Please document",
+)
 MARISOL = "2026-11-25 - REYES MARISOL - 99215 - Progress.pdf"
 JONAH = "2026-11-25 - PIKE JONAH - 99215 - Progress.pdf"
 VARGA = "varga@clinic.example.com"
@@ -50,7 +78,8 @@ async def test_requests_that_do_not_hold_the_claim_wait_for_one_morning_email(ha
     assert lines[1] == (
         "Practice Admin (Admin) at Lakeside asked about 2 of your visit notes: 2 questions, about 4 minutes."
     )
-    assert lines[2].startswith("Please answer by ")
+    assert lines[2] == "2 visits of 25 Nov · 2 things missing: Diagnosis detail (2)"
+    assert lines[3].startswith("Please answer by ")
     assert "Your answers become a signed addendum on each note, in your own words." in lines
     assert any(line.startswith("Open your requests: ") and "/respond#" in line for line in lines)
     assert lines[lines.index("--") + 1].startswith("You receive this because Lakeside lists you as a provider")
@@ -87,3 +116,41 @@ async def test_a_withdrawn_request_is_mentioned_once_in_the_next_email(harness, 
     assert harness.messenger.subjects[-1] == "1 visit note needs your answers - Lakeside"
     detail = (await harness.client.get(f"/api/notes/{first}", headers=practice.admin)).json()
     assert detail["requests"][0]["status"] == "cancelled" and detail["requests"][0]["cancelled_at"] is not None
+
+
+async def _ask_with_a_written_question(harness, practice, note_id: str) -> None:
+    body = {"questions": [QUESTION], "written": [WRITTEN], "channel": "email"}
+    asked = await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=body)
+    assert asked.status_code == 200, asked.text
+
+
+def _free_of_the_note(body: str) -> bool:
+    return not any(word.lower() in body.lower() for word in NOTE_WORDS)
+
+
+async def test_the_link_email_says_what_the_visit_misses_by_kind_and_nothing_of_the_note(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+
+    await _ask_with_a_written_question(harness, practice, note_id)
+
+    [(_, body)] = _to_provider(harness)
+    lines = body.splitlines()
+    assert lines[2] == MISSING_ON_25_NOVEMBER
+    assert lines[3].startswith("Please answer by ")
+    assert lines[5].startswith("Open your requests: ") and "/respond#" in lines[5]
+    assert _free_of_the_note(body)
+
+
+async def test_the_nudge_says_what_the_visit_misses_by_kind_and_nothing_of_the_note(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await provider_account(harness, practice)
+    before = len(harness.messenger.sent)
+
+    await _ask_with_a_written_question(harness, practice, note_id)
+
+    [(_, body)] = [item for item in harness.messenger.sent[before:] if item[0] == VARGA]
+    lines = body.splitlines()
+    assert lines[1].startswith("1 visit note needs you at Lakeside. Answer by ")
+    assert lines[2] == MISSING_ON_25_NOVEMBER
+    assert lines[3] == f"Sign in to Bodha Assure: https://app.test/my-notes?practice={practice.id}"
+    assert _free_of_the_note(body)

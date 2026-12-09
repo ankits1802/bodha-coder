@@ -6,6 +6,7 @@ import { useAction } from "@/hooks/useAction";
 import type { LevelChangeBody, LevelChangeResult, LevelChangeView, ProviderRequest, SignatureView } from "@/lib/api/types";
 import { LevelChangeForm, type LevelReply } from "./LevelChangeForm";
 import { LevelRows } from "./LevelRows";
+import { MissingCard } from "./MissingCard";
 import { NotePanel } from "./NotePanel";
 import type { NotePlacement } from "./providerNote";
 import type { SessionHandle } from "./providerSession";
@@ -53,6 +54,7 @@ export function LevelSide({ request, change, remembered, providerName, session, 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-separator pt-7 first:border-t-0 first:pt-0">
       <RequestHeader request={request} headingId={headingId} pdf={pdf} />
+      {result ? null : <MissingCard missing={request.missing} />}
       {note === "inline" ? <NotePanel request={request} /> : null}
       {request.level_rows && request.level_rows.length > 0 ? <LevelRows rows={request.level_rows} /> : null}
       {result ? (

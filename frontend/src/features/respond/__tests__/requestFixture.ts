@@ -23,6 +23,7 @@ export function providerRequest(changes: Partial<ProviderRequest> = {}): Provide
     attestation: "This is clinically accurate",
     level_change: null,
     level_rows: null,
+    missing: [{ kind: "diagnosis", count: 1, elements: [] }],
     draft: null,
     preview: null,
     ...changes,

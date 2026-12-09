@@ -103,3 +103,5 @@ keeps the emailed link exactly as before; retiring the link is a later decision.
   instead of sent a link).
 
 Amended by [0103](0103-small-items-of-6-december.md): admins see "Different sign-in email" on a provider's row when the account's email is not the row's.
+
+Amended by [0106](0106-whats-missing-for-the-provider.md): the note page and the link lead with What's missing (`ProviderRequest.missing`, also on the link while `level_rows` stays null) and fold the questions; the nudge carries the deadline and what each visit day is missing.

@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+
+from app.services.provider_missing import DIAGNOSIS, MEDICAL_NECESSITY, OTHER, VISIT_LEVEL, MissingKind
 
 __all__ = [
     "DAILY_SEND",
+    "KIND_LABELS",
+    "MAX_VISITS_LISTED",
     "Asker",
     "Bundle",
+    "VisitMissing",
     "bundle_email",
     "bundle_subject",
     "bundle_text",
@@ -17,6 +23,7 @@ __all__ = [
     "nudge_email",
     "nudge_subject",
     "nudge_text",
+    "visit_lines",
 ]
 
 DAILY_SEND = time(9)
@@ -25,12 +32,27 @@ MINUTES_PER_QUESTION = 1
 OPT_OUT = "Reply STOP to opt out."
 FOOTER_MARK = "--"
 SIGN_IN_ACTION = "Sign in to Bodha Assure"
+MAX_VISITS_LISTED = 10
+LEVEL_TO_CONFIRM = "Visit level to confirm"
+KIND_LABELS = {
+    VISIT_LEVEL: "Visit level",
+    MEDICAL_NECESSITY: "Medical necessity",
+    DIAGNOSIS: "Diagnosis detail",
+    OTHER: "Other questions",
+}
 
 
 @dataclass(frozen=True)
 class Asker:
     name: str
     role: str
+
+
+@dataclass(frozen=True)
+class VisitMissing:
+    day: date
+    notes: int
+    kinds: tuple[MissingKind, ...]
 
 
 @dataclass(frozen=True)
@@ -45,6 +67,7 @@ class Bundle:
     reminder: bool
     contact_phone: str | None
     link: str
+    visits: tuple[VisitMissing, ...]
 
 
 def next_daily_send(now: datetime, zone: ZoneInfo) -> datetime:
@@ -66,6 +89,7 @@ def bundle_email(bundle: Bundle) -> str:
     lines = [
         f"Hello {bundle.provider_name},",
         _asked_line(bundle),
+        *visit_lines(bundle.visits),
         f"Please answer by {_deadline(bundle.deadline)}.",
         "Your answers become a signed addendum on each note, in your own words.",
         f"Open your requests: {bundle.link}",
@@ -94,7 +118,8 @@ def nudge_subject(bundle: Bundle) -> str:
 def nudge_email(bundle: Bundle) -> str:
     lines = [
         f"Hello {bundle.provider_name},",
-        f"{_waiting(bundle)}.",
+        f"{_waiting(bundle)}. Answer by {_deadline(bundle.deadline)}.",
+        *visit_lines(bundle.visits),
         f"{SIGN_IN_ACTION}: {bundle.link}",
         FOOTER_MARK,
         f"You receive this because {bundle.practice_name} lists you as a provider in Bodha Assure.",
@@ -105,6 +130,14 @@ def nudge_email(bundle: Bundle) -> str:
 
 def nudge_text(bundle: Bundle) -> str:
     return f"{_waiting(bundle)}. {SIGN_IN_ACTION}: {bundle.link} {OPT_OUT}"
+
+
+def visit_lines(visits: Sequence[VisitMissing]) -> list[str]:
+    shown = [_visit_line(visit) for visit in visits[:MAX_VISITS_LISTED]]
+    hidden = len(visits) - len(shown)
+    if hidden == 0:
+        return shown
+    return [*shown, "1 more visit day" if hidden == 1 else f"{hidden} more visit days"]
 
 
 def code_email(code: str, minutes: int) -> tuple[str, str]:
@@ -122,6 +155,21 @@ def _asked_line(bundle: Bundle) -> str:
         f"{who} at {bundle.practice_name} asked about {bundle.notes} of your visit notes: "
         f"{questions}, about {minutes} minutes."
     )
+
+
+def _visit_line(visit: VisitMissing) -> str:
+    day = f"{visit.day.day} {visit.day:%b}"
+    heading = f"Visit of {day}" if visit.notes == 1 else f"{visit.notes} visits of {day}"
+    total = sum(kind.count for kind in visit.kinds)
+    if total == 0:
+        return f"{heading} · {LEVEL_TO_CONFIRM}"
+    things = "1 thing missing" if total == 1 else f"{total} things missing"
+    return f"{heading} · {things}: {' · '.join(_kind_label(kind) for kind in visit.kinds)}"
+
+
+def _kind_label(kind: MissingKind) -> str:
+    label = KIND_LABELS[kind.kind]
+    return label if kind.count == 1 else f"{label} ({kind.count})"
 
 
 def _withdrawn_lines(withdrawn: int) -> list[str]:

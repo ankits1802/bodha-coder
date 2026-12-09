@@ -93,6 +93,7 @@ async def test_a_provider_signs_an_addendum_from_their_account(harness, icd_cata
     assert page.status_code == 200, page.text
     [card] = page.json()["requests"]
     assert (card["id"], card["purpose"], card["level_rows"]) == (request_id, "questions", None)
+    assert card["missing"] == [{"kind": "diagnosis", "count": 1, "elements": []}]
 
     body = {
         "items": [{"request_id": request_id, "answers": ANSWERS}],
@@ -124,6 +125,9 @@ async def test_a_provider_answers_a_level_request_from_their_account_without_mon
     rows = card["level_rows"]
     assert [row["element"] for row in rows] == ["problems", "data", "risk", "time"]
     assert {row["needed"] for row in rows[:3]} == {"High"}
+    assert card["missing"] == [{"kind": "visit_level", "count": 3, "elements": ["problems", "data", "risk"]}]
+    assert card["level_change"]["answers"] == ["accept", "addendum"]
+    assert card["level_change"]["steps"] == ["99213", "99214", "99215"]
     shown = json.dumps(page.json())
     assert not any(word.lower() in shown.lower() for word in MONEY_AND_RISK)
 
@@ -152,9 +156,11 @@ async def test_a_provider_with_an_account_gets_a_nudge_without_a_link_token(harn
 
     [(to, body)] = [item for item in harness.messenger.sent[before:] if item[0] == VARGA]
     assert harness.messenger.subjects[-1] == "1 visit note needs you at Lakeside"
-    assert body.splitlines()[:3] == [
-        "Hello Elena Varga,",
-        "1 visit note needs you at Lakeside.",
+    lines = body.splitlines()
+    assert lines[0] == "Hello Elena Varga,"
+    assert lines[1].startswith("1 visit note needs you at Lakeside. Answer by ")
+    assert lines[2:4] == [
+        "Visit of 25 Nov · 1 thing missing: Diagnosis detail",
         f"Sign in to Bodha Assure: https://app.test/my-notes?practice={practice.id}",
     ]
     assert "#" not in body and "/respond" not in body
@@ -202,3 +208,4 @@ async def test_an_answered_level_stays_on_the_note_page_and_cannot_be_answered_t
 
     assert (first.status_code, again.status_code) == (200, 409)
     assert [(item["id"], item["status"]) for item in reloaded.json()["requests"]] == [(card["id"], "answered")]
+    assert reloaded.json()["requests"][0]["missing"] == []

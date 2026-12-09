@@ -8,9 +8,10 @@ from app.ai.cdi import with_undetermined_option
 from app.services.finding import VISIT_KIND, Finding
 from app.services.level_card import gap_elements
 
-__all__ = ["LEVEL_QUESTIONS", "LEVEL_QUESTION_PREFIX", "LevelQuestion", "level_questions"]
+__all__ = ["LEVEL_QUESTIONS", "LEVEL_QUESTION_PREFIX", "LEVEL_SUPPORT_KEY", "LevelQuestion", "level_questions"]
 
 LEVEL_QUESTION_PREFIX = "level:"
+LEVEL_SUPPORT_KEY = "level_support"
 QUESTION_REASON = "The visit level rests on this part of the documentation, which the note does not show."
 UPCODED = "lower"
 

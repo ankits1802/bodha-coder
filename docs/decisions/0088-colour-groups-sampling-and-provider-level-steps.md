@@ -139,3 +139,5 @@ Amended by [0098](0098-today-checks-and-least-certain-samples.md): a round also 
 Amended by [0103](0103-small-items-of-6-december.md): the gap questions sent after **Add an addendum** are recorded as sent by Bodha, following the level request (migration 0042); they still answer to the person who sent the level request.
 
 Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): the two sample shares are chosen on Features as 2%, 5%, 10% or Other (a number field); the pass mark stays a number field and the API is unchanged.
+
+Amended by [0106](0106-whats-missing-for-the-provider.md): a lower level named in `level_changes.ACCEPT_ONLY_LEVEL_CHANGES` (99310 supported as 99309) offers only **Accept 99309**, and an addendum answer to it is refused; the provider page draws the levels as a ladder.

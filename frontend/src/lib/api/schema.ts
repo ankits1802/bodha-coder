@@ -6107,6 +6107,7 @@ export interface components {
             billed: string | null;
             direction: "lower" | "raise";
             shown: string;
+            steps: string[];
         };
         LevelMix: {
             levels: components["schemas"]["LevelMixCount"][];
@@ -6207,6 +6208,11 @@ export interface components {
             measureIds: string[];
             omitted: number;
             source: string;
+        };
+        MissingKind: {
+            count: number;
+            elements: ("problems" | "data" | "risk")[];
+            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
         };
         ModifierComparison: {
             compared: string[];
@@ -6908,6 +6914,7 @@ export interface components {
             id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
             level_rows: components["schemas"]["ProviderLevelRow"][] | null;
+            missing: components["schemas"]["MissingKind"][];
             patient: components["schemas"]["RequestPatient"];
             place_code: string;
             place_name: string | null;

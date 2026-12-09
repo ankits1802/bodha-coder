@@ -29,6 +29,7 @@ const CHANGE: LevelChangeView = {
   shown: "Visit of 25 Nov 2026\nBilled level: 99215\nApproved level: 99214",
   direction: "lower",
   answers: ["accept", "addendum"],
+  steps: ["99213", "99214", "99215"],
 };
 const LEVEL = providerRequest({
   id: "level-1",
@@ -36,6 +37,7 @@ const LEVEL = providerRequest({
   attestation: WORDING,
   level_change: CHANGE,
   level_rows: [{ element: "problems", needed: "High", shown: "Moderate", met: false, quotes: ["Hypertension above goal"] }],
+  missing: [{ kind: "visit_level", count: 1, elements: ["problems"] }],
 });
 
 describe("a provider's note page when signed in", () => {
@@ -61,6 +63,8 @@ describe("a provider's note page when signed in", () => {
       "Needs High · Note shows Moderate",
     );
     expect(getMyNote).toHaveBeenCalledWith("note-1");
+    expect(screen.getByRole("region", { name: "What's missing" })).toHaveTextContent("Each problem you addressed and its status");
+    expect(screen.getByRole("list", { name: "Visit levels" })).toHaveTextContent("99214Supported");
     expect(screen.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/my-notes");
     await user.click(screen.getByRole("radio", { name: "Accept 99214" }));
     await user.click(screen.getByRole("checkbox", { name: WORDING }));
