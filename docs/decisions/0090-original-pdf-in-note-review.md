@@ -126,3 +126,9 @@ together.
   `quoteSpans`, NFKC), `lib/api/__tests__/noteDocumentFile.test.ts`,
   `lib/__tests__/contentSecurityPolicy.test.ts`, `__tests__/proxy.test.ts` and
   `backend/tests/api/test_note_pdf_file.py`.
+
+Amended by [0105](0105-quotes-placed-in-part-on-the-pdf.md): a quote the note text holds that has no whole match
+on the PDF is drawn in its parts, runs of at least four of its words that together cover at least two fifths of
+it, each with the tone's tint and underline and a dashed line in the tone's colour along its top, named by its
+words and ", part of the quote". Only a quote with no such part is listed as not placed, and the heading counts
+the quotes placed in part. Whole matches are unchanged.

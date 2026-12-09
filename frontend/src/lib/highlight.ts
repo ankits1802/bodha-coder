@@ -31,6 +31,12 @@ export interface MarkedRange extends Span {
   keys: string[];
 }
 
+export interface FoldedWord {
+  word: string;
+  start: number;
+  end: number;
+}
+
 interface FoldedText {
   source: string;
   text: string;
@@ -136,6 +142,19 @@ export function quoteSpans(text: string): (quote: string) => Span[] {
   return (quote) => spansOf(note, quote);
 }
 
+export function foldedWords(text: string): FoldedWord[] {
+  const folded = fold(text);
+  const words: FoldedWord[] = [];
+  let from = 0;
+  while (from < folded.text.length) {
+    const space = folded.text.indexOf(" ", from);
+    const to = space < 0 ? folded.text.length : space;
+    if (to > from) words.push({ word: folded.text.slice(from, to), start: folded.starts[from] ?? 0, end: folded.ends[to - 1] ?? 0 });
+    from = to + 1;
+  }
+  return words;
+}
+
 export function quoteFinder(text: string): (quote: string) => boolean {
   const spans = quoteSpans(text);
   return (quote) => spans(quote).length > 0;
@@ -149,12 +168,15 @@ function keysAt(range: Range, all: Range[]): string[] {
   return [...new Set(all.filter((other) => other.start < range.end && range.start < other.end).flatMap((other) => other.keys))];
 }
 
-export function markedRanges(text: string, marks: readonly Mark[]): MarkedRange[] {
-  const note = fold(text);
+export function markedRangesFrom(find: (quote: string) => readonly Span[], marks: readonly Mark[]): MarkedRange[] {
   const all = marks.flatMap((mark) =>
-    spansOf(note, mark.quote).map((span) => ({ ...span, tone: mark.tone, focused: mark.focused === true, keys: mark.keys ?? [] })),
+    find(mark.quote).map((span) => ({ start: span.start, end: span.end, tone: mark.tone, focused: mark.focused === true, keys: mark.keys ?? [] })),
   );
   return withoutOverlaps(all).map((range) => ({ ...range, keys: keysAt(range, all) }));
+}
+
+export function markedRanges(text: string, marks: readonly Mark[]): MarkedRange[] {
+  return markedRangesFrom(quoteSpans(text), marks);
 }
 
 function markedSegment(text: string, range: MarkedRange): Segment {

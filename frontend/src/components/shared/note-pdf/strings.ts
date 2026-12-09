@@ -1,3 +1,10 @@
+function unplacedHeading(count: number, partial: number): string {
+  const one = count === 1;
+  if (partial === 0) return one ? "1 quote could not be placed on the PDF" : `${count} quotes could not be placed on the PDF`;
+  if (partial === 1) return one ? "1 quote could not be placed on the PDF and 1 was placed in part" : `${count} quotes could not be placed on the PDF and 1 was placed in part`;
+  return one ? `1 quote could not be placed on the PDF and ${partial} were placed in part` : `${count} quotes could not be placed on the PDF and ${partial} were placed in part`;
+}
+
 export const NOTE_PDF_TEXT = {
   noteView: { label: "Note view", text: "Text", pdf: "PDF" },
   pdf: {
@@ -6,7 +13,7 @@ export const NOTE_PDF_TEXT = {
     openInNewTab: "Open in new tab",
     failed: "The PDF could not be shown.",
     scan: "This PDF is a scan, so highlights show in Text view",
-    unplaced: (count: number) => (count === 1 ? "1 quote could not be placed on the PDF" : `${count} quotes could not be placed on the PDF`),
+    unplaced: unplacedHeading,
     showAll: (count: number) => `Show all ${count}`,
     showFewer: "Show fewer",
   },

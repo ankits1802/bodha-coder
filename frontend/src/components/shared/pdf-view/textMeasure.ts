@@ -1,4 +1,4 @@
-import type { MeasureText } from "./pdfMarks";
+import type { MeasureText } from "./pdfBoxes";
 
 const MEASURE_PIXELS = 100;
 const FALLBACK_FONT = "sans-serif";

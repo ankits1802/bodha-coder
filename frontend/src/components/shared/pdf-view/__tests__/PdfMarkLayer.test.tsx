@@ -9,6 +9,7 @@ function box(overrides: Partial<MarkBox> = {}): MarkBox {
     key: "0-0",
     highlight: 0,
     first: true,
+    part: false,
     text: "increase metformin",
     tone: "warn",
     focused: false,
@@ -59,6 +60,22 @@ describe("PdfMarkLayer", () => {
     await user.keyboard("{Enter}");
     await user.keyboard(" ");
     expect(onMark).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws a part of a quote in its tone with a dashed line along the top, says so in its name and opens like the whole", async () => {
+    const { onMark, user } = renderLayer([box({ part: true })]);
+    const mark = screen.getByRole("button", { name: "increase metformin, part of the quote" });
+    expect(mark).toHaveClass("hl-warn", "[border-top:1.5px_dashed_var(--color-warn)]");
+
+    await user.click(mark);
+
+    expect(onMark).toHaveBeenLastCalledWith(["dx:E11.65"], mark);
+  });
+
+  it("draws a whole quote without the dashed top line, in every tone", () => {
+    renderLayer([box({ tone: "ok" }), box({ key: "1-0", highlight: 1, tone: "ok", part: true, text: "metformin" })]);
+    expect(screen.getByRole("button", { name: "increase metformin" })).not.toHaveClass("[border-top:1.5px_dashed_var(--color-ok)]");
+    expect(screen.getByRole("button", { name: "metformin, part of the quote" })).toHaveClass("hl-ok", "[border-top:1.5px_dashed_var(--color-ok)]");
   });
 
   it("draws a quote with no finding behind it as decoration only", () => {

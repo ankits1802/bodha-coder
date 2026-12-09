@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { MarkHandler } from "@/components/shared/highlightMarks";
 import type { LoadScanWords, PageText } from "@/components/shared/pdf-view/pdfFile";
 import { PAGE_GUTTER, PdfDocument } from "@/components/shared/pdf-view/PdfDocument";
-import { hasTextLayer, placeMarks, unplacedQuotes, type MarkBox } from "@/components/shared/pdf-view/pdfMarks";
+import { hasTextLayer, placeMarks, quotePlacement, type MarkBox } from "@/components/shared/pdf-view/pdfMarks";
 import { PdfToolbar } from "@/components/shared/pdf-view/PdfToolbar";
 import { canvasTextMeasure } from "@/components/shared/pdf-view/textMeasure";
 import { usePdfDocument, type LoadPdf, type LoadedPage } from "@/components/shared/pdf-view/usePdfDocument";
@@ -42,6 +42,7 @@ interface Marking {
   scan: boolean;
   boxes: MarkBox[][];
   unplaced: string[];
+  partial: number;
 }
 
 const NO_BOXES: MarkBox[][] = [];
@@ -54,8 +55,9 @@ function useMarking(texts: readonly PageText[] | null, marks: Mark[], sources: r
   const measure = useMemo(() => canvasTextMeasure(), []);
   return useMemo(() => {
     if (!texts) return null;
-    if (!hasTextLayer(texts)) return { scan: true, boxes: texts.map(() => []), unplaced: [] };
-    return { scan: false, boxes: placeMarks(texts, marks, measure), unplaced: unplacedQuotes(texts, marks, sources) };
+    if (!hasTextLayer(texts)) return { scan: true, boxes: texts.map(() => []), unplaced: [], partial: 0 };
+    const { unplaced, partial } = quotePlacement(texts, marks, sources);
+    return { scan: false, boxes: placeMarks(texts, marks, sources, measure), unplaced, partial: partial.length };
   }, [texts, marks, sources, measure]);
 }
 
@@ -84,7 +86,7 @@ function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
           {NOTE_PDF_TEXT.pdf.scan}
         </p>
       ) : (
-        <UnplacedQuotes quotes={marking?.unplaced ?? []} onQuote={onQuote} />
+        <UnplacedQuotes quotes={marking?.unplaced ?? []} partial={marking?.partial ?? 0} onQuote={onQuote} />
       )}
       <PdfDocument
         pages={pages}
