@@ -14,10 +14,25 @@ export function meterText(row: Pick<LevelRow, "shown" | "needed" | "met">): stri
   return row.met === true ? WORDS.meterMet(shown) : shown;
 }
 
-function cellClass(index: number, shown: number, needed: number): string {
-  if (index <= shown) return `bg-inverse ${styles.fill}`;
-  if (index === needed) return "bg-transparent shadow-[inset_0_0_0_1.5px_var(--color-bad)]";
-  return "bg-fill";
+type StepState = "filled" | "needed" | "empty";
+
+const STEP_CLASSES: Record<StepState, string> = {
+  filled: `bg-inverse ${styles.fill}`,
+  needed: "relative bg-[color-mix(in_srgb,var(--color-bad)_32%,transparent)]",
+  empty: "bg-fill",
+};
+
+export function stepState(index: number, shown: number, needed: number): StepState {
+  if (index <= shown) return "filled";
+  return index === needed ? "needed" : "empty";
+}
+
+function Step({ state }: { state: StepState }) {
+  return (
+    <span data-step={state} className={`h-1.5 rounded-full ${STEP_CLASSES[state]}`}>
+      {state === "needed" ? <span className="absolute -inset-y-1 right-0 w-0.5 rounded-full bg-bad" /> : null}
+    </span>
+  );
 }
 
 function Meter({ row, steps }: { row: LevelRow; steps: string[] }) {
@@ -28,7 +43,7 @@ function Meter({ row, steps }: { row: LevelRow; steps: string[] }) {
       <dt className="text-body">{REVIEW_TEXT.level.elements[row.element]}</dt>
       <dd aria-hidden="true" className="m-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((step, index) => (
-          <span key={step} className={`h-1.5 rounded-full ${cellClass(index, shown, needed)}`} />
+          <Step key={step} state={stepState(index, shown, needed)} />
         ))}
       </dd>
       <dd className="col-start-2 m-0 text-subhead text-secondary sm:col-start-auto">{meterText(row)}</dd>

@@ -58,8 +58,7 @@ export const RESPOND_TEXT = {
   },
   ladder: {
     label: "Visit levels",
-    supported: "Supported",
-    billed: "Billed",
+    names: { suggested: "Supported", billed: "Billed", both: "Billed and supported" },
   },
   quoted: (text: string) => `“${text}”`,
   section: (name: string) => `Belongs in ${name}`,

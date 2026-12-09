@@ -1,10 +1,10 @@
-import { ToneDot } from "@/components/ui/StatusDot";
+import { LevelLadder } from "@/components/shared/level-ladder/LevelLadder";
+import { ToneDot, type StatusTone } from "@/components/ui/StatusDot";
 import type { Finding, VisitLadder } from "@/lib/api/types";
 import { FORMAT_WORDS, formatMoneyChange } from "@/lib/format";
 import { emDetail, findingStatus, textValue, type FindingStatus } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 import { VERDICT_TONES, visitLevel, type VisitLevel } from "../visitLevel";
-import { LevelLadder } from "./LevelLadder";
 import { LevelMeters } from "./LevelMeters";
 import { SectionLabel } from "./SectionLabel";
 
@@ -42,6 +42,22 @@ function Figures({ em, confirmed }: { em: Finding; confirmed: boolean }) {
   );
 }
 
+function HeroLadder({ ladder, em, suggested, tone }: { ladder: VisitLadder; em: Finding; suggested: string | null; tone: StatusTone }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <SectionLabel>{ladder.family}</SectionLabel>
+      <LevelLadder
+        label={WORDS.ladderLabel(ladder.family)}
+        codes={ladder.levels.map((level) => level.code)}
+        billed={em.code_before}
+        suggested={suggested}
+        tone={tone}
+        names={WORDS.roles}
+      />
+    </div>
+  );
+}
+
 export function OverviewHero({ em, ladder }: OverviewHeroProps) {
   const level = visitLevel(em);
   const status = heroStatus(em, level);
@@ -65,7 +81,7 @@ export function OverviewHero({ em, ladder }: OverviewHeroProps) {
           {summary ? <span className="text-secondary">· {summary}</span> : null}
         </p>
       </div>
-      {ladder ? <LevelLadder ladder={ladder} billed={em.code_before} suggested={confirmed ? em.code_after : null} tone={status.tone} /> : null}
+      {ladder ? <HeroLadder ladder={ladder} em={em} suggested={confirmed ? em.code_after : null} tone={status.tone} /> : null}
       {ladder && meters.length > 0 ? <LevelMeters rows={meters} steps={ladder.mdm_steps} /> : null}
     </section>
   );

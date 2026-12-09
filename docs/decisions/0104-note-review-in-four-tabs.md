@@ -96,3 +96,45 @@ glance, folds every detail into a row that opens in place, and gives CDI and aud
   `AuditTab.test.tsx`, `AuditRow.test.tsx`; `components/shared/claim-checks/__tests__/ClaimChecksPanel.test.tsx`,
   `day-checks/__tests__/DayBannerView.test.tsx`; the journeys `coder-review` (each tab passes axe),
   `ask-provider` and `compliance-ask` (the requests are on Questions).
+
+## Amended 2026-12-09: blockers on the Overview, the phone claim bar and one ladder
+
+A review of the built screen found five gaps; each is closed as follows.
+
+- **What holds approval shows on the Overview.** An item to decide again on Questions, or a critical audit
+  risk while compliance holds the note, showed only on its own tab, so the Overview gave no warning before
+  Approve. The Overview now opens with "Needs a decision" (a warn dot and a bordered card) listing every item
+  `reviewList.isBlocking` marks (a missing override reason, an item to decide again, a billed code Bodha could
+  not confirm, a critical audit risk while compliance holds the note), in tab order: those in Details first
+  (Changes, Risk adjustment), then Audit readiness, then Questions. Each is a button, "Stage of the kidney
+  disease · Questions", that opens the tab and the row that hold it and focuses the item
+  (`reviewTabs.blockers`, `useReveal`, which waits for the tab to show before it focuses). An undecided change
+  that blocks nothing is not listed; its row still opens with Needs decision. Each tab holding one carries a
+  small warn dot, and its name says so ("Questions 3, 1 needs a decision"), through `Tabs`' new `attention`.
+- **The claim bar on a phone is one row.** Below 640 px the bar holds Claim (a disclosure with a chevron,
+  `aria-expanded`), a More menu, and the two main actions side by side: Approve and Ask for addendum for a
+  coder, Keep and Confirm for compliance. Flag for compliance, and compliance's Ask for addendum, move into
+  More. The claim's codes, the estimate and the line about asking the provider unfold above the row from
+  Claim. With Bodha's questions open the secondary reads Approve on a phone and keeps "Approve without asking"
+  as its name; key hints are hidden there and every shortcut still works. Under 380 px Claim shows only its
+  chevron. Wide screens are unchanged. Rejected: three stacked buttons (a quarter of the screen) and
+  truncated labels.
+- **One level ladder.** Note review's ladder and the provider page's were two drawings of one idea. Both now
+  use `components/shared/level-ladder/LevelLadder` (the family's codes, the billed code, the suggested or
+  supported code, the billed ring's tone, the list's name and the words for each mark). The provider page
+  therefore gets the soft halo and the ink line that draws in, and its billed ring takes the status colour
+  (bad for a lower level, warn for a higher one) while its words keep the text colours. The provider form
+  draws no ladder when either code is not among the steps, as before.
+- **Names keep their spaces.** A button labelled with text and a second span lost the space between them in
+  its name ("Questions· 1 to answer", "Audit readiness94", "Visit levelBilled higher"). Every such label
+  (`Disclosure` rows and so `DetailRow`, the Needs decision aside, the audit and gap row titles, `CodeChange`,
+  the counts in `Tabs` and `SegmentedControl`) now puts a JSX space between the parts, the dot inside the
+  second span; inside a flex row the space takes no room.
+- **The target step reads as a target.** The step the billed level needs was a 1.5 px red outline on a 6 px
+  bar, which read as a double line. While the note falls short it is now tinted with the bad colour at a
+  third and closed by a short red goal line at its end, in both themes; met steps and filled steps are as
+  before.
+- Tests: `components/shared/level-ladder/__tests__/LevelLadder.test.tsx`,
+  `features/note-review/__tests__/DecisionNeeded.test.tsx`, `ClaimBar.test.tsx`, `reviewTabs.test.ts`,
+  `OverviewHero.test.tsx`, `ReviewTabs.test.tsx`; `components/ui/__tests__/Tabs.test.tsx`,
+  `Disclosure.test.tsx`, `SegmentedControl.test.tsx`.

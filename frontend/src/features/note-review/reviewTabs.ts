@@ -1,8 +1,10 @@
+import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
 import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiCount, hasCdi, meatRows, specificityGaps } from "./cdiView";
-import { needsDecision, type ReviewGroups, type ReviewRow } from "./reviewList";
+import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
+import { REVIEW_TEXT } from "./strings";
 
 export interface ShownEntry {
   row: string;
@@ -22,7 +24,18 @@ export const SECTIONS = {
   billed: "billed",
 } as const;
 
+export interface Blocker {
+  key: string;
+  title: string;
+  category: ReviewCategory;
+  tab: ReviewTab;
+  section: string | null;
+}
+
 type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests">;
+
+const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", hcc: "overview", audit: "audit", questions: "questions" };
+const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "hcc", "audit", "questions"];
 
 export function tabRows(groups: ReviewGroups, tab: ReviewTab): ReviewRow[] {
   if (tab === "overview") return [...groups.changes, ...groups.hcc];
@@ -72,4 +85,29 @@ function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): bo
 
 export function shownTabs(detail: TabSource, groups: ReviewGroups, current: ReviewTab): ReviewTab[] {
   return REVIEW_TABS.filter((tab) => tab === current || hasContent(detail, groups, tab));
+}
+
+export function blockers(groups: ReviewGroups): Blocker[] {
+  return BLOCKER_ORDER.flatMap((category) =>
+    groups[category]
+      .filter((row) => row.blocking)
+      .map((row) => ({ key: row.finding.key, title: row.finding.title, category, tab: BLOCKER_TABS[category], section: sectionOf(row) })),
+  );
+}
+
+export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
+  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, questions: 0 };
+  for (const item of items) counts[item.tab] += 1;
+  return counts;
+}
+
+export function tabItems(detail: TabSource, groups: ReviewGroups, current: ReviewTab): TabItem<ReviewTab>[] {
+  const counts = tabCounts(detail, groups);
+  const blocked = blockerCounts(blockers(groups));
+  return shownTabs(detail, groups, current).map((value) => ({
+    value,
+    label: REVIEW_TEXT.tabs[value],
+    count: counts[value],
+    attention: blocked[value] > 0 ? REVIEW_TEXT.blockers.tab(blocked[value]) : null,
+  }));
 }

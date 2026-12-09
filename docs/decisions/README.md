@@ -113,7 +113,7 @@ line; their date is the commit that added them.
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | current |
 | [0105](0105-quotes-placed-in-part-on-the-pdf.md) | Quotes placed in part on the PDF | 2026-12-09 | current |
-| [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | current |
+| [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md) |
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.

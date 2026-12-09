@@ -11,11 +11,11 @@ export function CodeChange({ before, after, addedLabel, changedLabel }: CodeChan
   if (before && after && before !== after) {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <CodeChip code={before} variant="old" />
+        <CodeChip code={before} variant="old" />{" "}
         <span aria-hidden="true" className="text-quaternary">
           →
         </span>
-        <span className="sr-only">{changedLabel}</span>
+        <span className="sr-only">{changedLabel}</span>{" "}
         <CodeChip code={after} variant="new" />
       </span>
     );
@@ -23,7 +23,7 @@ export function CodeChange({ before, after, addedLabel, changedLabel }: CodeChan
   if (!before && after) {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <span className="text-footnote text-secondary">{addedLabel}</span>
+        <span className="text-footnote text-secondary">{addedLabel}</span>{" "}
         <CodeChip code={after} variant="new" />
       </span>
     );
