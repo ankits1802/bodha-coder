@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
@@ -7,17 +8,19 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from app.api.bodies import VoidBatchBody
 from app.api.responses.base import ExactRoute
-from app.api.responses.uploads import BatchPage, FilePreview, UploadResult
+from app.api.responses.uploads import BatchPage, FilePreview, UploadResult, VoidedBatch
 from app.api.wiring import Store
 from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
-from app.core.roles import UPLOADERS
-from app.services import batch_progress, upload_preview, uploads
+from app.core.roles import ADMINS, UPLOADERS
+from app.services import batch_progress, batch_voids, upload_preview, uploads
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
+Admin = Annotated[Actor, Depends(require(*ADMINS))]
 DEFAULT_FILE_NAME = "document.pdf"
 REQUEST_BYTES = UPLOAD_REQUEST_MB * MEGABYTE
 
@@ -113,3 +116,8 @@ async def _chosen_files(
 @router.get("/batches", response_model=BatchPage)
 async def batches(db: Db, actor: Uploader, offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
     return await batch_progress.batch_history(db, actor.practice_id, offset=offset)
+
+
+@router.post("/batches/{batch_id}/void", response_model=VoidedBatch)
+async def void_batch(batch_id: str, body: VoidBatchBody, db: Db, actor: Admin) -> dict[str, Any]:
+    return asdict(await batch_voids.void_batch(db, actor, batch_id, body.reason))

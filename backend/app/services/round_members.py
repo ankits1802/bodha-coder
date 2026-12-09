@@ -29,6 +29,7 @@ __all__ = [
     "leave_if_moved",
     "live_member",
     "live_membership",
+    "lock_open_rounds",
     "locked_round",
     "on_approved",
     "reading_closed",
@@ -50,6 +51,14 @@ class SampleCheck:
 
 async def locked_round(db: AsyncSession, round_id: str) -> ReviewRound:
     return await db.get_one(ReviewRound, round_id, with_for_update=True, populate_existing=True)
+
+
+async def lock_open_rounds(db: AsyncSession, note_ids: list[str]) -> None:
+    if not note_ids:
+        return
+    live = select(RoundNote.round_id).where(RoundNote.note_id.in_(note_ids), RoundNote.released_at.is_(None))
+    rounds = select(ReviewRound.id).where(ReviewRound.id.in_(live), ReviewRound.status.in_(OPEN_ROUND_STATUSES))
+    await db.execute(rounds.order_by(ReviewRound.id).with_for_update())
 
 
 async def live_membership(db: AsyncSession, note_id: str) -> tuple[RoundNote, ReviewRound] | None:

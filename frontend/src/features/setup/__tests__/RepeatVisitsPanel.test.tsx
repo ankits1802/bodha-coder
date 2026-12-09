@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRepeatVisits, saveRepeatVisits } from "@/lib/api/practice";
@@ -19,6 +19,13 @@ const DEFAULTS = {
 
 function stored(settings: RepeatVisitsInput, copiedTextDays = 90): RepeatVisits {
   return { ...settings, copied_text_days: copiedTextDays };
+}
+
+function readOut(node: Node): string[] {
+  if (node instanceof HTMLInputElement) return [`[${node.getAttribute("aria-label") ?? ""}]`];
+  if (node instanceof HTMLButtonElement) return [node.getAttribute("aria-label") ?? node.textContent ?? ""];
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent?.trim() ? [node.textContent.trim()] : [];
+  return Array.from(node.childNodes).flatMap(readOut);
 }
 
 describe("repeat visits panel", () => {
@@ -47,6 +54,18 @@ describe("repeat visits panel", () => {
     await waitFor(() => expect(saveRepeatVisits).toHaveBeenCalledWith(chosen));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
     expect(screen.getByRole("spinbutton", { name: "Days, window 1" })).toHaveValue(1);
+  });
+
+  it("reads each window as one line of two labelled number fields and Remove", async () => {
+    vi.mocked(getRepeatVisits).mockResolvedValue(stored(DEFAULTS));
+    render(<RepeatVisitsPanel />);
+
+    const windows = within(await screen.findByRole("list", { name: "Windows" })).getAllByRole("listitem");
+    expect(windows.map(readOut)).toEqual(
+      [1, 2, 3].map((row) => [`[Visits, window ${row}]`, "visits within", `[Days, window ${row}]`, "days", `Remove window ${row}`]),
+    );
+    expect(within(windows[1]!).getByRole("spinbutton", { name: "Visits, window 2" })).toHaveValue(6);
+    expect(within(windows[1]!).getByRole("spinbutton", { name: "Days, window 2" })).toHaveValue(30);
   });
 
   it("shows the copied text window the saved windows give", async () => {

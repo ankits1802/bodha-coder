@@ -139,3 +139,5 @@ What follows:
 Amended by [0099](0099-copied-text-window-follows-repeat-visits.md): the copied-text window now follows the longest window
 ("Not changed: the copied-text window" no longer holds), and by [0100](0100-notes-from-outside-ai-tools.md): signs of an
 outside AI tool are a third pattern risk.
+
+Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): each window is laid out on one line, "[4] visits within [7] days" and Remove, with compact number fields.

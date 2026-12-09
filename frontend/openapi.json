@@ -18031,6 +18031,29 @@
         "title": "RedirectLink",
         "type": "object"
       },
+      "RefusedNote": {
+        "additionalProperties": false,
+        "properties": {
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "reading",
+              "provider_request"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_id",
+          "reason"
+        ],
+        "title": "RefusedNote",
+        "type": "object"
+      },
       "RemindBody": {
         "additionalProperties": false,
         "properties": {
@@ -22584,6 +22607,25 @@
         "title": "VisitTypeBody",
         "type": "object"
       },
+      "VoidBatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "uploaded_by_mistake",
+              "wrong_provider_or_date",
+              "uploaded_twice"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "VoidBatchBody",
+        "type": "object"
+      },
       "VoidInfo": {
         "additionalProperties": false,
         "properties": {
@@ -22667,6 +22709,44 @@
           "reason"
         ],
         "title": "VoidNotesBody",
+        "type": "object"
+      },
+      "VoidedBatch": {
+        "additionalProperties": false,
+        "properties": {
+          "already_voided": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Already Voided",
+            "type": "array"
+          },
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "string"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/RefusedNote"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "voided": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Voided",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batch_id",
+          "voided",
+          "already_voided",
+          "refused"
+        ],
+        "title": "VoidedBatch",
         "type": "object"
       },
       "VoidedNotes": {
@@ -25085,6 +25165,104 @@
           }
         },
         "summary": "Batches",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/batches/{batch_id}/void": {
+      "post": {
+        "operationId": "void_batch_api_batches__batch_id__void_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidBatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoidedBatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Void Batch",
         "tags": [
           "uploads"
         ]

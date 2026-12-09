@@ -162,3 +162,5 @@ the filters used, never their values.
   comments stay. HQ cannot appoint an admin to, renew or edit a closed practice.
 - A practice purge builds the access-log archive in memory and runs in the HQ request; a practice with
   millions of entries would need it streamed or run as a task.
+
+Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): an admin can void a whole batch at once with one of three reasons (`POST /api/batches/{id}/void`); each note is voided by the same rule and record, and a note the rule refuses (being read, an open provider request) is left as it is and reported.

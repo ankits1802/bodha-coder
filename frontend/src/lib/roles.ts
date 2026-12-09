@@ -52,6 +52,7 @@ export type Action =
   | "flag"
   | "manageNotes"
   | "voidAnyNote"
+  | "voidBatch"
   | "restoreNote"
   | "readAccessLog"
   | "manageSecurity"
@@ -91,6 +92,7 @@ const ACTION_ROLES: Record<Action, readonly Role[]> = {
   flag: DECIDERS,
   manageNotes: NOTE_KEEPERS,
   voidAnyNote: ADMINS,
+  voidBatch: ADMINS,
   restoreNote: ADMINS,
   readAccessLog: COMPLIANCE,
   manageSecurity: ADMINS,

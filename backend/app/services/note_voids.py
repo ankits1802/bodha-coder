@@ -1,32 +1,48 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
-from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.core.errors import AppError, Conflict, Forbidden, Invalid, NotFound
 from app.core.roles import ADMINS
 from app.models import VOIDED, AddendumRequest, Analysis, Note, utcnow
 from app.services.analysis import request_analysis
 from app.services.audit_log import record_access
 from app.services.note_change_history import record_note_change
-from app.services.round_members import leave_if_moved
+from app.services.round_members import leave_if_moved, lock_open_rounds
 
 __all__ = [
+    "ALREADY_VOIDED",
+    "BEING_READ",
+    "OPEN_REQUEST",
+    "READ_BY_BODHA",
     "REASON_LENGTH",
     "VOIDABLE_UNREAD",
     "VOIDED_NOTE",
     "refuse_voided",
     "restore_note",
+    "void_locked_notes",
     "void_notes",
+    "void_refusals",
 ]
 
 REASON_LENGTH = 2000
 VOIDABLE_UNREAD = ("queued", "failed")
-IN_FLIGHT = ("reading", VOIDED)
+READING = "reading"
+ALREADY_VOIDED, BEING_READ, READ_BY_BODHA, OPEN_REQUEST = "voided", "reading", "read", "provider_request"
 VOIDED_NOTE = "this note is voided; an admin can restore it"
 VOIDED_ACTION, RESTORED_ACTION = "voided note", "restored note"
+IN_FLIGHT_REFUSED = "a note being read or already voided cannot be voided"
+REFUSAL_ERRORS: dict[str, tuple[type[AppError], str]] = {
+    ALREADY_VOIDED: (Conflict, IN_FLIGHT_REFUSED),
+    BEING_READ: (Conflict, IN_FLIGHT_REFUSED),
+    READ_BY_BODHA: (Forbidden, "only an admin can void a note Bodha has read"),
+    OPEN_REQUEST: (Conflict, "cancel the open provider request before voiding"),
+}
 
 
 def refuse_voided(note: Note) -> None:
@@ -37,12 +53,24 @@ def refuse_voided(note: Note) -> None:
 async def void_notes(db: AsyncSession, actor: Actor, note_ids: list[str], reason: str) -> list[str]:
     why = _reason(reason)
     notes = await _locked_notes(db, actor, note_ids)
+    refusals = await void_refusals(db, actor, notes)
     for note in notes:
-        await _check_voidable(db, actor, note)
-    for note in notes:
-        await _void(db, actor, note, why)
+        _raise_refusal(refusals.get(note.id))
+    await void_locked_notes(db, actor, notes, why)
     await db.commit()
     return [note.id for note in notes]
+
+
+async def void_refusals(db: AsyncSession, actor: Actor, notes: Sequence[Note]) -> dict[str, str]:
+    asked = await _asked_notes(db, [note.id for note in notes])
+    found = {note.id: _refusal(actor, note, asked) for note in notes}
+    return {note_id: refusal for note_id, refusal in found.items() if refusal is not None}
+
+
+async def void_locked_notes(db: AsyncSession, actor: Actor, notes: Sequence[Note], why: str) -> None:
+    await lock_open_rounds(db, [note.id for note in notes])
+    for note in notes:
+        await _void(db, actor, note, why)
 
 
 async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str) -> Note:
@@ -84,17 +112,31 @@ async def _locked_notes(db: AsyncSession, actor: Actor, note_ids: list[str]) -> 
     return notes
 
 
-async def _check_voidable(db: AsyncSession, actor: Actor, note: Note) -> None:
-    if note.status in IN_FLIGHT:
-        raise Conflict("a note being read or already voided cannot be voided")
+def _refusal(actor: Actor, note: Note, asked: set[str]) -> str | None:
+    if note.status == VOIDED:
+        return ALREADY_VOIDED
+    if note.status == READING:
+        return BEING_READ
     unread = note.status in VOIDABLE_UNREAD and note.current_analysis_id is None
     if actor.role not in ADMINS and not unread:
-        raise Forbidden("only an admin can void a note Bodha has read")
-    open_request = await db.scalar(
-        select(AddendumRequest.id).where(AddendumRequest.note_id == note.id, AddendumRequest.status == "sent")
+        return READ_BY_BODHA
+    return OPEN_REQUEST if note.id in asked else None
+
+
+def _raise_refusal(refusal: str | None) -> None:
+    if refusal is None:
+        return
+    error, message = REFUSAL_ERRORS[refusal]
+    raise error(message)
+
+
+async def _asked_notes(db: AsyncSession, note_ids: list[str]) -> set[str]:
+    if not note_ids:
+        return set()
+    rows = await db.scalars(
+        select(AddendumRequest.note_id).where(AddendumRequest.note_id.in_(note_ids), AddendumRequest.status == "sent")
     )
-    if open_request is not None:
-        raise Conflict("cancel the open provider request before voiding")
+    return set(rows.all())
 
 
 async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:

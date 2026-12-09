@@ -88,11 +88,18 @@ export const SETUP_TEXT = {
       ask_lower_acceptance: "Ask the provider to accept a lower visit level",
       ask_raise_approval: "Ask the provider to approve a higher visit level",
     },
+    labels: {
+      sample_percent_correct: "Sample of level-correct notes",
+      sample_percent_lower: "Sample of billed-lower notes",
+      sample_pass_percent: "Pass mark",
+    },
     percents: {
       sample_percent_correct: "Sample of level-correct notes, %",
       sample_percent_lower: "Sample of billed-lower notes, %",
       sample_pass_percent: "Pass mark, %",
     },
+    presets: { "2": "2%", "5": "5%", "10": "10%", other: "Other" },
+    percentSign: "%",
     range: (low: number, high: number) => `Use a whole number from ${low} to ${high}`,
     save: "Save",
     saved: "Saved",
