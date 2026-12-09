@@ -12,6 +12,7 @@ from app.codes.mdm import (
     DRUG_DECISIONS,
     PROBLEM_CATEGORIES,
     PROBLEM_LEVELS,
+    RISK_KIND_LABELS,
     RISK_KINDS,
     RISK_LEVELS,
     DataCounts,
@@ -338,7 +339,7 @@ _DATA_RULES: Mapping[str, Callable[[DataEvidence, _DataTally], str]] = MappingPr
 
 
 def _risk(item: RiskEvidence) -> CountedItem:
-    label = item.drug or item.kind
+    label = item.drug or RISK_KIND_LABELS.get(item.kind, item.kind)
     quotes = _present(item.quote, item.effect_quote)
     if item.kind not in RISK_KINDS:
         return CountedItem("risk", item.kind, label, quotes, None, False, UNKNOWN_KIND)

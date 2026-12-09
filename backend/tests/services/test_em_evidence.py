@@ -1,6 +1,7 @@
 import pytest
 
 from app.ai.contracts import DataEvidence, EmReview, ProblemEvidence, RiskEvidence
+from app.codes.mdm import RISK_KIND_LABELS, RISK_KINDS
 from app.services.em_evidence import count_evidence, effect_assessed, is_named_drug, is_total_time
 
 
@@ -224,3 +225,20 @@ def test_a_continued_drug_needs_its_symptom_assessed_not_only_named(effect, drug
 def test_a_code_status_on_record_is_not_a_decision_not_to_resuscitate(quote, risk):
     em = EmReview(code="99310", risk=[RiskEvidence(kind="dnr_or_deescalation", quote=quote)])
     assert count_evidence(em).risk == risk
+
+
+@pytest.mark.parametrize(
+    ("kind", "label"),
+    [
+        ("sdoh_limiting", "Diagnosis or treatment limited by social determinants of health"),
+        ("hospitalization", "Decision about hospitalization or escalating hospital care"),
+        ("otc_drug", "Over-the-counter drugs"),
+    ],
+)
+def test_a_risk_item_without_a_drug_reads_in_words_not_its_kind(kind, label):
+    em = EmReview(code="99214", risk=[RiskEvidence(kind=kind, quote="Admit to the hospital for IV antibiotics.")])
+    assert _why(em, "risk")[0][0] == label
+
+
+def test_every_risk_kind_has_words():
+    assert set(RISK_KIND_LABELS) == set(RISK_KINDS)

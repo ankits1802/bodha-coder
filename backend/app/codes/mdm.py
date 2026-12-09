@@ -17,6 +17,7 @@ __all__ = [
     "PROBLEM_CATEGORIES",
     "PROBLEM_LEVELS",
     "RISK_KINDS",
+    "RISK_KIND_LABELS",
     "RISK_LEVELS",
     "DataCounts",
     "DataKind",
@@ -138,6 +139,23 @@ RISK_LEVELS: Mapping[str, str] = MappingProxyType(
         "hospitalization": HIGH,
         "dnr_or_deescalation": HIGH,
         "parenteral_controlled_substance": HIGH,
+    }
+)
+RISK_KIND_LABELS: Mapping[str, str] = MappingProxyType(
+    {
+        "prescription_drug": "Prescription drug management",
+        "otc_drug": "Over-the-counter drugs",
+        "minor_surgery": "Minor surgery without risk factors",
+        "physical_therapy": "Physical or occupational therapy",
+        "minor_surgery_with_risk": "Minor surgery with risk factors",
+        "elective_major_surgery": "Elective major surgery without risk factors",
+        "sdoh_limiting": "Diagnosis or treatment limited by social determinants of health",
+        "intensive_monitoring_drug": "Drug therapy needing intensive monitoring for toxicity",
+        "elective_major_surgery_with_risk": "Elective major surgery with risk factors",
+        "emergency_major_surgery": "Emergency major surgery",
+        "hospitalization": "Decision about hospitalization or escalating hospital care",
+        "dnr_or_deescalation": "Decision not to resuscitate or to de-escalate care",
+        "parenteral_controlled_substance": "Parenteral controlled substances",
     }
 )
 ELEMENT_NEEDS: Mapping[str, Mapping[str, str]] = MappingProxyType(

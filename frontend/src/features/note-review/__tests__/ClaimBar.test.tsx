@@ -12,10 +12,10 @@ const NONE = reviewPermissions(null, DETAIL);
 const CODER: ReviewPermissions = { ...NONE, decide: true, approve: true, ask: true, flag: true };
 const COMPLIANCE: ReviewPermissions = { ...NONE, decide: true, ask: true, compliance: true };
 
-function renderBar(permissions: ReviewPermissions, questionCount: number) {
+function renderBar(permissions: ReviewPermissions, questionCount: number, detail = DETAIL) {
   const handlers = { onAsk: vi.fn(), onFlag: vi.fn(), onKeep: vi.fn() };
   const actions = { pending: false, error: null, approve: vi.fn(), decideCompliance: vi.fn() } as unknown as ReviewActions;
-  render(<ClaimBar detail={DETAIL} permissions={permissions} actions={actions} questionCount={questionCount} {...handlers} />);
+  render(<ClaimBar detail={detail} permissions={permissions} actions={actions} questionCount={questionCount} {...handlers} />);
   return { ...handlers, user: userEvent.setup() };
 }
 
@@ -60,5 +60,18 @@ describe("the claim bar on a phone", () => {
     renderBar({ ...CODER, flag: false }, 0);
     expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Approve/ })).toBeInTheDocument();
+  });
+
+  it("says the note is with compliance when a coder holds no action on it", () => {
+    const held = { ...DETAIL, note: { ...DETAIL.note, lane: "compliance" as const } };
+    renderBar(reviewPermissions("coder", held), 0, held);
+    expect(screen.getByText("With compliance")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
+  });
+
+  it("does not say so to compliance, who decide it", () => {
+    const held = { ...DETAIL, note: { ...DETAIL.note, lane: "compliance" as const } };
+    renderBar(COMPLIANCE, 0, held);
+    expect(screen.queryByText("With compliance")).not.toBeInTheDocument();
   });
 });

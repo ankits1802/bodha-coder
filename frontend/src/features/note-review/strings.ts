@@ -455,6 +455,7 @@ export const REVIEW_TEXT = {
     keepBilled: (code: string) => `Keep ${code}`,
     keepPlain: "Keep billed level",
     more: "More",
+    withCompliance: "With compliance",
   },
   flagDialog: {
     title: "Flag for compliance",

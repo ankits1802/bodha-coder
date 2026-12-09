@@ -153,3 +153,17 @@ A review of the built screen found five gaps; each is closed as follows.
   ladder"; the screen is unchanged.
 - Tests: `backend/tests/services/test_visit_ladder.py` and `backend/tests/api/test_visit_ladder_view.py`
   (billed 99215 with 99309 suggested keeps the office ladder).
+
+## Amended 2026-12-09: a held note says so, risk items in words, a frosted top bar
+
+Screenshots of the merged screen found three small gaps.
+
+- **A note with compliance says so.** A coder or admin opening a note that compliance holds has no action on
+  it, so the claim bar showed no buttons and no reason. It now reads "With compliance" there; compliance, who
+  decide it, see their own Keep and Confirm instead.
+- **Risk items read in words.** A risk item with no drug named was labelled by its kind, so the visit level's
+  Risk cell could read "sdoh_limiting" or "hospitalization". Each kind now has words from the 2021 E/M risk
+  table (`codes/mdm.RISK_KIND_LABELS`, one entry per kind, checked by a test). Readings made before keep the
+  labels they were stored with.
+- **The top bar is frosted.** On a phone the whole page scrolls under the note's top bar, and its 95% fill let
+  the text below show through. It now blurs what passes under it, as the claim bar does.

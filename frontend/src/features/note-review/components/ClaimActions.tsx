@@ -100,11 +100,16 @@ export function moreItems({ permissions, questionCount, onAsk, onFlag }: Pick<Cl
   return items;
 }
 
+function heldByCompliance({ detail, permissions }: Pick<ClaimActionsProps, "detail" | "permissions">): boolean {
+  return detail.note.status === "ready" && detail.note.lane === "compliance" && !permissions.compliance;
+}
+
 export function ClaimActions(props: ClaimActionsProps) {
   const { permissions, onFlag } = props;
   const more = moreItems(props);
   return (
     <>
+      {heldByCompliance(props) ? <span className="text-subhead text-secondary">{WORDS.withCompliance}</span> : null}
       {more.length > 0 ? (
         <span className="sm:hidden">
           <MenuButton label={WORDS.more} items={more} align="auto" />
