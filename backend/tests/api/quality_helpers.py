@@ -14,7 +14,7 @@ from app.ai.contracts import (
 )
 from app.core.db import SessionFactory
 from app.models import AuditRun, AuditSample, Note, User, utcnow
-from tests.builders import BILLED, DOCUMENTED, Harness, Practice, read_next_note, upload_note
+from tests.builders import BILLED, DOCUMENTED, Harness, Practice, patient_named, read_next_note, upload_note
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT
 
@@ -64,7 +64,7 @@ async def read_note(
     upload = await upload_note(
         harness,
         practice,
-        file_name=f"{SERVICE_DAY} - REYES MARISOL - {billed.split(',')[0]} - Visit {index}.pdf",
+        file_name=f"{SERVICE_DAY} - {patient_named(index)} - {billed.split(',')[0]} - Visit {index}.pdf",
         body=f"{NOTE_TEXT} Visit {index}.",
         billed=billed,
     )

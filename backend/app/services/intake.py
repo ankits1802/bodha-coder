@@ -21,9 +21,16 @@ from app.core.errors import AppError, Invalid
 from app.models import Practice
 from app.services.audit_log import record_activity
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
-from app.services.note_files import DOCX_SUFFIX, DOCX_TYPE, NOTE_SUFFIXES, ONLY_NOTE_FILES, PDF_SUFFIX, PDF_TYPE
+from app.services.note_files import (
+    DOCX_SUFFIX,
+    DOCX_TYPE,
+    NOTE_SUFFIXES,
+    ONLY_NOTE_FILES,
+    PDF_SUFFIX,
+    PDF_TYPE,
+    first_page_text,
+)
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
-from app.services.upload_preview import first_page_text
 from app.services.uploads import UploadFile, UploadPlan, create_intake_upload, file_problem, received_file
 
 __all__ = ["ALREADY_UPLOADED", "InboxGroup", "InboxSort", "accepts_intake", "arrival_name", "poll_intake", "sort_inbox"]

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Td, Tr } from "@/components/ui/Table";
+import { notePath } from "@/lib/paths";
 import { UPLOAD_TEXT } from "../strings";
-import { entryStatus, isLeftOut, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";
+import { entryStatus, isLeftOut, sameVisitOf, type EntryEdit, type EntryStatus, type Placement, type References, type UploadEntry } from "../uploadEntries";
 import { FilePayerSelect } from "./FilePayerSelect";
 import { FilePlacementCells } from "./FilePlacementCells";
 import { FileRowInputs } from "./FileRowInputs";
@@ -21,6 +23,19 @@ interface FileRowProps extends FileRowActions {
 
 const EDITABLE_COLUMNS = 4;
 
+function SameVisitNote({ entry }: { entry: UploadEntry }) {
+  const held = sameVisitOf(entry);
+  if (!held) return null;
+  return (
+    <>
+      {UPLOAD_TEXT.row.sameVisitAs}{" "}
+      <Link href={notePath(held.note_id)} className="font-medium break-all text-label underline underline-offset-2">
+        {held.file_name}
+      </Link>
+    </>
+  );
+}
+
 function LeftOutCell({ entry, status }: { entry: UploadEntry; status: EntryStatus }) {
   if (status === "refused") {
     return (
@@ -32,6 +47,7 @@ function LeftOutCell({ entry, status }: { entry: UploadEntry; status: EntryStatu
   return (
     <Td colSpan={EDITABLE_COLUMNS} className="align-top text-secondary">
       {status === "duplicate" ? UPLOAD_TEXT.row.sameAsAbove : null}
+      {status === "sameVisit" ? <SameVisitNote entry={entry} /> : null}
     </Td>
   );
 }
@@ -58,7 +74,13 @@ export function FileRow({ entry, references, onUpdate, onPlace, onPayer, onConfi
           <FileRowInputs entry={entry} name={name} onUpdate={onUpdate} />
         </>
       )}
-      <FileStatusCell entry={entry} onKeep={(id) => onUpdate(id, { keep: true })} onConfirm={onConfirm} onRemove={onRemove} />
+      <FileStatusCell
+        entry={entry}
+        onKeep={(id) => onUpdate(id, { keep: true })}
+        onUploadAnyway={(id) => onUpdate(id, { uploadAnyway: true })}
+        onConfirm={onConfirm}
+        onRemove={onRemove}
+      />
     </Tr>
   );
 }

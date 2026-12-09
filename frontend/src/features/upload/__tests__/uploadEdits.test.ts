@@ -33,6 +33,7 @@ function preview(change: Partial<FilePreview>): FilePreview {
     file_name: "a.pdf",
     cpt: null,
     duplicate: false,
+    same_visits: [],
     provider_id: null,
     service_date: null,
     place_code: null,

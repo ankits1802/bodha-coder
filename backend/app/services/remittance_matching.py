@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import VOIDED, CodeSet, Note
 from app.services.remittance_835 import ClaimPayment, ServicePayment
 
-__all__ = ["matching_note", "name_tokens", "same_person"]
+__all__ = ["matching_note", "name_tokens", "same_patient", "same_person"]
 
 NOTE_REFERENCE = re.compile(r"^[0-9a-f-]{8,36}$")
 NAME_PARTS = re.compile(r"[^a-z]+")
@@ -89,3 +89,9 @@ def name_tokens(name: str) -> frozenset[str]:
 def same_person(first: str, second: str) -> bool:
     smaller, larger = sorted((name_tokens(first), name_tokens(second)), key=len)
     return len(smaller) >= MIN_NAME_TOKENS and smaller <= larger
+
+
+def same_patient(name: str | None, birth_date: date | None, other_name: str | None, other_birth: date | None) -> bool:
+    if birth_date and other_birth and birth_date != other_birth:
+        return False
+    return same_person(name or "", other_name or "")

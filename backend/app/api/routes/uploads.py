@@ -32,6 +32,7 @@ class FileDetail(BaseModel):
     service_date: date | None = None
     place_code: str | None = Field(default=None, max_length=2)
     payer: str | None = Field(default=None, max_length=64)
+    upload_anyway: bool = False
 
     def placement(self) -> uploads.FilePlacement:
         return uploads.FilePlacement(self.provider_id, self.service_date, self.place_code)
@@ -86,6 +87,7 @@ async def upload(
         "batch_ids": result.batch_ids,
         "accepted": result.sent,
         "duplicates": result.duplicates,
+        "same_visits": result.same_visits,
     }
 
 
@@ -106,6 +108,7 @@ async def _chosen_files(
                 detail.billed,
                 detail.visit_type,
                 detail.payer_choice(payer),
+                upload_anyway=detail.upload_anyway,
             ),
             detail.placement(),
         )

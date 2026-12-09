@@ -18,6 +18,7 @@ const REASON_TONES: Record<LaneReason, StatusTone> = {
   questions: "warn",
   matches: "ok",
   returned: "warn",
+  same_visit: "warn",
 };
 
 const EM_ACTION_TONES: Partial<Record<EmAction, StatusTone>> = {

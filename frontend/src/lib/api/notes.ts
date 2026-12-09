@@ -100,6 +100,10 @@ export function restoreNote(noteId: string, reason: string): Promise<NoteState> 
   return request<NoteState>(notePath(noteId, "/restore"), { body: { reason } });
 }
 
+export function confirmSeparateVisits(noteId: string, otherNoteId: string, reason: string): Promise<NoteDetail> {
+  return request<NoteDetail>(notePath(noteId, "/separate-visits"), { body: { other_note_id: otherNoteId, reason } });
+}
+
 export function assignNotes(noteIds: string[], userId: string | null): Promise<AssignedNotes> {
   return request<AssignedNotes>("/api/notes/assign", { body: { note_ids: noteIds, user_id: userId } });
 }

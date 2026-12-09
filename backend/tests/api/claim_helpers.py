@@ -94,7 +94,7 @@ async def approve_billed(harness: Harness, practice: Practice, note_id: str) -> 
 async def second_approved_note(harness: Harness, icd_catalog, practice: Practice) -> str:
     known = {item["id"] for item in ok(await harness.client.get("/api/notes", headers=practice.admin))["items"]}
     name = "2026-11-26 - REYES MARISOL - 99214 - Follow-up.pdf"
-    ok(await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} Seen again."))
+    ok(await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} Seen again.", day="2026-11-26"))
     await read_next_note(harness, icd_catalog)
     listed = ok(await harness.client.get("/api/notes", headers=practice.admin))["items"]
     note_id = next(item["id"] for item in listed if item["id"] not in known)

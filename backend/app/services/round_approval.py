@@ -19,6 +19,7 @@ from app.services.provider_messages import send_now_safely
 from app.services.review_actions import new_decision
 from app.services.review_rounds import ROUND_PAGE, round_for
 from app.services.round_members import live_member, locked_round, skip
+from app.services.same_visits import open_same_visits
 from app.services.sealed_records import APPROVAL_EVENT
 
 __all__ = ["NOT_APPROVABLE", "ROUND_APPROVED", "RoundOutcome", "approve_round"]
@@ -108,7 +109,7 @@ async def _approve_member(
 
 async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: RoundPlan) -> bool:
     same = note.current_analysis_id == member.analysis_id and note.level_group == plan.level_group
-    if note.status != "ready" or not note.sampleable or not same:
+    if note.status != "ready" or not note.sampleable or not same or await open_same_visits(db, note):
         return False
     return not plan.raise_level or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
 

@@ -37,6 +37,19 @@ from tests.fakes import (
 
 FILE_NAME = "2026-11-25 - REYES MARISOL - 99215 - Progress.pdf"
 BILLED = "99215, I10, E11.9, N18.30"
+SERVICE_DAY = "2026-11-25"
+PATIENTS = (
+    "REYES MARISOL",
+    "PIKE JONAH",
+    "VALE ODA",
+    "GRANT THOMAS",
+    "CHEN LIAN",
+    "OKAFOR ADA",
+    "MOREAU ELISE",
+    "TANAKA HUGO",
+    "OLSEN FREYA",
+    "EKBERG TOMAS",
+)
 PASSWORD = "correct-horse-staple"
 DOCUMENTED = {"reason": "documentation", "note": None}
 ADMIN_SITE = "https://admin.test"
@@ -256,15 +269,29 @@ def sign_in_page(fragment: str) -> str:
     return f"{get_settings().app_url}/sign-in#{fragment}"
 
 
+def patient_named(index: int) -> str:
+    return PATIENTS[(index - 1) % len(PATIENTS)]
+
+
+def report_for(patient: str) -> ReviewReport:
+    return marisol_report().model_copy(update={"patient": PatientFacts(name=patient, age=67, sex="female")})
+
+
 async def upload_note(
-    harness: Harness, practice: Practice, *, file_name: str = FILE_NAME, body: str = NOTE_TEXT, billed: str = BILLED
+    harness: Harness,
+    practice: Practice,
+    *,
+    file_name: str = FILE_NAME,
+    body: str = NOTE_TEXT,
+    billed: str = BILLED,
+    day: str = SERVICE_DAY,
 ):
     return await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
         data={
             "provider_id": practice.provider_id,
-            "service_date": "2026-11-25",
+            "service_date": day,
             "place_code": "11",
             "visit_type": "Established patient",
             "details": json.dumps([{"billed": billed}]),

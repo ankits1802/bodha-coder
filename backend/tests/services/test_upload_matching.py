@@ -6,10 +6,13 @@ from app.codes.billing_codes import FilenameFacts
 from app.services.upload_matching import (
     CHECK_BELOW,
     ProviderRef,
+    SeenPatient,
+    birth_date_in,
     match_file,
     patient_in,
     place_in,
     provider_in,
+    seen_patient,
     service_date_in,
 )
 
@@ -139,3 +142,25 @@ def test_only_a_place_the_page_labels_counts_as_read():
         (None, False),
     ]
     assert blank.to_check == ["provider", "service_date", "place"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Patient: REYES, MARISOL DOB: 03/14/1959 Date of service: 11/24/2026", date(1959, 3, 14)),
+        ("Date of birth: March 4, 1950", date(1950, 3, 4)),
+        ("D.O.B. 1960-02-01 Sex: F", date(1960, 2, 1)),
+        ("Date of service: 11/24/2026", None),
+        ("DOB: unknown", None),
+        ("DOB: 03/14/59", None),
+    ],
+)
+def test_the_birth_date_is_read_only_after_its_label(text, expected):
+    assert birth_date_in(text) == expected
+
+
+def test_the_patient_seen_is_the_labelled_name_with_its_birth_date_else_the_file_name_patient():
+    page = "Patient: REYES, MARISOL\nDOB: 03/14/1959\nDate of service: 11/24/2026"
+    assert seen_patient(page, "Pike Jonah") == SeenPatient("Marisol Reyes", date(1959, 3, 14))
+    assert seen_patient("Scanned page", "Pike Jonah") == SeenPatient("Pike Jonah", None)
+    assert seen_patient("", None) == SeenPatient(None, None)

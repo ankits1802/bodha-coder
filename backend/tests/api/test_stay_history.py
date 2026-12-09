@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from app.ai.contracts import PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note
-from tests.builders import marisol_report, practice_with_provider, read_next_note, upload_note
+from tests.builders import marisol_report, patient_named, practice_with_provider, read_next_note, upload_note
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT, text_pdf
 
@@ -20,7 +20,14 @@ REPEATED = {
 
 
 async def nursing_note(
-    harness, practice, day: str, billed: str, *, patient: str = "REYES MARISOL", place: str = "31"
+    harness,
+    practice,
+    day: str,
+    billed: str,
+    *,
+    patient: str = "REYES MARISOL",
+    place: str = "31",
+    upload_anyway: bool = False,
 ) -> str:
     cpt = billed.split(",")[0]
     pdf = (f"{day} - {patient} - {cpt} - Visit.pdf", text_pdf(f"Visit {day} {billed}"), "application/pdf")
@@ -32,7 +39,7 @@ async def nursing_note(
             "service_date": day,
             "place_code": place,
             "visit_type": "Nursing facility",
-            "details": json.dumps([{"billed": billed}]),
+            "details": json.dumps([{"billed": billed, "upload_anyway": upload_anyway}]),
         },
         files=[("files", pdf)],
     )
@@ -93,7 +100,7 @@ async def test_a_discharge_between_the_visits_starts_a_new_stay(harness):
 
 
 async def read_with_birth_date(harness, icd_catalog, practice, index: int, birth_date: date) -> date | None:
-    name = f"2026-11-25 - REYES MARISOL - 99215 - Visit {index}.pdf"
+    name = f"2026-11-25 - {patient_named(index)} - 99215 - Visit {index}.pdf"
     upload = await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} {index}")
     assert upload.status_code == 200, upload.text
     patient = PatientFacts(name="Marisol Reyes", age=67, sex="female", birth_date=birth_date)
@@ -111,7 +118,7 @@ async def test_a_stated_birth_date_is_kept_on_the_note_unless_it_follows_the_vis
 async def test_an_office_visit_on_the_day_of_the_facility_admission_is_named(harness):
     practice = await practice_with_provider(harness)
     admitted = await nursing_note(harness, practice, "2026-11-12", "99306, I10")
-    office = await nursing_note(harness, practice, "2026-11-12", "99214, I10", place="11")
+    office = await nursing_note(harness, practice, "2026-11-12", "99214, I10", place="11", upload_anyway=True)
 
     assert await payer_flags(harness, practice, admitted) == [
         {"rule": "admission_same_day", "severity": "denial", "codes": ["99306"], "others": ["99214"]}

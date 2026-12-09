@@ -3,12 +3,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.pdf_text import DocumentUnreadable, read_first_page_text
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
 from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
@@ -16,12 +16,13 @@ from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
-from app.services.note_files import read_note_file
-from app.services.payer_matching import confident_payer, payer_in, payer_refs
-from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file
-from app.services.uploads import held_digests
+from app.services.held_files import held_digests
+from app.services.note_files import first_page_text, read_note_file
+from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
+from app.services.same_visits import SameVisit, Visit, same_day_notes
+from app.services.upload_matching import FileMatch, Matched, ProviderRef, match_file, seen_patient
 
-__all__ = ["PreviewFile", "active_places", "active_providers", "first_page_text", "preview_files"]
+__all__ = ["PreviewFile", "active_places", "active_providers", "preview_files"]
 
 PREVIEWED = "previewed uploads"
 
@@ -36,34 +37,46 @@ class PreviewFile:
         return hashlib.sha256(self.data).hexdigest()
 
 
+@dataclass(frozen=True)
+class PageOne:
+    file: PreviewFile
+    facts: FilenameFacts
+    text: str
+    match: FileMatch
+    visit: Visit
+
+
+@dataclass(frozen=True)
+class Directory:
+    providers: list[ProviderRef]
+    places: dict[str, str]
+    payers: list[PayerRef]
+    today: date
+
+
 async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile]) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
     if len(sent) > UPLOAD_REQUEST_FILES:
         raise Invalid(f"add at most {UPLOAD_REQUEST_FILES} notes at a time")
     files = [replace(file, data=(await read_note_file(file.name, file.data)).pdf) for file in sent]
-    providers = await active_providers(db, actor.practice_id)
-    places = await active_places(db)
-    payers = payer_refs(actor.own_practice)
+    directory = Directory(
+        await active_providers(db, actor.practice_id),
+        await active_places(db),
+        payer_refs(actor.own_practice),
+        today_in(actor.zone),
+    )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files])
-    today = today_in(actor.zone)
-    previews = []
-    for file in files:
-        facts = parse_note_filename(file.name)
-        text = await asyncio.to_thread(first_page_text, file.data)
-        match = match_file(text, facts, providers, places, today=today)
-        view = _view(file, facts, match, duplicate=file.sha256 in held)
-        previews.append(view | _payer_view(payer_in(text, payers)))
+    pages = [await _page_one(file, directory) for file in files]
+    seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
+    previews = [
+        _view(page, duplicate=page.file.sha256 in held, same_visits=found)
+        | _payer_view(payer_in(page.text, directory.payers))
+        for page, found in zip(pages, seen, strict=True)
+    ]
     record_access(db, actor, PREVIEWED, detail=f"{len(files)} files")
     await db.commit()
     return previews
-
-
-def first_page_text(data: bytes) -> str:
-    try:
-        return read_first_page_text(data)
-    except DocumentUnreadable:
-        return ""
 
 
 async def active_places(db: AsyncSession) -> dict[str, str]:
@@ -80,11 +93,22 @@ async def active_providers(db: AsyncSession, practice_id: str) -> list[ProviderR
     return [ProviderRef(*row) for row in rows.tuples()]
 
 
-def _view(file: PreviewFile, facts: FilenameFacts, match: FileMatch, *, duplicate: bool) -> dict[str, Any]:
+async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
+    facts = parse_note_filename(file.name)
+    text = await asyncio.to_thread(first_page_text, file.data)
+    match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
+    patient = seen_patient(text, facts.patient_name)
+    visit = Visit(match.provider.value, match.service_date.value, patient.name, patient.birth_date)
+    return PageOne(file, facts, text, match, visit)
+
+
+def _view(page: PageOne, *, duplicate: bool, same_visits: list[SameVisit]) -> dict[str, Any]:
+    match = page.match
     return {
-        "file_name": file.name,
-        "cpt": facts.cpt,
+        "file_name": page.file.name,
+        "cpt": page.facts.cpt,
         "duplicate": duplicate,
+        "same_visits": [_same_visit_view(row) for row in same_visits],
         "provider_id": match.provider.value,
         "service_date": match.service_date.value.isoformat() if match.service_date.value else None,
         "place_code": match.place.value,
@@ -98,6 +122,15 @@ def _view(file: PreviewFile, facts: FilenameFacts, match: FileMatch, *, duplicat
         "overall": match.confidence,
         "to_check": match.to_check,
         "place_read": match.place_read,
+    }
+
+
+def _same_visit_view(row: SameVisit) -> dict[str, str]:
+    return {
+        "note_id": row.id,
+        "provider_id": row.provider_id,
+        "service_date": row.service_date.isoformat(),
+        "file_name": row.file_name,
     }
 
 

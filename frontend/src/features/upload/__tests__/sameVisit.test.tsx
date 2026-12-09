@@ -1,0 +1,72 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { PreviewSameVisit, Provider } from "@/lib/api/types";
+import { FileTable } from "../components/FileTable";
+import { UploadDone } from "../components/UploadDone";
+import { entryStatus, makeUploadForm, newEntry, sameVisitOf, type References, type UploadEntry } from "../uploadEntries";
+
+const REFERENCES: References = {
+  providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null } as Provider],
+  places: [{ code: "11", name: "Office" }],
+  payers: [],
+};
+const HELD: PreviewSameVisit = { note_id: "note-9", provider_id: "prov-1", service_date: "2026-11-25", file_name: "visit.pdf" };
+
+function rescan(change: Partial<UploadEntry> = {}): UploadEntry {
+  const file = new File(["%PDF rescan"], "rescan.pdf", { type: "application/pdf" });
+  const placed = { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99214", pageOne: "read" as const };
+  return { ...newEntry(file, "file-1"), ...placed, sameVisits: [HELD], ...change };
+}
+
+function sentDetails(entries: UploadEntry[]): unknown[] {
+  return JSON.parse(String(makeUploadForm("Established patient", entries).get("details"))) as unknown[];
+}
+
+describe("a file of a visit already uploaded", () => {
+  it("is left out while its provider and date of service are the earlier note's", () => {
+    expect(entryStatus(rescan())).toBe("sameVisit");
+    expect(sameVisitOf(rescan())).toEqual(HELD);
+    expect(sentDetails([rescan()])).toEqual([]);
+  });
+
+  it("is not a same visit under another provider or date of service", () => {
+    expect(entryStatus(rescan({ providerId: "prov-2" }))).toBe("ready");
+    expect(entryStatus(rescan({ serviceDate: "2026-11-24" }))).toBe("ready");
+  });
+
+  it("goes with the upload, marked, once the person uploads it anyway", () => {
+    const anyway = rescan({ uploadAnyway: true });
+    expect(entryStatus(anyway)).toBe("ready");
+    expect(sentDetails([anyway])).toEqual([expect.objectContaining({ provider_id: "prov-1", upload_anyway: true })]);
+  });
+
+  it("an identical file already uploaded stays Already uploaded", () => {
+    expect(entryStatus(rescan({ serverDuplicate: true }))).toBe("uploaded");
+  });
+});
+
+describe("the same visit in the file table", () => {
+  it("names the earlier note with a link and offers Upload anyway", async () => {
+    const onUpdate = vi.fn();
+    const actions = { onUpdate, onPlace: vi.fn(), onPayer: vi.fn(), onConfirm: vi.fn(), onRemove: vi.fn(), onConfirmAll: vi.fn() };
+    render(<FileTable entries={[rescan()]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...actions} />);
+
+    const line = screen.getByText("rescan.pdf").closest("tr");
+    if (!line) throw new Error("no row for rescan.pdf");
+    expect(line).toHaveTextContent("Same visit as visit.pdf");
+    expect(within(line).getByRole("link", { name: "visit.pdf" })).toHaveAttribute("href", "/notes/note-9");
+    expect(screen.getByText("1 same visit")).toBeInTheDocument();
+    expect(within(line).queryByRole("textbox", { name: "Billed codes for rescan.pdf" })).not.toBeInTheDocument();
+
+    await userEvent.setup().click(within(line).getByRole("button", { name: "Upload anyway, rescan.pdf" }));
+
+    expect(onUpdate).toHaveBeenCalledWith("file-1", { uploadAnyway: true });
+  });
+
+  it("reports the files the upload left out as the same visit", () => {
+    const result = { accepted: ["a.pdf"], batch_id: "b1", batch_ids: ["b1"], duplicates: [], same_visits: ["rescan.pdf"] };
+    render(<UploadDone result={result} onMore={vi.fn()} />);
+    expect(screen.getByText("Same visit, left out: rescan.pdf")).toBeInTheDocument();
+  });
+});

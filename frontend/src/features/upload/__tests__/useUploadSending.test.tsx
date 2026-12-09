@@ -18,7 +18,7 @@ function entry(index: number): UploadEntry {
 
 function accepted(form: FormData): UploadResult {
   const names = (form.getAll("files") as File[]).map((file) => file.name);
-  return { batch_id: "batch-1", batch_ids: ["batch-1"], accepted: names, duplicates: [] };
+  return { batch_id: "batch-1", batch_ids: ["batch-1"], accepted: names, duplicates: [], same_visits: [] };
 }
 
 function held(): { wait: Promise<void>; release: () => void } {

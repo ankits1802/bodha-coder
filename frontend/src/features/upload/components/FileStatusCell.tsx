@@ -10,6 +10,7 @@ const TONES: Record<EntryStatus, StatusTone> = {
   fix: "bad",
   duplicate: "warn",
   uploaded: "warn",
+  sameVisit: "warn",
   refused: "bad",
   noCodes: "neutral",
 };
@@ -17,11 +18,12 @@ const TONES: Record<EntryStatus, StatusTone> = {
 interface FileStatusCellProps {
   entry: UploadEntry;
   onKeep: (id: string) => void;
+  onUploadAnyway: (id: string) => void;
   onConfirm: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
-export function FileStatusCell({ entry, onKeep, onConfirm, onRemove }: FileStatusCellProps) {
+export function FileStatusCell({ entry, onKeep, onUploadAnyway, onConfirm, onRemove }: FileStatusCellProps) {
   const words = UPLOAD_TEXT.row;
   const status = entryStatus(entry);
   const confirmable = (status === "check" || status === "fix") && needsConfirm(entry);
@@ -33,6 +35,11 @@ export function FileStatusCell({ entry, onKeep, onConfirm, onRemove }: FileStatu
           {status === "duplicate" ? (
             <TextButton className="text-subhead" aria-label={words.keepLabel(entry.file.name)} onClick={() => onKeep(entry.id)}>
               {words.keep}
+            </TextButton>
+          ) : null}
+          {status === "sameVisit" ? (
+            <TextButton className="text-subhead" aria-label={words.uploadAnywayLabel(entry.file.name)} onClick={() => onUploadAnyway(entry.id)}>
+              {words.uploadAnyway}
             </TextButton>
           ) : null}
           {confirmable ? (

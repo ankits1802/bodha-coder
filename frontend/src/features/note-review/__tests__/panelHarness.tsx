@@ -49,8 +49,8 @@ function Harness({ initial }: { initial: NoteDetail }) {
   );
 }
 
-export function renderPanel(findings = [EM, QUERY, SUSPECTED, ...SUPPORTED]) {
-  const detail = noteDetail(findings, { history: { ...noteDetail([]).history, code_sets: [BILLED] } as never });
+export function renderPanel(findings = [EM, QUERY, SUSPECTED, ...SUPPORTED], overrides: Partial<NoteDetail> = {}) {
+  const detail = noteDetail(findings, { history: { ...noteDetail([]).history, code_sets: [BILLED] } as never, ...overrides });
   vi.mocked(saveDecisions).mockImplementation((_, choices) => Promise.resolve(withChoices(detail, choices)));
   render(<Harness initial={detail} />);
   return userEvent.setup();

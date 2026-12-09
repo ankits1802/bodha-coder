@@ -32,7 +32,7 @@ export interface Blocker {
   section: string | null;
 }
 
-type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests">;
+type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests" | "same_visits">;
 
 const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", hcc: "overview", audit: "audit", questions: "questions" };
 const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "hcc", "audit", "questions"];
@@ -104,6 +104,7 @@ export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
 export function tabItems(detail: TabSource, groups: ReviewGroups, current: ReviewTab): TabItem<ReviewTab>[] {
   const counts = tabCounts(detail, groups);
   const blocked = blockerCounts(blockers(groups));
+  blocked.overview += detail.same_visits.length;
   return shownTabs(detail, groups, current).map((value) => ({
     value,
     label: REVIEW_TEXT.tabs[value],

@@ -8,7 +8,7 @@ from app.models.base import Base, LedgerMixin, one_of
 
 ACCESS_DETAIL_LENGTH = 300
 HASH_LENGTH = 64
-NOTE_CHANGE_FIELDS = ("status", "flag", "payer", "assignee", "visit_type")
+NOTE_CHANGE_FIELDS = ("status", "flag", "payer", "assignee", "visit_type", "separate_visit")
 
 
 class ChainMixin:

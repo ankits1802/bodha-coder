@@ -1,5 +1,5 @@
 import { buildUploadForm } from "@/lib/api/uploads";
-import type { FileDetail, PayerOption, Place, Provider } from "@/lib/api/types";
+import type { FileDetail, PayerOption, Place, PreviewSameVisit, Provider } from "@/lib/api/types";
 import { isIsoDate } from "@/lib/dates";
 import { parseCodeList } from "@/lib/validation";
 import type { PayerSource } from "./uploadPayers";
@@ -26,13 +26,15 @@ export interface UploadEntry {
   serverDuplicate: boolean;
   duplicate: boolean;
   keep: boolean;
+  sameVisits: PreviewSameVisit[];
+  uploadAnyway: boolean;
 }
 
 export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeCode">;
 export type PlacementField = keyof Placement;
 export type EntryField = PlacementField | "billed";
-export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep">>;
-export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "refused" | "noCodes";
+export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep" | "uploadAnyway">>;
+export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "sameVisit" | "refused" | "noCodes";
 
 export interface References {
   providers: Provider[];
@@ -48,7 +50,7 @@ export interface Blockers {
 
 export const PLACEMENT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate", "placeCode"];
 
-const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "refused"];
+const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "sameVisit", "refused"];
 
 export function newEntry(file: File, id: string): UploadEntry {
   return {
@@ -71,6 +73,8 @@ export function newEntry(file: File, id: string): UploadEntry {
     serverDuplicate: false,
     duplicate: false,
     keep: false,
+    sameVisits: [],
+    uploadAnyway: false,
   };
 }
 
@@ -131,10 +135,15 @@ export function blockingField(entry: UploadEntry): EntryField | null {
   return entry.toCheck[0] ?? null;
 }
 
+export function sameVisitOf(entry: UploadEntry): PreviewSameVisit | null {
+  return entry.sameVisits.find((visit) => visit.provider_id === entry.providerId && visit.service_date === entry.serviceDate) ?? null;
+}
+
 export function entryStatus(entry: UploadEntry): EntryStatus {
   if (entry.pageOne === "refused") return "refused";
   if (entry.duplicate && !entry.keep) return "duplicate";
   if (entry.serverDuplicate) return "uploaded";
+  if (!entry.uploadAnyway && sameVisitOf(entry)) return "sameVisit";
   const parsed = parseCodeList(entry.billed ?? "");
   if (parsed.invalid.length > 0) return "fix";
   if (entry.toCheck.length > 0 || !hasPlacement(entry)) return "check";
@@ -175,6 +184,7 @@ export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
     service_date: entry.serviceDate,
     place_code: entry.placeCode,
     payer: entry.payerId || null,
+    upload_anyway: entry.uploadAnyway,
   }));
 }
 
@@ -184,7 +194,7 @@ export function makeUploadForm(visitType: string, entries: UploadEntry[], run: s
 }
 
 export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, number> {
-  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, refused: 0, noCodes: 0 };
+  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, sameVisit: 0, refused: 0, noCodes: 0 };
   for (const entry of entries) counts[entryStatus(entry)] += 1;
   return counts;
 }

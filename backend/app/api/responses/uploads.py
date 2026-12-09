@@ -3,7 +3,16 @@ from typing import Literal
 from app.api.responses.base import NoteStatus, View
 from app.services.batch_voids import BATCH_REFUSALS
 
-__all__ = ["BatchPage", "FilePreview", "MatchConfidence", "RefusedNote", "UploadResult", "UploadedBatch", "VoidedBatch"]
+__all__ = [
+    "BatchPage",
+    "FilePreview",
+    "MatchConfidence",
+    "PreviewSameVisit",
+    "RefusedNote",
+    "UploadResult",
+    "UploadedBatch",
+    "VoidedBatch",
+]
 
 PlacementField = Literal["provider", "service_date", "place"]
 
@@ -15,10 +24,18 @@ class MatchConfidence(View):
     patient: float
 
 
+class PreviewSameVisit(View):
+    note_id: str
+    provider_id: str
+    service_date: str
+    file_name: str
+
+
 class FilePreview(View):
     file_name: str
     cpt: str | None
     duplicate: bool
+    same_visits: list[PreviewSameVisit]
     provider_id: str | None
     service_date: str | None
     place_code: str | None
@@ -37,6 +54,7 @@ class UploadResult(View):
     batch_ids: list[str]
     accepted: list[str]
     duplicates: list[str]
+    same_visits: list[str]
 
 
 class UploadedBatch(View):

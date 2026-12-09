@@ -106,7 +106,13 @@ async def test_a_retry_of_a_stored_request_answers_as_the_first_did_and_the_next
     retried = await send(harness, practice, day, run=RUN)
     following = await send(harness, practice, {"c.pdf": "2026-11-24"}, run=RUN)
 
-    expected = {"batch_id": opened, "batch_ids": [opened], "accepted": ["a.pdf", "b.pdf"], "duplicates": []}
+    expected = {
+        "batch_id": opened,
+        "batch_ids": [opened],
+        "accepted": ["a.pdf", "b.pdf"],
+        "duplicates": [],
+        "same_visits": [],
+    }
     assert first.json() == expected
     assert (retried.status_code, retried.json()) == (200, expected)
     assert following.json()["batch_ids"] == [opened]
@@ -122,10 +128,22 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
     alone = await send(harness, practice, {"a.pdf": "2026-11-24"}, run=RUN)
 
     [opened] = first.json()["batch_ids"]
-    expected = {"batch_id": opened, "batch_ids": [opened], "accepted": ["b.pdf"], "duplicates": ["a.pdf"]}
+    expected = {
+        "batch_id": opened,
+        "batch_ids": [opened],
+        "accepted": ["b.pdf"],
+        "duplicates": ["a.pdf"],
+        "same_visits": [],
+    }
     assert first.json() == expected
     assert retried.json() == expected
-    assert alone.json() == {"batch_id": None, "batch_ids": [], "accepted": [], "duplicates": ["a.pdf"]}
+    assert alone.json() == {
+        "batch_id": None,
+        "batch_ids": [],
+        "accepted": [],
+        "duplicates": ["a.pdf"],
+        "same_visits": [],
+    }
     assert await stored_counts(practice.id) == (2, 2)
 
 

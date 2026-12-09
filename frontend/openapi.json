@@ -4756,7 +4756,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -5293,7 +5294,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -8242,6 +8244,13 @@
             ],
             "title": "Provider Id"
           },
+          "same_visits": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewSameVisit"
+            },
+            "title": "Same Visits",
+            "type": "array"
+          },
           "service_date": {
             "anyOf": [
               {
@@ -8270,6 +8279,7 @@
           "file_name",
           "cpt",
           "duplicate",
+          "same_visits",
           "provider_id",
           "service_date",
           "place_code",
@@ -8623,7 +8633,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -12328,7 +12339,8 @@
               "flag",
               "payer",
               "assignee",
-              "visit_type"
+              "visit_type",
+              "separate_visit"
             ],
             "title": "Field",
             "type": "string"
@@ -12624,6 +12636,13 @@
             "title": "Requests",
             "type": "array"
           },
+          "same_visits": {
+            "items": {
+              "$ref": "#/components/schemas/SameVisitNote"
+            },
+            "title": "Same Visits",
+            "type": "array"
+          },
           "sample": {
             "anyOf": [
               {
@@ -12663,7 +12682,8 @@
           "estimate",
           "history",
           "requests",
-          "sample"
+          "sample",
+          "same_visits"
         ],
         "title": "NoteDetail",
         "type": "object"
@@ -12835,7 +12855,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -13261,7 +13282,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -15778,6 +15800,35 @@
         "title": "PreferencesBody",
         "type": "object"
       },
+      "PreviewSameVisit": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_id",
+          "provider_id",
+          "service_date",
+          "file_name"
+        ],
+        "title": "PreviewSameVisit",
+        "type": "object"
+      },
       "PreviousIntakeAddress": {
         "additionalProperties": false,
         "properties": {
@@ -17603,7 +17654,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -17792,7 +17844,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -17882,7 +17935,8 @@
                   "code_changes",
                   "questions",
                   "matches",
-                  "returned"
+                  "returned",
+                  "same_visit"
                 ],
                 "type": "string"
               },
@@ -19412,6 +19466,44 @@
         "title": "RoundSample",
         "type": "object"
       },
+      "SameVisitNote": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "reading",
+              "ready",
+              "failed",
+              "approved",
+              "exported",
+              "voided"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note_id",
+          "file_name",
+          "status",
+          "uploaded_at"
+        ],
+        "title": "SameVisitNote",
+        "type": "object"
+      },
       "SampleBody": {
         "additionalProperties": false,
         "properties": {
@@ -20114,6 +20206,29 @@
           "sender"
         ],
         "title": "SenderBody",
+        "type": "object"
+      },
+      "SeparateVisitsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "other_note_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Other Note Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "other_note_id",
+          "reason"
+        ],
+        "title": "SeparateVisitsBody",
         "type": "object"
       },
       "ServiceTierBody": {
@@ -22118,13 +22233,21 @@
             },
             "title": "Duplicates",
             "type": "array"
+          },
+          "same_visits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Same Visits",
+            "type": "array"
           }
         },
         "required": [
           "batch_id",
           "batch_ids",
           "accepted",
-          "duplicates"
+          "duplicates",
+          "same_visits"
         ],
         "title": "UploadResult",
         "type": "object"
@@ -33027,7 +33150,8 @@
                     "code_changes",
                     "questions",
                     "matches",
-                    "returned"
+                    "returned",
+                    "same_visit"
                   ],
                   "type": "string"
                 },
@@ -36591,6 +36715,104 @@
           }
         },
         "summary": "Retry",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/{note_id}/separate-visits": {
+      "post": {
+        "operationId": "separate_api_notes__note_id__separate_visits_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeparateVisitsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Separate",
         "tags": [
           "notes"
         ]

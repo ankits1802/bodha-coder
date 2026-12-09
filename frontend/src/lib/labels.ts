@@ -43,6 +43,7 @@ const LANE_REASONS: Record<LaneReason, true> = {
   questions: true,
   matches: true,
   returned: true,
+  same_visit: true,
 };
 
 export function isLane(value: string | null): value is Lane {

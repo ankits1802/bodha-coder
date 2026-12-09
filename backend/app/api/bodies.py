@@ -122,6 +122,11 @@ class RestoreNoteBody(Body):
     reason: str = Field(min_length=3, max_length=REASON_LENGTH)
 
 
+class SeparateVisitsBody(Body):
+    other_note_id: str = Field(min_length=1, max_length=36)
+    reason: str = Field(min_length=3, max_length=REASON_LENGTH)
+
+
 class VoidBatchBody(Body):
     reason: Literal[tuple(BATCH_VOID_REASONS)]
 

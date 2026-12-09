@@ -12,6 +12,7 @@ from app.services.findings import Finding
 from app.services.override_reasons import agrees_with_bodha
 from app.services.round_members import leave_if_moved, sampling_closed
 from app.services.routing import choices_for, claim, has_diagnosis_codes, is_sampleable, level_group, place
+from app.services.same_visits import open_same_visits, same_visit_partners
 
 SETTLED_STATUSES = ("approved", "exported")
 KEPT_ANSWER = "keep"
@@ -77,6 +78,7 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
         awaiting_provider=await awaiting_provider(db, note.id),
         billed_diagnoses=diagnoses,
         returned=note.returned_at is not None,
+        same_visit=bool(await open_same_visits(db, note)),
     )
     note.lane, note.lane_reason, note.headline = placement.lane, placement.reason, placement.headline
     decisions = await current_decisions(db, note.id)
@@ -91,6 +93,11 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     note.impact_cents = impact_cents(derived, billed, note.place_code, note.service_date)
     if await auto_approve_eligible(db, note):
         await auto_approve(db, note)
+
+
+async def refresh_visit_partners(db: AsyncSession, note: Note) -> None:
+    for partner in await same_visit_partners(db, note):
+        await refresh_placement(db, partner)
 
 
 async def _kept_from_sampling(db: AsyncSession, note: Note) -> bool:
