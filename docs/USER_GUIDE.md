@@ -275,7 +275,8 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   **Unassigned**) and **Sort** (**Due date** or **Dollar impact**). Each row shows its colour under the
   status, and Today counts each colour under **By visit level**.
 - **Review next** opens the first note ready to review. In **Ready to approve**, **Approve all N**
-  approves every note on the page whose codes match the note.
+  approves every note on the page whose codes match the note; a note that has left **Ready to approve** since
+  the page loaded is counted as left for review one by one.
 - Tick notes to act on several at once: **Approve N**, **Assign to…** (to yourself), **Void N** (notes
   Bodha has not read) and **Clear**. **Undo** in the message puts approved notes back.
 - **Level correct** and **Billed lower** show the sample panel; see [Sampled approval](#sampled-approval).
@@ -313,8 +314,10 @@ The findings have four tabs, with **History** at the end of the row:
   settle first (a missing reason, an item compliance sent back, a billed code Bodha could not confirm, a
   critical audit risk while compliance holds the note), with where it lives. Click one to open its tab and row
   with the item in focus. A tab holding such an item carries a small orange dot. When another note Bodha has
-  read is the same visit (the same patient, provider and date of service), the card first says **Same visit
-  as** and names that note, with a link to it. The note waits in **Needs a coder** as "Same visit as another
+  read is the same visit (the same provider and date of service, and the same patient in both readings and both
+  names), the card first says **Same visit as** and names that note, with a link to it. A note that is being read
+  again (a replaced PDF, a provider's addendum, **Read again**) does not count until Bodha has read it; then both
+  wait again. The note waits in **Needs a coder** as "Same visit as another
   note" and cannot be approved, alone, in bulk or in a sampled round, until someone decides: an admin voids one
   of the two notes, or you press **Separate visits** and give the reason (two real visits that day). The
   decision clears both notes and is kept in **History** with who made it and why. Then it leads with the
@@ -808,7 +811,8 @@ upload**) to be taken there with the files.
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
-   the patient and billed code. The rest fills itself where it can: a practice with one provider gives
+   the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the
+   patient. The rest fills itself where it can: a practice with one provider gives
    every file that provider and its usual payor; a file page one says nothing about takes the provider,
    date or place that more than half the files read or were given and none contradicts (marked **Check**),
    else the provider's usual place (marked **Check** when most files read another place); and the visit
@@ -821,9 +825,10 @@ upload**) to be taken there with the files.
    **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
    file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Same visit** (a note of the
    same patient, provider and date of service is already in Bodha, for example a re-scan or a second export of
-   the visit; the row names that note and links to it, and the file is left out unless you press **Upload
-   anyway**, for two real visits on one day; for a corrected note, open that note and use **Replace PDF**
-   instead), **Left out** (Bodha cannot
+   the visit; the row names that note and links to it if you can open notes, and the file is left out unless you
+   press **Upload anyway**, for two real visits on one day; the provider and date stay on the row to correct a
+   wrong guess, and moving the row to another provider or date asks again; for a corrected note, open that note
+   and use **Replace PDF** instead), **Left out** (Bodha cannot
    take the file, and the row says why, for example "scan.pdf is larger than 40 MB") or **Optional** (no
    billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.

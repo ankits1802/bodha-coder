@@ -122,3 +122,92 @@ compliance Keep refused; a round leaving the note out), `backend/tests/migration
 `frontend/src/features/upload/__tests__/sameVisit.test.tsx`, `uploadForm.test.ts`, `uploadSending.test.ts`,
 `frontend/src/features/note-review/__tests__/SameVisitDecision.test.tsx`. Existing helpers that uploaded one patient
 many times on one day for one provider now give each note its own patient (`tests.builders.patient_named`) or day.
+
+## Amended after review
+
+- **Only decided readings hold, and a note waiting to be read again is never placed.** A note whose PDF was
+  replaced, whose provider signed an addendum, or that was sent to be read again (Retry, a new payor, a new visit
+  type, a restore to `queued`) keeps its current analysis, so it still counted as read, and Separate visits placed
+  it again, which set it `ready` in its old lane on the old document and could auto-approve it. Now a note counts
+  for the hold only while it is `ready`, `approved` or `exported` with a current analysis
+  (`same_visits.READ_STATUSES`): a note that is `queued`, `reading` or `failed` neither holds its partner nor is
+  held, Separate visits refuses such a pair (409; there is no decided reading to judge), and the pair is held again
+  once the worker has read it, since the worker places the `ready` partners after every read. Chosen over keeping
+  the pair held while one note waits: the waiting note cannot be approved anyway, and a decision taken meanwhile
+  would judge a document that is about to be replaced. Placement no longer sets `ready`:
+  `placement.refresh_placement` places only a `ready` note, and only the worker's `placement.place_read` turns the
+  note it read `ready` before placing it.
+- **The reading's patient decides, never the file name alone.** The stored patient comes from the file name and a
+  reading keeps it, so "2026-11-25 - Office Visit - 99213.pdf" or a file named for the provider made every such
+  note of the day one patient. After reading, two notes are one visit only when the patient each reading found
+  agrees (`analyses.report -> patient -> name`, read with the notes in the same query) and the names the notes
+  carry agree too (`SameVisit.same_visit_as`); a reading without a patient name holds nothing. The names the notes
+  carry must agree as well because they are what the claims carry: two claims under different names are not the
+  same claim billed twice. At upload a file name names a patient only when its name part has no document word
+  ("visit", "office", "note", "progress", "follow" and the like: `upload_matching.DOCUMENT_WORDS` with the label
+  stop words) and is not the name of an active provider of the practice (`upload_matching.file_name_patient`);
+  such a name is not stored, so the reading's own name is adopted. The preview's Same visit and the upload's own
+  check take page one's labelled patient, else a file name in the documented convention "DATE - LAST FIRST - CPT"
+  (`FilenameFacts.conventional`, `upload_matching.conventional_patient`). Notes stored before this keep their
+  names; their readings now decide with them.
+- **A viewer is told only that a row is a same visit.** Every staff role uploads ([0064](0064-everyone-uploads.md)),
+  but the preview named a live note (id, provider, date and file name) of any patient and day to a viewer, who
+  cannot open notes. Only note readers (`NOTE_READERS`) get `same_visits` as before; any other role gets at most one
+  entry, with the row's own page-one provider and date and no `note_id` or `file_name` (both now nullable in
+  `PreviewSameVisit`), so the row still shows Same visit and Upload anyway, without a name or a link.
+- **An index for the hold, and the hold read once.** Migration 0045 adds `ix_notes_visit` on notes
+  `(practice_id, service_date, provider_id)` with `CREATE INDEX CONCURRENTLY` in an autocommit block, so writes to
+  notes go on while it builds (the downgrade drops it the same way); the preview filters practice and date, the
+  hold practice, provider and date. `same_visits.open_same_visits_of(db, notes)` reads the same visits of many
+  notes in one query and `held_note_ids` names the held ones: `refresh_placement` reads the hold once and hands it
+  to auto-approval (`auto_approval.approve_if_eligible(db, note, same_visit=)`), and a bulk approval and each page
+  of a round approval read it once for all their notes and pass it to each approval (`approve(..., held=)`),
+  instead of once in the pass-over check and again in the refusal. `round_members.excluded_from_bulk` became
+  `kept_by_round` (a live round or a closed reading); the hold is the callers'. A note that becomes a same visit
+  while a bulk approval runs is held when its partner is read, as a rescan of an approved visit is.
+- **Rounds are locked in one order.** Voiding locked the voided notes' rounds in id order and then, while placing
+  the partners, each partner's round on its own; the worker did the same after a read. Voiding, restoring, the
+  worker and Separate visits now take the partners first (`SKIP LOCKED`) and lock the open rounds of the notes and
+  their partners in one call, in round id order (`placement.locked_visit_partners`), before placing anything. A read
+  that still meets a deadlock (SQLSTATE 40P01), a serialization failure (40001) or a lock it may not wait for
+  (55P03) is tried again later, like a model timeout and within the same attempts (`core.db.is_lock_conflict`,
+  `worker.LOCK_CONFLICT_REASON`), instead of failing for good; any other database error still fails the read.
+- **Restore answers "another note now holds this PDF" in every case.** The status change is flushed inside the
+  `held_files.unless_held` savepoint before anything is read or placed, so a file another note took after the
+  restore began is a 409 and the note stays voided; the separate check before it is gone.
+- **Replace PDF goes through the same savepoint.** The new SHA-256 is written in `unless_held` before the PDF is
+  stored, so a file another request stored in the same moment answers 409 "this PDF is already uploaded as another
+  note" (`records.HELD_ELSEWHERE`) and leaves the note and the store as they were. The last item under Not done
+  above is done.
+- **Bulk approval passes over a note that left the approve lane.** It answered 409 for the whole request after the
+  notes before it were approved and committed. It now passes over such a note, as over a held note or one in a
+  round, and the screen's "left for review one by one" counts it; a note returned by compliance is still refused
+  (409, `RETURNED_ALONE`), now before any note is approved.
+- **A Same visit row keeps its provider and date.** The row showed the earlier note in place of the provider, date
+  and place pickers, so a wrong guess could not be corrected, and Upload anyway stayed set when the row was moved,
+  so it was sent with `upload_anyway` onto another visit. The pickers stay, the note's name and link take the
+  billed codes' cell, and moving the row to another provider or date of service clears Upload anyway
+  (`uploadEdits.placed`), so a row moved onto another same visit asks again. Changing only the place keeps it: a
+  same visit is a provider, a date and a patient.
+
+Files: `backend/alembic/versions/0045_note_visit_index.py`, `backend/app/models/tables.py`,
+`backend/app/core/db.py`, `backend/app/codes/billing_codes.py`, `backend/app/worker.py`,
+`backend/app/services/same_visits.py`, `placement.py`, `auto_approval.py`, `round_members.py`, `approval.py`,
+`round_approval.py`, `separate_visits.py`, `note_voids.py`, `records.py`, `analysis.py`, `upload_matching.py`,
+`upload_preview.py`, `uploads.py`, `payers.py` (`usual_payer`, moved from `uploads.py` to keep it within budget),
+`backend/app/api/responses/uploads.py`; `frontend/src/features/upload/uploadEdits.ts`, `components/FileRow.tsx`,
+`frontend/openapi.json`, `frontend/src/lib/api/schema.ts`.
+
+Tests: `backend/tests/api/test_same_visit_rereads.py` (Replace PDF, a provider's addendum and a read with a new
+payor each leave the pair undecided, Separate visits refused and the note unread until it is read, then both held;
+placement leaves a `queued`, `reading` or `failed` note as it is), `test_same_visit_reviews.py` (bulk approval
+passes over a flagged note and reads the hold once; voiding locks both notes' rounds in one ordered call; a name
+from the file name with readings of different patients, or readings without a name, hold nothing),
+`test_same_visit_uploads.py` (a viewer's bare flag; files named for the document or the provider name no patient
+and are no same visit), `test_job_control.py` (a lock conflict is read again, another database error fails),
+`test_note_voids.py` (a restore whose PDF another note holds stays voided), `test_document_replacement.py` (a PDF
+another note stored in the same moment is refused and nothing changes), `test_autonomy.py` (the hold is read once
+per placement), `backend/tests/services/test_same_visit_rules.py`, `test_upload_matching.py`,
+`backend/tests/codes/test_code_libraries.py`, `backend/tests/migrations/test_0045_note_visit_index.py`;
+`frontend/src/features/upload/__tests__/sameVisit.test.tsx`. `tests.api.same_visit_helpers` holds the pair
+builders, and `quality_helpers.read_note` now reads each note as the patient its file name names.
