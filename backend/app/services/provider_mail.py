@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from itertools import accumulate
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -133,11 +135,12 @@ def nudge_text(bundle: Bundle) -> str:
 
 
 def visit_lines(visits: Sequence[VisitMissing]) -> list[str]:
-    shown = [_visit_line(visit) for visit in visits[:MAX_VISITS_LISTED]]
-    hidden = len(visits) - len(shown)
+    firsts = list(accumulate((visit.notes for visit in visits), initial=1))
+    shown = [_visit_line(visit, first) for visit, first in zip(visits[:MAX_VISITS_LISTED], firsts, strict=False)]
+    hidden = sum(visit.notes for visit in visits[MAX_VISITS_LISTED:])
     if hidden == 0:
         return shown
-    return [*shown, "1 more visit day" if hidden == 1 else f"{hidden} more visit days"]
+    return [*shown, "1 more visit" if hidden == 1 else f"{hidden} more visits"]
 
 
 def code_email(code: str, minutes: int) -> tuple[str, str]:
@@ -157,9 +160,8 @@ def _asked_line(bundle: Bundle) -> str:
     )
 
 
-def _visit_line(visit: VisitMissing) -> str:
-    day = f"{visit.day.day} {visit.day:%b}"
-    heading = f"Visit of {day}" if visit.notes == 1 else f"{visit.notes} visits of {day}"
+def _visit_line(visit: VisitMissing, first: int) -> str:
+    heading = f"Visit {first}" if visit.notes == 1 else f"Visits {first}–{first + visit.notes - 1}"
     total = sum(kind.count for kind in visit.kinds)
     if total == 0:
         return f"{heading} · {LEVEL_TO_CONFIRM}"

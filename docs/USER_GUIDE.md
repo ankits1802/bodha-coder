@@ -689,7 +689,7 @@ notes, and no money, audit risk or reviewers' notes.
   **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
   the quotes.
 - Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with the deadline,
-  one line per visit day saying what is missing ("Visit of 25 Nov · 3 things missing: Visit level · Medical
+  one line per visit day saying what is missing ("Visit 1 · 3 things missing: Visit level · Medical
   necessity · Diagnosis detail") and **Sign in to Bodha Assure**. It carries no link to the requests and no
   code. The **Inbox** shows "3 notes need you".
 
@@ -699,8 +699,8 @@ Providers who were not invited to sign in answer through a link. When a coder, C
 provider gets an email from "{Practice} via Bodha Assure", replying to the person who asked. It greets them
 by name, says who asked, how many notes and questions and about how long they take, the deadline, that the
 answers become a signed addendum in their own words, how to reach the practice and why they received it.
-Before the button, one line per visit day says what is missing by kind and how many ("Visit of 25 Nov · 3
-things missing: Visit level · Medical necessity · Diagnosis detail"). It never names a patient, the year of a
+Before the button, one line per visit day says what is missing by kind and how many ("Visit 1 · 3
+things missing: Visit level · Medical necessity · Diagnosis detail"). It never names a patient, the date of a
 visit, a diagnosis, a code, the questions or anything clinical. One email a day covers every note waiting on
 them at that practice (a request that holds the claim is sent at once), and a withdrawn request is mentioned
 in the next one. Texts carry the practice, the count, the deadline, the link and "Reply STOP to opt out", and

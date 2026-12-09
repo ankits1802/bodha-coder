@@ -7,13 +7,14 @@ from tests.builders import practice_with_provider, reviewed_note
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
 WRITTEN = "Please document the decision you made about each blood pressure medication at this visit."
-MISSING_ON_25_NOVEMBER = "Visit of 25 Nov · 2 things missing: Medical necessity · Diagnosis detail"
+MISSING_ON_25_NOVEMBER = "Visit 1 · 2 things missing: Medical necessity · Diagnosis detail"
 NOTE_WORDS = (
     "Reyes",
     "Marisol",
     "female",
     "2026-11-25",
     "25 Nov 2026",
+    "25 Nov",
     "99215",
     "99214",
     "I10",
@@ -78,7 +79,7 @@ async def test_requests_that_do_not_hold_the_claim_wait_for_one_morning_email(ha
     assert lines[1] == (
         "Practice Admin (Admin) at Lakeside asked about 2 of your visit notes: 2 questions, about 4 minutes."
     )
-    assert lines[2] == "2 visits of 25 Nov · 2 things missing: Diagnosis detail (2)"
+    assert lines[2] == "Visits 1–2 · 2 things missing: Diagnosis detail (2)"
     assert lines[3].startswith("Please answer by ")
     assert "Your answers become a signed addendum on each note, in your own words." in lines
     assert any(line.startswith("Open your requests: ") and "/respond#" in line for line in lines)

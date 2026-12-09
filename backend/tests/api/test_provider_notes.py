@@ -160,7 +160,7 @@ async def test_a_provider_with_an_account_gets_a_nudge_without_a_link_token(harn
     assert lines[0] == "Hello Elena Varga,"
     assert lines[1].startswith("1 visit note needs you at Lakeside. Answer by ")
     assert lines[2:4] == [
-        "Visit of 25 Nov · 1 thing missing: Diagnosis detail",
+        "Visit 1 · 1 thing missing: Diagnosis detail",
         f"Sign in to Bodha Assure: https://app.test/my-notes?practice={practice.id}",
     ]
     assert "#" not in body and "/respond" not in body

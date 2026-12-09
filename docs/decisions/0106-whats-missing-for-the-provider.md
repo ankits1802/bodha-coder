@@ -48,19 +48,19 @@ or high risk), yet the page offered **Add an addendum**. The email said only how
   answer to such a request is refused (422, "answer accept"). With one answer the form shows no radio and its
   button reads **Accept 99309**. Every other level keeps both choices; a new pair is one line and a test.
 - **The email says what's missing, by kind.** The link email (the at-once send, the 09:00 bundle and the
-  reminders) and the nudge to a provider who signs in list, before the button, one line per visit day:
-  "Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail". A kind counted
-  more than once adds its count ("Visit level (2)"); several notes of one day read "2 visits of 25 Nov"; a
-  day with only a higher level to approve reads "Visit of 25 Nov · Visit level to confirm". At most ten days
-  are listed, then "3 more visit days". The nudge gains "Answer by" and the deadline. The day and month are
-  the only facts of a visit in the email: never the year, a patient, a diagnosis, a code, a question or a
-  wording. Texts are unchanged.
+  reminders) and the nudge to a provider who signs in list, before the button, one line per visit day,
+  numbered in date order without the date: "Visit 1 · 3 things missing: Visit level · Medical necessity ·
+  Diagnosis detail". A kind counted more than once adds its count ("Visit level (2)"); several notes of one
+  day read "Visits 2–3"; a day with only a higher level to approve reads "Visit 1 · Visit level to confirm".
+  At most ten days are listed, then "3 more visits". The nudge gains "Answer by" and the deadline. No fact
+  of a visit is in the email: never a date of service, a patient, a diagnosis, a code, a question or a
+  wording (0082's rule stands; the approved design showed the day, which the build leaves out). Texts are
+  unchanged.
 
 ## Follows
 
-- Amends [0082](0082-provider-requests-that-respect-the-provider.md): the email names the day and month of
-  each visit with the kinds missing (the owner's approved design), still never a patient, age, year,
-  diagnosis or clinical detail.
+- Amends [0082](0082-provider-requests-that-respect-the-provider.md): the email lists, per visit and without
+  its date, the kinds missing; still never a patient, age, date of service, diagnosis or clinical detail.
 - Amends [0088](0088-colour-groups-sampling-and-provider-level-steps.md): a lower level named in
   `ACCEPT_ONLY_LEVEL_CHANGES` offers only Accept, and the level is drawn as a ladder.
 - Amends [0089](0089-provider-accounts.md): the provider's pages lead with What's missing and fold the

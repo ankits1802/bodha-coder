@@ -58,8 +58,8 @@ def test_the_email_says_who_asked_how_much_by_when_and_why_it_came():
         "Hello Elena Varga,",
         "Cora Lin (Coder) and Priya Shah (CDI specialist) at Sunrise SNF asked about 3 of your visit notes: "
         "5 questions, about 8 minutes.",
-        "Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
-        "2 visits of 26 Nov · 3 things missing: Visit level (2) · Other questions",
+        "Visit 1 · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
+        "Visits 2–3 · 3 things missing: Visit level (2) · Other questions",
         "Please answer by Mon 7 Dec 2026, 14:00 CST.",
         "Your answers become a signed addendum on each note, in your own words.",
         f"Open your requests: {LINK}",
@@ -96,16 +96,16 @@ def test_the_nudge_gives_the_deadline_and_what_each_visit_misses_before_the_sign
     assert lines[:5] == [
         "Hello Elena Varga,",
         "3 visit notes need you at Sunrise SNF. Answer by Mon 7 Dec 2026, 14:00 CST.",
-        "Visit of 25 Nov · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
-        "2 visits of 26 Nov · 3 things missing: Visit level (2) · Other questions",
+        "Visit 1 · 3 things missing: Visit level · Medical necessity · Diagnosis detail",
+        "Visits 2–3 · 3 things missing: Visit level (2) · Other questions",
         f"Sign in to Bodha Assure: {SIGN_IN}",
     ]
 
 
 def test_a_visit_with_only_a_higher_level_to_approve_says_the_level_is_to_confirm():
-    assert visit_lines([VisitMissing(date(2026, 11, 25), 1, ())]) == ["Visit of 25 Nov · Visit level to confirm"]
+    assert visit_lines([VisitMissing(date(2026, 11, 25), 1, ())]) == ["Visit 1 · Visit level to confirm"]
     assert visit_lines([VisitMissing(date(2026, 12, 1), 1, (MissingKind(OTHER, 1, ()),))]) == [
-        "Visit of 1 Dec · 1 thing missing: Other questions"
+        "Visit 1 · 1 thing missing: Other questions"
     ]
 
 
@@ -113,7 +113,7 @@ def test_at_most_ten_visit_days_are_listed_and_the_rest_are_counted():
     days = [VisitMissing(date(2026, 11, day), 1, (MissingKind(DIAGNOSIS, 1, ()),)) for day in range(1, 14)]
     lines = visit_lines(days)
     assert len(lines) == 11
-    assert lines[0] == "Visit of 1 Nov · 1 thing missing: Diagnosis detail"
-    assert lines[9] == "Visit of 10 Nov · 1 thing missing: Diagnosis detail"
-    assert lines[10] == "3 more visit days"
-    assert visit_lines(days[:11])[-1] == "1 more visit day"
+    assert lines[0] == "Visit 1 · 1 thing missing: Diagnosis detail"
+    assert lines[9] == "Visit 10 · 1 thing missing: Diagnosis detail"
+    assert lines[10] == "3 more visits"
+    assert visit_lines(days[:11])[-1] == "1 more visit"
