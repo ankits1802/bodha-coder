@@ -19,4 +19,14 @@ describe("SegmentedControl", () => {
     expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "false"]);
     expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute("tabindex", "0");
   });
+
+  it("draws a pill with an icon beside each label and keeps the radio names to the words", () => {
+    const segments = SEGMENTS.map((segment) => ({ ...segment, icon: <svg aria-hidden="true" data-testid={`icon-${segment.value}`} /> }));
+    render(<SegmentedControl label="Range" value="week" segments={segments} variant="pill" onChange={() => undefined} />);
+    const week = screen.getByRole("radio", { name: "Week" });
+    expect(week).toHaveAttribute("aria-checked", "true");
+    expect(week).toContainElement(screen.getByTestId("icon-week"));
+    expect(week.className).toContain("bg-inverse");
+    expect(screen.getByRole("radio", { name: "Month" }).className).not.toContain("bg-inverse");
+  });
 });
