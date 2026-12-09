@@ -59,7 +59,7 @@ describe("the Audit readiness tab", () => {
   it("lists findings and risk areas by severity, each folded until opened", async () => {
     const user = renderTab();
     const rows = screen.getAllByRole("button", { name: /Visit level above the documentation|HPI lacks onset/ });
-    expect(rows.map((row) => row.textContent)).toEqual(["Visit level above the documentationCritical risk", "HPI lacks onsetMedium risk"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["Visit level above the documentation Critical risk", "HPI lacks onset Medium risk"]);
     expect(rows[0]).toHaveAttribute("aria-expanded", "false");
     await user.click(rows[1] as HTMLElement);
     expect(screen.getByText("Add onset.")).toBeInTheDocument();

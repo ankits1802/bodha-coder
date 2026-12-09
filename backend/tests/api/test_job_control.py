@@ -77,15 +77,16 @@ async def test_a_claim_passes_over_a_note_another_transaction_holds_and_takes_th
     async with SessionFactory() as holder:
         held = await holder.scalar(oldest.limit(1).with_for_update(of=Note))
         assert held is not None
+        held_id = held.id
         async with SessionFactory() as db:
             claimed = await asyncio.wait_for(claim_next(db), timeout=CLAIM_SECONDS)
-            assert claimed is not None and claimed.note_id != held.id
+            assert claimed is not None and claimed.note_id != held_id
             assert await asyncio.wait_for(claim_next(db), timeout=CLAIM_SECONDS) is None
         await holder.rollback()
 
     async with SessionFactory() as db:
         freed = await claim_next(db)
-    assert freed is not None and freed.note_id == held.id
+    assert freed is not None and freed.note_id == held_id
 
 
 @pytest.mark.parametrize(
