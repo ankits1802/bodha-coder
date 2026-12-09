@@ -28,8 +28,7 @@ describe("Disclosure", () => {
         <p>Checks</p>
       </Disclosure>,
     );
-    const toggle = screen.getByRole("button", { name: /^Claim checks/ });
-    expect(toggle).toHaveTextContent("No claim edits");
+    const toggle = screen.getByRole("button", { name: "Claim checks No claim edits" });
     expect(screen.getByRole("heading", { level: 3 })).toContainElement(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     const region = document.getElementById(toggle.getAttribute("aria-controls") ?? "");

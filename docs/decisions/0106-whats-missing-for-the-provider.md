@@ -72,3 +72,8 @@ or high risk), yet the page offered **Add an addendum**. The email said only how
 - Staff note review's Questions redesign labels each question with a kind; it should call
   `provider_missing.question_kind`, not a second classifier.
 - Not done: kinds labelled by the model, and per-condition wording on the card.
+
+Amended by [0104](0104-note-review-in-four-tabs.md) (its amendment of 9 December): the ladder is the shared
+`components/shared/level-ladder/LevelLadder` that note review's Overview draws, so the supported level has a soft
+halo, the line between the two draws in, and the billed ring takes the status colour while its words keep the
+text colours.

@@ -46,7 +46,7 @@ describe("tabs and History", () => {
     navigation.search = "filter=hcc";
     const user = renderPanel();
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: /^Questions\s*1$/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Questions 1" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /CDI/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /Audit readiness/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /^Questions/ }));

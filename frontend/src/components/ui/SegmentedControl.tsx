@@ -81,7 +81,10 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             {segment.icon}
             {segment.label}
             {segment.count !== undefined ? (
-              <span className="ml-1 font-normal text-label-soft tabular-nums">{segment.count}</span>
+              <>
+                {" "}
+                <span className="font-normal text-label-soft tabular-nums">{segment.count}</span>
+              </>
             ) : null}
           </button>
         );

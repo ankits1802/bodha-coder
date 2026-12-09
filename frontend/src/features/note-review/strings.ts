@@ -62,6 +62,10 @@ export const REVIEW_TEXT = {
     meterShort: (shown: string, needed: string) => `${shown} · needs ${needed}`,
     meterNone: "None",
   },
+  blockers: {
+    title: "Needs a decision",
+    tab: (count: number) => (count === 1 ? "1 needs a decision" : `${count} need a decision`),
+  },
   details: {
     title: "Details",
     needsDecision: "Needs decision",
@@ -450,6 +454,7 @@ export const REVIEW_TEXT = {
     confirmPlain: "Confirm",
     keepBilled: (code: string) => `Keep ${code}`,
     keepPlain: "Keep billed level",
+    more: "More",
   },
   flagDialog: {
     title: "Flag for compliance",

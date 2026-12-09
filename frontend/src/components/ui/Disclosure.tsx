@@ -54,7 +54,7 @@ export function Disclosure(props: DisclosureProps) {
             onClick={toggle}
             className={`flex w-full cursor-pointer items-center gap-3 rounded-control border-0 bg-transparent px-1 text-left text-label transition-colors hover:bg-row-hover focus-visible:outline-offset-[-2px] ${BUTTON[size]}`}
           >
-            <span className="min-w-0 flex-1">{title}</span>
+            <span className="min-w-0 flex-1">{title}</span>{" "}
             {aside ? <span className="min-w-0 max-w-[60%] truncate text-right text-subhead text-secondary">{aside}</span> : null}
             <Chevron className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-90" : ""}`} />
           </button>

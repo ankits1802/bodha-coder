@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { decisionOrder } from "../decisionFlow";
 import { reviewGroups } from "../reviewList";
-import { decisionSections, shownTabs, tabCounts, tabEntries, tabRows } from "../reviewTabs";
+import { blockerCounts, blockers, decisionSections, shownTabs, tabCounts, tabEntries, tabItems, tabRows } from "../reviewTabs";
 import { finding, noteDetail } from "./fixtures";
-import { ALL, LOWER } from "./reviewSet";
+import { ALL, LOWER, QUERY } from "./reviewSet";
 
 const MEAT = finding({ key: "dx:E78.5", title: "Hyperlipidemia", detail: { meat: "Assessed, statin continued.", status: "supported" } });
 const READ = { analysis: { status: "succeeded", cdi: { codeLinkingOpportunities: [{ diagnosis: "E11.65 with N18.30", relatedFindings: "", suggestion: "Link them" }] }, audit: { overallComplianceScore: 93.6 } } as never };
@@ -58,5 +58,36 @@ describe("the tab row", () => {
     expect(shownTabs(detail, reviewGroups(detail), "audit")).toEqual(["overview", "audit"]);
     const full = noteDetail(ALL);
     expect(shownTabs(full, reviewGroups(full), "overview")).toEqual(["overview", "cdi", "audit", "questions"]);
+  });
+});
+
+describe("what holds approval", () => {
+  const returned = { ...QUERY, key: "cdiq-2", title: "Laterality of the fracture", decide_again: true };
+  const detail = noteDetail([...ALL, returned], { note: { lane: "compliance" } as never });
+  const groups = reviewGroups(detail);
+
+  it("lists each item that blocks approval with the tab and the section that hold it, in the order of the tabs", () => {
+    expect(blockers(groups).map(({ key, category, tab, section }) => [key, category, tab, section])).toEqual([
+      ["mod:25", "changes", "overview", "changes"],
+      ["dx:R69", "changes", "overview", "changes"],
+      ["risk-1", "audit", "audit", "risk-1"],
+      ["cdiq-2", "questions", "questions", null],
+    ]);
+    expect(blockerCounts(blockers(groups))).toEqual({ overview: 2, cdi: 0, audit: 1, questions: 1 });
+  });
+
+  it("puts a dot on each tab that holds one, named by how many", () => {
+    const items = tabItems(detail, groups, "overview");
+    expect(items.map((item) => [item.value, item.attention])).toEqual([
+      ["overview", "2 need a decision"],
+      ["cdi", null],
+      ["audit", "1 needs a decision"],
+      ["questions", "1 needs a decision"],
+    ]);
+    expect(items.find((item) => item.value === "questions")?.count).toBe(2);
+  });
+
+  it("lists nothing when no item holds approval", () => {
+    expect(blockers(reviewGroups(noteDetail([LOWER, QUERY])))).toEqual([]);
   });
 });

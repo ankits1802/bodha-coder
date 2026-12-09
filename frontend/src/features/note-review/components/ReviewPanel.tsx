@@ -9,7 +9,7 @@ import type { NoteDetail } from "@/lib/api/types";
 import { decisionOrder } from "../decisionFlow";
 import type { ReviewPermissions } from "../permissions";
 import { reviewGroups, supportedToAccept } from "../reviewList";
-import { SECTIONS, shownTabs, tabCounts, tabRows } from "../reviewTabs";
+import { SECTIONS, tabItems, tabRows, type Blocker } from "../reviewTabs";
 import { historyChanges, tabChanges, type ReviewView } from "../reviewView";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
@@ -20,6 +20,7 @@ import type { NoteEntries } from "../useNoteEntries";
 import type { OverridePrompt } from "../useOverridePrompt";
 import { decisionProps, useQuestionControls } from "../usePanelControls";
 import type { ReviewActions } from "../useReviewActions";
+import { useReveal } from "../useReveal";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { ReviewTabBody } from "./ReviewTabBody";
 import styles from "./review.module.css";
@@ -46,6 +47,12 @@ export function ReviewPanel(props: ReviewPanelProps) {
   const focus = useFindingFocus(decisionOrder(tabRows(groups, view.tab)), entries.reach);
   const toAccept = permissions.decide ? supportedToAccept(groups) : [];
   const questions = useQuestionControls(props.actions, permissions, props.onAsk);
+  const reveal = useReveal(view.tab, entries.open);
+
+  function openBlocker(item: Blocker): void {
+    if (item.tab !== view.tab) onView(tabChanges(view, item.tab));
+    reveal(item);
+  }
 
   function editCodes(): void {
     if (view.tab !== "overview") onView(tabChanges(view, "overview"));
@@ -64,9 +71,9 @@ export function ReviewPanel(props: ReviewPanelProps) {
     billed: { editing: editingCodes, onEditing: setEditingCodes, onSaved: props.onReplace },
     supported: { toAccept, onAcceptAll: toAccept.length > 0 ? () => decisions.acceptAll(toAccept) : null, pending: decisions.savingKey === ALL_KEYS },
     onFocusFinding: focus.focusIn,
+    onReveal: openBlocker,
   };
-  const counts = tabCounts(detail, groups);
-  const tabs = shownTabs(detail, groups, view.tab).map((value) => ({ value, label: REVIEW_TEXT.tabs[value], count: counts[value] }));
+  const tabs = tabItems(detail, groups, view.tab);
   const history = (
     <Button variant="plain" size="sm" onClick={() => onView(historyChanges(view, true))}>
       {REVIEW_TEXT.historyOpen}

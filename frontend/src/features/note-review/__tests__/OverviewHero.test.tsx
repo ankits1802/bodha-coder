@@ -84,6 +84,18 @@ describe("the overview's visit level", () => {
     expect(meterText({ shown: "Low", needed: null, met: null })).toBe("Low");
   });
 
+  it("marks the step the billed level needs as the target only while the note falls short of it", () => {
+    const { container } = render(<OverviewHero em={LOWERED} ladder={NURSING} />);
+    const meters = [...container.querySelectorAll("dl > div")].map((meter) =>
+      [...meter.querySelectorAll("[data-step]")].map((step) => step.getAttribute("data-step")),
+    );
+    expect(meters).toEqual([
+      ["filled", "filled", "filled", "empty"],
+      ["filled", "empty", "needed", "empty"],
+      ["empty", "empty", "needed", "empty"],
+    ]);
+  });
+
   it("draws no ladder without a family from the server", () => {
     render(<OverviewHero em={LOWERED} ladder={null} />);
     expect(screen.queryByRole("list")).not.toBeInTheDocument();

@@ -67,8 +67,28 @@ describe("Tabs", () => {
         <p>Overview panel</p>
       </Tabs>,
     );
-    expect(screen.getByRole("tab", { name: /^Audit readiness\s*94$/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Audit readiness 94" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "History" })).toBeInTheDocument();
+  });
+
+  it("marks a tab that needs attention with a dot and says what it holds in its name", () => {
+    render(
+      <Tabs
+        label="Findings"
+        tabs={[
+          { value: "overview", label: "Overview", attention: "2 need a decision" },
+          { value: "questions", label: "Questions", count: 3, attention: "1 needs a decision" },
+          { value: "cdi", label: "CDI", count: 2, attention: null },
+        ]}
+        value="overview"
+        onChange={vi.fn()}
+      >
+        <p>Overview panel</p>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tab", { name: "Overview, 2 need a decision" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Questions 3, 1 needs a decision" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "CDI 2" })).toBeInTheDocument();
   });
 });

@@ -1,0 +1,64 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { ClaimBar } from "../components/ClaimBar";
+import { reviewPermissions, type ReviewPermissions } from "../permissions";
+import type { ReviewActions } from "../useReviewActions";
+import { finding, noteDetail } from "./fixtures";
+
+const EM = finding({ kind: "em", key: "em", action: "lower", code_before: "99214", code_after: "99213", choice: "accept", allowed: ["accept", "keep"] });
+const DETAIL = noteDetail([EM]);
+const NONE = reviewPermissions(null, DETAIL);
+const CODER: ReviewPermissions = { ...NONE, decide: true, approve: true, ask: true, flag: true };
+const COMPLIANCE: ReviewPermissions = { ...NONE, decide: true, ask: true, compliance: true };
+
+function renderBar(permissions: ReviewPermissions, questionCount: number) {
+  const handlers = { onAsk: vi.fn(), onFlag: vi.fn(), onKeep: vi.fn() };
+  const actions = { pending: false, error: null, approve: vi.fn(), decideCompliance: vi.fn() } as unknown as ReviewActions;
+  render(<ClaimBar detail={DETAIL} permissions={permissions} actions={actions} questionCount={questionCount} {...handlers} />);
+  return { ...handlers, user: userEvent.setup() };
+}
+
+describe("the claim bar on a phone", () => {
+  it("folds the claim behind a Claim button that says whether it is open", async () => {
+    const { user } = renderBar(CODER, 0);
+    const toggle = screen.getByRole("button", { name: "Claim" });
+    const details = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(details).toHaveTextContent("No codes yet");
+    expect(details).toHaveClass("hidden");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(details).not.toHaveClass("hidden");
+  });
+
+  it("keeps Flag for compliance in a More menu beside Approve and the primary action", async () => {
+    const { user, onFlag } = renderBar(CODER, 3);
+    expect(screen.getByRole("button", { name: /^Approve without asking/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Ask for addendum · 3/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(within(screen.getByRole("menu", { name: "More" })).getByRole("menuitem", { name: "Flag for compliance" }));
+    expect(onFlag).toHaveBeenCalledOnce();
+  });
+
+  it("names Approve in full while the phone shows the short word", () => {
+    renderBar(CODER, 2);
+    const approve = screen.getByRole("button", { name: /^Approve without asking/ });
+    expect(within(approve).getByText("Approve")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("keeps compliance's Keep and Confirm side by side and Ask for addendum in the More menu", async () => {
+    const { user, onAsk } = renderBar(COMPLIANCE, 0);
+    expect(screen.getByRole("button", { name: "Keep 99214" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm 99213" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ask for addendum" }));
+    expect(onAsk).toHaveBeenCalledOnce();
+  });
+
+  it("shows no More menu when there is nothing to put in it", () => {
+    renderBar({ ...CODER, flag: false }, 0);
+    expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Approve/ })).toBeInTheDocument();
+  });
+});

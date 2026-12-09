@@ -307,7 +307,11 @@ says "This PDF is a scan, so highlights show in Text view". If the PDF cannot be
 
 The findings have four tabs, with **History** at the end of the row:
 
-- **Overview** leads with the **Suggested code** in large figures, the billed code struck beside it with the
+- **Overview** starts, while anything holds approval, with **Needs a decision**: one line for each item to
+  settle first (a missing reason, an item compliance sent back, a billed code Bodha could not confirm, a
+  critical audit risk while compliance holds the note), with where it lives. Click one to open its tab and row
+  with the item in focus. A tab holding such an item carries a small orange dot. Then it leads with the
+  **Suggested code** in large figures, the billed code struck beside it with the
   estimated difference, and one line with the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
   rests on. A ladder shows every level of the visit's family, the billed level ringed and the suggested level
@@ -329,6 +333,10 @@ The findings have four tabs, with **History** at the end of the row:
   requests already sent follow under **Sent to the provider**.
 
 A tab with nothing in it is not shown, and links to the old findings filters open the nearest tab.
+
+On a phone the claim bar is one row: **Claim** unfolds the claim's codes and the estimate, **···** holds
+**Flag for compliance**, and the two main buttons sit side by side (**Approve** stands for **Approve without
+asking** while Bodha's questions are open).
 
 The **Visit level** row gives a row each for **Problems**, **Data**, **Risk** and **Time**: what the billed
 level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to mark it in

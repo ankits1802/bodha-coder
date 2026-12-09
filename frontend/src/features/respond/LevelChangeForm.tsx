@@ -1,14 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
+import { LevelLadder } from "@/components/shared/level-ladder/LevelLadder";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TextArea } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { RadioOption } from "@/components/ui/RadioOption";
+import type { StatusTone } from "@/components/ui/StatusDot";
 import type { LevelAnswer, LevelChangeBody, LevelChangeView, SignatureView } from "@/lib/api/types";
-import { LevelLadder } from "./LevelLadder";
 import { ProviderSignature } from "./ProviderSignature";
 import { RESPOND_TEXT } from "./strings";
 import { useProviderSigning, type ProviderSigning } from "./useProviderSigning";
@@ -37,6 +38,15 @@ export function answerLabel(answer: LevelAnswer, change: LevelChangeView): strin
   if (answer === "approve") return words.approve(change.approved ?? RESPOND_TEXT.noLevel);
   if (answer === "keep") return words.keep(change.billed ?? RESPOND_TEXT.noLevel);
   return words.addendum;
+}
+
+const BILLED_TONES: Record<LevelChangeView["direction"], StatusTone> = { lower: "bad", raise: "warn" };
+
+function ChangeLadder({ change }: { change: LevelChangeView }) {
+  const { billed, approved, steps } = change;
+  if (!billed || !approved || !steps.includes(billed) || !steps.includes(approved)) return null;
+  const tone = BILLED_TONES[change.direction];
+  return <LevelLadder label={RESPOND_TEXT.ladder.label} codes={steps} billed={billed} suggested={approved} tone={tone} names={RESPOND_TEXT.ladder.names} />;
 }
 
 export function onlyAnswer(change: LevelChangeView): LevelAnswer | null {
@@ -68,7 +78,7 @@ export function LevelChangeForm(props: LevelChangeFormProps) {
 
   return (
     <Panel aria-label={RESPOND_TEXT.levelLabel} className="flex flex-col gap-4 px-5 py-4.5">
-      <LevelLadder change={change} />
+      <ChangeLadder change={change} />
       <p className="m-0 text-body-lg whitespace-pre-line">{change.shown}</p>
       {only ? null : <AnswerChoices change={change} answer={chosen} onChoose={setChosen} />}
       <Field label={RESPOND_TEXT.levelComment} optional={RESPOND_TEXT.optional}>

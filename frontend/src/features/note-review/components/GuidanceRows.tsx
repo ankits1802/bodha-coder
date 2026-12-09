@@ -42,7 +42,11 @@ export function AuditRow({ finding, needsDecision }: { finding: Finding; needsDe
   const source = patternSource(finding);
   const title = (
     <span className="flex flex-col">
-      {source ? <span className="text-footnote text-secondary">{REVIEW_TEXT.audit.sources[source]}</span> : null}
+      {source ? (
+        <>
+          <span className="text-footnote text-secondary">{REVIEW_TEXT.audit.sources[source]}</span>{" "}
+        </>
+      ) : null}
       <span>{finding.title}</span>
     </span>
   );
@@ -61,7 +65,7 @@ export function GapRow({ gap }: { gap: Finding }) {
   const priority = gap.severity ? WORDS.priority(gap.severity) : null;
   const title = (
     <span className="flex flex-wrap items-center gap-2">
-      <CodeChange before={gap.code_before} after={gap.code_after} addedLabel={REVIEW_TEXT.addedCode} changedLabel={REVIEW_TEXT.changedCode} />
+      <CodeChange before={gap.code_before} after={gap.code_after} addedLabel={REVIEW_TEXT.addedCode} changedLabel={REVIEW_TEXT.changedCode} />{" "}
       <span>{gap.title}</span>
     </span>
   );

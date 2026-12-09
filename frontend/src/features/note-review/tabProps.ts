@@ -3,6 +3,7 @@ import type { DecisionProps } from "./components/DecidableRow";
 import type { QuestionToolsProps } from "./components/QuestionTools";
 import type { ReviewPermissions } from "./permissions";
 import type { ReviewGroups } from "./reviewList";
+import type { Blocker } from "./reviewTabs";
 
 export interface BilledEditing {
   editing: boolean;
@@ -25,4 +26,5 @@ export interface ReviewTabProps {
   billed: BilledEditing;
   supported: SupportedAccept;
   onFocusFinding: (key: string) => void;
+  onReveal: (item: Blocker) => void;
 }

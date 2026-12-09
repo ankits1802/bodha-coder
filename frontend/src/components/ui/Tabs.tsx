@@ -6,6 +6,7 @@ export interface TabItem<V extends string> {
   value: V;
   label: string;
   count?: number | null;
+  attention?: string | null;
 }
 
 export type TabActivation = "automatic" | "manual";
@@ -29,6 +30,27 @@ function targetIndex(key: string, index: number, count: number): number | null {
   if (key === "End") return count - 1;
   const step = STEPS[key];
   return step === undefined ? null : (index + step + count) % count;
+}
+
+function TabLabel<V extends string>({ tab }: { tab: TabItem<V> }) {
+  const counted = tab.count !== undefined && tab.count !== null;
+  return (
+    <>
+      {tab.label}
+      {counted ? (
+        <>
+          {" "}
+          <span className="ml-0.5 font-normal text-label-soft tabular-nums">{tab.count}</span>
+        </>
+      ) : null}
+      {tab.attention ? (
+        <>
+          <span className="sr-only">, {tab.attention}</span>
+          <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" />
+        </>
+      ) : null}
+    </>
+  );
 }
 
 export function Tabs<V extends string>(props: TabsProps<V>) {
@@ -67,10 +89,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
                 onKeyDown={(event) => onKeyDown(event, index)}
                 className={`h-7 cursor-pointer rounded-nav px-3 text-subhead font-medium tracking-snug whitespace-nowrap text-label transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none ${on ? "bg-segment-on shadow-segment-on" : "bg-transparent hover:bg-fill-hover"}`}
               >
-                {tab.label}
-                {tab.count !== undefined && tab.count !== null ? (
-                  <span className="ml-1.5 font-normal text-label-soft tabular-nums">{tab.count}</span>
-                ) : null}
+                <TabLabel tab={tab} />
               </button>
             );
           })}

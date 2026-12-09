@@ -2,9 +2,11 @@
 
 import { useId } from "react";
 import { markTone } from "../findings";
+import { blockers } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { BilledSection, ChangesSection, RiskSection, SupportedSection } from "./DecisionSections";
+import { DecisionNeeded } from "./DecisionNeeded";
 import { GuidanceSection, MipsDetail, PlanSection, VisitSection } from "./DetailSections";
 import { OverviewHero } from "./OverviewHero";
 import { QuoteList } from "./QuoteButton";
@@ -39,6 +41,7 @@ export function OverviewTab(props: ReviewTabProps) {
   const em = props.detail.findings.find((finding) => finding.kind === "em");
   return (
     <div className="flex flex-col gap-9">
+      <DecisionNeeded items={blockers(props.groups)} onOpen={props.onReveal} />
       {em ? <OverviewHero em={em} ladder={props.detail.visit_ladder} /> : null}
       {em && em.evidence.length > 0 ? (
         <section aria-labelledby={evidenceId} className="flex flex-col gap-3">
