@@ -27,7 +27,7 @@ describe("the note's PDF in note review", () => {
     const card = screen.getByRole("dialog", { name: "Finding" });
     expect(within(card).getByText("Hypertension")).toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Show in findings" }));
-    expect(onShow).toHaveBeenCalledWith({ row: "dx:I10", supported: true });
+    expect(onShow).toHaveBeenCalledWith({ row: "dx:I10", section: "supported" });
   });
 
   it("opens a highlight from the keyboard", async () => {

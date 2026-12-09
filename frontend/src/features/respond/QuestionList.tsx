@@ -29,8 +29,7 @@ export function QuestionList({ questions, answers, onAnswer }: QuestionListProps
         className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left font-sans text-body-lg font-semibold hover:bg-row-hover focus-visible:-outline-offset-2"
       >
         <span>
-          {RESPOND_TEXT.questions}
-          <span className="font-normal text-secondary"> · {RESPOND_TEXT.questionsLeft(left)}</span>
+          {RESPOND_TEXT.questions} <span className="font-normal text-secondary">· {RESPOND_TEXT.questionsLeft(left)}</span>
         </span>
         <Chevron direction={open ? "down" : "right"} />
       </button>
