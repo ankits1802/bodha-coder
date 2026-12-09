@@ -5,12 +5,12 @@ import pytest
 from pypdf import PdfReader
 from sqlalchemy import func, select, update
 
+from app.codes import em
 from app.core.db import SessionFactory, violated_constraint
 from app.core.deps import ProviderActor
 from app.core.errors import Conflict
 from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
 from app.models.review_audit import ONE_LEVEL_ANSWER
-from app.services import level_changes
 from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
 from app.services.reminders import expire_requests
 from tests.api.inbox_helpers import entries, inbox_of
@@ -165,8 +165,10 @@ async def test_the_gap_questions_after_an_addendum_are_sent_by_bodha_and_answer_
 
 
 async def test_a_change_named_accept_only_offers_and_takes_only_accept(harness, icd_catalog, monkeypatch):
-    monkeypatch.setattr(level_changes, "ACCEPT_ONLY_LEVEL_CHANGES", frozenset({("99215", "99214")}))
-    _, _, link = await _approved_and_asked(harness, icd_catalog)
+    monkeypatch.setattr(em, "ACCEPT_ONLY_LEVEL_CHANGES", frozenset({("99215", "99214")}))
+    practice, note_id, link = await _approved_and_asked(harness, icd_catalog)
+    mailed = harness.messenger.sent[-1][1].splitlines()
+    findings = (await note_detail(harness, practice, note_id))["findings"]
     provider = await provider_session(harness, link)
     level = await _level(harness, provider)
     async with SessionFactory() as db:
@@ -176,6 +178,9 @@ async def test_a_change_named_accept_only_offers_and_takes_only_accept(harness, 
     accepted = await _answer(harness, provider, level["id"], "accept")
 
     assert level["level_change"]["answers"] == ["accept"]
+    assert [item["key"] for item in findings if item["key"].startswith("level:")] == []
+    assert level["missing"] == []
+    assert "Visit 1 · Visit level to confirm" in mailed
     assert stored.questions[0]["options"] == ["Accept the approved level"]
     assert (refused.status_code, refused.json()["message"]) == (422, "answer accept")
     assert accepted.json() == {"status": "answered", "answer": "accept"}

@@ -71,6 +71,44 @@ describe("voiding a batch from Recent uploads", () => {
     await waitFor(() => expect(getUploadHistory).toHaveBeenCalledTimes(2));
   });
 
+  it("says how many notes are approved or already exported, leaves the exported ones out and reports them", async () => {
+    vi.mocked(getUploadHistory).mockResolvedValue({
+      items: [{ ...BATCH, counts: { ready: 3, approved: 2, exported: 1 } }],
+      total: 1,
+      offset: 0,
+      page_size: 50,
+    });
+    vi.mocked(voidBatch).mockResolvedValue({
+      batch_id: "batch-2",
+      voided: ["note-1", "note-2", "note-3", "note-4", "note-5"],
+      already_voided: [],
+      refused: [{ note_id: "note-6", reason: "exported" }],
+    });
+    const { user, dialog } = await openVoidDialog();
+
+    expect(dialog).toHaveTextContent("Elena Varga · 6 notes · uploaded 9 Dec by Casey Coder");
+    expect(within(dialog).getByText("1 note is already exported and will not be voided")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 notes are approved and will be voided")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Void 5 notes" }));
+
+    expect(await screen.findByText("5 notes voided")).toBeInTheDocument();
+    expect(screen.getByText("1 note is already exported and was not voided")).toBeInTheDocument();
+  });
+
+  it("offers nothing to void when every note of the batch is exported", async () => {
+    vi.mocked(getUploadHistory).mockResolvedValue({
+      items: [{ ...BATCH, counts: { exported: 2 } }],
+      total: 1,
+      offset: 0,
+      page_size: 50,
+    });
+    const { dialog } = await openVoidDialog();
+
+    expect(within(dialog).getByText("2 notes are already exported and will not be voided")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Void 0 notes" })).toBeDisabled();
+    expect(within(dialog).queryByText(/approved/)).not.toBeInTheDocument();
+  });
+
   it("says so when the batch was already voided", async () => {
     vi.mocked(voidBatch).mockResolvedValue({ batch_id: "batch-2", voided: [], already_voided: ["note-1"], refused: [] });
     const { user, dialog } = await openVoidDialog();

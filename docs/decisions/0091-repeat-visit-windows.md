@@ -141,3 +141,7 @@ Amended by [0099](0099-copied-text-window-follows-repeat-visits.md): the copied-
 outside AI tool are a third pattern risk.
 
 Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): each window is laid out on one line, "[4] visits within [7] days" and Remove, with compact number fields.
+
+Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md) (after review): the lock a refresh takes on a
+later visit is `SKIP LOCKED`, so a note another transaction holds keeps its finding until the next refresh instead
+of being waited for.

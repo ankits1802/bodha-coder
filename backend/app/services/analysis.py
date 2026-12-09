@@ -57,7 +57,7 @@ async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Anal
 
 async def claim_next(db: AsyncSession) -> Analysis | None:
     analysis = await _first_free(db, await fair_candidates(db)) or await db.scalar(
-        _claimable().order_by(Analysis.requested_at).limit(1).with_for_update(skip_locked=True)
+        _claimable().order_by(Analysis.requested_at).limit(1)
     )
     if analysis is None:
         return None
@@ -68,12 +68,17 @@ async def claim_next(db: AsyncSession) -> Analysis | None:
 
 
 def _claimable() -> Select[tuple[Analysis]]:
-    return select(Analysis).where(Analysis.status == "queued", Analysis.requested_at <= utcnow())
+    return (
+        select(Analysis)
+        .join(Note, Note.id == Analysis.note_id)
+        .where(Analysis.status == "queued", Analysis.requested_at <= utcnow())
+        .with_for_update(skip_locked=True, of=[Analysis, Note])
+    )
 
 
 async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | None:
     for analysis_id in analysis_ids:
-        found = await db.scalar(_claimable().where(Analysis.id == analysis_id).with_for_update(skip_locked=True))
+        found = await db.scalar(_claimable().where(Analysis.id == analysis_id))
         if found is not None:
             return found
     return None

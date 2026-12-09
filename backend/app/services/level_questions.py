@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from app.ai.cdi import with_undetermined_option
+from app.codes.em import is_accept_only
 from app.services.finding import VISIT_KIND, Finding
 from app.services.level_card import gap_elements
 
@@ -56,7 +57,7 @@ LEVEL_QUESTIONS: Mapping[str, LevelQuestion] = MappingProxyType(
 
 
 def level_questions(visit: Finding) -> list[Finding]:
-    if visit.kind != VISIT_KIND or visit.action != UPCODED:
+    if visit.kind != VISIT_KIND or visit.action != UPCODED or is_accept_only(visit.code_before, visit.code_after):
         return []
     gaps = visit.detail.get("gaps") or []
     return [_question(element, visit) for element in gap_elements(gaps) if element in LEVEL_QUESTIONS]

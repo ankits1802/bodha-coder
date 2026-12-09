@@ -13,10 +13,10 @@ LEADING_WORDS = re.compile(
 )
 
 
-def _visit(action: str, elements: list[list[str]]) -> Finding:
+def _visit(action: str, elements: list[list[str]], billed: str = "99309", supported: str = "99308") -> Finding:
     gaps = [{"elements": combo, "needs": ["something"] * len(combo)} for combo in elements]
     levels = [{"element": "risk", "quotes": ["Continue metoprolol 25 mg twice daily."]}]
-    return Finding("em", "em", action, "Visit", "", "99309", "99308", detail={"gaps": gaps, "levels": levels})
+    return Finding("em", "em", action, "Visit", "", billed, supported, detail={"gaps": gaps, "levels": levels})
 
 
 def test_an_upcoded_visit_asks_once_about_each_element_it_lacks_and_never_about_time():
@@ -30,6 +30,12 @@ def test_an_upcoded_visit_asks_once_about_each_element_it_lacks_and_never_about_
 @pytest.mark.parametrize("action", ["keep", "raise", "review", "replace"])
 def test_only_an_upcoded_visit_asks(action):
     assert level_questions(_visit(action, [["risk"]])) == []
+
+
+def test_a_level_an_addendum_cannot_reach_asks_nothing_and_a_lower_step_of_the_same_visit_still_asks():
+    assert level_questions(_visit("lower", [["problems", "risk"], ["data"]], "99310", "99309")) == []
+    lowered_twice = level_questions(_visit("lower", [["problems", "risk"]], "99310", "99308"))
+    assert [item.key for item in lowered_twice] == ["level:problems", "level:risk"]
 
 
 @pytest.mark.parametrize("element", ["problems", "data", "risk"])

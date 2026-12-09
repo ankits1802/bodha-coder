@@ -7089,7 +7089,7 @@ export interface components {
         };
         RefusedNote: {
             note_id: string;
-            reason: "reading" | "provider_request";
+            reason: "reading" | "provider_request" | "exported";
         };
         RemindBody: {
             extend?: boolean;

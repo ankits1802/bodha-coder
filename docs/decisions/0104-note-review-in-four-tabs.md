@@ -96,3 +96,18 @@ glance, folds every detail into a row that opens in place, and gives CDI and aud
   `AuditTab.test.tsx`, `AuditRow.test.tsx`; `components/shared/claim-checks/__tests__/ClaimChecksPanel.test.tsx`,
   `day-checks/__tests__/DayBannerView.test.tsx`; the journeys `coder-review` (each tab passes axe),
   `ask-provider` and `compliance-ask` (the requests are on Questions).
+
+## Amended after review
+
+- **The ladder is the billed code's family.** The note detail's `visit_ladder` took the suggested code, else the
+  billed code, so a suggestion with no family (a deleted code, a 98xxx telehealth code) left no ladder although
+  the billed code had one, and an unconfirmed or cross-family suggestion drew the suggestion's family with the
+  billed code nowhere on it. It is now `level_card.visit_ladder_for(billed, suggested)`: the billed code's
+  ladder, else the suggested code's (no billed visit code, a billed code outside the table, or a family of one
+  level such as 99291). This is the rule asked for (the billed code's family when the suggestion has none, when
+  the finding is unconfirmed and when the families differ), stated once: when both codes share a family the
+  ladder is the same either way. So the billed code is always on the ladder when it has one, and "a billed code
+  of another family is not on the ladder" above becomes "a suggested code of another family is not on the
+  ladder"; the screen is unchanged.
+- Tests: `backend/tests/services/test_visit_ladder.py` and `backend/tests/api/test_visit_ladder_view.py`
+  (billed 99215 with 99309 suggested keeps the office ladder).

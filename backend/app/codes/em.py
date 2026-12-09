@@ -7,6 +7,7 @@ from typing import Literal
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
 
 MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
+ACCEPT_ONLY_LEVEL_CHANGES: frozenset[tuple[str, str]] = frozenset({("99310", "99309")})
 _FIRST_NUMBER = re.compile(r"\d+")
 _OVER = "over "
 _OR_LESS = "or less"
@@ -164,6 +165,10 @@ def em_position(code: str) -> tuple[EmFamily, int] | None:
 
 def is_em_code(code: str) -> bool:
     return em_position(code) is not None
+
+
+def is_accept_only(billed: str | None, supported: str | None) -> bool:
+    return (billed, supported) in ACCEPT_ONLY_LEVEL_CHANGES
 
 
 def em_ladder(code: str) -> tuple[tuple[str, str], ...]:

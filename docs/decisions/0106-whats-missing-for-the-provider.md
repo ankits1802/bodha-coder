@@ -72,3 +72,28 @@ or high risk), yet the page offered **Add an addendum**. The email said only how
 - Staff note review's Questions redesign labels each question with a kind; it should call
   `provider_missing.question_kind`, not a second classifier.
 - Not done: kinds labelled by the model, and per-condition wording on the card.
+
+## Amended after review
+
+A review of the change found two faults. Each is fixed as follows.
+
+- **The coder side could still reach 99310.** `level_questions` gave every lowered visit its `level:problems`,
+  `level:data` and `level:risk` questions, asked by default, so a visit billed 99310 and supported as 99309 had
+  note review ask the provider to document what would support 99310, and an addendum and a new read could
+  reach it. `ACCEPT_ONLY_LEVEL_CHANGES` moved to `codes/em.py` with `is_accept_only(billed, supported)`, which
+  `level_changes.offered_answers`, `level_questions.level_questions` and `provider_missing.level_items` all
+  read: such a visit asks no level question, and its level request lists nothing missing, so the page shows no
+  What's missing and the email reads "Visit 1 · Visit level to confirm". A lower level of another pair (99310
+  supported as 99308) still asks. To read a request's change without importing `level_changes` (which imports
+  `level_followups`, `addenda` and `provider_messages`), `provider_levels` now holds `visit_code`,
+  `level_change`, `request_change` and `LevelPair`; `level_followups` lost its own copy of `visit_code`.
+- **A question's kind was read from a cut sentence.** `question_kind` read `addendum_text.topic_of`, which
+  cuts the sentence at 80 characters, so the words that name the kind could fall off a question with a long
+  lead-in. It now reads `addendum_text.asked_sentence` (the whole last sentence without its lead-in;
+  `topic_of` is that sentence cut for a label), and checks the words of specificity before the words of
+  management: "Please clarify the type of diabetes being treated" asks for diagnosis detail, not medical
+  necessity.
+- Tests: `backend/tests/services/test_level_questions.py`, `test_level_answers.py`,
+  `test_provider_missing.py` (long lead-ins, specificity first, nothing missing for 99310 supported as 99309),
+  and `backend/tests/api/test_level_confirmations.py` (no `level:` finding, nothing missing and "Visit level to
+  confirm" in the email for a pair named accept only).

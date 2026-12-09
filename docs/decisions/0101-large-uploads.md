@@ -157,3 +157,7 @@ where the person is before the alerts and actions below it. It names the end of 
 were sent or every file was already uploaded. Not chosen: a `ref` on `Button` and `ButtonLink` to focus the
 first action, which would skip the alerts that say what happened and changes two shared primitives for one
 screen. `UploadDone.test.tsx` swaps the Sending notes panel for Done and checks the focus.
+
+Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md) (after review): `claim_next` takes the read
+and its note together `FOR UPDATE SKIP LOCKED` and passes over a read whose note another transaction holds; a
+database error while claiming is logged and the loop polls again instead of stopping the worker.

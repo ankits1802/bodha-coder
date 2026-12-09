@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
@@ -10,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
 from app.adapters.seal_keys import RecordSigner
-from app.codes.billing_codes import Code
-from app.codes.em import em_ladder, is_em_code, lower_em
+from app.codes.em import em_ladder, is_accept_only, lower_em
 from app.core.config import get_settings
 from app.core.deps import Actor, ProviderActor
 from app.core.errors import Conflict, Invalid
@@ -36,21 +34,19 @@ from app.services.level_followups import (
     tell_approver,
 )
 from app.services.provider_channels import reachable_channel
-from app.services.provider_levels import LOWER, RAISE
+from app.services.provider_levels import LOWER, RAISE, LevelPair, level_change, request_change
 from app.services.provider_links import is_open
 from app.services.provider_session import session_request
 from app.services.sealing import provider_signer, seal_attestation
 from app.services.signatures import SignatureChoice, provider_signature
 
 __all__ = [
-    "ACCEPT_ONLY_LEVEL_CHANGES",
     "ANSWERS_BY_DIRECTION",
     "LEVEL_ANSWERS",
     "LEVEL_KEY",
     "LevelAnswer",
     "answer_level_change",
     "answers_for",
-    "level_change",
     "level_request",
     "level_steps",
     "level_text",
@@ -66,7 +62,6 @@ ANSWERS_BY_DIRECTION = {
     RAISE: {"approve": "Approve the higher level", "keep": "Keep the billed level"},
 }
 LEVEL_ANSWERS = {**ANSWERS_BY_DIRECTION[LOWER], **ANSWERS_BY_DIRECTION[RAISE]}
-ACCEPT_ONLY_LEVEL_CHANGES: frozenset[tuple[str, str]] = frozenset({("99310", "99309")})
 NO_LEVEL = "none"
 ACTIONS = {
     "accept": "accepted the approved visit level",
@@ -80,9 +75,6 @@ NOT_ASKED = "provider not asked: no contact on file"
 UNREACHABLE = "the provider has no email or phone on file; add one or keep the billed level"
 
 
-LevelPair = tuple[str | None, str | None]
-
-
 @dataclass(frozen=True)
 class LevelAnswer:
     request_id: str
@@ -91,11 +83,6 @@ class LevelAnswer:
     confirmed: bool
     attestation: str | None
     signature: SignatureChoice
-
-
-def level_change(billed: Sequence[Code], approved: Sequence[Code]) -> LevelPair | None:
-    before, after = _visit_code(billed), _visit_code(approved)
-    return None if before == after else (before, after)
 
 
 def level_steps(change: LevelPair) -> list[str]:
@@ -124,7 +111,7 @@ def shown_text(request: AddendumRequest) -> str:
 async def level_view(db: AsyncSession, request: AddendumRequest) -> dict[str, Any] | None:
     if request.purpose != LEVEL_CHANGE_PURPOSE or request.approved_claim_id is None:
         return None
-    change = await _request_change(db, request)
+    change = await request_change(db, request)
     direction = await direction_of(db, request)
     return {
         "billed": change[0],
@@ -142,7 +129,7 @@ def answers_for(request: AddendumRequest, direction: str, change: LevelPair) -> 
 
 
 def offered_answers(direction: str, change: LevelPair, *, addendum_used: bool) -> dict[str, str]:
-    capped = addendum_used or change in ACCEPT_ONLY_LEVEL_CHANGES
+    capped = addendum_used or is_accept_only(*change)
     allowed = ANSWERS_BY_DIRECTION[direction]
     return {key: label for key, label in allowed.items() if not (capped and key == ADDENDUM)}
 
@@ -243,7 +230,7 @@ async def answer_level_change(
     if not is_open(request, utcnow()):
         raise Conflict(ALREADY_ANSWERED)
     note, provider = await db.get_one(Note, request.note_id), await db.get_one(Provider, request.provider_id)
-    allowed = answers_for(request, await direction_of(db, request), await _request_change(db, request))
+    allowed = answers_for(request, await direction_of(db, request), await request_change(db, request))
     comment = _checked_reply(reply, allowed)
     wording = checked_wording(LEVEL_ATTESTATION, reply.attestation)
     signature = await provider_signature(db, actor, reply.signature)
@@ -282,14 +269,3 @@ def _checked_reply(reply: LevelAnswer, allowed: dict[str, str]) -> str | None:
     if not reply.confirmed:
         raise Invalid("confirm you reviewed the levels and the evidence")
     return (reply.comment or "").strip() or None
-
-
-async def _request_change(db: AsyncSession, request: AddendumRequest) -> LevelPair:
-    if request.approved_claim_id is None:
-        return None, None
-    snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
-    return level_change(original_billed(snapshot), snapshot_codes(snapshot)) or (None, None)
-
-
-def _visit_code(codes: Sequence[Code]) -> str | None:
-    return next((code.code for code in codes if code.type == "CPT" and is_em_code(code.code)), None)

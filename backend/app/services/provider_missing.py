@@ -8,10 +8,11 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.codes.em import is_accept_only
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
-from app.services.addendum_text import topic_of
+from app.services.addendum_text import asked_sentence
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
-from app.services.provider_levels import RAISE, level_rows, stored_direction
+from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
 
 __all__ = [
     "DIAGNOSIS",
@@ -67,12 +68,13 @@ async def missing_items(db: AsyncSession, request: AddendumRequest) -> list[Miss
     if request.status != OPEN_STATUS:
         return []
     if request.purpose == LEVEL_CHANGE_PURPOSE:
-        return level_items(stored_direction(request), await level_rows(db, request) or [])
+        change = await request_change(db, request)
+        return level_items(stored_direction(request), change, await level_rows(db, request) or [])
     return [question_item(question) for question in request.questions]
 
 
-def level_items(direction: str | None, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:
-    if direction == RAISE:
+def level_items(direction: str | None, change: LevelPair, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:
+    if direction == RAISE or is_accept_only(*change):
         return []
     short = [str(row["element"]) for row in rows if row.get("met") is False and row.get("element") in SHORT_ELEMENTS]
     return [MissingItem(VISIT_LEVEL, element) for element in short] or [MissingItem(VISIT_LEVEL)]
@@ -90,11 +92,11 @@ def question_kind(question: Mapping[str, Any]) -> str:
         return VISIT_LEVEL
     if key.startswith(DIAGNOSIS_KEY_PREFIX):
         return DIAGNOSIS
-    asked = topic_of(str(question.get("text") or ""))
-    if MEAT_WORDS.search(asked):
-        return MEDICAL_NECESSITY
+    asked = asked_sentence(str(question.get("text") or ""))
     if SPECIFICITY_WORDS.search(asked):
         return DIAGNOSIS
+    if MEAT_WORDS.search(asked):
+        return MEDICAL_NECESSITY
     return OTHER
 
 

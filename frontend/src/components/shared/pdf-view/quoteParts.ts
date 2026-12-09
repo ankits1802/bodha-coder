@@ -83,6 +83,17 @@ function placesOf(part: Run, runs: readonly Run[]): number[] {
   return holding.map((run) => run.text + part.quote - run.quote);
 }
 
+function gapBetween(from: number, length: number, anchor: number, anchorLength: number): number {
+  return Math.max(0, anchor - (from + length), from - (anchor + anchorLength));
+}
+
+function nearestPlace(places: readonly number[], length: number, anchors: readonly number[], anchorLength: number): number[] {
+  if (places.length < 2) return [...places];
+  const distance = (from: number) => Math.min(...anchors.map((anchor) => gapBetween(from, length, anchor, anchorLength)));
+  const ordered = [...places].sort((first, second) => first - second);
+  return [ordered.reduce((best, from) => (distance(from) < distance(best) ? from : best))];
+}
+
 function spanOf(words: readonly FoldedWord[], from: number, length: number): Span {
   return { start: words[from]?.start ?? 0, end: words[from + length - 1]?.end ?? 0 };
 }
@@ -90,6 +101,11 @@ function spanOf(words: readonly FoldedWord[], from: number, length: number): Spa
 export function quoteParts(index: WordIndex, quote: string): Span[] {
   const words = foldedWords(quote).map(({ word }) => word);
   const runs = runsOf(words, index);
-  const parts = chosenParts(runs, words.length);
-  return parts.flatMap((part) => placesOf(part, runs).map((from) => spanOf(index.words, from, part.length)));
+  const [longest, ...rest] = chosenParts(runs, words.length);
+  if (!longest) return [];
+  const anchors = placesOf(longest, runs);
+  const others = rest.map((part) => ({ part, places: nearestPlace(placesOf(part, runs), part.length, anchors, longest.length) }));
+  return [{ part: longest, places: anchors }, ...others].flatMap(({ part, places }) =>
+    places.map((from) => spanOf(index.words, from, part.length)),
+  );
 }

@@ -20,6 +20,7 @@ MEAT_QUESTION = {
 TYPE_QUESTION = {"key": "cdiq-2", "text": "Diabetes mellitus is documented. Please clarify the type of diabetes."}
 STATUS_QUESTION = {"key": "cdiq-3", "text": "COPD is documented. Please clarify the status of the COPD."}
 OTHER_QUESTION = {"key": "written:abc", "text": "Who was present at the visit?"}
+OFFICE_LOWER = ("99215", "99214")
 
 
 def _row(element: str, met: bool | None) -> dict:
@@ -42,6 +43,24 @@ def test_a_model_or_written_question_is_sorted_by_what_its_last_sentence_asks():
     assert question_kind({"key": "cdiq-4", "text": "The plan names metformin. Please clarify the type."}) == DIAGNOSIS
 
 
+def test_words_of_specificity_win_over_words_of_management():
+    asked = {"key": "cdiq-5", "text": "A1c is 9.2 on insulin. Please clarify the type of diabetes being treated."}
+    assert question_kind(asked) == DIAGNOSIS
+
+
+def test_the_whole_last_sentence_counts_however_long_its_lead_in():
+    acuity = (
+        "Please document, considering the vital signs, the weights and the examination findings recorded today, "
+        "whether the heart failure is acute or chronic."
+    )
+    plan = (
+        "Hypertension is listed. Please document, for the hypertension noted in the history and in the review of "
+        "systems today, the plan you made."
+    )
+    assert question_kind({"key": "cdiq-6", "text": acuity}) == DIAGNOSIS
+    assert question_kind({"key": "cdiq-7", "text": plan}) == MEDICAL_NECESSITY
+
+
 def test_a_level_question_names_its_element_and_the_support_question_names_none():
     assert question_item({"key": "level:risk", "text": "x"}) == MissingItem(VISIT_LEVEL, "risk")
     assert question_item({"key": "level_support", "text": "x"}) == MissingItem(VISIT_LEVEL, None)
@@ -50,14 +69,27 @@ def test_a_level_question_names_its_element_and_the_support_question_names_none(
 
 def test_a_lower_level_lists_the_decision_making_elements_short_of_the_billed_level_and_never_time():
     rows = [_row("problems", True), _row("data", False), _row("risk", False), _row("time", False)]
-    assert level_items("lower", rows) == [MissingItem(VISIT_LEVEL, "data"), MissingItem(VISIT_LEVEL, "risk")]
-    assert level_items(None, rows) == [MissingItem(VISIT_LEVEL, "data"), MissingItem(VISIT_LEVEL, "risk")]
+    expected = [MissingItem(VISIT_LEVEL, "data"), MissingItem(VISIT_LEVEL, "risk")]
+    assert level_items("lower", OFFICE_LOWER, rows) == expected
+    assert level_items(None, OFFICE_LOWER, rows) == expected
 
 
 def test_a_lower_level_without_short_rows_still_asks_about_the_visit_level_and_a_higher_one_asks_nothing():
-    assert level_items("lower", [_row("problems", True), _row("time", None)]) == [MissingItem(VISIT_LEVEL)]
-    assert level_items("lower", []) == [MissingItem(VISIT_LEVEL)]
-    assert level_items("raise", [_row("data", False)]) == []
+    met = [_row("problems", True), _row("time", None)]
+    assert level_items("lower", OFFICE_LOWER, met) == [MissingItem(VISIT_LEVEL)]
+    assert level_items("lower", OFFICE_LOWER, []) == [MissingItem(VISIT_LEVEL)]
+    assert level_items("raise", ("99213", "99214"), [_row("data", False)]) == []
+
+
+def test_a_level_an_addendum_cannot_reach_lists_nothing_missing():
+    rows = [_row("problems", False), _row("data", False), _row("risk", False)]
+    assert level_items("lower", ("99310", "99309"), rows) == []
+    assert level_items(None, ("99310", "99309"), []) == []
+    assert level_items("lower", ("99310", "99308"), rows) == [
+        MissingItem(VISIT_LEVEL, "problems"),
+        MissingItem(VISIT_LEVEL, "data"),
+        MissingItem(VISIT_LEVEL, "risk"),
+    ]
 
 
 def test_items_group_by_kind_in_a_fixed_order_with_each_element_once():

@@ -18,6 +18,7 @@ __all__ = [
     "reaches",
     "verdict_for",
     "visit_ladder",
+    "visit_ladder_for",
 ]
 
 VERDICTS = {"lower": "upcoded", "raise": "downcoded", "keep": "supported", "review": "unconfirmed"}
@@ -52,6 +53,10 @@ def visit_ladder(code: str | None) -> dict[str, Any] | None:
         "levels": [{"code": level.code, "mdm": level.mdm or None} for level in family.levels],
         "mdm_steps": list(MDM_LEVELS),
     }
+
+
+def visit_ladder_for(billed: str | None, suggested: str | None) -> dict[str, Any] | None:
+    return visit_ladder(billed) or visit_ladder(suggested)
 
 
 def reaches(count: EvidenceCount, code: str) -> bool:
