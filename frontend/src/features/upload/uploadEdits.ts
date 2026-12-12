@@ -6,6 +6,7 @@ import {
   usualPlace,
   withFields,
   withoutFields,
+  type CodeSetGap,
   type EntryEdit,
   type PageOne,
   type Placement,
@@ -37,6 +38,10 @@ function withPageOne(entry: UploadEntry, preview: FilePreview): UploadEntry {
   return next;
 }
 
+function codeSetGapOf(preview: FilePreview): CodeSetGap | null {
+  return preview.code_set_gap && preview.service_date ? { serviceDate: preview.service_date, reason: preview.code_set_gap } : null;
+}
+
 export function applyPreview(entries: UploadEntry[], ids: string[], previews: FilePreview[], references: References): UploadEntry[] {
   const byId = new Map(ids.map((id, index) => [id, previews[index]]));
   return entries.map((entry): UploadEntry => {
@@ -53,6 +58,7 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       refusal: null,
       serverDuplicate: preview.duplicate,
       sameVisits: preview.same_visits,
+      codeSetGap: codeSetGapOf(preview),
     };
   });
 }
@@ -95,4 +101,9 @@ export function edited(entry: UploadEntry, change: EntryEdit): UploadEntry {
 
 export function confirmed(entry: UploadEntry): UploadEntry {
   return { ...entry, guessed: [], toCheck: [] };
+}
+
+export function pinnedProvider(entry: UploadEntry, providerId: string): UploadEntry {
+  const fields: PlacementField[] = ["providerId"];
+  return { ...entry, providerId, guessed: withoutFields(entry.guessed, fields), toCheck: withoutFields(entry.toCheck, fields) };
 }

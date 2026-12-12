@@ -48,6 +48,7 @@ export const SHARED_TEXT = {
   codeAdded: "add",
   codeChanged: "changes to",
   monthPicker: { label: "Month" },
+  audit: { notContacted: "Provider not contacted" },
   patient: "Patient",
   noteRow: {
     meta: (provider: string, place: string, day: string) => `${provider} · ${place} · seen ${day}`,
@@ -71,6 +72,7 @@ export const SHARED_TEXT = {
     inbox: "Inbox",
     upload: "Upload notes",
     queue: "Review queue",
+    audit: "Bulk audit",
     compliance: "Compliance",
     billing: "Billing",
     insights: "Insights",
@@ -92,6 +94,7 @@ export const SHARED_TEXT = {
     remittances: "Remittances",
     overview: "Overview",
     quality: "Quality",
+    visitLevels: "Visit levels",
     accessLog: "Access log",
     usage: "Usage",
     setup: "Setup",

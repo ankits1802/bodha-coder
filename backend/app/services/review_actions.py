@@ -13,6 +13,7 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
 from app.services.analysis import latest_codes, next_revision, request_analysis
 from app.services.analysis_records import billed_context, derive_analysis, save_findings
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
@@ -260,9 +261,13 @@ async def cancel_level_confirmations(db: AsyncSession, note_id: str) -> None:
 
 
 async def retry_failed(db: AsyncSession, actor: Actor, note_ids: list[str] | None) -> list[str]:
-    query = select(Note).where(Note.practice_id == actor.practice_id, Note.status == "failed").limit(RETRY_LIMIT)
-    if note_ids is not None:
-        query = query.where(Note.id.in_(note_ids))
+    chosen = outside_audits() if note_ids is None else Note.id.in_(note_ids)
+    query = (
+        select(Note)
+        .where(Note.practice_id == actor.practice_id, Note.status == "failed", chosen)
+        .order_by(Note.due_at, Note.id)
+        .limit(RETRY_LIMIT)
+    )
     notes = list((await db.scalars(query)).all())
     for note in notes:
         note.status = "queued"

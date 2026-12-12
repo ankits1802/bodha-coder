@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { FilePreview } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
 import { reportWorking } from "@/lib/session/idle";
 import { previewInChunks, type PageOneOutcome } from "./previewChunks";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
-import { afterPageOne, confirmed, edited, placed } from "./uploadEdits";
+import { afterPageOne, confirmed, edited, pinnedProvider, placed } from "./uploadEdits";
 import {
   countOnPageOne,
   includedEntries,
@@ -43,7 +44,22 @@ function confirmedAll(entries: UploadEntry[]): UploadEntry[] {
   return entries.map((entry) => (included.has(entry) && needsConfirm(entry) ? confirmed(entry) : entry));
 }
 
-export function useUploadEntries(references: References, maxFileMb: number): UploadEntries {
+export interface ProjectScope {
+  id: string | null;
+  providerId: string;
+}
+
+function pageOneOf(project: ProjectScope | null): (files: File[]) => Promise<FilePreview[]> {
+  const projectId = project?.id;
+  return projectId ? (files) => previewFiles(files, projectId) : previewFiles;
+}
+
+function inProject(entry: UploadEntry, project: ProjectScope): UploadEntry {
+  const pinned = pinnedProvider(entry, project.providerId);
+  return project.id ? pinned : { ...pinned, sameVisits: [] };
+}
+
+export function useUploadEntries(references: References, maxFileMb: number, project: ProjectScope | null = null): UploadEntries {
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
   const sequence = useRef(0);
@@ -51,7 +67,10 @@ export function useUploadEntries(references: References, maxFileMb: number): Upl
   function pageOneRead(ids: Map<File, string>, files: File[], outcome: PageOneOutcome): void {
     const read = files.map((file) => ids.get(file) ?? "");
     reportWorking();
-    setEntries((current) => withBatchDefaults(afterPageOne(current, read, outcome, references), references));
+    setEntries((current) => {
+      const next = withBatchDefaults(afterPageOne(current, read, outcome, references), references);
+      return project ? next.map((entry) => inProject(entry, project)) : next;
+    });
   }
 
   async function addFiles(files: File[]): Promise<void> {
@@ -66,7 +85,7 @@ export function useUploadEntries(references: References, maxFileMb: number): Upl
     const sendable = added.filter((entry) => entry.pageOne !== "refused").map((entry) => entry.file);
     setEntries((current) => withDuplicates([...current, ...added]));
     if (sendable.length === 0) return;
-    await previewInChunks(sendable, previewFiles, (chunk, outcome) => pageOneRead(ids, chunk, outcome));
+    await previewInChunks(sendable, pageOneOf(project), (chunk, outcome) => pageOneRead(ids, chunk, outcome));
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {

@@ -172,6 +172,8 @@ Amended by [0111](0111-parallel-reading.md): reading by the model runs 32 notes 
 reader task, about 1,150 an hour (10,000 notes in about 9 hours); a model quota refusal no longer fails a note after
 the retries, it waits and is read again. The second task and the higher `AI_WORKERS` named above are taken.
 
+Amended by [0113](0113-bulk-audit.md): an upload may name an audit project (`project_id`): its files go under the project's provider, a file outside its billed codes is left out and named in `outside_codes`, and the notes stay out of the queue, Today's counts and the morning email.
+
 Amended by [0114](0114-note-size-assignment-and-cost-alert.md): the screen asks `GET /api/uploads/limits` for
 `MAX_UPLOAD_MB` and leaves a file over it out without sending it ("Too large: 52 MB, limit 40 MB"), so a single file
 no longer reaches the 413; the server's refusal for every channel reads "scan.pdf is too large: 52 MB, limit 40 MB",

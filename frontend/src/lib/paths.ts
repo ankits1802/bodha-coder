@@ -12,6 +12,17 @@ export const HISTORY_OPEN = "1";
 export const ORGANIZATIONS_PATH = "/organizations";
 export const MY_NOTES_PATH = "/my-notes";
 export const INBOX_PATH = "/inbox";
+export const AUDIT_PATH = "/audit";
+export const NEW_AUDIT_PATH = `${AUDIT_PATH}/new`;
+export const VISIT_LEVELS_PATH = "/insights/visit-levels";
+
+export function auditPath(projectId: string): string {
+  return `${AUDIT_PATH}/${encodeURIComponent(projectId)}`;
+}
+
+export function auditUploadPath(projectId: string): string {
+  return `${auditPath(projectId)}/upload`;
+}
 
 export function myNotePath(noteId: string): string {
   return `${MY_NOTES_PATH}/${encodeURIComponent(noteId)}`;

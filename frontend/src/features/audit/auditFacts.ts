@@ -1,0 +1,48 @@
+import type { StatusTone } from "@/components/ui/StatusDot";
+import type { AuditFigures, AuditProject, AuditState, CodeShare } from "@/lib/api/types";
+import { formatCalendarDay, formatMoney, formatPercent, ratio } from "@/lib/format";
+import { AUDIT_TEXT } from "./strings";
+
+const MINUTES_PER_HOUR = 60;
+const words = AUDIT_TEXT.project;
+
+export const STATE_TONES: Record<AuditState, StatusTone> = { empty: "neutral", reading: "low", incomplete: "warn", ready: "ok", closed: "neutral" };
+
+export function projectDates(project: Pick<AuditProject, "starts_on" | "ends_on">): string {
+  return AUDIT_TEXT.dates(formatCalendarDay(project.starts_on, "year"), formatCalendarDay(project.ends_on, "year"));
+}
+
+export function projectCodes(project: Pick<AuditProject, "billed_codes">): string {
+  return project.billed_codes?.join(", ") ?? words.everyVisit;
+}
+
+export function timeLeft(minutes: number | null): string | null {
+  if (minutes === null || minutes <= 0) return null;
+  if (minutes < MINUTES_PER_HOUR) return words.minutesLeft(minutes);
+  return words.hoursLeft(Math.round(minutes / MINUTES_PER_HOUR));
+}
+
+export function levelCorrectShare(figures: AuditFigures): number | null {
+  return ratio(figures.level_correct, figures.level_correct + figures.billed_higher + figures.billed_lower);
+}
+
+export function shareOfRead(count: number, figures: AuditFigures): string {
+  return words.ofRead(formatPercent(ratio(count, figures.read)));
+}
+
+export function agreement(figures: AuditFigures): { value: string; note: string } {
+  if (figures.compared === 0) return { value: formatPercent(null), note: words.noCoder };
+  return { value: formatPercent(ratio(figures.agreed, figures.compared)), note: words.compared(figures.compared) };
+}
+
+export function revertNote(figures: AuditFigures): string {
+  return figures.unpriced > 0 ? words.unpriced(figures.unpriced) : words.medicare;
+}
+
+export function shareText(share: CodeShare): string {
+  return formatPercent(share.share);
+}
+
+export function toRevert(difference: number | null): string {
+  return difference !== null && difference < 0 ? formatMoney(-difference) : formatMoney(null);
+}

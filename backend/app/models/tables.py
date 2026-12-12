@@ -163,16 +163,6 @@ class UserIdentity(IdMixin, Base):
     subject: Mapped[str] = mapped_column(String(255))
 
 
-class UserToken(IdMixin, Base):
-    __tablename__ = "user_tokens"
-    __table_args__ = (one_of("purpose", ("invite", "reset")),)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    purpose: Mapped[str] = mapped_column(String(16))
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    expires_at: Mapped[datetime] = timestamp(nullable=False)
-    used_at: Mapped[datetime | None] = timestamp()
-
-
 class Session(IdMixin, Base):
     __tablename__ = "sessions"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
@@ -184,16 +174,6 @@ class Session(IdMixin, Base):
     user_agent: Mapped[str | None] = mapped_column(String(300))
     ip: Mapped[str | None] = mapped_column(String(64))
     idp_two_step: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
-
-
-class RateEvent(IdMixin, Base):
-    __tablename__ = "rate_events"
-    __table_args__ = (
-        Index("ix_rate_events_key", "bucket", "key_hash", "created_at"),
-        Index("ix_rate_events_created_at", "created_at"),
-    )
-    bucket: Mapped[str] = mapped_column(String(24))
-    key_hash: Mapped[str] = mapped_column(String(64))
 
 
 class PlaceOfService(Base):
@@ -247,14 +227,25 @@ class Note(IdMixin, Base):
     __tablename__ = "notes"
     __table_args__ = (
         Index(
-            "uq_notes_practice_file",
+            "uq_notes_scope_file",
             "practice_id",
+            "project_id",
             "file_sha256",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text(f"status <> '{VOIDED}'"),
         ),
         Index("ix_notes_work", "practice_id", "status", "lane", "due_at"),
+        Index(
+            "ix_notes_regular_work",
+            "practice_id",
+            "status",
+            "lane",
+            "due_at",
+            postgresql_where=text("project_id IS NULL"),
+        ),
         Index("ix_notes_visit", "practice_id", "service_date", "provider_id"),
+        Index("ix_notes_project", "project_id", "service_date", postgresql_where=text("project_id IS NOT NULL")),
         one_of("status", NOTE_STATUSES),
         CheckConstraint("lane IS NULL OR lane IN ('approve', 'coder', 'provider', 'compliance')", name="lane_allowed"),
         CheckConstraint(
@@ -300,6 +291,7 @@ class Note(IdMixin, Base):
     status_before_void: Mapped[str | None] = mapped_column(String(16))
     impact_cents: Mapped[int | None] = mapped_column(Integer)
     returned_at: Mapped[datetime | None] = timestamp()
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("audit_projects.id"))
 
 
 class NoteText(LedgerMixin, Base):

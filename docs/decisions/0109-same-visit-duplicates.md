@@ -211,3 +211,10 @@ per placement), `backend/tests/services/test_same_visit_rules.py`, `test_upload_
 `backend/tests/codes/test_code_libraries.py`, `backend/tests/migrations/test_0045_note_visit_index.py`;
 `frontend/src/features/upload/__tests__/sameVisit.test.tsx`. `tests.api.same_visit_helpers` holds the pair
 builders, and `quality_helpers.read_note` now reads each note as the patient its file name names.
+
+Amended by [0113](0113-bulk-audit.md): a same visit is held only within one scope, regular work with regular work and an audit project with itself (`Visit.project_id`, `SameVisit.project_id`), so an audit never holds a regular note's approval.
+
+Amended again by [0113](0113-bulk-audit.md) after its review: "already uploaded" is scoped the same way. `held_digests`
+and `holder_of` take the note's scope, and `uq_notes_practice_file` gives way to `uq_notes_scope_file` (practice,
+project, SHA-256, `NULLS NOT DISTINCT`, live notes; migration 0047), which `held_files.unless_held` names, so a file
+stored twice at once in one scope is still answered as already uploaded.

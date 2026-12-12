@@ -12,6 +12,7 @@ from app.codes.icd import format_icd
 from app.core.fingerprints import is_near
 from app.core.passages import ASSESSMENT_PLAN
 from app.models import VOIDED, Note, NoteText, Passage, PassageNote, Practice, Provider
+from app.services.audit_guard import in_scope
 from app.services.code_sets import latest_codes_for
 from app.services.finding import REPEAT_VISIT_SOURCE, Finding
 from app.services.repeat_visit_settings import (
@@ -113,7 +114,7 @@ async def repeat_visit_findings(db: AsyncSession, note: Note, billed: Sequence[C
     if not windows or is_skipped(settings, provider.specialty):
         return []
     visit = Visit(row.id, row.service_date, diagnosis)
-    signal = repeat_signal(visit, await _visits(db, row, windows), windows)
+    signal = repeat_signal(visit, await _visits(db, row, windows, note.project_id), windows)
     if signal is None:
         return []
     plans = await _plans(db, (row.id, signal.previous.note_ref))
@@ -143,7 +144,9 @@ def _held(passage: PlanPassage, others: Sequence[PlanPassage]) -> bool:
     return any(passage.exact == other.exact or is_near(passage.simhash, other.simhash) for other in others)
 
 
-async def _visits(db: AsyncSession, row: PassageNote, windows: Sequence[RepeatWindow]) -> list[Visit]:
+async def _visits(
+    db: AsyncSession, row: PassageNote, windows: Sequence[RepeatWindow], project_id: str | None
+) -> list[Visit]:
     start = row.service_date - timedelta(days=longest_days(windows) - 1)
     found = await db.execute(
         select(PassageNote.id, PassageNote.note_id, PassageNote.service_date)
@@ -154,6 +157,7 @@ async def _visits(db: AsyncSession, row: PassageNote, windows: Sequence[RepeatWi
             PassageNote.patient_key == row.patient_key,
             PassageNote.service_date.between(start, row.service_date),
             Note.status != VOIDED,
+            in_scope(project_id),
         )
     )
     rows = found.all()

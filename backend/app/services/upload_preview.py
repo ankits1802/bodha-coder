@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
+from app.codes.icd import code_set_gap
 from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
 from app.core.deps import Actor
@@ -53,9 +54,12 @@ class Directory:
     places: dict[str, str]
     payers: list[PayerRef]
     today: date
+    project_id: str | None = None
 
 
-async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile]) -> list[dict[str, Any]]:
+async def preview_files(
+    db: AsyncSession, actor: Actor, sent: list[PreviewFile], *, project_id: str | None = None
+) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
     if len(sent) > UPLOAD_REQUEST_FILES:
@@ -66,8 +70,9 @@ async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile])
         await active_places(db),
         payer_refs(actor.own_practice),
         today_in(actor.zone),
+        project_id,
     )
-    held = await held_digests(db, actor.practice_id, [file.sha256 for file in files])
+    held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
     pages = [await _page_one(file, directory) for file in files]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
@@ -100,7 +105,9 @@ async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
     text = await asyncio.to_thread(readable_first_page, file.name, file.data)
     match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
     patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
-    visit = Visit(match.provider.value, match.service_date.value, patient.name, patient.birth_date)
+    visit = Visit(
+        match.provider.value, match.service_date.value, patient.name, patient.birth_date, directory.project_id
+    )
     return PageOne(file, facts, text, match, visit)
 
 
@@ -113,6 +120,7 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
         "same_visits": same_visits,
         "provider_id": match.provider.value,
         "service_date": match.service_date.value.isoformat() if match.service_date.value else None,
+        "code_set_gap": code_set_gap(match.service_date.value) if match.service_date.value else None,
         "place_code": match.place.value,
         "patient_name": match.patient.value,
         "confidence": {

@@ -36,6 +36,7 @@ function preview(change: Partial<FilePreview>): FilePreview {
     same_visits: [],
     provider_id: null,
     service_date: null,
+    code_set_gap: null,
     place_code: null,
     place_read: false,
     patient_name: null,
@@ -65,6 +66,15 @@ describe("applyPreview", () => {
     expect(unsure).toMatchObject({ providerId: "prov-2", serviceDate: "", toCheck: ["providerId"], serverDuplicate: true });
     expect(entryStatus(unsure)).toBe("uploaded");
     expect(entryStatus({ ...unsure, serverDuplicate: false, serviceDate: "2026-11-24" })).toBe("check");
+  });
+
+  it("leaves out a file whose date no code set reaches until its date is changed", () => {
+    const reason = "No code set for dates of service before 1 Oct 2024";
+    const old = readOne(entry("1"), { provider_id: "prov-1", service_date: "2024-03-14", place_code: "11", place_read: true, cpt: "99214", code_set_gap: reason });
+    expect(old.codeSetGap).toEqual({ serviceDate: "2024-03-14", reason });
+    expect(entryStatus(old)).toBe("noCodeSet");
+    expect(includedEntries([old])).toEqual([]);
+    expect(entryStatus(placed(old, { serviceDate: "2024-10-14" }, REFERENCES))).toBe("ready");
   });
 
   it("takes no place from page one unless the page names it", () => {

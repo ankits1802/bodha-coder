@@ -13,7 +13,7 @@ function entry(index: number): UploadEntry {
 
 function accepted(form: FormData, batchIds: string[]): UploadResult {
   const names = (form.getAll("files") as File[]).map((file) => file.name);
-  return { batch_id: batchIds[0] ?? null, batch_ids: batchIds, accepted: names, duplicates: [], same_visits: [] };
+  return { batch_id: batchIds[0] ?? null, batch_ids: batchIds, accepted: names, duplicates: [], same_visits: [], outside_codes: [] };
 }
 
 const DAY = Array.from({ length: 60 }, (_, index) => entry(index));
@@ -72,14 +72,15 @@ describe("sendInChunks", () => {
 
 describe("mergedResult", () => {
   it("adds up what each request accepted and names every batch once", () => {
-    const first: UploadResult = { batch_id: "b1", batch_ids: ["b1"], accepted: ["a.pdf"], duplicates: [], same_visits: [] };
-    const second: UploadResult = { batch_id: "b1", batch_ids: ["b1", "b2"], accepted: ["b.pdf"], duplicates: ["c.pdf"], same_visits: ["d.pdf"] };
+    const first: UploadResult = { batch_id: "b1", batch_ids: ["b1"], accepted: ["a.pdf"], duplicates: [], same_visits: [], outside_codes: [] };
+    const second: UploadResult = { batch_id: "b1", batch_ids: ["b1", "b2"], accepted: ["b.pdf"], duplicates: ["c.pdf"], same_visits: ["d.pdf"], outside_codes: ["e.pdf"] };
     expect(mergedResult(mergedResult(null, first), second)).toEqual({
       batch_id: "b1",
       batch_ids: ["b1", "b2"],
       accepted: ["a.pdf", "b.pdf"],
       duplicates: ["c.pdf"],
       same_visits: ["d.pdf"],
+      outside_codes: ["e.pdf"],
     });
   });
 });

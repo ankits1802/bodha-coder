@@ -5,14 +5,24 @@ import { Button } from "@/components/ui/Button";
 import { NOTE_FILE_ACCEPT } from "@/lib/noteFiles";
 import { UPLOAD_TEXT } from "../strings";
 
+export type PickerKind = "files" | "folder";
+
 interface FilePickerProps {
   onFiles: (files: File[]) => void;
   label: string;
   variant?: "secondary" | "primary";
+  kind?: PickerKind;
 }
 
-export function FilePicker({ onFiles, label, variant = "secondary" }: FilePickerProps) {
+export function FilePicker({ onFiles, label, variant = "secondary", kind = "files" }: FilePickerProps) {
   const input = useRef<HTMLInputElement>(null);
+
+  function choose(): void {
+    if (!input.current) return;
+    input.current.webkitdirectory = kind === "folder";
+    input.current.click();
+  }
+
   return (
     <>
       <input
@@ -28,7 +38,7 @@ export function FilePicker({ onFiles, label, variant = "secondary" }: FilePicker
           event.target.value = "";
         }}
       />
-      <Button variant={variant} onClick={() => input.current?.click()}>
+      <Button variant={variant} onClick={choose}>
         {label}
       </Button>
     </>

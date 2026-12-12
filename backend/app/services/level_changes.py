@@ -21,6 +21,7 @@ from app.services.attestations import (
     checked_wording,
     record_attestation,
 )
+from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import record_access, record_provider_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND, Finding
@@ -142,6 +143,7 @@ async def level_request(
     snapshot: ApprovedClaim,
     findings: list[Finding],
 ) -> AddendumRequest | None:
+    refuse_audit_note(note)
     practice = actor.own_practice
     change = level_change(original_billed(snapshot), snapshot_codes(snapshot))
     if change is None:

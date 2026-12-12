@@ -13,6 +13,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
 from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
 from app.models.review_rounds import AGREED, CHANGED
+from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import record_access
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
@@ -124,6 +125,7 @@ async def _signed_approval(
     db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing, *, held: Set[str] | None
 ) -> Approval:
     note = await open_note(db, actor, note_id)
+    refuse_audit_note(note)
     if note.lane == "compliance" and signing.event == APPROVAL_EVENT:
         raise Conflict(AWAITING_COMPLIANCE)
     signature = await person_signature(db, actor)

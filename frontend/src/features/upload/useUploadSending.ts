@@ -22,7 +22,7 @@ export interface UploadSending {
   progress: SendProgress | null;
   sent: UploadResult | null;
   error: string | null;
-  send: (visitType: string, entries: UploadEntry[]) => Promise<SendOutcome>;
+  send: (visitType: string, entries: UploadEntry[], projectId?: string | null) => Promise<SendOutcome>;
   clear: () => void;
 }
 
@@ -50,7 +50,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void): UploadSend
     onSent(new Set(chunk.map((entry) => entry.id)));
   }
 
-  async function send(visitType: string, entries: UploadEntry[]): Promise<SendOutcome> {
+  async function send(visitType: string, entries: UploadEntry[], projectId: string | null = null): Promise<SendOutcome> {
     run.current ??= { id: crypto.randomUUID(), sent: 0 };
     const current = run.current;
     const goal = current.sent + sendingTotal(entries);
@@ -60,7 +60,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void): UploadSend
     setProgress({ sent: current.sent, total: goal });
     const onChunk = (chunk: UploadEntry[], result: UploadResult) => received(chunk, result, current, goal);
     try {
-      await sendInChunks(visitType, entries, { upload: uploadNotes, run: current.id, signal: controller.signal, onSent: onChunk });
+      await sendInChunks(visitType, entries, { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk });
       return { complete: true, sent: total.current };
     } catch (caught) {
       setError(messageOf(caught));

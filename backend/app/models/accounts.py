@@ -82,3 +82,23 @@ class AuthEvent(LedgerMixin, Base):
     detail: Mapped[str | None] = mapped_column(String(AUTH_DETAIL_LENGTH))
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+
+
+class RateEvent(IdMixin, Base):
+    __tablename__ = "rate_events"
+    __table_args__ = (
+        Index("ix_rate_events_key", "bucket", "key_hash", "created_at"),
+        Index("ix_rate_events_created_at", "created_at"),
+    )
+    bucket: Mapped[str] = mapped_column(String(24))
+    key_hash: Mapped[str] = mapped_column(String(64))
+
+
+class UserToken(IdMixin, Base):
+    __tablename__ = "user_tokens"
+    __table_args__ = (one_of("purpose", ("invite", "reset")),)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = timestamp(nullable=False)
+    used_at: Mapped[datetime | None] = timestamp()

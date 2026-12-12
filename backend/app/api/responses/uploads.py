@@ -39,6 +39,7 @@ class FilePreview(View):
     same_visits: list[PreviewSameVisit]
     provider_id: str | None
     service_date: str | None
+    code_set_gap: str | None
     place_code: str | None
     patient_name: str | None
     confidence: MatchConfidence
@@ -60,6 +61,7 @@ class UploadResult(View):
     accepted: list[str]
     duplicates: list[str]
     same_visits: list[str]
+    outside_codes: list[str]
 
 
 class UploadedBatch(View):

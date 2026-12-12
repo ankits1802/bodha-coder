@@ -12,6 +12,7 @@ interface UploadBarProps {
   error: string | null;
   onStart: () => void;
   onReveal?: (entry: UploadEntry) => void;
+  startLabel?: string;
 }
 
 function showBlocker(entry: UploadEntry, reveal?: (entry: UploadEntry) => void): void {
@@ -22,7 +23,7 @@ function showBlocker(entry: UploadEntry, reveal?: (entry: UploadEntry) => void):
   target?.focus({ preventScroll: true });
 }
 
-export function UploadBar({ entries, count, canStart, error, onStart, onReveal }: UploadBarProps) {
+export function UploadBar({ entries, count, canStart, error, onStart, onReveal, startLabel }: UploadBarProps) {
   const words = UPLOAD_TEXT.bar;
   const message = useFocusWhen<HTMLSpanElement>(error);
   const blocked = blockers(entries);
@@ -47,7 +48,7 @@ export function UploadBar({ entries, count, canStart, error, onStart, onReveal }
           </TextButton>
         ) : null}
         <Button variant="primary" size="lg" onClick={onStart} disabled={!canStart}>
-          {words.start(count)}
+          {startLabel ?? words.start(count)}
         </Button>
       </span>
     </div>

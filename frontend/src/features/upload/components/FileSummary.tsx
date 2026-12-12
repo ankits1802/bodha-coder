@@ -28,6 +28,7 @@ export function FileSummary({ entries, reading, onConfirmAll }: FileSummaryProps
       {counts.uploaded > 0 ? <StatusDot tone="warn">{words.uploaded(counts.uploaded)}</StatusDot> : null}
       {counts.sameVisit > 0 ? <StatusDot tone="warn">{words.sameVisit(counts.sameVisit)}</StatusDot> : null}
       {counts.refused > 0 ? <StatusDot tone="bad">{words.refused(counts.refused)}</StatusDot> : null}
+      {counts.noCodeSet > 0 ? <StatusDot tone="bad">{words.noCodeSet(counts.noCodeSet)}</StatusDot> : null}
       {counts.noCodes > 0 ? <StatusDot tone="neutral">{words.noCodes(counts.noCodes)}</StatusDot> : null}
       {confirmable > 1 && !previewing ? (
         <TextButton className="text-subhead" onClick={onConfirmAll}>

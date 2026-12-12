@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import hold_transaction_lock
 from app.core.passages import ASSESSMENT_PLAN, EXAM, HPI, ROS, TIME
 from app.models import Note, NoteText, Passage, PassageCluster, PassageNote, Provider
+from app.services.audit_guard import in_scope
 from app.services.copied_text_window import practice_window_days
 from app.services.finding import COPIED_TEXT_SOURCE, Finding
 from app.services.passage_index import LOCK_PREFIX
@@ -100,6 +101,11 @@ class Reviewed:
     row: PassageNote
     signals: list[Signal]
     window_days: int
+    project_id: str | None = None
+
+    @property
+    def regular(self) -> bool:
+        return self.project_id is None
 
 
 def open_clusters() -> tuple[ColumnElement[bool], ...]:
@@ -127,7 +133,8 @@ async def copied_text_findings(db: AsyncSession, note: Note, *, at: datetime) ->
     if reviewed is None or not reviewed.signals:
         return []
     row = reviewed.row
-    await _mark_crossed(db, row.practice_id, {signal.passage.cluster_id for signal in reviewed.signals}, at)
+    if reviewed.regular:
+        await _mark_crossed(db, row.practice_id, {signal.passage.cluster_id for signal in reviewed.signals}, at)
     text = await db.scalar(
         select(NoteText.text).where(NoteText.note_id == note.id, NoteText.revision == row.text_revision)
     )
@@ -153,7 +160,7 @@ async def is_templated_time(db: AsyncSession, note_id: str) -> bool:
 
 async def mark_crossings(db: AsyncSession, note_id: str, *, at: datetime) -> int:
     reviewed = await _signals_for(db, note_id)
-    if reviewed is None:
+    if reviewed is None or not reviewed.regular:
         return 0
     crossed = {signal.passage.cluster_id for signal in reviewed.signals}
     await _mark_crossed(db, reviewed.row.practice_id, crossed, at)
@@ -198,17 +205,25 @@ def _carried(members: Sequence[Member], history: Sequence[Visit]) -> list[Visit]
 
 
 async def _signals_for(db: AsyncSession, note_id: str) -> Reviewed | None:
-    row = await db.scalar(select(PassageNote).where(PassageNote.note_id == note_id))
-    if row is None:
+    found = (
+        await db.execute(
+            select(PassageNote, Note.project_id)
+            .join(Note, Note.id == PassageNote.note_id)
+            .where(PassageNote.note_id == note_id)
+        )
+    ).first()
+    if found is None:
         return None
+    row, project_id = found
     window_days = await practice_window_days(db, row.practice_id)
     own = await _own_passages(db, row.id)
     if not own:
-        return Reviewed(row, [], window_days)
-    history = await _history(db, row)
-    members = await _members(db, row, {passage.cluster_id for passage in own}, history, window_days)
+        return Reviewed(row, [], window_days, project_id)
+    history = await _history(db, row, project_id)
+    clusters = {passage.cluster_id for passage in own}
+    members = await _members(db, row, clusters, history, (window_days, project_id))
     signals = note_signals(_visit_of(row), own, members, history, window_days=window_days)
-    return Reviewed(row, signals, window_days)
+    return Reviewed(row, signals, window_days, project_id)
 
 
 async def _own_passages(db: AsyncSession, note_ref: int) -> list[OwnPassage]:
@@ -221,15 +236,17 @@ async def _own_passages(db: AsyncSession, note_ref: int) -> list[OwnPassage]:
     return [OwnPassage(*found) for found in rows.all()]
 
 
-async def _history(db: AsyncSession, row: PassageNote) -> list[Visit]:
+async def _history(db: AsyncSession, row: PassageNote, project_id: str | None) -> list[Visit]:
     if row.patient_key is None:
         return [_visit_of(row)]
     rows = await db.execute(
         select(PassageNote.id, PassageNote.provider_id, PassageNote.patient_key, PassageNote.service_date)
+        .join(Note, Note.id == PassageNote.note_id)
         .where(
             PassageNote.practice_id == row.practice_id,
             PassageNote.patient_key == row.patient_key,
             PassageNote.service_date <= row.service_date,
+            in_scope(project_id),
         )
         .order_by(PassageNote.service_date.desc(), PassageNote.id.desc())
     )
@@ -239,8 +256,9 @@ async def _history(db: AsyncSession, row: PassageNote) -> list[Visit]:
 
 
 async def _members(
-    db: AsyncSession, row: PassageNote, clusters: set[int], history: list[Visit], window_days: int
+    db: AsyncSession, row: PassageNote, clusters: set[int], history: list[Visit], scope: tuple[int, str | None]
 ) -> list[Member]:
+    window_days, project_id = scope
     start = row.service_date - timedelta(days=window_days)
     same_provider = and_(
         PassageNote.provider_id == row.provider_id, PassageNote.service_date.between(start, row.service_date)
@@ -255,9 +273,11 @@ async def _members(
             PassageNote.service_date,
         )
         .join(PassageNote, PassageNote.id == Passage.note_ref)
+        .join(Note, Note.id == PassageNote.note_id)
         .where(
             Passage.cluster_id.in_(clusters),
             or_(same_provider, Passage.note_ref.in_([seen.note_ref for seen in history])),
+            in_scope(project_id),
         )
     )
     return [Member(cluster, section, Visit(*facts)) for cluster, section, *facts in rows.all()]

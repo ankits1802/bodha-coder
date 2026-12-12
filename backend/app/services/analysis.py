@@ -16,7 +16,7 @@ from app.ai.contracts import BilledCode, ModelClient, ReviewInputs, ReviewOutcom
 from app.ai.prompts.context import labelled_addendum
 from app.ai.prompts.payer import payer_record
 from app.codes.billing_codes import Code
-from app.codes.icd import IcdCatalog
+from app.codes.icd import IcdCatalog, IcdRelease
 from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
 from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
@@ -27,7 +27,7 @@ from app.services.coding_conventions import encounter_for
 from app.services.copied_text import is_templated_time
 from app.services.costly_notes import alert_if_costly
 from app.services.findings import build_findings
-from app.services.job_control import QUEUED, RUNNING, fair_candidates, retry_delay
+from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
@@ -67,7 +67,7 @@ async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Anal
 
 async def claim_next(db: AsyncSession) -> Analysis | None:
     analysis = await _first_free(db, await fair_candidates(db)) or await db.scalar(
-        _claimable().order_by(Analysis.requested_at).limit(1)
+        _claimable().order_by(*regular_first()).limit(1)
     )
     if analysis is None:
         return None
@@ -96,7 +96,7 @@ async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | N
 
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:
     analysis_id = analysis.id
-    read = await _read_inputs(db, analysis, deps.store)
+    read = await _read_inputs(db, analysis, deps)
     await db.commit()
     await refuse_too_long(read.source.text, read.source.pdf)
     outcome = await deps.review(deps.client, read.inputs)
@@ -126,16 +126,18 @@ class ReadInputs:
     billed: tuple[Code, ...]
     inputs: ReviewInputs
     claimed_at: datetime | None
+    release: IcdRelease
 
 
-async def _read_inputs(db: AsyncSession, analysis: Analysis, store: ObjectStore) -> ReadInputs:
+async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> ReadInputs:
     note = await db.get_one(Note, analysis.note_id)
+    release = deps.icd.for_service_date(note.service_date)
     practice = await db.get_one(Practice, note.practice_id)
-    source = await _note_source(db, note, store)
+    source = await _note_source(db, note, deps.store)
     billed = await latest_codes(db, note.id, "billed")
     inputs = await _inputs(db, note, practice, billed, source)
     analysis.text_revision, analysis.context = source.revision, _context(inputs)
-    return ReadInputs(note, practice, source, billed, inputs, analysis.started_at)
+    return ReadInputs(note, practice, source, billed, inputs, analysis.started_at, release)
 
 
 async def _still_claimed(db: AsyncSession, analysis_id: str, claimed_at: datetime | None) -> bool:
@@ -178,9 +180,8 @@ async def _keep_read(
     _adopt_patient(note, outcome)
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
-    icd = deps.icd.for_service_date(note.service_date)
     encounter = encounter_for(note, read.practice)
-    findings = build_findings(outcome.report, read.billed, icd, encounter=encounter, templated_time=templated)
+    findings = build_findings(outcome.report, read.billed, read.release, encounter=encounter, templated_time=templated)
     patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])

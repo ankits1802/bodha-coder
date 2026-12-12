@@ -12,6 +12,7 @@ const TONES: Record<EntryStatus, StatusTone> = {
   uploaded: "warn",
   sameVisit: "warn",
   refused: "bad",
+  noCodeSet: "bad",
   noCodes: "neutral",
 };
 
@@ -31,6 +32,7 @@ export function FileStatusCell({ entry, onKeep, onUploadAnyway, onConfirm, onRem
     <Td className="align-top">
       <span className="flex flex-col items-start gap-1.5">
         <StatusDot tone={TONES[status]}>{UPLOAD_TEXT.status[status]}</StatusDot>
+        {status === "noCodeSet" ? <span className="text-footnote text-bad-text">{entry.codeSetGap?.reason}</span> : null}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {status === "duplicate" ? (
             <TextButton className="text-subhead" aria-label={words.keepLabel(entry.file.name)} onClick={() => onKeep(entry.id)}>

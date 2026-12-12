@@ -1,0 +1,26 @@
+{
+  "release": "RVU25D",
+  "calendarYear": "2025",
+  "title": "Physician Fee Schedule - October 2025 release",
+  "releasedOn": "2025-09-11",
+  "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu25d-0",
+  "sourceUrl": "https://www.cms.gov/files/zip/rvu25d-updated-09/11/2025.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 3618578,
+  "sourceZipSha256": "ebe658d447353094aaf2068530045079b6875f76451defd163fe701b0c2adf79",
+  "sourceFile": "PPRRVU2025_Oct.csv",
+  "sourceFileSha256": "8af460f38bf982b79b07269fbc8b7256a8ef3bd3aa025a9c5cb71c1e52523c56",
+  "conversionFactor": "32.3465",
+  "conversionFactorScope": "every clinician (one conversion factor for the year)",
+  "payableStatuses": [
+    "A",
+    "R",
+    "T"
+  ],
+  "transform": "HCPCS rows of the PPRRVU file with a blank modifier, values: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source), malpractice RVU and global days, sorted by code",
+  "artefact": "pfs_rvu_2025.tsv.gz",
+  "artefactSha256": "e16719a42bc33aa19d7fa8e869d52dbbcb738cce73976e342c064ca57b1cd4ae",
+  "contentSha256": "37bdf214bdf67a7d276a5dc94bf5b770aa8105683b3472371149f52f5af6ee2d",
+  "totalCodes": 16851,
+  "payableCodes": 7356
+}

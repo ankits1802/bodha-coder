@@ -63,6 +63,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_api_audits_get"];
+        put?: never;
+        post: operations["create_api_audits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["project_api_audits__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_api_audits__project_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/coder-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["import_coder_levels_api_audits__project_id__coder_levels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notes_api_audits__project_id__notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report_api_audits__project_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/appearance": {
         parameters: {
             query?: never;
@@ -1575,6 +1671,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["practice_figures_api_insights_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/visit-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["visit_levels_api_insights_visit_levels_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4689,12 +4801,91 @@ export interface components {
             practice_name: string | null;
             problem: ("missing rows" | "broken link" | "changed row") | null;
         };
+        AuditFigures: {
+            agreed: number;
+            billed_higher: number;
+            billed_lower: number;
+            compared: number;
+            failed: number;
+            level_correct: number;
+            read: number;
+            revert: number;
+            total: number;
+            unpriced: number;
+            unread: number;
+        };
+        AuditNote: {
+            billed: string | null;
+            bodha: string | null;
+            coder: string | null;
+            difference: number | null;
+            file_name: string;
+            id: string;
+            level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
+            patient_name: string | null;
+            service_date: string;
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            why: components["schemas"]["VisitWhy"] | null;
+        };
+        AuditNotePage: {
+            items: components["schemas"]["AuditNote"][];
+            offset: number;
+            page_size: number;
+            total: number;
+        };
         AuditOverview: {
             auditSummary: string | null;
             cmsCDICompliance: components["schemas"]["CmsCdiCompliance"][] | null;
             codingCompliance: components["schemas"]["CodingComplianceCheck"][] | null;
             overallComplianceScore: number | null;
             requiredElements: components["schemas"]["RequiredElement"][] | null;
+        };
+        AuditProject: {
+            billed_codes: string[] | null;
+            created_at: string;
+            ends_on: string;
+            figures: components["schemas"]["AuditFigures"];
+            id: string;
+            name: string;
+            provider_id: string;
+            provider_name: string;
+            starts_on: string;
+            state: "empty" | "reading" | "incomplete" | "ready" | "closed";
+            status: "open" | "closed";
+        };
+        AuditProjectBody: {
+            billed_codes?: string[] | null;
+            ends_on: string;
+            name: string;
+            provider_id: string;
+            starts_on: string;
+        };
+        AuditProjectDetail: {
+            billed_codes: string[] | null;
+            codes: string[];
+            created_at: string;
+            ends_on: string;
+            failures: components["schemas"]["ReadFailure"][];
+            figures: components["schemas"]["AuditFigures"];
+            flags: components["schemas"]["ProjectFlags"];
+            id: string;
+            minutes_left: number | null;
+            name: string;
+            provider_id: string;
+            provider_name: string;
+            starts_on: string;
+            state: "empty" | "reading" | "incomplete" | "ready" | "closed";
+            status: "open" | "closed";
+        };
+        AuditProjects: {
+            projects: components["schemas"]["AuditProject"][];
+            totals: components["schemas"]["AuditTotals"];
+        };
+        AuditTotals: {
+            billed_higher: number;
+            projects: number;
+            read: number;
+            revert: number;
         };
         AuditVerification: {
             chains: components["schemas"]["AuditChain"][];
@@ -4793,8 +4984,12 @@ export interface components {
         Body_acknowledgment_api_billing_acknowledgments_post: {
             file: string;
         };
+        Body_import_coder_levels_api_audits__project_id__coder_levels_post: {
+            file: string;
+        };
         Body_preview_api_uploads_preview_post: {
             files: string[];
+            project_id?: string | null;
         };
         Body_replace_pdf_api_notes__note_id__document_post: {
             file: string;
@@ -4811,6 +5006,7 @@ export interface components {
             files: string[];
             payer?: string | null;
             place_code?: string | null;
+            project_id?: string | null;
             provider_id?: string | null;
             service_date?: string | null;
             upload_run?: string | null;
@@ -5076,10 +5272,21 @@ export interface components {
             revision: number;
             role: string | null;
         };
+        CodeShare: {
+            coded: number;
+            share: number | null;
+            visits: number;
+        };
         CodeVerifyBody: {
             code: string;
             remember_device?: boolean;
             token: string;
+        };
+        CoderImport: {
+            invalid: number;
+            matched: number;
+            rows: number;
+            unmatched: number;
         };
         CoderOption: {
             id: string;
@@ -5685,6 +5892,7 @@ export interface components {
             units: number;
         };
         FilePreview: {
+            code_set_gap: string | null;
             confidence: components["schemas"]["MatchConfidence"];
             cpt: string | null;
             duplicate: boolean;
@@ -6290,6 +6498,12 @@ export interface components {
             match: boolean;
             reference: string[];
         };
+        MonthShare: {
+            coded: number;
+            month: string;
+            share: number | null;
+            visits: number;
+        };
         MoreBatches: {
             batches: number;
             counts: {
@@ -6428,6 +6642,7 @@ export interface components {
             patient_sex: string | null;
             payer: string | null;
             place_code: string;
+            project: components["schemas"]["NoteProject"] | null;
             provider: components["schemas"]["ProviderRef"];
             provider_name: string;
             returned: components["schemas"]["ReturnView"] | null;
@@ -6452,6 +6667,10 @@ export interface components {
         };
         NotePayer: {
             payer: string | null;
+        };
+        NoteProject: {
+            id: string;
+            name: string;
         };
         NoteSample: {
             level_group: "level_correct" | "billed_lower";
@@ -6485,6 +6704,10 @@ export interface components {
             revision: number;
             source: "document" | "addendum";
             text: string;
+        };
+        NoteVisit: {
+            id: string;
+            service_date: string;
         };
         OptionProvider: {
             id: string;
@@ -6577,6 +6800,14 @@ export interface components {
         PasswordBody: {
             password: string;
             token: string;
+        };
+        PatientSeenOften: {
+            month: string;
+            notes: components["schemas"]["NoteVisit"][];
+            patient_name: string;
+            provider_id: string;
+            provider_name: string;
+            visits: number;
         };
         PayPalReturnBody: {
             setup_token: string;
@@ -6847,6 +7078,18 @@ export interface components {
             since: string;
             until: string | null;
         };
+        ProjectFlags: {
+            seen_often: components["schemas"]["PatientSeenOften"][];
+            share: components["schemas"]["ProjectShare"] | null;
+            threshold: number;
+        };
+        ProjectShare: {
+            code: string;
+            months: components["schemas"]["MonthShare"][];
+            practice: components["schemas"]["CodeShare"];
+            project: components["schemas"]["CodeShare"];
+            standing: "few" | "in_range" | "above" | "far_above";
+        };
         Provider: {
             active: boolean;
             channel: "email" | "sms";
@@ -7021,6 +7264,15 @@ export interface components {
             requests: components["schemas"]["ProviderRequest"][];
             signature: components["schemas"]["SignatureView"] | null;
         };
+        ProviderShare: {
+            coded: number;
+            months: components["schemas"]["MonthShare"][];
+            provider_id: string;
+            provider_name: string;
+            share: number | null;
+            standing: "few" | "in_range" | "above" | "far_above";
+            visits: number;
+        };
         ProviderSpend: {
             analyses: number;
             cost_per_note_usd: number | null;
@@ -7146,6 +7398,10 @@ export interface components {
             successes: number;
             trials: number;
             value: number | null;
+        };
+        ReadFailure: {
+            notes: number;
+            reason: string;
         };
         Readiness: {
             checks: components["schemas"]["ReadinessChecks"];
@@ -7809,6 +8065,7 @@ export interface components {
             batch_id: string | null;
             batch_ids: string[];
             duplicates: string[];
+            outside_codes: string[];
             same_visits: string[];
         };
         UploadedBatch: {
@@ -7894,8 +8151,24 @@ export interface components {
             levels: components["schemas"]["LadderLevel"][];
             mdm_steps: string[];
         };
+        VisitLevelShares: {
+            code: string;
+            period: "month" | "quarter";
+            practice: components["schemas"]["CodeShare"];
+            providers: components["schemas"]["ProviderShare"][];
+            seen_often: components["schemas"]["PatientSeenOften"][];
+            threshold: number;
+            value: string;
+        };
         VisitTypeBody: {
             visit_type: string;
+        };
+        VisitWhy: {
+            basis: string | null;
+            levels: components["schemas"]["WhyLevel"][];
+            mdm_level: string | null;
+            reasoning: string;
+            time_minutes: number | null;
         };
         VoidBatchBody: {
             reason: "uploaded_by_mistake" | "wrong_provider_or_date" | "uploaded_twice";
@@ -7918,6 +8191,12 @@ export interface components {
         };
         VoidedNotes: {
             voided: string[];
+        };
+        WhyLevel: {
+            element: "problems" | "data" | "risk" | "time";
+            met: boolean | null;
+            needed: string | number | null;
+            shown: string | number | null;
         };
         WrittenBody: {
             quote?: string | null;
@@ -8114,6 +8393,391 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    projects_api_audits_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditProjects"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_api_audits_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditProjectBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditProject"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    project_api_audits__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditProjectDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    close_api_audits__project_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditProject"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_coder_levels_api_audits__project_id__coder_levels_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_coder_levels_api_audits__project_id__coder_levels_post"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoderImport"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notes_api_audits__project_id__notes_get: {
+        parameters: {
+            query?: {
+                outcome?: string;
+                code?: string | null;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditNotePage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    report_api_audits__project_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13267,6 +13931,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsageFigures"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    visit_levels_api_insights_visit_levels_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                value?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitLevelShares"];
                 };
             };
             401: {

@@ -18,6 +18,7 @@ from app.models.review_rounds import SAMPLED_GROUPS
 from app.services.page_words import WORDS_STATES
 
 __all__ = [
+    "NoteProject",
     "AddendumAnswer",
     "AddendumQuestion",
     "AddendumRequestView",
@@ -74,6 +75,11 @@ class ProviderRef(View):
     reachable: bool
 
 
+class NoteProject(View):
+    id: str
+    name: str
+
+
 class VoidInfo(View):
     at: str
     by: str | None
@@ -96,6 +102,7 @@ class NoteHeader(NoteSummary):
     provider: ProviderRef
     voided: VoidInfo | None
     returned: ReturnView | None
+    project: NoteProject | None
     word_original: bool
 
 

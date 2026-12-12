@@ -27,6 +27,7 @@ from app.models import (
     User,
 )
 from app.models.review_audit import VIA_ACCOUNT, VIA_LINK
+from app.services.audit_guard import requests_outside_audits
 from app.services.audit_log import record_activity
 from app.services.billing_profile import billing_profile
 from app.services.inbox import Notice, notify
@@ -94,6 +95,7 @@ async def plan_for(
                 AddendumRequest.provider_id == provider.id,
                 AddendumRequest.practice_id == provider.practice_id,
                 AddendumRequest.status.in_(("sent", "cancelled")),
+                requests_outside_audits(),
             )
             .order_by(AddendumRequest.created_at)
         )

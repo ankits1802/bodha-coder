@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import NotFound, Unavailable
 from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Provider, User
+from app.models.quality import AuditProject
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
 from app.services.audit_wording import aligned_audit
@@ -137,7 +138,13 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
         },
         "voided": await _voided(db, note),
         "returned": await _returned(db, note),
+        "project": await _project(db, note),
     }
+
+
+async def _project(db: AsyncSession, note: Note) -> dict[str, str] | None:
+    project = await db.get(AuditProject, note.project_id) if note.project_id else None
+    return {"id": project.id, "name": project.name} if project else None
 
 
 async def _has_word_file(store: ObjectStore, note: Note) -> bool:

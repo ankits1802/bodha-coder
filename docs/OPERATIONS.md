@@ -539,6 +539,23 @@ request; in the access log they are the `asked provider` rows by Bodha (`bodha-l
 ends "after the provider chose an addendum". Its downgrade stops with "Bodha has sent provider requests
 that no person sent" once one exists, and changes nothing.
 
+## Migrations 0046 and 0047: bulk audit
+
+0046 creates the audit tables, adds the nullable `notes.project_id` and its foreign key `NOT VALID`, in one
+transaction with a 30-second lock timeout: it takes the notes table for a moment and scans nothing. A failure rolls it
+back whole, so the release is simply run again. 0047 then, each step on its own outside a transaction, validates the
+key (reads `notes` without blocking writes), builds `ix_notes_project`, `ix_notes_regular_work` and
+`uq_notes_scope_file` `CONCURRENTLY`, and drops `uq_notes_practice_file` `CONCURRENTLY`; before that it installs
+`bodha_refuse_audit_note` and its triggers on `addendum_requests`, `approved_claims` and `claim_export_items`
+([0113](decisions/0113-bulk-audit.md)). If 0047 stops part way (a lock timeout, a cancelled task), run the release
+again: every step is `IF NOT EXISTS`, `IF EXISTS` or `OR REPLACE`, and an index a failed build left invalid is dropped
+and built again before anything relies on it. Until 0047 finishes, the old practice-wide file index still holds, so
+nothing is ever unguarded. Its downgrade stops with "bulk audit projects exist" once a project exists.
+
+A read of a note dated before 1 Oct 2024 (no vendored ICD-10-CM release) fails at once with "No code set for dates of
+service before 1 Oct 2024", before any model call and never retried; uploads refuse such dates. Vendor the earlier
+release with `tools/vendor_icd.py` to read them.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

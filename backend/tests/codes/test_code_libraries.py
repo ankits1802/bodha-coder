@@ -4,7 +4,15 @@ import pytest
 
 from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
 from app.codes.em import compare_em
-from app.codes.icd import IcdReleaseUnavailable, fiscal_year_for, format_icd, load_catalog
+from app.codes.icd import (
+    IcdReleaseUnavailable,
+    code_set_gap,
+    fiscal_year_for,
+    format_icd,
+    load_catalog,
+    served_from,
+    served_through,
+)
 from app.codes.npi import is_valid_npi
 
 
@@ -19,8 +27,27 @@ def test_fiscal_year_rolls_over_on_october_first():
 
 
 def test_release_for_a_date_outside_the_loaded_years_is_refused(icd):
-    with pytest.raises(IcdReleaseUnavailable):
-        icd.for_service_date(date(2025, 9, 30))
+    with pytest.raises(IcdReleaseUnavailable, match="^No code set for dates of service before 1 Oct 2024$"):
+        icd.for_service_date(date(2024, 9, 30))
+    with pytest.raises(IcdReleaseUnavailable, match="^No code set for dates of service after 30 Sep 2027$"):
+        icd.for_service_date(date(2027, 10, 1))
+    assert (icd.covers(date(2024, 10, 1)), icd.covers(date(2024, 9, 30))) == (True, False)
+
+
+def test_the_code_set_gap_names_the_first_and_last_days_the_vendored_releases_serve():
+    assert (served_from(), served_through()) == (date(2024, 10, 1), date(2027, 9, 30))
+    assert code_set_gap(date(2025, 6, 1)) is None
+    assert code_set_gap(date(2023, 2, 1)) == "No code set for dates of service before 1 Oct 2024"
+    assert code_set_gap(date(2026, 5, 1), ("2025", "2027")) == "No code set for dates of service in fiscal year 2026"
+
+
+def test_the_fy2025_release_is_the_cms_order_file_before_the_fy2026_additions(icd):
+    older, newer = icd.for_service_date(date(2025, 9, 30)), icd.for_service_date(date(2025, 10, 1))
+    assert (older.release, newer.release) == ("2025", "2026")
+    assert older.get("B88.0").billable is True
+    assert older.get("B88.01") is None
+    assert (newer.get("B88.0").billable, newer.get("B88.01").billable) == (False, True)
+    assert older.get("I10").description == "Essential (primary) hypertension"
 
 
 def test_billable_and_category_codes_come_from_the_cdc_release(icd):

@@ -112,6 +112,7 @@ async def test_a_retry_of_a_stored_request_answers_as_the_first_did_and_the_next
         "accepted": ["a.pdf", "b.pdf"],
         "duplicates": [],
         "same_visits": [],
+        "outside_codes": [],
     }
     assert first.json() == expected
     assert (retried.status_code, retried.json()) == (200, expected)
@@ -134,6 +135,7 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
         "accepted": ["b.pdf"],
         "duplicates": ["a.pdf"],
         "same_visits": [],
+        "outside_codes": [],
     }
     assert first.json() == expected
     assert retried.json() == expected
@@ -143,6 +145,7 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
         "accepted": [],
         "duplicates": ["a.pdf"],
         "same_visits": [],
+        "outside_codes": [],
     }
     assert await stored_counts(practice.id) == (2, 2)
 

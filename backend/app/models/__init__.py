@@ -8,7 +8,9 @@ from app.models.accounts import (
     THEMES,
     AuthEvent,
     PracticeMembership,
+    RateEvent,
     RecoveryCode,
+    UserToken,
 )
 from app.models.audit import (
     ACCESS_DETAIL_LENGTH,
@@ -188,12 +190,10 @@ from app.models.tables import (
     PlaceOfService,
     Practice,
     Provider,
-    RateEvent,
     Session,
     Suggestion,
     User,
     UserIdentity,
-    UserToken,
 )
 from app.models.tours import TOUR_OUTCOMES, TOUR_VERSION_LIMIT, TOURS, PersonTour
 from app.models.usage import USAGE_COUNTS, USAGE_KINDS, USAGE_OUTCOMES, USAGE_STEPS, USAGE_TASKS, UsageEvent

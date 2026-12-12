@@ -1,0 +1,83 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
+import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
+import type { References, UploadEntry } from "../uploadEntries";
+import { useProjectUpload } from "../useProjectUpload";
+import type { ProjectScope } from "../useUploadEntries";
+import { FileTable, filePageOf } from "./FileTable";
+import { ProjectFiles } from "./ProjectFiles";
+import { UploadBar } from "./UploadBar";
+import { UploadProgress } from "./UploadProgress";
+
+interface ProjectUploadWorkspaceProps {
+  references: References;
+  maxFileMb: number;
+  scope: ProjectScope;
+  codes: readonly string[] | null;
+  startLabel: (count: number) => string;
+  ready?: boolean;
+  prepare?: () => Promise<string | null>;
+  onDone: (projectId: string) => void;
+  children?: ReactNode;
+}
+
+export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, startLabel, ready = true, prepare, onDone, children }: ProjectUploadWorkspaceProps) {
+  const [page, setPage] = useState(0);
+  const upload = useProjectUpload(references, maxFileMb, scope, codes);
+  const { files, sending, attention } = upload;
+
+  function addFiles(chosen: File[]): void {
+    if (!sending.progress) void files.addFiles(chosen);
+  }
+
+  useDroppedFiles(addFiles);
+
+  async function start(): Promise<void> {
+    const projectId = scope.id ?? (await prepare?.()) ?? null;
+    if (projectId && (await upload.send(projectId))) onDone(projectId);
+  }
+
+  function reveal(entry: UploadEntry): void {
+    flushSync(() => setPage(filePageOf(attention.indexOf(entry))));
+  }
+
+  if (sending.progress) return <UploadProgress progress={sending.progress} />;
+  return (
+    <>
+      {children}
+      <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} />
+      {attention.length > 0 ? (
+        <section aria-label={PROJECT_UPLOAD_TEXT.files.toCheck} className="flex flex-col gap-3">
+          <h2 className="m-0 text-headline font-semibold">{PROJECT_UPLOAD_TEXT.files.toCheck}</h2>
+          <FileTable
+            entries={attention}
+            references={references}
+            reading={files.reading}
+            page={page}
+            onPage={setPage}
+            onUpdate={files.update}
+            onPlace={files.place}
+            onPayer={files.choosePayer}
+            onConfirm={files.confirm}
+            onConfirmAll={files.confirmAll}
+            onRemove={files.remove}
+          />
+        </section>
+      ) : null}
+      {files.entries.length > 0 ? (
+        <UploadBar
+          entries={upload.scoped}
+          count={upload.count}
+          canStart={upload.canStart && ready}
+          error={sending.error}
+          onStart={() => void start()}
+          onReveal={reveal}
+          startLabel={startLabel(upload.count)}
+        />
+      ) : null}
+    </>
+  );
+}

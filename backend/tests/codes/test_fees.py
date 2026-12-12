@@ -70,9 +70,22 @@ def test_the_place_of_service_picks_the_facility_or_non_facility_rate(place, set
 
 def test_only_the_vendored_calendar_years_have_a_schedule():
     assert fee_schedule_for(SERVICE_DATE) is not None
-    assert fee_schedule_for(date(2025, 12, 31)) is None
+    assert fee_schedule_for(date(2025, 1, 1)).release == "RVU25D"
+    assert fee_schedule_for(date(2024, 12, 31)) is None
     assert fee_schedule_for(date(2027, 1, 1)).release == "RVU27A"
     assert fee_schedule_for(date(2028, 1, 1)) is None
+
+
+@pytest.mark.parametrize(
+    ("code", "setting", "amount"),
+    [("99214", "non_facility", Decimal("125.18")), ("99310", "facility", Decimal("148.47"))]
+    + [("99309", "facility", Decimal("104.16"))],
+)
+def test_2025_visits_are_priced_from_the_october_2025_release_and_its_single_conversion_factor(code, setting, amount):
+    schedule = load_fee_schedule("2025")
+
+    assert (schedule.release, schedule.conversion_factor) == ("RVU25D", Decimal("32.3465"))
+    assert schedule.unit_amount(code, setting) == amount
 
 
 @pytest.fixture(scope="module")

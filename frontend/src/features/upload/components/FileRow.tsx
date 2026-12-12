@@ -22,6 +22,7 @@ interface FileRowProps extends FileRowActions {
 }
 
 const EDITABLE_COLUMNS = 4;
+const EDITABLE_LEFT_OUT: readonly EntryStatus[] = ["sameVisit", "noCodeSet"];
 
 function SameVisitNote({ entry }: { entry: UploadEntry }) {
   const held = sameVisitOf(entry);
@@ -78,7 +79,7 @@ export function FileRow(props: FileRowProps) {
         </span>
         <span className="mt-0.5 block text-caption break-all text-tertiary">{entry.file.name}</span>
       </Td>
-      {isLeftOut(status) && status !== "sameVisit" ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
+      {isLeftOut(status) && !EDITABLE_LEFT_OUT.includes(status) ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
       <FileStatusCell
         entry={entry}
         onKeep={(id) => onUpdate(id, { keep: true })}

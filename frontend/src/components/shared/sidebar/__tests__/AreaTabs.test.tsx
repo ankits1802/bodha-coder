@@ -39,7 +39,7 @@ describe("AreaTabs", () => {
 
   it("selects the most specific tab for a page under a tab", () => {
     show("compliance", "insights", "/insights/quality/review/sample-1");
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Quality", "Access log"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Quality", "Visit levels", "Access log"]);
     expect(screen.getByRole("tab", { name: "Quality" })).toHaveAttribute("aria-selected", "true");
   });
 

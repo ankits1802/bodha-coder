@@ -8,6 +8,7 @@ export interface ChunkSender {
   upload: (form: FormData) => Promise<UploadResult>;
   onSent: (chunk: UploadEntry[], result: UploadResult) => void;
   run: string;
+  projectId?: string | null;
   signal?: AbortSignal;
   wait?: Wait;
 }
@@ -21,6 +22,7 @@ export function mergedResult(earlier: UploadResult | null, next: UploadResult): 
     accepted: [...earlier.accepted, ...next.accepted],
     duplicates: [...earlier.duplicates, ...next.duplicates],
     same_visits: [...earlier.same_visits, ...next.same_visits],
+    outside_codes: [...earlier.outside_codes, ...next.outside_codes],
   };
 }
 
@@ -29,7 +31,7 @@ export function sendingTotal(entries: UploadEntry[]): number {
 }
 
 async function sendChunk(visitType: string, chunk: UploadEntry[], sender: ChunkSender): Promise<UploadResult> {
-  const form = makeUploadForm(visitType, chunk, sender.run);
+  const form = makeUploadForm(visitType, chunk, sender.run, sender.projectId ?? null);
   try {
     return await withRetries(() => sender.upload(form), sender.wait ?? pause);
   } catch (error) {

@@ -39,6 +39,7 @@ export const UPLOAD_TEXT = {
     uploaded: (count: number) => `${formatCount(count)} already uploaded`,
     sameVisit: (count: number) => (count === 1 ? "1 same visit" : `${formatCount(count)} same visits`),
     refused: (count: number) => `${formatCount(count)} left out`,
+    noCodeSet: (count: number) => `${formatCount(count)} without a code set`,
     noCodes: (count: number) => `${formatCount(count)} without codes`,
     reading: (count: number) => `Reading ${files(count)}`,
     announce: (total: number, ready: number, check: number, fix: number) =>
@@ -104,6 +105,7 @@ export const UPLOAD_TEXT = {
     uploaded: "Already uploaded",
     sameVisit: "Same visit",
     refused: "Left out",
+    noCodeSet: "No code set",
     noCodes: "Optional",
   },
   bar: {

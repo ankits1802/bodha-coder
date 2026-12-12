@@ -14,6 +14,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import QUESTIONS_PURPOSE, AddendumRequest, Note, Practice, Provider, utcnow
 from app.services.addendum_text import topic_of
+from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import record_access
 from app.services.compliance_queries import clear_for_provider, refuse_query_sender
 from app.services.note_texts import current_texts, note_texts
@@ -105,6 +106,7 @@ async def ask_again(
 async def send_request(
     db: AsyncSession, messenger: Messenger, actor: Actor, note: Note, outgoing: Outgoing
 ) -> AddendumRequest:
+    refuse_audit_note(note)
     practice = await db.get_one(Practice, note.practice_id)
     provider = await db.get_one(Provider, note.provider_id)
     require_channel(provider, outgoing.channel)

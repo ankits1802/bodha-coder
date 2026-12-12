@@ -7,28 +7,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
 import { useUsageTask } from "@/hooks/useUsageTask";
-import { getPayers } from "@/lib/api/notes";
-import type { PayerOption, Place, Provider } from "@/lib/api/types";
-import { getPlaces, getProviders, getUploadLimits } from "@/lib/api/uploads";
 import { setupSectionPath } from "@/lib/paths";
 import { canUse } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { RecentUploads } from "./components/RecentUploads";
 import { UploadWorkspace } from "./components/UploadWorkspace";
 import { UPLOAD_TEXT } from "./strings";
-
-interface UploadReferences {
-  providers: Provider[];
-  places: Place[];
-  payers: PayerOption[];
-  maxFileMb: number;
-}
-
-async function loadReferences(): Promise<UploadReferences> {
-  const [providers, places, payers, limits] = await Promise.all([getProviders(), getPlaces(), getPayers(), getUploadLimits()]);
-  return { providers: providers.filter((provider) => provider.active), places, payers, maxFileMb: limits.max_file_mb };
-}
-
+import { loadReferences } from "./uploadReferences";
 
 function UploadContent() {
   const { user } = useSession();

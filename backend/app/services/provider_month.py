@@ -24,6 +24,7 @@ from app.models import (
     Suggestion,
     User,
 )
+from app.services.audit_guard import outside_audits
 from app.services.code_sets import latest_codes_for
 from app.services.copied_text_report import copied_text_counts
 from app.services.finding import SEVERE_AUDIT, VISIT_KIND
@@ -205,6 +206,7 @@ def _visits_in(practice_id: str, first: date, after: date) -> tuple[Any, ...]:
         Note.status != VOIDED,
         Note.service_date >= first,
         Note.service_date < after,
+        outside_audits(),
     )
 
 

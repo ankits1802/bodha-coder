@@ -16,7 +16,15 @@ from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB, g
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import ADMINS, UPLOADERS
-from app.services import batch_progress, batch_voids, upload_preview, uploads
+from app.services import (
+    audit_projects,
+    audit_uploads,
+    batch_progress,
+    batch_voids,
+    upload_preview,
+    upload_results,
+    uploads,
+)
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
@@ -57,9 +65,16 @@ async def limits(actor: Uploader) -> dict[str, int]:
     form_limits={"max_files": UPLOAD_REQUEST_FILES},
     max_body_size=REQUEST_BYTES,
 )
-async def preview(db: Db, actor: Uploader, files: Annotated[list[UploadFile], File()]) -> list[dict[str, Any]]:
+async def preview(
+    db: Db,
+    actor: Uploader,
+    files: Annotated[list[UploadFile], File()],
+    project_id: Annotated[str | None, Form(max_length=36)] = None,
+) -> list[dict[str, Any]]:
+    if project_id is not None:
+        project_id = (await audit_projects.open_project(db, actor, project_id)).id
     chosen = [upload_preview.PreviewFile(file.filename or DEFAULT_FILE_NAME, await file.read()) for file in files]
-    return await upload_preview.preview_files(db, actor, chosen)
+    return await upload_preview.preview_files(db, actor, chosen, project_id=project_id)
 
 
 @router.post(
@@ -81,18 +96,27 @@ async def upload(
     place_code: Annotated[str | None, Form(max_length=2)] = None,
     payer: Annotated[str | None, Form(max_length=64)] = None,
     upload_run: Annotated[UUID | None, Form()] = None,
+    project_id: Annotated[str | None, Form(max_length=36)] = None,
 ) -> dict[str, Any]:
     chosen = await _chosen_files(files, details, payer)
     default = uploads.FilePlacement(provider_id, service_date, place_code)
-    planned = uploads.grouped_files(chosen, default, visit_type)
     run = str(upload_run) if upload_run else None
-    result = await uploads.create_upload(db, store, actor, planned, run=run)
+    if project_id is not None:
+        request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run)
+        found = await audit_uploads.upload_into_project(db, store, actor, request)
+        return _result_view(found.result, found.outside_codes)
+    planned = uploads.grouped_files(chosen, default, visit_type)
+    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run), [])
+
+
+def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
     return {
         "batch_id": result.batch_id,
         "batch_ids": result.batch_ids,
         "accepted": result.sent,
         "duplicates": result.duplicates,
         "same_visits": result.same_visits,
+        "outside_codes": outside_codes,
     }
 
 

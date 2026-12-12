@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.models import Analysis, Note, PassageNote, Practice
 from app.services.analysis_records import derive_analysis, save_findings
+from app.services.audit_guard import in_scope, outside_audits
 from app.services.audit_log import record_activity
 from app.services.code_sets import latest_codes
 from app.services.copied_text_window import repeat_visits_view
@@ -82,13 +83,14 @@ async def refresh_later_visits(db: AsyncSession, note: Note) -> int:
             PassageNote.patient_key == row.patient_key,
             PassageNote.service_date.between(row.service_date, last),
             Note.id != note.id,
+            in_scope(note.project_id),
         )
     )
     return await _rederive_each(db, later)
 
 
 async def refresh_ready_notes(db: AsyncSession, practice_id: str) -> int:
-    return await _rederive_each(db, select(Note).where(Note.practice_id == practice_id))
+    return await _rederive_each(db, select(Note).where(Note.practice_id == practice_id, outside_audits()))
 
 
 async def rederive_repeat_visit(db: AsyncSession, note: Note) -> bool:

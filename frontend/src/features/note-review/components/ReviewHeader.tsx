@@ -1,6 +1,7 @@
 import type { NoteDetail } from "@/lib/api/types";
 import type { ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
+import { AuditLine } from "./AuditLine";
 import { NoteHeading } from "./NoteHeading";
 import { NoteTools } from "./NoteTools";
 import { SampleBar } from "./SampleBar";
@@ -38,6 +39,7 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, onReloa
         onRestored={onReload}
       />
       <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
+      {detail.note.project ? <AuditLine project={detail.note.project} /> : null}
     </div>
   );
 }

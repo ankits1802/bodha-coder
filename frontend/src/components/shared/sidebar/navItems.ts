@@ -1,5 +1,5 @@
 import type { Role } from "@/lib/api/types";
-import { ACCESS_LOG_PATH, MY_NOTES_PATH, SECURITY_SETTINGS_PATH, SETUP_PATH, TEAM_PATH, USAGE_PATH } from "@/lib/paths";
+import { ACCESS_LOG_PATH, AUDIT_PATH, MY_NOTES_PATH, SECURITY_SETTINGS_PATH, SETUP_PATH, TEAM_PATH, USAGE_PATH, VISIT_LEVELS_PATH } from "@/lib/paths";
 import { PLAN_PATH, canReach, type Area, type SessionUser } from "@/lib/roles";
 import { SHARED_TEXT } from "../strings";
 import type { NavIconName } from "./NavIcon";
@@ -37,6 +37,7 @@ const BILLING_TABS: readonly NavTab[] = [
 const INSIGHT_TABS: readonly NavTab[] = [
   { key: "overview", area: "insights", href: "/insights", label: tabs.overview },
   { key: "quality", area: "compliance", href: "/insights/quality", label: tabs.quality },
+  { key: "visitLevels", area: "audit", href: VISIT_LEVELS_PATH, label: tabs.visitLevels },
   { key: "accessLog", area: "accessLog", href: ACCESS_LOG_PATH, label: tabs.accessLog },
   { key: "usage", area: "usage", href: USAGE_PATH, label: tabs.usage },
 ];
@@ -54,6 +55,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "inbox", area: "inbox", href: "/inbox", label: words.inbox, icon: "bell", group: "work", count: "inbox" },
   { key: "upload", area: "upload", href: "/upload", label: words.upload, icon: "upload", group: "work" },
   { key: "queue", area: "queue", href: "/queue", label: words.queue, icon: "list", group: "work", count: "queue", hiddenFor: ["biller"] },
+  { key: "audit", area: "audit", href: AUDIT_PATH, label: words.audit, icon: "stack", group: "work" },
   { key: "compliance", area: "compliance", href: "/compliance", label: words.compliance, icon: "shield", group: "work", count: "compliance" },
   { key: "billing", area: "billing", href: "/billing", label: words.billing, icon: "card", group: "work", tabs: BILLING_TABS },
   { key: "insights", area: "insights", href: "/insights", label: words.insights, icon: "bars", group: "practice", tabs: INSIGHT_TABS },
