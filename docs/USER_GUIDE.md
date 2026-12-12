@@ -363,7 +363,7 @@ The findings have four tabs, with **History** at the end of the row:
 
 A tab with nothing in it is not shown, and links to the old findings filters open the nearest tab.
 
-In the claim bar **Approve 99309** (or **Confirm** for compliance) is the main button and **Ask for
+In the claim bar **Approve** with the visit code the claim will carry (or **Confirm** for compliance) is the main button and **Ask for
 addendum** beside it counts what will be sent. On a phone the claim bar is one row: **Claim** unfolds the
 claim's codes and the estimate, **···** holds **Flag for compliance**, and the two main buttons sit side by
 side.

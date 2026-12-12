@@ -85,14 +85,17 @@ def test_a_fix_line_carries_the_questions_own_words_with_its_kind_and_element():
         "Would documenting this raise the payment?",
         "The $40 visit lacks a plan.",
         "Please clarify the fee.",
+        "Does the note support a higher visit level?",
+        "Please confirm the plan before we bill the visit.",
+        "The audit found an upcoding pattern in the plan.",
     ],
 )
-def test_a_fix_line_never_carries_a_code_or_money_and_keeps_only_its_kind(text):
+def test_a_fix_line_never_carries_a_code_money_a_level_or_an_audit_label_and_keeps_only_its_kind(text):
     line = question_fix({"key": "written:abc", "text": text})
 
     assert line.text is None
-    assert line.kind in (DIAGNOSIS, MEDICAL_NECESSITY, OTHER)
-    assert not any(word in repr(line) for word in ("E11", "99215", "$", "payment", "fee"))
+    assert line.kind in (VISIT_LEVEL, DIAGNOSIS, MEDICAL_NECESSITY, OTHER)
+    assert not any(word in repr(line) for word in ("E11", "99215", "$", "payment", "fee", "bill", "upcod", "level?"))
 
 
 def test_a_lower_level_lists_the_decision_making_elements_short_of_the_billed_level_and_never_time():

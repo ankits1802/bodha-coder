@@ -8,6 +8,7 @@ from app.services.written_questions import (
     WrittenInput,
     is_written_key,
     leading_reason,
+    plain_for_provider,
     sendable,
     written_question,
     written_questions,
@@ -75,6 +76,15 @@ def test_sendable_wording_is_exactly_what_a_written_question_accepts():
     assert not sendable("Would this raise the payment?")
     assert leading_reason("Is 99214 right?") == NO_CODES
     assert leading_reason("Document the plan.") is None
+
+
+def test_wording_for_the_provider_also_leaves_out_levels_billing_and_audit_words_but_not_clinical_ones():
+    assert plain_for_provider("A prescribed medication is not addressed in the plan")
+    assert plain_for_provider("Please document the A1c level today.")
+    assert not plain_for_provider("Documentation does not support a high-level visit")
+    assert not plain_for_provider("The E/M level is not supported")
+    assert not plain_for_provider("Upcoding pattern in the plan")
+    assert not plain_for_provider("Please confirm before we bill the visit.")
 
 
 def test_ten_questions_of_ones_own_may_go_and_an_eleventh_is_refused():

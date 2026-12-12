@@ -8,7 +8,7 @@ import type { NoteDetail } from "@/lib/api/types";
 import type { ReviewPermissions } from "../permissions";
 import { REVIEW_TEXT } from "../strings";
 import { APPROVE_TARGET } from "../useFindingFocus";
-import { confirmedCode } from "../visitLevel";
+import { claimedCode } from "../visitLevel";
 import type { ReviewActions } from "../useReviewActions";
 
 export interface ClaimActionsProps {
@@ -67,7 +67,7 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
 }
 
 function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Omit<ClaimActionsProps, "onFlag" | "onKeep">) {
-  const code = confirmedCode(visitFinding(detail));
+  const code = claimedCode(visitFinding(detail));
   return (
     <>
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} /> : null}

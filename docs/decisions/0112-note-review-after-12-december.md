@@ -53,11 +53,17 @@ edge, which the owner no longer wants anywhere.
   Audit risks are labels, not things to write, and never become items. Everything is included until "Leave out"
   is pressed; nothing must be decided. For Bodha's questions Leave out stores the existing choice (Skip, or Keep
   and its code for a billed diagnosis, with its reason), so routing, `y` and `n` are unchanged; the other items
-  keep what is left out in `?leave=`.
+  keep what is left out in `?leave=`, which a send clears and which is not carried to another note.
 - **The server words the items.** `services.fix_items` turns the current findings and the audit into items with
-  provider wording (the finding's own statement, or a fixed sentence for medical necessity, MEAT and a missing
-  element) and drops any whose words `written_questions.sendable` refuses, so no item that names a code or money
-  is ever offered and no Send is refused for one. `NoteDetail.fixes` carries `key`, `group`, `text`,
+  provider wording: an audit finding's own statement; for a specificity gap a fixed request about the note's own
+  words ("Please document any further detail you can confirm about “Generalized pain”"), never the gap's title,
+  recommendation or suggested wording, which name the diagnosis Bodha would code and so lead; for MEAT "Please
+  document whether Generalized pain was monitored, evaluated, assessed or treated at this visit, and how", which
+  presumes nothing; for medical necessity "Please document the reason for this visit and the clinical need for the
+  care you provided"; for a missing element "Not found in the note: Provider signature." Any wording
+  `written_questions.plain_for_provider` refuses (a code, money, or a word of levels, billing, coding, payers or
+  audits: "high-level visit", "upcoding", "billed") is never offered, so no Send is refused for one and nothing of
+  the kind reaches the provider; a clinical "A1c level" passes. `NoteDetail.fixes` carries `key`, `group`, `text`,
   `finding_key` and `asked` (an open or answered request already holds its written key). Rejected: wording the
   items in the browser (a second copy of the code and money rules, and a Send the server could refuse).
 - **Ask for addendum** sends the included items as written questions on the existing `written` field, prefilled
@@ -68,8 +74,9 @@ edge, which the owner no longer wants anywhere.
   request its Short elements; wording that names a code or money is held back (the kind stays). It never holds
   a code, money, an audit label or a coder's comment; the email still lists kinds only. The page shows it above
   the questions in place of What's missing.
-- **Approve first.** In the claim bar Approve ("Approve 99309") and Confirm are the primary button for coders and
-  compliance alike; Ask for addendum · N is secondary and counts what To fix includes. "Approve without asking"
+- **Approve first.** In the claim bar Approve and Confirm are the primary button for coders and compliance alike.
+  Approve names the visit code the claim will carry: the suggestion once accepted ("Approve 99309"), the billed
+  code once kept, no code while the level waits for a decision; Ask for addendum · N is secondary and counts what To fix includes. "Approve without asking"
   is gone. The phone layout and the shortcuts are unchanged.
 - **No accent bar at a left edge.** The keyboard-current row takes the selected-row fill and a ring in the focus
   colour all round (note review and the landing's sample note); the landing's evidence quote and the training
@@ -113,8 +120,10 @@ edge, which the owner no longer wants anywhere.
   primary) and [0066](0066-ask-for-addendum-and-questions-first.md) (Approve is the primary even with questions
   open).
 - API: `NoteDetail.fixes` (new), `ProviderRequest.fixes` replaces `missing`, `AskBody.written` up to ten. No
-  migration. `written_questions.leading_reason`, `sendable` and `written_key` are the pieces the fix items and
-  the provider lines share with the written questions, so the three cannot disagree.
+  migration. `written_questions.leading_reason`, `sendable`, `plain_for_provider` and `written_key` are the pieces
+  the fix items and the provider lines share with the written questions, so the three cannot disagree.
+- Every item sent becomes a written question the provider answers in their own words, and a line of the addendum.
+  Editing an item's words in the dialog keys it as a new question, so the original item is not marked Asked.
 - Tests: `backend/tests/services/test_fix_items.py`, `test_written_questions.py`, `test_provider_missing.py`,
   `backend/tests/api/test_fix_items_view.py` (nothing forbidden reaches the provider), `test_provider_notes.py`,
   `test_level_confirmations.py`; `frontend/src/features/note-review/__tests__/VisitWhy.test.tsx`,

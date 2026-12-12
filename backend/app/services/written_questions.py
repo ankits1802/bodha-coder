@@ -20,6 +20,7 @@ __all__ = [
     "WrittenQuestion",
     "is_written_key",
     "leading_reason",
+    "plain_for_provider",
     "refuse_leading_wording",
     "sendable",
     "written_key",
@@ -40,6 +41,13 @@ CPT_CODE = re.compile(r"\b\d{4}[0-9FTU]\b")
 HCPCS_CODE = re.compile(r"\b[A-V]\d{4}\b")
 ICD_CODE = re.compile(r"\b[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4})?\b")
 NOT_CODES = frozenset(("B12", "T10", "T11", "T12"))
+LABEL_WORDS = re.compile(
+    r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|levels? [1-5]|"
+    r"up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|bill\w*|claims?|audit\w*|compliance|"
+    r"risk[- ]adjust\w*|hccs?|raf|e/m|mdm|decision[- ]making|cpt|icd(?:-10)?(?:-cm)?|codes?|coding|coded|"
+    r"payers?|payors?|insurance|medicare|medicaid)\b",
+    re.IGNORECASE,
+)
 TOO_SHORT = "write the question"
 TOO_LONG = f"keep each question to {MAX_LENGTH} characters"
 NO_MONEY = "a question to the provider never mentions payment"
@@ -78,6 +86,10 @@ def refuse_leading_wording(text: str) -> None:
 def sendable(text: str) -> bool:
     wording = " ".join(text.split())
     return MIN_LENGTH <= len(wording) <= MAX_LENGTH and leading_reason(wording) is None
+
+
+def plain_for_provider(text: str) -> bool:
+    return sendable(text) and LABEL_WORDS.search(text) is None
 
 
 def written_key(text: str) -> str:

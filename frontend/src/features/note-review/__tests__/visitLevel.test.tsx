@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmedCode, visitLevel } from "../visitLevel";
+import { claimedCode, visitLevel } from "../visitLevel";
 import { finding } from "./fixtures";
 import { DOWNCODED, ROWS, UPCODED } from "./visitFixtures";
 
@@ -29,10 +29,11 @@ describe("visitLevel", () => {
     expect(visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, model_code: null } })?.rail).toBeNull();
   });
 
-  it("names the suggested code only when Bodha confirmed one", () => {
-    expect(confirmedCode(UPCODED)).toBe("99308");
-    expect(confirmedCode({ ...UPCODED, action: "review" })).toBeNull();
-    expect(confirmedCode({ ...UPCODED, code_after: null })).toBeNull();
-    expect(confirmedCode(undefined)).toBeNull();
+  it("names the visit code the claim will carry: the suggestion once accepted, the billed code once kept", () => {
+    expect(claimedCode({ ...UPCODED, choice: "accept" })).toBe("99308");
+    expect(claimedCode({ ...UPCODED, choice: "keep" })).toBe("99309");
+    expect(claimedCode({ ...UPCODED, choice: "accept", action: "review" })).toBeNull();
+    expect(claimedCode({ ...UPCODED, choice: "accept", decide_again: true })).toBeNull();
+    expect(claimedCode(undefined)).toBeNull();
   });
 });

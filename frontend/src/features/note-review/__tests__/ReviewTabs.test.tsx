@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveDecisions } from "@/lib/api/notes";
-import { currentTitle, renderPanel } from "./panelHarness";
+import { QUERY, currentTitle, renderPanel } from "./panelHarness";
 
 const navigation = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
 
@@ -60,6 +60,12 @@ describe("the To fix tab", () => {
     renderPanel(undefined, { fixes: [GAP] });
     expect(screen.getByRole("button", { name: `Leave out: ${GAP.text}` })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("1 of 2 included")).toBeInTheDocument();
+  });
+
+  it("shows a question compliance sent back as undecided, neither included nor left out", () => {
+    renderPanel([{ ...QUERY, choice: "skip", decide_again: true }]);
+    expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("0 of 1 included")).toBeInTheDocument();
   });
 
   it("opens an old Questions link on To fix", () => {

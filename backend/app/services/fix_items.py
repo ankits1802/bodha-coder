@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.services.finding import Finding
-from app.services.written_questions import sendable, written_key
+from app.services.written_questions import plain_for_provider, written_key
 
 __all__ = [
     "FINDING",
@@ -31,8 +31,10 @@ REQUIRED_PREFIX = "required:"
 MEDICAL_NECESSITY = "medical necessity"
 UNSUPPORTED = "unsupported"
 SUSPECTED_PREFIX = "hcc:"
-NECESSITY_TEXT = "Please document the medical necessity of this visit."
-MEAT_TEXT = "Please document how you monitored, evaluated, assessed or treated {name} at this visit."
+NECESSITY_TEXT = "Please document the reason for this visit and the clinical need for the care you provided."
+MEAT_TEXT = "Please document whether {name} was monitored, evaluated, assessed or treated at this visit, and how."
+GAP_TEXT = "Please document any further detail you can confirm about “{quote}”."
+GAP_PLAIN = "Please document any further detail you can confirm about the diagnoses in this note."
 REQUIRED_TEXT = "Not found in the note: {element}."
 
 
@@ -51,16 +53,26 @@ class FixItem:
 def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> list[FixItem]:
     items = [
         *_titled(findings, "audit_finding", FINDING),
-        *_titled(findings, "cdi_gap", SPECIFICITY),
+        *_gaps(findings),
         *_necessity(findings),
         *_meat(findings),
         *_required(audit),
     ]
-    return _unique(item for item in items if sendable(item.text))
+    return _unique(item for item in items if plain_for_provider(item.text))
 
 
 def _titled(findings: Sequence[Finding], kind: str, group: str) -> list[FixItem]:
     return [FixItem(item.key, group, " ".join(item.title.split()), item.key) for item in findings if item.kind == kind]
+
+
+def _gaps(findings: Sequence[Finding]) -> list[FixItem]:
+    return [FixItem(item.key, SPECIFICITY, _gap_text(item), item.key) for item in findings if item.kind == "cdi_gap"]
+
+
+def _gap_text(gap: Finding) -> str:
+    quote = next((" ".join(quote.split()) for quote in gap.evidence if quote.strip()), "")
+    worded = GAP_TEXT.format(quote=quote.rstrip(".")) if quote else ""
+    return worded if plain_for_provider(worded) else GAP_PLAIN
 
 
 def _necessity(findings: Sequence[Finding]) -> list[FixItem]:

@@ -5,7 +5,7 @@ import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
 import { askableQuestions } from "@/components/shared/noteQuestions";
-import { fixChoices, includedFixes } from "../fixChoices";
+import { LEAVE_PARAM, fixChoices, includedFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
@@ -61,9 +61,10 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const { previous, next } = neighbours;
   const openAsk = permissions.ask ? () => setDialog("ask") : null;
 
-  function closeDialog(): void {
+  function closeDialog(sent = false): void {
     setDialog(null);
-    if (query.get(ASK_PARAM) !== null) query.update({ [ASK_PARAM]: null });
+    const changes = { ...(query.get(ASK_PARAM) !== null ? { [ASK_PARAM]: null } : {}), ...(sent ? { [LEAVE_PARAM]: null } : {}) };
+    if (Object.keys(changes).length > 0) query.update(changes);
   }
 
   useReviewShortcuts({
@@ -118,7 +119,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               fixes={included}
               onClose={closeDialog}
               onChanged={() => {
-                closeDialog();
+                closeDialog(true);
                 onReload();
               }}
               onComplianceDone={onComplianceDone}

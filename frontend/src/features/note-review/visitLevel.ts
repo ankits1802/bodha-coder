@@ -88,6 +88,10 @@ export function isConfirmed(em: Pick<Finding, "action" | "code_after">): boolean
   return em.action !== "review" && em.code_after !== null;
 }
 
-export function confirmedCode(em: Pick<Finding, "action" | "code_after"> | undefined): string | null {
-  return em && isConfirmed(em) ? em.code_after : null;
+type Chosen = Pick<Finding, "action" | "code_before" | "code_after" | "choice" | "decide_again">;
+
+export function claimedCode(em: Chosen | undefined): string | null {
+  if (!em || em.decide_again) return null;
+  if (em.choice === "accept") return isConfirmed(em) ? em.code_after : null;
+  return em.choice === "keep" ? em.code_before : null;
 }

@@ -22,6 +22,8 @@ def _report():
         findings=[
             AuditFinding(title=UNADDRESSED, detail="Metformin is listed and not addressed.", severity="High"),
             AuditFinding(title="E11.65 is billed without a plan", detail="Coded."),
+            AuditFinding(title="Documentation does not support a high-level visit", detail="Level."),
+            AuditFinding(title="Upcoding pattern in the plan", detail="Pattern."),
         ],
     )
     return marisol_report().model_copy(update={"audit": audit})
@@ -61,4 +63,5 @@ async def test_the_provider_reads_each_item_sent_and_nothing_a_coder_keeps_to_th
     assert [(line["text"], line["element"]) for line in request["fixes"]] == [(UNADDRESSED, None), (UNSIGNED, None)]
     shown = json.dumps(request["fixes"])
     assert not CODE.search(shown)
-    assert not any(word in shown for word in (RISK_LABEL, "High", "Critical", "$", "Metformin is listed"))
+    forbidden = (RISK_LABEL, "High", "Critical", "$", "Metformin is listed", "high-level", "Upcoding", "billed")
+    assert not any(word in shown for word in forbidden)

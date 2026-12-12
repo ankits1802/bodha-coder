@@ -47,6 +47,11 @@ describe("the claim bar on a phone", () => {
     expect(screen.getByRole("button", { name: /^Ask for addendum · 2/ }).className).not.toContain("bg-primary");
   });
 
+  it("names the billed code on Approve once the coder keeps it", () => {
+    renderBar(CODER, 0, noteDetail([{ ...EM, choice: "keep" }]));
+    expect(screen.getByRole("button", { name: /^Approve 99214/ })).toBeInTheDocument();
+  });
+
   it("names Approve without a code when Bodha could not confirm one", () => {
     renderBar(CODER, 0, noteDetail([{ ...EM, action: "review", code_after: null }]));
     expect(screen.getByRole("button", { name: /^Approve/ }).textContent).not.toMatch(/[0-9]{5}/);

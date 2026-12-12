@@ -56,18 +56,19 @@ export function QuestionCard({ finding, decision, texts }: { finding: Finding; d
   const { editable, savingKey, currentKey, onChoose, prompt } = decision;
   const pending = prompt?.pending?.finding.key === finding.key ? prompt.pending : null;
   const shown = pending ? { ...finding, choice: pending.choice, decide_again: false } : finding;
-  const asking = shownChoice(shown) === "ask";
-  const current = editable && currentKey === finding.key;
   const [include, leave] = finding.allowed;
+  const choice = shownChoice(shown);
+  const leftOut = choice !== null && choice !== include;
+  const current = editable && currentKey === finding.key;
   const toggle =
     editable && include && leave ? (
-      <LeaveOut text={finding.title} leftOut={!asking} busy={savingKey === finding.key} onToggle={() => onChoose(finding, asking ? leave : include)} />
-    ) : asking ? null : (
+      <LeaveOut text={finding.title} leftOut={leftOut} busy={savingKey === finding.key} onToggle={() => onChoose(finding, leftOut ? include : leave)} />
+    ) : leftOut ? (
       <LeftOutWord />
-    );
+    ) : null;
   return (
     <li data-finding-key={finding.key} aria-current={current || undefined} className={`scroll-mt-16 scroll-mb-32 transition-colors ${current ? CURRENT_ROW : ""}`}>
-      <Disclosure title={<Title finding={finding} texts={texts} asking={asking} />} actions={toggle} heading="h4">
+      <Disclosure title={<Title finding={finding} texts={texts} asking={!leftOut} />} actions={toggle} heading="h4">
         {finding.reasoning ? <p className="m-0 text-body text-label-soft">{finding.reasoning}</p> : null}
         <QuoteList quotes={finding.evidence} tone={markTone(finding)} />
         <Choices options={stringList(finding.detail.options)} />

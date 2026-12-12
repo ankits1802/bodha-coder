@@ -13,7 +13,7 @@ from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
-from app.services.written_questions import sendable
+from app.services.written_questions import plain_for_provider
 
 __all__ = [
     "DIAGNOSIS",
@@ -95,7 +95,7 @@ async def fix_lines(db: AsyncSession, request: AddendumRequest) -> list[Provider
 def question_fix(question: Mapping[str, Any]) -> ProviderFix:
     item = question_item(question)
     text = " ".join(str(question.get("text") or "").split())
-    return ProviderFix(item.kind, text if sendable(text) else None, item.element)
+    return ProviderFix(item.kind, text if plain_for_provider(text) else None, item.element)
 
 
 def level_items(direction: str | None, change: LevelPair, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:
