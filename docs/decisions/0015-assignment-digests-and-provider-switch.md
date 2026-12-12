@@ -23,3 +23,7 @@ logs only the result count, never the words typed, because they are often patien
 
 Amended by [0082](0082-provider-requests-that-respect-the-provider.md): a provider session covers every open request of
 the provider at the practice, so the switch between requests is gone.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): with the practice's "Assign new notes to coders
+automatically" on, Bodha assigns a note that becomes ready to the active coder with the fewest open notes, never a
+compliance note and never over a person's assignment; the change is recorded like a manual one, by Bodha.

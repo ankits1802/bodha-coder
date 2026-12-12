@@ -149,3 +149,8 @@ privacy policy's scope paragraph now covers notes retrieved from a customer's ow
 - An amended note (`docStatus` `amended`) is refused as `not_final`, and a later final version whose
   attachment differs becomes a note of its own. Taking it as a replaced PDF of the earlier note, as a
   coder can, is the next step once a vendor's amendment behaviour has been seen.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): a `too_large` document keeps the size the EHR
+offered in `file_bytes`, the document page answers `max_file_mb`, and a partial run answers `stopped_by`
+(documents, pages or time) and `stop_limit`, derived from its counts, so the report says which limit stopped it and
+how large a refused attachment was.

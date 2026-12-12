@@ -121,3 +121,9 @@ Textract to read the scanned pages. This amends 0090's rule for scans.
 Amended by [0097](0097-original-pdf-on-the-provider-note-page.md): the provider-side route above is built,
 `GET /api/my-notes/notes/{note_id}/document/words`, and the provider's note page passes it to the viewer as
 `loadWords`.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): the words file is version 2 and adds `skipped`, the
+numbers of the scanned pages not read (past `OCR_PAGE_CAP` or refused); version 1 files are read as before, without
+it. `GET .../document/words` answers `{state, pages, unread, unread_pages}`, and the PDF view says "Scanned pages
+21–48 not read for highlights" (or "28 scanned pages not read for highlights" for a version 1 reading) under its
+toolbar.

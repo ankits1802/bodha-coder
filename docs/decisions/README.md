@@ -22,7 +22,7 @@ line; their date is the commit that added them.
 | [0012](0012-vertex-ai.md) | Gemini on Vertex AI for PHI | 2026-11-27 | current |
 | [0013](0013-postgres-job-queue-no-sqs.md) | The job queue stays in Postgres; no SQS | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0014](0014-units-and-medicare-national-estimates.md) | Units on the claim and Medicare national estimates | 2026-11-27 | amended by [0054](0054-prolonged-service-99417.md), [0081](0081-medicare-2027-changes.md) |
-| [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | amended by [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md) |
+| [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | amended by [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0080](0080-coding-rule-fixes.md), [0083](0083-copied-text-across-notes.md) |
@@ -42,7 +42,7 @@ line; their date is the commit that added them.
 | [0032](0032-product-name.md) | Product name: Bodha Assure | 2026-11-28 | current |
 | [0033](0033-hq-on-its-own-host.md) | HQ on its own host, with its own accounts | 2026-11-28 | amended by [0063](0063-longer-sign-in.md) |
 | [0034](0034-sample-review-and-pricing-teaser.md) | Sample review and pricing teaser on the landing page | 2026-11-28 | current |
-| [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md) |
+| [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
 | [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md) |
 | [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
@@ -67,7 +67,7 @@ line; their date is the commit that added them.
 | [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | amended by [0086](0086-organization-only-sign-in.md) |
 | [0058](0058-figures-open-their-records.md) | A dashboard figure opens the records it counts | 2026-11-28 | current |
 | [0059](0059-payer-known-when-the-note-is-read.md) | The payer is known when the note is read | 2026-11-28 | amended by [0080](0080-coding-rule-fixes.md) |
-| [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | current |
+| [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | amended by [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | current |
 | [0062](0062-accessibility-sweep-of-every-screen.md) | A WCAG 2.2 AA sweep of every screen in CI | 2026-11-28 | current |
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
@@ -103,12 +103,12 @@ line; their date is the commit that added them.
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | amended by [0098](0098-today-checks-and-least-certain-samples.md) |
 | [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | amended by [0095](0095-two-plans.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0095](0095-two-plans.md) | Two plans: Complete at 50 cents per chart, and Enterprise at a rate arranged with Bodha | 2026-12-06 | current |
-| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | amended by [0097](0097-original-pdf-on-the-provider-note-page.md) |
+| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | amended by [0097](0097-original-pdf-on-the-provider-note-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0097](0097-original-pdf-on-the-provider-note-page.md) | The original PDF on the provider's note page | 2026-12-06 | current |
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
 | [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md) |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md) |
@@ -118,6 +118,7 @@ line; their date is the commit that added them.
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | current |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | current |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | current |
+| [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
