@@ -7,10 +7,11 @@ import { Tabs } from "@/components/ui/Tabs";
 import type { QueryChanges } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { decisionOrder } from "../decisionFlow";
+import type { FixChoices } from "../fixChoices";
 import type { ReviewPermissions } from "../permissions";
 import { reviewGroups, supportedToAccept } from "../reviewList";
 import { SECTIONS, tabItems, tabRows, type Blocker } from "../reviewTabs";
-import { historyChanges, tabChanges, type ReviewView } from "../reviewView";
+import { historyChanges, tabChanges, type ReviewTab, type ReviewView } from "../reviewView";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { ALL_KEYS, type Decisions } from "../useDecisions";
@@ -36,7 +37,10 @@ interface ReviewPanelProps {
   view: ReviewView;
   onView: (changes: QueryChanges) => void;
   entries: NoteEntries;
+  fixes: FixChoices;
 }
+
+const BILLED_TAB: ReviewTab = "cdi";
 
 const PANEL = "min-w-0 focus-visible:outline-offset-[-2px] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain";
 
@@ -50,12 +54,16 @@ export function ReviewPanel(props: ReviewPanelProps) {
   const reveal = useReveal(view.tab, entries.open);
 
   function openBlocker(item: Blocker): void {
-    if (item.tab !== view.tab) onView(tabChanges(view, item.tab));
+    showTab(item.tab);
     reveal(item);
   }
 
+  function showTab(next: ReviewTab): void {
+    if (next !== view.tab) onView(tabChanges(view, next));
+  }
+
   function editCodes(): void {
-    if (view.tab !== "overview") onView(tabChanges(view, "overview"));
+    showTab(BILLED_TAB);
     entries.open(SECTIONS.billed);
     setEditingCodes(true);
   }
@@ -73,6 +81,8 @@ export function ReviewPanel(props: ReviewPanelProps) {
     onFocusFinding: focus.focusIn,
     onReveal: openBlocker,
     onReplace: props.onReplace,
+    onTab: showTab,
+    fixes: props.fixes,
   };
   const tabs = tabItems(detail, groups, view.tab);
   const history = (

@@ -14,6 +14,7 @@ __all__ = [
     "MissingKind",
     "MyNoteRow",
     "MyNotes",
+    "ProviderFix",
     "ProviderLevelRow",
     "ProviderRequest",
     "ProviderRequests",
@@ -68,6 +69,12 @@ class MissingKind(View):
     elements: list[Literal["problems", "data", "risk"]]
 
 
+class ProviderFix(View):
+    kind: Literal["visit_level", "medical_necessity", "diagnosis", "other"]
+    text: str | None
+    element: Literal["problems", "data", "risk"] | None
+
+
 class DraftView(View):
     answers: list[AddendumAnswer]
     wording: str | None
@@ -101,6 +108,7 @@ class ProviderRequest(View):
     level_change: LevelChangeView | None
     level_rows: list[ProviderLevelRow] | None
     missing: list[MissingKind]
+    fixes: list[ProviderFix]
     draft: DraftView | None
     preview: str | None
 

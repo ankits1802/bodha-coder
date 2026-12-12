@@ -6,6 +6,12 @@ import { nextInOrder, stepInOrder } from "./decisionFlow";
 
 export const APPROVE_TARGET = "review-approve";
 export const FINDING_KEY_ATTRIBUTE = "data-finding-key";
+export const DECISION_TOGGLE = "data-decision-toggle";
+const DECISION_TARGETS = [`[role="radio"][tabindex="0"]`, `[${DECISION_TOGGLE}]`];
+
+function decisionTarget(row: string): string {
+  return DECISION_TARGETS.map((target) => `${row} ${target}`).join(", ");
+}
 
 export interface FindingFocus {
   currentKey: string | null;
@@ -21,7 +27,7 @@ interface Position {
 
 function focusTarget(key: string | null): void {
   const row = key === null ? null : `[${FINDING_KEY_ATTRIBUTE}="${CSS.escape(key)}"]`;
-  const selector = row === null ? `[data-target="${APPROVE_TARGET}"]` : `${row} [role="radio"][tabindex="0"]`;
+  const selector = row === null ? `[data-target="${APPROVE_TARGET}"]` : decisionTarget(row);
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) return;
   element.focus({ preventScroll: true });
@@ -33,7 +39,7 @@ export function revealFinding(key: string): void {
   const row = document.querySelector<HTMLElement>(`[${FINDING_KEY_ATTRIBUTE}="${CSS.escape(key)}"]`);
   if (!row) return;
   row.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  const target = row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? row;
+  const target = row.querySelector<HTMLElement>(DECISION_TARGETS.join(", ")) ?? row;
   if (target === row) row.tabIndex = -1;
   target.focus({ preventScroll: true });
 }

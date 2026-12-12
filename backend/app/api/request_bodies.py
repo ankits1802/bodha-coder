@@ -7,7 +7,7 @@ from pydantic import Field
 from app.api.bodies import Body
 from app.models import COMMENT_LENGTH
 from app.services.addendum_text import MAX_WORDING
-from app.services.written_questions import MAX_QUOTE
+from app.services.written_questions import MAX_QUOTE, MAX_WRITTEN
 
 __all__ = [
     "AnswerBody",
@@ -46,7 +46,7 @@ class WrittenBody(Body):
 class AskBody(Body):
     questions: list[QuestionBody] = Field(default_factory=list, max_length=10)
     written: list[Annotated[str, Field(max_length=QUESTION_LENGTH)] | WrittenBody] = Field(
-        default_factory=list, max_length=5
+        default_factory=list, max_length=MAX_WRITTEN
     )
     channel: Literal["email", "sms"]
     hold: bool = True

@@ -11,9 +11,9 @@ import { SameVisitItem } from "./SameVisitItem";
 
 const PLACES: Record<ReviewCategory, string> = {
   changes: REVIEW_TEXT.details.changes,
-  hcc: REVIEW_TEXT.details.hcc,
+  hcc: REVIEW_TEXT.details.hccPlace,
   audit: REVIEW_TEXT.tabs.audit,
-  questions: REVIEW_TEXT.tabs.questions,
+  questions: REVIEW_TEXT.tabs.fix,
 };
 
 interface DecisionNeededProps {
@@ -27,7 +27,7 @@ export function DecisionNeeded({ items, onOpen, visits = [], onSeparate = null }
   const headingId = useId();
   if (items.length === 0 && visits.length === 0) return null;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-1 rounded-panel border border-hairline px-3 pt-3 pb-2">
+    <section aria-labelledby={headingId} className="flex flex-col gap-1 rounded-panel border border-hairline px-4 pt-3.5 pb-2.5">
       <h3 id={headingId} className="m-0 flex items-center gap-1.75 px-1 font-sans text-subhead font-semibold">
         <ToneDot tone="warn" />
         {REVIEW_TEXT.blockers.title}

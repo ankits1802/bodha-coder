@@ -7,10 +7,10 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
 import { useCanSendTexts } from "@/hooks/useCanSendTexts";
 import { askProvider } from "@/lib/api/notes";
-import type { AskBody, Channel, Finding, NoteDetail } from "@/lib/api/types";
+import type { AskBody, Channel, Finding, FixItem, NoteDetail } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { formatCalendarDay } from "@/lib/format";
-import { askBody, initialDrafts, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
+import { MAX_WRITTEN, askBody, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
 import { REVIEW_TEXT } from "../strings";
 import { AskOptions } from "./AskOptions";
 import { AskQuestionList } from "./AskQuestionList";
@@ -19,6 +19,7 @@ import { WrittenQuestionList } from "./WrittenQuestionList";
 interface AskProviderDialogProps {
   detail: NoteDetail;
   questions: Finding[];
+  fixes: FixItem[];
   onClose: () => void;
   onSent: () => void;
 }
@@ -30,7 +31,7 @@ function selectedText(): string {
   return text.length <= MAX_QUOTE ? text : "";
 }
 
-export function AskProviderDialog({ detail, questions, onClose, onSent }: AskProviderDialogProps) {
+export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }: AskProviderDialogProps) {
   const words = REVIEW_TEXT.askDialog;
   const { note } = detail;
   const formId = useId();
@@ -38,13 +39,14 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
   const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>(() => initialDrafts(questions));
   const [channel, setChannel] = useState<Channel>(() => usableChannel(note.provider.channel, canSendTexts));
   const [hold, setHold] = useState(true);
-  const [written, setWritten] = useState<WrittenDraft[]>(() => (questions.length === 0 ? [{ id: "written-0", text: "" }] : []));
+  const [written, setWritten] = useState<WrittenDraft[]>(() => initialWritten(questions, fixes));
   const [quotes] = useState(() => [...new Set([selectedText(), ...quoteChoices(detail.findings)].filter(Boolean))]);
   const nextId = useRef(0);
   const [tried, setTried] = useState(false);
   const send = useAction((body: AskBody) => askProvider(note.id, body));
   const body = askBody(questions, drafts, written, { channel, hold });
   const count = questionCount(body);
+  const tooMany = written.length > MAX_WRITTEN;
 
   function addWritten(): void {
     nextId.current += 1;
@@ -60,7 +62,7 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
   const footer = (
     <>
       <Button onClick={onClose}>{words.cancel}</Button>
-      <Button type="submit" form={formId} variant="primary" pending={send.pending} disabled={count === 0}>
+      <Button type="submit" form={formId} variant="primary" pending={send.pending} disabled={count === 0 || tooMany}>
         {words.send(count)}
       </Button>
     </>
@@ -100,6 +102,7 @@ export function AskProviderDialog({ detail, questions, onClose, onSent }: AskPro
           onAdd={addWritten}
         />
         <AskOptions channel={channel} onChannel={setChannel} canSendTexts={canSendTexts} hold={hold} onHold={setHold} />
+        {tooMany ? <InlineAlert tone="warn">{words.tooMany(MAX_WRITTEN)}</InlineAlert> : null}
         {send.error ? <InlineAlert tone="bad">{send.error}</InlineAlert> : null}
       </form>
     </Dialog>

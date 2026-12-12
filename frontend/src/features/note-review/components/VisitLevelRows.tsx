@@ -1,10 +1,10 @@
 "use client";
 
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { useOverflowing } from "@/components/ui/useOverflowing";
 import { FORMAT_WORDS } from "@/lib/format";
 import { REVIEW_TEXT } from "../strings";
-import type { LevelComponent, LevelRow } from "../visitLevel";
+import { COMPONENT_TONES, type LevelComponent, type LevelRow } from "../visitLevel";
 import { QuoteList } from "./QuoteButton";
 
 const WORDS = REVIEW_TEXT.level;
@@ -15,8 +15,6 @@ function value(figure: string | number | null): string {
   if (figure === null) return FORMAT_WORDS.empty;
   return typeof figure === "number" ? WORDS.minutes(figure) : figure;
 }
-
-const COMPONENT_TONES = { present: "ok", absent: "warn", not_required: "neutral" } as const satisfies Record<LevelComponent, StatusTone>;
 
 function Met({ met, component }: { met: boolean | null; component: LevelComponent | null }) {
   if (component) return <StatusDot tone={COMPONENT_TONES[component]}>{WORDS.components[component]}</StatusDot>;

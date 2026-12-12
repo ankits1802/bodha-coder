@@ -1,7 +1,7 @@
-import type { AskBody, Channel, Finding, WrittenQuestionInput } from "@/lib/api/types";
+import type { AskBody, Channel, Finding, FixItem, WrittenQuestionInput } from "@/lib/api/types";
 import { textValue } from "./findings";
 
-export const MAX_WRITTEN = 5;
+export const MAX_WRITTEN = 10;
 
 export interface QuestionDraft {
   include: boolean;
@@ -15,6 +15,11 @@ export interface WrittenDraft {
 }
 
 type WrittenItem = string | WrittenQuestionInput;
+
+export function initialWritten(questions: Finding[], fixes: FixItem[]): WrittenDraft[] {
+  if (fixes.length > 0) return fixes.map((item) => ({ id: `fix-${item.key}`, text: item.text }));
+  return questions.length === 0 ? [{ id: "written-0", text: "" }] : [];
+}
 
 export function initialDrafts(questions: Finding[]): Record<string, QuestionDraft> {
   return Object.fromEntries(
@@ -60,5 +65,5 @@ export function questionCount(body: AskBody): number {
 
 export function isAskValid(body: AskBody): boolean {
   const texts = [...(body.questions ?? []).map((question) => question.text), ...(body.written ?? []).map(writtenText)];
-  return texts.length > 0 && texts.every((text) => text !== "");
+  return texts.length > 0 && texts.every((text) => text !== "") && (body.written ?? []).length <= MAX_WRITTEN;
 }

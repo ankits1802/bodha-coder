@@ -37,6 +37,7 @@ __all__ = [
     "EstimateLine",
     "Finding",
     "FindingAction",
+    "FixItem",
     "LadderLevel",
     "MipsScope",
     "NoteChangeRecord",
@@ -330,6 +331,14 @@ class NoteSample(View):
     result: SampleResult | None
 
 
+class FixItem(View):
+    key: str
+    group: Literal["finding", "specificity", "necessity", "missing"]
+    text: str
+    finding_key: str | None
+    asked: bool
+
+
 class SameVisitNote(View):
     note_id: str
     file_name: str
@@ -361,6 +370,7 @@ class NoteDetail(View):
     requests: list[AddendumRequestView]
     sample: NoteSample | None
     same_visits: list[SameVisitNote]
+    fixes: list[FixItem]
 
 
 class ScanWord(View):

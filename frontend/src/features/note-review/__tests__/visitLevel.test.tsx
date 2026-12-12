@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { supportedBecause, visitLevel } from "../visitLevel";
+import { claimedCode, visitLevel } from "../visitLevel";
 import { finding } from "./fixtures";
 import { DOWNCODED, ROWS, UPCODED } from "./visitFixtures";
 
 describe("visitLevel", () => {
-  it("reads the rows, gaps, items not counted in full and quotes not found", () => {
+  it("reads the rows, the gaps and what blocks a higher level", () => {
     const level = visitLevel(UPCODED);
     expect(level?.verdict).toBe("upcoded");
     expect(level?.rows.map((row) => [row.element, row.needed, row.shown, row.met])).toEqual([
@@ -14,11 +14,6 @@ describe("visitLevel", () => {
       ["time", 30, null, false],
     ]);
     expect(level?.gaps).toHaveLength(3);
-    expect(level?.notCounted).toEqual([
-      { label: "metoprolol", reason: "no_effect_assessed" },
-      { label: "Nursing notes", reason: "internal_record" },
-    ]);
-    expect(level?.dropped).toEqual([{ item: "CBC", quote: "CBC reviewed, normal" }]);
     expect(level?.blocked).toBeNull();
   });
 
@@ -34,8 +29,11 @@ describe("visitLevel", () => {
     expect(visitLevel({ ...UPCODED, detail: { ...UPCODED.detail, model_code: null } })?.rail).toBeNull();
   });
 
-  it("keeps what follows because in the reasoning", () => {
-    expect(supportedBecause("Billed 99308; the note supports 99309 because risk is Moderate.")).toBe("risk is Moderate.");
-    expect(supportedBecause("Risk is Moderate.")).toBe("Risk is Moderate.");
+  it("names the visit code the claim will carry: the suggestion once accepted, the billed code once kept", () => {
+    expect(claimedCode({ ...UPCODED, choice: "accept" })).toBe("99308");
+    expect(claimedCode({ ...UPCODED, choice: "keep" })).toBe("99309");
+    expect(claimedCode({ ...UPCODED, choice: "accept", action: "review" })).toBeNull();
+    expect(claimedCode({ ...UPCODED, choice: "accept", decide_again: true })).toBeNull();
+    expect(claimedCode(undefined)).toBeNull();
   });
 });

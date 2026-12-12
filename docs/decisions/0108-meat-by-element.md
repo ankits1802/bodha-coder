@@ -80,3 +80,11 @@ so an element the model claims must come with words the note holds.
   `tests/ai/test_evidence.py`, `test_review_bundle.py`, `test_review_payer.py`;
   `frontend/src/features/note-review/__tests__/MeatList.test.tsx`, `CdiTab.test.tsx` (`meatRows` and the tab);
   the journey `coder-review` (the CDI tab's marks, a condition opened to its quote, axe).
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+Each condition is an accordion row: the name, the code, the four marks as tinted tiles and the word (Met, Not
+met, Uncertain diagnosis, Not rated) on the row, the marks read aloud inside the row's name ("Monitor: met,")
+since a button's children are not separate images; open, the sentence, one line per element and the quotes. A
+reading stored before the elements opens to its sentence and quotes. The sentences are also gathered in
+"Notes for provider education".

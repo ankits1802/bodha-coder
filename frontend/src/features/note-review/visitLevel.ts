@@ -7,6 +7,7 @@ export type LevelElement = "problems" | "data" | "risk" | "time";
 export type RaiseBlock = "critical_audit_risk" | "time_only" | "capped";
 export type LevelRail = "mdm" | "time" | "code_review";
 export type LevelComponent = "present" | "absent" | "not_required";
+export type TableElement = Exclude<LevelElement, "time">;
 
 export interface LevelRow {
   element: LevelElement;
@@ -28,22 +29,10 @@ export interface LevelGap {
   needs: string[];
 }
 
-export interface NotCounted {
-  label: string;
-  reason: string;
-}
-
-export interface DroppedQuote {
-  item: string;
-  quote: string;
-}
-
 export interface VisitLevel {
   verdict: VisitVerdict | null;
   rows: LevelRow[];
   gaps: LevelGap[];
-  notCounted: NotCounted[];
-  dropped: DroppedQuote[];
   blocked: { code: string; reason: RaiseBlock } | null;
   rail: { code: string; kind: LevelRail } | null;
   recommendation: string | null;
@@ -57,12 +46,17 @@ export const VERDICT_TONES: Record<VisitVerdict, StatusTone> = {
   unconfirmed: "neutral",
 };
 
+export const COMPONENT_TONES: Record<LevelComponent, StatusTone> = { present: "ok", absent: "warn", not_required: "neutral" };
+
+export const CODERS_TABLES: Record<TableElement, string> = { problems: "Table A", data: "Table B", risk: "Table C" };
+
+export const CHECKLIST_YES = "yes";
+
 const VERDICTS: readonly VisitVerdict[] = ["upcoded", "downcoded", "supported", "unconfirmed"];
 const ELEMENTS: readonly LevelElement[] = ["problems", "data", "risk", "time"];
 const BLOCKS: readonly RaiseBlock[] = ["critical_audit_risk", "time_only"];
 const RAILS: readonly LevelRail[] = ["mdm", "time", "code_review"];
 const COMPONENTS: readonly LevelComponent[] = ["present", "absent", "not_required"];
-const BECAUSE = " because ";
 
 function records(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.map(recordValue).filter((item): item is Record<string, unknown> => item !== null) : [];
@@ -88,17 +82,6 @@ function checklistMark(item: Record<string, unknown>): ChecklistMark | null {
   return table && label && mark ? { table, item: label, mark } : null;
 }
 
-function notCounted(item: Record<string, unknown>): NotCounted | null {
-  const reason = textValue(item.why);
-  const label = textValue(item.label) ?? textValue(item.kind);
-  return reason && label ? { label, reason } : null;
-}
-
-function dropped(item: Record<string, unknown>): DroppedQuote | null {
-  const quote = textValue(item.quote);
-  return quote ? { item: textValue(item.item) ?? "", quote } : null;
-}
-
 function blocked(detail: Record<string, unknown>): VisitLevel["blocked"] {
   const code = textValue(detail.raise_target);
   if (!code) return null;
@@ -122,8 +105,6 @@ export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLeve
     verdict: VERDICTS.find((item) => item === detail.verdict) ?? null,
     rows,
     gaps: records(detail.gaps).map((gap) => ({ elements: stringList(gap.elements), needs: stringList(gap.needs) })).filter((gap) => gap.needs.length > 0),
-    notCounted: records(detail.evidence_items).map(notCounted).filter((item): item is NotCounted => item !== null),
-    dropped: records(detail.unverified).map(dropped).filter((item): item is DroppedQuote => item !== null),
     blocked: blocked(detail),
     rail: rail(detail),
     recommendation: textValue(detail.recommendation),
@@ -131,7 +112,14 @@ export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLeve
   };
 }
 
-export function supportedBecause(reasoning: string): string {
-  const at = reasoning.indexOf(BECAUSE);
-  return at >= 0 ? reasoning.slice(at + BECAUSE.length) : reasoning;
+export function isConfirmed(em: Pick<Finding, "action" | "code_after">): boolean {
+  return em.action !== "review" && em.code_after !== null;
+}
+
+type Chosen = Pick<Finding, "action" | "code_before" | "code_after" | "choice" | "decide_again">;
+
+export function claimedCode(em: Chosen | undefined): string | null {
+  if (!em || em.decide_again) return null;
+  if (em.choice === "accept") return isConfirmed(em) ? em.code_after : null;
+  return em.choice === "keep" ? em.code_before : null;
 }

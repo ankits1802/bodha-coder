@@ -228,3 +228,10 @@ no "not listed" items, and its outcomes and lanes are unchanged.
   `frontend/src/features/note-review/__tests__/levelTables.test.tsx`,
   `features/respond/__tests__/LevelRows.test.tsx`, `features/upload/__tests__/uploadEdits.test.ts`,
   `uploadDefaults.test.ts`, `features/setup/__tests__/ReviewSettingsPanel.test.tsx`.
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+The Visit level row is gone from note review. Each table's `component` shows on its row in the Overview's "Why
+99309" and in the Status of the element table under Evidence in the note; the `checklist` lines show inside
+their table's row in Why; the `recommendation` leads "What 99309 needs" (or "What the next level needs") in
+Why. `VisitLevelNotes.tsx` is removed.

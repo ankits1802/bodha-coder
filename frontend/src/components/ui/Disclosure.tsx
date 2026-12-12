@@ -56,7 +56,7 @@ export function Disclosure(props: DisclosureProps) {
           >
             <span className="min-w-0 flex-1">{title}</span>{" "}
             {aside ? <span className="min-w-0 max-w-[60%] truncate text-right text-subhead text-secondary">{aside}</span> : null}
-            <Chevron className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-90" : ""}`} />
+            <Chevron direction="down" className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-180" : ""}`} />
           </button>
         </Heading>
         {actions}
