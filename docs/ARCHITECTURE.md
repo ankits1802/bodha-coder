@@ -145,6 +145,9 @@ erDiagram
     notes ||--o{ ocr_runs : "scanned pages read, one per PDF"
     passage_notes ||--o{ passages : "fingerprinted passages"
     passage_clusters ||--o{ passages : "recurring text"
+    practices ||--o{ audit_projects : "bulk audits"
+    audit_projects ||--o{ notes : "tags"
+    audit_projects ||--o{ audit_coder_levels : "coder levels imported"
 ```
 
 | Table | Holds | Revisions |
@@ -156,6 +159,8 @@ erDiagram
 | `ocr_runs` | one per note and PDF SHA-256: whether its pages without text were `read` (words stored at `words_key`), `not_needed` or `refused`, the `engine` (`textract`, `fake`), `pages_read` and `pages_skipped` ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) | append-only (stamped by Postgres, refused updates, deletes and truncation; migration 0039); a replaced PDF gets its own row; removed only with the practice by `bodha_purge_practice` |
 | `analyses` | one row per model run or re-derivation: inputs (context, with the billed codes' modifiers and units), model, prompt version, tokens (top-up calls included), `cost_microusd` and the `price_snapshot` it was priced at, validated report, raw response key, rendered prompt key and its SHA-256, `app_version`, `generation` (per call: model, schema SHA-256, temperature, schema applied), `document_key` | outcome and cost columns written once; older runs become `superseded`; never deleted |
 | `analysis_failures` | each failed attempt of an analysis: attempt, error, whether it was retried | append-only |
+| `audit_projects` | a bulk audit of one provider's notes: name, provider, dates of service, billed codes (none for every visit), who made it, `open` or `closed` ([0113](decisions/0113-bulk-audit.md)); `notes.project_id` tags the notes uploaded into it | identity columns written once, closing the only change, never deleted (migration 0046) |
+| `audit_coder_levels` | a coder's level imported for a project note: note, code, import id, who; the file itself is not kept | append-only (stamped, refused updates, deletes and truncation); removed only with the practice |
 | `passage_notes` | one per note whose `document` text is indexed for copied text and repeat visits ([0091](decisions/0091-repeat-visit-windows.md)): practice, provider, note, keyed patient key, date of service, the text revision read ([0083](decisions/0083-copied-text-across-notes.md)) | derived; rebuilt when the document text changes, removed 180 days after the date of service or when the note is voided |
 | `passages` | each passage of 20 or more words in the history, review of systems, exam or assessment and plan, and each total-time statement: section, offsets into the text revision, word count, keyed exact hash, SimHash and its four salted band keys (GIN index), cluster; never the text | derived; deleted with their `passage_notes` row |
 | `passage_clusters` | each passage that recurs in a practice: first note, first seen, `template` (three providers use it), `flagged_at` (a note first crossed a threshold with it), `approved_by` and `approved_at` (compliance approved it as a template) | derived; current state; removed when no passage is left |
@@ -610,6 +615,21 @@ turnaround), the addendum date, insights per day, the start of Today's three day
 (Monday to Monday, `week_bounds`) are all computed in that zone through `app/core/calendar.py`. Instants
 are stored and sent in UTC.
 
+## Bulk audit
+
+A project reads one provider's past charts and reports them; nothing goes back to the provider and nothing is billed
+([0113](decisions/0113-bulk-audit.md)).
+
+| Piece | How it works |
+|---|---|
+| Projects | `POST /api/audits` (admins and compliance, `core.roles.AUDITORS`) makes an `audit_projects` row; `GET /api/audits` lists them with their figures, `POST /api/audits/{id}/close` closes one. `audit_projects.refuse_non_auditor` refuses every other role on every project path, the upload included |
+| Upload | `POST /api/uploads/preview` and `POST /api/uploads` take `project_id`. `audit_uploads.upload_into_project` places every file under the project's provider (another provider is 422), leaves out a file outside its billed codes (`UploadResult.outside_codes`) and stores the rest through `uploads.create_upload(..., project_id=)`, which tags each note; preview, runs, duplicates and same visits work as for any upload, same visits within the project only |
+| Reading | The worker reads an audit note like any other and meters the chart. `placement.refresh_placement` gives it no lane, never samples it and never auto-approves it; its level group and headline are kept for the report |
+| The guard | `audit_guard.refuse_audit_note` (409) where a request or a claim is made: `addenda.send_request`, `level_changes.level_request`, `level_followups.ask_for_addendum`, `approval._signed_approval`; `requests_outside_audits()` where requests are gathered to send, remind, escalate or show to the provider (`provider_messages.plan_for`, `reminders._first_open`, `attention._unanswered`, `provider_links`, `provider_session`); `outside_audits()` where notes are gathered for billing, the export, the queue, Today, the morning email, My notes and Insights |
+| Report | `GET /api/audits/{id}` (figures, minutes left, billed codes present, flags), `GET /api/audits/{id}/notes` (50 a page by outcome and billed code, each with the visit finding's decision making and MDM elements), `GET /api/audits/{id}/report` (CSV: summary rows, then one row per note). Claims to revert is `estimates.estimate_difference` of the billed against Bodha's visit code for the notes billed higher; a day without a fee schedule is not priced. Each read and export is in the access log with counts only |
+| Coder levels | `POST /api/audits/{id}/coder-levels` parses a CSV (`coder_levels.coder_rows`), matches rows by file name, else patient and day (`remittance_matching.same_patient`), and keeps only matched values in `audit_coder_levels`; the latest per note counts |
+| Flags | `visit_patterns`: patients seen six or more times by one provider in a calendar month (same-patient grouping on the notes), and the 99310 share of subsequent nursing facility visits by provider and month from the visit finding's billed code (`share_counts`, aggregated in SQL). The project shows them for its notes, the share against the practice's regular work over its dates; Insights' `GET /api/insights/visit-levels` shows them for regular work by month or quarter (`core.calendar.quarter_bounds`) |
+
 ## Lanes
 
 `notes.lane` is the worklist, `notes.lane_reason` says why in a fixed vocabulary (`flagged`,
@@ -619,7 +639,8 @@ are stored and sent in UTC.
 headline. The provider lane is shown as two views by reason, Questions to send (`questions`) and Waiting
 on provider (`waiting_on_provider`): `GET /api/notes?lane=provider&reason=…` and `provider_reasons` (total and
 due soon per reason) on the queue page and Today. A note opened from a view carries `lane` and `reason` in its
-address, so next and previous stay inside that view.
+address, so next and previous stay inside that view. A note of a bulk audit takes no lane and is in no view
+([0113](decisions/0113-bulk-audit.md)).
 
 How `services.routing.place` sends a note to Compliance and what a compliance decision does
 ([0043](decisions/0043-one-findings-list-and-returns.md)):

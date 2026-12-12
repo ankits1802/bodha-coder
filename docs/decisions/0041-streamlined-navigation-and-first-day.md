@@ -102,3 +102,5 @@ practice's banner said 14.
 
 - Use recommended now sets sign-out after 7 days without use, not 15 minutes:
   [0063](0063-longer-sign-in.md).
+
+Amended by [0113](0113-bulk-audit.md): admins and compliance get a Bulk audit entry after Review queue, and Insights a Visit levels tab for the same roles.

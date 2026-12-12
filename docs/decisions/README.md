@@ -48,7 +48,7 @@ line; their date is the commit that added them.
 | [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0039](0039-first-sign-in-tour.md) | A tour on first sign-in | 2026-11-28 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
-| [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md) |
+| [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md) |
@@ -89,7 +89,7 @@ line; their date is the commit that added them.
 | [0079](0079-visit-level-card-and-why.md) | A visit-level card, gap questions, and a Why for every suggested code | 2026-12-04 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md) |
 | [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | current |
-| [0082](0082-provider-requests-that-respect-the-provider.md) | Provider requests that respect the provider: stable links, one email a day, one sitting, remembered devices | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0089](0089-provider-accounts.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md) |
+| [0082](0082-provider-requests-that-respect-the-provider.md) | Provider requests that respect the provider: stable links, one email a day, one sitting, remembered devices | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0089](0089-provider-accounts.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md), [0113](0113-bulk-audit.md) |
 | [0083](0083-copied-text-across-notes.md) | Copied text across notes: passage fingerprints, patterns on Compliance and the same-day clone check | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0099](0099-copied-text-window-follows-repeat-visits.md) |
 | [0084](0084-morning-email-names-what-needs-help.md) | The morning email names what needs an admin's help | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0098](0098-today-checks-and-least-certain-samples.md), [0100](0100-notes-from-outside-ai-tools.md) |
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
@@ -108,7 +108,7 @@ line; their date is the commit that added them.
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
 | [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md) |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0113](0113-bulk-audit.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md) |
@@ -116,7 +116,8 @@ line; their date is the commit that added them.
 | [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md) |
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | current |
-| [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | current |
+| [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | amended by [0113](0113-bulk-audit.md) |
+| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

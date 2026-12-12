@@ -16,10 +16,10 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 
 | Role, as the app shows it | What it is for | Main screens |
 |---|---|---|
-| Admin | Runs the practice: setup, team, plan and security. Can also do every review and billing task | Today, Inbox, Upload notes, Review queue, Compliance, Billing, Insights, Settings |
+| Admin | Runs the practice: setup, team, plan and security. Can also do every review and billing task | Today, Inbox, Upload notes, Review queue, Bulk audit, Compliance, Billing, Insights, Settings |
 | Coder | Reviews notes, accepts or keeps each change, approves claims | Today, Inbox, Upload notes, Review queue |
 | CDI specialist | Clinical documentation integrity: finds what the note is missing and asks the provider | Today, Inbox, Upload notes, Review queue |
-| Compliance | Decides on flagged and high-risk notes, runs blind audits, reads the access log | Compliance, Today, Inbox, Upload notes, Review queue, Insights |
+| Compliance | Decides on flagged and high-risk notes, runs blind audits and bulk audits, reads the access log | Compliance, Today, Inbox, Upload notes, Review queue, Bulk audit, Insights |
 | Biller | Exports approved claims, sends them to the clearinghouse, reads payor remittances | Billing, Today, Inbox, Upload notes |
 | Viewer | Follows the practice's figures and uploads notes; cannot open notes | Today, Upload notes, Insights |
 | Organization admin | Looks after a group of practices: practices, people, combined billing, sign-in | The organization's Practices, Insights, Plan, Domains, Single sign-on |
@@ -59,8 +59,8 @@ day of service ends.
 ## Practice admin
 
 The app calls this role **Admin**. You start on **Today**. Your sidebar holds **Today**, **Inbox**,
-**Upload notes**, **Review queue**, **Compliance**, **Billing** (tabs **Ready to bill** and
-**Remittances**), **Insights** (tabs **Overview**, **Quality**, **Access log** and **Usage**) and
+**Upload notes**, **Review queue**, **Bulk audit**, **Compliance**, **Billing** (tabs **Ready to bill** and
+**Remittances**), **Insights** (tabs **Overview**, **Quality**, **Visit levels**, **Access log** and **Usage**) and
 **Settings** (tabs **Setup**, **Team**, **Plan** and **Security**), with **Search** and **Help**.
 
 You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
@@ -487,8 +487,8 @@ void, read again, replace the PDF or change the visit type or payor, assign note
 ## Compliance
 
 The app calls this role **Compliance**. You start on the **Compliance** page. Your sidebar holds
-**Today**, **Inbox**, **Upload notes**, **Review queue**, **Compliance** and **Insights** (tabs
-**Overview**, **Quality** and **Access log**), with **Search** and **Help**. Your built-in queue view is
+**Today**, **Inbox**, **Upload notes**, **Review queue**, **Bulk audit**, **Compliance** and **Insights** (tabs
+**Overview**, **Quality**, **Visit levels** and **Access log**), with **Search** and **Help**. Your built-in queue view is
 **Flagged**.
 
 ### How notes reach you
@@ -538,6 +538,42 @@ family whose two highest levels are more than 15 points above the CMS share for 
 with five or more visits), **Admission with another visit** and **Two visits for one patient**. These are
 for reading; two notes of one patient by one provider on one day are held separately, as **Same visit**, until
 someone decides.
+
+### Bulk audit
+
+Admins and compliance use **Bulk audit** to read a provider's past charts, for example two years of notes kept
+as one folder per month, or every 99310 of a quarter for a provider whose 99310 share is high. The notes are read
+and reported only: Bodha never asks, reminds or messages the provider about them, they never appear on the
+provider's **My notes** or secure link, they are never approved or exported as claims, and they stay out of the
+Review queue, Today, the morning email and Insights' figures.
+
+1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
+   **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
+2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
+   listed with its notes and whether it is **Ready**; files already uploaded, the same visit as a note of the
+   project, or billed outside the project's codes are counted and left out. Rows that need a date, a place or a code
+   fixed appear under **To check**. Every file goes under the project's provider.
+3. **Create and read** sends the notes; the project page opens and fills in as Bodha reads them.
+
+The project page shows how many notes are read and about how long is left, **Level correct**, **Billed
+higher**, **Billed lower**, **Claims to revert** (the Medicare national estimate of the difference for the notes
+billed higher; a note dated before 2026 is counted as not priced) and **Coder agreement**. **Flags** opens to the
+**Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
+of every visit, the provider's **99310 share** by month against the practice's. **Notes** shows the notes by
+outcome and billed code; open a row for the decision making by element and **Open in note review**. In note
+review an audit note says **Provider not contacted** and offers no **Ask for addendum** or **Approve**.
+
+- **Upload more** adds notes to an open project; **Close project** stops it taking more.
+- **Import coder levels** reads a CSV with a code column and either a file name column or patient and date of
+  service columns; the coder's level then shows beside Bodha's and **Coder agreement** counts them. Only the
+  matched codes are kept.
+- **Download report** saves a CSV: a summary, then one row per note with the date of service, patient, billed
+  level, Bodha's level, the coder's level, the difference and the note's id. The download is in the access log.
+
+**Insights**, **Visit levels** shows the same flags for the practice's regular work by **Quarter** or **Month**:
+each provider's 99310 share of subsequent nursing facility visits against the practice's (**Above practice**,
+**In range**, or **Few visits** under ten), each opening to its months, and the patients seen six or more times
+by one provider in a month.
 
 ### More of your work
 

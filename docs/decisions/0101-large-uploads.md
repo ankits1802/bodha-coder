@@ -167,3 +167,5 @@ provider, and a file stored by a request for another provider (or by intake) in 
 as already uploaded rather than failing the request: each note goes in with its batch in a savepoint before its PDF
 is stored. A person's upload also leaves out a file whose provider, date of service and patient a note already
 holds, naming it in `same_visits`, unless the file is marked Upload anyway.
+
+Amended by [0113](0113-bulk-audit.md): an upload may name an audit project (`project_id`): its files go under the project's provider, a file outside its billed codes is left out and named in `outside_codes`, and the notes stay out of the queue, Today's counts and the morning email.
