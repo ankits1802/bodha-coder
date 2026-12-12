@@ -108,6 +108,14 @@ describe("the coders' tables", () => {
     expect(screen.getByText(next)).toBeInTheDocument();
   });
 
+  it("does not call a billed-higher visit short of its billed code when nothing about the billed code is shown", () => {
+    const next = "Document the response to the new dose.";
+    const capped = { ...UPCODED, detail: { ...UPCODED.detail, gaps: [], next_level_needs: [next] } };
+    render(<VisitWhy em={capped} />);
+    expect(screen.queryByRole("button", { name: /^What 99309 needs/ })).toBeNull();
+    expect(row(/^What the next level needs/)).toHaveTextContent("1 item");
+  });
+
   it("falls back to the next level's needs when the reading has no recommendation", async () => {
     const user = userEvent.setup();
     const next = "Document the response to the new dose.";

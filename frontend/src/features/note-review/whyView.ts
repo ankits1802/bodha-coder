@@ -152,10 +152,7 @@ export function whyTables(em: Finding, level: VisitLevel | null): WhyTable[] {
 
 export function whyNeeds(em: Finding, level: VisitLevel | null): WhyNeeds {
   const recommendation = level?.recommendation ?? null;
-  return {
-    billed: level?.verdict === "upcoded" ? em.code_before : null,
-    recommendation,
-    gaps: recommendation ? [] : (level?.gaps ?? []).map((gap) => REVIEW_TEXT.level.needsTogether(gap.needs)),
-    next: emDetail(em).nextLevelNeeds,
-  };
+  const gaps = recommendation ? [] : (level?.gaps ?? []).map((gap) => REVIEW_TEXT.level.needsTogether(gap.needs));
+  const short = level?.verdict === "upcoded" && (recommendation !== null || gaps.length > 0);
+  return { billed: short ? em.code_before : null, recommendation, gaps, next: emDetail(em).nextLevelNeeds };
 }

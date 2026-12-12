@@ -152,11 +152,11 @@ the visit finding's detail under these names, not `detail.tables`:
 - `recommendation`: the coders' template (`services.level_tables.level_recommendation`, "Documentation supports
   only Low MDM – 99308. To meet Moderate MDM, document: Table C (any one element should qualify): ..."),
   for the billed level when billed higher, else the next level up; also the first line of `why.would_change`.
-  "What 99309 needs" (billed higher, Not met at the right) or "What the next level needs" leads with it; the
-  `gaps` ("To support 99309 the note needs one of:") show only when there is none, and `next_level_needs`
-  follow under "Next level needs" either way, so nothing the reading says about the next level is dropped. The
-  per-table `needs: {qualify, lines}` and "Any one element should qualify" are not drawn: the recommendation
-  carries each table's qualifying rule and rows in its own words.
+  "What 99309 needs" (billed higher with a recommendation or gaps to show, Not met at the right) or "What the
+  next level needs" leads with it; the `gaps` ("To support 99309 the note needs one of:") show only when there
+  is none, and `next_level_needs` follow under "Next level needs" either way, so nothing the reading says
+  about the next level is dropped. The per-table `needs: {qualify, lines}` and "Any one element should
+  qualify" are not drawn: the recommendation carries each table's qualifying rule and rows in its own words.
 - `evidence_items` (`{element, kind, label, quotes, level, counted, why}`) and `unverified`
   (`{element, item, field, quote}`) were already read as designed. 0110's not-counted reasons (`not_listed`,
   `managed_elsewhere`, `not_intensive`, `convention_off`, `wounds_not_shown`, `kind_not_shown`, the new
