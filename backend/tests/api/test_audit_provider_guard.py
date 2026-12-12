@@ -13,6 +13,7 @@ from app.services.level_changes import level_request
 from app.services.level_followups import ask_for_addendum
 from app.services.provider_home import level_correct_in_month
 from app.services.provider_links import link_requests, open_requests, waiting_requests
+from app.services.provider_mail import next_daily_send
 from app.services.provider_messages import send_due_messages, send_now
 from tests.api.audit_helpers import project_id, read_audit_note
 from tests.api.quality_helpers import matching_report
@@ -98,7 +99,9 @@ async def test_a_request_on_an_audit_note_is_never_mailed_now_or_in_the_morning(
         await send_now(db, harness.messenger, provider, utcnow())
         await db.commit()
     async with SessionFactory() as db:
-        sent = await send_due_messages(db, harness.messenger, utcnow() + timedelta(days=1))
+        zone = zone_named((await db.get_one(Practice, provider.practice_id)).time_zone)
+        morning = next_daily_send(utcnow(), zone) + timedelta(minutes=30)
+        sent = await send_due_messages(db, harness.messenger, morning)
 
     assert sent == 0
     assert len(harness.messenger.sent) == before

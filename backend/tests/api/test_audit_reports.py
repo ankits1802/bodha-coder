@@ -60,6 +60,12 @@ async def _three_outcomes(harness, icd_catalog):
     return practice, project, notes
 
 
+async def _listed() -> int:
+    async with SessionFactory() as db:
+        found = select(func.count()).select_from(AccessLog).where(AccessLog.action == "listed bulk audit notes")
+        return await db.scalar(found) or 0
+
+
 def _medicare(code: str) -> Decimal:
     estimate = claim_estimate((Code(code, "CPT"),), "11", date.fromisoformat(SERVICE_DAY))
     assert estimate is not None
@@ -90,6 +96,7 @@ async def test_the_report_counts_each_outcome_and_the_medicare_difference_of_the
 async def test_the_notes_table_filters_by_outcome_and_billed_code_and_opens_to_the_reasoning(harness, icd_catalog):
     practice, project, notes = await _three_outcomes(harness, icd_catalog)
     path = f"/api/audits/{project}/notes"
+    before = await _listed()
 
     higher = (await harness.client.get(path, headers=practice.admin, params={"outcome": "billed_higher"})).json()
     by_code = (await harness.client.get(path, headers=practice.admin, params={"code": "99213"})).json()
@@ -105,11 +112,7 @@ async def test_the_notes_table_filters_by_outcome_and_billed_code_and_opens_to_t
     assert row["why"]["reasoning"]
     assert {level["element"] for level in row["why"]["levels"]} >= {"problems", "data", "risk"}
     assert [item["id"] for item in by_code["items"]] == [notes["lower"]]
-    async with SessionFactory() as db:
-        listed = await db.scalar(
-            select(func.count()).select_from(AccessLog).where(AccessLog.action == "listed bulk audit notes")
-        )
-    assert listed == 2
+    assert await _listed() == before + 2
 
 
 async def test_the_csv_report_has_a_summary_and_one_row_per_note_and_is_logged(harness, icd_catalog):
