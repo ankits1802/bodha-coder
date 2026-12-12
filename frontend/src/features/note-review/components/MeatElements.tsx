@@ -9,7 +9,7 @@ const MARKS: Record<MeatElementState, MarkState> = { met: "pass", no: "fail", no
 
 const TILES: Record<MeatElementState, string> = {
   met: "bg-highlight-ok text-ok-text",
-  no: "bg-fill text-secondary",
+  no: "bg-chip text-secondary",
   not_found: "bg-highlight-warn text-warn-text",
   unrated: "bg-transparent text-tertiary shadow-[inset_0_0_0_1px_var(--color-separator)]",
 };
