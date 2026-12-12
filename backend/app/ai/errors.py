@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-__all__ = ["ModelError", "ModelNotConfigured", "ModelRefused", "ModelRequestRejected", "ModelUnavailable"]
+__all__ = [
+    "ModelError",
+    "ModelNotConfigured",
+    "ModelRateLimited",
+    "ModelRefused",
+    "ModelRequestRejected",
+    "ModelUnavailable",
+]
 
 
 class ModelError(Exception):
@@ -14,6 +21,10 @@ class ModelNotConfigured(ModelError):
 
 
 class ModelUnavailable(ModelError):
+    pass
+
+
+class ModelRateLimited(ModelUnavailable):
     pass
 
 

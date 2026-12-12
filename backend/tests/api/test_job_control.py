@@ -1,20 +1,24 @@
 import asyncio
 import logging
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from app import worker
 from app.core.config import get_settings
 from app.core.db import DEADLOCK, LOCK_NOT_AVAILABLE, SERIALIZATION_FAILURE, SessionFactory
 from app.models import Analysis, AnalysisFailure, Note, utcnow
-from app.services.analysis import claim_next
-from app.services.job_control import queue_counts, requeue_interrupted
+from app.services.analysis import STOPPED_WHILE_READING, claim_next, recover_stale_reads
+from app.services.job_control import LOCK_CONFLICT_REASON, queue_counts, requeue_interrupted
 from tests.builders import analysis_deps, marisol_report, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FailingReviewer, ScriptedReviewer
 
 CLAIM_SECONDS = 10
+STALE_AFTER = timedelta(minutes=20)
+STALE_AGE = timedelta(hours=1)
 WORKER_LOGGER = "bodha.worker"
 UNIQUE_VIOLATION = "23505"
 
@@ -113,6 +117,7 @@ async def test_a_claim_passes_over_a_note_another_transaction_holds_and_takes_th
     [
         OperationalError("SELECT", {}, Exception("deadlock detected")),
         DBAPIError("SELECT", {}, Exception("connection was closed in the middle of operation")),
+        PoolTimeout("QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30.00"),
     ],
 )
 async def test_a_database_error_while_claiming_leaves_the_worker_reading(
@@ -146,7 +151,7 @@ async def test_a_read_that_meets_a_lock_held_by_another_change_is_read_again(har
     analysis, note, failure = await read_failing_with(harness, icd_catalog, sqlstate)
 
     assert (analysis, note) == ("queued", "reading")
-    assert (failure.error, failure.retried) == (worker.LOCK_CONFLICT_REASON, True)
+    assert (failure.error, failure.retried) == (LOCK_CONFLICT_REASON, True)
     async with SessionFactory() as db:
         await db.execute(update(Analysis).values(requested_at=utcnow()))
         await db.commit()
@@ -163,3 +168,43 @@ async def test_any_other_database_error_still_fails_the_read(harness, icd_catalo
         "Something went wrong while reading this note (OperationalError).",
         False,
     )
+
+
+async def _stale_read(harness) -> str:
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    async with SessionFactory() as db:
+        claimed = await claim_next(db)
+        claimed.started_at = utcnow() - STALE_AGE
+        await db.commit()
+        return claimed.id
+
+
+async def _recover() -> int:
+    async with SessionFactory() as db:
+        return await recover_stale_reads(db, older_than=STALE_AFTER, max_attempts=get_settings().ai_max_attempts)
+
+
+async def test_a_stale_read_another_worker_is_recovering_is_passed_over_and_recovered_once(harness):
+    analysis_id = await _stale_read(harness)
+
+    async with SessionFactory() as holder:
+        assert await holder.get(Analysis, analysis_id, with_for_update=True) is not None
+        assert await asyncio.wait_for(_recover(), timeout=CLAIM_SECONDS) == 0
+        await holder.rollback()
+    assert await _recover() == 1
+    assert await _recover() == 0
+
+    async with SessionFactory() as db:
+        analysis = await db.get_one(Analysis, analysis_id)
+        failures = (await db.scalars(select(AnalysisFailure))).all()
+    assert (analysis.status, analysis.attempts) == ("queued", 1)
+    assert [(row.error, row.retried) for row in failures] == [(STOPPED_WHILE_READING, True)]
+
+
+async def test_two_workers_recovering_at_once_recover_a_stale_read_once(harness):
+    await _stale_read(harness)
+
+    assert sorted(await asyncio.gather(_recover(), _recover())) == [0, 1]
+    async with SessionFactory() as db:
+        assert len((await db.scalars(select(AnalysisFailure))).all()) == 1

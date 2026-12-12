@@ -1,12 +1,73 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.pdf_text import DocumentUnreadable
+from app.ai.errors import ModelRefused, ModelRequestRejected, ModelUnavailable
+from app.codes.icd import IcdReleaseUnavailable
+from app.core.db import is_lock_conflict
 from app.models import Analysis, Note, utcnow
 
+__all__ = [
+    "LOCK_CONFLICT_REASON",
+    "PERMANENT_FAILURES",
+    "POOL_BUSY_REASON",
+    "QUEUED",
+    "RATE_LIMIT_BASE",
+    "RATE_LIMIT_CAP",
+    "RETRY_DELAYS",
+    "RUNNING",
+    "fair_candidates",
+    "failure_reason",
+    "queue_counts",
+    "rate_limit_delay",
+    "requeue_interrupted",
+    "retry_delay",
+]
+
 QUEUED, RUNNING = "queued", "running"
+PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
+LOCK_CONFLICT_REASON = "Another change to this visit was being saved at the same moment."
+POOL_BUSY_REASON = "The database had no free connection for this read; it is read again."
+RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10))
+RATE_LIMIT_BASE = timedelta(seconds=60)
+RATE_LIMIT_CAP = timedelta(minutes=15)
+RATE_LIMIT_DOUBLINGS = 4
+
+
+def failure_reason(error: Exception) -> str:
+    if isinstance(error, DBAPIError) and is_lock_conflict(error):
+        return LOCK_CONFLICT_REASON
+    if isinstance(error, PoolTimeout):
+        return POOL_BUSY_REASON
+    if isinstance(error, TimeoutError):
+        return "Reading this note took too long."
+    if isinstance(error, PERMANENT_FAILURES + (ModelUnavailable,)) and str(error):
+        return str(error)
+    if isinstance(error, OSError):
+        return "A storage or network error stopped the read."
+    return f"Something went wrong while reading this note ({type(error).__name__})."
+
+
+def retry_delay(attempts: int, max_attempts: int) -> timedelta | None:
+    if attempts >= max_attempts:
+        return None
+    return RETRY_DELAYS[min(attempts, len(RETRY_DELAYS)) - 1]
+
+
+def rate_limit_delay(strikes: int, *, jitter: float) -> timedelta:
+    if strikes < 1:
+        raise ValueError(f"a rate-limit delay needs at least one strike, not {strikes}")
+    if not 0 <= jitter <= 1:
+        raise ValueError(f"jitter is a fraction from 0 to 1, not {jitter}")
+    longest = min(RATE_LIMIT_CAP, RATE_LIMIT_BASE * 2 ** min(strikes - 1, RATE_LIMIT_DOUBLINGS))
+    return longest * (0.5 + jitter / 2)
 
 
 async def requeue_interrupted(db: AsyncSession, analysis_id: str) -> None:

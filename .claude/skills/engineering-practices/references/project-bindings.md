@@ -36,7 +36,9 @@ backend/app/services/   domain services: findings and routing (pure), analysis p
                         audit logs, practice measures, usage timing, the EHR connection and pull
 backend/app/api/        entry points: request bodies, wiring, routes/<area>.py (thin handlers),
                         responses/<area>.py (the response model of every JSON route)
-backend/app/worker.py   the analysis worker process (python -m app.worker)
+backend/app/worker.py   the analysis worker process (python -m app.worker): the reading loops, and with
+                        WORKER_ROLE=all the scheduled jobs too
+backend/app/schedule.py the worker's scheduled jobs (polls, sweeps, reminders, billing runs), sharing job slots
 backend/app/scripts/    entry points: bootstrap_hq, invite_hq
 backend/app/main.py     the ASGI app
 backend/alembic/        migrations; 0001 executes a frozen DDL file compiled from the models
@@ -53,7 +55,8 @@ Imports in `backend/app` point one way, enforced by `LAYER_IMPORTS` in `tools/hy
 
 ```
 main     -> api, adapters, codes, core
-worker   -> services, adapters, ai, codes, core, models
+worker   -> schedule, services, adapters, ai, codes, core, models
+schedule -> services, adapters, core, models
 scripts  -> services, adapters, core, models
 api      -> services, adapters, codes, core, models
 services -> ai, adapters, codes, core, models

@@ -14,7 +14,14 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.ai.contracts import ModelReply
-from app.ai.errors import ModelError, ModelNotConfigured, ModelRefused, ModelRequestRejected, ModelUnavailable
+from app.ai.errors import (
+    ModelError,
+    ModelNotConfigured,
+    ModelRateLimited,
+    ModelRefused,
+    ModelRequestRejected,
+    ModelUnavailable,
+)
 from app.core.config import Settings
 
 __all__ = [
@@ -22,6 +29,7 @@ __all__ = [
     "VERTEX_INLINE_PDF_LIMIT_BYTES",
     "VERTEX_PDF_TOO_LARGE",
     "GeminiClient",
+    "is_rate_limited",
     "is_transient_error",
     "retry_operation",
 ]
@@ -41,8 +49,11 @@ UPLOAD_POLLS = 30
 SERVER_ERROR = 500
 BAD_REQUEST = 400
 PAYMENT_REQUIRED = 402
+TOO_MANY_REQUESTS = 429
+QUOTA_STATUS = "RESOURCE_EXHAUSTED"
 
-_RETRYABLE_STATUS = frozenset({408, 409, 425, 429})
+_RETRYABLE_STATUS = frozenset({408, 409, 425, TOO_MANY_REQUESTS})
+_RATE_LIMIT_NAMES = frozenset({"RateLimitError", "TooManyRequests", "ResourceExhausted"})
 _RETRYABLE_NAMES = frozenset(
     {
         "APIConnectionError",
@@ -257,7 +268,22 @@ async def retry_operation[T](
 
 
 def is_transient_error(error: BaseException) -> bool:
-    return _classify(error, _NOTHING_SEEN) is True
+    return is_rate_limited(error) or _classify(error, _NOTHING_SEEN) is True
+
+
+def is_rate_limited(error: BaseException) -> bool:
+    return _rate_limited(error, _NOTHING_SEEN)
+
+
+def _rate_limited(error: BaseException, seen: frozenset[int]) -> bool:
+    if id(error) in seen:
+        return False
+    if _http_status(error) == TOO_MANY_REQUESTS or getattr(error, "status", None) == QUOTA_STATUS:
+        return True
+    if {kind.__name__ for kind in type(error).__mro__} & _RATE_LIMIT_NAMES:
+        return True
+    seen = seen | {id(error)}
+    return any(_rate_limited(nested, seen) for nested in (error.__cause__, error.__context__) if nested is not None)
 
 
 def _classify(error: BaseException, seen: frozenset[int]) -> bool | None:
@@ -299,6 +325,8 @@ def _backoff_delay(delay: float, attempt: int) -> float:
 
 def _model_error(error: Exception, name: str) -> ModelError | None:
     status = _http_status(error)
+    if is_rate_limited(error):
+        return ModelRateLimited(f"Gemini {name} was over its quota ({type(error).__name__}).", status=status)
     if is_transient_error(error):
         return ModelUnavailable(f"Gemini {name} failed after retries ({type(error).__name__}).", status=status)
     if isinstance(error, genai_errors.APIError) and error.code == PAYMENT_REQUIRED:
