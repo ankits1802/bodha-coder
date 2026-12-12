@@ -1,35 +1,13 @@
-import { StatusDot } from "@/components/ui/StatusDot";
 import type { Finding, NoteDetail } from "@/lib/api/types";
 import { measureStatus } from "../findings";
 import { refinedPlanOf } from "../refinedPlan";
 import { SECTIONS } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
-import { visitLevel } from "../visitLevel";
 import { DetailRow } from "./DetailRow";
 import { MipsSection } from "./MipsSection";
-import { heroStatus } from "./OverviewHero";
 import { RefinedPlan } from "./RefinedPlan";
-import { VisitLevelNotes } from "./VisitLevelNotes";
-import { VisitLevelRows } from "./VisitLevelRows";
 
 const WORDS = REVIEW_TEXT.details;
-
-export function VisitSection({ em }: { em: Finding }) {
-  const level = visitLevel(em);
-  const status = heroStatus(em, level);
-  return (
-    <DetailRow id={SECTIONS.visit} title={REVIEW_TEXT.level.title} aside={<StatusDot tone={status.tone}>{status.label}</StatusDot>}>
-      {level ? (
-        <>
-          <VisitLevelRows rows={level.rows} />
-          <VisitLevelNotes level={level} em={em} />
-        </>
-      ) : em.reasoning ? (
-        <p className="m-0 text-callout text-secondary">{em.reasoning}</p>
-      ) : null}
-    </DetailRow>
-  );
-}
 
 export function PlanSection({ detail }: { detail: Pick<NoteDetail, "analysis"> }) {
   const plan = refinedPlanOf(detail);

@@ -11,9 +11,9 @@ __all__ = [
     "DraftSaved",
     "DraftView",
     "LevelChangeView",
-    "MissingKind",
     "MyNoteRow",
     "MyNotes",
+    "ProviderFix",
     "ProviderLevelRow",
     "ProviderRequest",
     "ProviderRequests",
@@ -62,10 +62,10 @@ class LevelChangeView(View):
     steps: list[str]
 
 
-class MissingKind(View):
+class ProviderFix(View):
     kind: Literal["visit_level", "medical_necessity", "diagnosis", "other"]
-    count: int
-    elements: list[Literal["problems", "data", "risk"]]
+    text: str | None
+    element: Literal["problems", "data", "risk"] | None
 
 
 class DraftView(View):
@@ -100,7 +100,7 @@ class ProviderRequest(View):
     attestation: str
     level_change: LevelChangeView | None
     level_rows: list[ProviderLevelRow] | None
-    missing: list[MissingKind]
+    fixes: list[ProviderFix]
     draft: DraftView | None
     preview: str | None
 

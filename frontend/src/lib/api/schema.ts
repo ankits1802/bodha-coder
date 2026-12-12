@@ -5686,6 +5686,13 @@ export interface components {
             dismissed: boolean;
             security: boolean;
         };
+        FixItem: {
+            asked: boolean;
+            finding_key: string | null;
+            group: "finding" | "specificity" | "necessity" | "missing";
+            key: string;
+            text: string;
+        };
         FlagBody: {
             reason: string;
         };
@@ -6230,11 +6237,6 @@ export interface components {
             omitted: number;
             source: string;
         };
-        MissingKind: {
-            count: number;
-            elements: ("problems" | "data" | "risk")[];
-            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
-        };
         ModifierComparison: {
             compared: string[];
             match: boolean;
@@ -6339,6 +6341,7 @@ export interface components {
             estimate: components["schemas"]["ClaimEstimates"] | null;
             failure: string | null;
             findings: components["schemas"]["Finding"][];
+            fixes: components["schemas"]["FixItem"][];
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
@@ -6880,6 +6883,11 @@ export interface components {
             notes: number;
             provider_name: string;
         };
+        ProviderFix: {
+            element: ("problems" | "data" | "risk") | null;
+            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+            text: string | null;
+        };
         ProviderLevelRow: {
             element: "problems" | "data" | "risk" | "time";
             met: boolean | null;
@@ -6940,10 +6948,10 @@ export interface components {
             attestation: string;
             draft: components["schemas"]["DraftView"] | null;
             expires_at: string;
+            fixes: components["schemas"]["ProviderFix"][];
             id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
             level_rows: components["schemas"]["ProviderLevelRow"][] | null;
-            missing: components["schemas"]["MissingKind"][];
             patient: components["schemas"]["RequestPatient"];
             place_code: string;
             place_name: string | null;

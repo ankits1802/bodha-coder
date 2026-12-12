@@ -13,7 +13,7 @@ from app.api.bodies import SignatureDraftBody
 from app.api.request_bodies import DraftBody, LevelChangeBody, ProviderSigningBody, SignBody
 from app.core.config import get_settings
 from app.core.deps import ProviderActor
-from app.models import AddendumRequest, Practice, Provider
+from app.models import Practice, Provider
 from app.services import (
     level_changes,
     page_words,
@@ -147,12 +147,7 @@ async def _card_view(db: AsyncSession, card: provider_session.RequestCard) -> di
         "attestation": attestation_for(request.purpose),
         "level_change": await level_changes.level_view(db, request),
         "level_rows": card.levels,
-        "missing": await _missing(db, request),
+        "fixes": [asdict(line) for line in await provider_missing.fix_lines(db, request)],
         "draft": {"answers": card.draft.answers, "wording": card.draft.wording} if card.draft else None,
         "preview": card.preview,
     }
-
-
-async def _missing(db: AsyncSession, request: AddendumRequest) -> list[dict[str, Any]]:
-    items = await provider_missing.missing_items(db, request)
-    return [asdict(kind) for kind in provider_missing.by_kind(items)]

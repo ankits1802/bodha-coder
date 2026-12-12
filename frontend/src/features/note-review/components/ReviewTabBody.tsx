@@ -7,11 +7,16 @@ import type { ReviewTabProps } from "../tabProps";
 import { FINDING_KEY_ATTRIBUTE } from "../useFindingFocus";
 import { AuditTab } from "./AuditTab";
 import { CdiTab } from "./CdiTab";
+import { FixTab } from "./FixTab";
 import { OverviewTab } from "./OverviewTab";
-import { QuestionsTab } from "./QuestionsTab";
+
+function Body({ tab, props }: { tab: ReviewTab; props: ReviewTabProps }) {
+  if (tab === "cdi") return <CdiTab {...props} />;
+  if (tab === "fix") return <FixTab {...props} />;
+  return <OverviewTab {...props} />;
+}
 
 export function ReviewTabBody({ tab, props }: { tab: ReviewTab; props: ReviewTabProps }) {
-  if (tab === "cdi") return <CdiTab detail={props.detail} />;
   if (tab === "audit") return <AuditTab detail={props.detail} groups={props.groups} />;
 
   function onFocus(event: FocusEvent<HTMLDivElement>): void {
@@ -21,7 +26,7 @@ export function ReviewTabBody({ tab, props }: { tab: ReviewTab; props: ReviewTab
 
   return (
     <div {...{ [ARROW_REGION]: "" }} onFocus={onFocus}>
-      {tab === "questions" ? <QuestionsTab {...props} /> : <OverviewTab {...props} />}
+      <Body tab={tab} props={props} />
     </div>
   );
 }

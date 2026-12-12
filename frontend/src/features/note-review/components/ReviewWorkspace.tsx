@@ -5,6 +5,7 @@ import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
 import { askableQuestions } from "@/components/shared/noteQuestions";
+import { fixChoices, includedFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
@@ -55,6 +56,8 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
     },
   };
   const questions = askableQuestions(detail.findings, detail.requests);
+  const fixes = fixChoices(query);
+  const included = includedFixes(detail.fixes, fixes.leftOut);
   const { previous, next } = neighbours;
   const openAsk = permissions.ask ? () => setDialog("ask") : null;
 
@@ -95,13 +98,14 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               view={view}
               onView={query.update}
               entries={entries}
+              fixes={fixes}
             />
           </div>
           <ClaimBar
             detail={detail}
             permissions={permissions}
             actions={actions}
-            questionCount={questions.length}
+            questionCount={questions.length + included.length}
             onAsk={() => setDialog("ask")}
             onFlag={() => setDialog("flag")}
             onKeep={() => setDialog("keep")}
@@ -111,6 +115,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               open={dialog}
               detail={detail}
               questions={questions}
+              fixes={included}
               onClose={closeDialog}
               onChanged={() => {
                 closeDialog();

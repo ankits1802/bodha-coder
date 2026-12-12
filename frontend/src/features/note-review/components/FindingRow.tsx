@@ -18,7 +18,7 @@ interface FindingRowProps {
   children?: ReactNode;
 }
 
-const CURRENT = "bg-row-selected shadow-[inset_3px_0_0_var(--color-focus)]";
+export const CURRENT_ROW = "rounded-control bg-row-selected shadow-[inset_0_0_0_1.5px_var(--color-focus)]";
 
 export function FindingRow({ finding, decision, quote = null, current = false, children }: FindingRowProps) {
   const status = findingStatus(finding);
@@ -28,7 +28,7 @@ export function FindingRow({ finding, decision, quote = null, current = false, c
     <li
       data-finding-key={finding.key}
       aria-current={current || undefined}
-      className={`flex scroll-mt-16 scroll-mb-32 flex-col gap-3 border-t border-hairline px-4 py-4 transition-colors first:border-t-0 ${current ? CURRENT : ""}`}
+      className={`flex scroll-mt-16 scroll-mb-32 flex-col gap-3 border-t border-hairline px-4 py-4 transition-colors first:border-t-0 ${current ? CURRENT_ROW : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="flex min-w-0 flex-[1_1_17rem] flex-col gap-1.25">

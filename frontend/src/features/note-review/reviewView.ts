@@ -1,25 +1,26 @@
 import type { QueryChanges } from "@/hooks/useQueryParams";
 import { HISTORY_OPEN } from "@/lib/paths";
 
-export type ReviewTab = "overview" | "cdi" | "audit" | "questions";
+export type ReviewTab = "overview" | "cdi" | "audit" | "fix";
 
-export const REVIEW_TABS: readonly ReviewTab[] = ["overview", "cdi", "audit", "questions"];
+export const REVIEW_TABS: readonly ReviewTab[] = ["overview", "cdi", "audit", "fix"];
 
 const OLD_TABS: Record<string, ReviewTab> = {
   codes: "overview",
   wording: "cdi",
   risk: "audit",
-  hcc: "overview",
+  hcc: "cdi",
   history: "overview",
+  questions: "fix",
 };
 
 const OLD_FILTERS: Record<string, ReviewTab> = {
   all: "overview",
-  questions: "questions",
+  questions: "fix",
   changes: "overview",
   audit: "audit",
   risk: "audit",
-  hcc: "overview",
+  hcc: "cdi",
   guidance: "cdi",
 };
 

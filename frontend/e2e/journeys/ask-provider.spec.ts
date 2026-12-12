@@ -40,8 +40,8 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expectAccessible(page);
   await send.click();
   await expect(ask).toBeHidden();
-  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.questions}`) }).click();
-  await expect(page).toHaveURL(/[?&]tab=questions/);
+  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.fix}`) }).click();
+  await expect(page).toHaveURL(/[?&]tab=fix/);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
 
   const questions = await nextMessage(day.provider.email, asksProvider(day.practice));
@@ -63,7 +63,7 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
-  await expect(visit.getByRole("region", { name: RESPOND_TEXT.missing.title })).toBeVisible();
+  await expect(visit.getByRole("region", { name: RESPOND_TEXT.fixes.title })).toBeVisible();
   await expectAccessible(provider);
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });

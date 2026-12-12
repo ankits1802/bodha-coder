@@ -20,22 +20,10 @@ export interface LevelGap {
   needs: string[];
 }
 
-export interface NotCounted {
-  label: string;
-  reason: string;
-}
-
-export interface DroppedQuote {
-  item: string;
-  quote: string;
-}
-
 export interface VisitLevel {
   verdict: VisitVerdict | null;
   rows: LevelRow[];
   gaps: LevelGap[];
-  notCounted: NotCounted[];
-  dropped: DroppedQuote[];
   blocked: { code: string; reason: RaiseBlock } | null;
   rail: { code: string; kind: LevelRail } | null;
 }
@@ -51,7 +39,6 @@ const VERDICTS: readonly VisitVerdict[] = ["upcoded", "downcoded", "supported", 
 const ELEMENTS: readonly LevelElement[] = ["problems", "data", "risk", "time"];
 const BLOCKS: readonly RaiseBlock[] = ["critical_audit_risk", "time_only"];
 const RAILS: readonly LevelRail[] = ["mdm", "time", "code_review"];
-const BECAUSE = " because ";
 
 function records(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.map(recordValue).filter((item): item is Record<string, unknown> => item !== null) : [];
@@ -67,17 +54,6 @@ function levelRow(row: Record<string, unknown>): LevelRow | null {
   if (!element) return null;
   const met = typeof row.met === "boolean" ? row.met : null;
   return { element, needed: figure(row.needed), shown: figure(row.shown), met, quotes: stringList(row.quotes) };
-}
-
-function notCounted(item: Record<string, unknown>): NotCounted | null {
-  const reason = textValue(item.why);
-  const label = textValue(item.label) ?? textValue(item.kind);
-  return reason && label ? { label, reason } : null;
-}
-
-function dropped(item: Record<string, unknown>): DroppedQuote | null {
-  const quote = textValue(item.quote);
-  return quote ? { item: textValue(item.item) ?? "", quote } : null;
 }
 
 function blocked(detail: Record<string, unknown>): VisitLevel["blocked"] {
@@ -103,14 +79,15 @@ export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLeve
     verdict: VERDICTS.find((item) => item === detail.verdict) ?? null,
     rows,
     gaps: records(detail.gaps).map((gap) => ({ elements: stringList(gap.elements), needs: stringList(gap.needs) })).filter((gap) => gap.needs.length > 0),
-    notCounted: records(detail.evidence_items).map(notCounted).filter((item): item is NotCounted => item !== null),
-    dropped: records(detail.unverified).map(dropped).filter((item): item is DroppedQuote => item !== null),
     blocked: blocked(detail),
     rail: rail(detail),
   };
 }
 
-export function supportedBecause(reasoning: string): string {
-  const at = reasoning.indexOf(BECAUSE);
-  return at >= 0 ? reasoning.slice(at + BECAUSE.length) : reasoning;
+export function isConfirmed(em: Pick<Finding, "action" | "code_after">): boolean {
+  return em.action !== "review" && em.code_after !== null;
+}
+
+export function confirmedCode(em: Pick<Finding, "action" | "code_after"> | undefined): string | null {
+  return em && isConfirmed(em) ? em.code_after : null;
 }

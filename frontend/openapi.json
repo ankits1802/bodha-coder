@@ -1266,7 +1266,7 @@
                 }
               ]
             },
-            "maxItems": 5,
+            "maxItems": 10,
             "title": "Written",
             "type": "array"
           }
@@ -8518,6 +8518,53 @@
         "title": "FirstRun",
         "type": "object"
       },
+      "FixItem": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "boolean"
+          },
+          "finding_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Key"
+          },
+          "group": {
+            "enum": [
+              "finding",
+              "specificity",
+              "necessity",
+              "missing"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "text",
+          "finding_key",
+          "asked"
+        ],
+        "title": "FixItem",
+        "type": "object"
+      },
       "FlagBody": {
         "additionalProperties": false,
         "properties": {
@@ -11900,44 +11947,6 @@
         "title": "MipsScope",
         "type": "object"
       },
-      "MissingKind": {
-        "additionalProperties": false,
-        "properties": {
-          "count": {
-            "title": "Count",
-            "type": "integer"
-          },
-          "elements": {
-            "items": {
-              "enum": [
-                "problems",
-                "data",
-                "risk"
-              ],
-              "type": "string"
-            },
-            "title": "Elements",
-            "type": "array"
-          },
-          "kind": {
-            "enum": [
-              "visit_level",
-              "medical_necessity",
-              "diagnosis",
-              "other"
-            ],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "count",
-          "elements"
-        ],
-        "title": "MissingKind",
-        "type": "object"
-      },
       "ModifierComparison": {
         "additionalProperties": false,
         "properties": {
@@ -12623,6 +12632,13 @@
             "title": "Findings",
             "type": "array"
           },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/FixItem"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
           "history": {
             "$ref": "#/components/schemas/NoteHistory"
           },
@@ -12683,7 +12699,8 @@
           "history",
           "requests",
           "sample",
-          "same_visits"
+          "same_visits",
+          "fixes"
         ],
         "title": "NoteDetail",
         "type": "object"
@@ -16554,6 +16571,55 @@
         "title": "ProviderEstimate",
         "type": "object"
       },
+      "ProviderFix": {
+        "additionalProperties": false,
+        "properties": {
+          "element": {
+            "anyOf": [
+              {
+                "enum": [
+                  "problems",
+                  "data",
+                  "risk"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Element"
+          },
+          "kind": {
+            "enum": [
+              "visit_level",
+              "medical_necessity",
+              "diagnosis",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "element"
+        ],
+        "title": "ProviderFix",
+        "type": "object"
+      },
       "ProviderLevelRow": {
         "additionalProperties": false,
         "properties": {
@@ -16947,6 +17013,13 @@
             "title": "Expires At",
             "type": "string"
           },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderFix"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -16974,13 +17047,6 @@
               }
             ],
             "title": "Level Rows"
-          },
-          "missing": {
-            "items": {
-              "$ref": "#/components/schemas/MissingKind"
-            },
-            "title": "Missing",
-            "type": "array"
           },
           "patient": {
             "$ref": "#/components/schemas/RequestPatient"
@@ -17086,7 +17152,7 @@
           "attestation",
           "level_change",
           "level_rows",
-          "missing",
+          "fixes",
           "draft",
           "preview"
         ],

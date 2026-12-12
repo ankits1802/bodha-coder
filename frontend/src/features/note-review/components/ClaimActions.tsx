@@ -8,6 +8,7 @@ import type { NoteDetail } from "@/lib/api/types";
 import type { ReviewPermissions } from "../permissions";
 import { REVIEW_TEXT } from "../strings";
 import { APPROVE_TARGET } from "../useFindingFocus";
+import { confirmedCode } from "../visitLevel";
 import type { ReviewActions } from "../useReviewActions";
 
 export interface ClaimActionsProps {
@@ -36,28 +37,20 @@ function askLabel(questionCount: number): string {
   return questionCount > 0 ? WORDS.askCount(questionCount) : WORDS.askForAddendum;
 }
 
-function AskButton({ onAsk, questionCount, primary, className = "" }: Pick<ClaimActionsProps, "onAsk" | "questionCount"> & { primary: boolean; className?: string }) {
+function AskButton({ onAsk, questionCount, className = "" }: Pick<ClaimActionsProps, "onAsk" | "questionCount"> & { className?: string }) {
   return (
-    <Button variant={primary ? "primary" : "secondary"} className={`${SNUG} ${className}`} onClick={onAsk}>
-      {askLabel(questionCount)} <WideHint shortcut="askProvider" onPrimary={primary} />
+    <Button variant="secondary" className={`${SNUG} ${className}`} onClick={onAsk}>
+      {askLabel(questionCount)} <WideHint shortcut="askProvider" onPrimary={false} />
     </Button>
   );
 }
 
-function ApproveLabel({ asking }: { asking: boolean }) {
-  if (!asking) return <>{WORDS.approve}</>;
-  return (
-    <>
-      <span aria-hidden="true" className="sm:hidden">
-        {WORDS.approve}
-      </span>
-      <span className="max-sm:sr-only">{WORDS.approveWithoutAsking}</span>
-    </>
-  );
+function visitFinding(detail: NoteDetail) {
+  return detail.findings.find((finding) => finding.kind === "em");
 }
 
 function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questionCount }: Omit<ClaimActionsProps, "onFlag">) {
-  const em = detail.findings.find((finding) => finding.kind === "em");
+  const em = visitFinding(detail);
   const billed = em?.code_before ?? null;
   const supported = em?.code_after ?? null;
   return (
@@ -65,7 +58,7 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
       <Button variant="plain" className={`text-secondary ${SNUG}`} onClick={onKeep} disabled={actions.pending}>
         {billed ? WORDS.keepBilled(billed) : WORDS.keepPlain}
       </Button>
-      {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} primary={false} className={WIDE_ONLY} /> : null}
+      {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} className={WIDE_ONLY} /> : null}
       <Button variant="primary" className={SNUG} onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
         {supported ? WORDS.confirm(supported) : WORDS.confirmPlain}
       </Button>
@@ -73,22 +66,16 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
   );
 }
 
-function CoderButtons({ permissions, actions, questionCount, onAsk }: Omit<ClaimActionsProps, "onFlag" | "onKeep">) {
-  const asking = permissions.ask && questionCount > 0;
+function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Omit<ClaimActionsProps, "onFlag" | "onKeep">) {
+  const code = confirmedCode(visitFinding(detail));
   return (
     <>
+      {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} /> : null}
       {permissions.approve ? (
-        <Button
-          variant={asking ? "secondary" : "primary"}
-          className={SNUG}
-          data-target={APPROVE_TARGET}
-          onClick={() => void actions.approve()}
-          pending={actions.pending}
-        >
-          <ApproveLabel asking={asking} /> <WideHint shortcut="approve" onPrimary={!asking} />
+        <Button variant="primary" className={SNUG} data-target={APPROVE_TARGET} onClick={() => void actions.approve()} pending={actions.pending}>
+          {code ? WORDS.approveCode(code) : WORDS.approve} <WideHint shortcut="approve" onPrimary />
         </Button>
       ) : null}
-      {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} primary={asking} /> : null}
     </>
   );
 }

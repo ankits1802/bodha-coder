@@ -2,7 +2,16 @@ import pytest
 
 from app.core.errors import Invalid
 from app.services.query_metrics import scored_choices
-from app.services.written_questions import WrittenInput, is_written_key, written_question, written_questions
+from app.services.written_questions import (
+    MAX_WRITTEN,
+    NO_CODES,
+    WrittenInput,
+    is_written_key,
+    leading_reason,
+    sendable,
+    written_question,
+    written_questions,
+)
 
 
 def test_a_written_question_is_trimmed_and_keyed_by_its_wording_whatever_the_case():
@@ -57,3 +66,21 @@ def test_a_written_question_takes_its_topic_and_an_optional_quote_from_the_note(
     invented = [WrittenInput("Please document the CKD stage.", "eGFR 52")]
     with pytest.raises(Invalid):
         written_questions(invented, open_option="Other", note_text=note_text)
+
+
+def test_sendable_wording_is_exactly_what_a_written_question_accepts():
+    assert sendable("Please document the stage of the kidney disease.")
+    assert not sendable("ok")
+    assert not sendable("Is the E11.9 still right?")
+    assert not sendable("Would this raise the payment?")
+    assert leading_reason("Is 99214 right?") == NO_CODES
+    assert leading_reason("Document the plan.") is None
+
+
+def test_ten_questions_of_ones_own_may_go_and_an_eleventh_is_refused():
+    asked = [WrittenInput(f"Please document finding number {index}.") for index in range(MAX_WRITTEN)]
+
+    assert MAX_WRITTEN == 10
+    assert len(written_questions(asked, open_option="Other", note_text="")) == 10
+    with pytest.raises(Invalid):
+        written_questions([*asked, WrittenInput("One question too many here.")], open_option="Other", note_text="")

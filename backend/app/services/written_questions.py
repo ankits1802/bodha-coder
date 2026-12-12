@@ -19,7 +19,10 @@ __all__ = [
     "WrittenInput",
     "WrittenQuestion",
     "is_written_key",
+    "leading_reason",
     "refuse_leading_wording",
+    "sendable",
+    "written_key",
     "written_question",
     "written_questions",
 ]
@@ -29,7 +32,7 @@ KEY_DIGITS = 12
 MIN_LENGTH = 3
 MAX_LENGTH = 1000
 MAX_QUOTE = 500
-MAX_WRITTEN = 5
+MAX_WRITTEN = 10
 MONEY_WORDS = re.compile(
     r"\$|\b(dollars?|reimburs\w*|payments?|paid|pays?|revenue|rvus?|fees?|charges?|money)\b", re.IGNORECASE
 )
@@ -56,13 +59,29 @@ class WrittenInput:
     quote: str | None = None
 
 
-def refuse_leading_wording(text: str) -> None:
+def leading_reason(text: str) -> str | None:
     if MONEY_WORDS.search(text):
-        raise Invalid(NO_MONEY)
+        return NO_MONEY
     if CPT_CODE.search(text) or HCPCS_CODE.search(text):
-        raise Invalid(NO_CODES)
+        return NO_CODES
     if any(found.group(0) not in NOT_CODES for found in ICD_CODE.finditer(text)):
-        raise Invalid(NO_CODES)
+        return NO_CODES
+    return None
+
+
+def refuse_leading_wording(text: str) -> None:
+    reason = leading_reason(text)
+    if reason:
+        raise Invalid(reason)
+
+
+def sendable(text: str) -> bool:
+    wording = " ".join(text.split())
+    return MIN_LENGTH <= len(wording) <= MAX_LENGTH and leading_reason(wording) is None
+
+
+def written_key(text: str) -> str:
+    return f"{WRITTEN_PREFIX}{digest(' '.join(text.split()).casefold())[:KEY_DIGITS]}"
 
 
 def written_question(text: str) -> WrittenQuestion:
@@ -72,7 +91,7 @@ def written_question(text: str) -> WrittenQuestion:
     if len(wording) > MAX_LENGTH:
         raise Invalid(TOO_LONG)
     refuse_leading_wording(wording)
-    return WrittenQuestion(f"{WRITTEN_PREFIX}{digest(wording.casefold())[:KEY_DIGITS]}", wording)
+    return WrittenQuestion(written_key(wording), wording)
 
 
 def is_written_key(key: str) -> bool:

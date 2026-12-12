@@ -6,7 +6,7 @@ import type { ProviderRequest } from "@/lib/api/types";
 import { openDocument } from "@/lib/openDocument";
 import { AddendumPreview } from "./AddendumPreview";
 import type { AnswerDraft, RequestDraft } from "./answers";
-import { MissingCard } from "./MissingCard";
+import { FixCard } from "./FixCard";
 import { NotePanel } from "./NotePanel";
 import type { NotePlacement } from "./providerNote";
 import { useDraftAutosave, type SessionHandle } from "./providerSession";
@@ -42,7 +42,7 @@ export function RequestSection({ request, draft, session, note, onChange }: Requ
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-t border-separator pt-7 first:border-t-0 first:pt-0">
       <RequestHeader request={request} headingId={headingId} pdf={pdf} />
-      <MissingCard missing={request.missing} />
+      <FixCard fixes={request.fixes} />
       {note === "inline" ? <NotePanel request={request} /> : null}
       <QuestionList questions={request.questions} answers={draft.answers} onAnswer={answer} />
       <AddendumPreview

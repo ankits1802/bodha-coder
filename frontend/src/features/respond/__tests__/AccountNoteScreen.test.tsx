@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +37,7 @@ const LEVEL = providerRequest({
   attestation: WORDING,
   level_change: CHANGE,
   level_rows: [{ element: "problems", needed: "High", shown: "Moderate", met: false, quotes: ["Hypertension above goal"] }],
-  missing: [{ kind: "visit_level", count: 1, elements: ["problems"] }],
+  fixes: [{ kind: "visit_level", text: null, element: "problems" }],
 });
 
 describe("a provider's note page when signed in", () => {
@@ -63,7 +63,9 @@ describe("a provider's note page when signed in", () => {
       "Needs High · Note shows Moderate",
     );
     expect(getMyNote).toHaveBeenCalledWith("note-1");
-    expect(screen.getByRole("region", { name: "What's missing" })).toHaveTextContent("Each problem you addressed and its status");
+    const fixes = screen.getByRole("region", { name: "What to fix" });
+    expect(within(fixes).getByText("Each problem you addressed and its status")).toBeInTheDocument();
+    expect(within(fixes).getByText("Visit level")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Visit levels" })).toHaveTextContent("99214Supported");
     expect(screen.getByRole("link", { name: "My notes" })).toHaveAttribute("href", "/my-notes");
     await user.click(screen.getByRole("radio", { name: "Accept 99214" }));

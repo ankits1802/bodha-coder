@@ -7,6 +7,7 @@ import { saveDecisions } from "@/lib/api/notes";
 import type { NoteDetail } from "@/lib/api/types";
 import { ReviewPanel } from "../components/ReviewPanel";
 import { withChoices } from "../decisionFlow";
+import { fixChoices } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import { reviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
@@ -44,6 +45,7 @@ function Harness({ initial }: { initial: NoteDetail }) {
         view={view}
         onView={query.update}
         entries={entries}
+        fixes={fixChoices(query)}
       />
     </SectionsContext>
   );

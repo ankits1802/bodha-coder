@@ -1,0 +1,14 @@
+import type { ProviderFix } from "@/lib/api/types";
+import { RESPOND_TEXT } from "./strings";
+
+const WORDS = RESPOND_TEXT.fixes;
+
+export function fixText(fix: ProviderFix): string {
+  if (fix.text) return fix.text;
+  if (fix.element) return WORDS.elements[fix.element];
+  return fix.kind === "visit_level" ? WORDS.levelSupport : WORDS.unworded;
+}
+
+export function fixKind(fix: ProviderFix): string {
+  return WORDS.kinds[fix.kind];
+}

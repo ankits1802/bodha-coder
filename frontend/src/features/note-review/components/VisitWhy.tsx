@@ -1,0 +1,56 @@
+import { useId } from "react";
+import { Disclosure } from "@/components/ui/Disclosure";
+import type { Finding } from "@/lib/api/types";
+import { emDetail, textValue } from "../findings";
+import { findingWhy } from "../findingWhy";
+import { REVIEW_TEXT } from "../strings";
+import { isConfirmed, visitLevel, type VisitLevel } from "../visitLevel";
+import { whyTables } from "../whyView";
+import { WhyBody } from "./WhyPanel";
+import { WhyNeedsRow } from "./WhyNeedsRow";
+import { WhyTableRow } from "./WhyTableRow";
+
+const WORDS = REVIEW_TEXT.visitWhy;
+const LEVEL = REVIEW_TEXT.level;
+
+function factLines(em: Finding, level: VisitLevel | null): string[] {
+  const alternative = emDetail(em).alternativeCode;
+  const reason = textValue(em.detail.alternative_reason);
+  return [
+    level?.rail ? LEVEL.rails[level.rail.kind](level.rail.code) : null,
+    level?.blocked ? LEVEL.blocked[level.blocked.reason](level.blocked.code) : null,
+    alternative ? [WORDS.alternative(alternative), reason].filter(Boolean).join(" · ") : null,
+  ].filter((line): line is string => line !== null);
+}
+
+export function VisitWhy({ em }: { em: Finding }) {
+  const headingId = useId();
+  const level = visitLevel(em);
+  const tables = whyTables(em, level);
+  const shown = level !== null || tables.some((table) => table.items.length > 0);
+  const why = findingWhy(em);
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <h2 id={headingId} className="m-0 font-sans text-title3 font-bold tracking-snug">
+          {WORDS.title(isConfirmed(em) ? em.code_after : null)}
+        </h2>
+        {em.reasoning ? <p className="m-0 text-body-lg text-label-soft">{em.reasoning}</p> : null}
+        {factLines(em, level).map((line) => (
+          <p key={line} className="m-0 text-callout text-secondary">
+            {line}
+          </p>
+        ))}
+      </div>
+      <div className="border-b border-hairline">
+        {shown ? tables.map((table, index) => <WhyTableRow key={table.element} table={table} defaultOpen={index === 0} />) : null}
+        <WhyNeedsRow em={em} level={level} />
+        {why ? (
+          <Disclosure title={<span className="font-semibold">{WORDS.rules}</span>} heading="h4">
+            <WhyBody why={why} />
+          </Disclosure>
+        ) : null}
+      </div>
+    </section>
+  );
+}

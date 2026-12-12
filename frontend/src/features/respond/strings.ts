@@ -38,13 +38,13 @@ export const RESPOND_TEXT = {
   addendum: "Addendum",
   questions: "Questions",
   questionsLeft: (count: number) => (count === 0 ? "All answered" : `${count} to answer`),
-  missing: {
-    title: "What's missing",
+  fixes: {
+    title: "What to fix",
     kinds: {
       visit_level: "Visit level",
       medical_necessity: "Medical necessity",
       diagnosis: "Diagnosis detail",
-      other: "Other questions",
+      other: "Question",
     },
     elements: {
       problems: "Each problem you addressed and its status",
@@ -52,9 +52,7 @@ export const RESPOND_TEXT = {
       risk: "Your decision on each medication or treatment",
     },
     levelSupport: "What supports the visit level",
-    conditions: (count: number) => (count === 1 ? "Assessment and plan for 1 condition" : `Assessment and plan for ${count} conditions`),
-    diagnoses: (count: number) => (count === 1 ? "More detail for 1 diagnosis" : `More detail for ${count} diagnoses`),
-    questions: (count: number) => (count === 1 ? "1 question" : `${count} questions`),
+    unworded: "A question about your note",
   },
   ladder: {
     label: "Visit levels",

@@ -1,7 +1,8 @@
 import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
 import { auditScore, hasAuditChecks } from "./auditView";
-import { cdiCount, hasCdi, meatRows, specificityGaps } from "./cdiView";
+import { cdiScore, meatRows, specificityGaps } from "./cdiView";
+import { fixRowKey } from "./fixChoices";
 import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
 import { REVIEW_TEXT } from "./strings";
@@ -22,6 +23,9 @@ export const SECTIONS = {
   day: "day",
   supported: "supported",
   billed: "billed",
+  evidence: "evidence",
+  education: "education",
+  links: "links",
 } as const;
 
 export interface Blocker {
@@ -32,14 +36,19 @@ export interface Blocker {
   section: string | null;
 }
 
-type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests" | "same_visits">;
+type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests" | "same_visits" | "fixes">;
 
-const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", hcc: "overview", audit: "audit", questions: "questions" };
+const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", hcc: "cdi", audit: "audit", questions: "fix" };
 const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "hcc", "audit", "questions"];
 
+export function evidenceRowKey(key: string): string {
+  return `evidence:${key}`;
+}
+
 export function tabRows(groups: ReviewGroups, tab: ReviewTab): ReviewRow[] {
-  if (tab === "overview") return [...groups.changes, ...groups.hcc];
-  if (tab === "questions") return groups.questions;
+  if (tab === "overview") return groups.changes;
+  if (tab === "cdi") return groups.hcc;
+  if (tab === "fix") return groups.questions;
   if (tab === "audit") return groups.audit;
   return [];
 }
@@ -63,23 +72,33 @@ export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewT
     for (const gap of row.wording) entries.set(gap.key, { row: row.finding.key, section });
   }
   if (tab === "overview") {
-    for (const finding of groups.supported) entries.set(finding.key, { row: finding.key, section: SECTIONS.supported });
+    const em = detail.findings.find((finding) => finding.kind === "em");
+    if (em && !entries.has(em.key)) entries.set(em.key, { row: evidenceRowKey(em.key), section: SECTIONS.evidence });
   }
   if (tab === "cdi") {
+    for (const finding of groups.supported) entries.set(finding.key, { row: finding.key, section: SECTIONS.supported });
     for (const gap of specificityGaps(detail.findings)) entries.set(gap.key, { row: gap.key, section: gap.key });
     for (const row of meatRows(detail.findings)) entries.set(row.finding.key, { row: row.finding.key, section: null });
+  }
+  if (tab === "fix") {
+    for (const item of detail.fixes) {
+      if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: null });
+    }
   }
   return entries;
 }
 
+export function fixCount(detail: Pick<NoteDetail, "fixes">, groups: ReviewGroups): number {
+  return groups.questions.length + detail.fixes.length;
+}
+
 export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<ReviewTab, number | null> {
-  return { overview: null, cdi: cdiCount(detail) || null, audit: auditScore(detail), questions: groups.questions.length || null };
+  return { overview: null, cdi: cdiScore(detail), audit: auditScore(detail), fix: fixCount(detail, groups) || null };
 }
 
 function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): boolean {
-  if (tab === "cdi") return hasCdi(detail);
   if (tab === "audit") return groups.audit.length > 0 || hasAuditChecks(detail.analysis?.audit);
-  if (tab === "questions") return groups.questions.length > 0 || detail.requests.length > 0;
+  if (tab === "fix") return fixCount(detail, groups) > 0 || detail.requests.length > 0;
   return true;
 }
 
@@ -96,7 +115,7 @@ export function blockers(groups: ReviewGroups): Blocker[] {
 }
 
 export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
-  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, questions: 0 };
+  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, fix: 0 };
   for (const item of items) counts[item.tab] += 1;
   return counts;
 }

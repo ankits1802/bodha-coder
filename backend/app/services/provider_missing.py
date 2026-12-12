@@ -13,6 +13,7 @@ from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
+from app.services.written_questions import sendable
 
 __all__ = [
     "DIAGNOSIS",
@@ -23,9 +24,12 @@ __all__ = [
     "VISIT_LEVEL",
     "MissingItem",
     "MissingKind",
+    "ProviderFix",
     "by_kind",
+    "fix_lines",
     "level_items",
     "missing_items",
+    "question_fix",
     "question_item",
     "question_kind",
     "summed_kinds",
@@ -58,6 +62,13 @@ class MissingItem:
 
 
 @dataclass(frozen=True)
+class ProviderFix:
+    kind: str
+    text: str | None
+    element: str | None
+
+
+@dataclass(frozen=True)
 class MissingKind:
     kind: str
     count: int
@@ -71,6 +82,20 @@ async def missing_items(db: AsyncSession, request: AddendumRequest) -> list[Miss
         change = await request_change(db, request)
         return level_items(stored_direction(request), change, await level_rows(db, request) or [])
     return [question_item(question) for question in request.questions]
+
+
+async def fix_lines(db: AsyncSession, request: AddendumRequest) -> list[ProviderFix]:
+    if request.purpose == LEVEL_CHANGE_PURPOSE:
+        return [ProviderFix(item.kind, None, item.element) for item in await missing_items(db, request)]
+    if request.status != OPEN_STATUS:
+        return []
+    return [question_fix(question) for question in request.questions]
+
+
+def question_fix(question: Mapping[str, Any]) -> ProviderFix:
+    item = question_item(question)
+    text = " ".join(str(question.get("text") or "").split())
+    return ProviderFix(item.kind, text if sendable(text) else None, item.element)
 
 
 def level_items(direction: str | None, change: LevelPair, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:

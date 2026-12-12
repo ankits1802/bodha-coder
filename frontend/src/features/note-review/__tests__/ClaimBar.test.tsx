@@ -32,25 +32,30 @@ describe("the claim bar on a phone", () => {
     expect(details).not.toHaveClass("hidden");
   });
 
-  it("keeps Flag for compliance in a More menu beside Approve and the primary action", async () => {
+  it("keeps Flag for compliance in a More menu beside Approve and Ask for addendum", async () => {
     const { user, onFlag } = renderBar(CODER, 3);
-    expect(screen.getByRole("button", { name: /^Approve without asking/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Approve 99213/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Ask for addendum · 3/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(within(screen.getByRole("menu", { name: "More" })).getByRole("menuitem", { name: "Flag for compliance" }));
     expect(onFlag).toHaveBeenCalledOnce();
   });
 
-  it("names Approve in full while the phone shows the short word", () => {
+  it("makes Approve the primary action and Ask for addendum the secondary, even with items to send", () => {
     renderBar(CODER, 2);
-    const approve = screen.getByRole("button", { name: /^Approve without asking/ });
-    expect(within(approve).getByText("Approve")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", { name: /^Approve 99213/ }).className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: /^Ask for addendum · 2/ }).className).not.toContain("bg-primary");
+  });
+
+  it("names Approve without a code when Bodha could not confirm one", () => {
+    renderBar(CODER, 0, noteDetail([{ ...EM, action: "review", code_after: null }]));
+    expect(screen.getByRole("button", { name: /^Approve/ }).textContent).not.toMatch(/[0-9]{5}/);
   });
 
   it("keeps compliance's Keep and Confirm side by side and Ask for addendum in the More menu", async () => {
     const { user, onAsk } = renderBar(COMPLIANCE, 0);
     expect(screen.getByRole("button", { name: "Keep 99214" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm 99213" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm 99213" }).className).toContain("bg-primary");
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(screen.getByRole("menuitem", { name: "Ask for addendum" }));
     expect(onAsk).toHaveBeenCalledOnce();
