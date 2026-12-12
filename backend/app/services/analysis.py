@@ -93,12 +93,13 @@ async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | N
 
 
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:
+    analysis_id = analysis.id
     read = await _read_inputs(db, analysis, deps.store)
     await db.commit()
     outcome = await deps.review(deps.client, read.inputs)
-    if not await _still_claimed(db, analysis.id, read.claimed_at):
+    if not await _still_claimed(db, analysis_id, read.claimed_at):
         await db.rollback()
-        logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis.id)
+        logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
         return
     moved = await _moved_on(db, read.note.id, read.note.file_sha256)
     if moved is not None:
