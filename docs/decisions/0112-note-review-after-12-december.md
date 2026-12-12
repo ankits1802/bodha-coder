@@ -69,7 +69,7 @@ edge, which the owner no longer wants anywhere.
 - **Ask for addendum** sends the included items as written questions on the existing `written` field, prefilled
   in the dialog where the asker may edit or remove them; Bodha's questions go as before. A person may now send
   ten questions of their own (`MAX_WRITTEN`, the request body's limit too); more keep Send off with a warning.
-- **The provider sees What to fix.** `ProviderRequest.fixes` (replacing `missing`) lists, for an open questions
+- **The provider sees What to fix.** `ProviderRequest.fixes` lists, for an open questions
   request, each question's own words with its kind from `provider_missing.question_kind`, and for a level
   request its Short elements; wording that names a code or money is held back (the kind stays). It never holds
   a code, money, an audit label or a coder's comment; the email still lists kinds only. The page shows it above
@@ -119,8 +119,8 @@ edge, which the owner no longer wants anywhere.
   [0070](0070-written-questions-and-the-summary.md) (ten written questions; Ask for addendum is never the
   primary) and [0066](0066-ask-for-addendum-and-questions-first.md) (Approve is the primary even with questions
   open).
-- API: `NoteDetail.fixes` (new), `ProviderRequest.fixes` replaces `missing`, `AskBody.written` up to ten. No
-  migration. `written_questions.leading_reason`, `sendable`, `plain_for_provider` and `written_key` are the pieces
+- API: `NoteDetail.fixes` and `ProviderRequest.fixes` (new), `AskBody.written` up to ten. No migration. `ProviderRequest.missing` stays beside it for one release, unread by the page, so a provider page still on the previous build keeps working while the backend goes out first; it is removed on 2026-12-20. Release the backend before the frontend.
+- `written_questions.leading_reason`, `sendable`, `plain_for_provider` and `written_key` are the pieces
   the fix items and the provider lines share with the written questions, so the three cannot disagree.
 - Every item sent becomes a written question the provider answers in their own words, and a line of the addendum.
   Editing an item's words in the dialog keys it as a new question, so the original item is not marked Asked.

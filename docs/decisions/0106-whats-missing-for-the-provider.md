@@ -107,6 +107,6 @@ A review of the change found two faults. Each is fixed as follows.
 
 On the page What to fix replaces What's missing: each open question's own words (the provider answers them
 below anyway) with its kind from `question_kind`, and a level request's Short elements as before.
-`ProviderRequest.fixes` replaces `missing`; wording that names a code or money is held back and only its kind
+`ProviderRequest.fixes` is what the page reads (`missing` stays one release for the previous build); wording that names a code or money is held back and only its kind
 shows. The rejection of a question's words on the card is withdrawn by the owner's 12 December design; the
 card still never carries a code, money, an audit label or a coder's comment. The email is unchanged.

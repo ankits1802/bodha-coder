@@ -6237,6 +6237,11 @@ export interface components {
             omitted: number;
             source: string;
         };
+        MissingKind: {
+            count: number;
+            elements: ("problems" | "data" | "risk")[];
+            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+        };
         ModifierComparison: {
             compared: string[];
             match: boolean;
@@ -6952,6 +6957,7 @@ export interface components {
             id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
             level_rows: components["schemas"]["ProviderLevelRow"][] | null;
+            missing: components["schemas"]["MissingKind"][];
             patient: components["schemas"]["RequestPatient"];
             place_code: string;
             place_name: string | null;

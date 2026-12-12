@@ -11947,6 +11947,44 @@
         "title": "MipsScope",
         "type": "object"
       },
+      "MissingKind": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "elements": {
+            "items": {
+              "enum": [
+                "problems",
+                "data",
+                "risk"
+              ],
+              "type": "string"
+            },
+            "title": "Elements",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "visit_level",
+              "medical_necessity",
+              "diagnosis",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "elements"
+        ],
+        "title": "MissingKind",
+        "type": "object"
+      },
       "ModifierComparison": {
         "additionalProperties": false,
         "properties": {
@@ -17048,6 +17086,13 @@
             ],
             "title": "Level Rows"
           },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingKind"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
           "patient": {
             "$ref": "#/components/schemas/RequestPatient"
           },
@@ -17152,6 +17197,7 @@
           "attestation",
           "level_change",
           "level_rows",
+          "missing",
           "fixes",
           "draft",
           "preview"
