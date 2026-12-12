@@ -10,7 +10,8 @@ session in the incident record.
 | What | Where |
 |---|---|
 | API requests | log group `/bodha-staging/api`, logger `bodha.access` (AWS names keep the `bodha-staging` prefix: [DEPLOY.md](DEPLOY.md#what-opentofu-builds-today)) |
-| Worker | log group `/bodha-staging/worker` |
+| Worker | log group `/bodha-staging/worker` (reads and every scheduled job) |
+| Reader | log group `/bodha-staging/reader` (reads only, [0111](decisions/0111-parallel-reading.md)) |
 | Web, migrations, bootstrap | log groups `/bodha-staging/web`, `/bodha-staging/migrate`, `/bodha-staging/bootstrap` |
 | Alarms | the `bodha-staging-alerts` topic emails `alert_email`; the `bodha-staging` CloudWatch dashboard |
 | Queue | metrics `BodhaCoder/QueuedAnalyses` and `BodhaCoder/RunningAnalyses` (statistic Maximum) |
@@ -112,16 +113,20 @@ signs out, so each run's sessions stay refreshable for 7 days unused like any ot
 ## Gemini is out of credits or over quota
 
 Symptoms: notes land in Failed with "The Gemini account has no credits left (HTTP 402)." (no retry)
-or "Gemini … failed after retries (…)" (quota or outage: tried `AI_MAX_ATTEMPTS` times, 30 seconds
-and 2 minutes apart, then failed); worker `ERROR` lines; `QueuedAnalyses` climbing while `RunningAnalyses`
-stays at `AI_WORKERS` per task.
+or "Gemini … failed after retries (…)" (an outage: tried `AI_MAX_ATTEMPTS` times, 30 seconds and 2 minutes
+apart, then failed). A quota refusal never fails a note: the worker and reader logs show `met the model's
+quota; reads pause` warnings, each process pauses its reads for 60 seconds, doubling with each refusal in a row
+up to 15 minutes, and the note is queued again without spending an attempt
+([0111](decisions/0111-parallel-reading.md)). `QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
+the queue-stuck alarm may fire while every read is paused.
 
 1. In the Google Cloud console for the project that holds the key in `bodha/staging/gemini-api-key`
    (production runs the Developer API today) or, on Vertex AI, the production project, check billing
    (credits, budget, payment method) and the quotas for the model in `GEMINI_MODEL` (requests and tokens
    per minute).
-2. Restore credits, or raise the quota. Until then, lower `AI_WORKERS` or the worker maximum so
-   retries do not burn the remaining quota.
+2. Restore credits, or raise the quota. Reading 32 notes at once needs about 20 requests a minute plus
+   top-ups. Until the quota is raised, the pauses keep reads inside it on their own; to stop the refusals,
+   set `reader_count = 0` and apply (the worker alone reads 16 at once).
 3. When calls succeed again, notes that were still queued are read on their own. Failed notes are
    retried from each practice's queue (the Failed filter, then Retry), which records who retried
    them. Tell affected practices through HQ.
@@ -145,9 +150,9 @@ files is a 400 and one over 100 MB a 413; the screen never sends either, so seei
 
 What follows in the queue:
 
-- `QueuedAnalyses` jumps by the number of notes and falls by about 16 a minute per worker task
-  (`AI_WORKERS=8`, about 30 seconds a read): 1,000 notes take about an hour, 5,000 about five hours. The
-  queue-stuck alarm stays quiet while reads run.
+- `QueuedAnalyses` jumps by the number of notes and falls by about 19 a minute: the worker and the reader each
+  read 16 notes at once (`AI_WORKERS=16`), about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)).
+  1,000 notes take about an hour, 10,000 about nine hours. The queue-stuck alarm stays quiet while reads run.
 - Other practices are not held up: each free worker takes the oldest due read of the practice with the fewest
   reads running, so a second practice with work gets about half of the reads until it is caught up.
 - To see the backlog by practice:
@@ -157,8 +162,10 @@ What follows in the queue:
   where a.status in ('queued', 'running') group by 1, 2 order by 1, 2;
   ```
 
-- To finish sooner, run a second worker task or raise `AI_WORKERS`, keeping `tasks × AI_WORKERS` inside the
-  Gemini quota (requests and tokens per minute). While page one of thousands of files is read the API task
+- To finish sooner, a second reader task or a higher `AI_WORKERS` needs a larger database first: the
+  `db.t4g.micro` has room for one worker and one reader at 16 reads each, and every read needs a connection of
+  its own (DEPLOY, Database). Keep `(worker + readers) × AI_WORKERS` inside the Gemini quota (requests and
+  tokens per minute); a quota refusal pauses reads instead of failing notes. While page one of thousands of files is read the API task
   (0.25 vCPU) is busy for several minutes; 0.5 vCPU in `infra/tofu/modules/app/tasks.tf` is the lever if other
   practices notice it.
 
@@ -167,10 +174,13 @@ What follows in the queue:
 Symptoms: `QueuedAnalyses` above zero and not falling, the queue-age alarm, notes showing as
 queued for more than a few minutes.
 
-1. Check the worker service: running count, recent stops (`aws ecs describe-services`), and its
-   last log lines. A task that stops at start usually lacks a secret or cannot reach the database.
-2. If `RunningAnalyses` is zero and the worker is running, look for repeated `ERROR` lines: a
-   database outage or a Vertex AI outage stops reads; follow the RDS console or the Gemini runbook.
+1. Check the worker and reader services: running counts, recent stops (`aws ecs describe-services`), and
+   their last log lines. A task that stops at start usually lacks a secret, cannot reach the database, or
+   was refused by its pool check (`DATABASE_POOL_SIZE plus DATABASE_MAX_OVERFLOW is …`: the pool is smaller
+   than `AI_WORKERS` and the job slots can hold).
+2. If `RunningAnalyses` is zero and the worker or reader is running, look for repeated `ERROR` lines: a
+   database outage or a Vertex AI outage stops reads; follow the RDS console or the Gemini runbook. `met the
+   model's quota; reads pause` warnings mean the reads wait for the quota (the Gemini runbook).
 3. Check whether the queue is only waiting: a read that failed for a transient reason is queued
    again 30 seconds, 2 minutes or 10 minutes later, and those are not counted until due.
 
@@ -179,19 +189,21 @@ queued for more than a few minutes.
    from analyses where status in ('queued', 'running') group by status;
    ```
 
-4. Restart the worker with `aws ecs update-service --cluster bodha-staging --service worker --force-new-deployment`.
-   If the backlog is real demand and the model quota allows it, raise `AI_WORKERS` or run more worker tasks.
+4. Restart the worker or the reader with
+   `aws ecs update-service --cluster bodha-staging --service <worker or reader> --force-new-deployment`.
+   If the backlog is real demand, see A practice uploads thousands of notes, above, before adding reads.
 
 ## Notes stuck reading
 
 Symptoms: notes show "reading" for longer than `AI_JOB_TIMEOUT_SECONDS` (10 minutes by default).
 
-1. A read is cut off after `AI_JOB_TIMEOUT_SECONDS` and retried. A worker that is stopped normally
-   (SIGTERM, a deploy) hands its reads back to the queue immediately. A read whose worker died is
-   found by the recovery loop once it has run for twice the timeout, and queued again (or failed
-   after `AI_MAX_ATTEMPTS`). Waiting 20 minutes usually resolves it.
-2. If it does not, the recovery loop is not running: check that at least one worker task is up and
-   logging.
+1. A read is cut off after `AI_JOB_TIMEOUT_SECONDS` and retried. A worker or reader that is stopped normally
+   (SIGTERM, a deploy) hands its reads back to the queue immediately. A read whose task died, or whose
+   failure could not be recorded (`a read could not be finished or recorded` in its log), is found by the
+   recovery loop once it has run for twice the timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`).
+   Waiting 20 minutes usually resolves it.
+2. If it does not, the recovery loop is not running: it runs in the worker only, not the reader, so check
+   that the worker task is up and logging.
 
    ```
    select id, note_id, attempts, started_at from analyses
@@ -396,11 +408,11 @@ Database to a point in time:
 
 1. RDS console, the instance, "Restore to point in time", a time just before the damage, as a new
    instance with the same parameter group, subnet group, security group and KMS key.
-2. Scale `worker` to zero and put the app in maintenance (a fixed-response rule on the load balancer's
+2. Scale `worker` and `reader` to zero and put the app in maintenance (a fixed-response rule on the load balancer's
    listener, which CloudFront reaches on port 80) so nothing writes to the old instance.
 3. Update `bodha/staging/database-url` and `bodha/staging/runtime-database-url` to the new endpoint (the
    restored instance keeps both roles), run the `migrate` task (it should be a
-   no-op), then redeploy `api` and `worker` and remove the maintenance rule.
+   no-op), then redeploy `api`, `worker` and `reader` (set both back to one task) and remove the maintenance rule.
 4. Check readiness, then rename the instances so the restored one carries the production name;
    keep the old one stopped until the incident is closed, then delete it.
 

@@ -20,3 +20,6 @@ consume the same jobs.
 
 - The worker service does not autoscale yet: one task runs, and the queue metric is reported but not
   acted on ([DEPLOY.md](../DEPLOY.md#what-opentofu-builds-today)).
+
+Amended by [0111](0111-parallel-reading.md): two tasks share the queue, the worker and a reader (`WORKER_ROLE=reader`,
+reading loops only), 16 reads each; neither autoscales yet.

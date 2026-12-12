@@ -16,6 +16,7 @@ flowchart LR
         web["web: Next.js on ECS Fargate"]
         api["api: FastAPI on ECS Fargate"]
         worker["worker: python -m app.worker on ECS Fargate"]
+        reader["reader: python -m app.worker, WORKER_ROLE=reader"]
         rds[("RDS PostgreSQL 17")]
         docs[("S3 documents bucket, Object Lock")]
         inbound[("S3 inbound mail bucket")]
@@ -36,6 +37,10 @@ flowchart LR
     web -->|"/api proxy, plan catalog"| alb
     api -->|SQL| rds
     worker -->|"SQL, job queue"| rds
+    reader -->|"SQL, job queue"| rds
+    reader -->|"PDFs, raw replies"| docs
+    reader -->|review of each note| gemini
+    secrets -->|read at task start| reader
     api -->|"PDFs, exports, 837P files"| docs
     worker -->|"raw replies, intake, sweeps"| docs
     mailers -->|SMTP over TLS| ses
@@ -67,11 +72,22 @@ Tasks reach the internet from public subnets; SFTP and FHIR requests go only to 
 | Process | Command | Does |
 |---|---|---|
 | API | `uvicorn app.main:app` | authentication, tenants, uploads, review actions, provider links, exports |
-| Worker | `python -m app.worker` | claims queued analyses (the analysis and its note `FOR UPDATE SKIP LOCKED`, the practice with the fewest reads running first), runs the review, stores results |
+| Worker | `python -m app.worker` | claims queued analyses (the analysis and its note `FOR UPDATE SKIP LOCKED`, the practice with the fewest reads running first), runs the review, stores results; with `WORKER_ROLE=all` (the default) also runs the scheduled jobs below |
+| Reader | `python -m app.worker` with `WORKER_ROLE=reader` | the same reading loops and nothing else: a second process that reads beside the worker ([0111](decisions/0111-parallel-reading.md)) |
 | Web | `next start` | the web client; proxies `/api` to the API; with `ADMIN_URL` set, keeps `/hq` on the admin host and practice pages on the main host (`src/proxy.ts`) |
 
-Both Python processes share Postgres and the object store. The worker runs `AI_WORKERS` loops (a database
-error while claiming is logged by its type and the loop polls again), a recovery loop that re-queues analyses left running by a stopped worker, and a reminder loop every five
+The Python processes share Postgres and the object store. The worker and the reader each run `AI_WORKERS` reading
+loops (16 in production). A database error or a pool timeout while claiming is logged by its type, and the loop
+polls again. A read holds no database connection while the model reads: it commits once its inputs are read, and
+after the answer it locks the analysis and the note again before writing (How a note flows, step 2). A read refused
+for the model's quota goes back to the queue without spending an attempt, and the process pauses its reads for 60
+seconds, doubling with each refusal in a row up to 15 minutes, with jitter. Each process sizes its connection pool
+from `DATABASE_POOL_SIZE` and `DATABASE_MAX_OVERFLOW`, and the worker refuses to start with a pool smaller than its
+reads and job slots can hold. Only the worker runs the scheduled jobs (`app/schedule.py`). They share three job
+slots of at most two connections each, and evaluation runs in a slot of its own; each job that charges, sends or
+claims runs in one process at a time under an advisory or row lock, even when two workers overlap
+([0111](decisions/0111-parallel-reading.md)). The jobs are a recovery loop that re-queues analyses left running by
+a stopped worker (`FOR UPDATE SKIP LOCKED`) and a reminder loop every five
 minutes: provider requests past their deadline become `expired` (the note returns to its lane, a held claim
 is released and the asker is told), and from 09:00 in each practice's time zone each provider with open
 requests gets one email for that practice: the requests batched since the last one and a reminder for those
@@ -231,7 +247,8 @@ The models declare no ORM relationships, so a flush does not order inserts by fo
 are assigned at flush: flush a new row before adding rows that reference it.
 
 The queued `analyses` row is the job. The worker records `attempts`, the latest `error` and timing on it,
-and one `analysis_failures` row per failed attempt.
+and one `analysis_failures` row per failed attempt. A refusal over the model's quota, or a read that found no free
+database connection, also writes a row and queues the read again without spending an attempt.
 
 ## Object storage (S3 or R2)
 
@@ -284,7 +301,7 @@ note (Clearinghouse claims, below):
 stateDiagram-v2
     [*] --> Queued: upload, watched folder, email or EHR pull
     Queued --> Reading: worker claims the analysis
-    Reading --> Reading: timeout, model outage or a lock another change held, analysis queued again in 30 s, 2 or 10 min
+    Reading --> Reading: timeout, model outage or a lock another change held, analysis queued again in 30 s, 2 or 10 min; over the model quota or no free connection, queued again without spending an attempt
     Reading --> Failed: permanent error or attempts used up
     Failed --> Queued: Retry
     Reading --> Ready: review stored and placed
@@ -342,6 +359,11 @@ stateDiagram-v2
    practice's enabled checks that its service tier includes, the setting from the place of service, the billed codes, the
    practice MIPS scope (the CMS measures on its list and the latest version of each measure it defined itself)
    and the note's payer as plan type and family, or none ([0059](decisions/0059-payer-known-when-the-note-is-read.md)).
+   It commits before the call, so no connection or transaction is held while the model reads. After the answer, a new
+   transaction locks the analysis and the note. If the analysis is no longer running under this claim, the answer is
+   dropped. If the note was voided or its PDF replaced meanwhile, the analysis becomes `superseded`, keeping its
+   replies and prompt record but no findings. Otherwise the steps below run in that transaction
+   ([0111](decisions/0111-parallel-reading.md)).
 3. `services.findings.build_findings` turns the report into suggestions. Every suggested ICD-10-CM
    code must be billable in the release for the date of service; every CPT code must be on the CMS
    fee schedule list or an E/M family; every modifier must be in the allowed set for its code;

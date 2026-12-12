@@ -167,3 +167,7 @@ provider, and a file stored by a request for another provider (or by intake) in 
 as already uploaded rather than failing the request: each note goes in with its batch in a savepoint before its PDF
 is stored. A person's upload also leaves out a file whose provider, date of service and patient a note already
 holds, naming it in `same_visits`, unless the file is marked Upload anyway.
+
+Amended by [0111](0111-parallel-reading.md): reading by the model runs 32 notes at once across the worker and a
+reader task, about 1,150 an hour (10,000 notes in about 9 hours); a model quota refusal no longer fails a note after
+the retries, it waits and is read again. The second task and the higher `AI_WORKERS` named above are taken.

@@ -220,6 +220,8 @@ Gemini Developer API (`GEMINI_API_KEY`) is for development with made-up notes.
 | `GOOGLE_CLOUD_LOCATION` | a regional endpoint such as `us-central1`, where notes are processed |
 | `GEMINI_MODEL` | a Gemini model Vertex serves in that location |
 | `MODEL_PRICES` | a JSON object from model name to `{"input": …, "output": …}` in USD per million tokens, used to keep what each review cost and shown on HQ's Spend page; defaults to `gemini-3.8-flash` at 0.50 and 3.00, an estimate to set from Google's price list ([0035](docs/decisions/0035-model-spend-per-provider.md)) |
+| `AI_WORKERS`, `WORKER_ROLE` | notes one worker process reads at once (default 8), and `all` (default: reads and the scheduled jobs) or `reader` (reads only) ([0111](docs/decisions/0111-parallel-reading.md)) |
+| `DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW`, `DATABASE_POOL_TIMEOUT_SECONDS` | the database connections one process may hold (default 5 and 10) and how long it waits for one (30 seconds); the worker refuses to start with fewer than `AI_WORKERS`, plus 7 when `WORKER_ROLE` is `all` |
 
 Vertex uses Application Default Credentials: the service account attached to the worker on Google
 Cloud, workload identity federation elsewhere, or `GOOGLE_APPLICATION_CREDENTIALS` pointing at a key
@@ -240,7 +242,7 @@ docker compose --env-file .env.compose up --build
 ```
 
 Production is provisioned with OpenTofu (`infra/tofu`): CloudFront in front of an internal load
-balancer, ECS on Fargate for the API, the worker and the web server, RDS, S3 with Object Lock, SES,
+balancer, ECS on Fargate for the API, the worker, a reader and the web server, RDS, S3 with Object Lock, SES,
 KMS, Secrets Manager and CloudWatch ([docs/DEPLOY.md](docs/DEPLOY.md#what-opentofu-builds-today)). A
 commit is released by `deploy.yml` from the private origin once CI passed on the public repository
 ([docs/DEPLOY.md](docs/DEPLOY.md#releases-migrations-first)). Runbooks are in

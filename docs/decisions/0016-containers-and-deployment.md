@@ -46,3 +46,7 @@ without PHI, health endpoints and a documented production layout on AWS.
 
 - The worker service does not autoscale yet: one task runs, and the queue metric is reported but not
   acted on ([DEPLOY.md](../DEPLOY.md#what-opentofu-builds-today)).
+
+Amended by [0111](0111-parallel-reading.md): the image also runs as the reader (the `worker` command with
+`WORKER_ROLE=reader`), a second service beside the worker that runs only the reading loops; worker and reader take
+0.5 vCPU and 2 GB each and deploy stop-first.
