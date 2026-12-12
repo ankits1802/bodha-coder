@@ -22,15 +22,14 @@ const TEXTS: Record<MeatElementState, string> = {
 };
 
 export function MeatMarks({ elements }: { elements: MeatElement[] }) {
+  const spoken = elements.map((element) => WORDS.elementMark(WORDS.elements[element.name], WORDS.elementStates[element.state])).join(", ");
   return (
     <span className="flex flex-wrap items-center gap-1.5">
+      <span className="sr-only">{` ${spoken},`}</span>
       {elements.map((element) => (
-        <span key={element.name} className={`inline-flex h-7.5 items-center gap-0.5 rounded-control pr-1 pl-2 ${TILES[element.state]}`}>
-          <span aria-hidden="true" className="text-subhead font-bold">
-            {WORDS.letters[element.name]}
-          </span>
+        <span key={element.name} aria-hidden="true" className={`inline-flex h-7.5 items-center gap-0.5 rounded-control pr-1 pl-2 ${TILES[element.state]}`}>
+          <span className="text-subhead font-bold">{WORDS.letters[element.name]}</span>
           <StateMark state={MARKS[element.state]} />
-          <span className="sr-only">{` ${WORDS.elementMark(WORDS.elements[element.name], WORDS.elementStates[element.state])},`}</span>
         </span>
       ))}
     </span>

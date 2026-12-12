@@ -73,7 +73,8 @@ describe("tabs in the address", () => {
   it("reads the tab and opens old tab links on the nearest tab", () => {
     expect(view(null, "cdi")).toEqual({ tab: "cdi", history: false });
     expect(view(null, "audit").tab).toBe("audit");
-    expect(view(null, "questions").tab).toBe("questions");
+    expect(view(null, "fix").tab).toBe("fix");
+    expect(view(null, "questions").tab).toBe("fix");
     expect(view(null, "codes").tab).toBe("overview");
     expect(view(null, "wording").tab).toBe("cdi");
     expect(view(null, "risk").tab).toBe("audit");
@@ -84,7 +85,7 @@ describe("tabs in the address", () => {
 
   it("opens old filter links on the nearest tab", () => {
     expect(view("all", null).tab).toBe("overview");
-    expect(view("questions", null).tab).toBe("questions");
+    expect(view("questions", null).tab).toBe("fix");
     expect(view("changes", null).tab).toBe("overview");
     expect(view("audit", null).tab).toBe("audit");
     expect(view("risk", null).tab).toBe("audit");

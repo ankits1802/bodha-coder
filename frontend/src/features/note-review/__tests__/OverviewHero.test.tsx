@@ -82,7 +82,7 @@ describe("the overview's visit level", () => {
     );
     expect(screen.getByText("Billed code")).toBeInTheDocument();
     expect(screen.queryByText("Suggested code")).not.toBeInTheDocument();
-    expect(screen.queryByText("Coded by provider")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Coded by provider")).toHaveLength(1);
     expect(screen.getByText("Could not confirm")).toBeInTheDocument();
     expect(rung("99309")).toHaveTextContent("99309Coded by provider");
     expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
