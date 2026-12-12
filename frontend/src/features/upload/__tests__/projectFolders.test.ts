@@ -54,6 +54,12 @@ describe("project folders", () => {
     expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 2 }]);
   });
 
+  it("keeps a row with a mistyped code in the upload so it can be fixed rather than left out", () => {
+    const mistyped = entry("2025-01/a.pdf", { billed: "9931" });
+    expect(sendable([mistyped], ["99310"])).toEqual([mistyped]);
+    expect(folderSummaries([mistyped], ["99310"]).map(folderState)).toEqual([{ kind: "check", count: 1 }]);
+  });
+
   it("lists only the included rows that still need a provider, date, place or a code fixed", () => {
     const missing = entry("2025-01/a.pdf", { placeCode: "" });
     const fix = entry("2025-01/b.pdf", { billed: "9931" });

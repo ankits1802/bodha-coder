@@ -25,7 +25,8 @@ export function folderOf(file: File): string {
 
 export function inCodes(entry: UploadEntry, codes: readonly string[] | null): boolean {
   if (codes === null || entry.pageOne === "reading") return true;
-  return parseCodeList(entry.billed ?? "").codes.some((code) => codes.includes(code));
+  const parsed = parseCodeList(entry.billed ?? "");
+  return parsed.invalid.length > 0 || parsed.codes.some((code) => codes.includes(code));
 }
 
 export function sendable(entries: UploadEntry[], codes: readonly string[] | null): UploadEntry[] {
