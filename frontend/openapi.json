@@ -1945,6 +1945,7 @@
             "enum": [
               "empty",
               "reading",
+              "incomplete",
               "ready",
               "closed"
             ],
@@ -2059,6 +2060,13 @@
             "title": "Ends On",
             "type": "string"
           },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/ReadFailure"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
           "figures": {
             "$ref": "#/components/schemas/AuditFigures"
           },
@@ -2100,6 +2108,7 @@
             "enum": [
               "empty",
               "reading",
+              "incomplete",
               "ready",
               "closed"
             ],
@@ -2129,6 +2138,7 @@
           "figures",
           "minutes_left",
           "codes",
+          "failures",
           "flags"
         ],
         "title": "AuditProjectDetail",
@@ -8773,6 +8783,17 @@
       "FilePreview": {
         "additionalProperties": false,
         "properties": {
+          "code_set_gap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Set Gap"
+          },
           "confidence": {
             "$ref": "#/components/schemas/MatchConfidence"
           },
@@ -8893,6 +8914,7 @@
           "same_visits",
           "provider_id",
           "service_date",
+          "code_set_gap",
           "place_code",
           "patient_name",
           "confidence",
@@ -19053,6 +19075,25 @@
           "high"
         ],
         "title": "Rate",
+        "type": "object"
+      },
+      "ReadFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "notes"
+        ],
+        "title": "ReadFailure",
         "type": "object"
       },
       "Readiness": {

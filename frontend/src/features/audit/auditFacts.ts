@@ -6,7 +6,7 @@ import { AUDIT_TEXT } from "./strings";
 const MINUTES_PER_HOUR = 60;
 const words = AUDIT_TEXT.project;
 
-export const STATE_TONES: Record<AuditState, StatusTone> = { empty: "neutral", reading: "low", ready: "ok", closed: "neutral" };
+export const STATE_TONES: Record<AuditState, StatusTone> = { empty: "neutral", reading: "low", incomplete: "warn", ready: "ok", closed: "neutral" };
 
 export function projectDates(project: Pick<AuditProject, "starts_on" | "ends_on">): string {
   return AUDIT_TEXT.dates(formatCalendarDay(project.starts_on, "year"), formatCalendarDay(project.ends_on, "year"));

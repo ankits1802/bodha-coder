@@ -612,6 +612,7 @@ export type AuditProjects = Schemas["AuditProjects"];
 export type AuditProjectDetail = Schemas["AuditProjectDetail"];
 export type AuditFigures = Schemas["AuditFigures"];
 export type AuditState = AuditProject["state"];
+export type ReadFailure = Schemas["ReadFailure"];
 export type AuditNote = Schemas["AuditNote"];
 export type AuditNotePage = Schemas["AuditNotePage"];
 export type VisitWhy = Schemas["VisitWhy"];

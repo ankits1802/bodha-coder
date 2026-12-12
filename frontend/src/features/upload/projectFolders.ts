@@ -12,10 +12,13 @@ export interface FolderSummary {
   check: number;
   uploaded: number;
   sameVisit: number;
+  noCodeSet: number;
   outside: number;
 }
 
-export type FolderState = { kind: "reading" } | { kind: "check" | "uploaded" | "sameVisit" | "outside"; count: number } | { kind: "ready" };
+type LeftOutKind = "uploaded" | "sameVisit" | "noCodeSet" | "outside";
+
+export type FolderState = { kind: "reading" } | { kind: "check" | LeftOutKind; count: number } | { kind: "ready" };
 
 export function folderOf(file: File): string {
   const path = (file as { webkitRelativePath?: string }).webkitRelativePath ?? "";
@@ -38,7 +41,7 @@ export function toCheck(entries: UploadEntry[]): UploadEntry[] {
 }
 
 function emptySummary(name: string): FolderSummary {
-  return { name, notes: 0, reading: 0, check: 0, uploaded: 0, sameVisit: 0, outside: 0 };
+  return { name, notes: 0, reading: 0, check: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 };
 }
 
 function counted(summary: FolderSummary, entry: UploadEntry, codes: readonly string[] | null): FolderSummary {
@@ -48,6 +51,7 @@ function counted(summary: FolderSummary, entry: UploadEntry, codes: readonly str
   if (!inCodes(entry, codes)) return { ...next, outside: next.outside + 1 };
   if (status === "uploaded" || status === "duplicate") return { ...next, uploaded: next.uploaded + 1 };
   if (status === "sameVisit") return { ...next, sameVisit: next.sameVisit + 1 };
+  if (status === "noCodeSet") return { ...next, noCodeSet: next.noCodeSet + 1 };
   if (!isLeftOut(status) && !isReady(entry)) return { ...next, check: next.check + 1 };
   return next;
 }
@@ -69,6 +73,7 @@ export function folderState(summary: FolderSummary): FolderState {
   if (summary.check > 0) return { kind: "check", count: summary.check };
   if (summary.uploaded > 0) return { kind: "uploaded", count: summary.uploaded };
   if (summary.sameVisit > 0) return { kind: "sameVisit", count: summary.sameVisit };
+  if (summary.noCodeSet > 0) return { kind: "noCodeSet", count: summary.noCodeSet };
   if (summary.outside > 0) return { kind: "outside", count: summary.outside };
   return { kind: "ready" };
 }
@@ -78,6 +83,7 @@ export const FOLDER_TONES: Record<FolderState["kind"], StatusTone> = {
   check: "warn",
   uploaded: "warn",
   sameVisit: "warn",
+  noCodeSet: "bad",
   outside: "neutral",
   ready: "ok",
 };
@@ -91,8 +97,9 @@ export function leftOutTotals(summaries: readonly FolderSummary[]): Omit<FolderS
     (total, summary) => ({
       uploaded: total.uploaded + summary.uploaded,
       sameVisit: total.sameVisit + summary.sameVisit,
+      noCodeSet: total.noCodeSet + summary.noCodeSet,
       outside: total.outside + summary.outside,
     }),
-    { uploaded: 0, sameVisit: 0, outside: 0 },
+    { uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 },
   );
 }

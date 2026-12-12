@@ -50,8 +50,19 @@ describe("project folders", () => {
 
     expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf"]);
     expect(sendable(entries, null)).toHaveLength(3);
-    expect(leftOutTotals(summaries)).toEqual({ uploaded: 0, sameVisit: 0, outside: 2 });
+    expect(leftOutTotals(summaries)).toEqual({ uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 2 });
     expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 2 }]);
+  });
+
+  it("leaves out a file dated where no code set reaches and counts it in its folder", () => {
+    const gap = { serviceDate: "2024-03-14", reason: "No code set for dates of service before 1 Oct 2024" };
+    const old = entry("2024-03/a.pdf", { serviceDate: "2024-03-14", codeSetGap: gap });
+
+    const summaries = folderSummaries([old, entry("2024-03/b.pdf")], null);
+
+    expect(toCheck([old])).toEqual([]);
+    expect(leftOutTotals(summaries)).toEqual({ uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
+    expect(summaries.map(folderState)).toEqual([{ kind: "noCodeSet", count: 1 }]);
   });
 
   it("keeps a row with a mistyped code in the upload so it can be fixed rather than left out", () => {

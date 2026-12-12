@@ -4834,7 +4834,7 @@ export interface components {
             provider_id: string;
             provider_name: string;
             starts_on: string;
-            state: "empty" | "reading" | "ready" | "closed";
+            state: "empty" | "reading" | "incomplete" | "ready" | "closed";
             status: "open" | "closed";
         };
         AuditProjectBody: {
@@ -4849,6 +4849,7 @@ export interface components {
             codes: string[];
             created_at: string;
             ends_on: string;
+            failures: components["schemas"]["ReadFailure"][];
             figures: components["schemas"]["AuditFigures"];
             flags: components["schemas"]["ProjectFlags"];
             id: string;
@@ -4857,7 +4858,7 @@ export interface components {
             provider_id: string;
             provider_name: string;
             starts_on: string;
-            state: "empty" | "reading" | "ready" | "closed";
+            state: "empty" | "reading" | "incomplete" | "ready" | "closed";
             status: "open" | "closed";
         };
         AuditProjects: {
@@ -5848,6 +5849,7 @@ export interface components {
             units: number;
         };
         FilePreview: {
+            code_set_gap: string | null;
             confidence: components["schemas"]["MatchConfidence"];
             cpt: string | null;
             duplicate: boolean;
@@ -7352,6 +7354,10 @@ export interface components {
             successes: number;
             trials: number;
             value: number | null;
+        };
+        ReadFailure: {
+            notes: number;
+            reason: string;
         };
         Readiness: {
             checks: components["schemas"]["ReadinessChecks"];

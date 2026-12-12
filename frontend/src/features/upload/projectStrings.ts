@@ -46,6 +46,7 @@ export const PROJECT_UPLOAD_TEXT = {
       check: (count: number) => `${formatCount(count)} to check`,
       uploaded: (count: number) => `${formatCount(count)} already uploaded`,
       sameVisit: (count: number) => (count === 1 ? "1 same visit" : `${formatCount(count)} same visits`),
+      noCodeSet: (count: number) => `${formatCount(count)} without a code set`,
       outside: (count: number) => `${formatCount(count)} outside the codes`,
     },
     leftOut: (parts: string) => `${parts}, left out`,

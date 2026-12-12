@@ -34,6 +34,7 @@ function leftOutLine(summaries: FolderSummary[]): string | null {
   const parts = [
     totals.uploaded > 0 ? words.states.uploaded(totals.uploaded) : null,
     totals.sameVisit > 0 ? words.states.sameVisit(totals.sameVisit) : null,
+    totals.noCodeSet > 0 ? words.states.noCodeSet(totals.noCodeSet) : null,
     totals.outside > 0 ? words.states.outside(totals.outside) : null,
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? words.leftOut(parts.join(" · ")) : null;

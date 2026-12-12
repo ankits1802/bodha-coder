@@ -28,13 +28,19 @@ export interface UploadEntry {
   keep: boolean;
   sameVisits: PreviewSameVisit[];
   uploadAnyway: boolean;
+  codeSetGap: CodeSetGap | null;
+}
+
+export interface CodeSetGap {
+  serviceDate: string;
+  reason: string;
 }
 
 export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeCode">;
 export type PlacementField = keyof Placement;
 export type EntryField = PlacementField | "billed";
 export type EntryEdit = Partial<Pick<UploadEntry, "billed" | "visitType" | "keep" | "uploadAnyway">>;
-export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "sameVisit" | "refused" | "noCodes";
+export type EntryStatus = "ready" | "check" | "fix" | "duplicate" | "uploaded" | "sameVisit" | "refused" | "noCodeSet" | "noCodes";
 
 export interface References {
   providers: Provider[];
@@ -50,7 +56,7 @@ export interface Blockers {
 
 export const PLACEMENT_FIELDS: readonly PlacementField[] = ["providerId", "serviceDate", "placeCode"];
 
-const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "sameVisit", "refused"];
+const LEFT_OUT: readonly EntryStatus[] = ["duplicate", "uploaded", "sameVisit", "refused", "noCodeSet"];
 
 export function newEntry(file: File, id: string): UploadEntry {
   return {
@@ -75,6 +81,7 @@ export function newEntry(file: File, id: string): UploadEntry {
     keep: false,
     sameVisits: [],
     uploadAnyway: false,
+    codeSetGap: null,
   };
 }
 
@@ -141,6 +148,7 @@ export function sameVisitOf(entry: UploadEntry): PreviewSameVisit | null {
 
 export function entryStatus(entry: UploadEntry): EntryStatus {
   if (entry.pageOne === "refused") return "refused";
+  if (entry.codeSetGap?.serviceDate === entry.serviceDate) return "noCodeSet";
   if (entry.duplicate && !entry.keep) return "duplicate";
   if (entry.serverDuplicate) return "uploaded";
   if (!entry.uploadAnyway && sameVisitOf(entry)) return "sameVisit";
@@ -194,7 +202,7 @@ export function makeUploadForm(visitType: string, entries: UploadEntry[], run: s
 }
 
 export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, number> {
-  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, sameVisit: 0, refused: 0, noCodes: 0 };
+  const counts: Record<EntryStatus, number> = { ready: 0, check: 0, fix: 0, duplicate: 0, uploaded: 0, sameVisit: 0, refused: 0, noCodeSet: 0, noCodes: 0 };
   for (const entry of entries) counts[entryStatus(entry)] += 1;
   return counts;
 }

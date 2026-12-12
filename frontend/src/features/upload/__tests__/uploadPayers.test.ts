@@ -29,6 +29,7 @@ function preview(change: Partial<FilePreview>): FilePreview {
     same_visits: [],
     provider_id: "prov-medicare",
     service_date: "2026-11-24",
+    code_set_gap: null,
     place_code: "11",
     patient_name: null,
     confidence: { provider: 0.99, service_date: 0.95, place: 0.95, patient: 0 },

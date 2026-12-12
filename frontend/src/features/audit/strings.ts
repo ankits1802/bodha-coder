@@ -28,7 +28,7 @@ export const AUDIT_TEXT = {
   },
   readOf: (read: number, total: number) => `${formatCount(read)} of ${formatCount(total)}`,
   dates: (start: string, end: string) => `${start} – ${end}`,
-  states: { empty: "No notes yet", reading: "Reading", ready: "Report ready", closed: "Closed" },
+  states: { empty: "No notes yet", reading: "Reading", incomplete: "Not all read", ready: "Report ready", closed: "Closed" },
   project: {
     loading: "Loading project",
     everyVisit: "Every visit",
@@ -45,6 +45,7 @@ export const AUDIT_TEXT = {
     minutesLeft: (minutes: number) => (minutes === 1 ? "About 1 minute left" : `About ${formatCount(minutes)} minutes left`),
     hoursLeft: (hours: number) => (hours === 1 ? "About 1 hour left" : `About ${formatCount(hours)} hours left`),
     failed: (count: number) => (count === 1 ? "1 note could not be read" : `${notes(count)} could not be read`),
+    failuresLabel: "Notes not read",
     figuresLabel: "Report",
     levelCorrect: "Level correct",
     billedHigher: "Billed higher",
