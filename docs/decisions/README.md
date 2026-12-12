@@ -9,7 +9,7 @@ line; their date is the commit that added them.
 | No. | Decision | Date | Status |
 |---|---|---|---|
 | [0001](0001-stack-and-legacy.md) | Stack and the legacy application | 2026-11-26 | current |
-| [0002](0002-reuse-chartmate.md) | Reuse ChartMate's code sets and review flows | 2026-11-26 | current |
+| [0002](0002-reuse-chartmate.md) | Reuse ChartMate's code sets and review flows | 2026-11-26 | amended by [0113](0113-bulk-audit.md) |
 | [0003](0003-revisions-and-storage.md) | Every result and decision is a stored revision | 2026-11-26 | current |
 | [0004](0004-routing.md) | Lanes | 2026-11-26 | amended by [0043](0043-one-findings-list-and-returns.md), [0066](0066-ask-for-addendum-and-questions-first.md) |
 | [0005](0005-provider-addenda.md) | Provider questions | 2026-11-26 | amended by [0082](0082-provider-requests-that-respect-the-provider.md) |
@@ -88,7 +88,7 @@ line; their date is the commit that added them.
 | [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0079](0079-visit-level-card-and-why.md) | A visit-level card, gap questions, and a Why for every suggested code | 2026-12-04 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md) |
-| [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | current |
+| [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | amended by [0113](0113-bulk-audit.md) |
 | [0082](0082-provider-requests-that-respect-the-provider.md) | Provider requests that respect the provider: stable links, one email a day, one sitting, remembered devices | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0089](0089-provider-accounts.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md), [0113](0113-bulk-audit.md) |
 | [0083](0083-copied-text-across-notes.md) | Copied text across notes: passage fingerprints, patterns on Compliance and the same-day clone check | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0099](0099-copied-text-window-follows-repeat-visits.md) |
 | [0084](0084-morning-email-names-what-needs-help.md) | The morning email names what needs an admin's help | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0098](0098-today-checks-and-least-certain-samples.md), [0100](0100-notes-from-outside-ai-tools.md) |

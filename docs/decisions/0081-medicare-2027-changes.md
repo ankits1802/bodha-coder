@@ -62,3 +62,16 @@ date of service keeps 2026 behaviour.
 
 - Amends [0014](0014-units-and-medicare-national-estimates.md) (one release per calendar year, now two) and
   [0019](0019-ncci-edits-and-payer-rules.md) (served dates; BB and BC are no longer "not handled").
+
+Amended by [0113](0113-bulk-audit.md) (2026-12-13): `pfs_rvu_2025` is vendored so 2025 claims in a bulk audit are
+priced, and `CALENDAR_YEARS` is 2025, 2026 and 2027 (an undated `pays_more` still compares on 2026, `UNDATED_YEAR`).
+Source: CMS PFS Relative Value File RVU25D, "PFS Relative Value Files for Oct 2025 MPFS"
+([page](https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu25d-0),
+[zip](https://www.cms.gov/files/zip/rvu25d-updated-09/11/2025.zip), 3,618,578 bytes, SHA-256
+`ebe658d447353094aaf2068530045079b6875f76451defd163fe701b0c2adf79`), file `PPRRVU2025_Oct.csv` "RELEASED 09/11/2025"
+(SHA-256 `8af460f38bf982b79b07269fbc8b7256a8ef3bd3aa025a9c5cb71c1e52523c56`), retrieved 2026-12-13: 16,851 codes,
+7,356 payable, one conversion factor 32.3465 for every clinician (2025 has no qualifying APM factor). Artefact SHA-256
+`e16719a42bc33aa19d7fa8e869d52dbbcb738cce73976e342c064ca57b1cd4ae`. `tools/vendor_pfs_rvu.py` takes
+`--qualifying-factor` only for a year that has one and `--page` when the release page has another address; rebuilt
+with its arguments of 2026-11-27, the 2026 manifest is unchanged. NCCI tables still start on 2025-10-01: a 2025 visit
+before that gets no NCCI edits, as `NcciTables.covers` already answers, and HCC payment year 2026 is not vendored.

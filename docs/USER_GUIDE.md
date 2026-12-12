@@ -578,24 +578,29 @@ Review queue, Today, the morning email and Insights' figures.
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
 2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
-   listed with its notes and whether it is **Ready**; files already uploaded, the same visit as a note of the
-   project, or billed outside the project's codes are counted and left out. Rows that need a date, a place or a code
+   listed with its notes and whether it is **Ready**; files already uploaded to the project, the same visit as a
+   note of the project, billed outside the project's codes, or dated where Bodha has no code set (before
+   1 Oct 2024) are counted and left out. A file already in the Review queue can still be read into a project,
+   and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**. Every file goes under the project's provider.
 3. **Create and read** sends the notes; the project page opens and fills in as Bodha reads them.
 
 The project page shows how many notes are read and about how long is left, **Level correct**, **Billed
 higher**, **Billed lower**, **Claims to revert** (the Medicare national estimate of the difference for the notes
-billed higher; a note dated before 2026 is counted as not priced) and **Coder agreement**. **Flags** opens to the
+billed higher, from the 2025, 2026 and 2027 fee schedules; a note dated before 2025 is counted as not priced) and
+**Coder agreement**. Notes Bodha could not read are counted under the progress bar; open the row for each reason
+and how many notes it holds. A project with such notes and none left to read shows **Not all read**, not
+**Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
 **Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
 of every visit, the provider's **99310 share** by month against the practice's. **Notes** shows the notes by
 outcome and billed code; open a row for the decision making by element and **Open in note review**. In note
 review an audit note says **Provider not contacted** and offers no **Ask for addendum** or **Approve**.
 
 - **Upload more** adds notes to an open project; **Close project** stops it taking more.
-- **Import coder levels** reads a CSV with a code column and either a file name column or patient and date of
-  service columns; the coder's level then shows beside Bodha's and **Coder agreement** counts them. Only the
+- **Import coder levels** reads a CSV of at most 2 MB with a code column and either a file name column or patient
+  and date of service columns (a file that is not plain CSV is refused with the reason); the coder's level then shows beside Bodha's and **Coder agreement** counts them. Only the
   matched codes are kept.
-- **Download report** saves a CSV: a summary, then one row per note with the date of service, patient, billed
+- **Download report** saves a CSV: a summary (with the notes not read and why), then one row per note with the date of service, patient, billed
   level, Bodha's level, the coder's level, the difference and the note's id. The download is in the access log.
 
 **Insights**, **Visit levels** shows the same flags for the practice's regular work by **Quarter** or **Month**:
@@ -895,8 +900,9 @@ upload**) to be taken there with the files.
    press **Upload anyway**, for two real visits on one day; the provider and date stay on the row to correct a
    wrong guess, and moving the row to another provider or date asks again; for a corrected note, open that note
    and use **Replace PDF** instead), **Left out** (Bodha cannot
-   take the file, and the row says why, for example "scan.pdf is larger than 40 MB") or **Optional** (no
-   billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
+   take the file, and the row says why, for example "scan.pdf is larger than 40 MB"), **No code set** (the date
+   of service read from the file is one Bodha has no ICD-10-CM code set for, before 1 Oct 2024; the row says so and
+   the file is left out unless you correct a misread date) or **Optional** (no billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.
 5. **Start reading N notes**. While it is not ready the bar says how many files need a provider, date and

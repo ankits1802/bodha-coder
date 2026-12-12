@@ -161,3 +161,112 @@ patients seen often, Visit levels counting regular work only), `backend/tests/se
 journey `frontend/e2e/journeys/bulk-audit.spec.ts` (create a project, choose files, read, the report and its
 download, note review without Ask for addendum) with the `audit-day` seed, and `/audit/new` in the accessibility
 sweep.
+
+## Amended after review
+
+Date: 2026-12-13
+
+The branch was merged with the visit-level engine ([0110](0110-visit-level-fixes-of-12-december.md)), parallel
+reading ([0111](0111-parallel-reading.md)) and the note review screens ([0112](0112-note-review-after-12-december.md))
+first. The screens' components were kept and the audit pieces stay on them: **Provider not contacted** with the
+project link in the review header, and Ask for addendum, Approve and Flag hidden for an audit note
+(`permissions.withAuditLimits`). The `marker` this record gave `components/ui/Disclosure` was dropped in the merge:
+0112 makes every disclosure end in a down chevron that turns over as it opens, so the bulk audit and Visit levels
+rows need nothing of their own.
+
+An independent review then found eleven faults. Each is fixed as follows.
+
+- **Dates of service before 2025-10-01 failed after the paid read.** Only the FY 2026 and 2027 ICD-10-CM releases
+  were loaded, the release was looked up after the model call, and about 40% of a two-year audit is older.
+  - The public CMS FY 2025 release is vendored (`icd10cm_2025`, valid for dates of service 2024-10-01 to
+    2025-09-30) in the format of the 2026 files by a new `tools/vendor_icd.py`, which rebuilds the 2026 artefact's
+    content byte for byte from the CDC order file it came from. Its FY 2025 Excludes1 and manifestation conventions
+    (`icd10cm_conventions_2025`) come from the CMS tabular XML through the existing tool, because the conventions
+    load every release in `RELEASES`. The 2025 Medicare fee schedule (RVU25D, the October 2025 release, one
+    conversion factor 32.3465) is vendored through `tools/vendor_pfs_rvu.py`, which now takes a year with one
+    conversion factor and a source page of its own; the 2026 manifest it rebuilds is unchanged. Sources, file
+    names and SHA-256 values are in [0002](0002-reuse-chartmate.md), [0081](0081-medicare-2027-changes.md) and the
+    manifests. 2025 claims to revert are now priced; before 2025 they stay not priced.
+  - `icd.code_set_gap` is the one wording: "No code set for dates of service before 1 Oct 2024" (or after
+    30 Sep 2027). `IcdCatalog.for_service_date` raises it, and `analysis._read_inputs` takes the release before the
+    model call and carries it to the findings, so such a read fails at once, unpaid, as a permanent failure that is
+    never retried. `uploads.grouped_files` refuses such a date (422 naming the file) for every person's upload, a
+    project's included, and the preview names the gap per file (`FilePreview.code_set_gap`); the screen leaves the
+    file out as **No code set**, with the reason, and takes it back if its misread date is corrected. Email, the
+    watched folder and the EHR are not refused at intake; their reads fail before the model call.
+  - The report counts failed notes and their reasons: `GET /api/audits/{id}` adds `failures` (each reason with its
+    notes) and the screen folds them under the progress bar; the CSV adds `notes_failed`, `notes_to_read` and one
+    `failed_because` row per reason. A project with failed notes and none left to read is `incomplete` (**Not all
+    read**), never `ready`. The billed level is the visit finding's billed code, else the first E/M code of the
+    latest uploaded billed codes, so a failed or unread note still shows what was billed.
+- **Read N again re-queued audit failures.** `review_actions.retry_failed` without ids now takes `outside_audits()`
+  and orders by due time before its limit of 500; named notes, an audit note among them, are still read again, so
+  one failed audit note can be retried from note review.
+- **A PDF an audit held blocked it in regular work.** "Already uploaded" is scoped as the same visit is: regular
+  work is one scope and each project another (`audit_guard.in_scope`, `held_files.held_digests(..., project_id=)`
+  and `holder_of`, used by uploads, the preview, Replace PDF and the EHR pull, which is regular work). The unique
+  index `uq_notes_practice_file` gives way to `uq_notes_scope_file` on `(practice_id, project_id, file_sha256)`
+  `NULLS NOT DISTINCT` for live notes (migration 0047), and `HELD_FILE_INDEX` names it. This replaces "a file whose
+  bytes a live note anywhere in the practice holds is already uploaded" above: a file regular work holds can now be
+  read into a project, and the reverse. Remittance matching never takes an audit note.
+- **CSV numbers became text.** Money went through `billing.safe_cell`, which quotes a value starting with "-".
+  `audit_notes.report_cell` passes integers and decimals through as numbers and guards every text cell; the
+  differences and the total to revert are written as decimals. The test checks every column of every row.
+- **Regular reads waited behind a backfill.** Within a practice, regular notes are claimed before audit notes
+  (`job_control.regular_first`), in `fair_candidates` and in the fallback of `analysis.claim_next`, which is the
+  common path when many readers run; the practice with the fewest reads running still goes first.
+- **Migration safety.** 0046 is now one cheap transaction: the tables, triggers, grants, the purge steps, the
+  nullable column and its foreign key `NOT VALID`; a failure rolls it back whole. The new migration **0047**
+  (after 0046) installs the guard of the last item, then, each step on its own outside a transaction, validates
+  the key, builds `ix_notes_project` (`project_id, service_date` for project notes), `ix_notes_regular_work`
+  (`practice_id, status, lane, due_at` for regular notes) and `uq_notes_scope_file` `CONCURRENTLY IF NOT EXISTS`,
+  dropping first an index a failed build left invalid, and drops `uq_notes_practice_file` `CONCURRENTLY IF EXISTS`.
+  A run again after a failure completes it. Its downgrade puts the practice-wide index back and refuses while a
+  project exists. Migration tests record each step in the style of 0045.
+- **Performance at 10,000 notes.** Coder levels are matched among the notes of the row's day, not every note. The
+  project list and the project's figures come from one grouped query (`audit_rows.visit_groups`: counts by
+  project, status, outcome, levels, place and year; Claims to revert priced once per group). The notes table is
+  filtered, counted and paged in SQL along `ix_notes_project`. Patients seen often drops provider months under the
+  threshold in SQL and groups patients on name tokens taken once per visit, compared only with patients sharing a
+  token; the result is the same as the pairwise rule. The repeat-visit settings refresh reads regular notes only.
+  `requests_outside_audits()` is a correlated `NOT EXISTS` on an aliased note instead of `NOT IN` over every audit
+  note. The queue's counts already filter `project_id IS NULL`; `ix_notes_regular_work` lets them skip audit notes.
+- **Audit reads leaked into regular work.** The morning email's new copied-text patterns and outside-AI counts
+  ignore audit notes: an audit note never sets a cluster's `flagged_at`, and `count_new_outside_ai` counts regular
+  notes. Copied text, repeat visits and the later-visit refresh compare a note only with notes of its own scope, as
+  same visits do, so a regular note's findings never come from an audit and an audit read never re-derives a
+  regular note. The Compliance copied-text month report and its outside-AI list are unchanged; see Not done.
+- **Two guard tests passed without their guard.** The escalation test now links the request to an asked message
+  60 hours old with its expiry ahead, proves nothing is escalated, and then escalates it once the note leaves its
+  project. The ready-to-bill test approves a regular note through the API, sees it in Ready to bill and the export
+  query, attaches it to a project and sees it gone, then detached sees it back.
+- **Coder levels upload.** The route stops a body over 2 MB plus a 64 KB form envelope while it streams in (413,
+  `max_body_size`, as the uploads do); a NUL byte or a field past the CSV field limit is 422 "the coder file cannot
+  be read as CSV: save it again as CSV with one row per note"; rows are counted while read.
+- **Structural guard.** Migration 0047 adds `bodha_refuse_audit_note()` and the `BEFORE INSERT` trigger
+  `bodha_audit_note_refused` on `addendum_requests`, `approved_claims` and `claim_export_items`: an insert for a note
+  with a project is refused unless the session is in maintenance, like every other Bodha trigger.
+  `claim_snapshots.write_snapshot` refuses an audit note before it builds anything. Tests seed requests on a note
+  before it joins its project, as a request made before an audit would be.
+
+Not done: the Compliance copied-text month report (`copied_text_report`, `outside_ai_report.outside_ai_notes`) still
+lists clusters and notes an audit read; it describes passages, which are indexed for every read note. ICD-10-CM
+releases before FY 2025 are not vendored; a two-year audit reaching further back fails those notes at once with the
+reason. `is_icd_shaped` still does not take FY 2026's `QA0` category, which `tools/vendor_icd.py` reads.
+
+Files: `tools/vendor_icd.py`, `tools/vendor_pfs_rvu.py`, `backend/app/codes/data/icd10cm_2025.*`,
+`icd10cm_conventions_2025.*`, `pfs_rvu_2025.*`, `codes/icd.py`, `codes/fees.py`,
+`alembic/versions/0046_bulk_audit.py`, `0047_bulk_audit_indexes.py`, `models/tables.py` (`RateEvent` moved to
+`models/accounts.py` to keep the file in budget), `services/audit_rows.py`, `audit_reports.py`, `audit_notes.py`,
+`audit_views.py`, `coder_levels.py`, `audit_guard.py`, `held_files.py`, `upload_results.py`, `uploads.py`,
+`upload_preview.py`, `records.py`, `ehr_documents.py`, `remittance_matching.py`, `analysis.py`, `job_control.py`,
+`review_actions.py`, `copied_text.py`, `repeat_visits.py`, `repeat_visit_refresh.py`, `outside_ai_report.py`,
+`visit_patterns.py`, `claim_snapshots.py`, `api/routes/audits.py`, `responses/audits.py`, `responses/uploads.py`;
+`frontend/src/features/audit` (`ProjectFigures`, `auditFacts`, `strings`), `features/upload` (`uploadEntries`,
+`uploadEdits`, `projectFolders`, `FileRow`, `FileStatusCell`, `FileSummary`, `ProjectFiles`, strings).
+
+Tests: `backend/tests/codes/test_code_libraries.py`, `test_fees.py`, `tests/services/test_audit_rules.py`,
+`tests/api/test_audit_scope.py`, `test_audit_code_sets.py`, `test_audit_reports.py`, `test_audit_claim_guard.py`,
+`test_audit_provider_guard.py`, `tests/migrations/test_0046_bulk_audit.py`, `test_0047_bulk_audit_indexes.py`;
+`frontend/src/features/audit/__tests__/ProjectProgress.test.tsx`,
+`frontend/src/features/upload/__tests__/uploadEdits.test.ts`, `projectFolders.test.ts`.
