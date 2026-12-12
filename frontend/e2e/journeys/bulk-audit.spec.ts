@@ -31,7 +31,7 @@ test("compliance starts a bulk audit, reads the provider's past notes and downlo
   await page.getByLabel(PROJECT_UPLOAD_TEXT.form.name, { exact: true }).fill(PROJECT);
   await page.getByLabel(PROJECT_UPLOAD_TEXT.form.from, { exact: true }).fill("1 Jan 2026");
   await page.keyboard.press("Tab");
-  await page.getByLabel(PROJECT_UPLOAD_TEXT.form.to, { exact: true }).fill("30 Nov 2026");
+  await page.getByLabel(PROJECT_UPLOAD_TEXT.form.to, { exact: true }).fill("25 Nov 2026");
   await page.keyboard.press("Tab");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: PROJECT_UPLOAD_TEXT.files.files }).click();

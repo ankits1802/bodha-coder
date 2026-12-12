@@ -54,7 +54,7 @@ async def upload_day(run: SeedRun) -> dict[str, Any]:
 
 async def audit_day(run: SeedRun) -> dict[str, Any]:
     practice = await run.practice("Audit Clinic")
-    officer = await run.member(practice, name="Morgan Officer", role="compliance")
+    officer = await run.member(practice, name="Morgan Officer", role="compliance", two_step=True)
     provider = await run.provider(practice, name="Elena Varga", npi=VARGA_NPI)
     notes = [
         SyntheticNote("Mara", "Lindqvist", "billed_too_high", provider),
