@@ -60,7 +60,7 @@ class SentCall:
 
 @dataclass
 class FakeModelClient:
-    answers: list[str]
+    answers: list[str | Exception]
     calls: list[SentCall] = field(default_factory=list)
 
     async def generate(
@@ -74,7 +74,10 @@ class FakeModelClient:
         self.calls.append(SentCall(prompt, schema, pdf, system))
         if not self.answers:
             raise AssertionError("the fake model has no scripted answer left")
-        return ModelReply(text=self.answers.pop(0), model="fake-gemini", input_tokens=100, output_tokens=50)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return ModelReply(text=answer, model="fake-gemini", input_tokens=100, output_tokens=50)
 
 
 class FakeStore:

@@ -36,10 +36,17 @@ class SignupNotReady(RuntimeError):
     pass
 
 
+class PoolTooSmall(RuntimeError):
+    pass
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str = "postgresql+asyncpg://bodha:bodha@localhost:5432/bodha"
+    database_pool_size: int = Field(default=5, ge=1, le=100)
+    database_max_overflow: int = Field(default=10, ge=0, le=100)
+    database_pool_timeout_seconds: float = Field(default=30, gt=0, le=300)
     migration_database_url: str | None = None
     app_version: str = Field(default="unversioned", min_length=1, max_length=64)
     retention_days: int = Field(default=RETENTION_FLOOR_DAYS, ge=RETENTION_FLOOR_DAYS)
@@ -84,7 +91,8 @@ class Settings(BaseSettings):
     gemini_model: str = DEFAULT_GEMINI_MODEL
     model_prices: dict[str, ModelPrice] = Field(default_factory=lambda: dict(DEFAULT_MODEL_PRICES))
     gemini_timeout_seconds: int = 90
-    ai_workers: int = 8
+    ai_workers: int = Field(default=8, ge=1, le=64)
+    worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = 600
     ai_max_attempts: int = 3
     ai_poll_seconds: float = 2.0
@@ -217,6 +225,14 @@ class Settings(BaseSettings):
     def refuse_unready_signup(self) -> None:
         if self.app_environment == "production" and self.self_signup_enabled and not (self.baa_url and self.terms_url):
             raise SignupNotReady("SELF_SIGNUP_ENABLED needs BAA_URL and TERMS_URL when APP_ENVIRONMENT is production")
+
+    def refuse_small_pool(self, needed: int) -> None:
+        room = self.database_pool_size + self.database_max_overflow
+        if room < needed:
+            raise PoolTooSmall(
+                f"DATABASE_POOL_SIZE plus DATABASE_MAX_OVERFLOW is {room}, "
+                f"below the {needed} connections this process can hold at once"
+            )
 
 
 def site_host(address: str) -> str:

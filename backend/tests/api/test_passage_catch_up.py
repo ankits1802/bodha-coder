@@ -4,9 +4,9 @@ from sqlalchemy import delete, func, select, update
 
 from app.core.db import SessionFactory
 from app.models import Note, NoteText, Passage, PassageNote, utcnow
+from app.schedule import index_missing_passages_once
 from app.services.code_sets import next_revision
 from app.services.passage_backfill import backfill_note, unindexed_notes
-from app.worker import index_missing_passages_once
 from tests.api.review_helpers import read_note_for
 from tests.builders import patient_named, practice_with_provider, reviewed_note
 

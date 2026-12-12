@@ -6,6 +6,7 @@ import re
 import pytest
 
 from app.ai.contracts import CodeReview, PatientFacts
+from app.ai.errors import ModelRateLimited, ModelUnavailable
 from app.ai.review import review_note
 from tests.ai.answers import NOTE, PDF, as_text, em_answer, full_answer, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
@@ -99,6 +100,26 @@ async def test_b_one_invalid_section_gets_exactly_one_top_up_for_that_section() 
     assert outcome.report.em is not None and outcome.report.em.code == "99214"
     assert outcome.failed_sections == frozenset()
     assert len(outcome.replies) == 2
+
+
+async def test_b_a_top_up_over_the_model_quota_stops_the_read_so_it_is_read_again() -> None:
+    invalid_em = {**em_answer(), "basis": "Sometimes"}
+    over_quota = ModelRateLimited("Gemini generate_content was over its quota (ClientError).", status=429)
+    client = FakeModelClient([as_text(full_answer(em=invalid_em)), over_quota])
+
+    with pytest.raises(ModelRateLimited):
+        await review_note(client, review_inputs())
+    assert len(client.calls) == 2
+
+
+async def test_b_a_top_up_the_model_cannot_answer_reports_its_section_failed() -> None:
+    invalid_em = {**em_answer(), "basis": "Sometimes"}
+    client = FakeModelClient([as_text(full_answer(em=invalid_em)), ModelUnavailable("Gemini is down.", status=503)])
+
+    outcome = await review_note(client, review_inputs())
+
+    assert outcome.failed_sections == frozenset({"em"})
+    assert outcome.report.cdi is not None
 
 
 async def test_b_a_section_still_invalid_after_the_top_up_is_reported_failed() -> None:

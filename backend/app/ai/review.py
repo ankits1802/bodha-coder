@@ -18,7 +18,7 @@ from app.ai.contracts import (
     ReviewReport,
     Section,
 )
-from app.ai.errors import ModelError
+from app.ai.errors import ModelError, ModelRateLimited
 from app.ai.evidence import verified_diagnoses, verified_em
 from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
@@ -99,6 +99,8 @@ async def _top_up(
     logger.info("review top-up for %s", ", ".join(missing))
     try:
         call = await _ask(client, inputs, missing)
+    except ModelRateLimited:
+        raise
     except ModelError as error:
         logger.warning("review top-up for %s failed (%s)", ", ".join(missing), type(error).__name__)
         return {}, ()

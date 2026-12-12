@@ -2,6 +2,7 @@ locals {
   services = {
     api    = { group = var.security_groups.api, target = aws_lb_target_group.api.arn, port = 8000 }
     worker = { group = var.security_groups.worker, target = null, port = null }
+    reader = { group = var.security_groups.worker, target = null, port = null }
     web    = { group = var.security_groups.web, target = aws_lb_target_group.web.arn, port = 3000 }
   }
 }
@@ -21,15 +22,17 @@ resource "aws_ecs_cluster_capacity_providers" "this" {
 }
 
 resource "aws_ecs_service" "this" {
-  for_each                          = local.services
-  name                              = each.key
-  cluster                           = aws_ecs_cluster.this.id
-  task_definition                   = aws_ecs_task_definition.this[each.key].arn
-  desired_count                     = var.desired_count
-  health_check_grace_period_seconds = each.value.target == null ? null : 60
-  enable_execute_command            = false
-  propagate_tags                    = "SERVICE"
-  force_new_deployment              = true
+  for_each                           = local.services
+  name                               = each.key
+  cluster                            = aws_ecs_cluster.this.id
+  task_definition                    = aws_ecs_task_definition.this[each.key].arn
+  desired_count                      = var.desired_counts[each.key]
+  deployment_minimum_healthy_percent = each.value.target == null ? 0 : 100
+  deployment_maximum_percent         = each.value.target == null ? 100 : 200
+  health_check_grace_period_seconds  = each.value.target == null ? null : 60
+  enable_execute_command             = false
+  propagate_tags                     = "SERVICE"
+  force_new_deployment               = true
 
   capacity_provider_strategy {
     capacity_provider = "FARGATE"

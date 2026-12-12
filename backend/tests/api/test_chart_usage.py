@@ -3,11 +3,12 @@ import logging
 from sqlalchemy import select, update
 
 from app.adapters.billing_contract import ChartPrice, ChartRead
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, exclusive_job
 from app.models import ChartUsage, ChartUsageSend
 from app.services.chart_usage import (
     MAX_FAILED_SENDS,
     NOT_PAYING,
+    REPORT_LOCK,
     RETIRED_RATE,
     RUN_REPORTED,
     UNANSWERED,
@@ -198,3 +199,20 @@ async def test_charts_waiting_for_a_price_never_hold_up_the_charts_read_after_th
     assert [read.price for read in stripe.reads] == [ARRANGED]
     assert await _sends() == [("sent", None)]
     assert [usage.rate_cents for usage in await _usages()] == [COMPLETE.rate_cents, ARRANGED.rate_cents]
+
+
+async def test_charts_are_sent_by_one_worker_at_a_time_and_each_only_once(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await send_event(harness, "evt_1", stripe_state(practice.id))
+    await _read_one(harness, practice, icd_catalog)
+    stripe = harness.billing["stripe"]
+
+    async with SessionFactory() as holder, exclusive_job(holder, REPORT_LOCK) as held:
+        assert held
+        assert await _report(harness) == 0
+        assert (stripe.reads, await _sends()) == ([], [])
+
+    assert await _report(harness) == 1
+    assert await _report(harness) == 0
+    assert len(stripe.reads) == 1
+    assert await _sends() == [("sent", None)]

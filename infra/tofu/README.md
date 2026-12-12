@@ -89,6 +89,16 @@ receives. First rollout: apply with `runtime_database = false`, release the migr
 `runtime_password_version`, applying, running `python -m app.scripts.runtime_password` once on the
 migrate task definition (it alters the role to the new password), then forcing a new deployment.
 
+## Reader
+
+`reader_count` (0 or 1, default 1) runs the `reader` service beside the worker: the worker's image, command,
+network, roles and secrets with `WORKER_ROLE=reader`, reading 16 notes at once and running no scheduled job
+([0111](../../docs/decisions/0111-parallel-reading.md)). `database_max_connections` (default 80) is the database's
+`SHOW max_connections`; it must be at least 75 and puts the connection alarm at 80% of it. Create the reader with
+`-var reader_count=0`, release once so the reader's task definition carries a real image, then apply with the
+default to start it: the first task definition OpenTofu registers carries the `bootstrap` placeholder tag. Each
+reader task needs 16 connections, so a second one needs a larger database first.
+
 ## Retention
 
 Everything is kept at least `retention_days` (2557, seven years; the variable refuses less):

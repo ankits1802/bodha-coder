@@ -20,10 +20,10 @@ line; their date is the commit that added them.
 | [0010](0010-modifiers-add-ons-and-hcc.md) | Modifiers, add-on codes, CPT-only claims, critical care and risk adjustment | 2026-11-26 | amended by [0014](0014-units-and-medicare-national-estimates.md), [0054](0054-prolonged-service-99417.md) |
 | [0011](0011-practice-deletion-and-retention.md) | Replaced PDFs, access-log retention and deleting a practice | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
 | [0012](0012-vertex-ai.md) | Gemini on Vertex AI for PHI | 2026-11-27 | current |
-| [0013](0013-postgres-job-queue-no-sqs.md) | The job queue stays in Postgres; no SQS | 2026-11-27 | current |
+| [0013](0013-postgres-job-queue-no-sqs.md) | The job queue stays in Postgres; no SQS | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0014](0014-units-and-medicare-national-estimates.md) | Units on the claim and Medicare national estimates | 2026-11-27 | amended by [0054](0054-prolonged-service-99417.md), [0081](0081-medicare-2027-changes.md) |
 | [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | amended by [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md) |
-| [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | current |
+| [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0080](0080-coding-rule-fixes.md), [0083](0083-copied-text-across-notes.md) |
 | [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md) |
@@ -108,7 +108,7 @@ line; their date is the commit that added them.
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
 | [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md) |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md) |
@@ -117,6 +117,7 @@ line; their date is the commit that added them.
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | current |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | current |
+| [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

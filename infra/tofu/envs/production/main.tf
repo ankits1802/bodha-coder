@@ -94,7 +94,7 @@ module "app" {
   mail_from              = local.sender == "" ? "" : "Bodha Assure <${local.sender}>"
   gemini_backend         = var.gemini_backend
   image_tag              = var.image_tag
-  desired_count          = 1
+  desired_counts         = { api = 1, web = 1, worker = 1, reader = var.reader_count }
   public_url             = local.public_url
   billing                = var.billing
   sms_origination_number = var.sms_origination_number
@@ -124,15 +124,17 @@ module "intake" {
 }
 
 module "watch" {
-  source              = "../../modules/watch"
-  name                = local.name
-  alert_email         = var.alert_email
-  monthly_budget      = var.monthly_budget
-  load_balancer       = module.app.load_balancer
-  database_identifier = module.data.database_identifier
-  region              = var.region
-  cluster             = module.app.cluster
-  probe_host          = var.domain_live ? local.site_host : module.app.edge_host
+  source                   = "../../modules/watch"
+  name                     = local.name
+  alert_email              = var.alert_email
+  monthly_budget           = var.monthly_budget
+  load_balancer            = module.app.load_balancer
+  database_identifier      = module.data.database_identifier
+  database_max_connections = var.database_max_connections
+  region                   = var.region
+  cluster                  = module.app.cluster
+  reader_count             = var.reader_count
+  probe_host               = var.domain_live ? local.site_host : module.app.edge_host
 }
 
 module "deploy" {

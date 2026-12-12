@@ -21,6 +21,7 @@ from app.adapters.billing_contract import (
 )
 from app.adapters.paypal_billing import CAPTURE_EVENTS, PAYPAL, TOKEN_DELETED
 from app.core.calendar import month_of, zone_named
+from app.core.db import exclusive_job
 from app.models import (
     PAYPAL_DETAIL_LENGTH,
     ChartUsage,
@@ -37,6 +38,7 @@ from app.services.plan_limits import LIVE_STATUSES
 from app.services.subscription_events import apply_subscription, first_delivery
 
 __all__ = [
+    "CHARGE_LOCK",
     "DECLINE_RETRY_AFTER",
     "MAX_DECLINES",
     "charge_due_periods",
@@ -47,6 +49,7 @@ __all__ = [
 logger = logging.getLogger("bodha.billing")
 MAX_DECLINES = 3
 DECLINE_RETRY_AFTER = timedelta(days=1)
+CHARGE_LOCK = "paypal monthly charges"
 UNANSWERED = "unanswered"
 NOTHING, SETTLED, WAITING, FAILING = "nothing", "settled", "waiting", "failing"
 DESCRIPTION = "Bodha Assure charts read through {month}"
@@ -62,6 +65,11 @@ async def charge_due_periods(db: AsyncSession, providers: Mapping[str, BillingPr
     provider = providers.get(PAYPAL)
     if not isinstance(provider, VaultBilling):
         return 0
+    async with exclusive_job(db, CHARGE_LOCK) as held:
+        return await _charge_due(db, provider, now) if held else 0
+
+
+async def _charge_due(db: AsyncSession, provider: VaultBilling, now: datetime) -> int:
     due = await db.scalars(
         select(Subscription.id).where(
             Subscription.provider == PAYPAL,

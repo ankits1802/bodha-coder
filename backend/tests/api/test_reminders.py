@@ -2,8 +2,9 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
 
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, exclusive_job
 from app.models import AddendumRequest, ProviderMessage, utcnow
+from app.schedule import REMINDER_LOCK, send_reminders_once
 from app.services.reminders import expire_requests
 from tests.api.review_helpers import send_next_morning_reminders
 from tests.builders import maintenance, reviewed_note
@@ -100,6 +101,25 @@ async def test_an_expired_request_hands_the_note_back_and_releases_the_claim(har
     assert detail["requests"][0]["status"] == "expired"
     assert (detail["note"]["lane"], detail["note"]["lane_reason"]) == ("coder", "code_changes")
     assert (await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)).status_code == 200
+
+
+async def test_the_reminder_pass_runs_in_one_worker_at_a_time(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _ask(harness, practice, note_id)
+    await _set_on_requests(expires_at=utcnow() - timedelta(minutes=1))
+
+    async with SessionFactory() as holder, exclusive_job(holder, REMINDER_LOCK) as held:
+        assert held
+        assert await send_reminders_once(harness.messenger) is False
+        assert await _statuses() == ["sent"]
+
+    assert await send_reminders_once(harness.messenger) is True
+    assert await _statuses() == ["expired"]
+
+
+async def _statuses() -> list[str]:
+    async with SessionFactory() as db:
+        return list((await db.scalars(select(AddendumRequest.status))).all())
 
 
 async def test_an_expired_request_is_asked_again_with_the_same_questions(harness, icd_catalog):

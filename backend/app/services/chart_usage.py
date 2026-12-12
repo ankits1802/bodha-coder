@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, BillingUnavailable, ChartPrice, ChartRead, PriceNotReady
+from app.core.db import exclusive_job
 from app.models import (
     CHART_SEND_DETAIL_LENGTH,
     CHART_SEND_OUTCOMES,
@@ -30,6 +31,7 @@ __all__ = [
     "NOT_PAYING",
     "NO_PROCESSOR",
     "REPORT_BATCH",
+    "REPORT_LOCK",
     "RETIRED_RATE",
     "RUN_REPORTED",
     "UNANSWERED",
@@ -41,6 +43,7 @@ __all__ = [
 
 logger = logging.getLogger("bodha.billing")
 REPORT_BATCH = 200
+REPORT_LOCK = "chart reads to the payment service"
 MAX_FAILED_SENDS = 10
 SENT, FAILED, SKIPPED = CHART_SEND_OUTCOMES
 WAITING = "waiting"
@@ -74,7 +77,12 @@ async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, an
     earlier = await db.scalar(
         select(func.count())
         .select_from(Analysis)
-        .where(Analysis.note_id == note.id, Analysis.id != analysis.id, Analysis.status.in_(READ_STATUSES))
+        .where(
+            Analysis.note_id == note.id,
+            Analysis.id != analysis.id,
+            Analysis.status.in_(READ_STATUSES),
+            Analysis.finished_at.is_not(None),
+        )
     )
     if earlier:
         return False
@@ -100,6 +108,11 @@ async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, an
 async def report_chart_reads(
     db: AsyncSession, providers: Mapping[str, BillingProvider], *, batch: int = REPORT_BATCH
 ) -> int:
+    async with exclusive_job(db, REPORT_LOCK) as held:
+        return await _report_pending(db, providers, batch) if held else 0
+
+
+async def _report_pending(db: AsyncSession, providers: Mapping[str, BillingProvider], batch: int) -> int:
     run = _Run()
     after: ChartUsage | None = None
     while run.attempted() < batch:
