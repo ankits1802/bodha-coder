@@ -21,7 +21,7 @@ def _file(day: str) -> str:
 
 
 async def _read(harness: Harness, icd_catalog, practice: Practice, day: str, report=None) -> str:
-    uploaded = await upload_note(harness, practice, file_name=_file(day), day=day)
+    uploaded = await upload_note(harness, practice, file_name=_file(day), day=day, body=f"{NOTE_TEXT} {day}")
     assert uploaded.status_code == 200, uploaded.text
     await read_next_note(harness, icd_catalog, report)
     return (await note_ids_by_file(harness, practice))[_file(day)]

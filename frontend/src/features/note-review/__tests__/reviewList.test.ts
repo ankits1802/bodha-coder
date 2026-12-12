@@ -78,7 +78,7 @@ describe("tabs in the address", () => {
     expect(view(null, "codes").tab).toBe("overview");
     expect(view(null, "wording").tab).toBe("cdi");
     expect(view(null, "risk").tab).toBe("audit");
-    expect(view(null, "hcc").tab).toBe("overview");
+    expect(view(null, "hcc").tab).toBe("cdi");
     expect(view(null, "history")).toEqual({ tab: "overview", history: true });
     expect(view(null, null, "1")).toEqual({ tab: "overview", history: true });
   });
@@ -89,7 +89,7 @@ describe("tabs in the address", () => {
     expect(view("changes", null).tab).toBe("overview");
     expect(view("audit", null).tab).toBe("audit");
     expect(view("risk", null).tab).toBe("audit");
-    expect(view("hcc", null).tab).toBe("overview");
+    expect(view("hcc", null).tab).toBe("cdi");
     expect(view("guidance", null).tab).toBe("cdi");
     expect(view("nonsense", "nonsense")).toEqual({ tab: "overview", history: false });
   });
