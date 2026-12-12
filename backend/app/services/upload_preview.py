@@ -18,7 +18,7 @@ from app.core.roles import NOTE_READERS
 from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
 from app.services.held_files import held_digests
-from app.services.note_files import first_page_text, read_note_file
+from app.services.note_files import read_note_file, readable_first_page
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.same_visits import SameVisit, Visit, same_day_notes
 from app.services.upload_matching import FileMatch, Matched, ProviderRef, conventional_patient, match_file, seen_patient
@@ -97,7 +97,7 @@ async def active_providers(db: AsyncSession, practice_id: str) -> list[ProviderR
 
 async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
     facts = parse_note_filename(file.name)
-    text = await asyncio.to_thread(first_page_text, file.data)
+    text = await asyncio.to_thread(readable_first_page, file.name, file.data)
     match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
     patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
     visit = Visit(match.provider.value, match.service_date.value, patient.name, patient.birth_date)

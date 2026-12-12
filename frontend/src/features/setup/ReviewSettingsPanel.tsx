@@ -7,7 +7,8 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { Toggle } from "@/components/ui/Toggle";
 import { useAction } from "@/hooks/useAction";
 import { saveReviewSettings } from "@/lib/api/practice";
-import type { ReviewSettings } from "@/lib/api/types";
+import type { CoderOption, ReviewSettings } from "@/lib/api/types";
+import { AutoAssignRows } from "./AutoAssignRows";
 import { PercentRow } from "./PercentRow";
 import {
   PERCENT_FIELDS,
@@ -25,11 +26,12 @@ const WORDS = SETUP_TEXT.review;
 
 interface ReviewSettingsPanelProps {
   settings: ReviewSettings;
+  coders: readonly CoderOption[];
   onSaved: () => void;
 }
 
-export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelProps) {
-  const [draft, setDraft] = useState<PercentDraft>(() => percentDraft(settings));
+export function ReviewSettingsPanel({ settings, coders, onSaved }: ReviewSettingsPanelProps) {
+  const [draft, setDraft] = useState<PercentDraft>(() => percentDraft(settings, coders));
   const [saved, setSaved] = useState(false);
   const [left, setLeft] = useState<ReadonlySet<PercentField>>(new Set());
   const save = useAction(saveReviewSettings);
@@ -46,7 +48,7 @@ export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelPr
     if (!checked.settings) return;
     const outcome = await save.run(checked.settings);
     if (!outcome.ok) return;
-    setDraft(percentDraft(outcome.value));
+    setDraft(percentDraft(outcome.value, coders));
     setSaved(true);
     onSaved();
   }
@@ -76,6 +78,13 @@ export function ReviewSettingsPanel({ settings, onSaved }: ReviewSettingsPanelPr
           onLeave={() => setLeft((fields) => new Set(fields).add(field))}
         />
       ))}
+      <AutoAssignRows
+        on={draft.auto_assign}
+        chosen={draft.auto_assign_coders}
+        coders={coders}
+        onSwitch={(on) => change({ ...draft, auto_assign: on })}
+        onChange={(chosen) => change({ ...draft, auto_assign_coders: chosen })}
+      />
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline px-4 py-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
         {saved && !dirty ? (

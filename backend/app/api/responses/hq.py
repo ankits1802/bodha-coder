@@ -43,6 +43,7 @@ class SpendToDate(View):
     end: str = Field(alias="to")
     cost_usd: float
     unpriced_analyses: int
+    costly_notes: int
 
 
 class HqOverview(View):

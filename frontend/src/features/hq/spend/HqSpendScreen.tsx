@@ -11,6 +11,7 @@ import type { SpendRange } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
 import { formatCalendarDay } from "@/lib/format";
 import { HQ_TEXT } from "../strings";
+import { CostlyNotesPanel } from "./CostlyNotesPanel";
 import { SpendFilters } from "./SpendFilters";
 import { providerCount, rangeFrom, spendCsv, spendFileName, utcToday } from "./spendModel";
 import { SpendStats } from "./SpendStats";
@@ -60,6 +61,7 @@ export function HqSpendScreen() {
             <Panel aria-label={words.tableLabel}>
               <SpendTable practices={data.practices} />
             </Panel>
+            <CostlyNotesPanel costly={data.costly} showPractice />
           </>
         )}
       </RemoteView>

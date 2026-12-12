@@ -127,6 +127,8 @@ class ReviewSettings(View):
     sample_percent_lower: int
     sample_pass_percent: int
     count_multiple_morbidities: bool
+    auto_assign: bool
+    auto_assign_coders: list[str]
 
 
 class LevelChangeResult(View):

@@ -33,6 +33,8 @@ function scannedLine(sentence: string, line: number): DocumentWords["pages"][num
 export const SCANNED_WORDS: DocumentWords = {
   state: "read",
   pages: [{ page: 1, lines: ["Hypertension, blood pressure 150/90 today.", PLAN].map(scannedLine) }],
+  unread: 0,
+  unread_pages: [],
 };
 const PRESSURE = finding({ key: "dx:I10", action: "keep", title: "Hypertension", reasoning: "Monitored with vitals", evidence: ["blood pressure 150/90"] });
 const KNEE = finding({ key: "cdiq-1", kind: "cdi_query", action: "ask", title: "Which knee", evidence: ["Knee pain on both sides"] });
@@ -50,7 +52,7 @@ export function withPdf(pages: PageText[] = [PDF_PAGE], options: FakePdfOptions 
   const pdf = fakePdf(pages, options);
   vi.mocked(openPdf).mockImplementation(pdf.open);
   vi.mocked(getNoteDocumentFile).mockResolvedValue(new ArrayBuffer(8));
-  vi.mocked(getNoteDocumentWords).mockResolvedValue({ state: "waiting", pages: [] });
+  vi.mocked(getNoteDocumentWords).mockResolvedValue({ state: "waiting", pages: [], unread: 0, unread_pages: [] });
   return pdf;
 }
 

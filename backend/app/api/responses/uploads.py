@@ -9,6 +9,7 @@ __all__ = [
     "MatchConfidence",
     "PreviewSameVisit",
     "RefusedNote",
+    "UploadLimits",
     "UploadResult",
     "UploadedBatch",
     "VoidedBatch",
@@ -47,6 +48,10 @@ class FilePreview(View):
     payer_id: str | None
     payer_confidence: float
     payer_confident: bool
+
+
+class UploadLimits(View):
+    max_file_mb: int
 
 
 class UploadResult(View):

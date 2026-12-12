@@ -219,6 +219,7 @@ Gemini Developer API (`GEMINI_API_KEY`) is for development with made-up notes.
 | `GOOGLE_CLOUD_PROJECT` | the Google Cloud project that holds the signed BAA and has the Vertex AI API enabled |
 | `GOOGLE_CLOUD_LOCATION` | a regional endpoint such as `us-central1`, where notes are processed |
 | `GEMINI_MODEL` | a Gemini model Vertex serves in that location |
+| `GEMINI_INPUT_TOKENS`, `GEMINI_PDF_PAGES` | that model's input window (default 1048576) and the pages of one PDF it reads (default 1000); a note over either fails as "Too long to read" before it is sent ([0114](docs/decisions/0114-note-size-assignment-and-cost-alert.md)) |
 | `MODEL_PRICES` | a JSON object from model name to `{"input": …, "output": …}` in USD per million tokens, used to keep what each review cost and shown on HQ's Spend page; defaults to `gemini-3.8-flash` at 0.50 and 3.00, an estimate to set from Google's price list ([0035](docs/decisions/0035-model-spend-per-provider.md)) |
 | `AI_WORKERS`, `WORKER_ROLE` | notes one worker process reads at once (default 8), and `all` (default: reads and the scheduled jobs) or `reader` (reads only) ([0111](docs/decisions/0111-parallel-reading.md)) |
 | `DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW`, `DATABASE_POOL_TIMEOUT_SECONDS` | the database connections one process may hold (default 5 and 10) and how long it waits for one (30 seconds); the worker refuses to start with fewer than `AI_WORKERS`, plus 7 when `WORKER_ROLE` is `all` |

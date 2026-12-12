@@ -33,7 +33,7 @@ class NoteDocument:
 @dataclass(frozen=True)
 class PagesRead:
     lines: dict[int, PageLines]
-    skipped: int
+    skipped: tuple[int, ...]
 
 
 async def notes_awaiting_ocr(db: AsyncSession, *, limit: int) -> list[str]:
@@ -76,12 +76,12 @@ async def _new_run(store: ObjectStore, reader: PageReader, document: NoteDocumen
     if not lacking:
         return _ended(run, OCR_NOT_NEEDED)
     read = await _read_pages(pdf, lacking, reader)
-    run.engine, run.pages_read, run.pages_skipped = reader.name, len(read.lines), read.skipped
+    run.engine, run.pages_read, run.pages_skipped = reader.name, len(read.lines), len(read.skipped)
     if not read.lines:
         run.outcome = OCR_REFUSED
         return run
     run.words_key = note_words_key(document.practice_id, document.note_id, run.id)
-    await store.put(run.words_key, words_file(read.lines), content_type=WORDS_TYPE)
+    await store.put(run.words_key, words_file(read.lines, read.skipped), content_type=WORDS_TYPE)
     run.outcome = OCR_READ
     return run
 
@@ -99,4 +99,4 @@ async def _read_pages(pdf: bytes, numbers: tuple[int, ...], reader: PageReader) 
             lines[number] = await reader.read_page(page)
         except (DocumentUnreadable, OcrRefused):
             continue
-    return PagesRead(lines, len(numbers) - len(lines))
+    return PagesRead(lines, tuple(number for number in numbers if number not in lines))

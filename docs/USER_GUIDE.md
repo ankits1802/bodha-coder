@@ -141,7 +141,12 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   (10%), each chosen as **2%**, **5%** or **10%**, or **Other** to type any whole number from 0 to 100,
   **Pass mark** (95%), and **Count multiple morbidities requiring intensive management as High** (on: the
   practice coders' convention, not the AMA table; see the **Visit level** row); see
-  [Sampled approval](#sampled-approval). Under
+  [Sampled approval](#sampled-approval). **Assign new notes to coders automatically** (off to begin with)
+  gives each note Bodha has read, as it becomes ready, to the active coder with the fewest open notes, taking
+  turns when they are level. **Coders** under it (folded; **All coders** or "2 of 5 coders") lets you switch
+  off coders who should not get notes. Bodha never assigns a note for compliance, never changes an assignment
+  someone made by hand (taking a note back to nobody included), and each assignment shows in the note's
+  **History** by Bodha. Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
   **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
   (more than three a week), 6 in 30 days and 10 in 90 days, with Cardiology not checked. **Add window** adds a
@@ -176,7 +181,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   URL, client ID, scopes, **Note types** and **Start date**, **Save** and **Test connection**. Bodha
   checks for new notes at most every 15 minutes. **Pause** and **Resume** stop and restart pulling.
   **Recent pulls** and **Documents** show what arrived and why anything was refused (for example **No
-  provider with this NPI**).
+  provider with this NPI**, or **Too large (52 MB, limit 40 MB)**). A pull that reaches 200 documents, 200
+  result pages or ten minutes says so (**Continues next pull: Stopped at 200 documents**) and the next pull
+  carries on.
 - **Quality measures**: keep the **Standard list** of CMS quality (MIPS) measures or choose a **Custom
   list**. Under **Your measures**, **Add your own** describes a measure the practice tracks: when a visit
   is in scope, when it is out of scope, what the note must document, and up to four codes to report when
@@ -308,7 +315,9 @@ the page are marked with a dashed line along their top and open the same finding
 can be found, "2 quotes could not be placed on the PDF" lists it; click one to see it marked in the text. A scanned page carries no words of its own, so Bodha
 reads its words from the image within a minute of reading the note, and the marks then show on the scan as
 on any PDF; a scanned page Bodha cannot read keeps its quotes in that list. Until a scan's words are read it
-says "This PDF is a scan, so highlights show in Text view". If the PDF cannot be shown, the note opens as text.
+says "This PDF is a scan, so highlights show in Text view". Bodha reads the first 20 scanned pages of a PDF; past
+them the view says which were not read, for example "Scanned pages 21–48 not read for highlights", and their
+quotes stay in the list. If the PDF cannot be shown, the note opens as text.
 
 The findings have four tabs, with **History** at the end of the row:
 
@@ -710,7 +719,8 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
 **Demo requests**, **Team** and **Security**. **Search** finds an organization, practice or email.
 
 - **Overview**: the **Platform** figures. **Organizations** opens the organizations list,
-  **Practices** opens the live practices, and **Model cost this month** opens Spend for the month; the
+  **Practices** opens the live practices, and **Model cost this month** and **Costly notes this month** open
+  Spend for the month; the
   others (people, notes read and waiting, failed reads, model tokens and cost in 24 hours) are not links.
   **Needs attention** and **Most waiting** list practices to look at.
 - **Practices**: **Add practice** (name, first admin, plan, seats, renewal date, time zone). **Show**
@@ -734,7 +744,10 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   and shows as **Invited**, with **Resend invite**, until they do), **Plan & renewal** and **Spend**, with **Renew**, **Edit**, **Close
   organization** and **Purge records**.
 - **Spend**: model cost by practice and provider for a range (**This month**, **Last month**, **Last 30
-  days**, **This year**, or your own dates), with **Download CSV**.
+  days**, **This year**, or your own dates), with **Download CSV**. **Costly notes** below lists the notes read
+  in the range whose readings together cost more than 20 cents, costliest first, with the practice, provider,
+  the note's id, readings, tokens, cost and last read; a practice's and an organization's **Spend** tab show
+  their own. Bodha also emails the alerts address when a note passes 20 cents. Nothing is stopped or capped.
 - **Usage**: time per task and stalls across practices for a period.
 - **Activity log** (the page is headed **Activity**): every HQ action, filtered by search, action and
   practice, with **Export**. **Verify audit log** checks that no entry was changed or removed.
@@ -859,7 +872,8 @@ upload**) to be taken there with the files.
    press **Upload anyway**, for two real visits on one day; the provider and date stay on the row to correct a
    wrong guess, and moving the row to another provider or date asks again; for a corrected note, open that note
    and use **Replace PDF** instead), **Left out** (Bodha cannot
-   take the file, and the row says why, for example "scan.pdf is larger than 40 MB") or **Optional** (no
+   take the file, and the row says why, for example "Too large: 52 MB, limit 40 MB" or "locked.pdf is password
+   protected; save it without a password") or **Optional** (no
    billed codes). Changing one value clears **Check** for that value only. **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.
@@ -868,6 +882,7 @@ upload**) to be taken there with the files.
    back the first such file, on whichever page it is. The page then shows **Upload complete**, where the
    keyboard focus lands, and confirms how many are being read; **Open in the review queue** (one batch) or
    **Go to Today**, or **Upload more**. When every file was already uploaded, only **Upload more** is offered.
+   The files left out are listed with their reasons ("big.pdf · Too large: 52 MB, limit 40 MB").
    A file Bodha found to be the same visit only while uploading (for example two files of one visit in the same
    drop) is named under **Same visit, left out**; add it again and press **Upload anyway** if it is a separate
    visit. Notes that arrive by email, the watched folder or the EHR are never left out this way; once read they
@@ -891,12 +906,16 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   stay one batch. Reading page one and sending count as using Bodha, so you are not signed out for
   inactivity while they run.
 - If the connection drops, Bodha tries again by itself. If a file is refused (for example "scan.pdf is
-  larger than 40 MB") or the connection stays down, sending stops: the notes already sent are being read and
+  not a readable PDF") or the connection stays down, sending stops: the notes already sent are being read and
   leave the table, the bar shows the reason, and **Start reading** sends the rest once you remove or fix the
   file, counting on from the notes already sent. A note is never read twice: one sent again after a lost
   connection counts as sent, and one uploaded before shows as already uploaded.
-- Each file can be up to 40 MB. More than five files already uploaded, or skipped because they are not PDF
-  or Word, are counted rather than named.
+- Each file can be up to 40 MB; a larger one is left out as soon as you add it ("Too large: 52 MB, limit
+  40 MB") and never sent. More than five files already uploaded, left out, or skipped because they are not
+  PDF or Word, are counted rather than named.
+- A note too long for the model to read in one go (more than 1,000 pages, or more text than it takes) is not
+  read: it shows "This note could not be read. Too long to read: 1,240 pages, limit 1,000". Upload the visit's
+  own pages instead of the whole chart.
 - The model reads about 960 notes an hour, oldest visit first, while other practices' notes keep moving:
   1,000 notes take about an hour and 5,000 about five hours. **Today** shows the six latest uploads and
   sums the rest in one row, **N more uploads**, with **All uploads** to see them here.

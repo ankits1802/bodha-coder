@@ -13,7 +13,7 @@ session in the incident record.
 | Worker | log group `/bodha-staging/worker` (reads and every scheduled job) |
 | Reader | log group `/bodha-staging/reader` (reads only, [0111](decisions/0111-parallel-reading.md)) |
 | Web, migrations, bootstrap | log groups `/bodha-staging/web`, `/bodha-staging/migrate`, `/bodha-staging/bootstrap` |
-| Alarms | the `bodha-staging-alerts` topic emails `alert_email`; the `bodha-staging` CloudWatch dashboard |
+| Alarms | the `bodha-staging-alerts` topic emails `alert_email`; the `bodha-staging` CloudWatch dashboard; `bodha-staging-costly-note` when a reading takes a note's model cost past 20 cents (Costly notes, below) |
 | Queue | metrics `BodhaCoder/QueuedAnalyses` and `BodhaCoder/RunningAnalyses` (statistic Maximum) |
 | Load balancer | ALB metrics per target group: `HTTPCode_Target_5XX_Count`, `TargetResponseTime`, `UnHealthyHostCount` |
 | Readiness | `curl -fsS https://www.bodhaai.co/api/health/ready` |
@@ -299,11 +299,39 @@ show in Text view" until its pages are read.
    ```
 
    `not_needed`: every page has its own text. `refused`: the PDF could not be opened, or Textract refused
-   every page sent. `pages_skipped` counts pages past the cap of 20, over 10 MB, or refused.
+   every page sent. `pages_skipped` counts pages past the cap of 20, over 10 MB, or refused; the PDF view names
+   them under its toolbar ("Scanned pages 21–48 not read for highlights", [0114](decisions/0114-note-size-assignment-and-cost-alert.md)).
 3. Cost: $1.50 per 1,000 pages read (first million a month), at most 20 pages per PDF. `select
    date_trunc('day', created_at), sum(pages_read) from ocr_runs group by 1 order by 1 desc;` gives the pages
    read per day. To stop reading, set `OCR_BACKEND=fake` only outside production; in production remove the
    role's permission instead, and the job waits.
+
+## A note failed as "Too long to read"
+
+Before a note is sent to the model, the worker counts its PDF's pages and estimates its input; a note over
+`GEMINI_PDF_PAGES` (1,000 pages) or `GEMINI_INPUT_TOKENS` (1,048,576) fails at once with the count and the limit,
+and Gemini's own refusal of an over-long input or an answer cut at its output limit fail the same way
+([0114](decisions/0114-note-size-assignment-and-cost-alert.md)). Nothing is retried and nothing is spent.
+
+1. The reason is on the note ("This note could not be read. Too long to read: 1,240 pages, limit 1,000") and in
+   `select revision, status, error from analyses where note_id = '<note id>' order by revision;`.
+2. It is almost always a whole chart uploaded as one visit note. Ask the practice to upload the visit's own pages
+   and void the long note. Raise the settings only when the model in `GEMINI_MODEL` takes more; the defaults are
+   Gemini's documented limits.
+
+## Costly notes
+
+HQ's Spend page lists the notes whose readings together cost more than 20 cents (`COSTLY_NOTE_CENTS`), and the
+`costly-note` alarm emails the alerts topic when a reading takes a note past the line
+([0114](decisions/0114-note-size-assignment-and-cost-alert.md)). It is an alert only: nothing is held.
+
+1. Find the alerts: `filter logger = "bodha.costly_notes" | fields @timestamp, practice_id, analysis_id,
+   cost_microusd` in the worker and reader log groups.
+2. See why the note cost that much: `select revision, reason, status, input_tokens, output_tokens, cost_microusd
+   from analyses where note_id = (select note_id from analyses where id = '<analysis id>') order by revision;`.
+   Many readings point at a note read again and again (payer changes, replaced PDFs); one reading with a very
+   large input points at a very long note.
+3. The alarm is created by `infra/tofu/modules/watch`; apply it once after this release.
 
 ## Copied-text index: backfill and rebuild
 

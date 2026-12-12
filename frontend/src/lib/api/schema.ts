@@ -4399,6 +4399,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/uploads/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["limits_api_uploads_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/uploads/preview": {
         parameters: {
             query?: never;
@@ -5065,6 +5081,10 @@ export interface components {
             remember_device?: boolean;
             token: string;
         };
+        CoderOption: {
+            id: string;
+            name: string;
+        };
         CodingComplianceCheck: {
             check: string;
             finding: string;
@@ -5206,6 +5226,22 @@ export interface components {
             provider_id: string;
             provider_name: string;
         };
+        CostlyNote: {
+            cost_usd: number;
+            input_tokens: number;
+            last_read_at: string | null;
+            note_id: string;
+            output_tokens: number;
+            practice_id: string;
+            practice_name: string;
+            provider_name: string;
+            reads: number;
+        };
+        CostlyNotes: {
+            items: components["schemas"]["CostlyNote"][];
+            threshold_usd: number;
+            total: number;
+        };
         Created: {
             id: string;
         };
@@ -5286,6 +5322,8 @@ export interface components {
         DocumentWords: {
             pages: components["schemas"]["ScanPage"][];
             state: "read" | "not_needed" | "refused" | "waiting";
+            unread: number;
+            unread_pages: number[];
         };
         DomainBody: {
             domain: string;
@@ -5366,6 +5404,7 @@ export interface components {
         };
         EhrDocumentPage: {
             items: components["schemas"]["EhrDocumentView"][];
+            max_file_mb: number;
             offset: number;
             page_size: number;
             total: number;
@@ -5373,6 +5412,7 @@ export interface components {
         EhrDocumentView: {
             document_id: string;
             fetched_at: string;
+            file_bytes: number | null;
             id: string;
             note_id: string | null;
             outcome: "accepted" | "duplicate" | "refused";
@@ -5398,6 +5438,8 @@ export interface components {
             refused: number;
             skipped: number;
             started_at: string;
+            stop_limit: number | null;
+            stopped_by: ("documents" | "pages" | "time") | null;
         };
         EhrRegistrationView: {
             algorithm: "RS384" | "ES384";
@@ -5590,6 +5632,7 @@ export interface components {
             place_of_service?: string;
         };
         Expenditure: {
+            costly: components["schemas"]["CostlyNotes"];
             from: string;
             practices: components["schemas"]["PracticeSpend"][];
             time_zone: "UTC";
@@ -6730,6 +6773,7 @@ export interface components {
         };
         PracticeSetup: {
             checks: components["schemas"]["Checks"];
+            coders: components["schemas"]["CoderOption"][];
             complete: number;
             first_run: components["schemas"]["FirstRun"];
             missing_npi: number;
@@ -7282,6 +7326,8 @@ export interface components {
         ReviewSettings: {
             ask_lower_acceptance: boolean;
             ask_raise_approval: boolean;
+            auto_assign: boolean;
+            auto_assign_coders: string[];
             count_multiple_morbidities: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
@@ -7290,6 +7336,8 @@ export interface components {
         ReviewSettingsBody: {
             ask_lower_acceptance: boolean;
             ask_raise_approval: boolean;
+            auto_assign?: boolean;
+            auto_assign_coders?: string[];
             count_multiple_morbidities?: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
@@ -7559,6 +7607,7 @@ export interface components {
         };
         SpendToDate: {
             cost_usd: number;
+            costly_notes: number;
             from: string;
             to: string;
             unpriced_analyses: number;
@@ -7751,6 +7800,9 @@ export interface components {
                 [key: string]: number;
             };
             scored: boolean;
+        };
+        UploadLimits: {
+            max_file_mb: number;
         };
         UploadResult: {
             accepted: string[];
@@ -24129,6 +24181,51 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    limits_api_uploads_limits_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLimits"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,11 +32,11 @@ function RunItem({ run }: { run: EhrPullRun }) {
   );
 }
 
-function DocumentItem({ document }: { document: EhrDocument }) {
+function DocumentItem({ document, maxFileMb }: { document: EhrDocument; maxFileMb: number }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline py-2.5 first:border-t-0">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <StatusDot tone={documentTone(document)}>{documentSummary(document)}</StatusDot>
+        <StatusDot tone={documentTone(document)}>{documentSummary(document, maxFileMb)}</StatusDot>
         <span className="text-footnote break-all text-secondary">{document.document_id}</span>
       </div>
       <div className="flex items-center gap-3">
@@ -76,7 +76,7 @@ export function EhrPullResults({ version }: { version: number }) {
             <>
               <ul aria-label={words.documents} className="m-0 list-none p-0">
                 {page.items.map((item) => (
-                  <DocumentItem key={item.id} document={item} />
+                  <DocumentItem key={item.id} document={item} maxFileMb={page.max_file_mb} />
                 ))}
               </ul>
               <Pager offset={page.offset} pageSize={page.page_size} shown={page.items.length} total={page.total} text={words.pager} onOffset={setOffset} />

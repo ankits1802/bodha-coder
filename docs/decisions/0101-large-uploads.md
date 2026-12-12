@@ -171,3 +171,9 @@ holds, naming it in `same_visits`, unless the file is marked Upload anyway.
 Amended by [0111](0111-parallel-reading.md): reading by the model runs 32 notes at once across the worker and a
 reader task, about 1,150 an hour (10,000 notes in about 9 hours); a model quota refusal no longer fails a note after
 the retries, it waits and is read again. The second task and the higher `AI_WORKERS` named above are taken.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): the screen asks `GET /api/uploads/limits` for
+`MAX_UPLOAD_MB` and leaves a file over it out without sending it ("Too large: 52 MB, limit 40 MB"), so a single file
+no longer reaches the 413; the server's refusal for every channel reads "scan.pdf is too large: 52 MB, limit 40 MB",
+a protected or unreadable PDF is refused at page one, and Upload complete lists the files left out with their
+reasons.

@@ -63,3 +63,7 @@ top-up calls are summed into the row), and HQ showed a 24-hour token total. No c
 - Evaluation runs (`eval_runs`) also call the model and are not counted here; their tokens are kept on
   the run's results.
 - Deleting a practice deletes its analyses, and with them its spend.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): the spend report adds `costly`, the notes read in
+the range whose readings together cost more than 20 cents, shown as Costly notes on Spend and counted on the
+overview, and the alarms topic hears when a reading takes a note past the line.

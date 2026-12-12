@@ -7,12 +7,13 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.roles import ADMINS, NOTE_READERS
 from app.models import Note, User
+from app.models.tables import QUEUE_STATUSES
 from app.services.audit_log import record_access
 from app.services.memberships import ACTIVE, membership_in
 from app.services.note_change_history import record_note_change
-from app.services.worklists import QUEUE_STATUSES
 
 ASSIGNED = "assigned"
+ASSIGNEE_FIELD = "assignee"
 NOBODY = "nobody"
 
 
@@ -25,7 +26,7 @@ async def assign_notes(db: AsyncSession, actor: Actor, note_ids: list[str], user
     for note in notes:
         if note.assigned_to == target:
             continue
-        record_note_change(db, actor, note, "assignee", old=note.assigned_to, new=target)
+        record_note_change(db, actor, note, ASSIGNEE_FIELD, old=note.assigned_to, new=target)
         note.assigned_to = target
         record_access(db, actor, ASSIGNED, note_id=note.id, detail=f"to {assignee.name if assignee else NOBODY}")
     await db.commit()

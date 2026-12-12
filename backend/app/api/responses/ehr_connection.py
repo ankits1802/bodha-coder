@@ -3,7 +3,7 @@ from typing import Literal
 from app.codes.clinical_notes import NoteType
 from app.models import DOCUMENT_OUTCOMES, DOCUMENT_REASONS, EHR_KEY_ALGORITHMS, PULL_REASONS
 from app.services.ehr_checks import CHECK_STEPS
-from app.services.ehr_views import AUTH_METHOD, CONNECTION_STATUSES, GRANT_TYPE, RUN_STATES
+from app.services.ehr_views import AUTH_METHOD, CONNECTION_STATUSES, GRANT_TYPE, RUN_STATES, STOP_LIMITS
 
 from .base import Omittable
 from .view import View
@@ -54,6 +54,8 @@ class EhrPullRunView(View):
     duplicates: int
     refused: int
     skipped: int
+    stopped_by: Literal[STOP_LIMITS] | None
+    stop_limit: int | None
 
 
 class EhrConnectionView(View):
@@ -91,6 +93,7 @@ class EhrDocumentView(View):
     outcome: Literal[DOCUMENT_OUTCOMES]
     reason: Literal[DOCUMENT_REASONS] | None
     note_id: str | None
+    file_bytes: int | None
 
 
 class EhrDocumentPage(View):
@@ -98,6 +101,7 @@ class EhrDocumentPage(View):
     total: int
     offset: int
     page_size: int
+    max_file_mb: int
 
 
 class PublicJwk(View):

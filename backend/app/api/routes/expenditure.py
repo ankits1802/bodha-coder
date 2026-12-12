@@ -9,7 +9,7 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.expenditure import Expenditure
 from app.api.routes.hq import HqActor
 from app.core.deps import Db
-from app.services import expenditure
+from app.services import costly_notes, expenditure
 
 router = APIRouter(tags=["hq"], route_class=ExactRoute)
 
@@ -25,4 +25,5 @@ async def spend(
     organization_id: str | None = None,
 ) -> dict[str, Any]:
     chosen = expenditure.SpendScope(practice_id, organization_id)
-    return await expenditure.expenditure(db, start=start, end=end, scope=chosen)
+    report = await expenditure.expenditure(db, start=start, end=end, scope=chosen)
+    return {**report, "costly": await costly_notes.costly_notes(db, start=start, end=end, scope=chosen)}

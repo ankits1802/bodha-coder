@@ -53,12 +53,15 @@ NOTE_NAME = "visit note.pdf"
 DEFAULT_CHARSET = "utf-8"
 MAX_PRACTITIONERS = 5
 UNREACHABLE_PARTS = (FhirMissing, FhirRefused, BadAnswer)
+BASE64_BYTES, BASE64_CHARS = 3, 4
+LARGEST_STORED_SIZE = 2**31 - 1
 
 
 class Refusal(Exception):
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, *, size: int | None = None) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.size = size
 
 
 @dataclass(frozen=True)
@@ -104,7 +107,7 @@ async def take_document(shelf: Shelf, document: DocumentReference) -> str:
         placed = await _placed(shelf, trail)
         outcome, note_id = await _stage(shelf, placed)
     except Refusal as refusal:
-        await _record(shelf, trail, REFUSED, reason=refusal.reason)
+        await _record(shelf, trail, REFUSED, reason=refusal.reason, size=refusal.size)
         return REFUSED
     await _record(shelf, trail, outcome, note_id=note_id, file=placed.file)
     return outcome
@@ -137,7 +140,7 @@ def _attachment(document: DocumentReference, max_bytes: int) -> Attachment:
     if attachment is None:
         raise Refusal("unsupported_format" if document.content else "no_attachment")
     if attachment.size is not None and attachment.size > max_bytes:
-        raise Refusal("too_large")
+        raise Refusal("too_large", size=attachment.size)
     return attachment
 
 
@@ -207,7 +210,7 @@ async def _download(shelf: Shelf, attachment: Attachment) -> tuple[bytes, str]:
             return decoded_data(attachment.data, limit), attachment.media_type
         data, served = await shelf.fhir.attachment(attachment.url or "", attachment.media_type, max_bytes=limit)
     except TooLarge as error:
-        raise Refusal("too_large") from error
+        raise Refusal("too_large", size=_offered_size(attachment)) from error
     except ForeignLink as error:
         raise Refusal("foreign_reference") from error
     except UNREACHABLE_PARTS as error:
@@ -252,6 +255,7 @@ async def _record(
     reason: str | None = None,
     note_id: str | None = None,
     file: UploadFile | None = None,
+    size: int | None = None,
 ) -> None:
     shelf.db.add(
         EhrDocument(
@@ -265,10 +269,22 @@ async def _record(
             reason=reason,
             note_id=note_id,
             file_sha256=hashlib.sha256(file.data).hexdigest() if file else None,
-            file_bytes=len(file.data) if file else None,
+            file_bytes=len(file.data) if file else _storable(size),
         )
     )
     await shelf.db.commit()
+
+
+def _storable(size: int | None) -> int | None:
+    return size if size is not None and 0 <= size <= LARGEST_STORED_SIZE else None
+
+
+def _offered_size(attachment: Attachment) -> int | None:
+    if attachment.size is not None:
+        return attachment.size
+    if attachment.data:
+        return len("".join(attachment.data.split())) * BASE64_BYTES // BASE64_CHARS
+    return None
 
 
 def _charset(attachment: Attachment) -> str:

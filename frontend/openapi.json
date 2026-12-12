@@ -4321,6 +4321,25 @@
         "title": "CodeVerifyBody",
         "type": "object"
       },
+      "CoderOption": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CoderOption",
+        "type": "object"
+      },
       "CodingComplianceCheck": {
         "additionalProperties": false,
         "properties": {
@@ -5387,6 +5406,94 @@
         "title": "CopiedTextProvider",
         "type": "object"
       },
+      "CostlyNote": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At"
+          },
+          "note_id": {
+            "title": "Note Id",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "practice_id": {
+            "title": "Practice Id",
+            "type": "string"
+          },
+          "practice_name": {
+            "title": "Practice Name",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "reads": {
+            "title": "Reads",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "note_id",
+          "practice_id",
+          "practice_name",
+          "provider_name",
+          "reads",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "last_read_at"
+        ],
+        "title": "CostlyNote",
+        "type": "object"
+      },
+      "CostlyNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CostlyNote"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "threshold_usd": {
+            "title": "Threshold Usd",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "threshold_usd",
+          "total",
+          "items"
+        ],
+        "title": "CostlyNotes",
+        "type": "object"
+      },
       "Created": {
         "additionalProperties": false,
         "properties": {
@@ -5893,11 +6000,24 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          },
+          "unread_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unread Pages",
+            "type": "array"
           }
         },
         "required": [
           "state",
-          "pages"
+          "pages",
+          "unread",
+          "unread_pages"
         ],
         "title": "DocumentWords",
         "type": "object"
@@ -6459,6 +6579,10 @@
             "title": "Items",
             "type": "array"
           },
+          "max_file_mb": {
+            "title": "Max File Mb",
+            "type": "integer"
+          },
           "offset": {
             "title": "Offset",
             "type": "integer"
@@ -6476,7 +6600,8 @@
           "items",
           "total",
           "offset",
-          "page_size"
+          "page_size",
+          "max_file_mb"
         ],
         "title": "EhrDocumentPage",
         "type": "object"
@@ -6491,6 +6616,17 @@
           "fetched_at": {
             "title": "Fetched At",
             "type": "string"
+          },
+          "file_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Bytes"
           },
           "id": {
             "title": "Id",
@@ -6549,7 +6685,8 @@
           "document_id",
           "outcome",
           "reason",
-          "note_id"
+          "note_id",
+          "file_bytes"
         ],
         "title": "EhrDocumentView",
         "type": "object"
@@ -6680,6 +6817,33 @@
           "started_at": {
             "title": "Started At",
             "type": "string"
+          },
+          "stop_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Limit"
+          },
+          "stopped_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "documents",
+                  "pages",
+                  "time"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By"
           }
         },
         "required": [
@@ -6692,7 +6856,9 @@
           "accepted",
           "duplicates",
           "refused",
-          "skipped"
+          "skipped",
+          "stopped_by",
+          "stop_limit"
         ],
         "title": "EhrPullRunView",
         "type": "object"
@@ -7847,6 +8013,9 @@
       "Expenditure": {
         "additionalProperties": false,
         "properties": {
+          "costly": {
+            "$ref": "#/components/schemas/CostlyNotes"
+          },
           "from": {
             "title": "From",
             "type": "string"
@@ -7884,7 +8053,8 @@
           "time_zone",
           "totals",
           "practices",
-          "unpriced_models"
+          "unpriced_models",
+          "costly"
         ],
         "title": "Expenditure",
         "type": "object"
@@ -15456,6 +15626,13 @@
           "checks": {
             "$ref": "#/components/schemas/Checks"
           },
+          "coders": {
+            "items": {
+              "$ref": "#/components/schemas/CoderOption"
+            },
+            "title": "Coders",
+            "type": "array"
+          },
           "complete": {
             "title": "Complete",
             "type": "integer"
@@ -15497,6 +15674,7 @@
           "payers",
           "security",
           "review",
+          "coders",
           "first_run"
         ],
         "title": "PracticeSetup",
@@ -19361,6 +19539,17 @@
             "title": "Ask Raise Approval",
             "type": "boolean"
           },
+          "auto_assign": {
+            "title": "Auto Assign",
+            "type": "boolean"
+          },
+          "auto_assign_coders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Auto Assign Coders",
+            "type": "array"
+          },
           "count_multiple_morbidities": {
             "title": "Count Multiple Morbidities",
             "type": "boolean"
@@ -19384,7 +19573,9 @@
           "sample_percent_correct",
           "sample_percent_lower",
           "sample_pass_percent",
-          "count_multiple_morbidities"
+          "count_multiple_morbidities",
+          "auto_assign",
+          "auto_assign_coders"
         ],
         "title": "ReviewSettings",
         "type": "object"
@@ -19399,6 +19590,20 @@
           "ask_raise_approval": {
             "title": "Ask Raise Approval",
             "type": "boolean"
+          },
+          "auto_assign": {
+            "default": false,
+            "title": "Auto Assign",
+            "type": "boolean"
+          },
+          "auto_assign_coders": {
+            "items": {
+              "maxLength": 36,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Auto Assign Coders",
+            "type": "array"
           },
           "count_multiple_morbidities": {
             "default": true,
@@ -21106,6 +21311,10 @@
             "title": "Cost Usd",
             "type": "number"
           },
+          "costly_notes": {
+            "title": "Costly Notes",
+            "type": "integer"
+          },
           "from": {
             "title": "From",
             "type": "string"
@@ -21123,7 +21332,8 @@
           "from",
           "to",
           "cost_usd",
-          "unpriced_analyses"
+          "unpriced_analyses",
+          "costly_notes"
         ],
         "title": "SpendToDate",
         "type": "object"
@@ -22334,6 +22544,20 @@
           "scored"
         ],
         "title": "UnitsComparison",
+        "type": "object"
+      },
+      "UploadLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "max_file_mb": {
+            "title": "Max File Mb",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_file_mb"
+        ],
+        "title": "UploadLimits",
         "type": "object"
       },
       "UploadResult": {
@@ -49548,6 +49772,75 @@
           }
         },
         "summary": "Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/uploads/limits": {
+      "get": {
+        "operationId": "limits_api_uploads_limits_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadLimits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Limits",
         "tags": [
           "uploads"
         ]

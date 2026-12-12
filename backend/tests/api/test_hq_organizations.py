@@ -204,4 +204,5 @@ async def test_the_overview_counts_every_organization_the_list_shows_and_spend_s
         "to": TODAY_UTC.isoformat(),
         "cost_usd": 0.0,
         "unpriced_analyses": 0,
+        "costly_notes": 0,
     }

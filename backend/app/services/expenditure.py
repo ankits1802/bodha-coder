@@ -16,12 +16,14 @@ from app.services.plans import PER_CHART
 from app.services.service_tiers import TIER_RATES_CENTS
 
 __all__ = [
+    "CONSUMED_TOKENS",
     "SPEND_TIME_ZONE",
     "PracticeRef",
     "SpendRow",
     "SpendScope",
     "expenditure",
     "month_to_date",
+    "range_bounds",
     "spend_figures",
     "spend_report",
     "spend_since",
@@ -65,9 +67,8 @@ class SpendScope:
 
 
 async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendScope) -> dict[str, Any]:
-    if end < start:
-        raise Invalid("the range must end on or after the day it starts")
-    conditions = [Analysis.finished_at >= _midnight(start), Analysis.finished_at < _midnight(end + timedelta(days=1))]
+    since, until = range_bounds(start, end)
+    conditions = [Analysis.finished_at >= since, Analysis.finished_at < until]
     listed = await _practices(db, scope)
     if scope.practice_id is not None or scope.organization_id is not None:
         if scope.organization_id is not None and await db.get(Organization, scope.organization_id) is None:
@@ -163,6 +164,12 @@ def _practice_view(practice: PracticeRef, group: list[SpendRow]) -> dict[str, An
 
 def _rank(cost: int, row: SpendRow) -> tuple[int, str, str]:
     return -cost, row.practice_name, row.practice_id
+
+
+def range_bounds(start: date, end: date) -> tuple[datetime, datetime]:
+    if end < start:
+        raise Invalid("the range must end on or after the day it starts")
+    return _midnight(start), _midnight(end + timedelta(days=1))
 
 
 def _midnight(day: date) -> datetime:

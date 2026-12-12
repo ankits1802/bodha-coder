@@ -7,7 +7,8 @@ from typing import Any
 from sqlalchemy import Exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import VOIDED, Note, PracticeMembership, utcnow
+from app.core.roles import CODER_ROLE
+from app.models import VOIDED, Note, User, utcnow
 from app.models.review_rounds import (
     APPROVABLE,
     CHANGED,
@@ -18,10 +19,10 @@ from app.models.review_rounds import (
     ReviewRound,
     RoundNote,
 )
+from app.services.memberships import active_members
 from app.services.round_sampling import passes
 
 __all__ = [
-    "CODER_ROLE",
     "SampleCheck",
     "advance",
     "assign_samples",
@@ -39,7 +40,6 @@ __all__ = [
     "skip",
 ]
 
-CODER_ROLE = "coder"
 WIDEN_SEED_OFFSET = 1
 
 
@@ -262,16 +262,7 @@ async def _widen(db: AsyncSession, round_: ReviewRound, members: list[RoundNote]
 
 
 async def _coders(db: AsyncSession, practice_id: str) -> list[str]:
-    rows = await db.scalars(
-        select(PracticeMembership.user_id)
-        .where(
-            PracticeMembership.practice_id == practice_id,
-            PracticeMembership.role == CODER_ROLE,
-            PracticeMembership.status == "active",
-            PracticeMembership.ended_at.is_(None),
-        )
-        .order_by(PracticeMembership.user_id)
-    )
+    rows = await db.scalars(active_members(practice_id, User.id, roles=(CODER_ROLE,)).order_by(User.id))
     return list(rows.all())
 
 

@@ -5,6 +5,7 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
 import { getHqExpenditure, type SpendScope } from "@/lib/api/hq";
+import { CostlyNotesPanel } from "../spend/CostlyNotesPanel";
 import { HQ_TEXT } from "../strings";
 import { SpendFilters } from "../spend/SpendFilters";
 import { rangeFrom, utcToday } from "../spend/spendModel";
@@ -37,6 +38,7 @@ export function SpendTab({ scope }: { scope: SpendScope }) {
             <Panel aria-label={words.tableLabel}>
               <SpendTable practices={data.practices} />
             </Panel>
+            <CostlyNotesPanel costly={data.costly} showPractice={!scope.practice_id} />
           </>
         )}
       </RemoteView>

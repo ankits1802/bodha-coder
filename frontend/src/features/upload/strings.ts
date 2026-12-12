@@ -55,6 +55,7 @@ export const UPLOAD_TEXT = {
     previewFailed: (count: number) =>
       count === 1 ? "1 file could not be read. Choose its provider, date and place." : `${files(count)} could not be read. Choose the provider, date and place for each.`,
     tooLarge: (name: string) => `${name} is too large to upload`,
+    overLimit: (size: string, limit: number) => `Too large: ${size}, limit ${formatCount(limit)} MB`,
   },
   table: {
     patient: "Patient",
@@ -177,6 +178,8 @@ export const UPLOAD_TEXT = {
     duplicateCount: (count: number) => (count === 1 ? "1 file was already uploaded." : `${files(count)} were already uploaded.`),
     sameVisits: (names: string) => `Same visit, left out: ${names}`,
     sameVisitCount: (count: number) => (count === 1 ? "1 file was left out as the same visit." : `${files(count)} were left out as the same visit.`),
+    refused: (name: string, reason: string) => `${name} · ${reason}`,
+    refusedCount: (count: number) => (count === 1 ? "1 file was left out." : `${files(count)} were left out.`),
     today: "Go to Today",
     queue: "Open in the review queue",
     more: "Upload more",

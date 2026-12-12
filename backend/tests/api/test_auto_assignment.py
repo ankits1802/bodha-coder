@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+from sqlalchemy import select
+
+from app.core.db import SessionFactory
+from app.models import NoteChange
+from app.services.auto_assignment import NOT_A_CODER
+from tests.api.return_helpers import matching_report_with_critical_risk
+from tests.api.review_helpers import REVIEW_SETTINGS, access_rows, review_settings
+from tests.batches import note_ids_by_file
+from tests.builders import Harness, Practice, invite_member, practice_with_provider, read_next_note, upload_note
+from tests.fakes import NOTE_TEXT, text_pdf
+
+AVERY = {"name": "Avery Lane", "email": "avery@lakeside.example.com", "role": "coder"}
+BLAKE = {"name": "Blake Moss", "email": "blake@lakeside.example.com", "role": "coder"}
+CASEY = {"name": "Casey Ito", "email": "casey@lakeside.example.com", "role": "cdi"}
+
+
+def _file(day: str) -> str:
+    return f"{day} - REYES MARISOL - 99215 - Progress.pdf"
+
+
+async def _read(harness: Harness, icd_catalog, practice: Practice, day: str, report=None) -> str:
+    uploaded = await upload_note(harness, practice, file_name=_file(day), day=day)
+    assert uploaded.status_code == 200, uploaded.text
+    await read_next_note(harness, icd_catalog, report)
+    return (await note_ids_by_file(harness, practice))[_file(day)]
+
+
+async def _assignee(harness: Harness, practice: Practice, note_id: str) -> str | None:
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+    return detail["note"]["assignee_name"]
+
+
+async def _team(harness: Harness) -> tuple[Practice, dict[str, str]]:
+    practice = await practice_with_provider(harness)
+    people = {person["name"]: await invite_member(harness, practice, **person) for person in (BLAKE, AVERY, CASEY)}
+    return practice, people
+
+
+async def test_notes_stay_unassigned_until_an_admin_turns_it_on(harness, icd_catalog):
+    practice, _ = await _team(harness)
+
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+
+    setup = (await harness.client.get("/api/practice/setup", headers=practice.admin)).json()
+    assert (setup["review"]["auto_assign"], setup["review"]["auto_assign_coders"]) == (False, [])
+    assert await _assignee(harness, practice, note_id) is None
+
+
+async def test_each_new_note_goes_to_the_active_coder_with_the_fewest_open_notes(harness, icd_catalog):
+    practice, people = await _team(harness)
+    setup = (await harness.client.get("/api/practice/setup", headers=practice.admin)).json()
+    assert setup["coders"] == [
+        {"id": people["Avery Lane"], "name": "Avery Lane"},
+        {"id": people["Blake Moss"], "name": "Blake Moss"},
+    ]
+    assert (await review_settings(harness, practice, auto_assign=True)).status_code == 200
+
+    first = await _read(harness, icd_catalog, practice, "2026-11-24")
+    second = await _read(harness, icd_catalog, practice, "2026-11-23")
+    third = await _read(harness, icd_catalog, practice, "2026-11-22")
+
+    assert [await _assignee(harness, practice, note) for note in (first, second, third)] == [
+        "Avery Lane",
+        "Blake Moss",
+        "Avery Lane",
+    ]
+
+
+async def test_an_automatic_assignment_is_in_the_history_and_the_access_log_as_bodha(harness, icd_catalog):
+    practice, people = await _team(harness)
+    await review_settings(harness, practice, auto_assign=True)
+
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+    assert [(row["field"], row["old"], row["new"], row["by"]) for row in detail["history"]["changes"]] == [
+        ("assignee", None, "Avery Lane", None)
+    ]
+    async with SessionFactory() as db:
+        [change] = (await db.scalars(select(NoteChange).where(NoteChange.note_id == note_id))).all()
+    assert (change.actor_id, change.new_value) == (None, people["Avery Lane"])
+    rows = await access_rows(harness, practice)
+    assert ("Bodha", "assigned", "to Avery Lane") in [
+        (row["actor"], row["action"], row["detail"]) for row in rows if row["note_id"] == note_id
+    ]
+
+
+async def test_a_note_someone_assigned_or_unassigned_by_hand_is_never_assigned_again(harness, icd_catalog):
+    practice, people = await _team(harness)
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+    for user_id in (people["Blake Moss"], None):
+        body = {"note_ids": [note_id], "user_id": user_id}
+        assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=body)).status_code == 200
+    await review_settings(harness, practice, auto_assign=True)
+
+    replaced = await harness.client.post(
+        f"/api/notes/{note_id}/document",
+        headers=practice.admin,
+        files={"file": ("visit.pdf", text_pdf(f"{NOTE_TEXT} Corrected."), "application/pdf")},
+    )
+    assert replaced.status_code == 200, replaced.text
+    await read_next_note(harness, icd_catalog)
+
+    assert await _assignee(harness, practice, note_id) is None
+
+
+async def test_a_note_for_compliance_is_left_for_compliance(harness, icd_catalog):
+    practice, _ = await _team(harness)
+    await review_settings(harness, practice, auto_assign=True)
+
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24", matching_report_with_critical_risk())
+
+    note = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["note"]
+    assert (note["lane"], note["assignee_name"]) == ("compliance", None)
+
+
+async def test_only_the_chosen_coders_get_notes_and_only_coders_can_be_chosen(harness, icd_catalog):
+    practice, people = await _team(harness)
+
+    saved = await review_settings(harness, practice, auto_assign=True, auto_assign_coders=[people["Blake Moss"]])
+    refused = await review_settings(harness, practice, auto_assign=True, auto_assign_coders=[people["Casey Ito"]])
+
+    assert saved.json() == {**REVIEW_SETTINGS, "auto_assign": True, "auto_assign_coders": [people["Blake Moss"]]}
+    assert (refused.status_code, refused.json()["message"]) == (422, NOT_A_CODER)
+    note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+    assert await _assignee(harness, practice, note_id) == "Blake Moss"

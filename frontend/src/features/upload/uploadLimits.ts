@@ -1,0 +1,25 @@
+import { formatMegabytes, MEGABYTE } from "@/lib/format";
+import { UPLOAD_TEXT } from "./strings";
+import type { UploadEntry } from "./uploadEntries";
+
+export interface RefusedFile {
+  name: string;
+  reason: string;
+}
+
+export function sizeRefusal(file: File, maxFileMb: number): string | null {
+  return file.size > maxFileMb * MEGABYTE ? UPLOAD_TEXT.files.overLimit(formatMegabytes(file.size), maxFileMb) : null;
+}
+
+export function refusedForSize(entry: UploadEntry, maxFileMb: number): UploadEntry {
+  const refusal = sizeRefusal(entry.file, maxFileMb);
+  return refusal === null ? entry : { ...entry, pageOne: "refused", refusal };
+}
+
+export function refusedFiles(entries: readonly UploadEntry[]): RefusedFile[] {
+  return entries.filter((entry) => entry.pageOne === "refused").map((entry) => ({ name: entry.file.name, reason: entry.refusal ?? "" }));
+}
+
+export function refusalLine(file: RefusedFile): string {
+  return file.reason.startsWith(file.name) ? file.reason : UPLOAD_TEXT.done.refused(file.name, file.reason);
+}

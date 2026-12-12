@@ -8,6 +8,7 @@ import type { UploadResult } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
 import { canStartUpload, includedEntries, type References, type UploadEntry } from "../uploadEntries";
+import { refusedFiles } from "../uploadLimits";
 import { useUploadEntries } from "../useUploadEntries";
 import { useUploadSending } from "../useUploadSending";
 import { DropZone } from "./FilePicker";
@@ -19,6 +20,7 @@ import { UploadProgress } from "./UploadProgress";
 
 interface UploadWorkspaceProps {
   references: References;
+  maxFileMb: number;
   onUploaded: () => void;
 }
 
@@ -28,11 +30,11 @@ function SkippedFiles({ names }: { names: string[] }) {
   return <InlineAlert tone="warn">{names.length > NAMES_LISTED ? words.onlyNotesCount(names.length) : words.onlyNotes(names.join(", "))}</InlineAlert>;
 }
 
-export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps) {
+export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWorkspaceProps) {
   const [visitType, setVisitType] = useState<string>(VISIT_TYPES[0]);
   const [result, setResult] = useState<UploadResult | null>(null);
   const [page, setPage] = useState(0);
-  const files = useUploadEntries(references);
+  const files = useUploadEntries(references, maxFileMb);
   const sending = useUploadSending(files.removeSent);
   const included = includedEntries(files.entries);
 
@@ -62,7 +64,7 @@ export function UploadWorkspace({ references, onUploaded }: UploadWorkspaceProps
     flushSync(() => setPage(filePageOf(files.entries.indexOf(entry))));
   }
 
-  if (result) return <UploadDone result={result} onMore={more} />;
+  if (result) return <UploadDone result={result} refused={refusedFiles(files.entries)} onMore={more} />;
   if (sending.progress) return <UploadProgress progress={sending.progress} />;
   if (files.entries.length === 0) {
     return (

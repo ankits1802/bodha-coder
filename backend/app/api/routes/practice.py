@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated, Any
 
@@ -37,6 +38,7 @@ from app.core.roles import ADMINS, COMPLIANCE, STAFF_ROLES
 from app.models import PlaceOfService, Provider, utcnow
 from app.services import (
     access_log_reports,
+    auto_assignment,
     first_run,
     mips_lists,
     payers,
@@ -64,6 +66,7 @@ async def setup(db: Db, actor: Admin) -> dict[str, Any]:
             "access_log_years": practice.access_log_years,
         },
         "review": practice_setup.review_settings(practice),
+        "coders": [asdict(coder) for coder in await auto_assignment.active_coders(db, practice.id)],
     }
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -26,7 +26,7 @@ __all__ = [
     "words_file",
 ]
 
-WORDS_VERSION = 1
+WORDS_VERSION = 2
 WORDS_TYPE = "application/json"
 WAITING = "waiting"
 WORDS_STATES = (*OCR_OUTCOMES, WAITING)
@@ -43,13 +43,14 @@ class WordsPage(BaseModel):
 class WordsFile(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    version: Literal[1]
+    version: Literal[1, 2]
     pages: list[WordsPage]
+    skipped: list[int] = Field(default_factory=list)
 
 
-def words_file(pages: Mapping[int, PageLines]) -> bytes:
+def words_file(pages: Mapping[int, PageLines], skipped: Sequence[int]) -> bytes:
     read = [WordsPage(page=number, lines=[list(line) for line in pages[number]]) for number in sorted(pages)]
-    return WordsFile(version=WORDS_VERSION, pages=read).model_dump_json().encode()
+    return WordsFile(version=WORDS_VERSION, pages=read, skipped=sorted(skipped)).model_dump_json().encode()
 
 
 def stored_words(data: bytes) -> WordsFile:
@@ -67,8 +68,13 @@ def shows_words(words: dict[str, Any]) -> bool:
 async def document_words(db: AsyncSession, store: ObjectStore, note: Note) -> dict[str, Any]:
     run = await current_run(db, note)
     if run is None:
-        return {"state": WAITING, "pages": []}
+        return {"state": WAITING, "pages": [], "unread": 0, "unread_pages": []}
     if run.words_key is None:
-        return {"state": run.outcome, "pages": []}
+        return {"state": run.outcome, "pages": [], "unread": run.pages_skipped, "unread_pages": []}
     stored = stored_words(await store.get(run.words_key))
-    return {"state": run.outcome, "pages": stored.model_dump(mode="json")["pages"]}
+    return {
+        "state": run.outcome,
+        "pages": stored.model_dump(mode="json")["pages"],
+        "unread": run.pages_skipped,
+        "unread_pages": stored.skipped,
+    }

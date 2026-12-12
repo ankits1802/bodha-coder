@@ -15,6 +15,10 @@ class DocumentUnreadable(ValueError):
     pass
 
 
+class DocumentProtected(DocumentUnreadable):
+    pass
+
+
 @dataclass(frozen=True)
 class DocumentText:
     text: str
@@ -63,7 +67,7 @@ def read_first_page_text(pdf: bytes) -> str:
 def opened_pdf(pdf: bytes) -> PdfReader:
     reader = PdfReader(BytesIO(pdf))
     if reader.is_encrypted:
-        raise DocumentUnreadable("the PDF is password protected")
+        raise DocumentProtected("the PDF is password protected")
     return reader
 
 

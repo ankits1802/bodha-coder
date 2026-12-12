@@ -4,8 +4,9 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.errors import Invalid
-from app.services.note_files import is_note_file, note_file
+from app.services.note_files import is_note_file, megabytes, note_file, readable_first_page
 from tests.fakes import text_pdf
+from tests.large_notes import protected_pdf, sized_pdf
 from tests.word_documents import LEGACY_DOC, VISIT_DOCX_BLOCKS, docx_bytes
 
 WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -42,7 +43,8 @@ def test_a_word_file_over_the_upload_size_is_refused_before_it_is_unpacked(monke
     monkeypatch.setattr(get_settings(), "max_upload_mb", 0)
     with pytest.raises(Invalid) as refused:
         note_file("visit.docx", docx_bytes(VISIT_DOCX_BLOCKS))
-    assert refused.value.message == "visit.docx is larger than 0 MB"
+    assert refused.value.message.startswith("visit.docx is too large: ")
+    assert refused.value.message.endswith(" MB, limit 0 MB")
 
 
 @pytest.mark.parametrize(
@@ -59,3 +61,30 @@ def test_a_word_file_over_the_upload_size_is_refused_before_it_is_unpacked(monke
 )
 def test_note_files_are_known_by_name_or_type(name, content_type, expected):
     assert is_note_file(name, content_type) is expected
+
+
+@pytest.mark.parametrize(
+    ("size", "shown"),
+    [
+        (1, "0.1 MB"),
+        (1024 * 1024, "1 MB"),
+        (1024 * 1024 + 1, "1.1 MB"),
+        (52 * 1024 * 1024, "52 MB"),
+        (40 * 1024 * 1024 + 200 * 1024, "40.2 MB"),
+    ],
+)
+def test_a_size_is_shown_in_tenths_of_a_megabyte_rounded_up(size, shown):
+    assert megabytes(size) == shown
+
+
+def test_a_file_over_the_limit_names_its_size_and_the_limit(monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_upload_mb", 1)
+    with pytest.raises(Invalid) as refused:
+        note_file("scan.pdf", sized_pdf(21))
+    assert refused.value.message == "scan.pdf is too large: 2.1 MB, limit 1 MB"
+
+
+def test_page_one_of_a_password_protected_pdf_is_refused_in_plain_words():
+    with pytest.raises(Invalid) as refused:
+        readable_first_page("locked.pdf", protected_pdf())
+    assert refused.value.message == "locked.pdf is password protected; save it without a password"

@@ -7,11 +7,13 @@ import type { UploadResult } from "@/lib/api/types";
 import { UPLOAD_TEXT } from "../strings";
 import { useFocusWhen } from "../useFocusWhen";
 import { batchQueueHref } from "../uploadHistory";
+import { refusalLine, type RefusedFile } from "../uploadLimits";
 
 export const NAMES_LISTED = 5;
 
 interface UploadDoneProps {
   result: UploadResult;
+  refused?: readonly RefusedFile[];
   onMore: () => void;
 }
 
@@ -20,7 +22,21 @@ function LeftOut({ names, listed, counted }: { names: string[]; listed: (names: 
   return <InlineAlert tone="warn">{names.length > NAMES_LISTED ? counted(names.length) : listed(names.join(", "))}</InlineAlert>;
 }
 
-export function UploadDone({ result, onMore }: UploadDoneProps) {
+function RefusedFiles({ files }: { files: readonly RefusedFile[] }) {
+  if (files.length === 0) return null;
+  if (files.length > NAMES_LISTED) return <InlineAlert tone="bad">{UPLOAD_TEXT.done.refusedCount(files.length)}</InlineAlert>;
+  return (
+    <InlineAlert tone="bad">
+      <span className="flex flex-col gap-0.5">
+        {files.map((file, index) => (
+          <span key={`${file.name}-${index}`}>{refusalLine(file)}</span>
+        ))}
+      </span>
+    </InlineAlert>
+  );
+}
+
+export function UploadDone({ result, refused = [], onMore }: UploadDoneProps) {
   const words = UPLOAD_TEXT.done;
   const heading = useFocusWhen<HTMLHeadingElement>(true);
   const accepted = result.accepted.length;
@@ -33,6 +49,7 @@ export function UploadDone({ result, onMore }: UploadDoneProps) {
       {accepted > 0 ? <InlineAlert tone="ok">{words.accepted(accepted)}</InlineAlert> : null}
       <LeftOut names={result.duplicates} listed={words.duplicates} counted={words.duplicateCount} />
       <LeftOut names={result.same_visits} listed={words.sameVisits} counted={words.sameVisitCount} />
+      <RefusedFiles files={refused} />
       <div className="flex flex-wrap gap-2.5">
         {accepted > 0 ? (
           <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">

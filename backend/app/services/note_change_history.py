@@ -19,7 +19,7 @@ LABELLED_FIELDS = ("assignee", "payer")
 
 def record_note_change(
     db: AsyncSession,
-    actor: Actor,
+    actor: Actor | None,
     note: Note,
     field: str,
     *,
@@ -27,9 +27,8 @@ def record_note_change(
     new: str | None,
     reason: str | None = None,
 ) -> None:
-    db.add(
-        NoteChange(note_id=note.id, actor_id=actor.user.id, field=field, old_value=old, new_value=new, reason=reason)
-    )
+    actor_id = actor.user.id if actor is not None else None
+    db.add(NoteChange(note_id=note.id, actor_id=actor_id, field=field, old_value=old, new_value=new, reason=reason))
 
 
 async def note_change_rows(db: AsyncSession, note_id: str, practice_id: str) -> list[dict[str, Any]]:

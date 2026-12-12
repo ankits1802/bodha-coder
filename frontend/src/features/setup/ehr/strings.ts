@@ -7,6 +7,7 @@ import type {
   EhrPullOutcome,
   EhrPullReason,
   EhrStatus,
+  EhrStopLimit,
 } from "@/lib/api/types";
 
 export const EHR_TEXT = {
@@ -72,6 +73,13 @@ export const EHR_TEXT = {
     running: "Running",
     interrupted: "Interrupted",
   } satisfies Record<EhrPullOutcome, string>,
+  stops: {
+    documents: (limit: number) => `Stopped at ${limit} documents`,
+    pages: (limit: number) => `Stopped at ${limit} result pages`,
+    time: (seconds: number) => `Stopped after ${Math.round(seconds / 60)} minutes`,
+  } satisfies Record<EhrStopLimit, (limit: number) => string>,
+  tooLarge: (size: string, limit: number) => `Too large (${size}, limit ${limit} MB)`,
+  tooLargeUnknown: (limit: number) => `Too large (over the ${limit} MB limit)`,
   runCounts: (run: { accepted: number; duplicates: number; refused: number; skipped: number }) =>
     `${run.accepted} accepted, ${run.duplicates} already uploaded, ${run.refused} refused, ${run.skipped} skipped`,
   runReasons: {

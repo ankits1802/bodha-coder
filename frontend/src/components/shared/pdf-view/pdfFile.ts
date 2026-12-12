@@ -31,7 +31,13 @@ export interface ScanPage {
   lines: readonly (readonly ScanWord[])[];
 }
 
-export type LoadScanWords = (signal: AbortSignal) => Promise<readonly ScanPage[]>;
+export interface ScanReading {
+  pages: readonly ScanPage[];
+  unread: number;
+  unreadPages: readonly number[];
+}
+
+export type LoadScanWords = (signal: AbortSignal) => Promise<ScanReading>;
 
 export interface PdfRender {
   done: Promise<void>;

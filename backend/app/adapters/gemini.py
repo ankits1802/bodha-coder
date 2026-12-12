@@ -13,6 +13,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from app.adapters.gemini_limits import ANSWER_TOO_LONG, OUTPUT_CUT, input_too_long
 from app.ai.contracts import ModelReply
 from app.ai.errors import (
     ModelError,
@@ -20,6 +21,7 @@ from app.ai.errors import (
     ModelRateLimited,
     ModelRefused,
     ModelRequestRejected,
+    ModelTooLong,
     ModelUnavailable,
 )
 from app.core.config import Settings
@@ -329,6 +331,9 @@ def _model_error(error: Exception, name: str) -> ModelError | None:
         return ModelRateLimited(f"Gemini {name} was over its quota ({type(error).__name__}).", status=status)
     if is_transient_error(error):
         return ModelUnavailable(f"Gemini {name} failed after retries ({type(error).__name__}).", status=status)
+    too_long = input_too_long(error)
+    if too_long is not None:
+        return too_long
     if isinstance(error, genai_errors.APIError) and error.code == PAYMENT_REQUIRED:
         return ModelRequestRejected("The Gemini account has no credits left (HTTP 402).", status=error.code)
     if isinstance(error, genai_errors.APIError):
@@ -339,6 +344,8 @@ def _model_error(error: Exception, name: str) -> ModelError | None:
 
 
 def _schema_may_be_at_fault(error: ModelError) -> bool:
+    if isinstance(error, ModelTooLong):
+        return False
     if isinstance(error, ModelRequestRejected):
         return error.status is None or error.status == BAD_REQUEST
     return isinstance(error, ModelUnavailable) and error.status == SERVER_ERROR
@@ -362,6 +369,8 @@ def _raise_if_refused(response: types.GenerateContentResponse) -> None:
     reason = _finish_reason(response)
     if reason in _REFUSAL_FINISH_REASONS:
         raise ModelRefused(f"Gemini stopped the answer ({reason}).")
+    if reason == OUTPUT_CUT:
+        raise ModelTooLong(ANSWER_TOO_LONG)
 
 
 def _finish_reason(response: types.GenerateContentResponse) -> str | None:

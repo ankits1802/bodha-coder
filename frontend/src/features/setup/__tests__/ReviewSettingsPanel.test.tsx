@@ -2,20 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { saveReviewSettings } from "@/lib/api/practice";
-import type { ReviewSettings } from "@/lib/api/types";
 import { ReviewSettingsPanel } from "../ReviewSettingsPanel";
 import { chooseSample, percentDraft, sampleChoice } from "../reviewSettingsForm";
+import { CODERS, DEFAULTS } from "./reviewSettingsFixtures";
 
 vi.mock("@/lib/api/practice", () => ({ saveReviewSettings: vi.fn() }));
 
-const DEFAULTS: ReviewSettings = {
-  ask_lower_acceptance: true,
-  ask_raise_approval: false,
-  count_multiple_morbidities: true,
-  sample_percent_correct: 5,
-  sample_percent_lower: 10,
-  sample_pass_percent: 95,
-};
 const LOWER = "Ask the provider to accept a lower visit level";
 const RAISE = "Ask the provider to approve a higher visit level";
 const MORBIDITIES = "Count multiple morbidities requiring intensive management as High";
@@ -29,7 +21,7 @@ function presets(name: string) {
 
 describe("review workflow settings", () => {
   it("shows the two sample shares as presets and the pass mark as a field", () => {
-    render(<ReviewSettingsPanel settings={DEFAULTS} onSaved={vi.fn()} />);
+    render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={vi.fn()} />);
 
     expect(presets(CORRECT).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["2%", "5%", "10%", "Other"]);
     expect(presets(CORRECT).getByRole("radio", { name: "5%" })).toHaveAttribute("aria-checked", "true");
@@ -43,7 +35,7 @@ describe("review workflow settings", () => {
     const onSaved = vi.fn();
     const next = { ...DEFAULTS, ask_raise_approval: true, sample_percent_correct: 2 };
     vi.mocked(saveReviewSettings).mockResolvedValue(next);
-    render(<ReviewSettingsPanel settings={DEFAULTS} onSaved={onSaved} />);
+    render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={onSaved} />);
     expect(screen.getByRole("switch", { name: LOWER })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
@@ -59,7 +51,7 @@ describe("review workflow settings", () => {
     const user = userEvent.setup();
     const next = { ...DEFAULTS, count_multiple_morbidities: false };
     vi.mocked(saveReviewSettings).mockResolvedValue(next);
-    render(<ReviewSettingsPanel settings={DEFAULTS} onSaved={vi.fn()} />);
+    render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={vi.fn()} />);
     expect(screen.getByRole("switch", { name: MORBIDITIES })).toHaveAttribute("aria-checked", "true");
 
     await user.click(screen.getByRole("switch", { name: MORBIDITIES }));
@@ -71,7 +63,7 @@ describe("review workflow settings", () => {
   it("shows the number field under Other and saves the share typed there", async () => {
     const user = userEvent.setup();
     vi.mocked(saveReviewSettings).mockResolvedValue({ ...DEFAULTS, sample_percent_lower: 25 });
-    render(<ReviewSettingsPanel settings={DEFAULTS} onSaved={vi.fn()} />);
+    render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={vi.fn()} />);
 
     await user.click(presets(BILLED_LOWER).getByRole("radio", { name: "Other" }));
     const field = screen.getByRole("textbox", { name: `${BILLED_LOWER}, %` });
@@ -86,7 +78,7 @@ describe("review workflow settings", () => {
 
   it("opens on Other with the stored share when it is not a preset, and refuses one over 100", async () => {
     const user = userEvent.setup();
-    render(<ReviewSettingsPanel settings={{ ...DEFAULTS, sample_percent_correct: 7 }} onSaved={vi.fn()} />);
+    render(<ReviewSettingsPanel settings={{ ...DEFAULTS, sample_percent_correct: 7 }} coders={CODERS} onSaved={vi.fn()} />);
 
     expect(presets(CORRECT).getByRole("radio", { name: "Other" })).toHaveAttribute("aria-checked", "true");
     const field = screen.getByRole("textbox", { name: `${CORRECT}, %` });
@@ -101,7 +93,7 @@ describe("review workflow settings", () => {
 
   it("refuses a pass mark under 50 beside the field and keeps Save off", async () => {
     const user = userEvent.setup();
-    render(<ReviewSettingsPanel settings={DEFAULTS} onSaved={vi.fn()} />);
+    render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={vi.fn()} />);
 
     await user.clear(screen.getByRole("textbox", { name: PASS }));
     await user.type(screen.getByRole("textbox", { name: PASS }), "40");
@@ -113,7 +105,7 @@ describe("review workflow settings", () => {
 
 describe("sample presets", () => {
   it("keeps Other chosen while its number happens to match a preset", () => {
-    const draft = chooseSample(percentDraft(DEFAULTS), "sample_percent_correct", "other");
+    const draft = chooseSample(percentDraft(DEFAULTS, CODERS), "sample_percent_correct", "other");
     expect(sampleChoice(draft, "sample_percent_correct")).toBe("other");
     expect(draft.sample_percent_correct).toBe("5");
     const back = chooseSample(draft, "sample_percent_correct", "10");
