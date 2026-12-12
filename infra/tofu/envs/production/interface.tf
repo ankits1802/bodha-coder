@@ -186,6 +186,26 @@ variable "database_password_version" {
   default = 1
 }
 
+variable "reader_count" {
+  type    = number
+  default = 1
+
+  validation {
+    condition     = contains([0, 1], var.reader_count)
+    error_message = "reader_count is 0 or 1 reader task."
+  }
+}
+
+variable "database_max_connections" {
+  type    = number
+  default = 80
+
+  validation {
+    condition     = var.database_max_connections >= 75
+    error_message = "database_max_connections is SHOW max_connections; it must hold 69 task connections during a release, one break-glass session and the 5 RDS reserves."
+  }
+}
+
 output "app_url" {
   value = module.app.app_url
 }

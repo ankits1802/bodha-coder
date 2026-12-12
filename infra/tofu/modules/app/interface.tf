@@ -78,8 +78,13 @@ variable "image_tag" {
   type = string
 }
 
-variable "desired_count" {
-  type = number
+variable "desired_counts" {
+  type = map(number)
+
+  validation {
+    condition     = alltrue([for name in ["api", "worker", "reader", "web"] : contains(keys(var.desired_counts), name)])
+    error_message = "desired_counts names a task count for api, worker, reader and web."
+  }
 }
 
 variable "public_url" {

@@ -63,7 +63,18 @@ locals {
   shared_secrets = concat([
     { name = "DATABASE_URL", valueFrom = var.secret_arns[var.runtime_database ? "runtime-database-url" : "database-url"] },
   ], local.base_secrets, local.error_report_secrets.python)
-  ehr_secrets = [{ name = "EHR_KEY_ENCRYPTION_KEY", valueFrom = var.secret_arns["ehr-key-encryption-key"] }]
+  ehr_secrets    = [{ name = "EHR_KEY_ENCRYPTION_KEY", valueFrom = var.secret_arns["ehr-key-encryption-key"] }]
+  reads_per_task = 16
+  reading_roles = {
+    worker = { role = "all", pool = local.reads_per_task + 7 }
+    reader = { role = "reader", pool = local.reads_per_task }
+  }
+  reading_environment = { for name, reading in local.reading_roles : name => [
+    { name = "WORKER_ROLE", value = reading.role },
+    { name = "AI_WORKERS", value = tostring(local.reads_per_task) },
+    { name = "DATABASE_POOL_SIZE", value = tostring(reading.pool) },
+    { name = "DATABASE_MAX_OVERFLOW", value = "0" },
+  ] }
   migration_secrets = concat([
     { name = "DATABASE_URL", valueFrom = var.secret_arns["database-url"] },
     { name = "MIGRATION_DATABASE_URL", valueFrom = var.secret_arns["database-url"] },
@@ -89,12 +100,23 @@ locals {
     worker = {
       image       = local.api_image
       command     = ["worker"]
-      cpu         = 256
-      memory      = 1024
+      cpu         = 512
+      memory      = 2048
       role        = aws_iam_role.app.arn
       port        = null
       stop        = 120
-      environment = local.shared_environment
+      environment = concat(local.shared_environment, local.reading_environment.worker)
+      secrets     = concat(local.shared_secrets, local.clearinghouse_secrets, local.ehr_secrets)
+    }
+    reader = {
+      image       = local.api_image
+      command     = ["worker"]
+      cpu         = 512
+      memory      = 2048
+      role        = aws_iam_role.app.arn
+      port        = null
+      stop        = 120
+      environment = concat(local.shared_environment, local.reading_environment.reader)
       secrets     = concat(local.shared_secrets, local.clearinghouse_secrets, local.ehr_secrets)
     }
     migrate = {

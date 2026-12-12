@@ -15,7 +15,7 @@ api_image="${ECR_API_REPOSITORY}:${TAG}"
 web_image="${ECR_WEB_REPOSITORY}:${TAG}"
 
 declare -A revisions
-for name in api worker migrate bootstrap; do
+for name in api worker reader migrate bootstrap; do
   revisions[$name]="$(register "$name" "$api_image")"
 done
 revisions[web]="$(register web "$web_image")"
@@ -31,9 +31,9 @@ if [ "$exit_code" != "0" ]; then
   exit 1
 fi
 
-for name in api worker web; do
+for name in api worker reader web; do
   aws ecs update-service --cluster "$ECS_CLUSTER" --service "$name" --task-definition "${revisions[$name]}" \
     --query service.serviceName --output text
 done
-aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services api worker web
+aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services api worker reader web
 echo "Released ${TAG}."
