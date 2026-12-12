@@ -4,6 +4,7 @@ import csv
 import gzip
 import io
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -11,8 +12,9 @@ from pathlib import Path
 from app.codes.artefacts import read_manifest, verified_bytes
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-RELEASES = ("2026", "2027")
+RELEASES = ("2025", "2026", "2027")
 FISCAL_YEAR_START_MONTH = 10
+FISCAL_YEAR_END = (9, 30)
 _UNDOTTED = re.compile(r"^[A-TV-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$")
 
 
@@ -46,6 +48,29 @@ def fiscal_year_for(service_date: date) -> str:
     return str(year)
 
 
+def served_from(releases: Collection[str] = RELEASES) -> date:
+    return date(int(min(releases)) - 1, FISCAL_YEAR_START_MONTH, 1)
+
+
+def served_through(releases: Collection[str] = RELEASES) -> date:
+    return date(int(max(releases)), *FISCAL_YEAR_END)
+
+
+def code_set_gap(service_date: date, releases: Collection[str] = RELEASES) -> str | None:
+    if fiscal_year_for(service_date) in releases:
+        return None
+    first, last = served_from(releases), served_through(releases)
+    if service_date < first:
+        return f"No code set for dates of service before {_written(first)}"
+    if service_date > last:
+        return f"No code set for dates of service after {_written(last)}"
+    return f"No code set for dates of service in fiscal year {fiscal_year_for(service_date)}"
+
+
+def _written(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"
+
+
 class IcdRelease:
     def __init__(self, release: str, codes: dict[str, IcdCode]) -> None:
         self.release = release
@@ -77,11 +102,14 @@ class IcdCatalog:
     def __init__(self, releases: dict[str, IcdRelease]) -> None:
         self._releases = releases
 
+    def covers(self, service_date: date) -> bool:
+        return fiscal_year_for(service_date) in self._releases
+
     def for_service_date(self, service_date: date) -> IcdRelease:
-        release = fiscal_year_for(service_date)
-        if release not in self._releases:
-            raise IcdReleaseUnavailable(f"ICD-10-CM release {release} is not loaded for service date {service_date}")
-        return self._releases[release]
+        gap = code_set_gap(service_date, self._releases)
+        if gap is not None:
+            raise IcdReleaseUnavailable(gap)
+        return self._releases[fiscal_year_for(service_date)]
 
     def describe(self, code: str, service_date: date) -> str | None:
         entry = self.for_service_date(service_date).get(code)

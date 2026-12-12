@@ -40,7 +40,8 @@ __all__ = [
 ]
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-CALENDAR_YEARS = ("2026", "2027")
+CALENDAR_YEARS = ("2025", "2026", "2027")
+UNDATED_YEAR = "2026"
 SAME_DAY_REDUCTION_FROM = 2027
 SAME_DAY_REDUCTION = Decimal("0.80")
 ZERO_DAY_GLOBAL = "000"
@@ -222,7 +223,7 @@ def _relative_values(row: Mapping[str, str]) -> RelativeValues:
 
 
 def pays_more(first: str, second: str, *, service_date: date | None) -> bool:
-    schedule = fee_schedule_for(service_date) if service_date else _schedule(CALENDAR_YEARS[0])
+    schedule = fee_schedule_for(service_date) if service_date else _schedule(UNDATED_YEAR)
     if schedule is None:
         return False
     higher = schedule.unit_amount(first, "non_facility")

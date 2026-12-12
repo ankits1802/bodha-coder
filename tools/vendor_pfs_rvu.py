@@ -28,6 +28,13 @@ GLOBAL_DAYS = re.compile(r"^(000|010|090|MMM|XXX|YYY|ZZZ)$")
 FACTOR = re.compile(r"^\d+\.\d{4}$")
 CONVERSION_FACTOR = "CONV FACTOR"
 HEADER_LINES = 5
+NON_QPP_SCOPE = "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)"
+ONE_FACTOR_SCOPE = "every clinician (one conversion factor for the year)"
+TRANSFORM = (
+    "HCPCS rows of the PPRRVU file with a blank modifier, {values}: status, work RVU, non-facility and "
+    "facility practice expense RVUs (NA settings carry the other setting's value, as in the source), "
+    "malpractice RVU and global days, sorted by code"
+)
 
 
 class SourceProblem(ValueError):
@@ -113,6 +120,16 @@ def payable(rows: list[tuple[str, ...]]) -> int:
     return sum(1 for row in rows if row[1] in PAYABLE_STATUSES and any(float(value) > 0 for value in row[2:6]))
 
 
+def factor_facts(factor: str, qualifying: str | None) -> dict[str, str]:
+    if qualifying is None:
+        return {"conversionFactor": factor, "conversionFactorScope": ONE_FACTOR_SCOPE}
+    return {
+        "conversionFactor": factor,
+        "conversionFactorScope": NON_QPP_SCOPE,
+        "qualifyingApmConversionFactor": qualifying,
+    }
+
+
 def build(args: argparse.Namespace) -> dict[str, object]:
     raw = download(args.url, args.sources)
     archive = zipfile.ZipFile(io.BytesIO(raw))
@@ -127,22 +144,16 @@ def build(args: argparse.Namespace) -> dict[str, object]:
         "calendarYear": args.year,
         "title": args.title,
         "releasedOn": released,
-        "sourcePage": PAGES + args.release.lower(),
+        "sourcePage": args.page or PAGES + args.release.lower(),
         "sourceUrl": args.url,
         "retrievedOn": args.retrieved_on,
         "sourceZipBytes": len(raw),
         "sourceZipSha256": sha256(raw),
         "sourceFile": member,
         "sourceFileSha256": sha256(text.encode("latin-1")),
-        "conversionFactor": factor,
-        "conversionFactorScope": "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)",
-        "qualifyingApmConversionFactor": args.qualifying_factor,
+        **factor_facts(factor, args.qualifying_factor),
         "payableStatuses": list(PAYABLE_STATUSES),
-        "transform": (
-            "HCPCS rows of the PPRRVU file with a blank modifier, nonQPP values: status, work RVU, non-facility and "
-            "facility practice expense RVUs (NA settings carry the other setting's value, as in the source), "
-            "malpractice RVU and global days, sorted by code"
-        ),
+        "transform": TRANSFORM.format(values="nonQPP values" if args.qualifying_factor else "values"),
         "artefact": name,
         "artefactSha256": sha256(artefact),
         "contentSha256": sha256(body.encode("ascii")),
@@ -161,7 +172,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--release", required=True)
     parser.add_argument("--title", required=True)
     parser.add_argument("--url", required=True)
-    parser.add_argument("--qualifying-factor", required=True)
+    parser.add_argument("--qualifying-factor")
+    parser.add_argument("--page")
     parser.add_argument("--retrieved-on", default=date.today().isoformat())
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--out", type=Path, default=DATA_DIR)
