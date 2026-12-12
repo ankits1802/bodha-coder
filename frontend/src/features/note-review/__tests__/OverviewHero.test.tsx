@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { VisitLadder } from "@/lib/api/types";
 import { meterText } from "../components/LevelMeters";
+import { LevelScale } from "../components/LevelScale";
 import { OverviewHero } from "../components/OverviewHero";
 import { finding } from "./fixtures";
 
@@ -41,42 +42,57 @@ function rung(code: string): HTMLElement {
 }
 
 describe("the overview's visit level", () => {
-  it("leads with the suggested code, the billed code struck beside it and the estimated difference", () => {
-    render(<OverviewHero em={LOWERED} ladder={NURSING} />);
+  it("leads with the suggested code, the code the provider billed beside it and the estimated difference", () => {
+    render(<OverviewHero em={LOWERED} />);
     expect(screen.getByText("Suggested code")).toBeInTheDocument();
     expect(screen.getByText("99308", { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByText("99309", { selector: "s" })).toBeInTheDocument();
+    expect(screen.getByText("Coded by provider")).toBeInTheDocument();
+    expect(screen.getByText("99309", { selector: "p" })).toBeInTheDocument();
+    expect(screen.queryByText("99309", { selector: "s" })).not.toBeInTheDocument();
     expect(screen.getByText("-$40.42 est.")).toBeInTheDocument();
     expect(screen.getByText("Billed higher")).toBeInTheDocument();
     expect(screen.getByText("· Low decision making")).toBeInTheDocument();
   });
 
   it("marks the billed and the suggested level on the family's ladder", () => {
-    render(<OverviewHero em={LOWERED} ladder={NURSING} />);
+    render(<LevelScale em={LOWERED} ladder={NURSING} />);
     expect(rung("99307")).toHaveTextContent(/^99307$/);
     expect(rung("99308")).toHaveTextContent("99308Suggested");
-    expect(rung("99309")).toHaveTextContent("99309Billed");
+    expect(rung("99309")).toHaveTextContent("99309Coded by provider");
     expect(rung("99310")).toHaveTextContent(/^99310$/);
   });
 
   it("names one level both billed and suggested when the level is correct", () => {
-    render(<OverviewHero em={KEPT} ladder={NURSING} />);
+    render(
+      <>
+        <OverviewHero em={KEPT} />
+        <LevelScale em={KEPT} ladder={NURSING} />
+      </>,
+    );
     expect(screen.getByText("Level correct")).toBeInTheDocument();
-    expect(rung("99308")).toHaveTextContent("99308Billed and suggested");
-    expect(screen.queryByText("99308", { selector: "s" })).not.toBeInTheDocument();
+    expect(rung("99308")).toHaveTextContent("99308Coded by provider and suggested");
   });
 
   it("shows the billed code, not a suggestion, when the level could not be confirmed", () => {
-    render(<OverviewHero em={UNCONFIRMED} ladder={NURSING} />);
+    render(
+      <>
+        <OverviewHero em={UNCONFIRMED} />
+        <LevelScale em={UNCONFIRMED} ladder={NURSING} />
+      </>,
+    );
     expect(screen.getByText("Billed code")).toBeInTheDocument();
     expect(screen.queryByText("Suggested code")).not.toBeInTheDocument();
+    expect(screen.queryByText("Coded by provider")).not.toBeInTheDocument();
     expect(screen.getByText("Could not confirm")).toBeInTheDocument();
-    expect(rung("99309")).toHaveTextContent("99309Billed");
+    expect(rung("99309")).toHaveTextContent("99309Coded by provider");
     expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
   });
 
-  it("says for each element what the note shows against what the billed level needs", () => {
-    render(<OverviewHero em={LOWERED} ladder={NURSING} />);
+  it("names each meter by the practice's decision-making table and says what the note shows against what the billed level needs", () => {
+    render(<LevelScale em={LOWERED} ladder={NURSING} />);
+    expect(screen.getByText("Number and Complexity of Problems Addressed")).toBeInTheDocument();
+    expect(screen.getByText("Amount and/or Complexity of Data to be Reviewed and Analyzed")).toBeInTheDocument();
+    expect(screen.getByText("Risk of Complications and/or Morbidity or Mortality of Patient Management")).toBeInTheDocument();
     expect(screen.getByText("Moderate · met")).toBeInTheDocument();
     expect(screen.getByText("Straightforward · needs Moderate")).toBeInTheDocument();
     expect(screen.getByText("None · needs Moderate")).toBeInTheDocument();
@@ -85,7 +101,7 @@ describe("the overview's visit level", () => {
   });
 
   it("marks the step the billed level needs as the target only while the note falls short of it", () => {
-    const { container } = render(<OverviewHero em={LOWERED} ladder={NURSING} />);
+    const { container } = render(<LevelScale em={LOWERED} ladder={NURSING} />);
     const meters = [...container.querySelectorAll("dl > div")].map((meter) =>
       [...meter.querySelectorAll("[data-step]")].map((step) => step.getAttribute("data-step")),
     );
@@ -96,8 +112,8 @@ describe("the overview's visit level", () => {
     ]);
   });
 
-  it("draws no ladder without a family from the server", () => {
-    render(<OverviewHero em={LOWERED} ladder={null} />);
+  it("keeps the hero free of the ladder and the meters, which follow the reasons", () => {
+    render(<OverviewHero em={LOWERED} />);
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.queryByText("Straightforward · needs Moderate")).not.toBeInTheDocument();
   });

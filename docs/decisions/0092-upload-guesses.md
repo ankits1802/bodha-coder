@@ -46,3 +46,8 @@ a 1,366 px laptop; and an upload of files that were all already uploaded opened 
 - Amended by [0109](0109-same-visit-duplicates.md): a row whose provider, date of service and patient a note already
   holds shows Same visit and is left out until Upload anyway, like a duplicate until Keep; and a batch now opens
   with the first note it keeps, so "no empty batch" also holds when another request stores the same file at once.
+
+- Amended by [0110](0110-visit-level-fixes-of-12-december.md): the visit type is no longer guessed on the upload screen. The server sets it from the first
+  billed visit code when no one chose one for the row (any visit family, nursing facility included), records the
+  source in the note's history, and follows later billed-code edits unless a person set it. The row's empty choice
+  reads Automatic.

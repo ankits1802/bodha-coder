@@ -106,7 +106,9 @@ async def test_a_lower_level_is_held_until_the_provider_accepts_it(harness, icd_
         "steps": ["99213", "99214", "99215"],
     }
     assert level["level_rows"] is None
-    assert level["missing"] == [{"kind": "visit_level", "count": 3, "elements": ["problems", "data", "risk"]}]
+    assert level["fixes"] == [
+        {"kind": "visit_level", "text": None, "element": element} for element in ("problems", "data", "risk")
+    ]
     answered = await _answer(harness, provider, level["id"], "accept")
 
     assert answered.json() == {"status": "answered", "answer": "accept"}
@@ -179,7 +181,7 @@ async def test_a_change_named_accept_only_offers_and_takes_only_accept(harness, 
 
     assert level["level_change"]["answers"] == ["accept"]
     assert [item["key"] for item in findings if item["key"].startswith("level:")] == []
-    assert level["missing"] == []
+    assert level["fixes"] == []
     assert "Visit 1 · Visit level to confirm" in mailed
     assert stored.questions[0]["options"] == ["Accept the approved level"]
     assert (refused.status_code, refused.json()["message"]) == (422, "answer accept")

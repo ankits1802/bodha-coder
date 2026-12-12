@@ -2,11 +2,12 @@ import pytest
 
 from app.ai.contracts import DataEvidence, EmReview, ProblemEvidence, RiskEvidence
 from app.codes.mdm import RISK_KIND_LABELS, RISK_KINDS
-from app.services.em_evidence import count_evidence, effect_assessed, is_named_drug, is_total_time
+from app.services.drug_names import is_named_drug
+from app.services.em_evidence import count_evidence, effect_assessed, is_total_time
 
 
 def _problem(name: str, category: str, plan: str = "") -> ProblemEvidence:
-    return ProblemEvidence(name=name, category=category, assessment_quote=f"{name}, stable", plan_quote=plan)
+    return ProblemEvidence(name=name, category=category, assessment_quote=name, plan_quote=plan)
 
 
 def _drug(drug: str, decision: str, quote: str, effect: str = "") -> RiskEvidence:
@@ -56,7 +57,7 @@ def test_an_effect_is_a_response_or_a_measured_value_not_the_dose(effect, drug, 
     assert effect_assessed(effect, drug) is assessed
 
 
-def test_two_stable_problems_without_their_own_plans_count_as_one_low_problem():
+def test_two_problems_only_listed_without_plans_count_as_one_low_problem():
     em = EmReview(
         code="99309", problems=[_problem("Hypertension", "stable_chronic"), _problem("Diabetes", "stable_chronic")]
     )

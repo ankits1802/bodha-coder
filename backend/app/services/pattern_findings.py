@@ -15,6 +15,7 @@ from app.services.outside_ai import FINDING_KEY, outside_ai_finding, read_draft_
 from app.services.passage_index import document_text
 from app.services.placement import finding_from
 from app.services.repeat_visits import repeat_visit_findings
+from app.services.stated_codes import stated_code_findings
 
 __all__ = [
     "AUDIT_SECTION",
@@ -35,10 +36,11 @@ def audits_patterns(analysis: Analysis) -> bool:
 async def pattern_findings(
     db: AsyncSession, note: Note, analysis: Analysis, billed: Sequence[Code], *, at: datetime
 ) -> list[Finding]:
+    stated = await stated_code_findings(db, note, billed)
     if not audits_patterns(analysis):
         await mark_crossings(db, note.id, at=at)
-        return []
-    return [*await copied_text_findings(db, note, at=at), *await repeat_visit_findings(db, note, billed)]
+        return stated
+    return [*stated, *await copied_text_findings(db, note, at=at), *await repeat_visit_findings(db, note, billed)]
 
 
 async def repeat_findings(db: AsyncSession, note: Note, analysis: Analysis, billed: Sequence[Code]) -> list[Finding]:

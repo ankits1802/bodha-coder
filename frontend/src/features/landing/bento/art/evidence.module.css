@@ -92,8 +92,9 @@
 
 .quote {
   margin: 12px 0 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--color-ok);
+  padding: 6px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--color-highlight-ok);
   font-size: 14px;
   line-height: 20px;
 }

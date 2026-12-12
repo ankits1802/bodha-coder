@@ -19,7 +19,11 @@ __all__ = [
     "WrittenInput",
     "WrittenQuestion",
     "is_written_key",
+    "leading_reason",
+    "plain_for_provider",
     "refuse_leading_wording",
+    "sendable",
+    "written_key",
     "written_question",
     "written_questions",
 ]
@@ -29,7 +33,7 @@ KEY_DIGITS = 12
 MIN_LENGTH = 3
 MAX_LENGTH = 1000
 MAX_QUOTE = 500
-MAX_WRITTEN = 5
+MAX_WRITTEN = 10
 MONEY_WORDS = re.compile(
     r"\$|\b(dollars?|reimburs\w*|payments?|paid|pays?|revenue|rvus?|fees?|charges?|money)\b", re.IGNORECASE
 )
@@ -37,6 +41,13 @@ CPT_CODE = re.compile(r"\b\d{4}[0-9FTU]\b")
 HCPCS_CODE = re.compile(r"\b[A-V]\d{4}\b")
 ICD_CODE = re.compile(r"\b[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4})?\b")
 NOT_CODES = frozenset(("B12", "T10", "T11", "T12"))
+LABEL_WORDS = re.compile(
+    r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|levels? [1-5]|"
+    r"up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|bill\w*|claims?|audit\w*|compliance|"
+    r"risk[- ]adjust\w*|hccs?|raf|e/m|mdm|decision[- ]making|cpt|icd(?:-10)?(?:-cm)?|codes?|coding|coded|"
+    r"payers?|payors?|insurance|medicare|medicaid)\b",
+    re.IGNORECASE,
+)
 TOO_SHORT = "write the question"
 TOO_LONG = f"keep each question to {MAX_LENGTH} characters"
 NO_MONEY = "a question to the provider never mentions payment"
@@ -56,13 +67,33 @@ class WrittenInput:
     quote: str | None = None
 
 
-def refuse_leading_wording(text: str) -> None:
+def leading_reason(text: str) -> str | None:
     if MONEY_WORDS.search(text):
-        raise Invalid(NO_MONEY)
+        return NO_MONEY
     if CPT_CODE.search(text) or HCPCS_CODE.search(text):
-        raise Invalid(NO_CODES)
+        return NO_CODES
     if any(found.group(0) not in NOT_CODES for found in ICD_CODE.finditer(text)):
-        raise Invalid(NO_CODES)
+        return NO_CODES
+    return None
+
+
+def refuse_leading_wording(text: str) -> None:
+    reason = leading_reason(text)
+    if reason:
+        raise Invalid(reason)
+
+
+def sendable(text: str) -> bool:
+    wording = " ".join(text.split())
+    return MIN_LENGTH <= len(wording) <= MAX_LENGTH and leading_reason(wording) is None
+
+
+def plain_for_provider(text: str) -> bool:
+    return sendable(text) and LABEL_WORDS.search(text) is None
+
+
+def written_key(text: str) -> str:
+    return f"{WRITTEN_PREFIX}{digest(' '.join(text.split()).casefold())[:KEY_DIGITS]}"
 
 
 def written_question(text: str) -> WrittenQuestion:
@@ -72,7 +103,7 @@ def written_question(text: str) -> WrittenQuestion:
     if len(wording) > MAX_LENGTH:
         raise Invalid(TOO_LONG)
     refuse_leading_wording(wording)
-    return WrittenQuestion(f"{WRITTEN_PREFIX}{digest(wording.casefold())[:KEY_DIGITS]}", wording)
+    return WrittenQuestion(written_key(wording), wording)
 
 
 def is_written_key(key: str) -> bool:

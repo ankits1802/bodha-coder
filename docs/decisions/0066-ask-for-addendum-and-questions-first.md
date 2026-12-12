@@ -48,3 +48,8 @@ Amends [0043](0043-one-findings-list-and-returns.md) (order, filters, returns fr
 Amended by [0102](0102-engineering-leftovers-of-6-december.md): the API no longer accepts `decision: "return"`; returns stored before keep working.
 
 Amended by [0104](0104-note-review-in-four-tabs.md): questions have their own tab, each with an Ask / Skip toggle; Ask for addendum counts the questions ticked; the suggested assessment and plan is a row of the Overview's Details.
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+Approve (or Confirm) is the primary button even while Bodha's questions are open; Ask for addendum is secondary
+and counts what To fix includes.

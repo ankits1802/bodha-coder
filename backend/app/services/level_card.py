@@ -8,7 +8,10 @@ from app.codes.mdm import ELEMENT_NEEDS, ELEMENTS, level_rank
 from app.services.em_evidence import EvidenceCount
 
 __all__ = [
+    "ABSENT",
     "ELEMENTS_TO_MEET",
+    "NOT_REQUIRED",
+    "PRESENT",
     "TIME_ELEMENT",
     "VERDICTS",
     "gap_elements",
@@ -23,6 +26,9 @@ __all__ = [
 
 VERDICTS = {"lower": "upcoded", "raise": "downcoded", "keep": "supported", "review": "unconfirmed"}
 TIME_ELEMENT = "time"
+PRESENT = "present"
+ABSENT = "absent"
+NOT_REQUIRED = "not_required"
 PROBLEMS = "problems"
 ELEMENTS_TO_MEET = 2
 TIME_NEED = "a total time of {minutes} minutes or more on the date of service"
@@ -66,19 +72,22 @@ def reaches(count: EvidenceCount, code: str) -> bool:
 
 def level_rows(count: EvidenceCount, code: str | None) -> list[dict[str, Any]]:
     needed = needed_mdm(code)
+    met = {element: _element_met(count, element, needed) for element in ELEMENTS} if needed else {}
+    enough = sum(met.values()) >= ELEMENTS_TO_MEET
     rows = [
         {
             "element": element,
             "needed": needed,
             "shown": count.level_of(element),
-            "met": _element_met(count, element, needed) if needed else None,
+            "met": met.get(element),
+            "component": _component(met[element], enough=enough) if needed else None,
             "quotes": list(count.quotes_for(element)),
         }
         for element in ELEMENTS
     ]
     minutes = minutes_needed(code) if code else None
     time_met = None if minutes is None else count.minutes is not None and count.minutes >= minutes
-    shown = {"element": TIME_ELEMENT, "needed": minutes, "shown": count.minutes, "met": time_met}
+    shown = {"element": TIME_ELEMENT, "needed": minutes, "shown": count.minutes, "met": time_met, "component": None}
     return [*rows, {**shown, "quotes": list(count.quotes_for(TIME_ELEMENT))}]
 
 
@@ -110,6 +119,12 @@ def _mdm_options(count: EvidenceCount, needed: str) -> list[dict[str, Any]]:
         for combo in combinations(short, missing)
         if not no_problem or PROBLEMS in combo
     ]
+
+
+def _component(met: bool, *, enough: bool) -> str:
+    if met:
+        return PRESENT
+    return NOT_REQUIRED if enough else ABSENT
 
 
 def _element_met(count: EvidenceCount, element: str, needed: str) -> bool:

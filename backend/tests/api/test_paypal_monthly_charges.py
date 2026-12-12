@@ -7,10 +7,10 @@ from sqlalchemy import func, select, update
 
 from app.adapters.billing_contract import CHARGE_DECLINED
 from app.adapters.paypal_billing import PAYPAL
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, exclusive_job
 from app.models import ChartUsage, PayPalCharge, PayPalChargeItem, Subscription, utcnow
 from app.services.chart_usage import report_chart_reads
-from app.services.paypal_charges import charge_due_periods
+from app.services.paypal_charges import CHARGE_LOCK, charge_due_periods
 from tests.builders import kept_on_coding, maintenance, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FakeVaultBilling
 
@@ -183,6 +183,23 @@ async def test_a_declined_charge_is_retried_a_day_later_and_makes_the_subscripti
     assert await _charge(harness, now + timedelta(days=6)) == 1
     row = await _subscription(practice.id)
     assert (row.status, row.past_due_since, row.current_period_end) == ("active", None, _next_month_start(ended))
+
+
+async def test_monthly_charges_are_made_by_one_worker_at_a_time_and_each_only_once(harness, icd_catalog):
+    fake = _paypal(harness)
+    practice = await practice_with_provider(harness)
+    await _subscribe(harness, practice)
+    await _read(harness, practice, icd_catalog)
+    ended = await _end_period_now()
+
+    async with SessionFactory() as holder, exclusive_job(holder, CHARGE_LOCK) as held:
+        assert held
+        assert await _charge(harness, ended + timedelta(seconds=1)) == 0
+        assert (fake.charges, await _count(PayPalCharge)) == ([], 0)
+
+    assert await _charge(harness, ended + timedelta(seconds=1)) == 1
+    assert await _charge(harness, ended + timedelta(seconds=1)) == 0
+    assert (len(fake.charges), await _count(PayPalCharge)) == (1, 1)
 
 
 async def test_a_month_without_charts_charges_nothing_and_moves_to_the_next_month(harness):

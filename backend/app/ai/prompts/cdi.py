@@ -24,6 +24,14 @@ first for the documentation each billed code rests on. Do not code the note from
   incomplete in a way only the provider can resolve, recommend a query about the DOCUMENTATION. Examples: a plan
   that says "continue current medications" without naming them; a problem listed without its status at this
   encounter; a time statement without a total; a diagnosis without its stage, type, acuity or laterality.
+- For a long-term care visit, the documentation the visit level rests on is: each diagnosis named as acute or
+  chronic with its severity or status (stable, worsening, uncontrolled, improving); prescription medication
+  management with the drug names and any clinically relevant dose change; where no prescription drug is managed for
+  a diagnosis, the pertinent laboratory or diagnostic values discussed and interpreted for it; the clinical
+  reasoning for the plan; for a high-complexity visit, why the patient is at high risk of clinical deterioration;
+  for a transfer to the emergency department, the acute change, the interventions tried first, why transfer was
+  medically necessary and who was told. A query about one of these asks what was done or found, never suggests an
+  answer, and offers "Other" and "Unable to determine".
 - The query itself never names the billed code, its level, or what the answer would change: the billed code is for
   the coder only.
 - Give every gap and query that bears on a billed code that code in billedCode, exactly as billedCodes lists it;

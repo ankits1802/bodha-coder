@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Select, select, update
@@ -18,14 +19,14 @@ from app.codes.billing_codes import Code
 from app.codes.icd import IcdCatalog
 from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
-from app.models import Analysis, Note, NoteText, Practice, utcnow
+from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
+from app.services.coding_conventions import encounter_for
 from app.services.copied_text import is_templated_time
-from app.services.finding import Encounter
 from app.services.findings import build_findings
-from app.services.job_control import fair_candidates
+from app.services.job_control import QUEUED, RUNNING, fair_candidates, retry_delay
 from app.services.mips_lists import practice_mips_scope
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
@@ -38,7 +39,13 @@ from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
+SUCCEEDED, SUPERSEDED = "succeeded", "superseded"
+ERROR_LENGTH = 300
+STOPPED_WHILE_READING = "worker stopped while running"
+VOIDED_WHILE_READ = "The note was voided while Bodha read it."
+REPLACED_WHILE_READ = "The note's PDF was replaced while Bodha read it."
 Reviewer = Callable[[ModelClient, ReviewInputs], Awaitable[ReviewOutcome]]
+logger = logging.getLogger("bodha.analysis")
 
 
 @dataclass(frozen=True)
@@ -62,7 +69,7 @@ async def claim_next(db: AsyncSession) -> Analysis | None:
     )
     if analysis is None:
         return None
-    analysis.status, analysis.started_at, analysis.attempts = "running", utcnow(), analysis.attempts + 1
+    analysis.status, analysis.started_at, analysis.attempts = RUNNING, utcnow(), analysis.attempts + 1
     await db.execute(update(Note).where(Note.id == analysis.note_id, Note.status == "queued").values(status="reading"))
     await db.commit()
     return analysis
@@ -72,7 +79,7 @@ def _claimable() -> Select[tuple[Analysis]]:
     return (
         select(Analysis)
         .join(Note, Note.id == Analysis.note_id)
-        .where(Analysis.status == "queued", Analysis.requested_at <= utcnow())
+        .where(Analysis.status == QUEUED, Analysis.requested_at <= utcnow())
         .with_for_update(skip_locked=True, of=[Analysis, Note])
     )
 
@@ -86,15 +93,80 @@ async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | N
 
 
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:
+    analysis_id = analysis.id
+    read = await _read_inputs(db, analysis, deps.store)
+    await db.commit()
+    outcome = await deps.review(deps.client, read.inputs)
+    if not await _still_claimed(db, analysis_id, read.claimed_at):
+        await db.rollback()
+        logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
+        return
+    moved = await _moved_on(db, read.note.id, read.note.file_sha256)
+    if moved is not None:
+        await _set_aside(db, analysis, read.note, outcome, deps, reason=moved)
+        return
+    await _keep_read(db, analysis, read, outcome, deps)
+
+
+@dataclass(frozen=True)
+class NoteSource:
+    text: str | None
+    pdf: bytes
+    revision: int | None
+
+
+@dataclass(frozen=True)
+class ReadInputs:
+    note: Note
+    practice: Practice
+    source: NoteSource
+    billed: tuple[Code, ...]
+    inputs: ReviewInputs
+    claimed_at: datetime | None
+
+
+async def _read_inputs(db: AsyncSession, analysis: Analysis, store: ObjectStore) -> ReadInputs:
     note = await db.get_one(Note, analysis.note_id)
     practice = await db.get_one(Practice, note.practice_id)
-    source = await _note_source(db, note, deps.store)
+    source = await _note_source(db, note, store)
     billed = await latest_codes(db, note.id, "billed")
     inputs = await _inputs(db, note, practice, billed, source)
     analysis.text_revision, analysis.context = source.revision, _context(inputs)
-    outcome = await deps.review(deps.client, inputs)
+    return ReadInputs(note, practice, source, billed, inputs, analysis.started_at)
+
+
+async def _still_claimed(db: AsyncSession, analysis_id: str, claimed_at: datetime | None) -> bool:
+    query = select(Analysis.status, Analysis.started_at).where(Analysis.id == analysis_id).with_for_update()
+    status, started_at = (await db.execute(query)).one()
+    return status == RUNNING and started_at == claimed_at
+
+
+async def _moved_on(db: AsyncSession, note_id: str, read_sha256: str) -> str | None:
+    query = select(Note.status, Note.file_sha256).where(Note.id == note_id).with_for_update()
+    status, file_sha256 = (await db.execute(query)).one()
+    if status == VOIDED:
+        return VOIDED_WHILE_READ
+    if file_sha256 != read_sha256:
+        return REPLACED_WHILE_READ
+    return None
+
+
+async def _set_aside(
+    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps, *, reason: str
+) -> None:
+    await _record_run(analysis, note, outcome, deps)
+    await keep_run_inputs(deps.store, analysis, note, outcome)
+    analysis.status, analysis.error = SUPERSEDED, reason
+    await db.commit()
+    logger.info("analysis %s was set aside: %s", analysis.id, reason)
+
+
+async def _keep_read(
+    db: AsyncSession, analysis: Analysis, read: ReadInputs, outcome: ReviewOutcome, deps: AnalysisDeps
+) -> None:
+    note, source = read.note, read.source
     await _store_outcome(db, analysis, note, outcome, deps)
-    await record_chart_read(db, note, practice, analysis)
+    await record_chart_read(db, note, read.practice, analysis)
     await keep_run_inputs(deps.store, analysis, note, outcome)
     if source.text is None and outcome.report.extracted_text:
         revision = await next_revision(db, NoteText, note.id)
@@ -104,22 +176,15 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
     icd = deps.icd.for_service_date(note.service_date)
-    encounter = Encounter(note.place_code, note.service_date)
-    findings = build_findings(outcome.report, billed, icd, encounter=encounter, templated_time=templated)
-    patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
+    encounter = encounter_for(note, read.practice)
+    findings = build_findings(outcome.report, read.billed, icd, encounter=encounter, templated_time=templated)
+    patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
     await lock_visit(db, note)
     await place_read(db, note)
     await refresh_later_visits(db, note)
     await db.commit()
-
-
-@dataclass(frozen=True)
-class NoteSource:
-    text: str | None
-    pdf: bytes
-    revision: int | None
 
 
 async def _note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteSource:
@@ -182,14 +247,21 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
 async def _store_outcome(
     db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps
 ) -> None:
+    await _record_run(analysis, note, outcome, deps)
+    await db.execute(
+        update(Analysis).where(Analysis.note_id == note.id, Analysis.status == SUCCEEDED).values(status=SUPERSEDED)
+    )
+    analysis.status, analysis.finished_at = SUCCEEDED, utcnow()
+    analysis.report = outcome.report.model_dump(mode="json")
+    analysis.context = {**analysis.context, "failed_sections": sorted(outcome.failed_sections)}
+    note.current_analysis_id = analysis.id
+
+
+async def _record_run(analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps) -> None:
     key = analysis_response_key(note.practice_id, note.id, analysis.revision)
     replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
     await deps.store.put(key, json.dumps({"replies": replies}).encode(), content_type="application/json")
-    await db.execute(
-        update(Analysis).where(Analysis.note_id == note.id, Analysis.status == "succeeded").values(status="superseded")
-    )
-    analysis.status, analysis.finished_at, analysis.response_key = "succeeded", utcnow(), key
-    analysis.report = outcome.report.model_dump(mode="json")
+    analysis.response_key = key
     analysis.model = outcome.replies[-1].model if outcome.replies else None
     analysis.prompt_version = outcome.prompt_version
     analysis.input_tokens = sum(reply.input_tokens for reply in outcome.replies)
@@ -197,8 +269,6 @@ async def _store_outcome(
     costing = deps.prices.costing(outcome.replies)
     analysis.cost_microusd = costing.microusd if costing else None
     analysis.price_snapshot = costing.snapshot if costing else None
-    analysis.context = {**analysis.context, "failed_sections": sorted(outcome.failed_sections)}
-    note.current_analysis_id = analysis.id
 
 
 def _adopt_patient(note: Note, outcome: ReviewOutcome) -> None:
@@ -211,23 +281,38 @@ def _adopt_patient(note: Note, outcome: ReviewOutcome) -> None:
 
 
 async def fail_attempt(db: AsyncSession, analysis: Analysis, error: str, *, retry_in: timedelta | None) -> None:
-    record_failure(db, analysis, error, retry_in=retry_in)
-    analysis.error = error[:300]
-    if retry_in is not None:
-        analysis.status, analysis.requested_at = "queued", utcnow() + retry_in
-    else:
-        analysis.status, analysis.finished_at = "failed", utcnow()
-        await db.execute(
-            update(Note).where(Note.id == analysis.note_id, Note.status == "reading").values(status="failed")
-        )
+    await _end_attempt(db, analysis, error, retry_in=retry_in)
     await db.commit()
 
 
-async def stale_running(db: AsyncSession, *, older_than: timedelta) -> list[Analysis]:
-    return list(
-        (
-            await db.scalars(
-                select(Analysis).where(Analysis.status == "running", Analysis.started_at < utcnow() - older_than)
-            )
-        ).all()
+async def postpone_attempt(db: AsyncSession, analysis: Analysis, error: str, *, retry_in: timedelta) -> None:
+    record_failure(db, analysis, error, retry_in=retry_in)
+    analysis.error = error[:ERROR_LENGTH]
+    analysis.status, analysis.requested_at = QUEUED, utcnow() + retry_in
+    analysis.attempts = max(0, analysis.attempts - 1)
+    await db.commit()
+
+
+async def recover_stale_reads(db: AsyncSession, *, older_than: timedelta, max_attempts: int) -> int:
+    query = (
+        select(Analysis)
+        .where(Analysis.status == RUNNING, Analysis.started_at < utcnow() - older_than)
+        .order_by(Analysis.started_at, Analysis.id)
+        .with_for_update(skip_locked=True)
     )
+    stale = (await db.scalars(query)).all()
+    for analysis in stale:
+        retry_in = retry_delay(analysis.attempts, max_attempts)
+        await _end_attempt(db, analysis, STOPPED_WHILE_READING, retry_in=retry_in)
+    await db.commit()
+    return len(stale)
+
+
+async def _end_attempt(db: AsyncSession, analysis: Analysis, error: str, *, retry_in: timedelta | None) -> None:
+    record_failure(db, analysis, error, retry_in=retry_in)
+    analysis.error = error[:ERROR_LENGTH]
+    if retry_in is not None:
+        analysis.status, analysis.requested_at = QUEUED, utcnow() + retry_in
+        return
+    analysis.status, analysis.finished_at = "failed", utcnow()
+    await db.execute(update(Note).where(Note.id == analysis.note_id, Note.status == "reading").values(status="failed"))

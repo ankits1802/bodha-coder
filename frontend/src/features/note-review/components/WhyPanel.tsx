@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Disclosure } from "@/components/ui/Disclosure";
 import type { Finding } from "@/lib/api/types";
-import { findingWhy, type WhyRule } from "../findingWhy";
+import { findingWhy, type FindingWhy, type WhyRule } from "../findingWhy";
 import { REVIEW_TEXT } from "../strings";
 import { QuoteList } from "./QuoteButton";
 
@@ -44,37 +44,43 @@ function TextList({ items }: { items: string[] }) {
   );
 }
 
+export function WhyBody({ why }: { why: FindingWhy }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-field bg-muted-panel px-3.5 py-3">
+      {why.rules.length > 0 ? (
+        <Part title={WORDS.rules}>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {why.rules.map((rule) => (
+              <RuleLine key={rule.id} rule={rule} />
+            ))}
+          </ul>
+        </Part>
+      ) : null}
+      {why.quotes.length > 0 ? (
+        <Part title={WORDS.quotes}>
+          <QuoteList quotes={why.quotes} />
+        </Part>
+      ) : null}
+      {why.alternatives.length > 0 ? (
+        <Part title={WORDS.alternatives}>
+          <TextList items={why.alternatives.map((item) => (item.why ? WORDS.alternative(item.code, item.why) : item.code))} />
+        </Part>
+      ) : null}
+      {why.wouldChange.length > 0 ? (
+        <Part title={WORDS.wouldChange}>
+          <TextList items={why.wouldChange} />
+        </Part>
+      ) : null}
+    </div>
+  );
+}
+
 export function WhyPanel({ finding }: { finding: Pick<Finding, "detail"> }) {
   const why = findingWhy(finding);
   if (!why) return null;
   return (
     <Disclosure title={WORDS.toggle} heading="h5" size="sm">
-      <div className="flex flex-col gap-3 rounded-field bg-muted-panel px-3.5 py-3">
-        {why.rules.length > 0 ? (
-          <Part title={WORDS.rules}>
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-              {why.rules.map((rule) => (
-                <RuleLine key={rule.id} rule={rule} />
-              ))}
-            </ul>
-          </Part>
-        ) : null}
-        {why.quotes.length > 0 ? (
-          <Part title={WORDS.quotes}>
-            <QuoteList quotes={why.quotes} />
-          </Part>
-        ) : null}
-        {why.alternatives.length > 0 ? (
-          <Part title={WORDS.alternatives}>
-            <TextList items={why.alternatives.map((item) => (item.why ? WORDS.alternative(item.code, item.why) : item.code))} />
-          </Part>
-        ) : null}
-        {why.wouldChange.length > 0 ? (
-          <Part title={WORDS.wouldChange}>
-            <TextList items={why.wouldChange} />
-          </Part>
-        ) : null}
-      </div>
+      <WhyBody why={why} />
     </Disclosure>
   );
 }

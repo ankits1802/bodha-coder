@@ -21,8 +21,8 @@ export function SuggestionList({ suggestions }: { suggestions: TrainingSuggestio
           {suggestion.evidence.length > 0 ? (
             <ul aria-label={TRAINING_TEXT.evidenceLabel} className="m-0 flex list-none flex-col gap-1 p-0">
               {suggestion.evidence.map((quote) => (
-                <li key={quote} className="border-l-2 border-separator pl-2.5 text-subhead text-label-soft">
-                  {quote}
+                <li key={quote} className="self-start rounded-chip bg-muted-panel px-2 py-1 text-subhead text-label-soft">
+                  {`“${quote}”`}
                 </li>
               ))}
             </ul>

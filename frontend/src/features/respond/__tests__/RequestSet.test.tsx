@@ -86,16 +86,16 @@ describe("answering every open request in one sitting", () => {
     expect(within(preview).queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("opens each note on what is missing and keeps its questions folded until asked for", async () => {
+  it("opens each note on what to fix and keeps its questions folded until asked for", async () => {
     const user = userEvent.setup();
     render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
     const first = section("Visit 25 Nov 2026");
-    const missing = within(first).getByRole("region", { name: "What's missing" });
+    const fixes = within(first).getByRole("region", { name: "What to fix" });
     const toggle = within(first).getByRole("button", { name: "Questions · 1 to answer" });
 
-    expect(missing).toHaveTextContent("Diagnosis detail");
-    expect(missing).toHaveTextContent("More detail for 1 diagnosis");
-    expect(missing).not.toHaveTextContent("kidney");
+    expect(within(fixes).getByText("What stage is the kidney disease?")).toBeInTheDocument();
+    expect(within(fixes).getByText("Diagnosis detail")).toBeInTheDocument();
+    expect(fixes).not.toHaveTextContent("N18.30");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(within(first).queryByRole("radio")).not.toBeInTheDocument();
 

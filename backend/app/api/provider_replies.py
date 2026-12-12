@@ -148,6 +148,7 @@ async def _card_view(db: AsyncSession, card: provider_session.RequestCard) -> di
         "level_change": await level_changes.level_view(db, request),
         "level_rows": card.levels,
         "missing": await _missing(db, request),
+        "fixes": [asdict(line) for line in await provider_missing.fix_lines(db, request)],
         "draft": {"answers": card.draft.answers, "wording": card.draft.wording} if card.draft else None,
         "preview": card.preview,
     }

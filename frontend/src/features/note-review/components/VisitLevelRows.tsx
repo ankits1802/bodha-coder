@@ -4,7 +4,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { useOverflowing } from "@/components/ui/useOverflowing";
 import { FORMAT_WORDS } from "@/lib/format";
 import { REVIEW_TEXT } from "../strings";
-import type { LevelRow } from "../visitLevel";
+import { COMPONENT_TONES, type LevelComponent, type LevelRow } from "../visitLevel";
 import { QuoteList } from "./QuoteButton";
 
 const WORDS = REVIEW_TEXT.level;
@@ -16,7 +16,8 @@ function value(figure: string | number | null): string {
   return typeof figure === "number" ? WORDS.minutes(figure) : figure;
 }
 
-function Met({ met }: { met: boolean | null }) {
+function Met({ met, component }: { met: boolean | null; component: LevelComponent | null }) {
+  if (component) return <StatusDot tone={COMPONENT_TONES[component]}>{WORDS.components[component]}</StatusDot>;
   if (met === null) return <>{FORMAT_WORDS.empty}</>;
   return met ? <StatusDot tone="ok">{WORDS.met}</StatusDot> : <StatusDot tone="warn">{WORDS.short}</StatusDot>;
 }
@@ -57,7 +58,7 @@ export function VisitLevelRows({ rows }: { rows: LevelRow[] }) {
                 </div>
               </td>
               <td className={`${CELL} pl-3`}>
-                <Met met={row.met} />
+                <Met met={row.met} component={row.component} />
               </td>
             </tr>
           ))}

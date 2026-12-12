@@ -16,10 +16,12 @@ from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Prov
 from app.models.quality import AuditProject
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
+from app.services.audit_wording import aligned_audit
 from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
+from app.services.fix_items import fix_items
 from app.services.level_card import visit_ladder_for
 from app.services.note_files import ServedDocument, served_pdf
 from app.services.note_history import note_history
@@ -30,6 +32,7 @@ from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_word
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
+from app.services.query_governance import repeat_query_blocked
 from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.request_askers import asker_in
 from app.services.review_actions import allowed_choices, current_claim, note_for
@@ -65,20 +68,40 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         again=set(await undecided_items(db, note, findings)),
         amounts=amount_changes(await _claim_context(db, note, findings, choices)),
     )
+    visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
+    audit = aligned_audit((analysis.report or {}).get("audit"), visit) if analysis else None
     return {
         "note": {**await _header(db, note, provider), "word_original": await _has_word_file(store, note)},
         "failure": await _latest_failure(db, note.id) if note.status == "failed" else None,
         "texts": await _texts(db, note.id),
-        "analysis": _analysis(analysis, changed=payer_changed(actor.practice, note, analysis)),
+        "analysis": _analysis(analysis, audit, changed=payer_changed(actor.practice, note, analysis)),
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
-        "visit_ladder": _visit_ladder(findings),
+        "visit_ladder": visit_ladder_for(visit.code_before, visit.code_after) if visit else None,
         "claim": [code.label() for code in claim],
         "estimate": await note_estimate(db, note, claim) if analysis else None,
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
         "requests": await _requests(db, note.id),
         "sample": await _sample(db, note.id),
         "same_visits": await _same_visits(db, note),
+        "fixes": await _fixes(db, note, findings, audit),
     }
+
+
+async def _fixes(
+    db: AsyncSession, note: Note, findings: list[Finding], audit: dict[str, Any] | None
+) -> list[dict[str, Any]]:
+    items = fix_items(findings, audit)
+    asked = set(await repeat_query_blocked(db, note, [item.written_key for item in items]))
+    return [
+        {
+            "key": item.key,
+            "group": item.group,
+            "text": item.text,
+            "finding_key": item.finding_key,
+            "asked": item.written_key in asked,
+        }
+        for item in items
+    ]
 
 
 async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
@@ -93,11 +116,6 @@ async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
         }
         for row in await open_same_visits(db, note)
     ]
-
-
-def _visit_ladder(findings: list[Finding]) -> dict[str, Any] | None:
-    visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
-    return visit_ladder_for(visit.code_before, visit.code_after) if visit else None
 
 
 async def _sample(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
@@ -205,7 +223,7 @@ async def _texts(db: AsyncSession, note_id: str) -> list[dict[str, Any]]:
     ]
 
 
-def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | None:
+def _analysis(analysis: Analysis | None, audit: dict[str, Any] | None, *, changed: bool) -> dict[str, Any] | None:
     if analysis is None:
         return None
     report = analysis.report or {}
@@ -222,7 +240,7 @@ def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | N
             for key in ("overallCDIScore", "summaryGuidance", "codeLinkingOpportunities", "refinedAssessmentPlan")
         },
         "audit": {
-            key: (report.get("audit") or {}).get(key)
+            key: (audit or {}).get(key)
             for key in (
                 "overallComplianceScore",
                 "auditSummary",

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { Provider } from "@/lib/api/types";
 import { startingEntry, withBatchDefaults } from "../uploadDefaults";
 import { newEntry, type References, type UploadEntry } from "../uploadEntries";
-import { visitTypeFor } from "../visitTypes";
 
 function pdf(name: string): File {
   return new File([`%PDF ${name}`], name, { type: "application/pdf" });
@@ -28,16 +27,6 @@ function row(id: string, change: Partial<UploadEntry>): UploadEntry {
 function rows(...changes: Partial<UploadEntry>[]): UploadEntry[] {
   return changes.map((change, index) => row(String(index + 1), change));
 }
-
-describe("visitTypeFor", () => {
-  it("reads new or established from the billed E/M code, and nothing from other codes", () => {
-    expect(visitTypeFor("99204, I10")).toBe("New patient");
-    expect(visitTypeFor("99214")).toBe("Established patient");
-    expect(visitTypeFor("99393")).toBe("Established patient");
-    expect(visitTypeFor("99309")).toBeNull();
-    expect(visitTypeFor(null)).toBeNull();
-  });
-});
 
 describe("startingEntry", () => {
   it("gives every file the only provider and payor as a guess, and leaves the place for page one", () => {

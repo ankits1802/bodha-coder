@@ -32,3 +32,8 @@ as", and the headline "Bill 99308, not 99309" did not say plainly that 99309 was
 
 Amends [0066](0066-ask-for-addendum-and-questions-first.md) (Ask for addendum no longer needs Bodha's
 questions).
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+Ten questions of one's own may go in a request (`MAX_WRITTEN`), since the items of To fix go as written
+questions; Ask for addendum is never the primary button, Approve is.

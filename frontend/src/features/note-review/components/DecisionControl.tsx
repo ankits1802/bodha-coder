@@ -1,15 +1,11 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { CheckMark } from "@/components/ui/CheckMark";
-import { CrossMark } from "@/components/ui/CrossMark";
+import { useRef } from "react";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import type { Choice, Finding } from "@/lib/api/types";
 import { shownChoice } from "../decisionFlow";
 import { choiceLabel } from "../findings";
 import { REVIEW_TEXT } from "../strings";
-
-export type DecisionLook = "segment" | "ask";
 
 interface DecisionControlProps {
   finding: Finding;
@@ -17,30 +13,18 @@ interface DecisionControlProps {
   busy: boolean;
   onChoose: (finding: Finding, choice: Choice) => void;
   onPicked?: (finding: Finding, choice: Choice) => void;
-  look?: DecisionLook;
 }
 
-function askLabel(finding: Finding, choice: Choice): string {
-  if (choice === "ask") return REVIEW_TEXT.asking.ask;
-  return choice === "skip" ? REVIEW_TEXT.asking.skip : choiceLabel(finding, choice);
+function segmentsFor(finding: Finding): Segment<Choice>[] {
+  return finding.allowed.map((choice) => ({ value: choice, label: choiceLabel(finding, choice) }));
 }
 
-function askIcon(choice: Choice): ReactNode {
-  return choice === "ask" ? <CheckMark size={13} className="flex-none" /> : <CrossMark size={11} className="flex-none" />;
-}
-
-function segmentsFor(finding: Finding, look: DecisionLook): Segment<Choice>[] {
-  if (look === "segment") return finding.allowed.map((choice) => ({ value: choice, label: choiceLabel(finding, choice) }));
-  return finding.allowed.map((choice) => ({ value: choice, label: askLabel(finding, choice), icon: askIcon(choice) }));
-}
-
-export function DecisionControl({ finding, editable, busy, onChoose, onPicked, look = "segment" }: DecisionControlProps) {
+export function DecisionControl({ finding, editable, busy, onChoose, onPicked }: DecisionControlProps) {
   const clicked = useRef(false);
   const value = shownChoice(finding);
   if (finding.allowed.length < 2) return null;
   if (!editable) {
-    const label = look === "ask" ? askLabel(finding, finding.choice) : choiceLabel(finding, finding.choice);
-    return <span className="text-subhead text-secondary">{label}</span>;
+    return <span className="text-subhead text-secondary">{choiceLabel(finding, finding.choice)}</span>;
   }
   return (
     <div
@@ -56,8 +40,7 @@ export function DecisionControl({ finding, editable, busy, onChoose, onPicked, l
         label={REVIEW_TEXT.decisionLabel(finding.title)}
         value={value}
         orientation="horizontal"
-        variant={look === "ask" ? "pill" : "segment"}
-        segments={segmentsFor(finding, look)}
+        segments={segmentsFor(finding)}
         onChange={(choice) => {
           const byClick = clicked.current;
           clicked.current = false;

@@ -1266,7 +1266,7 @@
                 }
               ]
             },
-            "maxItems": 5,
+            "maxItems": 10,
             "title": "Written",
             "type": "array"
           }
@@ -9129,6 +9129,53 @@
         "title": "FirstRun",
         "type": "object"
       },
+      "FixItem": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "boolean"
+          },
+          "finding_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Key"
+          },
+          "group": {
+            "enum": [
+              "finding",
+              "specificity",
+              "necessity",
+              "missing"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "text",
+          "finding_key",
+          "asked"
+        ],
+        "title": "FixItem",
+        "type": "object"
+      },
       "FlagBody": {
         "additionalProperties": false,
         "properties": {
@@ -13270,6 +13317,13 @@
             "title": "Findings",
             "type": "array"
           },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/FixItem"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
           "history": {
             "$ref": "#/components/schemas/NoteHistory"
           },
@@ -13330,7 +13384,8 @@
           "history",
           "requests",
           "sample",
-          "same_visits"
+          "same_visits",
+          "fixes"
         ],
         "title": "NoteDetail",
         "type": "object"
@@ -14997,6 +15052,7 @@
               "prolonged_without_visit",
               "split_shared_place",
               "acp_without_33",
+              "acp_visit_without_25",
               "hospice_modifiers_together",
               "same_day_procedure_reduction",
               "family_place",
@@ -17366,6 +17422,55 @@
         "title": "ProviderEstimate",
         "type": "object"
       },
+      "ProviderFix": {
+        "additionalProperties": false,
+        "properties": {
+          "element": {
+            "anyOf": [
+              {
+                "enum": [
+                  "problems",
+                  "data",
+                  "risk"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Element"
+          },
+          "kind": {
+            "enum": [
+              "visit_level",
+              "medical_necessity",
+              "diagnosis",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "element"
+        ],
+        "title": "ProviderFix",
+        "type": "object"
+      },
       "ProviderLevelRow": {
         "additionalProperties": false,
         "properties": {
@@ -17759,6 +17864,13 @@
             "title": "Expires At",
             "type": "string"
           },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderFix"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -17899,6 +18011,7 @@
           "level_change",
           "level_rows",
           "missing",
+          "fixes",
           "draft",
           "preview"
         ],
@@ -20120,6 +20233,10 @@
             "title": "Ask Raise Approval",
             "type": "boolean"
           },
+          "count_multiple_morbidities": {
+            "title": "Count Multiple Morbidities",
+            "type": "boolean"
+          },
           "sample_pass_percent": {
             "title": "Sample Pass Percent",
             "type": "integer"
@@ -20138,7 +20255,8 @@
           "ask_lower_acceptance",
           "sample_percent_correct",
           "sample_percent_lower",
-          "sample_pass_percent"
+          "sample_pass_percent",
+          "count_multiple_morbidities"
         ],
         "title": "ReviewSettings",
         "type": "object"
@@ -20152,6 +20270,11 @@
           },
           "ask_raise_approval": {
             "title": "Ask Raise Approval",
+            "type": "boolean"
+          },
+          "count_multiple_morbidities": {
+            "default": true,
+            "title": "Count Multiple Morbidities",
             "type": "boolean"
           },
           "sample_pass_percent": {

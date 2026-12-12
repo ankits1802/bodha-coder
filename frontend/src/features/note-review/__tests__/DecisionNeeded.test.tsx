@@ -42,17 +42,17 @@ describe("what needs a decision, from the overview", () => {
     const card = screen.getByRole("region", { name: "Needs a decision" });
     expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Visit level 99215 to 99213 · Changes",
-      "Stage of the kidney disease · Questions",
+      "Stage of the kidney disease · To fix",
     ]);
-    expect(within(card).getByRole("button", { name: "Stage of the kidney disease · Questions" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Stage of the kidney disease · To fix" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Questions 1, 1 needs a decision" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "To fix 1, 1 needs a decision" })).toBeInTheDocument();
   });
 
   it("opens the tab that holds an item", async () => {
     const user = renderPanel([RETURNED_LEVEL, RETURNED_QUESTION]);
-    await user.click(screen.getByRole("button", { name: "Stage of the kidney disease · Questions" }));
-    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=questions", { scroll: false });
+    await user.click(screen.getByRole("button", { name: "Stage of the kidney disease · To fix" }));
+    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=fix", { scroll: false });
   });
 
   it("opens the row in the details that holds an item and focuses its decision", async () => {

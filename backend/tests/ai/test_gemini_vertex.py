@@ -14,7 +14,7 @@ from app.adapters.gemini import (
 )
 from app.ai.errors import ModelNotConfigured, ModelRequestRejected
 from app.core.config import Settings
-from app.worker import PERMANENT_FAILURES, failure_reason
+from app.services.job_control import PERMANENT_FAILURES, failure_reason
 from tests.ai.test_gemini_adapter import SCHEMA, FakeFiles, FakeModels, answer
 
 PROJECT = "bodha-test"

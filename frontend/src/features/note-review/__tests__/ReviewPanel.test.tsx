@@ -17,35 +17,47 @@ vi.mock("@/lib/api/defensibility", async (importOriginal) => ({
   getNoteDay: () => new Promise(() => {}),
 }));
 
-describe("the overview from the keyboard", () => {
+describe("the review tabs from the keyboard", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     navigation.search = "";
     vi.stubGlobal("requestAnimationFrame", () => 0);
   });
 
-  it("moves with J, K and the arrows, opens the section a finding sits in and decides the finding that holds the bar", async () => {
+  it("moves through the overview's changes with J, K and the arrows, then past the last to Approve", async () => {
     const user = renderPanel();
     expect(currentTitle()).toContain("99215");
     expect(screen.queryByText("Diabetes")).not.toBeInTheDocument();
     await user.keyboard("j");
-    expect(currentTitle()).toContain("Diabetes");
-    expect(screen.getByRole("button", { name: /^Risk adjustment/ })).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("y");
-    expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {});
     expect(currentTitle()).toBeNull();
-    await user.keyboard("k");
-    expect(currentTitle()).toContain("Diabetes");
     await user.keyboard("{ArrowUp}");
     expect(currentTitle()).toContain("99215");
   });
 
-  it("opens Changes by default while a change waits for a decision, and keeps the rest folded", () => {
+  it("decides the suspected conditions on CDI, opening Risk adjustment as the bar reaches it", async () => {
+    navigation.search = "tab=cdi";
+    const user = renderPanel();
+    expect(screen.getByRole("button", { name: /^Risk adjustment/ })).toHaveAttribute("aria-expanded", "false");
+    await user.keyboard("y");
+    expect(saveDecisions).toHaveBeenLastCalledWith("note-1", { "hcc:18": "add" }, {});
+    expect(screen.getByRole("button", { name: /^Risk adjustment/ })).toHaveAttribute("aria-expanded", "true");
+    expect(currentTitle()).toBeNull();
+    await user.keyboard("k");
+    expect(currentTitle()).toContain("Diabetes");
+  });
+
+  it("opens Changes on the overview while a change waits for a decision, and folds the moved rows on CDI", () => {
     renderPanel();
     expect(screen.getByRole("button", { name: /^Changes/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /^Changes/ })).toHaveTextContent("Needs decision");
-    expect(screen.getByRole("button", { name: /^Visit level/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /^Billed codes/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the billed and supported codes folded on CDI", () => {
+    navigation.search = "tab=cdi";
+    renderPanel();
     expect(screen.getByRole("button", { name: /^Billed codes/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /^Supported codes/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("asks for a reason instead of saving when N turns down a proposed change", async () => {
@@ -55,16 +67,27 @@ describe("the overview from the keyboard", () => {
     expect(screen.getByRole("group", { name: /Reason for/ })).toBeInTheDocument();
   });
 
-  it("accepts every supported finding at once with Shift Y while their section stays folded", async () => {
+  it("accepts every supported finding at once with Shift Y from any tab", async () => {
     const user = renderPanel();
-    expect(screen.getByRole("button", { name: /^Supported codes/ })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: /Accept all supported/ })).toBeInTheDocument();
     await user.keyboard("{Shift>}Y{/Shift}");
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:I10": "keep", "dx:E78.5": "keep" }, {});
+  });
+
+  it("shows Accept all supported beside the folded row on CDI and marks the codes accepted", async () => {
+    navigation.search = "tab=cdi";
+    const user = renderPanel();
+    await user.click(screen.getByRole("button", { name: /Accept all supported/ }));
     expect(await screen.findByText("Accepted")).toBeInTheDocument();
   });
 
+  it("opens CDI from the overview when E edits the billed codes", async () => {
+    const user = renderPanel();
+    await user.keyboard("e");
+    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });
+  });
+
   it("opens the billed codes with E and saves with Enter once a reason is chosen", async () => {
+    navigation.search = "tab=cdi";
     vi.mocked(saveBilledCodes).mockResolvedValue(noteDetail([]));
     const user = renderPanel();
     await user.keyboard("e");

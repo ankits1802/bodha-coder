@@ -1,19 +1,12 @@
-import { LevelLadder } from "@/components/shared/level-ladder/LevelLadder";
-import { ToneDot, type StatusTone } from "@/components/ui/StatusDot";
-import type { Finding, VisitLadder } from "@/lib/api/types";
+import { ToneDot } from "@/components/ui/StatusDot";
+import type { Finding } from "@/lib/api/types";
 import { FORMAT_WORDS, formatMoneyChange } from "@/lib/format";
 import { emDetail, findingStatus, textValue, type FindingStatus } from "../findings";
 import { REVIEW_TEXT } from "../strings";
-import { VERDICT_TONES, visitLevel, type VisitLevel } from "../visitLevel";
-import { LevelMeters } from "./LevelMeters";
+import { VERDICT_TONES, isConfirmed, visitLevel, type VisitLevel } from "../visitLevel";
 import { SectionLabel } from "./SectionLabel";
 
 const WORDS = REVIEW_TEXT.hero;
-
-interface OverviewHeroProps {
-  em: Finding;
-  ladder: VisitLadder | null;
-}
 
 export function heroStatus(em: Finding, level: VisitLevel | null): FindingStatus {
   const verdict = level?.verdict;
@@ -27,62 +20,36 @@ export function decisionSummary(em: Finding): string | null {
   return level ? WORDS.decisionMaking(level) : null;
 }
 
-function Figures({ em, confirmed }: { em: Finding; confirmed: boolean }) {
-  const struck = confirmed && em.code_before && em.code_before !== em.code_after ? em.code_before : null;
-  if (!struck && !em.amount_change) return null;
+function CodedBy({ em }: { em: Finding }) {
+  if (!em.code_before) return null;
   return (
-    <div className="flex flex-col items-end gap-1 pb-1.5 text-body-lg">
-      {struck ? (
-        <span className="text-secondary">
-          {WORDS.billed} <s className="font-semibold text-label decoration-2 tabular-nums">{struck}</s>
-        </span>
+    <div className="flex flex-col items-end gap-1.5 rounded-panel bg-muted-panel px-4.5 py-3.5">
+      <SectionLabel as="p">{WORDS.codedBy}</SectionLabel>
+      <p className="m-0 font-display text-hero-sm leading-none font-semibold tracking-display tabular-nums">{em.code_before}</p>
+      {em.amount_change ? (
+        <p className="m-0 text-body text-secondary tabular-nums">{REVIEW_TEXT.amountChange(formatMoneyChange(em.amount_change))}</p>
       ) : null}
-      {em.amount_change ? <span className="tabular-nums">{REVIEW_TEXT.amountChange(formatMoneyChange(em.amount_change))}</span> : null}
     </div>
   );
 }
 
-function HeroLadder({ ladder, em, suggested, tone }: { ladder: VisitLadder; em: Finding; suggested: string | null; tone: StatusTone }) {
-  return (
-    <div className="flex flex-col gap-3.5">
-      <SectionLabel>{ladder.family}</SectionLabel>
-      <LevelLadder
-        label={WORDS.ladderLabel(ladder.family)}
-        codes={ladder.levels.map((level) => level.code)}
-        billed={em.code_before}
-        suggested={suggested}
-        tone={tone}
-        names={WORDS.roles}
-      />
-    </div>
-  );
-}
-
-export function OverviewHero({ em, ladder }: OverviewHeroProps) {
-  const level = visitLevel(em);
-  const status = heroStatus(em, level);
-  const confirmed = em.action !== "review" && em.code_after !== null;
+export function OverviewHero({ em }: { em: Finding }) {
+  const status = heroStatus(em, visitLevel(em));
+  const confirmed = isConfirmed(em);
   const shown = confirmed ? em.code_after : em.code_before;
   const summary = decisionSummary(em);
-  const meters = level?.rows.filter((row) => row.element !== "time") ?? [];
   return (
-    <section aria-label={REVIEW_TEXT.level.title} className="flex flex-col gap-7">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-col gap-2">
-            <SectionLabel>{confirmed ? WORDS.suggested : WORDS.billedCode}</SectionLabel>
-            <p className="m-0 font-display text-display-lg leading-none font-semibold tracking-tightest tabular-nums">{shown ?? FORMAT_WORDS.empty}</p>
-          </div>
-          <Figures em={em} confirmed={confirmed} />
-        </div>
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-lg">
+    <section aria-label={REVIEW_TEXT.level.title} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <SectionLabel as="p">{confirmed ? WORDS.suggested : WORDS.billedCode}</SectionLabel>
+        <p className="m-0 font-display text-display-lg leading-none font-semibold tracking-display tabular-nums sm:text-hero">{shown ?? FORMAT_WORDS.empty}</p>
+        <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-lg">
           <ToneDot tone={status.tone} />
-          <span className="font-medium">{status.label}</span>
+          <span className="font-semibold">{status.label}</span>
           {summary ? <span className="text-secondary">· {summary}</span> : null}
         </p>
       </div>
-      {ladder ? <HeroLadder ladder={ladder} em={em} suggested={confirmed ? em.code_after : null} tone={status.tone} /> : null}
-      {ladder && meters.length > 0 ? <LevelMeters rows={meters} steps={ladder.mdm_steps} /> : null}
+      {confirmed ? <CodedBy em={em} /> : null}
     </section>
   );
 }

@@ -4,9 +4,9 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import update
 
 from app.adapters.billing_contract import PAYMENT_FAILED
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, exclusive_job
 from app.models import AddendumRequest, Practice, Subscription, utcnow
-from app.services.plan_notices import notify_plans_ending
+from app.services.plan_notices import NOTICE_LOCK, notify_plans_ending
 from app.services.reminders import expire_requests
 from tests.api.billing_helpers import practice_on_plan, send_event, stripe_state
 from tests.api.inbox_helpers import CODER_EMAIL, ask_provider, entries, inbox_of, stored_items
@@ -180,6 +180,21 @@ async def test_a_plan_ending_within_three_days_tells_the_admins_once(harness):
 
     ends_on = (today + timedelta(days=2)).isoformat()
     assert entries(await inbox_of(harness, practice.admin)) == [("plan_ending", "Bodha", None, {"ends_on": ends_on})]
+
+
+async def test_plan_ending_notices_are_written_by_one_worker_at_a_time(harness):
+    practice = await practice_with_provider(harness)
+    await _renews_on(practice.id, datetime.now(CHICAGO).date() + timedelta(days=2))
+
+    async with SessionFactory() as holder, exclusive_job(holder, NOTICE_LOCK) as held:
+        assert held
+        async with SessionFactory() as db:
+            assert await notify_plans_ending(db, utcnow()) == 0
+        assert entries(await inbox_of(harness, practice.admin)) == []
+
+    async with SessionFactory() as db:
+        assert await notify_plans_ending(db, utcnow()) == 1
+    assert len(entries(await inbox_of(harness, practice.admin))) == 1
 
 
 async def test_a_live_subscription_is_not_told_its_plan_is_ending(harness):

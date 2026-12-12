@@ -30,7 +30,8 @@ BELOW = "Below what the verified evidence supports"
 OTHER_FAMILY = "A different family of visit codes from the one the note supports"
 ABOVE_READING = "Within the verified evidence, but above the reading of the note"
 UNCONFIRMED_NEEDS = (
-    "an assessment and a plan for each problem addressed, or a total time statement for the date of service"
+    "an assessment of each problem addressed that evaluates or treats it at this visit, or a total time statement "
+    "for the date of service"
 )
 MEAT_NEEDS = "an assessment of this condition with its monitoring, evaluation or treatment at this visit"
 RAIL_WHY = {

@@ -41,7 +41,7 @@ export function ProviderShares({ shares, period }: { shares: VisitLevelShares; p
       <div className="flex flex-col px-4 pb-2">
         {shares.providers.length === 0 ? <p className="m-0 pb-3 text-subhead text-secondary">{words.noShares}</p> : null}
         {shares.providers.map((row) => (
-          <Disclosure key={row.provider_id} marker="down" heading="h3" title={<ShareSummary row={row} />}>
+          <Disclosure key={row.provider_id} heading="h3" title={<ShareSummary row={row} />}>
             <MonthShares months={row.months} />
           </Disclosure>
         ))}

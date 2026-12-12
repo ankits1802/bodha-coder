@@ -7,10 +7,7 @@ export interface Segment<V extends string> {
   label: ReactNode;
   count?: number;
   accessibleLabel?: string;
-  icon?: ReactNode;
 }
-
-export type SegmentVariant = "segment" | "pill";
 
 interface SegmentedControlProps<V extends string> {
   label: string;
@@ -19,31 +16,23 @@ interface SegmentedControlProps<V extends string> {
   onChange: (value: V) => void;
   size?: "sm" | "md";
   orientation?: "both" | "horizontal";
-  variant?: SegmentVariant;
 }
 
 const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 const NEXT_KEYS: Record<string, number> = { ...SIDE_KEYS, ArrowDown: 1, ArrowUp: -1 };
 
-const GROUP: Record<SegmentVariant, string> = {
-  segment: "inline-flex max-w-full flex-wrap rounded-segment bg-control p-0.5",
-  pill: "inline-flex max-w-full flex-none gap-0.5 rounded-full bg-control p-0.5",
-};
+const GROUP = "inline-flex max-w-full flex-wrap rounded-segment bg-control p-0.5";
 
 const MOTION = "transition-[background-color,box-shadow,color] duration-200 motion-reduce:transition-none";
 
-function segmentClass(variant: SegmentVariant, size: "sm" | "md", on: boolean): string {
-  if (variant === "pill") {
-    const fill = on ? "bg-inverse text-on-inverse" : "bg-transparent text-label hover:bg-fill-hover";
-    return `inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-subhead font-medium tracking-snug whitespace-nowrap ${MOTION} ${fill}`;
-  }
+function segmentClass(size: "sm" | "md", on: boolean): string {
   const height = size === "sm" ? "h-6.5 px-2.5" : "h-7 px-3";
   const fill = on ? "bg-segment-on shadow-segment-on" : "bg-transparent";
   return `${height} cursor-pointer rounded-nav text-subhead font-medium tracking-snug whitespace-nowrap text-label ${MOTION} ${fill}`;
 }
 
 export function SegmentedControl<V extends string>(props: SegmentedControlProps<V>) {
-  const { label, value, segments, onChange, size = "md", orientation = "both", variant = "segment" } = props;
+  const { label, value, segments, onChange, size = "md", orientation = "both" } = props;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const focusable = segments.some((segment) => segment.value === value) ? value : segments[0]?.value;
   const keys = orientation === "horizontal" ? SIDE_KEYS : NEXT_KEYS;
@@ -60,7 +49,7 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
   }
 
   return (
-    <div role="radiogroup" aria-label={label} aria-orientation={orientation === "horizontal" ? "horizontal" : undefined} className={GROUP[variant]}>
+    <div role="radiogroup" aria-label={label} aria-orientation={orientation === "horizontal" ? "horizontal" : undefined} className={GROUP}>
       {segments.map((segment, index) => {
         const on = segment.value === value;
         return (
@@ -76,9 +65,8 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             tabIndex={segment.value === focusable ? 0 : -1}
             onClick={() => onChange(segment.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={segmentClass(variant, size, on)}
+            className={segmentClass(size, on)}
           >
-            {segment.icon}
             {segment.label}
             {segment.count !== undefined ? (
               <>

@@ -6,10 +6,10 @@ from sqlalchemy.exc import DBAPIError
 from app.adapters import pdf_pages
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.ocr import OcrUnavailable, PageLines
-from app.core.db import SessionFactory
+from app.core.db import SessionFactory, exclusive_job
 from app.models import Note, OcrRun
-from app.services.scanned_pages import OCR_PAGE_CAP
-from app.worker import read_scanned_pages_once
+from app.schedule import read_scanned_pages_once
+from app.services.scanned_pages import OCR_LOCK, OCR_PAGE_CAP
 from tests.api.review_helpers import access_rows
 from tests.builders import practice_with_provider, read_next_note, reviewed_note
 from tests.fakes import NOTE_TEXT
@@ -63,6 +63,22 @@ async def test_only_the_pages_without_text_are_sent_one_page_at_a_time(harness, 
 
     assert page_widths(reader.pages) == [scan_width(1), scan_width(3)]
     assert await _runs(note_id) == [(await _file_sha256(note_id), "read", "fake", 2, 0)]
+
+
+async def test_a_note_another_worker_is_reading_is_passed_over_and_its_pages_read_once(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, NOTE_TEXT, None]))
+    reader = FakePageReader(SCAN_LINES)
+
+    async with SessionFactory() as holder, exclusive_job(holder, f"{OCR_LOCK}:{note_id}") as held:
+        assert held
+        assert await read_scanned_pages_once(harness.store, reader) == 0
+        assert (reader.pages, await _runs(note_id)) == ([], [])
+
+    assert await read_scanned_pages_once(harness.store, reader) == 1
+    assert await read_scanned_pages_once(harness.store, reader) == 0
+    assert len(reader.pages) == 2
+    assert len(await _runs(note_id)) == 1
 
 
 async def test_a_pdf_with_text_on_every_page_sends_nothing_and_is_not_read_again(harness, icd_catalog):

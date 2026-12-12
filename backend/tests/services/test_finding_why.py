@@ -51,10 +51,28 @@ def test_the_visit_level_cites_the_mdm_rows_it_rests_on_and_what_would_support_t
         {"code": "99309", "why": "Above what the verified evidence supports"},
         {"code": "99307", "why": "Below what the verified evidence supports"},
     ]
-    assert why["would_change"] == [
-        ELEMENT_NEEDS["data"]["Moderate"],
-        ELEMENT_NEEDS["risk"]["Moderate"],
+
+
+def test_what_would_change_a_billed_higher_level_is_the_coders_recommendation_then_the_time_option():
+    em = EmReview(code="99309", problems=PROBLEMS, risk=[BARE], alternative_code="99307", alternative_reason="")
+    visit = em_finding(em, (Code("99309", "CPT"),))
+    assert visit.detail["why"]["would_change"] == [
+        "Documentation supports only Low MDM – 99308. To meet Moderate MDM, document: Table B (any one element "
+        "should qualify): (i) any combination of three of: review of prior external notes from each unique source, "
+        "review of the result of each unique test, ordering of each unique test, assessment requiring an independent "
+        "historian (ii) independent interpretation of a test performed by another physician or other qualified "
+        "health care professional (not separately reported) (iii) discussion of management or test interpretation "
+        "with an external physician, other qualified health care professional or appropriate source (not separately "
+        "reported); and/or Table C (any one element should qualify): (i) prescription drug management (ii) decision "
+        "regarding minor surgery with identified patient or procedure risk factors (iii) decision regarding elective "
+        "major surgery without identified patient or procedure risk factors (iv) diagnosis or treatment "
+        "significantly limited by social determinants of health. Document only work actually done at this visit.",
         "a total time of 30 minutes or more on the date of service",
+    ]
+    assert visit.detail["gaps"] == [
+        {"elements": ["data"], "needs": [ELEMENT_NEEDS["data"]["Moderate"]]},
+        {"elements": ["risk"], "needs": [ELEMENT_NEEDS["risk"]["Moderate"]]},
+        {"elements": ["time"], "needs": ["a total time of 30 minutes or more on the date of service"]},
     ]
 
 
@@ -71,7 +89,8 @@ def test_a_visit_level_that_cannot_be_confirmed_says_what_would_confirm_it():
     visit = em_finding(EmReview(code="99309"), (Code("99309", "CPT"),))
     assert _rule_ids(visit) == ["mdm.two_of_three", "em.nursing_facility", "em.guide"]
     assert visit.detail["why"]["would_change"] == [
-        "an assessment and a plan for each problem addressed, or a total time statement for the date of service"
+        "an assessment of each problem addressed that evaluates or treats it at this visit, or a total time "
+        "statement for the date of service"
     ]
 
 

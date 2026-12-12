@@ -1,3 +1,4 @@
+import type { StatusTone } from "@/components/ui/StatusDot";
 import type { CodeLinkingOpportunity, Finding, NoteDetail } from "@/lib/api/types";
 import { SEVERITY_ORDER, isRiskFinding, recordValue, textValue } from "./findings";
 
@@ -94,10 +95,12 @@ export function cdiScore(detail: Pick<NoteDetail, "analysis">): number | null {
   return typeof score === "number" ? score : null;
 }
 
-export function cdiCount(detail: CdiSource): number {
-  return specificityGaps(detail.findings).length + codeLinks(detail).length;
+const PRIORITY_TONES: Record<string, StatusTone> = { Critical: "bad", High: "bad", Medium: "warn", Low: "low" };
+
+export function priorityTone(priority: string | null): StatusTone {
+  return (priority && PRIORITY_TONES[priority]) || "neutral";
 }
 
-export function hasCdi(detail: CdiSource): boolean {
-  return medicalNecessity(detail) !== null || meatRows(detail.findings).length > 0 || cdiCount(detail) > 0;
+export function meatMissed(rows: MeatRow[]): number {
+  return rows.filter((row) => row.state === "not_met").length;
 }

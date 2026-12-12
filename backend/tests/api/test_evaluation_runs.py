@@ -228,6 +228,29 @@ async def test_a_case_the_model_cannot_read_is_recorded_and_fails_the_run(harnes
     assert detail["results"][0]["error"] == "model down"
 
 
+async def test_a_run_another_worker_is_claiming_is_left_to_it_and_run_once(harness, icd_catalog):
+    practice, _ = await evaluation_case(harness, icd_catalog)
+    queued = await harness.client.post("/api/quality/evaluations", headers=practice.admin)
+    assert queued.status_code == 200, queued.text
+    run_id = queued.json()["id"]
+    reviewer = ScriptedReviewer(marisol_report())
+    deps = analysis_deps(harness, icd_catalog, reviewer)
+
+    async with SessionFactory() as holder:
+        assert await holder.get(EvalRun, run_id, with_for_update=True) is not None
+        async with SessionFactory() as db:
+            assert await run_evaluation(db, run_id, deps) is False
+        await holder.rollback()
+    assert reviewer.calls == []
+
+    async with SessionFactory() as db:
+        assert await run_evaluation(db, run_id, deps) is True
+    runs_per_case = len(reviewer.calls)
+    async with SessionFactory() as db:
+        assert await run_evaluation(db, run_id, deps) is False
+    assert len(reviewer.calls) == runs_per_case > 0
+
+
 async def test_only_approved_notes_join_the_set_and_an_empty_set_cannot_run(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     assert (await harness.client.post("/api/quality/evaluations", headers=practice.admin)).status_code == 409

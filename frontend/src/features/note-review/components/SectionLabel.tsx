@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface SectionLabelProps {
   id?: string;
-  as?: "h2" | "h3";
+  as?: "h2" | "h3" | "p";
   children: ReactNode;
 }
 

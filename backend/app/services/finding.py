@@ -45,6 +45,7 @@ class Finding:
 class Encounter:
     place_code: str
     service_date: date
+    multiple_morbidities: bool = True
 
 
 def is_pattern_risk(finding: Finding) -> bool:

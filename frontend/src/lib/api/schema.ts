@@ -5892,6 +5892,13 @@ export interface components {
             dismissed: boolean;
             security: boolean;
         };
+        FixItem: {
+            asked: boolean;
+            finding_key: string | null;
+            group: "finding" | "specificity" | "necessity" | "missing";
+            key: string;
+            text: string;
+        };
         FlagBody: {
             reason: string;
         };
@@ -6551,6 +6558,7 @@ export interface components {
             estimate: components["schemas"]["ClaimEstimates"] | null;
             failure: string | null;
             findings: components["schemas"]["Finding"][];
+            fixes: components["schemas"]["FixItem"][];
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
@@ -6782,7 +6790,7 @@ export interface components {
             codes: string[];
             earlier?: string;
             others?: string[];
-            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit" | "split_shared_place" | "acp_without_33" | "hospice_modifiers_together" | "same_day_procedure_reduction" | "family_place" | "tcm_visit_billed" | "tcm_place" | "visit_same_day" | "admission_same_day" | "excludes1_pair" | "manifestation_first";
+            rule: "telehealth_place" | "audio_only_place" | "home_telehealth_ended" | "complexity_with_25" | "g2211_replaced" | "level_downcode_risk" | "audio_only_risk_adjustment" | "nursing_incident_to" | "initial_visit_repeated" | "prolonged_medicare" | "prolonged_without_visit" | "split_shared_place" | "acp_without_33" | "acp_visit_without_25" | "hospice_modifiers_together" | "same_day_procedure_reduction" | "family_place" | "tcm_visit_billed" | "tcm_place" | "visit_same_day" | "admission_same_day" | "excludes1_pair" | "manifestation_first";
             severity: "denial" | "risk" | "reminder";
             suggested?: string;
         };
@@ -7121,6 +7129,11 @@ export interface components {
             notes: number;
             provider_name: string;
         };
+        ProviderFix: {
+            element: ("problems" | "data" | "risk") | null;
+            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+            text: string | null;
+        };
         ProviderLevelRow: {
             element: "problems" | "data" | "risk" | "time";
             met: boolean | null;
@@ -7181,6 +7194,7 @@ export interface components {
             attestation: string;
             draft: components["schemas"]["DraftView"] | null;
             expires_at: string;
+            fixes: components["schemas"]["ProviderFix"][];
             id: string;
             level_change: components["schemas"]["LevelChangeView"] | null;
             level_rows: components["schemas"]["ProviderLevelRow"][] | null;
@@ -7518,6 +7532,7 @@ export interface components {
         ReviewSettings: {
             ask_lower_acceptance: boolean;
             ask_raise_approval: boolean;
+            count_multiple_morbidities: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;
@@ -7525,6 +7540,7 @@ export interface components {
         ReviewSettingsBody: {
             ask_lower_acceptance: boolean;
             ask_raise_approval: boolean;
+            count_multiple_morbidities?: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;

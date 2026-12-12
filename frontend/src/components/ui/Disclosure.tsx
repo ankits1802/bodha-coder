@@ -4,7 +4,6 @@ import { useId, useState, type ReactNode } from "react";
 import { Chevron } from "./Chevron";
 
 export type DisclosureSize = "md" | "sm";
-export type DisclosureMarker = "right" | "down";
 
 interface DisclosureProps {
   title: ReactNode;
@@ -15,14 +14,11 @@ interface DisclosureProps {
   onOpenChange?: (open: boolean) => void;
   heading?: "h3" | "h4" | "h5";
   size?: DisclosureSize;
-  marker?: DisclosureMarker;
   className?: string;
   children: ReactNode;
 }
 
 const EASE = "duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
-
-const TURNED: Record<DisclosureMarker, string> = { right: "rotate-90", down: "rotate-180" };
 
 const BUTTON: Record<DisclosureSize, string> = {
   md: "min-h-12 py-3 text-body-lg",
@@ -35,7 +31,7 @@ const BODY: Record<DisclosureSize, string> = {
 };
 
 export function Disclosure(props: DisclosureProps) {
-  const { title, aside, actions, heading: Heading = "h3", size = "md", marker = "right", className = "", children } = props;
+  const { title, aside, actions, heading: Heading = "h3", size = "md", className = "", children } = props;
   const [own, setOwn] = useState(props.defaultOpen ?? false);
   const open = props.open ?? own;
   const [shown, setShown] = useState(open);
@@ -60,7 +56,7 @@ export function Disclosure(props: DisclosureProps) {
           >
             <span className="min-w-0 flex-1">{title}</span>{" "}
             {aside ? <span className="min-w-0 max-w-[60%] truncate text-right text-subhead text-secondary">{aside}</span> : null}
-            <Chevron direction={marker} className={`flex-none text-tertiary transition-transform ${EASE} ${open ? TURNED[marker] : ""}`} />
+            <Chevron direction="down" className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-180" : ""}`} />
           </button>
         </Heading>
         {actions}

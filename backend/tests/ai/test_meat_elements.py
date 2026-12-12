@@ -110,7 +110,7 @@ async def test_review_note_checks_the_elements_against_the_note_it_read_under_th
 
     outcome = await review_note(client, review_inputs(sections=("diagnoses",), note_text=NOTE))
 
-    assert outcome.prompt_version == PROMPT_VERSION == "2026.12.2"
+    assert outcome.prompt_version == PROMPT_VERSION == "2026.12.3"
     assert "MEAT elements, judged for each condition at THIS encounter only." in client.calls[0].prompt
     [diagnosis] = outcome.report.diagnoses or []
     assert _states(diagnosis)["treat"] == ("not_found", "Increase lisinopril to 40 mg daily")

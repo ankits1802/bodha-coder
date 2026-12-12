@@ -57,7 +57,8 @@ SLASH_TOKENS = re.compile(
 BUDGETS = {"python_file_lines": 400, "function_lines": 40, "positional_params": 5, "nesting": 3, "component_lines": 150}
 LAYER_IMPORTS = {
     "main": {"api", "adapters", "codes", "core"},
-    "worker": {"services", "adapters", "ai", "codes", "core", "models"},
+    "worker": {"schedule", "services", "adapters", "ai", "codes", "core", "models"},
+    "schedule": {"services", "adapters", "core", "models"},
     "scripts": {"services", "adapters", "core", "models"},
     "api": {"services", "adapters", "codes", "core", "models"},
     "services": {"ai", "adapters", "codes", "core", "models"},

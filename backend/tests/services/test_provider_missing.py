@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.provider_missing import (
     DIAGNOSIS,
     MEDICAL_NECESSITY,
@@ -5,8 +7,10 @@ from app.services.provider_missing import (
     VISIT_LEVEL,
     MissingItem,
     MissingKind,
+    ProviderFix,
     by_kind,
     level_items,
+    question_fix,
     question_item,
     question_kind,
     summed_kinds,
@@ -65,6 +69,33 @@ def test_a_level_question_names_its_element_and_the_support_question_names_none(
     assert question_item({"key": "level:risk", "text": "x"}) == MissingItem(VISIT_LEVEL, "risk")
     assert question_item({"key": "level_support", "text": "x"}) == MissingItem(VISIT_LEVEL, None)
     assert question_item(TYPE_QUESTION) == MissingItem(DIAGNOSIS, None)
+
+
+def test_a_fix_line_carries_the_questions_own_words_with_its_kind_and_element():
+    assert question_fix(TYPE_QUESTION) == ProviderFix(DIAGNOSIS, TYPE_QUESTION["text"], None)
+    level = {"key": "level:data", "text": "Please document  the results you reviewed."}
+    assert question_fix(level) == ProviderFix(VISIT_LEVEL, "Please document the results you reviewed.", "data")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Is E11.65 still right for the diabetes?",
+        "Does the note support 99215?",
+        "Would documenting this raise the payment?",
+        "The $40 visit lacks a plan.",
+        "Please clarify the fee.",
+        "Does the note support a higher visit level?",
+        "Please confirm the plan before we bill the visit.",
+        "The audit found an upcoding pattern in the plan.",
+    ],
+)
+def test_a_fix_line_never_carries_a_code_money_a_level_or_an_audit_label_and_keeps_only_its_kind(text):
+    line = question_fix({"key": "written:abc", "text": text})
+
+    assert line.text is None
+    assert line.kind in (VISIT_LEVEL, DIAGNOSIS, MEDICAL_NECESSITY, OTHER)
+    assert not any(word in repr(line) for word in ("E11", "99215", "$", "payment", "fee", "bill", "upcod", "level?"))
 
 
 def test_a_lower_level_lists_the_decision_making_elements_short_of_the_billed_level_and_never_time():

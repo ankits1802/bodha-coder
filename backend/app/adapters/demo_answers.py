@@ -84,7 +84,7 @@ def demo_bundle(parts: Sequence[str], request: DemoRequest, codes: DemoCodeBook)
     answers: dict[str, Callable[[], Any]] = {
         "patient": lambda: _patient(request.note),
         "extracted_text": lambda: request.note or SCAN_TRANSCRIPT,
-        "em": lambda: _em(visit, request.note),
+        "em": lambda: _em(visit, request.note, list(names.values())),
         "diagnoses": lambda: _diagnoses(request, names),
         "code_review": lambda: _code_review(visit, request),
         "cdi": lambda: _cdi(request, names),
@@ -125,13 +125,13 @@ def _patient(note: str) -> dict[str, Any]:
     }
 
 
-def _em(visit: _Visit, note: str) -> dict[str, Any]:
+def _em(visit: _Visit, note: str, conditions: list[str]) -> dict[str, Any]:
     level = visit.mdm
     quotes = _plan_quotes(note)
     return {
         "code": visit.code,
         "basis": "MDM",
-        **_evidence(level, quotes, note),
+        **_evidence(level, quotes, note, " and ".join(conditions) or PROBLEM_NAME),
         "justification": f"Medical decision making is {level.lower()}." if level else "The note supports this visit.",
         "evidence": quotes[:1],
         "next_level_needs": [] if level == "High" else list(NEXT_LEVEL_NEEDS),
@@ -140,12 +140,12 @@ def _em(visit: _Visit, note: str) -> dict[str, Any]:
     }
 
 
-def _evidence(level: str | None, quotes: list[str], note: str) -> dict[str, list[dict[str, Any]]]:
+def _evidence(level: str | None, quotes: list[str], note: str, name: str) -> dict[str, list[dict[str, Any]]]:
     if level is None or not quotes:
         return {"problems": [], "data": [], "risk": []}
     first, plan = quotes[0], quotes[-1]
     problem = {
-        "name": PROBLEM_NAME,
+        "name": name,
         "category": PROBLEM_BY_LEVEL[level],
         "status": level.lower(),
         "assessment_quote": first,

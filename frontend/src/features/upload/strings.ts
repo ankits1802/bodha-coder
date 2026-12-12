@@ -80,7 +80,7 @@ export const UPLOAD_TEXT = {
     confirm: "Confirm",
     confirmLabel: (name: string) => `Confirm provider, date and place for ${name}`,
     removeLabel: (name: string) => `Remove ${name}`,
-    sameAsBatch: "Same as batch",
+    automatic: "Automatic",
     optional: "Optional",
     invalid: (codes: string) => `Not valid codes: ${codes}`,
     sameAsAbove: "Same file as above",

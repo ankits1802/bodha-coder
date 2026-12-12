@@ -31,7 +31,6 @@ export function SeenOftenList({ patients, withProvider }: { patients: PatientSee
       {patients.map((patient) => (
         <Disclosure
           key={patientKey(patient)}
-          marker="down"
           size="sm"
           heading="h4"
           title={<PatientSummary patient={patient} withProvider={withProvider} />}
