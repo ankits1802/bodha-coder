@@ -11,6 +11,7 @@ from app.core.calendar import month_bounds, month_of, zone_named
 from app.core.deps import ProviderActor
 from app.models import VOIDED, AddendumRequest, Note, PlaceOfService, Practice, Provider, utcnow
 from app.models.review_rounds import LEVEL_CORRECT
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_provider_access
 from app.services.provider_links import open_requests, waiting_requests
 
@@ -74,6 +75,7 @@ async def level_correct_in_month(db: AsyncSession, provider: Provider, practice:
             Note.status != VOIDED,
             Note.service_date >= first,
             Note.service_date < after,
+            outside_audits(),
         )
     )
     return found or 0

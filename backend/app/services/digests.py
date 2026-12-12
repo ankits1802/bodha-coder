@@ -24,6 +24,7 @@ from app.services.attention import (
     practice_attention,
     unread_admin_inbox,
 )
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_activity
 from app.services.memberships import active_members
 from app.services.today_figures import LevelShare, level_share
@@ -187,6 +188,7 @@ async def _assigned_counts(db: AsyncSession, practice_id: str) -> dict[str, int]
             Note.practice_id == practice_id,
             Note.status.in_(QUEUE_STATUSES),
             Note.assigned_to.is_not(None),
+            outside_audits(),
         )
         .group_by(Note.assigned_to)
     )

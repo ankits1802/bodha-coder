@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code, claim_changes
 from app.core.calendar import day_bounds, today_in
 from app.models import AddendumRequest, ApprovedClaim, Note, Provider
+from app.services.audit_guard import outside_audits
 from app.services.claim_holds import held_for_confirmation
 from app.services.estimates import claim_amount
 from app.services.worklists import count_of
@@ -88,7 +89,7 @@ def _billing_query(practice_id: str, wanted: BillingFilter) -> Select[Any]:
         .join(Provider, Provider.id == Note.provider_id)
         .join(latest, latest.c.note_id == Note.id)
         .join(ApprovedClaim, and_(ApprovedClaim.note_id == Note.id, ApprovedClaim.revision == latest.c.revision))
-        .where(Note.practice_id == practice_id, Note.status.in_(("approved", "exported")))
+        .where(Note.practice_id == practice_id, Note.status.in_(("approved", "exported")), outside_audits())
         .order_by(Note.service_date.desc(), Note.approved_at.desc())
     )
     if wanted.exported is not None:

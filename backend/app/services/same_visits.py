@@ -39,6 +39,7 @@ class Visit:
     service_date: date | None
     patient_name: str | None
     birth_date: date | None = None
+    project_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,12 +54,15 @@ class SameVisit:
     birth_date: date | None
     read_name: str | None = None
     lane_reason: str | None = None
+    project_id: str | None = None
 
     def sees(self, visit: Visit) -> bool:
+        if self.project_id != visit.project_id:
+            return False
         return same_patient(self.patient_name, self.birth_date, visit.patient_name, visit.birth_date)
 
     def same_visit_as(self, other: SameVisit) -> bool:
-        if self.id == other.id or not self.read_name or not other.read_name:
+        if self.id == other.id or not self.read_name or not other.read_name or self.project_id != other.project_id:
             return False
         if (self.provider_id, self.service_date) != (other.provider_id, other.service_date):
             return False
@@ -162,6 +166,7 @@ async def _live_notes(db: AsyncSession, *conditions: ColumnElement[bool]) -> lis
             Note.patient_birth_date,
             READ_PATIENT,
             Note.lane_reason,
+            Note.project_id,
         )
         .outerjoin(Analysis, Analysis.id == Note.current_analysis_id)
         .where(*conditions, Note.status != VOIDED, Note.patient_name.is_not(None))

@@ -12,6 +12,7 @@ from app.core.deps import Actor
 from app.core.roles import ADMIN_ROLE
 from app.models import VOIDED, Analysis, Note, Practice
 from app.models.review_rounds import LEVEL_CORRECT, SAMPLED_GROUPS
+from app.services.audit_guard import outside_audits
 from app.services.review_rounds import percent_for
 from app.services.round_members import samples_to_check
 from app.services.worklists import long_wait_count
@@ -45,6 +46,7 @@ async def level_share(db: AsyncSession, practice_id: str, *, start: datetime, en
                 Note.status != VOIDED,
                 Note.level_group.is_not(None),
                 Note.id.in_(read_in_week),
+                outside_audits(),
             )
         )
     ).one()

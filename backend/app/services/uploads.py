@@ -97,6 +97,7 @@ class Uploader:
     source: str
     run: str | None = None
     provider_names: tuple[str, ...] = ()
+    project_id: str | None = None
 
 
 PlannedBatch = tuple[UploadPlan, list[UploadFile]]
@@ -143,8 +144,9 @@ async def create_upload(
     batches: list[PlannedBatch],
     *,
     run: str | None = None,
+    project_id: str | None = None,
 ) -> UploadResult:
-    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run)
+    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run, project_id=project_id)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
     result = await _store_batches(db, store, uploader, received, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
@@ -344,7 +346,7 @@ async def _visit_seen_before(db: AsyncSession, uploader: Uploader, plan: UploadP
         return False
     text = await asyncio.to_thread(first_page_text, file.data)
     seen = seen_patient(text, conventional_patient(parse_note_filename(file.name), uploader.provider_names))
-    visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date)
+    visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date, uploader.project_id)
     return await visit_held(db, uploader.practice_id, visit)
 
 
@@ -364,6 +366,7 @@ def _new_note(uploader: Uploader, plan: UploadPlan, file: UploadFile, sha256: st
         place_code=plan.place_code,
         due_at=due_at(plan.service_date, uploader.zone),
         payer=payer,
+        project_id=uploader.project_id,
     )
 
 

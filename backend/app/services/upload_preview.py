@@ -53,9 +53,12 @@ class Directory:
     places: dict[str, str]
     payers: list[PayerRef]
     today: date
+    project_id: str | None = None
 
 
-async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile]) -> list[dict[str, Any]]:
+async def preview_files(
+    db: AsyncSession, actor: Actor, sent: list[PreviewFile], *, project_id: str | None = None
+) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
     if len(sent) > UPLOAD_REQUEST_FILES:
@@ -66,6 +69,7 @@ async def preview_files(db: AsyncSession, actor: Actor, sent: list[PreviewFile])
         await active_places(db),
         payer_refs(actor.own_practice),
         today_in(actor.zone),
+        project_id,
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files])
     pages = [await _page_one(file, directory) for file in files]
@@ -100,7 +104,9 @@ async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
     text = await asyncio.to_thread(first_page_text, file.data)
     match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
     patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
-    visit = Visit(match.provider.value, match.service_date.value, patient.name, patient.birth_date)
+    visit = Visit(
+        match.provider.value, match.service_date.value, patient.name, patient.birth_date, directory.project_id
+    )
     return PageOne(file, facts, text, match, visit)
 
 

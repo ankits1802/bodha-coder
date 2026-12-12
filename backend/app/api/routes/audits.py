@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import date
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import Response
+from pydantic import Field, StringConstraints
+
+from app.api.bodies import Body
+from app.api.responses.audits import (
+    AuditNotePage,
+    AuditProject,
+    AuditProjectDetail,
+    AuditProjects,
+    CoderImport,
+    VisitLevelShares,
+)
+from app.api.responses.base import ExactRoute, attachment, file_download
+from app.core.deps import Actor, Db, require
+from app.core.roles import AUDITORS
+from app.models import utcnow
+from app.models.quality import AUDIT_NAME_LENGTH
+from app.services import audit_notes, audit_projects, audit_views, coder_levels, visit_level_shares
+from app.services.audit_notes import NOTE_OUTCOMES
+from app.services.audit_projects import MAX_PROJECT_CODES
+
+router = APIRouter(tags=["audits"], route_class=ExactRoute)
+Auditor = Annotated[Actor, Depends(require(*AUDITORS))]
+ProjectName = Annotated[str, StringConstraints(min_length=1, max_length=AUDIT_NAME_LENGTH)]
+BilledCode = Annotated[str, StringConstraints(min_length=1, max_length=12)]
+OUTCOME_PATTERN = "^(" + "|".join(NOTE_OUTCOMES) + ")$"
+PERIOD_PATTERN = "^(" + "|".join(visit_level_shares.PERIOD_KINDS) + ")$"
+CODER_FILE_BYTES = coder_levels.CODER_FILE_BYTES
+
+
+class AuditProjectBody(Body):
+    name: ProjectName
+    provider_id: str = Field(max_length=36)
+    starts_on: date
+    ends_on: date
+    billed_codes: list[BilledCode] | None = Field(default=None, max_length=MAX_PROJECT_CODES)
+
+
+@router.get("/audits", response_model=AuditProjects)
+async def projects(db: Db, actor: Auditor) -> dict[str, Any]:
+    return await audit_views.project_list(db, actor)
+
+
+@router.post("/audits", response_model=AuditProject)
+async def create(body: AuditProjectBody, db: Db, actor: Auditor) -> dict[str, Any]:
+    codes = tuple(body.billed_codes) if body.billed_codes is not None else None
+    draft = audit_projects.ProjectDraft(body.name, body.provider_id, body.starts_on, body.ends_on, codes)
+    project = await audit_projects.create_project(db, actor, draft)
+    return await audit_views.project_summary(db, actor, project)
+
+
+@router.get("/audits/{project_id}", response_model=AuditProjectDetail)
+async def project(project_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
+    return await audit_views.project_detail(db, actor, project_id)
+
+
+@router.post("/audits/{project_id}/close", response_model=AuditProject)
+async def close(project_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
+    closed = await audit_projects.close_project(db, actor, project_id)
+    return await audit_views.project_summary(db, actor, closed)
+
+
+@router.get("/audits/{project_id}/notes", response_model=AuditNotePage)
+async def notes(
+    project_id: str,
+    db: Db,
+    actor: Auditor,
+    *,
+    outcome: Annotated[str, Query(pattern=OUTCOME_PATTERN)] = audit_notes.ALL_OUTCOMES,
+    code: Annotated[str | None, Query(max_length=12)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    choice = audit_notes.NoteChoice(outcome, code, offset)
+    return await audit_notes.project_notes(db, actor, project_id, choice)
+
+
+@router.get("/audits/{project_id}/report", **file_download("text/csv"))
+async def report(project_id: str, db: Db, actor: Auditor) -> Response:
+    content = await audit_notes.report_csv(db, actor, project_id)
+    name = f"bodha-audit-{project_id[:8]}-{utcnow():%Y%m%d-%H%M}.csv"
+    return attachment(content.encode(), "text/csv", name)
+
+
+@router.post("/audits/{project_id}/coder-levels", response_model=CoderImport)
+async def import_coder_levels(
+    project_id: str, db: Db, actor: Auditor, file: Annotated[UploadFile, File()]
+) -> dict[str, Any]:
+    data = await file.read(CODER_FILE_BYTES + 1)
+    return asdict(await coder_levels.import_coder_levels(db, actor, project_id, data))
+
+
+@router.get("/insights/visit-levels", response_model=VisitLevelShares)
+async def visit_levels(
+    db: Db,
+    actor: Auditor,
+    period: Annotated[str, Query(pattern=PERIOD_PATTERN)] = visit_level_shares.QUARTER,
+    value: Annotated[str | None, Query(max_length=7)] = None,
+) -> dict[str, Any]:
+    return await visit_level_shares.visit_level_shares(db, actor, period, value)

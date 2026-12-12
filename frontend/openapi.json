@@ -1590,6 +1590,228 @@
         "title": "AuditChain",
         "type": "object"
       },
+      "AuditFigures": {
+        "additionalProperties": false,
+        "properties": {
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "billed_higher": {
+            "title": "Billed Higher",
+            "type": "integer"
+          },
+          "billed_lower": {
+            "title": "Billed Lower",
+            "type": "integer"
+          },
+          "compared": {
+            "title": "Compared",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "level_correct": {
+            "title": "Level Correct",
+            "type": "integer"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "revert": {
+            "title": "Revert",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unpriced": {
+            "title": "Unpriced",
+            "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "read",
+          "failed",
+          "unread",
+          "level_correct",
+          "billed_higher",
+          "billed_lower",
+          "revert",
+          "unpriced",
+          "compared",
+          "agreed"
+        ],
+        "title": "AuditFigures",
+        "type": "object"
+      },
+      "AuditNote": {
+        "additionalProperties": false,
+        "properties": {
+          "billed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed"
+          },
+          "bodha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bodha"
+          },
+          "coder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coder"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level_group": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Group"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "reading",
+              "ready",
+              "failed",
+              "approved",
+              "exported",
+              "voided"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisitWhy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "service_date",
+          "patient_name",
+          "file_name",
+          "status",
+          "level_group",
+          "billed",
+          "bodha",
+          "coder",
+          "difference",
+          "why"
+        ],
+        "title": "AuditNote",
+        "type": "object"
+      },
+      "AuditNotePage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditNote"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "page_size"
+        ],
+        "title": "AuditNotePage",
+        "type": "object"
+      },
       "AuditOverview": {
         "additionalProperties": false,
         "properties": {
@@ -1669,6 +1891,297 @@
           "cmsCDICompliance"
         ],
         "title": "AuditOverview",
+        "type": "object"
+      },
+      "AuditProject": {
+        "additionalProperties": false,
+        "properties": {
+          "billed_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Codes"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_on": {
+            "title": "Ends On",
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/AuditFigures"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "title": "Starts On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "reading",
+              "ready",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provider_id",
+          "provider_name",
+          "starts_on",
+          "ends_on",
+          "billed_codes",
+          "status",
+          "state",
+          "created_at",
+          "figures"
+        ],
+        "title": "AuditProject",
+        "type": "object"
+      },
+      "AuditProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "billed_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 12,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Codes"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "maxLength": 36,
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "provider_id",
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "AuditProjectBody",
+        "type": "object"
+      },
+      "AuditProjectDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "billed_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Codes"
+          },
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_on": {
+            "title": "Ends On",
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/AuditFigures"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/ProjectFlags"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Left"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "title": "Starts On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "empty",
+              "reading",
+              "ready",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provider_id",
+          "provider_name",
+          "starts_on",
+          "ends_on",
+          "billed_codes",
+          "status",
+          "state",
+          "created_at",
+          "figures",
+          "minutes_left",
+          "codes",
+          "flags"
+        ],
+        "title": "AuditProjectDetail",
+        "type": "object"
+      },
+      "AuditProjects": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/AuditProject"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AuditTotals"
+          }
+        },
+        "required": [
+          "projects",
+          "totals"
+        ],
+        "title": "AuditProjects",
+        "type": "object"
+      },
+      "AuditTotals": {
+        "additionalProperties": false,
+        "properties": {
+          "billed_higher": {
+            "title": "Billed Higher",
+            "type": "integer"
+          },
+          "projects": {
+            "title": "Projects",
+            "type": "integer"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "revert": {
+            "title": "Revert",
+            "type": "number"
+          }
+        },
+        "required": [
+          "projects",
+          "read",
+          "billed_higher",
+          "revert"
+        ],
+        "title": "AuditTotals",
         "type": "object"
       },
       "AuditVerification": {
@@ -2268,6 +2781,20 @@
         "title": "Body_acknowledgment_api_billing_acknowledgments_post",
         "type": "object"
       },
+      "Body_import_coder_levels_api_audits__project_id__coder_levels_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_coder_levels_api_audits__project_id__coder_levels_post",
+        "type": "object"
+      },
       "Body_preview_api_uploads_preview_post": {
         "properties": {
           "files": {
@@ -2277,6 +2804,18 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           }
         },
         "required": [
@@ -2376,6 +2915,18 @@
               }
             ],
             "title": "Place Code"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           },
           "provider_id": {
             "anyOf": [
@@ -4296,6 +4847,37 @@
         "title": "CodeSetRevision",
         "type": "object"
       },
+      "CodeShare": {
+        "additionalProperties": false,
+        "properties": {
+          "coded": {
+            "title": "Coded",
+            "type": "integer"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "coded",
+          "share"
+        ],
+        "title": "CodeShare",
+        "type": "object"
+      },
       "CodeVerifyBody": {
         "additionalProperties": false,
         "properties": {
@@ -4319,6 +4901,35 @@
           "code"
         ],
         "title": "CodeVerifyBody",
+        "type": "object"
+      },
+      "CoderImport": {
+        "additionalProperties": false,
+        "properties": {
+          "invalid": {
+            "title": "Invalid",
+            "type": "integer"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "unmatched": {
+            "title": "Unmatched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "matched",
+          "unmatched",
+          "invalid"
+        ],
+        "title": "CoderImport",
         "type": "object"
       },
       "CodingComplianceCheck": {
@@ -11968,6 +12579,42 @@
         "title": "ModifierComparison",
         "type": "object"
       },
+      "MonthShare": {
+        "additionalProperties": false,
+        "properties": {
+          "coded": {
+            "title": "Coded",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "coded",
+          "share",
+          "month"
+        ],
+        "title": "MonthShare",
+        "type": "object"
+      },
       "MoreBatches": {
         "additionalProperties": false,
         "properties": {
@@ -12930,6 +13577,16 @@
             "title": "Place Code",
             "type": "string"
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteProject"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "$ref": "#/components/schemas/ProviderRef"
           },
@@ -13007,6 +13664,7 @@
           "provider",
           "voided",
           "returned",
+          "project",
           "word_original"
         ],
         "title": "NoteHeader",
@@ -13131,6 +13789,25 @@
           "payer"
         ],
         "title": "NotePayer",
+        "type": "object"
+      },
+      "NoteProject": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NoteProject",
         "type": "object"
       },
       "NoteSample": {
@@ -13414,6 +14091,25 @@
           "created_at"
         ],
         "title": "NoteText",
+        "type": "object"
+      },
+      "NoteVisit": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "service_date": {
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "service_date"
+        ],
+        "title": "NoteVisit",
         "type": "object"
       },
       "OptionProvider": {
@@ -14014,6 +14710,48 @@
           "password"
         ],
         "title": "PasswordBody",
+        "type": "object"
+      },
+      "PatientSeenOften": {
+        "additionalProperties": false,
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteVisit"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider_id",
+          "provider_name",
+          "month",
+          "patient_name",
+          "visits",
+          "notes"
+        ],
+        "title": "PatientSeenOften",
         "type": "object"
       },
       "PayPalReturnBody": {
@@ -15881,6 +16619,80 @@
         "title": "PreviousIntakeAddress",
         "type": "object"
       },
+      "ProjectFlags": {
+        "additionalProperties": false,
+        "properties": {
+          "seen_often": {
+            "items": {
+              "$ref": "#/components/schemas/PatientSeenOften"
+            },
+            "title": "Seen Often",
+            "type": "array"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectShare"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "threshold",
+          "seen_often",
+          "share"
+        ],
+        "title": "ProjectFlags",
+        "type": "object"
+      },
+      "ProjectShare": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthShare"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "practice": {
+            "$ref": "#/components/schemas/CodeShare"
+          },
+          "project": {
+            "$ref": "#/components/schemas/CodeShare"
+          },
+          "standing": {
+            "enum": [
+              "few",
+              "in_range",
+              "above",
+              "far_above"
+            ],
+            "title": "Standing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "project",
+          "practice",
+          "standing",
+          "months"
+        ],
+        "title": "ProjectShare",
+        "type": "object"
+      },
       "Provider": {
         "additionalProperties": false,
         "properties": {
@@ -17129,6 +17941,66 @@
           "requests"
         ],
         "title": "ProviderRequests",
+        "type": "object"
+      },
+      "ProviderShare": {
+        "additionalProperties": false,
+        "properties": {
+          "coded": {
+            "title": "Coded",
+            "type": "integer"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthShare"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "standing": {
+            "enum": [
+              "few",
+              "in_range",
+              "above",
+              "far_above"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "coded",
+          "share",
+          "provider_id",
+          "provider_name",
+          "standing",
+          "months"
+        ],
+        "title": "ProviderShare",
         "type": "object"
       },
       "ProviderSpend": {
@@ -22248,6 +23120,13 @@
             "title": "Duplicates",
             "type": "array"
           },
+          "outside_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outside Codes",
+            "type": "array"
+          },
           "same_visits": {
             "items": {
               "type": "string"
@@ -22261,7 +23140,8 @@
           "batch_ids",
           "accepted",
           "duplicates",
-          "same_visits"
+          "same_visits",
+          "outside_codes"
         ],
         "title": "UploadResult",
         "type": "object"
@@ -22850,6 +23730,59 @@
         "title": "VisitLadder",
         "type": "object"
       },
+      "VisitLevelShares": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "month",
+              "quarter"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "practice": {
+            "$ref": "#/components/schemas/CodeShare"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderShare"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "seen_often": {
+            "items": {
+              "$ref": "#/components/schemas/PatientSeenOften"
+            },
+            "title": "Seen Often",
+            "type": "array"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "value",
+          "code",
+          "threshold",
+          "practice",
+          "providers",
+          "seen_often"
+        ],
+        "title": "VisitLevelShares",
+        "type": "object"
+      },
       "VisitTypeBody": {
         "additionalProperties": false,
         "properties": {
@@ -22864,6 +23797,64 @@
           "visit_type"
         ],
         "title": "VisitTypeBody",
+        "type": "object"
+      },
+      "VisitWhy": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/WhyLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "mdm_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mdm Level"
+          },
+          "reasoning": {
+            "title": "Reasoning",
+            "type": "string"
+          },
+          "time_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Minutes"
+          }
+        },
+        "required": [
+          "reasoning",
+          "mdm_level",
+          "basis",
+          "time_minutes",
+          "levels"
+        ],
+        "title": "VisitWhy",
         "type": "object"
       },
       "VoidBatchBody": {
@@ -23023,6 +24014,68 @@
           "voided"
         ],
         "title": "VoidedNotes",
+        "type": "object"
+      },
+      "WhyLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "element": {
+            "enum": [
+              "problems",
+              "data",
+              "risk",
+              "time"
+            ],
+            "title": "Element",
+            "type": "string"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "shown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shown"
+          }
+        },
+        "required": [
+          "element",
+          "needed",
+          "shown",
+          "met"
+        ],
+        "title": "WhyLevel",
         "type": "object"
       },
       "WrittenBody": {
@@ -23511,6 +24564,652 @@
         "summary": "Record Tour",
         "tags": [
           "account"
+        ]
+      }
+    },
+    "/api/audits": {
+      "get": {
+        "operationId": "projects_api_audits_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditProjects"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Projects",
+        "tags": [
+          "audits"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_audits_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditProjectBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}": {
+      "get": {
+        "operationId": "project_api_audits__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Project",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}/close": {
+      "post": {
+        "operationId": "close_api_audits__project_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Close",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}/coder-levels": {
+      "post": {
+        "operationId": "import_coder_levels_api_audits__project_id__coder_levels_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_coder_levels_api_audits__project_id__coder_levels_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoderImport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Import Coder Levels",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}/notes": {
+      "get": {
+        "operationId": "notes_api_audits__project_id__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(billed_higher|billed_lower|level_correct|all)$",
+              "title": "Outcome",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 12,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditNotePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Notes",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}/report": {
+      "get": {
+        "operationId": "report_api_audits__project_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A file"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "audits"
         ]
       }
     },
@@ -31899,6 +33598,113 @@
         "summary": "Practice Figures",
         "tags": [
           "usage"
+        ]
+      }
+    },
+    "/api/insights/visit-levels": {
+      "get": {
+        "operationId": "visit_levels_api_insights_visit_levels_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "quarter",
+              "pattern": "^(month|quarter)$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "value",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 7,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Value"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitLevelShares"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Visit Levels",
+        "tags": [
+          "audits"
         ]
       }
     },

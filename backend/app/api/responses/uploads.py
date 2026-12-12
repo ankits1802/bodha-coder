@@ -55,6 +55,7 @@ class UploadResult(View):
     accepted: list[str]
     duplicates: list[str]
     same_visits: list[str]
+    outside_codes: list[str]
 
 
 class UploadedBatch(View):

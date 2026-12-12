@@ -3,7 +3,16 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.core.calendar import day_bounds, day_range, month_bounds, month_of, week_bounds, zone_named
+from app.core.calendar import (
+    day_bounds,
+    day_range,
+    month_bounds,
+    month_of,
+    quarter_bounds,
+    quarter_of,
+    week_bounds,
+    zone_named,
+)
 from app.core.errors import Invalid
 
 CHICAGO = ZoneInfo("America/Chicago")
@@ -91,3 +100,28 @@ def test_a_range_of_exactly_the_most_days_is_kept():
 def test_a_range_backwards_or_longer_than_the_most_days_is_refused(start, end):
     with pytest.raises(Invalid):
         day_range(start, end, date(2026, 12, 6), default_days=30, max_days=92)
+
+
+@pytest.mark.parametrize(
+    ("day", "quarter"),
+    [
+        (date(2026, 1, 1), "2026-Q1"),
+        (date(2026, 3, 31), "2026-Q1"),
+        (date(2026, 4, 1), "2026-Q2"),
+        (date(2025, 12, 31), "2025-Q4"),
+    ],
+)
+def test_the_quarter_of_a_day_is_written_year_dash_q_and_its_number(day, quarter):
+    assert quarter_of(day) == quarter
+
+
+def test_a_quarter_runs_from_its_first_day_to_the_first_day_of_the_next():
+    assert quarter_bounds("2026-Q1") == (date(2026, 1, 1), date(2026, 4, 1))
+    assert quarter_bounds("2026-Q3") == (date(2026, 7, 1), date(2026, 10, 1))
+    assert quarter_bounds("2026-Q4") == (date(2026, 10, 1), date(2027, 1, 1))
+
+
+@pytest.mark.parametrize("text", ["2026-Q5", "2026-Q0", "2026-4", "Q4-2026", "0000-Q1", ""])
+def test_anything_but_a_quarter_is_refused(text):
+    with pytest.raises(Invalid):
+        quarter_bounds(text)

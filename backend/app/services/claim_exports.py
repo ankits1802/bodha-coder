@@ -16,6 +16,7 @@ from app.codes.ncci import NcciTables, ncci_tables
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import ApprovedClaim, ClaimExport, ClaimExportItem, Note, Provider, new_id, utcnow
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
 from app.services.billing import ROW_LIMIT, BillingFilter, billing_csv, billing_rows
 from app.services.claim_holds import held_for_confirmation
@@ -213,7 +214,12 @@ def approved_unexported(practice_id: str) -> Select[tuple[Note, Provider]]:
     return (
         select(Note, Provider)
         .join(Provider, Provider.id == Note.provider_id)
-        .where(Note.practice_id == practice_id, Note.status == "approved", Note.exported_at.is_(None))
+        .where(
+            Note.practice_id == practice_id,
+            Note.status == "approved",
+            Note.exported_at.is_(None),
+            outside_audits(),
+        )
         .order_by(Note.service_date, Note.approved_at)
         .limit(ROW_LIMIT)
     )

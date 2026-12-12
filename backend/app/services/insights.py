@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, claim_changes
 from app.models import VOIDED, Analysis, Note, Provider, Suggestion, User, utcnow
+from app.services.audit_guard import outside_audits
 from app.services.billing import AUTO_APPROVER
 from app.services.code_sets import latest_codes_for
 from app.services.estimates import estimate_difference, money
@@ -53,6 +54,7 @@ async def insights(db: AsyncSession, practice_id: str, *, days: int, time_zone: 
         .where(
             Note.practice_id == practice_id,
             Note.status != VOIDED,
+            outside_audits(),
             Analysis.revision == 1,
             Analysis.finished_at >= since,
         )
@@ -160,6 +162,7 @@ async def _outcomes(db: AsyncSession, practice_id: str, since: Any) -> dict[str,
             Note.practice_id == practice_id,
             Note.status != VOIDED,
             Note.created_at >= since,
+            outside_audits(),
             Suggestion.kind.in_((VISIT_KIND, "diagnosis")),
         )
         .group_by(Suggestion.kind, Suggestion.action)

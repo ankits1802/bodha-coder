@@ -25,6 +25,7 @@ from app.models import (
     utcnow,
 )
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
+from app.services.audit_guard import requests_outside_audits
 from app.services.audit_log import record_provider_access
 from app.services.note_texts import current_texts, note_texts
 from app.services.page_words import SCAN_TEXT_ACTION
@@ -215,6 +216,7 @@ async def _recent_level_answers(db: AsyncSession, actor: ProviderActor) -> list[
             AddendumRequest.purpose == LEVEL_CHANGE_PURPOSE,
             AddendumRequest.status == "answered",
             AddendumRequest.answered_at >= utcnow() - PROVIDER_SESSION_LIMIT,
+            requests_outside_audits(),
         )
     )
     return list(rows.all())

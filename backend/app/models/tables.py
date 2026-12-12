@@ -254,6 +254,7 @@ class Note(IdMixin, Base):
         ),
         Index("ix_notes_work", "practice_id", "status", "lane", "due_at"),
         Index("ix_notes_visit", "practice_id", "service_date", "provider_id"),
+        Index("ix_notes_project", "project_id", postgresql_where=text("project_id IS NOT NULL")),
         one_of("status", NOTE_STATUSES),
         CheckConstraint("lane IS NULL OR lane IN ('approve', 'coder', 'provider', 'compliance')", name="lane_allowed"),
         CheckConstraint(
@@ -299,6 +300,7 @@ class Note(IdMixin, Base):
     status_before_void: Mapped[str | None] = mapped_column(String(16))
     impact_cents: Mapped[int | None] = mapped_column(Integer)
     returned_at: Mapped[datetime | None] = timestamp()
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("audit_projects.id"))
 
 
 class NoteText(LedgerMixin, Base):

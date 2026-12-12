@@ -7,6 +7,7 @@ from app.core.errors import Conflict
 from app.core.security import digest
 from app.models import CodeSet, Note, Provider, utcnow
 from app.services import placement
+from app.services.audit_guard import is_audit_note
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
@@ -59,7 +60,7 @@ async def approve_if_eligible(db: AsyncSession, note: Note, *, same_visit: bool)
 
 
 async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
-    if not _waiting_as_a_match(note) or held_for_quality_check(note.id):
+    if is_audit_note(note) or not _waiting_as_a_match(note) or held_for_quality_check(note.id):
         return False
     provider = await db.get(Provider, note.provider_id)
     if provider is None or provider.practice_id != note.practice_id or not provider.auto_approve:

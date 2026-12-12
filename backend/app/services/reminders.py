@@ -13,6 +13,7 @@ from app.core.calendar import zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.models import AddendumRequest, Note, Provider, utcnow
+from app.services.audit_guard import requests_outside_audits
 from app.services.audit_log import record_access, record_activity
 from app.services.compliance_queries import refuse_request_manager
 from app.services.inbox import Notice, notify
@@ -125,7 +126,9 @@ async def remind_many(db: AsyncSession, messenger: Messenger, actor: Actor, note
 
 
 async def _first_open(db: AsyncSession, note: Note, request_id: str | None = None) -> AddendumRequest | None:
-    query = select(AddendumRequest).where(AddendumRequest.note_id == note.id, AddendumRequest.status == OPEN)
+    query = select(AddendumRequest).where(
+        AddendumRequest.note_id == note.id, AddendumRequest.status == OPEN, requests_outside_audits()
+    )
     if request_id is not None:
         query = query.where(AddendumRequest.id == request_id)
     return await db.scalar(query.order_by(AddendumRequest.created_at).limit(1))

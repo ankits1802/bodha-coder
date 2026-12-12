@@ -42,6 +42,7 @@ from app.api.routes import (
     verify,
     work,
 )
+from app.api.routes.audits import router as audits_router
 from app.api.routes.blind_review import router as blind_review_router
 from app.api.routes.claims import router as claims_router
 from app.api.routes.clearinghouse import router as clearinghouse_router
@@ -140,6 +141,7 @@ app.include_router(usage_router, prefix="/api")
 app.include_router(saml_router, prefix="/api")
 app.include_router(sso_router, prefix="/api")
 app.include_router(repeat_visits_router, prefix="/api")
+app.include_router(audits_router, prefix="/api")
 
 
 @app.exception_handler(AppError)

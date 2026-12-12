@@ -23,6 +23,7 @@ from app.models import (
     ProviderMessageRequest,
     utcnow,
 )
+from app.services.audit_guard import outside_audits, requests_outside_audits
 from app.services.audit_log import record_provider_access
 from app.services.provider_channels import EMAIL, contact_for, usable_channel
 from app.services.provider_devices import DEVICE_USED, remember_device, remembered
@@ -103,7 +104,11 @@ async def link_requests(db: AsyncSession, message_id: str) -> list[AddendumReque
     rows = await db.scalars(
         select(AddendumRequest)
         .join(ProviderMessageRequest, ProviderMessageRequest.request_id == AddendumRequest.id)
-        .where(ProviderMessageRequest.message_id == message_id, ProviderMessageRequest.role.in_(MAILED_ROLES))
+        .where(
+            ProviderMessageRequest.message_id == message_id,
+            ProviderMessageRequest.role.in_(MAILED_ROLES),
+            requests_outside_audits(),
+        )
         .order_by(AddendumRequest.created_at)
     )
     return list(rows.all())
@@ -117,6 +122,7 @@ async def open_requests(db: AsyncSession, provider_id: str, practice_id: str, no
             AddendumRequest.practice_id == practice_id,
             AddendumRequest.status == "sent",
             AddendumRequest.expires_at > now,
+            requests_outside_audits(),
         )
         .order_by(AddendumRequest.created_at)
     )
@@ -133,6 +139,7 @@ async def waiting_requests(db: AsyncSession, provider_id: str, practice_id: str)
             AddendumRequest.status == "answered",
             AddendumRequest.purpose == QUESTIONS_PURPOSE,
             Note.status.in_(READ_AGAIN_STATUSES),
+            outside_audits(),
         )
         .order_by(AddendumRequest.answered_at)
     )

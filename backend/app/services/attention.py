@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.roles import STAFF_ROLES
 from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note, PracticeMembership, UserToken
 from app.models.review_rounds import BILLED_LOWER, LEVEL_CORRECT
+from app.services.audit_guard import outside_audits, requests_outside_audits
 from app.services.audit_log import record_activity
 from app.services.auth import INVITE_PURPOSE
 from app.services.copied_text import count_new_patterns
@@ -100,7 +101,9 @@ async def practice_attention(db: AsyncSession, practice_id: str, *, now: datetim
         **{key: samples[group] for group, key in SAMPLE_ITEMS.items()},
         EXPIRED: await _count(db, AddendumRequest, _expired(practice_id, now)),
         UNASSIGNED_DUE: await _count(db, Note, _unassigned_due(practice_id, now)),
-        FAILED_READS: await _count(db, Note, (Note.practice_id == practice_id, Note.status == "failed")),
+        FAILED_READS: await _count(
+            db, Note, (Note.practice_id == practice_id, Note.status == "failed", outside_audits())
+        ),
         COMPLIANCE_OVERDUE: await _count(db, Note, _compliance_overdue(practice_id, now)),
         COPIED_TEXT: await count_new_patterns(db, practice_id, since=now - LOOKBACK),
         OUTSIDE_AI: await count_new_outside_ai(db, practice_id, since=now - LOOKBACK),
@@ -146,7 +149,11 @@ async def _count(db: AsyncSession, table: type, conditions: Iterable[ColumnEleme
 
 
 def _unanswered(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:
-    return AddendumRequest.practice_id == practice_id, *asked_and_open(now - ESCALATE_AFTER, now)
+    return (
+        AddendumRequest.practice_id == practice_id,
+        requests_outside_audits(),
+        *asked_and_open(now - ESCALATE_AFTER, now),
+    )
 
 
 def _expired(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:
@@ -165,6 +172,7 @@ def _unassigned_due(practice_id: str, now: datetime) -> tuple[ColumnElement[bool
         Note.assigned_to.is_(None),
         Note.due_at <= now + DUE_WITHIN,
         or_(Note.lane.is_(None), Note.lane != "provider"),
+        outside_audits(),
     )
 
 
@@ -174,6 +182,7 @@ def _compliance_overdue(practice_id: str, now: datetime) -> tuple[ColumnElement[
         Note.status.in_(QUEUE_STATUSES),
         Note.lane == "compliance",
         Note.due_at < now,
+        outside_audits(),
     )
 
 

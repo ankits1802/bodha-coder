@@ -20,6 +20,7 @@ ASKERS = ("admin", "coder", "cdi")
 QUERY_SENDERS = ("admin", "coder", "cdi", "compliance")
 ASSIGNERS = ("admin", "coder", "cdi")
 COMPLIANCE = ("admin", "compliance")
+AUDITORS = COMPLIANCE
 BILLERS = ("admin", "biller")
 PAYER_SETTERS = ("admin", "coder", "biller")
 INSIGHT_READERS = ("admin", "compliance", "viewer")

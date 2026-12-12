@@ -26,6 +26,7 @@ from app.models import (
     utcnow,
 )
 from app.services.addenda import question_payload
+from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import SystemActor, record_provider_access, record_system_access
 from app.services.claim_snapshots import original_billed, snapshot_codes
 from app.services.finding import VISIT_KIND
@@ -129,6 +130,7 @@ async def reopen_for_review(db: AsyncSession, actor: ProviderActor, note: Note, 
 
 
 async def ask_for_addendum(db: AsyncSession, note: Note, earlier: AddendumRequest) -> AddendumRequest:
+    refuse_audit_note(note)
     questions = await _gap_questions(db, note)
     request = AddendumRequest(
         practice_id=note.practice_id,

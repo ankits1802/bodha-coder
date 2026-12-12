@@ -24,6 +24,7 @@ from app.models import (
     utcnow,
 )
 from app.models.review_rounds import LEVEL_GROUPS
+from app.services.audit_guard import outside_audits
 from app.services.batch_progress import recent_batches
 from app.services.finding import VISIT_KIND
 from app.services.request_activity import ASKED
@@ -89,7 +90,7 @@ async def _ready_counts(
     soon = (now or utcnow()) + DUE_SOON
     rows = await db.execute(
         select(column, func.count(), func.count().filter(Note.due_at <= soon))
-        .where(Note.practice_id == practice_id, Note.status == "ready", *conditions)
+        .where(Note.practice_id == practice_id, Note.status == "ready", outside_audits(), *conditions)
         .group_by(column)
     )
     found = {key: {"total": total, "due_soon": due} for key, total, due in rows}
@@ -100,7 +101,12 @@ def queue_query(practice_id: str, wanted: QueueFilter, *, now: datetime | None =
     query = (
         select(Note, Provider.name)
         .join(Provider, Provider.id == Note.provider_id)
-        .where(Note.practice_id == practice_id, Note.status.in_(QUEUE_STATUSES), *_conditions(wanted, now or utcnow()))
+        .where(
+            Note.practice_id == practice_id,
+            Note.status.in_(QUEUE_STATUSES),
+            outside_audits(),
+            *_conditions(wanted, now or utcnow()),
+        )
     )
     return query.order_by(*SORT_ORDERS[wanted.sort])
 
@@ -160,7 +166,7 @@ async def count_of(db: AsyncSession, query: Select[Any]) -> int:
 
 
 async def failed_count(db: AsyncSession, practice_id: str) -> int:
-    query = select(Note.id).where(Note.practice_id == practice_id, Note.status == "failed")
+    query = select(Note.id).where(Note.practice_id == practice_id, Note.status == "failed", outside_audits())
     return await count_of(db, query)
 
 
@@ -301,7 +307,7 @@ async def compliance_patterns(db: AsyncSession, practice_id: str) -> list[dict[s
     rows = await db.execute(
         select(Provider.name, func.count())
         .join(Note, Note.provider_id == Provider.id)
-        .where(Note.practice_id == practice_id, Note.lane == "compliance", Note.status == "ready")
+        .where(Note.practice_id == practice_id, Note.lane == "compliance", Note.status == "ready", outside_audits())
         .group_by(Provider.name)
         .order_by(func.count().desc())
     )

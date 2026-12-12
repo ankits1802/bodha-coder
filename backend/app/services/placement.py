@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
-from app.models.review_rounds import CHANGED
+from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, CHANGED, LEVEL_CORRECT
+from app.services.audit_guard import is_audit_note
 from app.services.auto_approval import approve_if_eligible
 from app.services.code_sets import codes_edited, latest_codes
 from app.services.estimates import impact_cents
@@ -20,6 +21,8 @@ SETTLED_STATUSES = ("approved", "exported")
 KEPT_ANSWER = "keep"
 READY = "ready"
 FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED)
+AUDIT_HEADLINES = {BILLED_HIGHER: "Billed too high", BILLED_LOWER: "Billed too low", LEVEL_CORRECT: "Level correct"}
+AUDIT_UNLEVELLED = "Visit level not confirmed"
 
 
 def finding_from(row: Suggestion) -> Finding:
@@ -72,6 +75,9 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     if note.status != READY or note.current_analysis_id is None:
         return
     findings = await current_findings(db, note)
+    if is_audit_note(note):
+        _place_for_audit(note, findings)
+        return
     billed = await latest_codes(db, note.id, "billed")
     diagnoses = has_diagnosis_codes(billed)
     same_visit = bool(await open_same_visits(db, note))
@@ -118,6 +124,12 @@ async def locked_visit_partners(db: AsyncSession, notes: Sequence[Note]) -> list
 async def refresh_placements(db: AsyncSession, notes: Sequence[Note]) -> None:
     for note in notes:
         await refresh_placement(db, note)
+
+
+def _place_for_audit(note: Note, findings: list[Finding]) -> None:
+    note.lane, note.lane_reason, note.sampleable = None, None, False
+    note.level_group = level_group(findings)
+    note.headline = AUDIT_HEADLINES.get(note.level_group or "", AUDIT_UNLEVELLED)
 
 
 async def _kept_from_sampling(db: AsyncSession, note: Note) -> bool:

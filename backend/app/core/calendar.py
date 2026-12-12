@@ -10,6 +10,8 @@ MAX_ZONE_NAME = 64
 MONTHS_PER_YEAR = 12
 DAYS_PER_WEEK = 7
 MONTH_PATTERN = re.compile(r"(\d{4})-(\d{2})")
+QUARTER_PATTERN = re.compile(r"(\d{4})-Q([1-4])")
+MONTHS_PER_QUARTER = 3
 
 
 def zone_named(name: str) -> ZoneInfo:
@@ -69,3 +71,17 @@ def month_bounds(month: str) -> tuple[date, date]:
         raise Invalid(f"{month} is not a month (YYYY-MM)")
     after = date(year + 1, 1, 1) if number == MONTHS_PER_YEAR else date(year, number + 1, 1)
     return date(year, number, 1), after
+
+
+def quarter_of(day: date) -> str:
+    return f"{day.year:04d}-Q{(day.month - 1) // MONTHS_PER_QUARTER + 1}"
+
+
+def quarter_bounds(quarter: str) -> tuple[date, date]:
+    found = QUARTER_PATTERN.fullmatch(quarter)
+    if found is None or int(found.group(1)) < 1:
+        raise Invalid(f"{quarter} is not a quarter (YYYY-Qn)")
+    year, number = int(found.group(1)), int(found.group(2))
+    first = date(year, (number - 1) * MONTHS_PER_QUARTER + 1, 1)
+    after = date(year + 1, 1, 1) if number == 4 else date(year, number * MONTHS_PER_QUARTER + 1, 1)
+    return first, after
