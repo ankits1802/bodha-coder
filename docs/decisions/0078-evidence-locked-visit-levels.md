@@ -83,3 +83,23 @@ the note or a limiting social determinant (Moderate), or a decision about hospit
   never the model's own unchecked quotes.
 
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the provider step for a raise is the practice's choice (`ask_raise_approval`), and a raise accepted in a sampled round of billed-lower notes is asked of the provider when it is on.
+
+## Amended 2026-12-13 by [0110](0110-visit-level-fixes-of-12-december.md)
+
+- **Problems the assessment evaluates count.** Under the AMA definition of a problem addressed (evaluated or treated
+  at the encounter; a bare list or a notation that another professional manages it does not qualify), a problem
+  counts at its category's level without a plan of its own when its assessment quote is found in the note and shows
+  a status, a finding with a value, an assessed symptom, or a decision, test or change for it
+  (`em_problems.assessment_evaluates`). "Problems without a plan of their own count together as one problem at Low
+  at most" now holds only for problems that are listed but not evaluated, or that another professional manages
+  (`managed_elsewhere`). A generic plan no longer stops an evaluated problem from counting.
+- **Drug names.** A drug counts when every drug-name word of its name (not doses, units, form, release, route,
+  frequency or connective words) is a whole word of its quote, brand or generic (`drug_names.is_named_drug`); the
+  placeholders are still refused.
+- **The audit no longer states a level.** Audit text shown to people is aligned with the visit level Bodha
+  rebuilt (`audit_wording.aligned_audit`); "upcoding" and "downcoding" become "billing higher" and "billing lower".
+- New counted rows: the CPT table's Low "acute, uncomplicated illness or injury requiring hospital inpatient or
+  observation level of care"; the practice's High "four or more chronic wounds debrided to bone"; IV fluids, a
+  medication review and a referral at Low; and, while the practice keeps the convention on, multiple morbidities
+  requiring intensive management at High. Each counts only with a quote found in the note.
+- `PROMPT_VERSION` 2026.12.3.

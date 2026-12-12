@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
 from app.ai.audit import AuditChecklistOutput, with_medical_necessity_risk
-from app.ai.contracts import CodeReview, CodeVerdict, EmReview
+from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview
 from app.codes.billing_codes import Code
 from app.codes.em import (
     code_by_mdm,
@@ -17,11 +18,12 @@ from app.codes.em import (
     lower_em,
     step_up,
 )
-from app.codes.mdm import ELEMENTS
+from app.codes.mdm import ELEMENT_NAMES, ELEMENTS
 from app.services.em_evidence import EvidenceCount, count_evidence, counted_labels
 from app.services.finding import SEVERE_AUDIT, VISIT_KIND, Finding
 from app.services.finding_why import visit_why
-from app.services.level_card import level_gaps, level_rows, verdict_for
+from app.services.level_card import TIME_ELEMENT, level_gaps, level_rows, verdict_for
+from app.services.level_tables import checklist_marks, level_recommendation
 
 __all__ = [
     "BLOCKED_AUDIT",
@@ -103,14 +105,19 @@ def em_finding(
     *,
     audit: AuditChecklistOutput | None = None,
     templated_time: bool = False,
+    diagnoses: Sequence[DiagnosisFinding] = (),
+    multiple_morbidities: bool = True,
 ) -> Finding:
     billed_em = billed_visit(billed)
     verdict = _billed_verdict(review, billed_em)
-    count = count_evidence(em, templated_time=templated_time)
+    count = count_evidence(
+        em, templated_time=templated_time, diagnoses=diagnoses, multiple_morbidities=multiple_morbidities
+    )
     level = supported_level(em, count, billed_em, verdict, critical=has_critical_risk(audit))
     action = compare_em(billed_em, level.code).direction if level.code and is_em_code(em.code) else "review"
     because = _because(level, count, em, verdict) if action != "review" else _unconfirmed_because(em, review)
     detail = _detail(em, count, level, billed_em, action)
+    detail = _with_tables(detail, count, level, billed=billed_em, action=action, conventions=multiple_morbidities)
     title = describe_em(level.code) if level.code and action != "review" else UNCONFIRMED_TITLE
     reasoning = visit_reasoning(billed_em, level.code, action, because)
     evidence = count.quotes()
@@ -155,6 +162,24 @@ def _detail(
         "raise_capped": level.capped,
         "why": visit_why(count, em, level=_why_facts(level), billed=billed, action=action, gaps=gaps),
     }
+
+
+def _with_tables(
+    detail: dict[str, Any],
+    count: EvidenceCount,
+    level: SupportedLevel,
+    *,
+    billed: str | None,
+    action: str,
+    conventions: bool,
+) -> dict[str, Any]:
+    supported = level.code if action != "review" else None
+    target = billed if action == "lower" else step_up(level.code) if level.code else None
+    recommendation = level_recommendation(count, supported, target, conventions=conventions)
+    timed = [" and ".join(gap["needs"]) for gap in level_gaps(count, target) if gap["elements"] == [TIME_ELEMENT]]
+    changes = [recommendation, *timed] if recommendation else detail["why"]["would_change"]
+    why = {**detail["why"], "would_change": changes}
+    return {**detail, "recommendation": recommendation, "checklist": checklist_marks(count), "why": why}
 
 
 def _why_facts(level: SupportedLevel) -> dict[str, Any]:
@@ -208,8 +233,8 @@ def _because(level: SupportedLevel, count: EvidenceCount, em: EmReview, verdict:
     if level.code == level.by_time and level.by_mdm != level.code:
         return f"the documented total time of {count.minutes} minutes supports {level.code}."
     parts = [
-        f"{element.capitalize()} {count.level_of(element)}: "
-        f"{', '.join(counted_labels(count.items, element)) or NOTHING_COUNTED}."
+        f"{ELEMENT_NAMES[element]}: {count.level_of(element)} "
+        f"({', '.join(counted_labels(count.items, element)) or NOTHING_COUNTED})."
         for element in ELEMENTS
     ]
     return f"the verified decision making is {count.mdm} (2 of 3 elements). " + " ".join(parts)

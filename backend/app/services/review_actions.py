@@ -14,8 +14,8 @@ from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet,
 from app.services.analysis import latest_codes, next_revision, request_analysis
 from app.services.analysis_records import billed_context, derive_analysis, save_findings
 from app.services.audit_log import record_access
+from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
-from app.services.finding import Encounter
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
@@ -25,12 +25,14 @@ from app.services.placement import current_decisions, current_findings, refresh_
 from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.routing import choices_for, claim
+from app.services.visit_types import follow_billed_codes
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
 RETRY_LIMIT = 500
 PAYER_READ = "payer"
 OVERRIDE_ACTION = "override reason"
 BILLED_REASON = "billed_codes"
+VISIT_TYPE_READ = "visit_type"
 
 
 def allowed_choices(finding: Finding) -> tuple[str, ...]:
@@ -170,7 +172,11 @@ async def update_billed(
     current = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
     if current is None or current.report is None:
         raise Conflict("Bodha has not finished reading this note")
+    retyped = await follow_billed_codes(db, note, parsed.codes)
     await _rederive(db, note, current, parsed.codes, icd)
+    if retyped:
+        note.status = "queued"
+        await request_analysis(db, note, reason=VISIT_TYPE_READ)
     labels = format_code_list(parsed.codes)
     record_access(db, actor, "edited billed codes", note_id=note.id, detail=override_detail(labels, None, reason))
     await db.commit()
@@ -184,7 +190,7 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
         ReviewReport.model_validate(current.report),
         billed,
         icd.for_service_date(note.service_date),
-        encounter=Encounter(note.place_code, note.service_date),
+        encounter=await encounter_of(db, note),
         templated_time=await is_templated_time(db, note.id),
     )
     patterns = await pattern_findings(db, note, derived, billed, at=utcnow())

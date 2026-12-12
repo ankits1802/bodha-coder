@@ -25,6 +25,9 @@ function Lines({ items }: { items: string[] }) {
 }
 
 function Lead({ level, em }: { level: VisitLevel; em: Pick<Finding, "code_before" | "code_after" | "reasoning"> }) {
+  if (level.verdict === "upcoded" && level.recommendation) {
+    return <p className="m-0 text-callout text-secondary">{level.recommendation}</p>;
+  }
   if (level.verdict === "upcoded" && em.code_before && level.gaps.length > 0) {
     return (
       <Section title={WORDS.needsOneOf(em.code_before)}>
@@ -54,6 +57,11 @@ export function VisitLevelNotes({ level, em }: { level: VisitLevel; em: Pick<Fin
       {level.dropped.length > 0 ? (
         <Section title={WORDS.dropped}>
           <Lines items={level.dropped.map((item) => WORDS.droppedItem(item.item, item.quote))} />
+        </Section>
+      ) : null}
+      {level.checklist.length > 0 ? (
+        <Section title={WORDS.checklist}>
+          <Lines items={level.checklist.map((item) => WORDS.checklistItem(item.table, item.item, WORDS.marks[item.mark] ?? item.mark))} />
         </Section>
       ) : null}
     </div>

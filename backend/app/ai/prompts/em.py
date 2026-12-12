@@ -33,11 +33,12 @@ You are a certified professional coder (CPC) with expertise in E/M coding. Using
 code the documentation supports, based on Medical Decision Making (MDM) or on documented total time, and identify
 the add-on codes and modifiers the note supports. Use exact CPT and HCPCS codes and never leave a placeholder.
 
-The visitType in the ENCOUNTER CONTEXT is the claim's visit-type selection. Treat it as ground truth: "new" or
-"initial" means a new patient or an initial encounter; "established", "follow-up" or "subsequent" means an
-established patient or a subsequent encounter; "discharge" means discharge-day management; "consultation" means a
-consultation. Do NOT infer new versus established from the note's formatting, section headings or wording. Then
-apply STEP 1 to pick the code family for the setting.
+The visitType in the ENCOUNTER CONTEXT is the claim's visit-type selection, set from the billed visit code unless a
+person chose it. Treat it as ground truth: "new" or "initial" means a new patient or an initial encounter;
+"established", "follow-up" or "subsequent" means an established patient or a subsequent encounter; "admitted and
+discharged the same day" means the same-day admission and discharge codes; "discharge" alone means discharge-day
+management; "consultation" means a consultation. Do NOT infer new versus established from the note's formatting,
+section headings or wording. Then apply STEP 1 to pick the code family for the setting.
 
 The provider has usually chosen a visit code already: it is the E/M code in billedCodes. Your task is to CHECK that
 choice against the note, not to repeat it. Work out the level the documentation supports on its own, element by
@@ -214,10 +215,16 @@ _OUTPUT = """
 - justification: "[number of problems with acuity], [specific data reviewed], [risk level]. Meets [2 or 3] of 3
   MDM elements at [level]." For a time-based code, add the total time and the code's time.
 - evidence: the verbatim quotes from the note you relied on for the level
-- next_level_needs: what the note would have to document to support the next level up in the same family,
-  element by element (for example "Independent interpretation of the chest x-ray" or "A documented total time of
+- next_level_needs: what the note would have to document to support the next level up in the same family, one
+  entry per MDM table that falls short, each naming the table and its qualifying elements (for example "Table B
+  (any one element should qualify): independent interpretation of the chest x-ray" or "A documented total time of
   40 minutes or more"). Empty for the highest level of the family, an AWV, or a code that is not level-selected.
-  Describe documentation of work actually done only: never suggest documenting work that was not performed.
+  Describe documentation of work actually done only: never suggest documenting work that was not performed, and
+  never state a level or a code as reached. For a nursing facility visit the documentation that usually carries
+  each level is: each diagnosis named as acute or chronic with its status (stable, worsening, uncontrolled,
+  improving); for prescription drug management the drug's name and any dose change; the clinical reasoning for the
+  plan; for a high level, why the patient is at high risk of deterioration; for a transfer to the emergency
+  department, the acute change, what was tried first, why transfer was needed and who was told.
 - alternative_code and alternative_reason: the next most defensible code and why, or null. When you hesitate
   between two levels, code is the LOWER one and alternative_code the higher one, never the other way round.
 - modifiers: the modifiers STEP 5 supports, whether or not they were billed, each

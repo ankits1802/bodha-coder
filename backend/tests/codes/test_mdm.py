@@ -1,6 +1,7 @@
 import pytest
 
 from app.codes.mdm import (
+    ELEMENT_NAMES,
     ELEMENT_NEEDS,
     ELEMENTS,
     PROBLEM_CATEGORIES,
@@ -92,3 +93,18 @@ def test_every_category_and_kind_has_a_level_and_every_element_level_has_its_nee
     assert RISK_LEVELS["hospitalization"] == "High"
     for element in ELEMENTS:
         assert set(ELEMENT_NEEDS[element]) == {"Straightforward", "Low", "Moderate", "High"}
+
+
+def test_the_2024_table_rows_and_the_practice_conventions_have_their_levels():
+    assert problems_level(["acute_uncomplicated_inpatient"]) == "Low"
+    assert problems_level(["multiple_morbidities_intensive"]) == "High"
+    assert [RISK_LEVELS[kind] for kind in ("iv_fluids", "medication_review", "referral")] == ["Low", "Low", "Low"]
+    assert RISK_LEVELS["chronic_wound_debridement"] == RISK_LEVELS["multiple_morbidities_intensive"] == "High"
+
+
+def test_the_three_elements_carry_the_names_of_the_cpt_table_columns():
+    assert ELEMENT_NAMES == {
+        "problems": "Number and Complexity of Problems Addressed",
+        "data": "Amount and/or Complexity of Data to be Reviewed and Analyzed",
+        "risk": "Risk of Complications and/or Morbidity or Mortality of Patient Management",
+    }

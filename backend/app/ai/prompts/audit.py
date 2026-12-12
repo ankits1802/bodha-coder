@@ -33,10 +33,14 @@ ICD-10-CM checks:
 
 CPT and E/M checks:
 - E/M level support: when an E/M code is billed, verify that MDM or documented time supports its level. For
-  example 99214 (moderate MDM) needs 2 of 3: moderate problems (1 chronic illness with exacerbation, 2 or more
-  stable chronic illnesses, or 1 undiagnosed new problem with uncertain prognosis), moderate data, moderate risk
-  (for example prescription drug management, which needs each drug named with the decision made about it: "continue
-  current medications" or a plan naming no drug is low risk). Pass if supported, Fail if under-documented.
+  example 99309 (moderate MDM) needs 2 of 3 of "Number and Complexity of Problems Addressed" (1 chronic illness
+  with exacerbation, 2 or more stable chronic illnesses, or 1 undiagnosed new problem with uncertain prognosis),
+  "Amount and/or Complexity of Data to be Reviewed and Analyzed" and "Risk of Complications and/or Morbidity or
+  Mortality of Patient Management" (for example prescription drug management, which needs each drug named with the
+  decision made about it: "continue current medications" or a plan naming no drug is low risk). Pass if supported,
+  Fail if under-documented. Bodha rebuilds the visit level itself from the itemised evidence of the E/M task and
+  shows its own result beside this check, so in finding name the documentation the level rests on or lacks, and
+  never state a visit code or an MDM level as the one the note supports.
 - Add-on codes: when add-on codes are billed (99497, 99406 and the like), verify the service is documented. Pass if
   documented, Fail if not.
 - Modifier justification: when modifiers are billed (25, 59), verify the note supports them. Pass if justified,
@@ -92,8 +96,8 @@ _RISKS = """
 Identify potential audit red flags.
 
 Critical risks:
-- Upcoding: the billed E/M level exceeds what the documentation supports. Severity: Critical. Recommendation:
-  "Code [supported level], or document [specific elements] only if that work was performed".
+- Billed level above the documentation: the billed E/M level exceeds what the documentation supports. Severity:
+  Critical. Recommendation: "Document [the specific elements, by MDM table] only if that work was performed".
 - Unbundled services: services that should be bundled are billed separately. Severity: Critical. Recommendation:
   "Bundle services per NCCI edits".
 - No medical necessity: a service, or the level billed, is not justified by the documentation (the medical
@@ -176,6 +180,24 @@ because a reviewer's accept or reject of a finding is remembered against it. Nam
 ("Missing CKD stage", not "CKD stage still missing on this review").
 """
 
+_WORDS = """
+# WORDS AND LEVELS
+
+- Never write "upcoding", "upcoded", "downcoding" or "downcoded": write "billed higher" or "billed lower".
+- Never state a visit code or an MDM level as the one the note supports, in any field: Bodha states the visit
+  level from its own count of the evidence. Name the documentation instead, by MDM table: Table A for the problems
+  addressed, Table B for the data reviewed and analyzed, Table C for the risk of patient management.
+- Documentation guidance for a long-term care visit, to name what is missing (never as wording to add unless the
+  work was done): each diagnosis named as acute or chronic with its severity or status (stable, worsening,
+  uncontrolled, improving); prescription medication management with the drug names and any clinically relevant
+  dose change; where no prescription drug is managed for a diagnosis, the pertinent laboratory or diagnostic values
+  discussed and interpreted for it; the clinical reasoning for the plan; for a high-complexity visit, why the
+  patient is at high risk of clinical deterioration; for a transfer to the emergency department, the acute change,
+  the interventions tried before transfer, why transfer was medically necessary and the communication with
+  nursing, family and EMS. MDM rests on the management of each condition, the data reviewed and the overall risk,
+  not on the number of diagnoses.
+"""
+
 _OUTPUT = """
 # OUTPUT
 Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore
@@ -191,5 +213,6 @@ AUDIT_TASK = (
     + TARGETING_INSTRUCTION
     + _SCORE_AND_FINDINGS
     + SUGGESTED_TEXT_RULES
+    + _WORDS
     + _OUTPUT
 )

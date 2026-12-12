@@ -4,7 +4,8 @@ from collections.abc import Iterable
 
 from app.codes.billing_codes import Code
 from app.codes.em import codes_of_families, is_em_code
-from app.codes.payer_rules import PayerFlag, code_labels
+from app.codes.modifiers import ADVANCE_CARE_PLANNING
+from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER, PayerFlag, code_labels
 from app.codes.places import HOME_PLACES, INPATIENT_PLACE, NURSING_FACILITY_PLACES, TELEHEALTH_PLACES
 from app.codes.prolonged import FIRST_UNIT_MINUTES, PROLONGED_CODES
 
@@ -12,6 +13,7 @@ __all__ = [
     "HOME_VISITS",
     "NURSING_VISITS",
     "TRANSITIONAL_CARE",
+    "care_planning_visit_without_25",
     "claim_flags",
     "family_place",
     "prolonged_without_visit",
@@ -36,6 +38,7 @@ def claim_flags(codes: Iterable[Code], place_code: str) -> list[PayerFlag]:
         family_place(lines, place_code),
         transitional_care_with_visit(lines),
         transitional_care_place(lines, place_code),
+        care_planning_visit_without_25(lines),
     )
     return [flag for flag in checks if flag is not None]
 
@@ -73,3 +76,11 @@ def transitional_care_place(codes: Iterable[Code], place_code: str) -> PayerFlag
     if not care or place_code not in FACILITY_STAY_PLACES:
         return None
     return PayerFlag("tcm_place", "risk", code_labels(care))
+
+
+def care_planning_visit_without_25(codes: Iterable[Code]) -> PayerFlag | None:
+    lines = tuple(code for code in codes if code.type == "CPT")
+    if not any(code.code in ADVANCE_CARE_PLANNING for code in lines):
+        return None
+    visits = tuple(code for code in lines if is_em_code(code.code) and SEPARATE_VISIT_MODIFIER not in code.modifiers)
+    return PayerFlag("acp_visit_without_25", "risk", code_labels(visits)) if visits else None

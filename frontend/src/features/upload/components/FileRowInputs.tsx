@@ -37,7 +37,7 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
         <Select
           label={words.visitLabel(name)}
           value={entry.visitType ?? ""}
-          options={[{ value: "", label: words.sameAsBatch }, ...VISIT_TYPES.map((type) => ({ value: type, label: type }))]}
+          options={[{ value: "", label: words.automatic }, ...VISIT_TYPES.map((type) => ({ value: type, label: type }))]}
           onChange={(visitType) => onUpdate(entry.id, { visitType: visitType || null })}
         />
       </div>

@@ -4919,13 +4919,13 @@
         }
       },
       "mdm": {
-        "problems": "Low",
+        "problems": "Moderate",
         "data": "Low",
         "risk": "Low"
       },
       "total_minutes": null,
       "rationale": {
-        "level": "MDM low. Problems: hypertension and diabetes are each assessed as stable on one line with no plan of its own (continue current medications names no problem and no drug), so together they count as one low problem. Data: limited (review of the metabolic panel and the A1c results). Risk: low: the plan names no drug, so there is no prescription drug management. 99308.",
+        "level": "MDM low. Problems: hypertension and diabetes are each assessed at this visit with a status (stable), so each is addressed although continue current medications names no problem and no drug: two stable chronic illnesses (moderate). Data: limited (review of the metabolic panel and the A1c results). Risk: low: the plan names no drug, so there is no prescription drug management. Problems moderate, data and risk low: low MDM, 99308.",
         "codes": {
           "99308": "Subsequent nursing facility care, low MDM.",
           "I10": "Essential (primary) hypertension, documented as stable.",
@@ -5213,13 +5213,13 @@
         }
       },
       "mdm": {
-        "problems": "Low",
+        "problems": "Moderate",
         "data": "Low",
         "risk": "Straightforward"
       },
       "total_minutes": null,
       "rationale": {
-        "level": "MDM low. Problems: two stable chronic illnesses, each assessed on one line with no plan of its own, count together as one low problem, not as two stable chronic illnesses. Data: limited (the metabolic panel and the TSH result). Risk: minimal, no management decided. Problems and data are low: 99308.",
+        "level": "MDM low. Problems: two stable chronic illnesses, each evaluated at this visit with its status and its lab value (creatinine 1.3 unchanged, TSH 2.1), are addressed without a plan line of their own (moderate). Data: limited (the metabolic panel and the TSH result). Risk: minimal, no management decided. Problems moderate, data low and risk minimal meet low: 99308.",
         "codes": {
           "99308": "Subsequent nursing facility care, low MDM.",
           "N18.31": "Chronic kidney disease, stage 3a: assessed with its creatinine evaluated.",
@@ -5509,7 +5509,7 @@
     },
     {
       "id": "GS-56",
-      "title": "Diabetes managed and hypertension listed without a plan, subsequent nursing facility visit",
+      "title": "Diabetes managed and hypertension evaluated without a plan line, subsequent nursing facility visit",
       "visit": {
         "service_date": "2026-10-22",
         "place_of_service": "32",
@@ -5576,13 +5576,13 @@
       ],
       "expected": {
         "claim": [
-          "99308",
+          "99309",
           "E11.9",
           "Z79.84",
           "I10"
         ],
         "scored": {
-          "em": "99308",
+          "em": "99309",
           "icd": [
             "E11.9",
             "I10",
@@ -5592,21 +5592,21 @@
         }
       },
       "mdm": {
-        "problems": "Low",
+        "problems": "Moderate",
         "data": "Straightforward",
         "risk": "Moderate"
       },
       "total_minutes": null,
       "rationale": {
-        "level": "MDM low. Problems: one stable chronic illness with its plan; hypertension is assessed but has no plan of its own, so it does not make two stable chronic illnesses (low). Data: one test result (the A1c), minimal. Risk: moderate: metformin named, continued, and its effect assessed (A1c at goal, no stomach upset). Problems low and risk moderate meet low: 99308. The quote that would support a plan for the second problem is not in the note, so the raise to 99309 is not suggested.",
+        "level": "MDM moderate. Problems: diabetes with its plan, and hypertension evaluated at this visit (stable, BP 128/74 today) without a plan line of its own: two stable chronic illnesses, each addressed (moderate). Data: one test result (the A1c), minimal. Risk: moderate: metformin named, continued, and its effect assessed (A1c at goal, no stomach upset). Problems and risk moderate: 99309.",
         "codes": {
-          "99308": "Subsequent nursing facility care, low MDM.",
+          "99309": "Subsequent nursing facility care, moderate MDM.",
           "E11.9": "Type 2 diabetes mellitus without complications: no complication is documented.",
           "Z79.84": "Long term (current) use of oral hypoglycemic drugs: metformin continued.",
           "I10": "Essential (primary) hypertension: assessed with today's blood pressure."
         },
         "modifiers": {},
-        "billing": "Billed correctly."
+        "billing": "Billed 99308: one level too low."
       }
     },
     {

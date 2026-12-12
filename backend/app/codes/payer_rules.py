@@ -58,6 +58,7 @@ Rule = Literal[
     "prolonged_without_visit",
     "split_shared_place",
     "acp_without_33",
+    "acp_visit_without_25",
     "hospice_modifiers_together",
     "same_day_procedure_reduction",
     "family_place",

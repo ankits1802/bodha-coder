@@ -124,4 +124,19 @@ export const PRACTICE_STATUS_LABELS: Record<PracticeStatus, string> = {
   purged: "Purged",
 };
 
-export const VISIT_TYPES = ["Established patient", "New patient"] as const;
+export const VISIT_TYPES = [
+  "Established patient",
+  "New patient",
+  "Initial visit",
+  "Subsequent visit",
+  "Discharge",
+  "Consultation",
+  "Admitted and discharged the same day",
+] as const;
+
+export const MDM_ELEMENT_LABELS = {
+  problems: "Number and Complexity of Problems Addressed",
+  data: "Amount and/or Complexity of Data to be Reviewed and Analyzed",
+  risk: "Risk of Complications and/or Morbidity or Mortality of Patient Management",
+  time: "Time",
+} as const;

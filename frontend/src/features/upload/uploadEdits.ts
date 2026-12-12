@@ -14,7 +14,6 @@ import {
   type UploadEntry,
 } from "./uploadEntries";
 import { previewPayer, providerPayer } from "./uploadPayers";
-import { visitTypeFor } from "./visitTypes";
 
 type PageOneField = FilePreview["to_check"][number];
 
@@ -50,7 +49,6 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       ...previewPayer(entry, preview, read.providerId, references),
       patientName: entry.patientName ?? preview.patient_name,
       billed,
-      visitType: entry.visitTypeChosen ? entry.visitType : visitTypeFor(billed),
       pageOne: "read",
       refusal: null,
       serverDuplicate: preview.duplicate,
@@ -92,9 +90,7 @@ export function placed(entry: UploadEntry, change: Partial<Placement>, reference
 
 export function edited(entry: UploadEntry, change: EntryEdit): UploadEntry {
   const next = { ...entry, ...change };
-  if (change.visitType !== undefined) return { ...next, visitTypeChosen: true };
-  if (change.billed === undefined || entry.visitTypeChosen) return next;
-  return { ...next, visitType: visitTypeFor(change.billed) };
+  return change.visitType !== undefined ? { ...next, visitTypeChosen: true } : next;
 }
 
 export function confirmed(entry: UploadEntry): UploadEntry {

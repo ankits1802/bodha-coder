@@ -15,6 +15,7 @@ from app.core.errors import NotFound, Unavailable
 from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Provider, User
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
+from app.services.audit_wording import aligned_audit
 from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
@@ -64,13 +65,14 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         again=set(await undecided_items(db, note, findings)),
         amounts=amount_changes(await _claim_context(db, note, findings, choices)),
     )
+    visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
     return {
         "note": {**await _header(db, note, provider), "word_original": await _has_word_file(store, note)},
         "failure": await _latest_failure(db, note.id) if note.status == "failed" else None,
         "texts": await _texts(db, note.id),
-        "analysis": _analysis(analysis, changed=payer_changed(actor.practice, note, analysis)),
+        "analysis": _analysis(analysis, visit, changed=payer_changed(actor.practice, note, analysis)),
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
-        "visit_ladder": _visit_ladder(findings),
+        "visit_ladder": visit_ladder_for(visit.code_before, visit.code_after) if visit else None,
         "claim": [code.label() for code in claim],
         "estimate": await note_estimate(db, note, claim) if analysis else None,
         "history": {**await note_history(db, note.id, note.practice_id), "returns": await return_records(db, note.id)},
@@ -92,11 +94,6 @@ async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
         }
         for row in await open_same_visits(db, note)
     ]
-
-
-def _visit_ladder(findings: list[Finding]) -> dict[str, Any] | None:
-    visit = next((finding for finding in findings if finding.kind == VISIT_KIND), None)
-    return visit_ladder_for(visit.code_before, visit.code_after) if visit else None
 
 
 async def _sample(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
@@ -198,10 +195,11 @@ async def _texts(db: AsyncSession, note_id: str) -> list[dict[str, Any]]:
     ]
 
 
-def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | None:
+def _analysis(analysis: Analysis | None, visit: Finding | None, *, changed: bool) -> dict[str, Any] | None:
     if analysis is None:
         return None
     report = analysis.report or {}
+    audit = aligned_audit(report.get("audit"), visit) or {}
     return {
         "id": analysis.id,
         "revision": analysis.revision,
@@ -215,7 +213,7 @@ def _analysis(analysis: Analysis | None, *, changed: bool) -> dict[str, Any] | N
             for key in ("overallCDIScore", "summaryGuidance", "codeLinkingOpportunities", "refinedAssessmentPlan")
         },
         "audit": {
-            key: (report.get("audit") or {}).get(key)
+            key: audit.get(key)
             for key in (
                 "overallComplianceScore",
                 "auditSummary",

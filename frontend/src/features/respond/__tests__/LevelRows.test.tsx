@@ -21,7 +21,12 @@ describe("the visit level rows a provider sees", () => {
   it("lists every element with Met or Short and its quotes, and no verdict or money", () => {
     render(<LevelRows rows={ROWS} />);
     const panel = screen.getByRole("region", { name: "What the billed level needs and what the note shows" });
-    expect(within(panel).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Problems", "Data", "Risk", "Time"]);
+    expect(within(panel).getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Number and Complexity of Problems Addressed",
+      "Amount and/or Complexity of Data to be Reviewed and Analyzed",
+      "Risk of Complications and/or Morbidity or Mortality of Patient Management",
+      "Time",
+    ]);
     expect(within(panel).getAllByText("Short")).toHaveLength(3);
     expect(within(panel).getByText("Met")).toBeInTheDocument();
     expect(within(panel).getByText("“Hypertension above goal”")).toBeInTheDocument();
