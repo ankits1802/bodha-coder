@@ -3,21 +3,25 @@ import io
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.codes.billing_codes import Code
+from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import AccessLog
+from app.models import AccessLog, Note
 from app.models.quality import AuditCoderLevel
 from app.services.estimates import claim_estimate
 from app.services.visit_patterns import SEEN_OFTEN_VISITS
-from tests.api.audit_helpers import SERVICE_DAY, file_for, project_id, read_audit_note, upload_into
+from app.worker import process_one
+from tests.api.audit_helpers import SERVICE_DAY, file_for, project_id, read_audit_note, stored_note, upload_into
 from tests.api.quality_helpers import LOWER_BILLED, matching_report, raise_report, read_note
-from tests.builders import invite_member, practice_with_provider, sign_in
+from tests.builders import BILLED, analysis_deps, invite_member, practice_with_provider, sign_in
+from tests.fakes import ScriptedReviewer
 
 HIGHER, CORRECT, LOWER = 1, 2, 3
 CODER_EMAIL = "coder@lakeside.example.com"
 NURSING_99310, NURSING_99309 = "99310, I10", "99309, I10"
+NO_CODE_SET = "No code set for dates of service before 1 Oct 2024"
 
 
 async def _coder(harness, practice) -> dict[str, str]:
@@ -72,6 +76,10 @@ def _medicare(code: str) -> Decimal:
     return estimate.total
 
 
+def _cents(billed: str, bodha: str) -> str:
+    return str((_medicare(bodha) - _medicare(billed)).quantize(Decimal("0.01")))
+
+
 async def test_the_report_counts_each_outcome_and_the_medicare_difference_of_the_notes_billed_higher(
     harness, icd_catalog
 ):
@@ -124,13 +132,22 @@ async def test_the_csv_report_has_a_summary_and_one_row_per_note_and_is_logged(h
     rows = list(csv.reader(io.StringIO(response.text)))
     summary = {row[1]: row[2] for row in rows if row and row[0] == "summary"}
     assert (summary["notes"], summary["billed_higher"], summary["billed_codes"]) == ("3", "1", "every visit")
+    assert (summary["notes_failed"], summary["claims_to_revert_usd"]) == ("0", _cents("99214", "99215"))
     start = rows.index(
         ["date_of_service", "patient", "billed_level", "bodha_level", "coder_level", "difference_usd", "link_id"]
     )
-    table = rows[start + 1 :]
-    assert sorted(row[-1] for row in table) == sorted(notes.values())
-    higher = next(row for row in table if row[-1] == notes["higher"])
-    assert higher[:5] == [SERVICE_DAY, "REYES MARISOL", "99215", "99214", ""]
+    names = {note_id: (await stored_note(note_id)).patient_name for note_id in notes.values()}
+    expected = [
+        [SERVICE_DAY, names[notes[key]], billed, bodha, "", _cents(billed, bodha), notes[key]]
+        for key, billed, bodha in (
+            ("higher", "99215", "99214"),
+            ("correct", "99215", "99215"),
+            ("lower", "99213", "99214"),
+        )
+    ]
+    assert sorted(rows[start + 1 :], key=lambda row: row[-1]) == sorted(expected, key=lambda row: row[-1])
+    assert names[notes["higher"]] == "REYES MARISOL"
+    assert _cents("99215", "99214").startswith("-")
     async with SessionFactory() as db:
         logged = await db.scalar(select(AccessLog.detail).where(AccessLog.action == "exported bulk audit report"))
     assert logged == f"project {project}: 3 notes"
@@ -176,3 +193,39 @@ async def test_a_patient_seen_six_times_in_a_month_is_flagged_with_each_visit(ha
     assert (patient["patient_name"], patient["month"], patient["visits"]) == ("REYES MARISOL", "2026-10", 6)
     assert [visit["service_date"] for visit in patient["notes"]] == days
     assert flags["threshold"] == SEEN_OFTEN_VISITS
+
+
+async def test_a_note_that_cannot_be_read_is_reported_failed_with_its_reason_and_its_uploaded_billed_level(
+    harness, icd_catalog
+):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    names = [file_for(1), file_for(2)]
+    assert (await upload_into(harness, practice, project, dict.fromkeys(names, BILLED))).status_code == 200
+    listing = (await harness.client.get(f"/api/audits/{project}/notes", headers=practice.admin)).json()
+    old = next(item["id"] for item in listing["items"] if item["file_name"] == names[1])
+    async with SessionFactory() as db:
+        await db.execute(update(Note).where(Note.id == old).values(service_date=date(2024, 3, 14)))
+        await db.commit()
+    reviewer = ScriptedReviewer(matching_report())
+    for _ in names:
+        assert await process_one(analysis_deps(harness, icd_catalog, reviewer), get_settings()) is True
+
+    detail = (await harness.client.get(f"/api/audits/{project}", headers=practice.admin)).json()
+    notes = await harness.client.get(f"/api/audits/{project}/notes", headers=practice.admin, params={"code": "99215"})
+    report = await harness.client.get(f"/api/audits/{project}/report", headers=practice.admin)
+
+    assert len(reviewer.calls) == 1
+    assert (detail["state"], detail["figures"]["read"], detail["figures"]["failed"]) == ("incomplete", 1, 1)
+    assert detail["failures"] == [{"reason": NO_CODE_SET, "notes": 1}]
+    failed = next(item for item in notes.json()["items"] if item["id"] == old)
+    assert (failed["status"], failed["billed"], failed["bodha"], failed["level_group"]) == (
+        "failed",
+        "99215",
+        None,
+        None,
+    )
+    rows = list(csv.reader(io.StringIO(report.text)))
+    assert ["summary", "notes_failed", "1"] in rows
+    assert ["summary", "failed_because", NO_CODE_SET, "1"] in rows
+    assert next(row for row in rows if row and row[-1] == old)[2:6] == ["99215", "", "", ""]

@@ -62,7 +62,9 @@ async def upload_batch(
     files: list[NoteFile],
     *,
     place_code: str = "11",
+    project_id: str | None = None,
 ) -> None:
+    project = {"project_id": project_id} if project_id else {}
     response = await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
@@ -72,6 +74,7 @@ async def upload_batch(
             "place_code": place_code,
             "visit_type": "Established patient",
             "details": json.dumps([{"billed": item.billed} for item in files]),
+            **project,
         },
         files=[("files", (item.name, item.pdf, "application/pdf")) for item in files],
     )
