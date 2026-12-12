@@ -102,3 +102,11 @@ A review of the change found two faults. Each is fixed as follows.
   `test_provider_missing.py` (long lead-ins, specificity first, nothing missing for 99310 supported as 99309),
   and `backend/tests/api/test_level_confirmations.py` (no `level:` finding, nothing missing and "Visit level to
   confirm" in the email for a pair named accept only).
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+On the page What to fix replaces What's missing: each open question's own words (the provider answers them
+below anyway) with its kind from `question_kind`, and a level request's Short elements as before.
+`ProviderRequest.fixes` replaces `missing`; wording that names a code or money is held back and only its kind
+shows. The rejection of a question's words on the card is withdrawn by the owner's 12 December design; the
+card still never carries a code, money, an audit label or a coder's comment. The email is unchanged.

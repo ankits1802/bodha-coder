@@ -179,3 +179,18 @@ Screenshots of the merged screen found three small gaps.
   labels they were stored with.
 - **The top bar is frosted.** On a phone the whole page scrolls under the note's top bar, and its 95% fill let
   the text below show through. It now blurs what passes under it, as the claim bar does.
+
+## Amended 2026-12-13 by [0112](0112-note-review-after-12-december.md)
+
+The 12 December canvas changes the tabs and what each holds; every detail stays one click away.
+
+- The tabs are Overview, CDI (with the CDI score), Audit readiness and To fix (`?tab=fix`); Questions and its
+  links open To fix, and `hcc` links open CDI.
+- The Overview leads with the suggested code and "Coded by provider" (the billed code and the difference), then
+  "Why 99309", one row per decision-making table with the coders' verdict against the billed level, then the
+  ladder (Suggested, Coded by provider), the meters named by table, Changes, Evidence in the note (with the
+  element table), Comment and an Audit readiness summary. The Visit level row is gone into Why and Evidence.
+- Every other Details row moves to CDI, folded; the suspected conditions are decided there, `e` opens CDI at
+  Billed codes and Shift+Y works from any tab. "Needs a decision" stays on the Overview.
+- The current finding takes the selected-row fill and a ring all round instead of a bar at its left edge, and
+  every Disclosure turns a down chevron.

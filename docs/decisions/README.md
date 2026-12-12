@@ -73,11 +73,11 @@ line; their date is the commit that added them.
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
 | [0064](0064-everyone-uploads.md) | Everyone in a practice can upload, and the drop area is always in view | 2026-11-28 | amended by [0089](0089-provider-accounts.md) |
 | [0065](0065-appearance.md) | Appearance: theme, text size and reduce motion for each person | 2026-11-28 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0103](0103-small-items-of-6-december.md) |
-| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
+| [0066](0066-ask-for-addendum-and-questions-first.md) | Ask for addendum replaces Return to coder, and questions come first in the review | 2026-11-30 | amended by [0070](0070-written-questions-and-the-summary.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md) |
 | [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md) | The billed visit level is checked, not repeated, and the CDI review reads the billed codes | 2026-11-30 | amended by [0078](0078-evidence-locked-visit-levels.md), [0103](0103-small-items-of-6-december.md) |
 | [0068](0068-word-notes.md) | Word (.docx) notes are set into a PDF where they arrive | 2026-11-30 | amended by [0102](0102-engineering-leftovers-of-6-december.md) |
 | [0069](0069-providers-by-month.md) | Providers by month on Insights | 2026-11-30 | amended by [0073](0073-flagged-providers-on-compliance.md), [0083](0083-copied-text-across-notes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0103](0103-small-items-of-6-december.md) |
-| [0070](0070-written-questions-and-the-summary.md) | Questions the coder writes, and a summary that names the billed and supported codes | 2026-11-30 | current |
+| [0070](0070-written-questions-and-the-summary.md) | Questions the coder writes, and a summary that names the billed and supported codes | 2026-11-30 | amended by [0112](0112-note-review-after-12-december.md) |
 | [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | amended by [0074](0074-per-chart-billing.md), [0077](0077-hq-switches-practice-checks.md), [0087](0087-wider-screens-and-quicker-setup.md), [0095](0095-two-plans.md) |
 | [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
 | [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | amended by [0079](0079-visit-level-card-and-why.md), [0103](0103-small-items-of-6-december.md) |
@@ -111,12 +111,13 @@ line; their date is the commit that added them.
 | [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
-| [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md) |
+| [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md), [0112](0112-note-review-after-12-december.md) |
 | [0105](0105-quotes-placed-in-part-on-the-pdf.md) | Quotes placed in part on the PDF | 2026-12-09 | current |
-| [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md) |
+| [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md) |
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
-| [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | current |
+| [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | amended by [0112](0112-note-review-after-12-december.md) |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | current |
+| [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

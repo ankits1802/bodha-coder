@@ -14,7 +14,6 @@ __all__ = [
     "addendum_body",
     "asked_sentence",
     "calendar_day",
-    "final_sentence",
     "late_entry_header",
     "signed_text",
     "statement",
@@ -44,13 +43,9 @@ def calendar_day(day: date) -> str:
     return f"{day.day} {day:%b %Y}"
 
 
-def final_sentence(text: str) -> str:
-    sentences = [part for part in SENTENCES.split(" ".join(text.split())) if part]
-    return sentences[-1] if sentences else ""
-
-
 def asked_sentence(text: str) -> str:
-    label = LEAD_IN.sub("", final_sentence(text)).rstrip(TRAILING)
+    sentences = [part for part in SENTENCES.split(" ".join(text.split())) if part]
+    label = LEAD_IN.sub("", sentences[-1] if sentences else "").rstrip(TRAILING)
     return label[:1].upper() + label[1:]
 
 

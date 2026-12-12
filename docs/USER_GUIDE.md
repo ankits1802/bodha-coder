@@ -321,58 +321,72 @@ The findings have four tabs, with **History** at the end of the row:
   note" and cannot be approved, alone, in bulk or in a sampled round, until someone decides: an admin voids one
   of the two notes, or you press **Separate visits** and give the reason (two real visits that day). The
   decision clears both notes and is kept in **History** with who made it and why. Then it leads with the
-  **Suggested code** in large figures, the billed code struck beside it with the
-  estimated difference, and one line with the verdict: **Level correct** (green), **Billed higher** than the
+  **Suggested code** in large figures and, beside it, **Coded by provider**: the code the provider billed with
+  the estimated difference. One line gives the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
-  rests on. A ladder shows every level of the visit's family (the billed code's; the suggested code's only when
-  nothing billed has one), the billed level ringed and the suggested level filled, and three meters show
-  **Problems**, **Data** and **Risk**: what the note shows against what the billed level needs. **Evidence in the note** lists the quotes the level rests on. Under **Details** the rest
-  of the review waits folded, one row each with a short summary: **Visit level**, **Changes**, **Suggested
-  assessment and plan**, **Claim checks**, **Guidance**, **Risk adjustment** (only when the practice checks
-  HCC), **Quality measures**, **Same day**, **Supported codes** and **Billed codes**. Click a row to open it in
-  place. A row holding something to decide before you approve opens by itself and says **Needs decision**.
-- **CDI** says first whether **Medical necessity** is **Met** or **Not met**, with the **CDI score**, then the
-  **MEAT** line Bodha wrote for each condition with a tick (met), a cross (not met) or a dash (an uncertain
-  diagnosis, or no rating). Under each condition four small marks, **M**, **E**, **A** and **T**, show
-  Monitor, Evaluate, Assess and Treat: a tick when the note documents it and Bodha found the quote in the
+  rests on. **Why 99309** follows: Bodha's reasoning in one sentence, then one row for each table of the
+  decision-making grid, named as your coders name them (**Number and Complexity of Problems Addressed**,
+  **Amount and/or Complexity of Data to be Reviewed and Analyzed**, **Risk of Complications and/or Morbidity
+  or Mortality of Patient Management**), each saying on the row whether the component the billed level needs
+  is **Required component present**, **Required component absent** or **Not required**, and the level it
+  reached. Open a row to see every item Bodha counted, with its quote, and every item it did not count, with
+  why; the coders' checklist for that table shows **Yes** or **Not mentioned** for each line when the reading
+  carries it. **What 99310 needs** lists what would support the billed code, and **Rules and alternatives**
+  the rules, quotes and other codes considered. A ladder then shows every level of the visit's family (the
+  billed code's; the suggested code's only when nothing billed has one), the billed level ringed and named
+  **Coded by provider**, the suggested level filled, and three meters show each table against what the billed
+  level needs. **Changes** (the decisions to make, open by itself while one waits), **Evidence in the note**
+  (the quotes and the table of what the billed level needs against what the note shows), a **Comment** box for
+  the note and **Audit readiness** (the audit score with its highest risk, MEAT met, required elements and
+  coding checks, with **Open**) close the tab.
+- **CDI** opens with **Medical necessity** (**Met** or **Not met**) and the **CDI score** in large figures,
+  then **MEAT**: one row per condition with its code, four small marks, **M**, **E**, **A** and **T** for
+  Monitor, Evaluate, Assess and Treat (a tick when the note documents it and Bodha found the quote in the
   note, a cross when it is not documented, an orange dash when the quote could not be found in the note, so
-  it does not count. Click the condition to see each element's quote, and click a quote to mark it in the
-  note. The marks never change the diagnosis Bodha suggests. Notes Bodha read before the marks existed show
-  the MEAT line only. Then the **Specificity
-  gaps** and **Code linking** opportunities, each a row that opens with its quote and wording. A section with
-  nothing in it is not shown.
+  it does not count), and **Met** or **Not met**. Click a condition to see the sentence Bodha wrote and each
+  element's quote; click a quote to mark it in the note. The marks never change the diagnosis Bodha
+  suggests. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
+  each with its priority, opening to the code change, the quote and the wording. Below them, folded, the rows
+  that used to sit under the Overview: **Notes for provider education** (each condition's MEAT sentence),
+  **Suggested assessment and plan**, **Code linking**, **Guidance**, **Same day**, **Claim checks**, **Risk
+  adjustment** (only when the practice checks HCC; its suspected conditions are decided here), **Quality
+  measures**, **Supported codes** and **Billed codes**.
 - **Audit readiness** shows the compliance score as a ring with the highest audit risk, the **Required
   elements** ticked or crossed, the **Findings and risk areas** (each a row that opens to its
   recommendation), and the **Coding checks** and **CMS documentation** folded with how many pass.
-- **Questions** lists Bodha's questions for the provider, each with **Ask** or **Skip**, its quote and its
-  **Answer choices** folded. **Ask for addendum** in the claim bar counts the questions you ticked. The
-  requests already sent follow under **Sent to the provider**.
+- **To fix** lists everything the provider could fix, grouped: **Questions** (Bodha's own), **Findings in
+  the note**, **Specificity**, **Medical necessity** and **Missing from the note**, each worded for the
+  provider with where it comes from under it. Everything is included until you press **Leave out** beside an
+  item; nothing here has to be decided. Open an item to see its reason and quotes. **Ask for addendum** sends
+  what is included, and the requests already sent follow under **Sent to the provider**. An item already sent
+  says **Asked**.
 
 A tab with nothing in it is not shown, and links to the old findings filters open the nearest tab.
 
-On a phone the claim bar is one row: **Claim** unfolds the claim's codes and the estimate, **···** holds
-**Flag for compliance**, and the two main buttons sit side by side (**Approve** stands for **Approve without
-asking** while Bodha's questions are open).
+In the claim bar **Approve 99309** (or **Confirm** for compliance) is the main button and **Ask for
+addendum** beside it counts what will be sent. On a phone the claim bar is one row: **Claim** unfolds the
+claim's codes and the estimate, **···** holds **Flag for compliance**, and the two main buttons sit side by
+side.
 
-The **Visit level** row gives a row each for **Problems**, **Data**, **Risk** and **Time**: what the billed
+**Evidence in the note** gives a row each for **Problems**, **Data**, **Risk** and **Time**: what the billed
 level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to mark it in
 the note, on the PDF or in the text. Bodha counts only what it finds in the note's own words, and
 conservatively: a problem needs its own assessment and plan, a drug its decision today and its effect, the
 facility's own nursing notes are not outside records, and time counts only as a total for the date of
 service. When it cannot confirm a level from the note, it says so rather than guessing. For a visit billed
-higher than the note supports the row lists what the note would need to support the billed code, and Bodha
+higher than the note supports **What 99310 needs** lists what the note would need to support the billed code, and Bodha
 adds neutral questions for the provider about the missing parts. A higher level is offered only when every
 part of it is in the note, never on time alone and never more than one level above the billed code; it stays
-at the billed code until you accept it. The row also lists quotes Bodha could not find and items that did
-not count, with why. When Bodha's own reading of the note gave a higher level than its checks allow, it says
+at the billed code until you accept it. Each table's row also lists quotes Bodha could not find and items
+that did not count, with why. When Bodha's own reading of the note gave a higher level than its checks allow, it says
 which check brought it down: the verified decision making, the verified total time or the billed-code review.
 
 1. For each change choose **Accept** or **Keep** (**Add** or **Skip** for a diagnosis documented but not
-   billed), and for each question **Ask** or **Skip**. Keeping a billed code that Bodha would change asks
+   billed). Keeping a billed code that Bodha would change asks
    for a reason. **Why** on a finding shows the rules it rests on with their source (the AMA E/M guidelines,
    the ICD-10-CM Official Guidelines, CMS manuals), the quotes, the other codes considered and why they lost,
-   and what documentation would change it. **Accept all supported**, beside **Supported codes**, accepts
-   every supported code at once. The **Claim** bar at the bottom updates as you decide, with the **Estimated
+   and what documentation would change it. **Accept all supported**, beside **Supported codes** on **CDI**,
+   accepts every supported code at once (Shift+Y from any tab). The **Claim** bar at the bottom updates as you decide, with the **Estimated
    Medicare national** amount.
 2. When the practice checks CDI, **Suggested assessment and plan** (**Written by Bodha, not in the note**)
    is the note's assessment and plan rewritten from what the note says, each missing detail in brackets,
@@ -429,11 +443,12 @@ opens it.
 
 ### Asking the provider
 
-1. The claim bar always shows **Ask for addendum** (key `q`). With questions from Bodha open it is the main
-   button and the approve button reads **Approve without asking**.
-2. In the dialog, edit each question's wording and untick any you do not want to send. **Add a question**
-   lets you write up to five of your own (a note with no questions from Bodha opens with one ready to
-   write); the provider answers those in their own words. Under each one you may pick a **quote from the
+1. The claim bar always shows **Ask for addendum** (key `q`) beside **Approve**, counting what **To fix**
+   includes. Leave out on **To fix** whatever should not go.
+2. In the dialog, edit each question's wording and untick any you do not want to send. The other items from
+   **To fix** are already written as questions of your own, in words for the provider without codes, levels
+   or money; edit or remove them. **Add a question** lets you write more, up to ten of your own (a note with
+   nothing to send opens with one ready to write); the provider answers those in their own words. Under each one you may pick a **quote from the
    note** (a finding's evidence, or text you selected in the note before opening the dialog) so the
    provider sees what you are asking about. Questions stay neutral: Bodha refuses one that mentions
    payment or names any code (CPT, HCPCS or ICD-10-CM), also when you reword one of Bodha's questions,
@@ -474,7 +489,7 @@ Your sidebar holds **Today**, **Inbox**, **Upload notes** and **Review queue**, 
 
 - **Send questions** on Today opens the Review queue on **Questions to send**, which is also your
   built-in view.
-- Open a note and work its **Questions** findings: adjust the wording and send them as described in
+- Open a note and work its **To fix** tab: leave out what should not go and send the rest as described in
   [Asking the provider](#asking-the-provider). The **CDI** tab shows the **CDI score**.
 - You can accept or keep code changes ([Reviewing a note](#reviewing-a-note)), comment, **Flag for
   compliance**, and **Assign to me**.
@@ -731,7 +746,7 @@ notes, and no money, audit risk or reviewers' notes.
   them again. **Done this month** counts your notes this month whose visit level was correct.
 - Open a note to answer it exactly as on the secure link below. **Your note** is on the left as the original
   PDF, with the parts the questions and the visit level rows quote highlighted; **Text** shows the note as
-  text instead, and your device remembers the choice. On the right, **What's missing** comes first, then the
+  text instead, and your device remembers the choice. On the right, **What to fix** comes first, then the
   questions (folded under **Questions · 2 to answer**; open them to answer), the addendum preview, your
   signature and **Sign and add to note**. On a phone the note comes first. A visit level request also lists, for **Problems**,
   **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
@@ -766,9 +781,10 @@ flowchart LR
    **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
    **Remember this device for 30 days** (not ticked; tick it only on a device that is yours) lets this device skip the code next time; **Forget this
    device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
-2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What's
-   missing**: in plain words what the questions and the visit level ask you to add, by kind (**Visit level**,
-   **Medical necessity**, **Diagnosis detail**, **Other questions**). Open **Your note** (or **Open PDF** for
+2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What to
+   fix**: each thing the practice asks you to look at, in the words it sent, with its kind under it (**Visit
+   level**, **Medical necessity**, **Diagnosis detail** or **Question**); for a visit level, in plain words
+   what the note does not yet show. It never names a code or money. Open **Your note** (or **Open PDF** for
    the original) and open **Questions** to read them; each quotes the part of the note it is about, and some
    say which section of the note the answer belongs in.
 3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. Answers
@@ -786,7 +802,7 @@ level as a ring), the billed and approved levels and the evidence. When the appr
 (shown as requested by Bodha), to answer and sign as usual, and Bodha reads the note again. The coder who
 asked about the level is still told when you answer. After one addendum only **Accept** is offered, and a
 99310 the note supports as 99309 offers only **Accept 99309**: a stable patient's visit cannot become a
-99310 by an addendum, so such a request lists nothing under **What's missing** and Bodha never asks you
+99310 by an addendum, so such a request lists nothing under **What to fix** and Bodha never asks you
 what would support 99310. When the approved level is higher, choose **Approve 99215** or **Keep 99214**. A comment
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.
@@ -935,8 +951,8 @@ in the sidebar.
   asked to code. **Code** opens the next note; training then shows **How you compared** with the final
   claim and Bodha.
 - Press **?** on any screen to see its shortcuts. In a note, J and K move between the findings of the tab
-  you are on, Y accepts a change (asks, on **Questions**), N keeps the billed code (skips), E edits the billed
-  codes, A approves and Q asks the provider.
+  you are on, Y accepts a change (includes, on **To fix**), N keeps the billed code (leaves out), E opens the
+  billed codes on **CDI** to edit them, Shift+Y accepts all supported codes, A approves and Q asks the provider.
 
 ### Your Account page
 
