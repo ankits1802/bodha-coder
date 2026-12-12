@@ -33,6 +33,7 @@ BilledCode = Annotated[str, StringConstraints(min_length=1, max_length=12)]
 OUTCOME_PATTERN = "^(" + "|".join(NOTE_OUTCOMES) + ")$"
 PERIOD_PATTERN = "^(" + "|".join(visit_level_shares.PERIOD_KINDS) + ")$"
 CODER_FILE_BYTES = coder_levels.CODER_FILE_BYTES
+FORM_ENVELOPE_BYTES = 64 * 1024
 
 
 class AuditProjectBody(Body):
@@ -88,7 +89,12 @@ async def report(project_id: str, db: Db, actor: Auditor) -> Response:
     return attachment(content.encode(), "text/csv", name)
 
 
-@router.post("/audits/{project_id}/coder-levels", response_model=CoderImport)
+@router.post(
+    "/audits/{project_id}/coder-levels",
+    response_model=CoderImport,
+    form_limits={"max_files": 1},
+    max_body_size=CODER_FILE_BYTES + FORM_ENVELOPE_BYTES,
+)
 async def import_coder_levels(
     project_id: str, db: Db, actor: Auditor, file: Annotated[UploadFile, File()]
 ) -> dict[str, Any]:

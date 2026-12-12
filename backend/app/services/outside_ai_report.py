@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.models import VOIDED, Analysis, Note, Suggestion
+from app.services.audit_guard import outside_audits
 from app.services.outside_ai import FINDING_KEY
 
 __all__ = ["count_new_outside_ai", "outside_ai_notes"]
@@ -61,6 +62,7 @@ async def count_new_outside_ai(db: AsyncSession, practice_id: str, *, since: dat
             Analysis.finished_at >= since,
             Note.practice_id == practice_id,
             Note.status != VOIDED,
+            outside_audits(),
             ~raised_before,
         )
     )

@@ -38,17 +38,14 @@ def test_0046_follows_0045_and_its_tables_are_the_models():
     assert set(Base.metadata.tables[module.CODER_LEVELS].columns.keys()) == levels
 
 
-def test_notes_gain_only_a_nullable_project_with_a_partial_index_built_without_blocking_writes():
+def test_0046_adds_a_nullable_project_and_an_unvalidated_key_and_leaves_scans_and_indexes_to_0047():
     module = _migration()
-    notes = Base.metadata.tables["notes"]
-    assert notes.columns[module.PROJECT_COLUMN].nullable
-    [index] = [item for item in notes.indexes if item.name == module.PROJECT_INDEX]
-    assert [column.name for column in index.columns] == [module.PROJECT_COLUMN]
-    assert str(index.dialect_options["postgresql"]["where"]) == module.PROJECT_KNOWN
-    assert module.CREATE_INDEX == (
-        "CREATE INDEX CONCURRENTLY ix_notes_project ON notes (project_id) WHERE project_id IS NOT NULL"
-    )
+    source = (VERSIONS / "0046_bulk_audit.py").read_text(encoding="utf-8")
+    assert Base.metadata.tables["notes"].columns[module.PROJECT_COLUMN].nullable
     assert module.ADD_PROJECT_KEY.endswith("NOT VALID")
+    assert "VALIDATE" not in source
+    assert "CONCURRENTLY" not in source
+    assert "autocommit_block" not in source
 
 
 def test_the_purge_removes_coder_levels_before_notes_and_projects_before_providers():

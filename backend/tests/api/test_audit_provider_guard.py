@@ -17,7 +17,7 @@ from app.services.provider_mail import next_daily_send
 from app.services.provider_messages import send_due_messages, send_now
 from tests.api.audit_helpers import project_id, read_audit_note
 from tests.api.quality_helpers import matching_report
-from tests.api.request_rows import add_request
+from tests.api.request_rows import add_request, date_requests
 from tests.builders import invite_member, practice_with_provider, sign_in
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
@@ -35,8 +35,33 @@ async def _requests_for(note_id: str) -> int:
         return await db.scalar(select(func.count(AddendumRequest.id)).where(AddendumRequest.note_id == note_id)) or 0
 
 
+async def _project_of(note_id: str, project: str | None) -> str | None:
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, note_id)
+        before, note.project_id = note.project_id, project
+        await db.commit()
+        return before
+
+
 async def _seeded(note_id: str, *, hours_ago: int = 1, status: str = "sent") -> str:
-    return await add_request(note_id, keys=("dx:N18.30",), sent_at=utcnow() - timedelta(hours=hours_ago), status=status)
+    project = await _project_of(note_id, None)
+    sent_at = utcnow() - timedelta(hours=hours_ago)
+    seeded = await add_request(note_id, keys=("dx:N18.30",), sent_at=sent_at, status=status)
+    await _project_of(note_id, project)
+    return seeded
+
+
+async def _asked_by_message(practice, request_id: str, note_id: str, *, hours_ago: int) -> None:
+    async with SessionFactory() as db:
+        message = ProviderMessage(practice_id=practice.id, provider_id=practice.provider_id, kind="asked")
+        message.channel, message.token_hash = "email", "1" * 64
+        db.add(message)
+        await db.flush()
+        db.add(
+            ProviderMessageRequest(practice_id=practice.id, message_id=message.id, request_id=request_id, role="asked")
+        )
+        await db.commit()
+    await date_requests(note_id, asked_at=utcnow() - timedelta(hours=hours_ago))
 
 
 async def test_asking_for_an_addendum_on_an_audit_note_is_refused_and_nothing_is_sent(harness, icd_catalog):
@@ -124,10 +149,17 @@ async def test_reminding_on_an_audit_note_finds_no_request_and_reminds_no_one(ha
 
 async def test_an_unanswered_request_on_an_audit_note_is_never_escalated(harness, icd_catalog):
     practice, note_id = await _audit_note(harness, icd_catalog)
-    await _seeded(note_id, hours_ago=100)
+    request_id = await _seeded(note_id, hours_ago=60)
+    await _asked_by_message(practice, request_id, note_id, hours_ago=60)
     async with SessionFactory() as db:
         assert await mark_escalated(db, practice.id, now=utcnow()) == 0
+        await db.commit()
+    async with SessionFactory() as db:
         assert await db.scalar(select(AddendumRequest.escalated_at)) is None
+
+    await _project_of(note_id, None)
+    async with SessionFactory() as db:
+        assert await mark_escalated(db, practice.id, now=utcnow()) == 1
 
 
 async def test_my_notes_and_the_secure_link_never_show_an_audit_note(harness, icd_catalog):

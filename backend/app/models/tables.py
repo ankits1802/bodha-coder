@@ -185,16 +185,6 @@ class Session(IdMixin, Base):
     idp_two_step: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
-class RateEvent(IdMixin, Base):
-    __tablename__ = "rate_events"
-    __table_args__ = (
-        Index("ix_rate_events_key", "bucket", "key_hash", "created_at"),
-        Index("ix_rate_events_created_at", "created_at"),
-    )
-    bucket: Mapped[str] = mapped_column(String(24))
-    key_hash: Mapped[str] = mapped_column(String(64))
-
-
 class PlaceOfService(Base):
     __tablename__ = "places_of_service"
     code: Mapped[str] = mapped_column(String(2), primary_key=True)
@@ -246,15 +236,25 @@ class Note(IdMixin, Base):
     __tablename__ = "notes"
     __table_args__ = (
         Index(
-            "uq_notes_practice_file",
+            "uq_notes_scope_file",
             "practice_id",
+            "project_id",
             "file_sha256",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text(f"status <> '{VOIDED}'"),
         ),
         Index("ix_notes_work", "practice_id", "status", "lane", "due_at"),
+        Index(
+            "ix_notes_regular_work",
+            "practice_id",
+            "status",
+            "lane",
+            "due_at",
+            postgresql_where=text("project_id IS NULL"),
+        ),
         Index("ix_notes_visit", "practice_id", "service_date", "provider_id"),
-        Index("ix_notes_project", "project_id", postgresql_where=text("project_id IS NOT NULL")),
+        Index("ix_notes_project", "project_id", "service_date", postgresql_where=text("project_id IS NOT NULL")),
         one_of("status", NOTE_STATUSES),
         CheckConstraint("lane IS NULL OR lane IN ('approve', 'coder', 'provider', 'compliance')", name="lane_allowed"),
         CheckConstraint(

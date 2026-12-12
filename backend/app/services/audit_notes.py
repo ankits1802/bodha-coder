@@ -2,20 +2,22 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Select, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
-from app.models import Suggestion
+from app.models import Note, Suggestion
 from app.models.quality import AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.audit_log import record_access
 from app.services.audit_projects import project_for
-from app.services.audit_reports import AuditFigures, AuditVisit, audit_figures, audit_visits
+from app.services.audit_reports import AuditFigures, audit_figures
+from app.services.audit_rows import AuditVisit, audit_rows, audit_visits, failure_reasons, visit_groups
 from app.services.billing import safe_cell
 from app.services.estimates import money
 from app.services.finding import VISIT_KIND
@@ -27,8 +29,8 @@ __all__ = [
     "NOTES_PAGE",
     "REPORT_COLUMNS",
     "NoteChoice",
-    "chosen_visits",
     "project_notes",
+    "report_cell",
     "report_csv",
     "why_view",
 ]
@@ -49,6 +51,7 @@ REPORT_COLUMNS = (
 )
 LISTED, EXPORTED = "listed bulk audit notes", "exported bulk audit report"
 EVERY_VISIT = "every visit"
+CENT = Decimal("0.01")
 
 
 @dataclass(frozen=True)
@@ -58,26 +61,23 @@ class NoteChoice:
     offset: int = 0
 
 
-def chosen_visits(visits: Iterable[AuditVisit], choice: NoteChoice) -> list[AuditVisit]:
-    group = OUTCOME_GROUPS.get(choice.outcome)
-    return [
-        visit
-        for visit in visits
-        if (group is None or (visit.read and visit.level_group == group))
-        and (choice.code is None or visit.billed == choice.code)
-    ]
-
-
 async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice: NoteChoice) -> dict[str, Any]:
     project = await project_for(db, actor, project_id)
-    chosen = chosen_visits(await audit_visits(db, project), choice)
-    page = chosen[choice.offset : choice.offset + NOTES_PAGE]
+    chosen = _chosen(project, choice).subquery()
+    total = await db.scalar(select(func.count()).select_from(chosen)) or 0
+    found = await db.execute(
+        select(*(chosen.c[name] for name in AuditVisit.__dataclass_fields__))
+        .order_by(chosen.c.service_date, chosen.c.patient_name, chosen.c.note_id)
+        .offset(choice.offset)
+        .limit(NOTES_PAGE)
+    )
+    page = [AuditVisit(*row) for row in found.tuples()]
     whys = await _whys(db, [visit.analysis_id for visit in page if visit.analysis_id])
     record_access(db, actor, LISTED, detail=f"project {project.id}: {len(page)} notes")
     await db.commit()
     return {
         "items": [_row(visit, whys.get(visit.analysis_id or "")) for visit in page],
-        "total": len(chosen),
+        "total": total,
         "offset": choice.offset,
         "page_size": NOTES_PAGE,
     }
@@ -96,19 +96,37 @@ def why_view(reasoning: str, detail: dict[str, Any]) -> dict[str, Any]:
 
 async def report_csv(db: AsyncSession, actor: Actor, project_id: str) -> str:
     project = await project_for(db, actor, project_id)
-    visits = await audit_visits(db, project)
+    visits = await audit_visits(db, Note.project_id == project.id)
+    figures = audit_figures(await visit_groups(db, Note.project_id == project.id))
+    failures = await failure_reasons(db, project.id) if figures.failed else []
     provider = (await provider_names(db, actor.practice_id)).get(project.provider_id, "")
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerows(
-        [[safe_cell(value) for value in row] for row in _summary(project, provider, audit_figures(visits))]
-    )
+    summary = [*_summary(project, provider, figures), *(["summary", "failed_because", *item] for item in failures)]
+    writer.writerows([[report_cell(value) for value in row] for row in summary])
     writer.writerow([])
     writer.writerow(REPORT_COLUMNS)
-    writer.writerows([[safe_cell(value) for value in _report_row(visit)] for visit in visits])
+    writer.writerows([[report_cell(value) for value in _report_row(visit)] for visit in visits])
     record_access(db, actor, EXPORTED, detail=f"project {project.id}: {len(visits)} notes")
     await db.commit()
     return buffer.getvalue()
+
+
+def report_cell(value: object) -> object:
+    if isinstance(value, int | Decimal) and not isinstance(value, bool):
+        return value
+    return safe_cell(value)
+
+
+def _chosen(project: AuditProject, choice: NoteChoice) -> Select[tuple[object, ...]]:
+    rows = audit_rows(Note.project_id == project.id).subquery()
+    conditions: list[ColumnElement[bool]] = []
+    group = OUTCOME_GROUPS.get(choice.outcome)
+    if group is not None:
+        conditions.append(and_(rows.c.read, rows.c.level_group == group))
+    if choice.code is not None:
+        conditions.append(rows.c.billed == choice.code)
+    return select(rows).where(*conditions)
 
 
 def _summary(project: AuditProject, provider: str, figures: AuditFigures) -> list[list[object]]:
@@ -119,10 +137,12 @@ def _summary(project: AuditProject, provider: str, figures: AuditFigures) -> lis
         ["summary", "billed_codes", ", ".join(project.billed_codes) if project.billed_codes else EVERY_VISIT],
         ["summary", "notes", figures.total],
         ["summary", "notes_read", figures.read],
+        ["summary", "notes_failed", figures.failed],
+        ["summary", "notes_to_read", figures.unread],
         ["summary", "level_correct", figures.level_correct],
         ["summary", "billed_higher", figures.billed_higher],
         ["summary", "billed_lower", figures.billed_lower],
-        ["summary", "claims_to_revert_usd", f"{figures.revert:.2f}"],
+        ["summary", "claims_to_revert_usd", figures.revert.quantize(CENT)],
         ["summary", "claims_not_priced", figures.unpriced],
         ["summary", "coder_levels_compared", figures.compared],
         ["summary", "coder_levels_agreeing", figures.agreed],
@@ -137,7 +157,7 @@ def _report_row(visit: AuditVisit) -> list[object]:
         visit.billed,
         visit.bodha,
         visit.coder,
-        None if difference is None else f"{difference:.2f}",
+        None if difference is None else difference.quantize(CENT),
         visit.note_id,
     ]
 

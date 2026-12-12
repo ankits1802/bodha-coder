@@ -12,8 +12,6 @@ CODER_LEVELS = "audit_coder_levels"
 NOTES = "notes"
 PROJECT_COLUMN = "project_id"
 PROJECT_KEY = "fk_notes_project_id_audit_projects"
-PROJECT_INDEX = "ix_notes_project"
-PROJECT_KNOWN = "project_id IS NOT NULL"
 ID_LENGTH = 36
 NAME_LENGTH = 120
 CODE_LENGTH = 10
@@ -39,9 +37,6 @@ ADD_PROJECT_KEY = (
     f"ALTER TABLE {NOTES} ADD CONSTRAINT {PROJECT_KEY} FOREIGN KEY ({PROJECT_COLUMN}) "
     f"REFERENCES {PROJECTS} (id) NOT VALID"
 )
-VALIDATE_PROJECT_KEY = f"ALTER TABLE {NOTES} VALIDATE CONSTRAINT {PROJECT_KEY}"
-CREATE_INDEX = f"CREATE INDEX CONCURRENTLY {PROJECT_INDEX} ON {NOTES} ({PROJECT_COLUMN}) WHERE {PROJECT_KNOWN}"
-DROP_INDEX = f"DROP INDEX CONCURRENTLY {PROJECT_INDEX}"
 PURGE_FUNCTION = "bodha_purge_practice(text, integer)"
 NOTES_ANCHOR = "    'DELETE FROM notes WHERE practice_id = $1',\n"
 BATCHES_ANCHOR = "    'DELETE FROM batches WHERE practice_id = $1',\n"
@@ -178,18 +173,13 @@ def upgrade() -> None:
     _protect()
     op.add_column(NOTES, sa.Column(PROJECT_COLUMN, sa.String(ID_LENGTH), nullable=True))
     _run(ADD_PROJECT_KEY)
-    _run(VALIDATE_PROJECT_KEY)
     _grant()
     _run(purge_with_audits(_purge_definition()))
-    with op.get_context().autocommit_block():
-        _run(CREATE_INDEX)
 
 
 def downgrade() -> None:
     if op.get_bind().scalar(sa.text(KEPT_DATA)):
         raise RuntimeError(DOWNGRADE_REFUSED)
-    with op.get_context().autocommit_block():
-        _run(DROP_INDEX)
     _run(LOCK_TIMEOUT)
     _run(purge_without_audits(_purge_definition()))
     op.drop_constraint(op.f(PROJECT_KEY), NOTES, type_="foreignkey")

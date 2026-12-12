@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
@@ -27,6 +28,7 @@ __all__ = [
     "failure_reason",
     "queue_counts",
     "rate_limit_delay",
+    "regular_first",
     "requeue_interrupted",
     "retry_delay",
 ]
@@ -92,6 +94,10 @@ async def queue_counts(db: AsyncSession) -> tuple[int, int]:
     return queued, running
 
 
+def regular_first() -> tuple[ColumnElement[Any], ...]:
+    return Note.project_id.is_not(None), Analysis.requested_at, Analysis.id
+
+
 async def fair_candidates(db: AsyncSession) -> list[str]:
     running = (
         select(Note.practice_id, func.count().label("running"))
@@ -105,7 +111,7 @@ async def fair_candidates(db: AsyncSession) -> list[str]:
         .join(Note, Note.id == Analysis.note_id)
         .where(Analysis.status == QUEUED, Analysis.requested_at <= utcnow())
         .ext(distinct_on(Note.practice_id))
-        .order_by(Note.practice_id, Analysis.requested_at, Analysis.id)
+        .order_by(Note.practice_id, *regular_first())
         .subquery()
     )
     rows = await db.scalars(

@@ -13,6 +13,7 @@ from app.codes.em import is_em_code
 from app.codes.ncci import ncci_tables
 from app.core.deps import Actor
 from app.models import SNAPSHOT_SCHEMA_VERSION, Analysis, ApprovedClaim, CodeSet, Decision, Note, utcnow
+from app.services.audit_guard import refuse_audit_note
 from app.services.claim_pointers import POINTER_LETTERS, resolved_pointers
 from app.services.code_sets import next_revision
 from app.services.finding import Finding
@@ -54,6 +55,7 @@ def approver_of(actor: Actor) -> Approver:
 async def write_snapshot(
     db: AsyncSession, note: Note, final_set: CodeSet, approver: Approver, findings: Sequence[Finding]
 ) -> ApprovedClaim:
+    refuse_audit_note(note)
     codes = tuple(Code.from_json(item) for item in final_set.codes)
     tables = await asyncio.to_thread(ncci_tables)
     claim = with_pointers(codes, resolved_pointers(tables, codes, note.service_date))

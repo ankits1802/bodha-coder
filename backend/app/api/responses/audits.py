@@ -21,6 +21,7 @@ __all__ = [
     "ProjectFlags",
     "ProjectShare",
     "ProviderShare",
+    "ReadFailure",
     "ShareStanding",
     "VisitLevelShares",
     "VisitWhy",
@@ -28,7 +29,7 @@ __all__ = [
 ]
 
 ProjectStatus = Literal[AUDIT_PROJECT_STATUSES]
-ProjectState = Literal["empty", "reading", "ready", "closed"]
+ProjectState = Literal["empty", "reading", "incomplete", "ready", "closed"]
 ShareStanding = Literal["few", "in_range", "above", "far_above"]
 LevelGroup = Literal[LEVEL_GROUPS]
 LevelElement = Literal[LEVEL_ELEMENTS]
@@ -112,9 +113,15 @@ class ProjectFlags(View):
     share: ProjectShare | None
 
 
+class ReadFailure(View):
+    reason: str
+    notes: int
+
+
 class AuditProjectDetail(AuditProject):
     minutes_left: int | None
     codes: list[str]
+    failures: list[ReadFailure]
     flags: ProjectFlags
 
 

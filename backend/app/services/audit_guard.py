@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, exists
+from sqlalchemy.orm import aliased
 
 from app.core.errors import Conflict
 from app.models import AddendumRequest, Note
 
 __all__ = [
     "AUDIT_NOTE_REFUSAL",
+    "in_scope",
     "is_audit_note",
     "outside_audits",
     "refuse_audit_note",
@@ -14,6 +16,7 @@ __all__ = [
 ]
 
 AUDIT_NOTE_REFUSAL = "this note belongs to a bulk audit: it is read and reported, never sent to the provider or billed"
+AUDITED = aliased(Note, name="audited_note")
 
 
 def is_audit_note(note: Note) -> bool:
@@ -29,5 +32,10 @@ def outside_audits() -> ColumnElement[bool]:
     return Note.project_id.is_(None)
 
 
+def in_scope(project_id: str | None) -> ColumnElement[bool]:
+    return Note.project_id.is_(None) if project_id is None else Note.project_id == project_id
+
+
 def requests_outside_audits() -> ColumnElement[bool]:
-    return AddendumRequest.note_id.not_in(select(Note.id).where(Note.project_id.is_not(None)))
+    audited = exists().where(AUDITED.id == AddendumRequest.note_id, AUDITED.project_id.is_not(None))
+    return ~audited.correlate(AddendumRequest)

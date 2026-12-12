@@ -11,11 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.em import is_em_code
 from app.core.deps import Actor
 from app.core.errors import Invalid
-from app.models import new_id
+from app.models import Note, new_id
 from app.models.quality import AuditCoderLevel
 from app.services.audit_log import record_access
 from app.services.audit_projects import project_for
-from app.services.audit_reports import AuditVisit, audit_visits
+from app.services.audit_rows import AuditVisit, audit_visits
 from app.services.remittance_matching import same_patient
 
 __all__ = [
@@ -36,6 +36,8 @@ PATIENT_COLUMNS = ("patient", "patient name", "patient_name", "name")
 DATE_COLUMNS = ("date of service", "date_of_service", "service date", "service_date", "dos", "date")
 CODE_COLUMNS = ("code", "coder code", "coder_code", "coder level", "coder_level", "level", "cpt", "e/m")
 DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d %b %Y")
+NUL = b"\x00"
+NOT_A_CSV = "the coder file cannot be read as CSV: save it again as CSV with one row per note"
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ class CoderImport:
 async def import_coder_levels(db: AsyncSession, actor: Actor, project_id: str, data: bytes) -> CoderImport:
     project = await project_for(db, actor, project_id)
     rows = coder_rows(data)
-    found = matched_levels(rows, await audit_visits(db, project))
+    found = matched_levels(rows, await audit_visits(db, Note.project_id == project.id))
     batch = new_id()
     for note_id, code in found.items():
         db.add(
@@ -80,31 +82,45 @@ async def import_coder_levels(db: AsyncSession, actor: Actor, project_id: str, d
 def coder_rows(data: bytes) -> list[CoderRow]:
     if len(data) > CODER_FILE_BYTES:
         raise Invalid(f"the coder file is larger than {CODER_FILE_BYTES // (1024 * 1024)} MB")
+    if NUL in data:
+        raise Invalid(NOT_A_CSV)
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise Invalid("save the coder file as CSV in UTF-8") from error
-    reader = csv.DictReader(io.StringIO(text))
-    columns = _columns(reader.fieldnames or [])
-    rows = [_row(record, columns) for record in reader]
-    if len(rows) > CODER_FILE_ROWS:
-        raise Invalid(f"the coder file has more than {CODER_FILE_ROWS} rows")
-    return rows
+    try:
+        return _read_rows(csv.DictReader(io.StringIO(text)))
+    except csv.Error as error:
+        raise Invalid(NOT_A_CSV) from error
 
 
 def matched_levels(rows: Sequence[CoderRow], visits: Sequence[AuditVisit]) -> dict[str, str]:
     by_file: dict[str, list[AuditVisit]] = {}
+    by_day: dict[date, list[AuditVisit]] = {}
     for visit in visits:
         by_file.setdefault(visit.file_name.casefold(), []).append(visit)
+        by_day.setdefault(visit.service_date, []).append(visit)
     found: dict[str, str] = {}
     for row in rows:
-        visit = _match(row, by_file, visits) if row.code else None
+        visit = _match(row, by_file, by_day) if row.code else None
         if visit is not None and row.code:
             found[visit.note_id] = row.code
     return found
 
 
-def _match(row: CoderRow, by_file: Mapping[str, list[AuditVisit]], visits: Sequence[AuditVisit]) -> AuditVisit | None:
+def _read_rows(reader: csv.DictReader[str]) -> list[CoderRow]:
+    columns = _columns(reader.fieldnames or [])
+    rows = []
+    for record in reader:
+        if len(rows) == CODER_FILE_ROWS:
+            raise Invalid(f"the coder file has more than {CODER_FILE_ROWS} rows")
+        rows.append(_row(record, columns))
+    return rows
+
+
+def _match(
+    row: CoderRow, by_file: Mapping[str, list[AuditVisit]], by_day: Mapping[date, list[AuditVisit]]
+) -> AuditVisit | None:
     named = by_file.get(row.file_name.casefold(), []) if row.file_name else []
     if len(named) == 1:
         return named[0]
@@ -112,9 +128,8 @@ def _match(row: CoderRow, by_file: Mapping[str, list[AuditVisit]], visits: Seque
         return None
     same = [
         visit
-        for visit in visits
-        if visit.service_date == row.service_date
-        and same_patient(row.patient, None, visit.patient_name, visit.birth_date)
+        for visit in by_day.get(row.service_date, [])
+        if same_patient(row.patient, None, visit.patient_name, visit.birth_date)
     ]
     return same[0] if len(same) == 1 else None
 

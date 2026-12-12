@@ -13,7 +13,7 @@ from app.core.errors import Conflict, Invalid, NotFound
 from app.models import VOIDED, AddendumRequest, Analysis, Note, NoteText
 from app.services.analysis import next_revision, request_analysis
 from app.services.audit_log import record_access
-from app.services.held_files import unless_held
+from app.services.held_files import holder_of, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, NoteFile, read_note_file
 
 __all__ = ["HELD_ELSEWHERE", "NewDocument", "replace_document"]
@@ -91,9 +91,7 @@ def _document_text(name: str, pdf: bytes) -> str:
 
 
 async def _check_new_file(db: AsyncSession, note: Note, sha256: str) -> None:
-    holder = await db.scalar(
-        select(Note.id).where(Note.practice_id == note.practice_id, Note.file_sha256 == sha256, Note.status != VOIDED)
-    )
+    holder = await holder_of(db, note.practice_id, sha256, project_id=note.project_id)
     if holder == note.id:
         raise Conflict("this PDF is already the note's document")
     if holder is not None:

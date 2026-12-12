@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.fhir_client import FhirClient, FhirMissing, FhirRefused, ForeignLink, decoded_data
@@ -18,7 +17,7 @@ from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.object_store import ObjectStore
 from app.adapters.smart_backend import BadAnswer
 from app.core.errors import AppError, Invalid
-from app.models import VOIDED, EhrDocument, EhrPullRun, Note, Practice
+from app.models import EhrDocument, EhrPullRun, Practice
 from app.services.ehr_resources import (
     DOCX,
     HTML,
@@ -39,6 +38,7 @@ from app.services.ehr_resources import (
     reference_id,
     service_day,
 )
+from app.services.held_files import holder_of
 from app.services.intake import arrival_name
 from app.services.note_files import NoteFile, read_note_file
 from app.services.upload_matching import ProviderRef
@@ -239,9 +239,7 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
 
 
 async def _held_note(shelf: Shelf, sha256: str) -> str | None:
-    return await shelf.db.scalar(
-        select(Note.id).where(Note.practice_id == shelf.practice.id, Note.file_sha256 == sha256, Note.status != VOIDED)
-    )
+    return await holder_of(shelf.db, shelf.practice.id, sha256, project_id=None)
 
 
 async def _record(

@@ -16,7 +16,15 @@ from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
 from app.core.roles import ADMINS, UPLOADERS
-from app.services import audit_projects, audit_uploads, batch_progress, batch_voids, upload_preview, uploads
+from app.services import (
+    audit_projects,
+    audit_uploads,
+    batch_progress,
+    batch_voids,
+    upload_preview,
+    upload_results,
+    uploads,
+)
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
@@ -96,7 +104,7 @@ async def upload(
     return _result_view(await uploads.create_upload(db, store, actor, planned, run=run), [])
 
 
-def _result_view(result: uploads.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
+def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
     return {
         "batch_id": result.batch_id,
         "batch_ids": result.batch_ids,

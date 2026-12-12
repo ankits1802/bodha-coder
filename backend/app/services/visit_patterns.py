@@ -12,7 +12,7 @@ from app.codes.em import EM_FAMILIES
 from app.core.calendar import month_of
 from app.models import VOIDED, Note, Suggestion
 from app.services.finding import VISIT_KIND
-from app.services.remittance_matching import same_patient
+from app.services.remittance_matching import name_tokens, same_patient_tokens
 
 __all__ = [
     "ABOVE_MARGIN",
@@ -44,6 +44,7 @@ MIN_SHARE_VISITS = 10
 ABOVE_MARGIN = 0.05
 FAR_ABOVE_RATIO = 2.0
 FEW, IN_RANGE, ABOVE, FAR_ABOVE = "few", "in_range", "above", "far_above"
+PatientKey = tuple[frozenset[str], date | None]
 
 
 @dataclass(frozen=True)
@@ -126,12 +127,24 @@ async def share_counts(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
     return [ShareCount(provider_id, period, code, count) for provider_id, period, code, count in rows.tuples()]
 
 
-async def patient_visits(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[PatientVisit]:
-    rows = await db.execute(
-        select(Note.id, Note.provider_id, Note.service_date, Note.patient_name, Note.patient_birth_date).where(
-            Note.status != VOIDED, Note.patient_name.is_not(None), *conditions
+async def patient_visits(
+    db: AsyncSession, *conditions: ColumnElement[bool], threshold: int = SEEN_OFTEN_VISITS
+) -> list[PatientVisit]:
+    month = func.date_trunc("month", Note.service_date)
+    named = (
+        select(
+            Note.id,
+            Note.provider_id,
+            Note.service_date,
+            Note.patient_name,
+            Note.patient_birth_date,
+            func.count().over(partition_by=(Note.provider_id, month)).label("in_month"),
         )
+        .where(Note.status != VOIDED, Note.patient_name.is_not(None), *conditions)
+        .subquery()
     )
+    columns = (named.c.id, named.c.provider_id, named.c.service_date, named.c.patient_name, named.c.patient_birth_date)
+    rows = await db.execute(select(*columns).where(named.c.in_month >= threshold))
     return [PatientVisit(*row) for row in rows.tuples()]
 
 
@@ -179,14 +192,24 @@ def often_seen_view(item: OftenSeen, names: Mapping[str, str]) -> dict[str, Any]
 
 def _patients(visits: Sequence[PatientVisit]) -> list[list[PatientVisit]]:
     patients: list[list[PatientVisit]] = []
+    keys: list[PatientKey] = []
+    by_token: dict[str, list[int]] = {}
     for visit in visits:
-        match = next((group for group in patients if _same(group[0], visit)), None)
-        if match is None:
-            patients.append([visit])
-        else:
-            match.append(visit)
+        key = (name_tokens(visit.patient_name or ""), visit.birth_date)
+        found = next((index for index in _candidates(key[0], by_token) if _same(keys[index], key)), None)
+        if found is not None:
+            patients[found].append(visit)
+            continue
+        for token in key[0]:
+            by_token.setdefault(token, []).append(len(patients))
+        patients.append([visit])
+        keys.append(key)
     return patients
 
 
-def _same(first: PatientVisit, second: PatientVisit) -> bool:
-    return same_patient(first.patient_name, first.birth_date, second.patient_name, second.birth_date)
+def _candidates(tokens: frozenset[str], by_token: Mapping[str, list[int]]) -> list[int]:
+    return sorted({index for token in tokens for index in by_token.get(token, ())})
+
+
+def _same(first: PatientKey, second: PatientKey) -> bool:
+    return same_patient_tokens(first[0], first[1], second[0], second[1])

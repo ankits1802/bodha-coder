@@ -9,14 +9,8 @@ from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
 from app.services.audit_projects import billed_in_scope, open_project
-from app.services.uploads import (
-    FilePlacement,
-    UploadFile,
-    UploadResult,
-    billed_codes_for,
-    create_upload,
-    grouped_files,
-)
+from app.services.upload_results import UploadResult
+from app.services.uploads import FilePlacement, UploadFile, billed_codes_for, create_upload, grouped_files
 
 __all__ = ["OTHER_PROVIDER", "ProjectUpload", "ProjectUploadRequest", "upload_into_project"]
 

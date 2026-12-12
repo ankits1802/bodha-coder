@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
 from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
+from app.codes.icd import code_set_gap
 from app.codes.places import setting_for
 from app.core.calendar import day_bounds, zone_named
 from app.core.config import get_settings
@@ -25,6 +26,7 @@ from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
 from app.services.upload_preview import active_providers
+from app.services.upload_results import UploadResult, combined_results
 from app.services.visit_types import upload_visit_type, visit_type_records
 
 UPLOADED_NOTES = "uploaded notes"
@@ -69,28 +71,6 @@ class FilePlacement:
 
 
 @dataclass(frozen=True)
-class UploadResult:
-    batch_ids: list[str]
-    accepted: list[str]
-    duplicates: list[str]
-    sent_before: list[str] = field(default_factory=list)
-    same_visits: list[str] = field(default_factory=list)
-
-    @property
-    def batch_id(self) -> str | None:
-        return self.batch_ids[0] if self.batch_ids else None
-
-    @property
-    def sent(self) -> list[str]:
-        return [*self.accepted, *self.sent_before]
-
-    def detail(self) -> str:
-        if len(self.batch_ids) == 1:
-            return f"{len(self.accepted)} notes, batch {self.batch_id}"
-        return f"{len(self.accepted)} notes in {len(self.batch_ids)} batches"
-
-
-@dataclass(frozen=True)
 class Uploader:
     practice_id: str
     zone: ZoneInfo
@@ -121,6 +101,8 @@ def grouped_files(
         place_code = placement.place_code or default.place_code
         if not provider_id or service_date is None or not place_code:
             raise Invalid(f"{file.name}: choose the provider, date of service and place of service")
+        if gap := code_set_gap(service_date):
+            raise Invalid(f"{file.name}: {gap}")
         groups.setdefault(UploadPlan(provider_id, service_date, place_code, visit_type), []).append(file)
     return list(groups.items())
 
@@ -196,17 +178,7 @@ async def _store_batches(
     for plan, files in batches:
         usual = await usual_payer(db, practice, plan.provider_id)
         results.append(await _store_batch(db, store, uploader, (plan, files), run, usual=usual))
-    return _combined(results)
-
-
-def _combined(results: list[UploadResult]) -> UploadResult:
-    return UploadResult(
-        [batch_id for result in results for batch_id in result.batch_ids],
-        [name for result in results for name in result.accepted],
-        [name for result in results for name in result.duplicates],
-        [name for result in results for name in result.sent_before],
-        [name for result in results for name in result.same_visits],
-    )
+    return combined_results(results)
 
 
 def _plan_of(batch: Batch) -> UploadPlan:
@@ -321,7 +293,7 @@ async def _add_note(
     payer: str | None,
 ) -> str:
     sha256 = file_digest(file)
-    if await held_digests(db, uploader.practice_id, {sha256}):
+    if await held_digests(db, uploader.practice_id, {sha256}, project_id=uploader.project_id):
         return HELD
     if await _visit_seen_before(db, uploader, plan, file):
         return SAME_VISIT

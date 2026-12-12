@@ -1,14 +1,20 @@
 from types import SimpleNamespace
 
-from sqlalchemy import func, select, update
+import pytest
+from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import DBAPIError
 
 from app.core.db import SessionFactory
-from app.models import ApprovedClaim, Note, Provider
+from app.core.errors import Conflict
+from app.models import ApprovedClaim, ClaimExportItem, CodeSet, Note, Provider, utcnow
 from app.services import auto_approval
 from app.services.audit_guard import AUDIT_NOTE_REFUSAL
 from app.services.claim_exports import approved_unexported
+from app.services.claim_snapshots import Approver, write_snapshot
 from tests.api.audit_helpers import project_id, read_audit_note, stored_note
+from tests.api.claim_helpers import approved_note
 from tests.api.quality_helpers import matching_report
+from tests.api.request_rows import add_request
 from tests.builders import practice_with_provider
 
 
@@ -81,15 +87,65 @@ async def test_auto_approval_passes_over_an_audit_note_it_would_otherwise_take(h
         await db.rollback()
 
 
-async def test_an_audit_note_marked_approved_is_still_never_billed_or_exported(harness, icd_catalog):
-    practice, note_id = await _audit_note(harness, icd_catalog, matching_report())
+async def _attach(note_id: str, project: str | None) -> None:
     async with SessionFactory() as db:
-        await db.execute(update(Note).where(Note.id == note_id).values(status="approved"))
+        await db.execute(update(Note).where(Note.id == note_id).values(project_id=project))
         await db.commit()
+
+
+async def _ready_to_bill(harness, practice) -> list[str]:
     async with SessionFactory() as db:
-        assert (await db.execute(approved_unexported(practice.id))).all() == []
-
+        exportable = [note.id for note, _ in (await db.execute(approved_unexported(practice.id))).all()]
     billing = await harness.client.get("/api/billing", headers=practice.admin)
-
     assert billing.status_code == 200
-    assert all(item["id"] != note_id for item in billing.json()["items"])
+    return sorted({*exportable, *(item["id"] for item in billing.json()["items"])})
+
+
+async def test_an_approved_claim_whose_note_joins_an_audit_is_never_billed_or_exported(harness, icd_catalog):
+    practice, note_id = await approved_note(harness, icd_catalog)
+    project = await project_id(harness, practice)
+    assert await _ready_to_bill(harness, practice) == [note_id]
+
+    await _attach(note_id, project)
+
+    assert await _ready_to_bill(harness, practice) == []
+    await _attach(note_id, None)
+    assert await _ready_to_bill(harness, practice) == [note_id]
+
+
+def _copy(table, note_id: str):
+    columns = [column.name for column in table.columns]
+    fresh = {"id": "md5(random()::text)", "revision": "revision + 1"}
+    values = ", ".join(fresh.get(column, column) for column in columns)
+    return text(
+        f"INSERT INTO {table.name} ({', '.join(columns)}) SELECT {values} FROM {table.name} WHERE note_id = :note"
+    ).bindparams(note=note_id)
+
+
+async def test_the_database_refuses_a_request_a_claim_snapshot_or_an_export_line_for_an_audit_note(
+    harness, icd_catalog
+):
+    practice, note_id = await approved_note(harness, icd_catalog)
+    exported = await harness.client.post("/api/billing/export", headers=practice.admin, json={})
+    assert exported.status_code == 200, exported.text
+    await _attach(note_id, await project_id(harness, practice))
+
+    for table in (ApprovedClaim.__table__, ClaimExportItem.__table__):
+        async with SessionFactory() as db:
+            with pytest.raises(DBAPIError, match="bulk audit"):
+                await db.execute(_copy(table, note_id))
+    with pytest.raises(DBAPIError, match="bulk audit"):
+        await add_request(note_id, keys=("dx:N18.30",), sent_at=utcnow())
+
+
+async def test_the_approval_snapshot_writer_refuses_an_audit_note(harness, icd_catalog):
+    practice, note_id = await approved_note(harness, icd_catalog)
+    await _attach(note_id, await project_id(harness, practice))
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, note_id)
+        final = await db.scalar(
+            select(CodeSet).where(CodeSet.note_id == note_id, CodeSet.kind == "final").order_by(CodeSet.revision.desc())
+        )
+        with pytest.raises(Conflict, match="bulk audit"):
+            await write_snapshot(db, note, final, Approver(None, "Practice Admin", "admin"), [])
+    assert await _snapshots() == 1

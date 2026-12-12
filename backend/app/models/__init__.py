@@ -8,6 +8,7 @@ from app.models.accounts import (
     THEMES,
     AuthEvent,
     PracticeMembership,
+    RateEvent,
     RecoveryCode,
 )
 from app.models.audit import (
@@ -188,7 +189,6 @@ from app.models.tables import (
     PlaceOfService,
     Practice,
     Provider,
-    RateEvent,
     Session,
     Suggestion,
     User,

@@ -38,6 +38,7 @@ class FilePreview(View):
     same_visits: list[PreviewSameVisit]
     provider_id: str | None
     service_date: str | None
+    code_set_gap: str | None
     place_code: str | None
     patient_name: str | None
     confidence: MatchConfidence
