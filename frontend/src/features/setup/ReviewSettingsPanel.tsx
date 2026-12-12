@@ -37,7 +37,7 @@ export function ReviewSettingsPanel({ settings, coders, onSaved }: ReviewSetting
   const save = useAction(saveReviewSettings);
   const checked = settingsFrom(draft);
   const errorFor = (field: PercentField) => (draft[field].trim() !== "" || left.has(field) ? (checked.errors[field] ?? null) : null);
-  const dirty = checked.settings !== null && JSON.stringify(checked.settings) !== JSON.stringify(percentSettings(settings, coders));
+  const dirty = checked.settings !== null && JSON.stringify(checked.settings) !== JSON.stringify(percentSettings(settings));
 
   function change(next: PercentDraft): void {
     setSaved(false);
@@ -100,6 +100,6 @@ export function ReviewSettingsPanel({ settings, coders, onSaved }: ReviewSetting
   );
 }
 
-function percentSettings(settings: ReviewSettings, coders: readonly CoderOption[]): ReviewSettings {
-  return settingsFrom(percentDraft(settings, coders)).settings ?? settings;
+function percentSettings(settings: ReviewSettings): ReviewSettings {
+  return settingsFrom(percentDraft(settings)).settings ?? settings;
 }

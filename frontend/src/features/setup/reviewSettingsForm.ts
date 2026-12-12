@@ -25,14 +25,14 @@ function isPreset(text: string): text is (typeof SAMPLE_PRESETS)[number] {
   return (SAMPLE_PRESETS as readonly string[]).includes(text);
 }
 
-export function percentDraft(settings: ReviewSettings, coders: readonly CoderOption[]): PercentDraft {
+export function percentDraft(settings: ReviewSettings, coders?: readonly CoderOption[]): PercentDraft {
   const correct = String(settings.sample_percent_correct);
   const lower = String(settings.sample_percent_lower);
   return {
     ask_lower_acceptance: settings.ask_lower_acceptance,
     ask_raise_approval: settings.ask_raise_approval,
     auto_assign: settings.auto_assign,
-    auto_assign_coders: activeChosen(settings.auto_assign_coders, coders),
+    auto_assign_coders: coders ? activeChosen(settings.auto_assign_coders, coders) : [...settings.auto_assign_coders].sort(),
     sample_percent_correct: correct,
     sample_percent_lower: lower,
     sample_pass_percent: String(settings.sample_pass_percent),
