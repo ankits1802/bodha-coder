@@ -6,7 +6,7 @@ from app.api.responses.base import View
 from app.services.expenditure import SPEND_TIME_ZONE
 from app.services.plans import PLAN_KEYS
 
-__all__ = ["Expenditure", "PracticeSpend", "ProviderSpend", "SpendFigures"]
+__all__ = ["CostlyNote", "CostlyNotes", "Expenditure", "PracticeSpend", "ProviderSpend", "SpendFigures"]
 
 
 class SpendFigures(View):
@@ -32,6 +32,24 @@ class PracticeSpend(SpendFigures):
     providers: list[ProviderSpend]
 
 
+class CostlyNote(View):
+    note_id: str
+    practice_id: str
+    practice_name: str
+    provider_name: str
+    reads: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    last_read_at: str | None
+
+
+class CostlyNotes(View):
+    threshold_usd: float
+    total: int
+    items: list[CostlyNote]
+
+
 class Expenditure(View):
     start: str = Field(alias="from")
     end: str = Field(alias="to")
@@ -39,3 +57,4 @@ class Expenditure(View):
     totals: SpendFigures
     practices: list[PracticeSpend]
     unpriced_models: list[str]
+    costly: CostlyNotes

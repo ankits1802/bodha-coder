@@ -24,6 +24,7 @@ from app.services.analysis_records import billed_context, keep_run_inputs, recor
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.copied_text import is_templated_time
+from app.services.costly_notes import alert_if_costly
 from app.services.finding import Encounter
 from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, retry_delay
@@ -34,6 +35,7 @@ from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pa
 from app.services.payers import review_payer
 from app.services.placement import place_read
 from app.services.practice_rules import practice_rules, rules_record
+from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
@@ -95,6 +97,7 @@ async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | N
 async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> None:
     read = await _read_inputs(db, analysis, deps.store)
     await db.commit()
+    await refuse_too_long(read.source.text, read.source.pdf)
     outcome = await deps.review(deps.client, read.inputs)
     if not await _still_claimed(db, analysis.id, read.claimed_at):
         await db.rollback()
@@ -153,7 +156,7 @@ async def _moved_on(db: AsyncSession, note_id: str, read_sha256: str) -> str | N
 async def _set_aside(
     db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps, *, reason: str
 ) -> None:
-    await _record_run(analysis, note, outcome, deps)
+    await _record_run(db, analysis, note, outcome, deps)
     await keep_run_inputs(deps.store, analysis, note, outcome)
     analysis.status, analysis.error = SUPERSEDED, reason
     await db.commit()
@@ -246,7 +249,7 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
 async def _store_outcome(
     db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps
 ) -> None:
-    await _record_run(analysis, note, outcome, deps)
+    await _record_run(db, analysis, note, outcome, deps)
     await db.execute(
         update(Analysis).where(Analysis.note_id == note.id, Analysis.status == SUCCEEDED).values(status=SUPERSEDED)
     )
@@ -256,7 +259,9 @@ async def _store_outcome(
     note.current_analysis_id = analysis.id
 
 
-async def _record_run(analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps) -> None:
+async def _record_run(
+    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps
+) -> None:
     key = analysis_response_key(note.practice_id, note.id, analysis.revision)
     replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
     await deps.store.put(key, json.dumps({"replies": replies}).encode(), content_type="application/json")
@@ -268,6 +273,7 @@ async def _record_run(analysis: Analysis, note: Note, outcome: ReviewOutcome, de
     costing = deps.prices.costing(outcome.replies)
     analysis.cost_microusd = costing.microusd if costing else None
     analysis.price_snapshot = costing.snapshot if costing else None
+    await alert_if_costly(db, note, analysis)
 
 
 def _adopt_patient(note: Note, outcome: ReviewOutcome) -> None:

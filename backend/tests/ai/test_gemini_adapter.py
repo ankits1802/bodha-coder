@@ -12,7 +12,14 @@ from google.genai import types
 
 from app.adapters import gemini as gemini_adapter
 from app.adapters.gemini import INLINE_PDF_LIMIT_BYTES, GeminiClient, is_rate_limited, is_transient_error
-from app.ai.errors import ModelNotConfigured, ModelRateLimited, ModelRefused, ModelRequestRejected, ModelUnavailable
+from app.ai.errors import (
+    ModelNotConfigured,
+    ModelRateLimited,
+    ModelRefused,
+    ModelRequestRejected,
+    ModelTooLong,
+    ModelUnavailable,
+)
 from app.core.config import Settings
 
 SCHEMA = {"type": "object", "properties": {"code": {"type": "string"}}}
@@ -161,6 +168,36 @@ async def test_a_rejected_schema_gets_one_unconstrained_retry() -> None:
     assert models.calls[0]["config"].response_schema == SCHEMA
     assert models.calls[1]["config"].response_schema is None
     assert models.calls[1]["config"].response_mime_type == "application/json"
+
+
+def over_token_limit(message: str) -> genai_errors.ClientError:
+    return genai_errors.ClientError(400, {"error": {"code": 400, "message": message, "status": "INVALID_ARGUMENT"}})
+
+
+async def test_input_over_the_token_limit_is_too_long_with_its_count_and_is_not_sent_again() -> None:
+    message = "The input token count (1234567) exceeds the maximum number of tokens allowed (1048576)."
+    client, models, _ = gemini(over_token_limit(message), answer("{}"))
+
+    with pytest.raises(ModelTooLong) as raised:
+        await client.generate("review", schema=SCHEMA)
+
+    assert str(raised.value) == "Too long to read: 1,234,567 tokens, limit 1,048,576"
+    assert isinstance(raised.value, ModelRequestRejected)
+    assert len(models.calls) == 1
+
+
+async def test_an_over_limit_answer_without_counts_is_still_too_long() -> None:
+    client, _, _ = gemini(over_token_limit("Request exceeds the maximum number of tokens for this model."))
+
+    with pytest.raises(ModelTooLong, match=r"^Too long to read: more than the model takes in one reading$"):
+        await client.generate("review", schema=SCHEMA)
+
+
+async def test_an_answer_cut_at_the_output_limit_is_too_long() -> None:
+    client, _, _ = gemini(answer('{"code": "992', finish=types.FinishReason.MAX_TOKENS))
+
+    with pytest.raises(ModelTooLong, match=r"^Too long to read: the answer reached the model's output limit$"):
+        await client.generate("review", schema=SCHEMA)
 
 
 async def test_an_authentication_failure_is_not_retried() -> None:

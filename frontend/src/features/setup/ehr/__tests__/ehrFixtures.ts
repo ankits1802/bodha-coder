@@ -58,6 +58,8 @@ export const RUNS: EhrPullRunPage = {
       duplicates: 0,
       refused: 0,
       skipped: 0,
+      stopped_by: null,
+      stop_limit: null,
     },
     {
       id: "run-1",
@@ -70,6 +72,8 @@ export const RUNS: EhrPullRunPage = {
       duplicates: 1,
       refused: 1,
       skipped: 0,
+      stopped_by: null,
+      stop_limit: null,
     },
   ],
   total: 2,
@@ -79,13 +83,14 @@ export const RUNS: EhrPullRunPage = {
 
 export const DOCUMENTS: EhrDocumentPage = {
   items: [
-    { id: "doc-2", fetched_at: "2026-11-27T15:45:30Z", document_id: "d-772", outcome: "refused", reason: "no_provider", note_id: null },
-    { id: "doc-1", fetched_at: "2026-11-27T15:45:10Z", document_id: "d-771", outcome: "accepted", reason: null, note_id: "note-1" },
+    { id: "doc-2", fetched_at: "2026-11-27T15:45:30Z", document_id: "d-772", outcome: "refused", reason: "no_provider", note_id: null, file_bytes: null },
+    { id: "doc-1", fetched_at: "2026-11-27T15:45:10Z", document_id: "d-771", outcome: "accepted", reason: null, note_id: "note-1", file_bytes: 48_213 },
   ],
   total: 2,
   offset: 0,
   page_size: 50,
+  max_file_mb: 40,
 };
 
 export const NO_RUNS: EhrPullRunPage = { items: [], total: 0, offset: 0, page_size: 20 };
-export const NO_DOCUMENTS: EhrDocumentPage = { items: [], total: 0, offset: 0, page_size: 50 };
+export const NO_DOCUMENTS: EhrDocumentPage = { items: [], total: 0, offset: 0, page_size: 50, max_file_mb: 40 };

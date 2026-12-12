@@ -6,6 +6,7 @@ __all__ = [
     "ModelRateLimited",
     "ModelRefused",
     "ModelRequestRejected",
+    "ModelTooLong",
     "ModelUnavailable",
 ]
 
@@ -33,4 +34,8 @@ class ModelRequestRejected(ModelError):
 
 
 class ModelRefused(ModelError):
+    pass
+
+
+class ModelTooLong(ModelRequestRejected):
     pass

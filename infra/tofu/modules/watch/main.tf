@@ -138,6 +138,20 @@ resource "aws_cloudwatch_metric_alarm" "queue_stuck" {
   }
 }
 
+resource "aws_cloudwatch_metric_alarm" "costly_note" {
+  alarm_name          = "${var.name}-costly-note"
+  alarm_description   = "A note's readings together cost more than 20 cents (HQ Spend lists it under Costly notes)"
+  namespace           = "BodhaCoder"
+  metric_name         = "CostlyNotes"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
 resource "aws_cloudwatch_metric_alarm" "database_cpu" {
   alarm_name          = "${var.name}-database-cpu"
   namespace           = "AWS/RDS"

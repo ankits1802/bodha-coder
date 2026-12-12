@@ -29,7 +29,8 @@ from app.models import (
 )
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity
-from app.services.expenditure import SPEND_TIME_ZONE, month_to_date, spend_since
+from app.services.costly_notes import month_spend
+from app.services.expenditure import SPEND_TIME_ZONE, spend_since
 from app.services.hq_organizations import organization_count
 from app.services.memberships import ACTIVE_MEMBER, BLOCKED, LIVE, SEAT_HOLDING
 from app.services.password_reset import send_reset_email
@@ -98,7 +99,7 @@ async def overview(db: AsyncSession) -> dict[str, Any]:
         "failed_last_24h": failed or 0,
         "waiting": by_status.get("queued", 0),
         "running": by_status.get("running", 0),
-        "month": await month_to_date(db, today_in(zone_named(SPEND_TIME_ZONE))),
+        "month": await month_spend(db, today_in(zone_named(SPEND_TIME_ZONE))),
     }
 
 

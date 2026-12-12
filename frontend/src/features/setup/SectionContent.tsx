@@ -50,7 +50,7 @@ export function SectionContent(props: SectionContentProps) {
     return (
       <>
         <ChecksPanel checks={setup.checks} onSaved={onSaved} />
-        <ReviewSettingsPanel settings={setup.review} onSaved={onSaved} />
+        <ReviewSettingsPanel settings={setup.review} coders={setup.coders} onSaved={onSaved} />
         <RepeatVisitsPanel />
       </>
     );

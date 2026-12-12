@@ -6,6 +6,7 @@ import re
 import sys
 import time
 import traceback
+from collections.abc import Mapping
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
@@ -16,6 +17,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 __all__ = [
     "ACCESS_LOGGER",
+    "COSTLY_NOTES_METRIC",
     "METRICS_NAMESPACE",
     "QUEUED_METRIC",
     "REQUEST_ID_HEADER",
@@ -23,6 +25,7 @@ __all__ = [
     "JsonFormatter",
     "RequestLog",
     "configure_logging",
+    "log_counts",
     "log_queue_metrics",
 ]
 
@@ -31,6 +34,7 @@ REQUEST_ID_HEADER = "X-Request-ID"
 METRICS_NAMESPACE = "BodhaCoder"
 QUEUED_METRIC = "QueuedAnalyses"
 RUNNING_METRIC = "RunningAnalyses"
+COSTLY_NOTES_METRIC = "CostlyNotes"
 UNMATCHED_ROUTE = "unmatched"
 LOG_LEVEL = logging.INFO
 MAX_FRAMES = 20
@@ -115,19 +119,31 @@ class RequestLog:
 
 
 def log_queue_metrics(logger: logging.Logger, *, queued: int, running: int, at: datetime) -> None:
+    log_counts(logger, "analysis queue", {QUEUED_METRIC: queued, RUNNING_METRIC: running}, at=at)
+
+
+def log_counts(
+    logger: logging.Logger,
+    message: str,
+    counts: Mapping[str, int],
+    *,
+    at: datetime,
+    level: int = logging.INFO,
+    details: Mapping[str, Any] | None = None,
+) -> None:
     if at.tzinfo is None:
-        raise ValueError("queue metrics need a timezone-aware time")
+        raise ValueError("metrics need a timezone-aware time")
     directive = {
         "Namespace": METRICS_NAMESPACE,
         "Dimensions": [[]],
-        "Metrics": [{"Name": QUEUED_METRIC, "Unit": "Count"}, {"Name": RUNNING_METRIC, "Unit": "Count"}],
+        "Metrics": [{"Name": name, "Unit": "Count"} for name in counts],
     }
     fields = {
+        **(details or {}),
         "_aws": {"Timestamp": int(at.timestamp() * 1000), "CloudWatchMetrics": [directive]},
-        QUEUED_METRIC: queued,
-        RUNNING_METRIC: running,
+        **counts,
     }
-    logger.info("analysis queue", extra={"fields": fields})
+    logger.log(level, message, extra={"fields": fields})
 
 
 def _incoming_request_id(scope: Scope) -> str | None:

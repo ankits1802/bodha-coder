@@ -7,7 +7,7 @@ import { PAGE_GUTTER, PdfDocument } from "@/components/shared/pdf-view/PdfDocume
 import { hasTextLayer, placeMarks, quotePlacement, type MarkBox } from "@/components/shared/pdf-view/pdfMarks";
 import { PdfToolbar } from "@/components/shared/pdf-view/PdfToolbar";
 import { canvasTextMeasure } from "@/components/shared/pdf-view/textMeasure";
-import { usePdfDocument, type LoadPdf, type LoadedPage } from "@/components/shared/pdf-view/usePdfDocument";
+import { usePdfDocument, type LoadPdf, type LoadedPage, type UnreadScan } from "@/components/shared/pdf-view/usePdfDocument";
 import { useZoom } from "@/components/shared/pdf-view/useZoom";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -35,8 +35,11 @@ interface NotePdfViewProps extends PdfMarkingProps {
 interface NotePdfPagesProps extends PdfMarkingProps {
   pages: readonly LoadedPage[];
   texts: readonly PageText[] | null;
+  unread: UnreadScan | null;
   openedAt: number;
 }
+
+const STATUS_LINE = "m-0 border-b border-hairline px-5 py-2.5 text-subhead text-secondary";
 
 interface Marking {
   scan: boolean;
@@ -68,7 +71,7 @@ function useMissedFocus(marking: Marking | null, turn: number, openedAt: number,
   }, [marking, turn, openedAt, onMissed]);
 }
 
-function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
+function NotePdfPages({ pages, texts, unread, openedAt, ...props }: NotePdfPagesProps) {
   const { marks, sources, focusTurn, openPending, onMark, onQuote, onFocusMissed, onOpenPdf } = props;
   const zoom = useZoom(widestPage(pages), PAGE_GUTTER);
   const [page, setPage] = useState(1);
@@ -81,8 +84,13 @@ function NotePdfPages({ pages, texts, openedAt, ...props }: NotePdfPagesProps) {
           {NOTE_PDF_TEXT.pdf.openInNewTab}
         </Button>
       </PdfToolbar>
+      {unread ? (
+        <p role="status" className={STATUS_LINE}>
+          {NOTE_PDF_TEXT.pdf.unread(unread)}
+        </p>
+      ) : null}
       {marking?.scan ? (
-        <p role="status" className="m-0 border-b border-hairline px-5 py-2.5 text-subhead text-secondary">
+        <p role="status" className={STATUS_LINE}>
           {NOTE_PDF_TEXT.pdf.scan}
         </p>
       ) : (
@@ -112,5 +120,5 @@ export function NotePdfView({ load, loadWords, onFailed, ...props }: NotePdfView
 
   if (pdf.status === "loading") return <LoadingState label={NOTE_PDF_TEXT.pdf.loading} />;
   if (pdf.status === "failed") return null;
-  return <NotePdfPages pages={pdf.pages} texts={pdf.texts} openedAt={openedAt} {...props} />;
+  return <NotePdfPages pages={pdf.pages} texts={pdf.texts} unread={pdf.unread} openedAt={openedAt} {...props} />;
 }

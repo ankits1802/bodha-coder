@@ -1,11 +1,13 @@
-import type { ReviewSettings } from "@/lib/api/types";
+import type { CoderOption, ReviewSettings } from "@/lib/api/types";
+import { activeChosen } from "./coderChoice";
 import { SETUP_TEXT } from "./strings";
 
 export type SwitchField = "ask_lower_acceptance" | "ask_raise_approval";
 export type SampleField = "sample_percent_correct" | "sample_percent_lower";
 export type PercentField = SampleField | "sample_pass_percent";
 export type SampleChoice = (typeof SAMPLE_PRESETS)[number] | "other";
-export type PercentDraft = Pick<ReviewSettings, SwitchField> & Record<PercentField, string> & { other: Record<SampleField, boolean> };
+type AssignField = "auto_assign" | "auto_assign_coders";
+export type PercentDraft = Pick<ReviewSettings, SwitchField | AssignField> & Record<PercentField, string> & { other: Record<SampleField, boolean> };
 type PercentErrors = Partial<Record<PercentField, string>>;
 
 export const SWITCH_FIELDS: readonly SwitchField[] = ["ask_lower_acceptance", "ask_raise_approval"];
@@ -23,12 +25,14 @@ function isPreset(text: string): text is (typeof SAMPLE_PRESETS)[number] {
   return (SAMPLE_PRESETS as readonly string[]).includes(text);
 }
 
-export function percentDraft(settings: ReviewSettings): PercentDraft {
+export function percentDraft(settings: ReviewSettings, coders: readonly CoderOption[]): PercentDraft {
   const correct = String(settings.sample_percent_correct);
   const lower = String(settings.sample_percent_lower);
   return {
     ask_lower_acceptance: settings.ask_lower_acceptance,
     ask_raise_approval: settings.ask_raise_approval,
+    auto_assign: settings.auto_assign,
+    auto_assign_coders: activeChosen(settings.auto_assign_coders, coders),
     sample_percent_correct: correct,
     sample_percent_lower: lower,
     sample_pass_percent: String(settings.sample_pass_percent),
@@ -62,5 +66,6 @@ export function settingsFrom(draft: PercentDraft): { settings: ReviewSettings | 
     else values[field] = value;
   }
   if (Object.keys(errors).length > 0) return { settings: null, errors };
-  return { settings: { ask_lower_acceptance: draft.ask_lower_acceptance, ask_raise_approval: draft.ask_raise_approval, ...values }, errors };
+  const assigning = { auto_assign: draft.auto_assign, auto_assign_coders: [...draft.auto_assign_coders].sort() };
+  return { settings: { ask_lower_acceptance: draft.ask_lower_acceptance, ask_raise_approval: draft.ask_raise_approval, ...assigning, ...values }, errors };
 }

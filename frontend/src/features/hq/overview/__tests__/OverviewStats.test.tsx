@@ -14,7 +14,7 @@ const OVERVIEW: HqOverview = {
   failed_last_24h: 2,
   waiting: 6,
   running: 1,
-  month: { from: "2026-11-01", to: "2026-11-28", cost_usd: 42, unpriced_analyses: 2 },
+  month: { from: "2026-11-01", to: "2026-11-28", cost_usd: 42, unpriced_analyses: 2, costly_notes: 3 },
 };
 
 function stats(): HTMLElement {
@@ -29,6 +29,7 @@ describe("HQ overview figures", () => {
       ["Organizations, 3", "/hq/organizations"],
       ["Practices, 8", "/hq/practices?status=live"],
       ["Model cost this month, $42.00, 2 without a price", "/hq/spend?from=2026-11-01&to=2026-11-28"],
+      ["Costly notes this month, 3", "/hq/spend?from=2026-11-01&to=2026-11-28"],
     ]);
     expect(screen.getByRole("link", { name: "Organizations, 3" })).toBeInTheDocument();
   });

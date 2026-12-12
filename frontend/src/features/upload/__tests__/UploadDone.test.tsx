@@ -19,6 +19,18 @@ describe("UploadDone", () => {
     expect(screen.getByRole("link", { name: "Open in the review queue" })).toHaveAttribute("href", "/queue?batch=batch-1");
   });
 
+  it("lists each file left out with the reason it was refused", () => {
+    const refused = [
+      { name: "big.pdf", reason: "Too large: 52 MB, limit 40 MB" },
+      { name: "locked.pdf", reason: "locked.pdf is password protected; save it without a password" },
+    ];
+    render(<UploadDone result={ONE_BATCH} refused={refused} onMore={vi.fn()} />);
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("big.pdf · Too large: 52 MB, limit 40 MB");
+    expect(alert).toHaveTextContent("locked.pdf is password protected; save it without a password");
+  });
+
   it("keeps the focus on its heading when every file was already uploaded", () => {
     render(<UploadDone result={ALL_UPLOADED} onMore={vi.fn()} />);
 

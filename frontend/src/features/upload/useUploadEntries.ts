@@ -17,6 +17,7 @@ import {
   type References,
   type UploadEntry,
 } from "./uploadEntries";
+import { refusedForSize } from "./uploadLimits";
 import { chosenPayer } from "./uploadPayers";
 
 export interface UploadEntries {
@@ -42,7 +43,7 @@ function confirmedAll(entries: UploadEntry[]): UploadEntry[] {
   return entries.map((entry) => (included.has(entry) && needsConfirm(entry) ? confirmed(entry) : entry));
 }
 
-export function useUploadEntries(references: References): UploadEntries {
+export function useUploadEntries(references: References, maxFileMb: number): UploadEntries {
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
   const sequence = useRef(0);
@@ -59,11 +60,13 @@ export function useUploadEntries(references: References): UploadEntries {
     if (notes.length === 0) return;
     const added = notes.map((file) => {
       sequence.current += 1;
-      return startingEntry(file, `file-${sequence.current}`, references);
+      return refusedForSize(startingEntry(file, `file-${sequence.current}`, references), maxFileMb);
     });
     const ids = new Map(added.map((entry) => [entry.file, entry.id]));
+    const sendable = added.filter((entry) => entry.pageOne !== "refused").map((entry) => entry.file);
     setEntries((current) => withDuplicates([...current, ...added]));
-    await previewInChunks(notes, previewFiles, (chunk, outcome) => pageOneRead(ids, chunk, outcome));
+    if (sendable.length === 0) return;
+    await previewInChunks(sendable, previewFiles, (chunk, outcome) => pageOneRead(ids, chunk, outcome));
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {

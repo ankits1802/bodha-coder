@@ -1,4 +1,4 @@
-import type { HqExpenditure, PracticeSpend, ProviderSpend, SpendFigures } from "@/lib/api/types";
+import type { CostlyNote, HqExpenditure, PracticeSpend, ProviderSpend, SpendFigures } from "@/lib/api/types";
 
 function figures(
   analyses: number,
@@ -42,6 +42,18 @@ const HILLSIDE: PracticeSpend = {
   providers: [RUIZ],
 };
 
+export const COSTLY_HILLSIDE: CostlyNote = {
+  note_id: "5f1c9a7e-2b4d-4e8f-9a1b-3c5d7e9f1a2b",
+  practice_id: "p-hillside",
+  practice_name: "Hillside",
+  provider_name: "Noor Patel",
+  reads: 1,
+  input_tokens: 2_000_000,
+  output_tokens: 0,
+  cost_usd: 1,
+  last_read_at: "2026-11-06T08:00:00Z",
+};
+
 export const NOVEMBER_SPEND: HqExpenditure = {
   from: "2026-11-01",
   to: "2026-11-28",
@@ -49,6 +61,7 @@ export const NOVEMBER_SPEND: HqExpenditure = {
   totals: figures(6, 4, 3_350_000, 166_000, 2.14, null, 1),
   practices: [LAKESIDE, HILLSIDE],
   unpriced_models: ["gemini-unlisted"],
+  costly: { threshold_usd: 0.2, total: 1, items: [COSTLY_HILLSIDE] },
 };
 
 const QUIET: PracticeSpend = {

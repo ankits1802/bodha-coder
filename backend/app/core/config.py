@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     gemini_model: str = DEFAULT_GEMINI_MODEL
     model_prices: dict[str, ModelPrice] = Field(default_factory=lambda: dict(DEFAULT_MODEL_PRICES))
     gemini_timeout_seconds: int = 90
+    gemini_input_tokens: int = Field(default=1_048_576, ge=100_000)
+    gemini_pdf_pages: int = Field(default=1_000, ge=1)
     ai_workers: int = Field(default=8, ge=1, le=64)
     worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = 600

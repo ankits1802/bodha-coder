@@ -12,10 +12,20 @@ export interface LoadedPage {
 
 export type LoadPdf = (signal: AbortSignal) => Promise<ArrayBuffer>;
 
+export interface UnreadScan {
+  count: number;
+  pages: readonly number[];
+}
+
 export type PdfDocumentState =
   | { status: "loading" }
   | { status: "failed" }
-  | { status: "ready"; pages: LoadedPage[]; texts: PageText[] | null };
+  | { status: "ready"; pages: LoadedPage[]; texts: PageText[] | null; unread: UnreadScan | null };
+
+interface PlaceableTexts {
+  texts: PageText[];
+  unread: UnreadScan | null;
+}
 
 export interface PdfDocumentOptions {
   open?: OpenPdf;
@@ -40,12 +50,14 @@ async function pageTexts(pages: readonly LoadedPage[]): Promise<PageText[]> {
   });
 }
 
-async function placeableTexts(texts: PageText[], words: LoadScanWords | undefined, signal: AbortSignal): Promise<PageText[]> {
-  if (!words || !needsScanWords(texts)) return texts;
+async function placeableTexts(texts: PageText[], words: LoadScanWords | undefined, signal: AbortSignal): Promise<PlaceableTexts> {
+  if (!words || !needsScanWords(texts)) return { texts, unread: null };
   try {
-    return withScanWords(texts, await words(signal));
+    const reading = await words(signal);
+    const unread = reading.unread > 0 ? { count: reading.unread, pages: reading.unreadPages } : null;
+    return { texts: withScanWords(texts, reading.pages), unread };
   } catch {
-    return texts;
+    return { texts, unread: null };
   }
 }
 
@@ -65,9 +77,9 @@ export function usePdfDocument(load: LoadPdf, { open = openPdf, words }: PdfDocu
       }
       const pages = await loadedPages(file);
       if (!live()) return;
-      setState({ status: "ready", pages, texts: null });
-      const texts = await placeableTexts(await pageTexts(pages), words, download.signal);
-      if (live()) setState({ status: "ready", pages, texts });
+      setState({ status: "ready", pages, texts: null, unread: null });
+      const placeable = await placeableTexts(await pageTexts(pages), words, download.signal);
+      if (live()) setState({ status: "ready", pages, ...placeable });
     }
     read().catch(() => {
       if (live()) setState({ status: "failed" });

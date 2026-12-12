@@ -24,6 +24,7 @@ from app.models import (
     utcnow,
 )
 from app.models.review_rounds import LEVEL_GROUPS
+from app.models.tables import QUEUE_STATUSES
 from app.services.batch_progress import recent_batches
 from app.services.finding import VISIT_KIND
 from app.services.request_activity import ASKED
@@ -32,7 +33,6 @@ PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
 LONG_WAIT = timedelta(hours=48)
 RECENT_BATCH_DAYS = 3
-QUEUE_STATUSES = ("queued", "reading", "ready", "failed")
 UNASSIGNED = "none"
 ASSIGNED_PATTERN = r"^(me|none|[0-9a-f-]{36})$"
 QUEUE_SORTS = ("due", "impact")

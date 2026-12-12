@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.models.tables import LANE_REASONS
 from app.services.approval import COMPLIANCE_DECISIONS
+from app.services.auto_assignment import MAX_CHOSEN_CODERS
 from app.services.batch_voids import BATCH_VOID_REASONS
 from app.services.note_voids import REASON_LENGTH
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
@@ -247,6 +248,10 @@ class ReviewSettingsBody(Body):
     sample_percent_correct: int = Field(ge=0, le=100)
     sample_percent_lower: int = Field(ge=0, le=100)
     sample_pass_percent: int = Field(ge=50, le=100)
+    auto_assign: bool = False
+    auto_assign_coders: list[Annotated[str, Field(max_length=36)]] = Field(
+        default_factory=list, max_length=MAX_CHOSEN_CODERS
+    )
 
 
 class PracticeBody(Body):

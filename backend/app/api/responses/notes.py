@@ -379,3 +379,5 @@ class ScanPage(View):
 class DocumentWords(View):
     state: Literal[WORDS_STATES]
     pages: list[ScanPage]
+    unread: int
+    unread_pages: list[int]

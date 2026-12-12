@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
 from app.models.review_rounds import CHANGED
 from app.services.auto_approval import approve_if_eligible
+from app.services.auto_assignment import assign_on_placement
 from app.services.code_sets import codes_edited, latest_codes
 from app.services.estimates import impact_cents
 from app.services.findings import Finding
@@ -102,6 +103,7 @@ async def place_read(db: AsyncSession, note: Note) -> None:
         note.status = READY
     partners = await locked_visit_partners(db, [note])
     await refresh_placement(db, note)
+    await assign_on_placement(db, note)
     await refresh_placements(db, partners)
 
 

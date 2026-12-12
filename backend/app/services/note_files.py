@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from dataclasses import dataclass
 
 from app.adapters.object_store import ObjectStore
-from app.adapters.pdf_text import DocumentUnreadable, read_first_page_text
+from app.adapters.pdf_text import DocumentProtected, DocumentUnreadable, read_first_page_text
 from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
 from app.core.config import MEGABYTE, get_settings
 from app.core.errors import Invalid
@@ -25,7 +26,9 @@ __all__ = [
     "check_size",
     "first_page_text",
     "is_note_file",
+    "megabytes",
     "note_file",
+    "readable_first_page",
     "read_note_file",
     "served_pdf",
 ]
@@ -36,6 +39,9 @@ PDF_SUFFIX = ".pdf"
 NOTE_SUFFIXES = (PDF_SUFFIX, DOCX_SUFFIX)
 NOTE_FILE_TYPES = (PDF_TYPE, DOCX_TYPE)
 ONLY_NOTE_FILES = "only PDF and Word (.docx) files are read"
+PDF_PROTECTED = "is password protected; save it without a password"
+PDF_UNREADABLE = "is not a readable PDF"
+TENTHS = 10
 
 
 @dataclass(frozen=True)
@@ -79,6 +85,15 @@ def first_page_text(data: bytes) -> str:
         return ""
 
 
+def readable_first_page(name: str, data: bytes) -> str:
+    try:
+        return read_first_page_text(data)
+    except DocumentProtected as error:
+        raise Invalid(f"{name} {PDF_PROTECTED}") from error
+    except DocumentUnreadable as error:
+        raise Invalid(f"{name} {PDF_UNREADABLE}") from error
+
+
 async def served_pdf(store: ObjectStore, note: Note) -> ServedDocument:
     return ServedDocument(content=await store.get(note.file_key), file_name=f"bodha-note-{note.id[:8]}{PDF_SUFFIX}")
 
@@ -92,4 +107,10 @@ def check_pdf(name: str, data: bytes) -> None:
 def check_size(name: str, data: bytes) -> None:
     limit = get_settings().max_upload_mb
     if len(data) > limit * MEGABYTE:
-        raise Invalid(f"{name} is larger than {limit} MB")
+        raise Invalid(f"{name} is too large: {megabytes(len(data))}, limit {limit} MB")
+
+
+def megabytes(size: int) -> str:
+    tenths = math.ceil(size * TENTHS / MEGABYTE)
+    whole, part = divmod(tenths, TENTHS)
+    return f"{whole} MB" if part == 0 else f"{whole}.{part} MB"

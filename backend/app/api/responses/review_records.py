@@ -126,6 +126,8 @@ class ReviewSettings(View):
     sample_percent_correct: int
     sample_percent_lower: int
     sample_pass_percent: int
+    auto_assign: bool
+    auto_assign_coders: list[str]
 
 
 class LevelChangeResult(View):

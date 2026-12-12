@@ -11,6 +11,7 @@ __all__ = [
     "AccessLogEntry",
     "AccessLogPage",
     "AccessLogPerson",
+    "CoderOption",
     "FirstRun",
     "ImportedProviders",
     "IntakeView",
@@ -76,6 +77,11 @@ class FirstRun(View):
     dismissed: bool
 
 
+class CoderOption(View):
+    id: str
+    name: str
+
+
 class PracticeSetup(View):
     sections: SetupSections
     complete: int
@@ -85,6 +91,7 @@ class PracticeSetup(View):
     payers: list[Payer]
     security: SecuritySettings
     review: ReviewSettings
+    coders: list[CoderOption]
     first_run: FirstRun
 
 

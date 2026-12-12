@@ -1,5 +1,9 @@
 import { request } from "./client";
-import type { BatchPage, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadResult, VoidedBatch } from "./types";
+import type { BatchPage, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+
+export function getUploadLimits(): Promise<UploadLimits> {
+  return request<UploadLimits>("/api/uploads/limits");
+}
 
 export function previewFiles(files: File[]): Promise<FilePreview[]> {
   const form = new FormData();

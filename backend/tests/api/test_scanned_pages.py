@@ -173,7 +173,10 @@ async def test_the_words_of_the_current_pdf_are_served_to_its_readers_and_logged
     await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, NOTE_TEXT, None]))
 
     waiting = await harness.client.get(_words_path(note_id), headers=practice.admin)
-    assert (waiting.status_code, waiting.json()) == (200, {"state": "waiting", "pages": []})
+    assert (waiting.status_code, waiting.json()) == (
+        200,
+        {"state": "waiting", "pages": [], "unread": 0, "unread_pages": []},
+    )
     assert SCAN_TEXT not in [row["action"] for row in await access_rows(harness, practice)]
 
     await read_scanned_pages_once(harness.store, FakePageReader(SCAN_LINES))
@@ -183,6 +186,8 @@ async def test_the_words_of_the_current_pdf_are_served_to_its_readers_and_logged
     assert read.json() == {
         "state": "read",
         "pages": [{"page": 1, "lines": SCAN_LINES_JSON}, {"page": 3, "lines": SCAN_LINES_JSON}],
+        "unread": 0,
+        "unread_pages": [],
     }
     logged = [row["note_id"] for row in await access_rows(harness, practice) if row["action"] == SCAN_TEXT]
     assert logged == [note_id]
@@ -194,7 +199,7 @@ async def test_a_pdf_with_text_answers_that_no_reading_was_needed(harness, icd_c
 
     response = await harness.client.get(_words_path(note_id), headers=practice.admin)
 
-    assert response.json() == {"state": "not_needed", "pages": []}
+    assert response.json() == {"state": "not_needed", "pages": [], "unread": 0, "unread_pages": []}
 
 
 async def test_another_practice_cannot_read_the_words(harness, icd_catalog):

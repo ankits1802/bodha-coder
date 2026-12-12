@@ -109,6 +109,13 @@ export function formatMoneyChange(value: number | null): string {
   return value === null ? FORMAT_WORDS.empty : moneyChangeFormat.format(value);
 }
 
+export const MEGABYTE = 1024 * 1024;
+const TENTHS = 10;
+
+export function formatMegabytes(bytes: number): string {
+  return `${tenthsFormat.format(Math.ceil((bytes * TENTHS) / MEGABYTE) / TENTHS)} MB`;
+}
+
 export function formatMinutes(minutes: number | null): string {
   if (minutes === null) return FORMAT_WORDS.empty;
   if (minutes < 60) return `${tenthsFormat.format(minutes)} min`;

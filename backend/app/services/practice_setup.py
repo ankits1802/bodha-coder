@@ -21,6 +21,13 @@ from app.models import (
     Provider,
 )
 from app.services.audit_log import record_activity
+from app.services.auto_assignment import SETUP_KEY as AUTO_ASSIGN_KEY
+from app.services.auto_assignment import (
+    auto_assign_detail,
+    auto_assign_settings,
+    checked_auto_assign,
+    stored_auto_assign,
+)
 from app.services.billing_profile import (
     OPTIONAL_DETAIL_FIELDS,
     PRACTICE_DETAIL_FIELDS,
@@ -170,31 +177,38 @@ class ReviewSettingValues:
     sample_percent_correct: int
     sample_percent_lower: int
     sample_pass_percent: int
+    auto_assign: bool
+    auto_assign_coders: list[str]
 
 
 def review_settings(practice: Practice) -> dict[str, Any]:
+    assigning = auto_assign_settings(practice)
     return {
         "ask_raise_approval": practice.ask_raise_approval,
         "ask_lower_acceptance": practice.ask_lower_acceptance,
         "sample_percent_correct": practice.sample_percent_correct,
         "sample_percent_lower": practice.sample_percent_lower,
         "sample_pass_percent": practice.sample_pass_percent,
+        "auto_assign": assigning.on,
+        "auto_assign_coders": list(assigning.coders),
     }
 
 
 async def save_review_settings(db: AsyncSession, actor: Actor, values: ReviewSettingValues) -> dict[str, Any]:
     practice = actor.own_practice
+    assigning = await checked_auto_assign(db, practice.id, on=values.auto_assign, coders=values.auto_assign_coders)
     practice.ask_raise_approval = values.ask_raise_approval
     practice.ask_lower_acceptance = values.ask_lower_acceptance
     practice.sample_percent_correct = values.sample_percent_correct
     practice.sample_percent_lower = values.sample_percent_lower
     practice.sample_pass_percent = values.sample_pass_percent
+    practice.setup = {**practice.setup, AUTO_ASSIGN_KEY: stored_auto_assign(assigning)}
     saved = review_settings(practice)
     detail = (
         f"ask provider for a higher level {'on' if saved['ask_raise_approval'] else 'off'}; "
         f"for a lower level {'on' if saved['ask_lower_acceptance'] else 'off'}; "
         f"sample {saved['sample_percent_correct']}% level correct, {saved['sample_percent_lower']}% billed lower, "
-        f"pass at {saved['sample_pass_percent']}%"
+        f"pass at {saved['sample_pass_percent']}%; {auto_assign_detail(assigning)}"
     )
     record_activity(db, actor, "review settings changed", practice_id=practice.id, detail=detail)
     await db.commit()

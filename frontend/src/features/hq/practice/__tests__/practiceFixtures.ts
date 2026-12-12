@@ -89,6 +89,7 @@ export const QUIET_SPEND: HqExpenditure = {
   totals: ZERO,
   practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "per_chart", chart_rate_cents: 75, ...ZERO, providers: [] }],
   unpriced_models: [],
+  costly: { threshold_usd: 0.2, total: 0, items: [] },
 };
 
 export const ACTIVITY: HqActivityPage = {

@@ -50,6 +50,7 @@ export function OverviewStats({ overview, linked }: { overview: HqOverview; link
         note={unpricedNote(overview.month.unpriced_analyses)}
         href={link(spendPath(overview.month))}
       />
+      <StatCell label={words.costlyThisMonth} value={formatCount(overview.month.costly_notes)} href={link(spendPath(overview.month))} />
     </StatGrid>
   );
 }
