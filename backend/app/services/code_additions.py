@@ -14,7 +14,9 @@ __all__ = [
     "BILLED_PREFIX",
     "LISTED_PREFIX",
     "MODIFIER_PREFIX",
+    "CARE_PLANNING_TIME_KEY",
     "add_on_findings",
+    "care_planning_time_finding",
     "modifier_findings",
     "opportunity_findings",
     "prolonged_finding",
@@ -29,6 +31,14 @@ MODIFIER_PREFIX = "modifier:"
 LEVEL_CHANGES = ("lower", "raise", "replace", "add")
 TIME_BASIS = "Time"
 PROLONGED_TITLE = "Prolonged service"
+CARE_PLANNING_FIRST = "99497"
+CARE_PLANNING_MORE = "99498"
+CARE_PLANNING_TIME_KEY = f"acp_time:{CARE_PLANNING_MORE}"
+CARE_PLANNING_TITLE = f"Lacking time for {CARE_PLANNING_MORE}"
+CARE_PLANNING_REASON = (
+    "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
+    "advance care planning documented beyond the 99497 block."
+)
 
 
 def visit_code(visit: Finding | None) -> str | None:
@@ -55,6 +65,27 @@ def add_on_findings(em: EmReview, billed: tuple[Code, ...], visit: Finding | Non
         if code and code not in taken and f"{ADD_ON_PREFIX}{code}" not in found:
             found[f"{ADD_ON_PREFIX}{code}"] = _add_on_finding(code, item, timing)
     return list(found.values())
+
+
+def care_planning_time_finding(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None) -> Finding | None:
+    extra = next((code for code in billed if code.type == "CPT" and code.code == CARE_PLANNING_MORE), None)
+    read = {item.code.strip().upper(): item.units for item in em.add_on_codes}
+    if extra is None or CARE_PLANNING_FIRST not in read or read.get(CARE_PLANNING_MORE, 0) >= extra.units:
+        return None
+    verdicts = {item.code.strip().upper(): item.verdict for item in (review.items if review else [])}
+    if verdicts.get(CARE_PLANNING_MORE, "keep") != "keep":
+        return None
+    reason = CARE_PLANNING_REASON.format(read=read.get(CARE_PLANNING_MORE, 0), billed=extra.units)
+    return Finding(
+        "code_review",
+        CARE_PLANNING_TIME_KEY,
+        "remove",
+        CARE_PLANNING_TITLE,
+        reason,
+        extra.code,
+        None,
+        default_choice="keep",
+    )
 
 
 def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -> Finding | None:

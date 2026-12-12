@@ -179,3 +179,14 @@ Screenshots of the merged screen found three small gaps.
   labels they were stored with.
 - **The top bar is frosted.** On a phone the whole page scrolls under the note's top bar, and its 95% fill let
   the text below show through. It now blurs what passes under it, as the claim bar does.
+
+## Amended 2026-12-13 by [0110](0110-visit-level-fixes-of-12-december.md)
+
+- The words rule reaches the audit: audit text on Audit readiness and in the audit rows reads "billed higher" or
+  "billed lower", never "upcoding" or "downcoding", and never states a visit level other than Bodha's.
+- The three elements are named as the CPT table's columns ("Number and Complexity of Problems Addressed", "Amount
+  and/or Complexity of Data to be Reviewed and Analyzed", "Risk of Complications and/or Morbidity or Mortality of
+  Patient Management") on the meters, the Visit level row and the provider's page.
+- The Visit level row's Status shows the coders' "Required component present", "Required component absent" or "Not
+  required" at the billed level, leads a billed-higher visit with the coders' recommendation, and lists the coders'
+  checklist (Yes or Not mentioned).

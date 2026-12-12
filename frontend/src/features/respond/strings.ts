@@ -1,4 +1,5 @@
 import type { ClosedStatus, LevelAnswer } from "@/lib/api/types";
+import { MDM_ELEMENT_LABELS } from "@/lib/labels";
 
 export const RESPOND_TEXT = {
   pageTitle: "Questions about visit notes",
@@ -99,7 +100,7 @@ export const RESPOND_TEXT = {
   } satisfies Record<LevelAnswer, string>,
   levelRows: {
     label: "What the billed level needs and what the note shows",
-    elements: { problems: "Problems", data: "Data", risk: "Risk", time: "Time" },
+    elements: MDM_ELEMENT_LABELS,
     needs: (value: string) => `Needs ${value}`,
     shows: (value: string) => `Note shows ${value}`,
     nothing: "nothing",

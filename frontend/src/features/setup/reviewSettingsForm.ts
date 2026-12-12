@@ -1,14 +1,14 @@
 import type { ReviewSettings } from "@/lib/api/types";
 import { SETUP_TEXT } from "./strings";
 
-export type SwitchField = "ask_lower_acceptance" | "ask_raise_approval";
+export type SwitchField = "ask_lower_acceptance" | "ask_raise_approval" | "count_multiple_morbidities";
 export type SampleField = "sample_percent_correct" | "sample_percent_lower";
 export type PercentField = SampleField | "sample_pass_percent";
 export type SampleChoice = (typeof SAMPLE_PRESETS)[number] | "other";
 export type PercentDraft = Pick<ReviewSettings, SwitchField> & Record<PercentField, string> & { other: Record<SampleField, boolean> };
 type PercentErrors = Partial<Record<PercentField, string>>;
 
-export const SWITCH_FIELDS: readonly SwitchField[] = ["ask_lower_acceptance", "ask_raise_approval"];
+export const SWITCH_FIELDS: readonly SwitchField[] = ["ask_lower_acceptance", "ask_raise_approval", "count_multiple_morbidities"];
 export const SAMPLE_FIELDS: readonly SampleField[] = ["sample_percent_correct", "sample_percent_lower"];
 export const PERCENT_FIELDS: readonly PercentField[] = [...SAMPLE_FIELDS, "sample_pass_percent"];
 export const SAMPLE_PRESETS = ["2", "5", "10"] as const;
@@ -29,6 +29,7 @@ export function percentDraft(settings: ReviewSettings): PercentDraft {
   return {
     ask_lower_acceptance: settings.ask_lower_acceptance,
     ask_raise_approval: settings.ask_raise_approval,
+    count_multiple_morbidities: settings.count_multiple_morbidities,
     sample_percent_correct: correct,
     sample_percent_lower: lower,
     sample_pass_percent: String(settings.sample_pass_percent),
@@ -62,5 +63,6 @@ export function settingsFrom(draft: PercentDraft): { settings: ReviewSettings | 
     else values[field] = value;
   }
   if (Object.keys(errors).length > 0) return { settings: null, errors };
-  return { settings: { ask_lower_acceptance: draft.ask_lower_acceptance, ask_raise_approval: draft.ask_raise_approval, ...values }, errors };
+  const switches = Object.fromEntries(SWITCH_FIELDS.map((field) => [field, draft[field]])) as Pick<ReviewSettings, SwitchField>;
+  return { settings: { ...switches, ...values }, errors };
 }

@@ -14259,6 +14259,7 @@
               "prolonged_without_visit",
               "split_shared_place",
               "acp_without_33",
+              "acp_visit_without_25",
               "hospice_modifiers_together",
               "same_day_procedure_reduction",
               "family_place",
@@ -19248,6 +19249,10 @@
             "title": "Ask Raise Approval",
             "type": "boolean"
           },
+          "count_multiple_morbidities": {
+            "title": "Count Multiple Morbidities",
+            "type": "boolean"
+          },
           "sample_pass_percent": {
             "title": "Sample Pass Percent",
             "type": "integer"
@@ -19266,7 +19271,8 @@
           "ask_lower_acceptance",
           "sample_percent_correct",
           "sample_percent_lower",
-          "sample_pass_percent"
+          "sample_pass_percent",
+          "count_multiple_morbidities"
         ],
         "title": "ReviewSettings",
         "type": "object"
@@ -19280,6 +19286,11 @@
           },
           "ask_raise_approval": {
             "title": "Ask Raise Approval",
+            "type": "boolean"
+          },
+          "count_multiple_morbidities": {
+            "default": true,
+            "title": "Count Multiple Morbidities",
             "type": "boolean"
           },
           "sample_pass_percent": {

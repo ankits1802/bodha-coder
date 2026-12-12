@@ -26,8 +26,8 @@ class LevelQuestion:
 LEVEL_QUESTIONS: Mapping[str, LevelQuestion] = MappingProxyType(
     {
         "problems": LevelQuestion(
-            "For each condition you addressed at this visit, please document its current status and the plan you "
-            "made for it.",
+            "For each condition you addressed at this visit, please document whether it is acute or chronic, its "
+            "current status and the plan you made for it.",
             (
                 "Each condition is stable and its plan is unchanged",
                 "A condition changed and its plan was adjusted",
@@ -44,8 +44,8 @@ LEVEL_QUESTIONS: Mapping[str, LevelQuestion] = MappingProxyType(
             ),
         ),
         "risk": LevelQuestion(
-            "For each medication or treatment you managed at this visit, please document the decision you made and "
-            "how the patient is responding to it.",
+            "For each medication or treatment you managed at this visit, please document its name, the decision you "
+            "made, any dose change and how the patient is responding to it.",
             (
                 "Started, stopped or dose changed",
                 "Continued after assessing the response",

@@ -247,6 +247,7 @@ class ReviewSettingsBody(Body):
     sample_percent_correct: int = Field(ge=0, le=100)
     sample_percent_lower: int = Field(ge=0, le=100)
     sample_pass_percent: int = Field(ge=50, le=100)
+    count_multiple_morbidities: bool = True
 
 
 class PracticeBody(Body):

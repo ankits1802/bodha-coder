@@ -83,3 +83,5 @@ separately once decided):
 Amended by [0095](0095-two-plans.md): the Coding and feedback tier is retired; feedback for providers comes with Complete.
 
 Amended by [0104](0104-note-review-in-four-tabs.md): note review still fills the window, and the note and the findings now scroll on their own beside each other; the summary card above them is gone.
+
+Amended by [0110](0110-visit-level-fixes-of-12-december.md): the visit type follows the billed codes on the server, not on the upload screen.

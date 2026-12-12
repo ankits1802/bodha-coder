@@ -9,6 +9,7 @@ import type {
   RequestPurpose,
 } from "@/lib/api/types";
 import { sentenceCase } from "@/lib/format";
+import { MDM_ELEMENT_LABELS } from "@/lib/labels";
 
 const NOT_IN_NOTE = "not found in the note";
 
@@ -164,7 +165,12 @@ export const REVIEW_TEXT = {
     notBillable: "Not billable",
     info: "For review",
   },
-  mdm: { problems: "Problems", data: "Data", risk: "Risk", time: (minutes: number) => `${minutes} minutes documented` },
+  mdm: {
+    problems: MDM_ELEMENT_LABELS.problems,
+    data: MDM_ELEMENT_LABELS.data,
+    risk: MDM_ELEMENT_LABELS.risk,
+    time: (minutes: number) => `${minutes} minutes documented`,
+  },
   nextLevel: "Next level needs",
   alternative: (code: string) => `Also possible: ${code}`,
   options: "Options",
@@ -413,10 +419,14 @@ export const REVIEW_TEXT = {
     needs: "Needs",
     shows: "Note shows",
     status: "Status",
-    elements: { problems: "Problems", data: "Data", risk: "Risk", time: "Time" },
+    elements: MDM_ELEMENT_LABELS,
     minutes: (minutes: number) => `${minutes} min`,
     met: "Met",
     short: "Short",
+    components: { present: "Required component present", absent: "Required component absent", not_required: "Not required" } as Record<string, string>,
+    checklist: "Checklist",
+    checklistItem: (table: string, item: string, mark: string) => `${table} · ${item}: ${mark}`,
+    marks: { yes: "Yes", not_mentioned: "Not mentioned" } as Record<string, string>,
     needsOneOf: (code: string) => `To support ${code} the note needs one of:`,
     needsTogether: (needs: string[]) => needs.join(" and "),
     supportsBecause: (code: string, because: string) => `The note supports ${code} because ${because}`,
@@ -436,8 +446,14 @@ export const REVIEW_TEXT = {
     notCountedItem: (label: string, reason: string) => `${label}: ${reason}`,
     reasons: {
       no_assessment: "no assessment of its own",
-      no_plan: "no plan of its own",
-      generic_plan: "the plan names nothing specific to it",
+      no_plan: "listed, not evaluated or treated at this visit",
+      generic_plan: "the plan names nothing specific to it, and the assessment does not evaluate it",
+      managed_elsewhere: "another professional manages it",
+      not_listed: "not listed as a problem",
+      not_intensive: "not several serious conditions each under intensive management",
+      convention_off: "the practice does not count multiple morbidities as high",
+      wounds_not_shown: "four or more chronic wounds and their debridement are not shown",
+      kind_not_shown: "the quote does not show it",
       unknown_kind: "not in the decision-making table",
       counted_once: "already counted",
       internal_record: "the facility's own record, not an outside note",

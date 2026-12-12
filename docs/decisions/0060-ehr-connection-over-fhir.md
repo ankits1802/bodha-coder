@@ -149,3 +149,6 @@ privacy policy's scope paragraph now covers notes retrieved from a customer's ow
 - An amended note (`docStatus` `amended`) is refused as `not_final`, and a later final version whose
   attachment differs becomes a note of its own. Taking it as a replaced PDF of the earlier note, as a
   coder can, is the next step once a vendor's amendment behaviour has been seen.
+
+- Amended by [0110](0110-visit-level-fixes-of-12-december.md): an EHR note's visit type is its first billed visit code's visit type when it has one, else
+  the intake visit type.

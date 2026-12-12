@@ -38,7 +38,7 @@ def test_the_gold_set_passes_every_check(code_sets):
 
 def test_the_billing_mix_matches_the_design():
     patterns = Counter(billed_pattern(case) for case in load_gold_set().cases)
-    assert patterns == {"correct": 26, "one_high": 24, "one_low": 10, "two_high": 2, "not_separately_billable": 1}
+    assert patterns == {"correct": 25, "one_high": 24, "one_low": 11, "two_high": 2, "not_separately_billable": 1}
 
 
 def test_every_case_is_visibly_synthetic_and_found_by_its_id():

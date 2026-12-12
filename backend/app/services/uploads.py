@@ -25,6 +25,7 @@ from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
 from app.services.upload_preview import active_providers
+from app.services.visit_types import upload_visit_type, visit_type_records
 
 UPLOADED_NOTES = "uploaded notes"
 UPLOAD_SOURCE = "upload"
@@ -334,7 +335,10 @@ async def _add_note(
     await store.put(note.file_key, file.data, content_type=PDF_TYPE)
     if file.original is not None:
         await store.put(word_original_key(note.file_key), file.original, content_type=DOCX_TYPE)
-    db.add(_billed_set(note.id, uploader, billed_codes_for(file)))
+    billed = billed_codes_for(file)
+    db.add(_billed_set(note.id, uploader, billed))
+    choice = upload_visit_type(file.visit_type, plan.visit_type, billed)
+    db.add_all(visit_type_records(note, choice, batch=plan.visit_type, user_id=uploader.user_id))
     await request_analysis(db, note, reason="upload")
     return ACCEPTED
 
@@ -360,7 +364,7 @@ def _new_note(uploader: Uploader, plan: UploadPlan, file: UploadFile, sha256: st
         file_bytes=len(file.data),
         patient_name=file_name_patient(parse_note_filename(file.name), uploader.provider_names),
         service_date=plan.service_date,
-        visit_type=file.visit_type or plan.visit_type,
+        visit_type=upload_visit_type(file.visit_type, plan.visit_type, billed_codes_for(file)).visit_type,
         place_code=plan.place_code,
         due_at=due_at(plan.service_date, uploader.zone),
         payer=payer,

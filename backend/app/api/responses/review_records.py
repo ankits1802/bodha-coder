@@ -126,6 +126,7 @@ class ReviewSettings(View):
     sample_percent_correct: int
     sample_percent_lower: int
     sample_pass_percent: int
+    count_multiple_morbidities: bool
 
 
 class LevelChangeResult(View):

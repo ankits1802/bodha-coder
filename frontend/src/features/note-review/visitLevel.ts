@@ -6,13 +6,21 @@ export type VisitVerdict = "upcoded" | "downcoded" | "supported" | "unconfirmed"
 export type LevelElement = "problems" | "data" | "risk" | "time";
 export type RaiseBlock = "critical_audit_risk" | "time_only" | "capped";
 export type LevelRail = "mdm" | "time" | "code_review";
+export type LevelComponent = "present" | "absent" | "not_required";
 
 export interface LevelRow {
   element: LevelElement;
   needed: string | number | null;
   shown: string | number | null;
   met: boolean | null;
+  component: LevelComponent | null;
   quotes: string[];
+}
+
+export interface ChecklistMark {
+  table: string;
+  item: string;
+  mark: string;
 }
 
 export interface LevelGap {
@@ -38,6 +46,8 @@ export interface VisitLevel {
   dropped: DroppedQuote[];
   blocked: { code: string; reason: RaiseBlock } | null;
   rail: { code: string; kind: LevelRail } | null;
+  recommendation: string | null;
+  checklist: ChecklistMark[];
 }
 
 export const VERDICT_TONES: Record<VisitVerdict, StatusTone> = {
@@ -51,6 +61,7 @@ const VERDICTS: readonly VisitVerdict[] = ["upcoded", "downcoded", "supported", 
 const ELEMENTS: readonly LevelElement[] = ["problems", "data", "risk", "time"];
 const BLOCKS: readonly RaiseBlock[] = ["critical_audit_risk", "time_only"];
 const RAILS: readonly LevelRail[] = ["mdm", "time", "code_review"];
+const COMPONENTS: readonly LevelComponent[] = ["present", "absent", "not_required"];
 const BECAUSE = " because ";
 
 function records(value: unknown): Record<string, unknown>[] {
@@ -66,7 +77,15 @@ function levelRow(row: Record<string, unknown>): LevelRow | null {
   const element = ELEMENTS.find((item) => item === row.element);
   if (!element) return null;
   const met = typeof row.met === "boolean" ? row.met : null;
-  return { element, needed: figure(row.needed), shown: figure(row.shown), met, quotes: stringList(row.quotes) };
+  const component = COMPONENTS.find((item) => item === row.component) ?? null;
+  return { element, needed: figure(row.needed), shown: figure(row.shown), met, component, quotes: stringList(row.quotes) };
+}
+
+function checklistMark(item: Record<string, unknown>): ChecklistMark | null {
+  const table = textValue(item.table);
+  const label = textValue(item.item);
+  const mark = textValue(item.mark);
+  return table && label && mark ? { table, item: label, mark } : null;
 }
 
 function notCounted(item: Record<string, unknown>): NotCounted | null {
@@ -107,6 +126,8 @@ export function visitLevel(finding: Pick<Finding, "kind" | "detail">): VisitLeve
     dropped: records(detail.unverified).map(dropped).filter((item): item is DroppedQuote => item !== null),
     blocked: blocked(detail),
     rail: rail(detail),
+    recommendation: textValue(detail.recommendation),
+    checklist: records(detail.checklist).map(checklistMark).filter((item): item is ChecklistMark => item !== null),
   };
 }
 

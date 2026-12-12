@@ -144,6 +144,37 @@ EM_FAMILIES: tuple[EmFamily, ...] = (
 _BY_CODE: dict[str, tuple[EmFamily, int]] = {
     level.code: (family, index) for family in EM_FAMILIES for index, level in enumerate(family.levels)
 }
+NEW_PATIENT = "New patient"
+ESTABLISHED_PATIENT = "Established patient"
+INITIAL_VISIT = "Initial visit"
+SUBSEQUENT_VISIT = "Subsequent visit"
+DISCHARGE = "Discharge"
+CONSULTATION = "Consultation"
+SAME_DAY_STAY = "Admitted and discharged the same day"
+VISIT_TYPES = (
+    ESTABLISHED_PATIENT,
+    NEW_PATIENT,
+    INITIAL_VISIT,
+    SUBSEQUENT_VISIT,
+    DISCHARGE,
+    CONSULTATION,
+    SAME_DAY_STAY,
+)
+VISIT_TYPE_BY_FAMILY: dict[str, str] = {
+    "office_new": NEW_PATIENT,
+    "office_established": ESTABLISHED_PATIENT,
+    "office_consult": CONSULTATION,
+    "nursing_initial": INITIAL_VISIT,
+    "nursing_subsequent": SUBSEQUENT_VISIT,
+    "nursing_discharge": DISCHARGE,
+    "inpatient_initial": INITIAL_VISIT,
+    "inpatient_subsequent": SUBSEQUENT_VISIT,
+    "inpatient_same_day": SAME_DAY_STAY,
+    "inpatient_discharge": DISCHARGE,
+    "inpatient_consult": CONSULTATION,
+    "home_new": NEW_PATIENT,
+    "home_established": ESTABLISHED_PATIENT,
+}
 
 
 @dataclass(frozen=True)
@@ -165,6 +196,11 @@ def em_position(code: str) -> tuple[EmFamily, int] | None:
 
 def is_em_code(code: str) -> bool:
     return em_position(code) is not None
+
+
+def visit_type_of(code: str) -> str | None:
+    position = em_position(code)
+    return VISIT_TYPE_BY_FAMILY.get(position[0].id) if position else None
 
 
 def is_accept_only(billed: str | None, supported: str | None) -> bool:

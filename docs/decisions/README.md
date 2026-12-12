@@ -67,7 +67,7 @@ line; their date is the commit that added them.
 | [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | amended by [0086](0086-organization-only-sign-in.md) |
 | [0058](0058-figures-open-their-records.md) | A dashboard figure opens the records it counts | 2026-11-28 | current |
 | [0059](0059-payer-known-when-the-note-is-read.md) | The payer is known when the note is read | 2026-11-28 | amended by [0080](0080-coding-rule-fixes.md) |
-| [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | current |
+| [0060](0060-ehr-connection-over-fhir.md) | EHR connection: signed visit notes pulled over FHIR | 2026-11-28 | amended by [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0061](0061-saml-single-sign-on.md) | SAML 2.0 single sign-on for practices and organizations | 2026-11-28 | current |
 | [0062](0062-accessibility-sweep-of-every-screen.md) | A WCAG 2.2 AA sweep of every screen in CI | 2026-11-28 | current |
 | [0063](0063-longer-sign-in.md) | People stay signed in for days, not minutes | 2026-11-28 | current |
@@ -85,7 +85,7 @@ line; their date is the commit that added them.
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
-| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md) |
+| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0079](0079-visit-level-card-and-why.md) | A visit-level card, gap questions, and a Why for every suggested code | 2026-12-04 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md) |
 | [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | current |
@@ -94,12 +94,12 @@ line; their date is the commit that added them.
 | [0084](0084-morning-email-names-what-needs-help.md) | The morning email names what needs an admin's help | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0098](0098-today-checks-and-least-certain-samples.md), [0100](0100-notes-from-outside-ai-tools.md) |
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | current |
 | [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
-| [0087](0087-wider-screens-and-quicker-setup.md) | Wider screens, quicker setup and upload, and highlights that lead to their finding | 2026-12-05 | amended by [0092](0092-upload-guesses.md), [0094](0094-owner-calls-of-6-december.md), [0095](0095-two-plans.md), [0104](0104-note-review-in-four-tabs.md) |
+| [0087](0087-wider-screens-and-quicker-setup.md) | Wider screens, quicker setup and upload, and highlights that lead to their finding | 2026-12-05 | amended by [0092](0092-upload-guesses.md), [0094](0094-owner-calls-of-6-december.md), [0095](0095-two-plans.md), [0104](0104-note-review-in-four-tabs.md), [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0088](0088-colour-groups-sampling-and-provider-level-steps.md) | Colour groups, sampled approval, and the provider's two choices on a visit level | 2026-12-05 | amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0098](0098-today-checks-and-least-certain-samples.md), [0102](0102-engineering-leftovers-of-6-december.md), [0103](0103-small-items-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
 | [0089](0089-provider-accounts.md) | Providers sign in to Bodha Assure | 2026-12-06 | amended by [0094](0094-owner-calls-of-6-december.md), [0097](0097-original-pdf-on-the-provider-note-page.md), [0103](0103-small-items-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md) |
 | [0090](0090-original-pdf-in-note-review.md) | The original PDF in note review, with the highlights drawn over it | 2026-12-05 | amended by [0096](0096-highlights-on-scanned-pdfs.md), [0097](0097-original-pdf-on-the-provider-note-page.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md), [0105](0105-quotes-placed-in-part-on-the-pdf.md) |
 | [0091](0091-repeat-visit-windows.md) | Repeat visits checked against windows the practice sets | 2026-12-05 | amended by [0094](0094-owner-calls-of-6-december.md), [0099](0099-copied-text-window-follows-repeat-visits.md), [0100](0100-notes-from-outside-ai-tools.md), [0107](0107-batch-void-sample-presets-and-window-rows.md) |
-| [0092](0092-upload-guesses.md) | Upload guesses are kept per field and must be confirmed | 2026-12-06 | amended by [0109](0109-same-visit-duplicates.md) |
+| [0092](0092-upload-guesses.md) | Upload guesses are kept per field and must be confirmed | 2026-12-06 | amended by [0109](0109-same-visit-duplicates.md), [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | amended by [0098](0098-today-checks-and-least-certain-samples.md) |
 | [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | amended by [0095](0095-two-plans.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0095](0095-two-plans.md) | Two plans: Complete at 50 cents per chart, and Enterprise at a rate arranged with Bodha | 2026-12-06 | current |
@@ -111,12 +111,13 @@ line; their date is the commit that added them.
 | [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
-| [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md) |
+| [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md), [0110](0110-visit-level-fixes-of-12-december.md) |
 | [0105](0105-quotes-placed-in-part-on-the-pdf.md) | Quotes placed in part on the PDF | 2026-12-09 | current |
 | [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md) |
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | current |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | current |
+| [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | current |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.

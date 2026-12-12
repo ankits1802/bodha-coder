@@ -30,7 +30,7 @@ from app.ai.prompts.frame import render_review_prompt
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.12.2"
+PROMPT_VERSION = "2026.12.3"
 
 logger = logging.getLogger(__name__)
 

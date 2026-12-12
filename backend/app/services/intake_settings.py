@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import practice_prefix
+from app.codes.em import ESTABLISHED_PATIENT
 from app.codes.places import setting_for
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
@@ -28,7 +29,7 @@ __all__ = [
 ]
 
 DEFAULT_INBOX = "inbox"
-DEFAULT_VISIT_TYPE = "Established patient"
+DEFAULT_VISIT_TYPE = ESTABLISHED_PATIENT
 PROCESSED = "processed"
 REJECTED = "rejected"
 RESERVED_FOLDERS = frozenset({PROCESSED, REJECTED})

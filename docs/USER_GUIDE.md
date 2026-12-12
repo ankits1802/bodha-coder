@@ -138,8 +138,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   include is off and cannot be switched on, with the tier that includes it beside it. **Review workflow**
   holds **Ask the provider to accept a lower visit level** (on to begin with), **Ask the provider to approve
   a higher visit level** (off), **Sample of level-correct notes** (5%) and **Sample of billed-lower notes**
-  (10%), each chosen as **2%**, **5%** or **10%**, or **Other** to type any whole number from 0 to 100, and
-  **Pass mark** (95%); see [Sampled approval](#sampled-approval). Under
+  (10%), each chosen as **2%**, **5%** or **10%**, or **Other** to type any whole number from 0 to 100,
+  **Pass mark** (95%), and **Count multiple morbidities requiring intensive management as High** (on: the
+  practice coders' convention, not the AMA table; see the **Visit level** row); see
+  [Sampled approval](#sampled-approval). Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
   **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
   (more than three a week), 6 in 30 days and 10 in 90 days, with Cardiology not checked. **Add window** adds a
@@ -326,7 +328,9 @@ The findings have four tabs, with **History** at the end of the row:
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
   rests on. A ladder shows every level of the visit's family (the billed code's; the suggested code's only when
   nothing billed has one), the billed level ringed and the suggested level filled, and three meters show
-  **Problems**, **Data** and **Risk**: what the note shows against what the billed level needs. **Evidence in the note** lists the quotes the level rests on. Under **Details** the rest
+  **Number and Complexity of Problems Addressed**, **Amount and/or Complexity of Data to be Reviewed and
+  Analyzed** and **Risk of Complications and/or Morbidity or Mortality of Patient Management** (the columns of the
+  CPT decision-making table): what the note shows against what the billed level needs. **Evidence in the note** lists the quotes the level rests on. Under **Details** the rest
   of the review waits folded, one row each with a short summary: **Visit level**, **Changes**, **Suggested
   assessment and plan**, **Claim checks**, **Guidance**, **Risk adjustment** (only when the practice checks
   HCC), **Quality measures**, **Same day**, **Supported codes** and **Billed codes**. Click a row to open it in
@@ -343,7 +347,9 @@ The findings have four tabs, with **History** at the end of the row:
   nothing in it is not shown.
 - **Audit readiness** shows the compliance score as a ring with the highest audit risk, the **Required
   elements** ticked or crossed, the **Findings and risk areas** (each a row that opens to its
-  recommendation), and the **Coding checks** and **CMS documentation** folded with how many pass.
+  recommendation), and the **Coding checks** and **CMS documentation** folded with how many pass. The visit
+  level check is Bodha's own line, and audit wording never states a level other than Bodha's or says
+  upcoding or downcoding (it says billed higher or billed lower).
 - **Questions** lists Bodha's questions for the provider, each with **Ask** or **Skip**, its quote and its
   **Answer choices** folded. **Ask for addendum** in the claim bar counts the questions you ticked. The
   requests already sent follow under **Sent to the provider**.
@@ -354,13 +360,21 @@ On a phone the claim bar is one row: **Claim** unfolds the claim's codes and the
 **Flag for compliance**, and the two main buttons sit side by side (**Approve** stands for **Approve without
 asking** while Bodha's questions are open).
 
-The **Visit level** row gives a row each for **Problems**, **Data**, **Risk** and **Time**: what the billed
-level needs, what the note shows, and the quotes Bodha found in the note for it. Click a quote to mark it in
+The **Visit level** row gives a row each for the three decision-making tables and **Time**: what the billed
+level needs, what the note shows, the quotes Bodha found in the note for it, and, as the practice's coders mark
+each table, **Required component present**, **Required component absent** or **Not required** (two of the three
+decide). A checklist under it marks each of the coders' items **Yes** or **Not mentioned** (Table A problems,
+Table B data, Table C risk). Click a quote to mark it in
 the note, on the PDF or in the text. Bodha counts only what it finds in the note's own words, and
-conservatively: a problem needs its own assessment and plan, a drug its decision today and its effect, the
+conservatively: a problem counts when the assessment evaluates it at this visit (its status, a finding, a
+test, a decision or a change) or it has a plan of its own, never as a bare name in a list or when another
+professional manages it; a drug counts when the note names it, brand or generic, with its decision today and
+its effect; a diagnosis Bodha found supported but the reading did not list as a problem shows as **not listed
+as a problem** and does not count; the
 facility's own nursing notes are not outside records, and time counts only as a total for the date of
 service. When it cannot confirm a level from the note, it says so rather than guessing. For a visit billed
-higher than the note supports the row lists what the note would need to support the billed code, and Bodha
+higher than the note supports the row opens with "Documentation supports only Low MDM – 99308. To meet
+Moderate MDM, document: Table A ... and/or Table C ...", the tables still short, and Bodha
 adds neutral questions for the provider about the missing parts. A higher level is offered only when every
 part of it is in the note, never on time alone and never more than one level above the billed code; it stays
 at the billed code until you accept it. The row also lists quotes Bodha could not find and items that did
@@ -377,7 +391,9 @@ which check brought it down: the verified decision making, the verified total ti
 2. When the practice checks CDI, **Suggested assessment and plan** (**Written by Bodha, not in the note**)
    is the note's assessment and plan rewritten from what the note says, each missing detail in brackets,
    with **Copy**. It is for you only and never goes to the provider.
-3. **Billed codes**, **Edit** corrects what was billed (with a reason). **Comment** starts a thread on a
+3. **Billed codes**, **Edit** corrects what was billed (with a reason); when the new visit code belongs to
+   another visit type (an initial instead of a subsequent visit, say) Bodha changes the visit type and reads the
+   note again, unless someone chose the visit type by hand. **Comment** starts a thread on a
    finding or the note, and naming a colleague tells them in their Inbox. **History** shows every reading,
    code revision, decision, question and export.
 4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
@@ -816,8 +832,9 @@ upload**) to be taken there with the files.
    every file that provider and its usual payor; a file page one says nothing about takes the provider,
    date or place that more than half the files read or were given and none contradicts (marked **Check**),
    else the provider's usual place (marked **Check** when most files read another place); and the visit
-   type follows the billed code (99202 to 99205 is a new patient, 99211 to 99215 established), also when
-   you change the code, until you choose a visit type. The place is never assumed before page one is read,
+   type is left at **Automatic**: Bodha sets it from the billed visit code when the note is stored (99304
+   to 99306 an initial visit, 99307 to 99310 a subsequent visit, 99202 to 99205 a new patient, 99211 to 99215
+   established), and keeps a visit type you choose for the row. The note's **History** says which. The place is never assumed before page one is read,
    and choosing a provider never replaces a place page one read or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
    **Payor for all** (recommended, never required) and **Visit type** in one go.

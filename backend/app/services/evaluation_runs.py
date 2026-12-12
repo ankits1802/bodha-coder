@@ -21,9 +21,9 @@ from app.models import Analysis, EvalCase, EvalRun, Note, NoteText, Practice, ut
 from app.services.agreement import compare_elements, elements_from_json, elements_of
 from app.services.analysis import AnalysisDeps
 from app.services.code_sets import original_codes
+from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
 from app.services.evaluation_scores import evaluation_summary
-from app.services.finding import Encounter
 from app.services.findings import suggested_claim
 from app.services.line_agreement import compare_lines, lines_from_expected, lines_of
 from app.services.note_change_history import value_at
@@ -123,7 +123,7 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
     except (CaseUnavailable, *CASE_FAILURES) as error:
         return {**base, "error": (str(error) or type(error).__name__)[:ERROR_LENGTH]}
     await _store_replies(deps.store, run, case, outcomes)
-    encounter = Encounter(note.place_code, note.service_date)
+    encounter = await encounter_of(db, note)
     templated = await is_templated_time(db, note.id)
     claims = [
         suggested_claim(outcome.report, billed, release, encounter=encounter, templated_time=templated)

@@ -78,10 +78,10 @@ describe("applyPreview", () => {
     expect(guess).toMatchObject({ providerId: "prov-2", guessed: [] });
   });
 
-  it("sets the visit type from the billed code, unless someone chose one", () => {
-    expect(readOne(entry("1"), { cpt: "99203" }).visitType).toBe("New patient");
+  it("leaves the visit type to the server unless someone chose one", () => {
+    expect(readOne(entry("1"), { cpt: "99203" }).visitType).toBeNull();
     const chosen = entry("2", { visitType: "Established patient", visitTypeChosen: true });
-    expect(readOne(chosen, { cpt: "99203" }).visitType).toBe("Established patient");
+    expect(readOne(chosen, { cpt: "99304" }).visitType).toBe("Established patient");
   });
 });
 
@@ -104,12 +104,11 @@ describe("placed", () => {
 });
 
 describe("edited", () => {
-  it("lets the visit type follow the billed codes until someone chooses one", () => {
-    const row = placedEntry({ visitType: "Established patient" });
-    expect(edited(row, { billed: "99203" }).visitType).toBe("New patient");
-    expect(edited(row, { billed: "99309" }).visitType).toBeNull();
-    const chosen = edited(row, { visitType: "Established patient" });
-    expect(edited(chosen, { billed: "99203" })).toMatchObject({ visitType: "Established patient", visitTypeChosen: true });
+  it("keeps a visit type someone chose when the billed codes change, and guesses none itself", () => {
+    const row = placedEntry();
+    expect(edited(row, { billed: "99203" })).toMatchObject({ visitType: null, visitTypeChosen: false });
+    const chosen = edited(row, { visitType: "Initial visit" });
+    expect(edited(chosen, { billed: "99309" })).toMatchObject({ visitType: "Initial visit", visitTypeChosen: true });
   });
 });
 

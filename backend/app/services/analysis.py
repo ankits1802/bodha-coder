@@ -23,8 +23,8 @@ from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
+from app.services.coding_conventions import encounter_for
 from app.services.copied_text import is_templated_time
-from app.services.finding import Encounter
 from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, retry_delay
 from app.services.mips_lists import practice_mips_scope
@@ -175,7 +175,7 @@ async def _keep_read(
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
     icd = deps.icd.for_service_date(note.service_date)
-    encounter = Encounter(note.place_code, note.service_date)
+    encounter = encounter_for(note, read.practice)
     findings = build_findings(outcome.report, read.billed, icd, encounter=encounter, templated_time=templated)
     patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)

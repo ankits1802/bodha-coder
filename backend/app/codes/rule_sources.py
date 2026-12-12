@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from types import MappingProxyType
 
 from app.codes.em import MDM_LEVELS
-from app.codes.mdm import ELEMENTS
+from app.codes.mdm import ELEMENT_NAMES, ELEMENTS
 
 __all__ = [
     "AMA_EM",
@@ -36,12 +36,6 @@ CMS_CLAIMS_CH12_URL = "https://www.cms.gov/regulations-and-guidance/guidance/man
 NCCI_MANUAL_URL = "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-policy-manual"
 MLN_EM_GUIDE_URL = "https://www.cms.gov/files/document/mln006764-evaluation-management-services.pdf"
 CMS_PFS_URL = "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files"
-
-_MDM_COLUMNS = {
-    "problems": "Number and complexity of problems addressed",
-    "data": "Amount and/or complexity of data to be reviewed and analyzed",
-    "risk": "Risk of complications and/or morbidity or mortality of patient management",
-}
 
 
 class UnknownRule(KeyError):
@@ -75,9 +69,9 @@ def _mdm_rows() -> list[RuleSource]:
     return [
         RuleSource(
             mdm_rule(element, level),
-            f"{element.capitalize()}: {level}",
+            f"{ELEMENT_NAMES[element]}: {level}",
             AMA_EM,
-            f"Table 1, Levels of Medical Decision Making: {_MDM_COLUMNS[element]}, {level}",
+            f"Table 1, Levels of Medical Decision Making: {ELEMENT_NAMES[element]}, {level}",
             AMA_EM_URL,
         )
         for element in ELEMENTS

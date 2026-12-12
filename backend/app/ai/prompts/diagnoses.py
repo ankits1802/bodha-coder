@@ -51,8 +51,9 @@ For each diagnosis:
 - meat: one or two sentences naming the MEAT elements found, or missing, at this encounter
 - evidence: verbatim quotes from the note that show the condition and its MEAT; empty for a billed code the note
   does not mention
-- suggestion: one short sentence on how to code or document it better; "" for a supported diagnosis when nothing
-  would improve it
+- suggestion: one short sentence on how to code or document it better (for example that the note does not say
+  whether the condition is acute or chronic, or its severity or status today); "" for a supported diagnosis when
+  nothing would improve it
 
 Rules:
 - Never suggest coding a condition the note does not support, never suggest a more specific code than the

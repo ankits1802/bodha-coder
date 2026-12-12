@@ -59,3 +59,10 @@ def test_transitional_care_includes_its_face_to_face_visit():
 def test_transitional_care_is_for_a_patient_back_in_the_community():
     assert _flags("99495, I50.32", "32") == [("tcm_place", "risk", ("99495",))]
     assert _flags("99495, I50.32", "13") == []
+
+
+def test_a_visit_billed_with_advance_care_planning_needs_modifier_25():
+    assert _flags("99309, 99497, Z71.89", "32") == [("acp_visit_without_25", "risk", ("99309",))]
+    assert _flags("99309-25, 99497, 99498, Z71.89", "32") == []
+    assert _flags("99497, Z71.89", "32") == []
+    assert _flags("99309, I10", "32") == []
