@@ -4,7 +4,7 @@ import { useAction } from "@/hooks/useAction";
 import type { DownloadedFile } from "@/lib/api/client";
 import { saveFile } from "@/lib/download";
 import { Button } from "./Button";
-import type { ButtonSize } from "./buttonStyles";
+import type { ButtonSize, ButtonVariant } from "./buttonStyles";
 import { StatusDot } from "./StatusDot";
 
 interface DownloadButtonProps {
@@ -12,10 +12,11 @@ interface DownloadButtonProps {
   fileName: string;
   download: () => Promise<DownloadedFile>;
   size?: ButtonSize;
+  variant?: ButtonVariant;
   ariaLabel?: string;
 }
 
-export function DownloadButton({ label, fileName, download, size = "md", ariaLabel }: DownloadButtonProps) {
+export function DownloadButton({ label, fileName, download, size = "md", variant, ariaLabel }: DownloadButtonProps) {
   const action = useAction(download);
 
   async function save(): Promise<void> {
@@ -25,7 +26,7 @@ export function DownloadButton({ label, fileName, download, size = "md", ariaLab
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Button size={size} onClick={() => void save()} pending={action.pending} aria-label={ariaLabel}>
+      <Button size={size} variant={variant} onClick={() => void save()} pending={action.pending} aria-label={ariaLabel}>
         {label}
       </Button>
       {action.error ? (

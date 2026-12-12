@@ -100,3 +100,8 @@ export function edited(entry: UploadEntry, change: EntryEdit): UploadEntry {
 export function confirmed(entry: UploadEntry): UploadEntry {
   return { ...entry, guessed: [], toCheck: [] };
 }
+
+export function pinnedProvider(entry: UploadEntry, providerId: string): UploadEntry {
+  const fields: PlacementField[] = ["providerId"];
+  return { ...entry, providerId, guessed: withoutFields(entry.guessed, fields), toCheck: withoutFields(entry.toCheck, fields) };
+}

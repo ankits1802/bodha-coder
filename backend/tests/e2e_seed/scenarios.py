@@ -52,6 +52,23 @@ async def upload_day(run: SeedRun) -> dict[str, Any]:
     }
 
 
+async def audit_day(run: SeedRun) -> dict[str, Any]:
+    practice = await run.practice("Audit Clinic")
+    officer = await run.member(practice, name="Morgan Officer", role="compliance")
+    provider = await run.provider(practice, name="Elena Varga", npi=VARGA_NPI)
+    notes = [
+        SyntheticNote("Mara", "Lindqvist", "billed_too_high", provider),
+        SyntheticNote("Owen", "Halvorsen", "matches", provider),
+    ]
+    folder = Path(tempfile.mkdtemp(prefix=f"bodha-e2e-{run.marker}-"))
+    return {
+        "officer": officer.view(),
+        "provider": provider.view(),
+        "files": write_pdfs(folder, notes),
+        "patients": [note.patient for note in notes],
+    }
+
+
 async def coder_day(run: SeedRun) -> dict[str, Any]:
     practice = await run.practice("Coder Clinic")
     coder = await run.member(practice, name="Casey Coder", role="coder")
@@ -181,6 +198,7 @@ async def canary_day(run: SeedRun) -> dict[str, Any]:
 SCENARIOS: dict[str, Scenario] = {
     "admin-day": admin_day,
     "upload-day": upload_day,
+    "audit-day": audit_day,
     "coder-day": coder_day,
     "provider-day": provider_day,
     "provider-account-day": provider_account_day,

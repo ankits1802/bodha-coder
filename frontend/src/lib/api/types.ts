@@ -126,6 +126,7 @@ export type AddendumRequestView = Schemas["AddendumRequestView"];
 export type RequestStatus = AddendumRequestView["status"];
 export type NoteDetail = Schemas["NoteDetail"];
 export type SameVisitNote = Schemas["SameVisitNote"];
+export type NoteProject = Schemas["NoteProject"];
 export type VisitLadder = Schemas["VisitLadder"];
 export type LadderLevel = Schemas["LadderLevel"];
 export type EstimateLine = Schemas["EstimateLine"];
@@ -603,3 +604,24 @@ export interface SpendRange {
   from: string;
   to: string;
 }
+
+export type AuditProject = Schemas["AuditProject"];
+export type AuditProjects = Schemas["AuditProjects"];
+export type AuditProjectDetail = Schemas["AuditProjectDetail"];
+export type AuditFigures = Schemas["AuditFigures"];
+export type AuditState = AuditProject["state"];
+export type AuditNote = Schemas["AuditNote"];
+export type AuditNotePage = Schemas["AuditNotePage"];
+export type VisitWhy = Schemas["VisitWhy"];
+export type WhyLevel = Schemas["WhyLevel"];
+export type ProjectFlags = Schemas["ProjectFlags"];
+export type ProjectShare = Schemas["ProjectShare"];
+export type PatientSeenOften = Schemas["PatientSeenOften"];
+export type CodeShare = Schemas["CodeShare"];
+export type MonthShare = Schemas["MonthShare"];
+export type ProviderShare = Schemas["ProviderShare"];
+export type ShareStanding = ProviderShare["standing"];
+export type VisitLevelShares = Schemas["VisitLevelShares"];
+export type VisitLevelPeriod = VisitLevelShares["period"];
+export type CoderImport = Schemas["CoderImport"];
+export type NewAuditProject = Schemas["AuditProjectBody"];

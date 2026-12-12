@@ -1,17 +1,19 @@
 import { request } from "./client";
 import type { BatchPage, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadResult, VoidedBatch } from "./types";
 
-export function previewFiles(files: File[]): Promise<FilePreview[]> {
+export function previewFiles(files: File[], projectId: string | null = null): Promise<FilePreview[]> {
   const form = new FormData();
+  if (projectId) form.set("project_id", projectId);
   for (const file of files) form.append("files", file, file.name);
   return request<FilePreview[]>("/api/uploads/preview", { method: "POST", form });
 }
 
-export function buildUploadForm(visitType: string, files: File[], details: FileDetail[], run: string | null = null): FormData {
+export function buildUploadForm(visitType: string, files: File[], details: FileDetail[], run: string | null = null, projectId: string | null = null): FormData {
   const form = new FormData();
   form.set("visit_type", visitType);
   form.set("details", JSON.stringify(details));
   if (run) form.set("upload_run", run);
+  if (projectId) form.set("project_id", projectId);
   for (const file of files) form.append("files", file, file.name);
   return form;
 }

@@ -21,6 +21,7 @@ export const TOUR_TEXT = {
     myNotes: "Visit notes that need your answer or signature.",
     upload: "Add visit-note PDFs with the codes you billed.",
     queue: "Every open note, sorted into lanes by due time.",
+    audit: "Past charts read and reported, never sent back to the provider.",
     compliance: "Notes held for a compliance decision.",
     billing: "Approved claims to export, and payor remittances.",
     insights: "Volumes and outcomes, blind audits and measured accuracy.",

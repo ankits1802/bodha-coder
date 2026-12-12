@@ -19,6 +19,7 @@ const APPROVERS: readonly Role[] = ["admin", "coder", "compliance"];
 const ASKERS: readonly Role[] = ["admin", "coder", "cdi"];
 const ASSIGNERS: readonly Role[] = ["admin", "coder", "cdi"];
 const COMPLIANCE: readonly Role[] = ["admin", "compliance"];
+const AUDITORS: readonly Role[] = COMPLIANCE;
 const BILLERS: readonly Role[] = ["admin", "biller"];
 const PAYER_SETTERS: readonly Role[] = ["admin", "coder", "biller"];
 const INSIGHT_READERS: readonly Role[] = ["admin", "compliance", "viewer"];
@@ -28,6 +29,7 @@ export type Area =
   | "inbox"
   | "upload"
   | "queue"
+  | "audit"
   | "compliance"
   | "billing"
   | "insights"
@@ -67,6 +69,7 @@ const AREA_ROLES: Record<Area, readonly Role[]> = {
   inbox: INBOX_READERS,
   upload: STAFF_ROLES,
   queue: NOTE_READERS,
+  audit: AUDITORS,
   compliance: COMPLIANCE,
   billing: BILLERS,
   insights: INSIGHT_READERS,

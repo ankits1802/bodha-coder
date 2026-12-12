@@ -58,3 +58,8 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
 export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {
   return canAskProviders ? permissions : { ...permissions, ask: false, askAgain: false };
 }
+
+export function withAuditLimits(permissions: ReviewPermissions, detail: NoteDetail): ReviewPermissions {
+  if (!detail.note.project) return permissions;
+  return { ...permissions, ask: false, askAgain: false, approve: false, flag: false, compliance: false, reopen: false };
+}

@@ -188,9 +188,9 @@ export function uploadDetails(entries: UploadEntry[]): FileDetail[] {
   }));
 }
 
-export function makeUploadForm(visitType: string, entries: UploadEntry[], run: string | null = null): FormData {
+export function makeUploadForm(visitType: string, entries: UploadEntry[], run: string | null = null, projectId: string | null = null): FormData {
   const included = includedEntries(entries);
-  return buildUploadForm(visitType, included.map((entry) => entry.file), uploadDetails(entries), run);
+  return buildUploadForm(visitType, included.map((entry) => entry.file), uploadDetails(entries), run, projectId);
 }
 
 export function countByStatus(entries: UploadEntry[]): Record<EntryStatus, number> {

@@ -33,10 +33,10 @@ describe("billing-only navigation", () => {
 
 describe("role-based navigation", () => {
   it("shows each role only its own areas, and Upload to everyone in a practice", () => {
-    expect(keysFor("admin")).toEqual(["today", "inbox", "upload", "queue", "compliance", "billing", "insights", "settings"]);
+    expect(keysFor("admin")).toEqual(["today", "inbox", "upload", "queue", "audit", "compliance", "billing", "insights", "settings"]);
     expect(keysFor("coder")).toEqual(["today", "inbox", "upload", "queue"]);
     expect(keysFor("cdi")).toEqual(["today", "inbox", "upload", "queue"]);
-    expect(keysFor("compliance")).toEqual(["today", "inbox", "upload", "queue", "compliance", "insights"]);
+    expect(keysFor("compliance")).toEqual(["today", "inbox", "upload", "queue", "audit", "compliance", "insights"]);
     expect(keysFor("biller")).toEqual(["today", "inbox", "upload", "billing"]);
     expect(keysFor("viewer")).toEqual(["today", "upload", "insights"]);
     expect(keysFor("hq")).toEqual(["hqOverview", "hqPractices", "hqOrganizations", "hqSpend", "hqUsage", "hqActivity", "hqDemos", "hqTeam", "hqSecurity"]);
@@ -50,8 +50,8 @@ describe("role-based navigation", () => {
   it("gives each area only the tabs the role can open, and points the entry at the first", () => {
     const tabsOf = (role: Role, key: string) => navItemFor({ role, billing_only: false }, key)?.tabs?.map((tab) => tab.key);
     expect(tabsOf("admin", "settings")).toEqual(["setup", "team", "plan", "security"]);
-    expect(tabsOf("admin", "insights")).toEqual(["overview", "quality", "accessLog", "usage"]);
-    expect(tabsOf("compliance", "insights")).toEqual(["overview", "quality", "accessLog"]);
+    expect(tabsOf("admin", "insights")).toEqual(["overview", "quality", "visitLevels", "accessLog", "usage"]);
+    expect(tabsOf("compliance", "insights")).toEqual(["overview", "quality", "visitLevels", "accessLog"]);
     expect(tabsOf("viewer", "insights")).toEqual(["overview"]);
     expect(tabsOf("biller", "billing")).toEqual(["readyToBill", "remittances"]);
     expect(navItemFor({ role: "admin", billing_only: false }, "settings")?.href).toBe("/settings/setup");

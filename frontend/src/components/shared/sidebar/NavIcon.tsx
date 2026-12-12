@@ -19,6 +19,7 @@ export type NavIconName =
   | "search"
   | "help"
   | "gear"
+  | "stack"
   | "sidebar";
 
 const STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -50,6 +51,12 @@ const PATHS: Record<NavIconName, ReactNode> = {
     <>
       <rect x="1.8" y="3.5" width="12.4" height="9" rx="2" {...STROKE} />
       <path d="M1.8 6.5h12.4" {...STROKE} />
+    </>
+  ),
+  stack: (
+    <>
+      <rect x="2.5" y="5.5" width="11" height="8" rx="1.6" {...STROKE} />
+      <path d="M4 3.5h8M5.5 1.8h5" {...STROKE} />
     </>
   ),
   bars: <path d="M3 13.5V9M6.3 13.5V4.5M9.7 13.5V7.5M13 13.5V2.5" {...STROKE} strokeWidth={1.5} />,
