@@ -214,7 +214,7 @@ async def _signals_for(db: AsyncSession, note_id: str) -> Reviewed | None:
     ).first()
     if found is None:
         return None
-    row, project_id = found.tuple()
+    row, project_id = found
     window_days = await practice_window_days(db, row.practice_id)
     own = await _own_passages(db, row.id)
     if not own:
