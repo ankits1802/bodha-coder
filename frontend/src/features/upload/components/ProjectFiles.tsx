@@ -32,6 +32,7 @@ function FolderRow({ summary }: { summary: FolderSummary }) {
 function leftOutLine(summaries: FolderSummary[]): string | null {
   const totals = leftOutTotals(summaries);
   const parts = [
+    totals.refused > 0 ? words.states.refused(totals.refused) : null,
     totals.uploaded > 0 ? words.states.uploaded(totals.uploaded) : null,
     totals.sameVisit > 0 ? words.states.sameVisit(totals.sameVisit) : null,
     totals.noCodeSet > 0 ? words.states.noCodeSet(totals.noCodeSet) : null,

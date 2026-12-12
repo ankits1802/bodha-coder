@@ -112,3 +112,22 @@ Three requests of 13 December.
   [0101](0101-large-uploads.md) (the size refusal on the screen and in the result), [0060](0060-ehr-connection-over-fhir.md)
   (the size and the stopping limit in the report), [0015](0015-assignment-digests-and-provider-switch.md) (Bodha
   assigns) and [0035](0035-model-spend-per-provider.md) (costly notes beside spend).
+
+## Amended at the merge with 0113
+
+[0113](0113-bulk-audit.md) was written beside this record; together they hold as follows.
+
+- **Audit notes are never assigned.** `auto_assignment._assignable` passes over a note of a bulk audit
+  (`audit_guard.is_audit_note`), which takes no lane, and the open notes counted for the next coder leave out audit
+  notes (`outside_audits()`), as the morning email's assigned counts do. A person may still assign an audit note by
+  hand.
+- **Size limits in a project upload.** New project and Upload more load the limit with the providers
+  (`uploadReferences.loadReferences`), leave a file over it out before page one is read, and count it, with a file
+  refused at page one, as "too large or unreadable" in its folder (bad dot), never as outside the project's codes
+  (`projectFolders`).
+- **Costly notes and spend.** An audit read counts in its note's cost and in HQ spend with its practice and provider,
+  as 0113 says, and the cost alert fires for it the same way.
+- `UserToken` moved to `models/accounts.py` to keep `models/tables.py` in budget.
+
+Tests: `backend/tests/api/test_auto_assignment.py` (an audit note left unassigned and not counted),
+`frontend/src/features/upload/__tests__/projectFolders.test.ts` (refused files counted apart from the codes).

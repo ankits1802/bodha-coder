@@ -13,6 +13,7 @@ from app.core.roles import CODER_ROLE
 from app.models import Note, NoteChange, Practice, User
 from app.models.tables import QUEUE_STATUSES
 from app.services.assignment import ASSIGNED, ASSIGNEE_FIELD
+from app.services.audit_guard import is_audit_note, outside_audits
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.memberships import active_members
 from app.services.note_change_history import record_note_change
@@ -110,7 +111,7 @@ async def assign_on_placement(db: AsyncSession, note: Note) -> None:
 
 
 async def _assignable(db: AsyncSession, note: Note) -> bool:
-    if note.status != READY or note.lane == COMPLIANCE_LANE:
+    if note.status != READY or note.lane == COMPLIANCE_LANE or is_audit_note(note):
         return False
     if await db.scalar(select(Note.assigned_to).where(Note.id == note.id)) is not None:
         return False
@@ -132,6 +133,7 @@ async def _next_coder(db: AsyncSession, practice_id: str, chosen: Sequence[str])
             Note.practice_id == practice_id,
             Note.assigned_to.in_([coder.id for coder in coders]),
             Note.status.in_(QUEUE_STATUSES),
+            outside_audits(),
         )
         .group_by(Note.assigned_to)
     )

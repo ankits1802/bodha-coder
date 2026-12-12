@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.core.db import SessionFactory
 from app.models import NoteChange
 from app.services.auto_assignment import NOT_A_CODER
+from tests.api.audit_helpers import project_id, read_audit_note, stored_note
 from tests.api.return_helpers import matching_report_with_critical_risk
 from tests.api.review_helpers import REVIEW_SETTINGS, access_rows, review_settings
 from tests.batches import note_ids_by_file
@@ -126,3 +127,18 @@ async def test_only_the_chosen_coders_get_notes_and_only_coders_can_be_chosen(ha
     assert (refused.status_code, refused.json()["message"]) == (422, NOT_A_CODER)
     note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
     assert await _assignee(harness, practice, note_id) == "Blake Moss"
+
+
+async def test_a_bulk_audit_note_is_never_assigned_and_not_counted_as_a_coders_open_work(harness, icd_catalog):
+    practice, people = await _team(harness)
+    await review_settings(harness, practice, auto_assign=True)
+
+    audited = await read_audit_note(harness, practice, icd_catalog, await project_id(harness, practice), 1)
+
+    assert (await stored_note(audited)).assigned_to is None
+    async with SessionFactory() as db:
+        assert (await db.scalars(select(NoteChange).where(NoteChange.note_id == audited))).all() == []
+    by_hand = {"note_ids": [audited], "user_id": people["Avery Lane"]}
+    assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=by_hand)).status_code == 200
+    regular = await _read(harness, icd_catalog, practice, "2026-11-24")
+    assert await _assignee(harness, practice, regular) == "Avery Lane"

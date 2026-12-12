@@ -10,13 +10,14 @@ export interface FolderSummary {
   notes: number;
   reading: number;
   check: number;
+  refused: number;
   uploaded: number;
   sameVisit: number;
   noCodeSet: number;
   outside: number;
 }
 
-type LeftOutKind = "uploaded" | "sameVisit" | "noCodeSet" | "outside";
+type LeftOutKind = "refused" | "uploaded" | "sameVisit" | "noCodeSet" | "outside";
 
 export type FolderState = { kind: "reading" } | { kind: "check" | LeftOutKind; count: number } | { kind: "ready" };
 
@@ -41,13 +42,14 @@ export function toCheck(entries: UploadEntry[]): UploadEntry[] {
 }
 
 function emptySummary(name: string): FolderSummary {
-  return { name, notes: 0, reading: 0, check: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 };
+  return { name, notes: 0, reading: 0, check: 0, refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 };
 }
 
 function counted(summary: FolderSummary, entry: UploadEntry, codes: readonly string[] | null): FolderSummary {
   const status = entryStatus(entry);
   const next = { ...summary, notes: summary.notes + 1 };
   if (entry.pageOne === "reading") return { ...next, reading: next.reading + 1 };
+  if (status === "refused") return { ...next, refused: next.refused + 1 };
   if (!inCodes(entry, codes)) return { ...next, outside: next.outside + 1 };
   if (status === "uploaded" || status === "duplicate") return { ...next, uploaded: next.uploaded + 1 };
   if (status === "sameVisit") return { ...next, sameVisit: next.sameVisit + 1 };
@@ -71,6 +73,7 @@ export function folderSummaries(entries: UploadEntry[], codes: readonly string[]
 export function folderState(summary: FolderSummary): FolderState {
   if (summary.reading > 0) return { kind: "reading" };
   if (summary.check > 0) return { kind: "check", count: summary.check };
+  if (summary.refused > 0) return { kind: "refused", count: summary.refused };
   if (summary.uploaded > 0) return { kind: "uploaded", count: summary.uploaded };
   if (summary.sameVisit > 0) return { kind: "sameVisit", count: summary.sameVisit };
   if (summary.noCodeSet > 0) return { kind: "noCodeSet", count: summary.noCodeSet };
@@ -81,6 +84,7 @@ export function folderState(summary: FolderSummary): FolderState {
 export const FOLDER_TONES: Record<FolderState["kind"], StatusTone> = {
   reading: "neutral",
   check: "warn",
+  refused: "bad",
   uploaded: "warn",
   sameVisit: "warn",
   noCodeSet: "bad",
@@ -95,11 +99,12 @@ export function areMonths(summaries: readonly FolderSummary[]): boolean {
 export function leftOutTotals(summaries: readonly FolderSummary[]): Omit<FolderSummary, "name" | "notes" | "reading" | "check"> {
   return summaries.reduce(
     (total, summary) => ({
+      refused: total.refused + summary.refused,
       uploaded: total.uploaded + summary.uploaded,
       sameVisit: total.sameVisit + summary.sameVisit,
       noCodeSet: total.noCodeSet + summary.noCodeSet,
       outside: total.outside + summary.outside,
     }),
-    { uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 },
+    { refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 },
   );
 }

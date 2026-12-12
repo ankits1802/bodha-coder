@@ -270,3 +270,7 @@ Tests: `backend/tests/codes/test_code_libraries.py`, `test_fees.py`, `tests/serv
 `test_audit_provider_guard.py`, `tests/migrations/test_0046_bulk_audit.py`, `test_0047_bulk_audit_indexes.py`;
 `frontend/src/features/audit/__tests__/ProjectProgress.test.tsx`,
 `frontend/src/features/upload/__tests__/uploadEdits.test.ts`, `projectFolders.test.ts`.
+
+Amended by [0114](0114-note-size-assignment-and-cost-alert.md): a note of a bulk audit is never assigned automatically
+and is not counted as a coder's open notes; a project upload leaves out a file over the size limit before reading it
+and counts files left out on page one as too large or unreadable.

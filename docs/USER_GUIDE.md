@@ -144,9 +144,9 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   [Sampled approval](#sampled-approval). **Assign new notes to coders automatically** (off to begin with)
   gives each note Bodha has read, as it becomes ready, to the active coder with the fewest open notes, taking
   turns when they are level. **Coders** under it (folded; **All coders** or "2 of 5 coders") lets you switch
-  off coders who should not get notes. Bodha never assigns a note for compliance, never changes an assignment
-  someone made by hand (taking a note back to nobody included), and each assignment shows in the note's
-  **History** by Bodha. Under
+  off coders who should not get notes. Bodha never assigns a note for compliance or a note of a bulk audit, and
+  never counts bulk audit notes as a coder's open notes; it never changes an assignment someone made by hand
+  (taking a note back to nobody included), and each assignment shows in the note's **History** by Bodha. Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
   **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
   (more than three a week), 6 in 30 days and 10 in 90 days, with Cardiology not checked. **Add window** adds a
@@ -587,9 +587,10 @@ Review queue, Today, the morning email and Insights' figures.
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
 2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
-   listed with its notes and whether it is **Ready**; files already uploaded to the project, the same visit as a
-   note of the project, billed outside the project's codes, or dated where Bodha has no code set (before
-   1 Oct 2024) are counted and left out. A file already in the Review queue can still be read into a project,
+   listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
+   example password protected), files already uploaded to the project, the same visit as a note of the project,
+   billed outside the project's codes, or dated where Bodha has no code set (before 1 Oct 2024) are counted and
+   left out. A file already in the Review queue can still be read into a project,
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**. Every file goes under the project's provider.
 3. **Create and read** sends the notes; the project page opens and fills in as Bodha reads them.

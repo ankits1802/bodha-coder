@@ -50,7 +50,7 @@ describe("project folders", () => {
 
     expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf"]);
     expect(sendable(entries, null)).toHaveLength(3);
-    expect(leftOutTotals(summaries)).toEqual({ uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 2 });
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 2 });
     expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 2 }]);
   });
 
@@ -61,8 +61,19 @@ describe("project folders", () => {
     const summaries = folderSummaries([old, entry("2024-03/b.pdf")], null);
 
     expect(toCheck([old])).toEqual([]);
-    expect(leftOutTotals(summaries)).toEqual({ uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
     expect(summaries.map(folderState)).toEqual([{ kind: "noCodeSet", count: 1 }]);
+  });
+
+  it("counts a file left out on page one as too large or unreadable, never as outside the project's codes", () => {
+    const large = entry("2025-01/a.pdf", { pageOne: "refused", refusal: "Too large: 52 MB, limit 40 MB", billed: null });
+    const locked = entry("2025-01/b.pdf", { pageOne: "refused", refusal: "b.pdf is password protected; save it without a password" });
+
+    const summaries = folderSummaries([large, locked, entry("2025-01/c.pdf")], ["99310"]);
+
+    expect(leftOutTotals(summaries)).toEqual({ refused: 2, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 });
+    expect(summaries.map(folderState)).toEqual([{ kind: "refused", count: 2 }]);
+    expect(toCheck([large, locked])).toEqual([]);
   });
 
   it("keeps a row with a mistyped code in the upload so it can be fixed rather than left out", () => {
