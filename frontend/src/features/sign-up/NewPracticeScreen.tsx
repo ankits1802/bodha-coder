@@ -15,7 +15,7 @@ export function NewPracticeScreen() {
   return (
     <>
       <PageHeader title={SIGN_UP_TEXT.newPracticeTitle} />
-      <Panel className="p-5">
+      <Panel inset="card">
         {state.status === "loading" ? <LoadingState label={SIGN_UP_TEXT.loading} /> : null}
         {state.status === "error" ? (
           <ErrorState message={state.error} retryLabel={SIGN_UP_TEXT.retry} onRetry={options.reload} />

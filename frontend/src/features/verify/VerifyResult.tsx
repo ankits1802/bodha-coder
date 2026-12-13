@@ -16,7 +16,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 export function VerifyResult({ result }: { result: SealVerification }) {
   return (
-    <Panel aria-label={VERIFY_TEXT.resultLabel} className="flex flex-col gap-3 px-5 py-4.5">
+    <Panel aria-label={VERIFY_TEXT.resultLabel} inset="card" className="flex flex-col gap-3">
       <div role="status" className="flex flex-col gap-1.5">
         <StatusDot tone={result.valid ? "ok" : "bad"} className="text-headline font-semibold">
           {result.valid ? VERIFY_TEXT.valid : VERIFY_TEXT.invalid}

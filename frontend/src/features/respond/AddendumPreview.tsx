@@ -53,7 +53,7 @@ function Wording({ preview, wording, addsNothing = false, onWording }: Omit<Adde
 export function AddendumPreview({ preview, wording, saveState, addsNothing, onWording }: AddendumPreviewProps) {
   const saveWord = SAVE_WORDS[saveState];
   return (
-    <Panel aria-label={RESPOND_TEXT.previewTitle} className="flex flex-col gap-3 px-5 py-4.5">
+    <Panel aria-label={RESPOND_TEXT.previewTitle} inset="card" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="m-0 font-sans text-caption font-semibold text-tertiary">{RESPOND_TEXT.previewTitle}</h3>
         <span role="status" className="text-footnote text-secondary">

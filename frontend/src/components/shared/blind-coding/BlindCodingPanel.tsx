@@ -20,7 +20,7 @@ export function BlindCodingPanel({ item, total, pending, error, pdfPending, onSu
       <p className="m-0 text-subhead text-secondary tabular-nums">{BLIND_TEXT.progress(item.position, total)}</p>
       <div className="flex flex-wrap items-start gap-4">
         <BlindNoteText texts={item.texts} pdfPending={pdfPending} onOpenPdf={onOpenPdf} />
-        <Panel className="min-w-0 flex-[1_1_18rem] px-4 py-4">
+        <Panel inset="card" className="min-w-0 flex-[1_1_18rem]">
           <BlindCodingForm key={item.id} pending={pending} error={error} onSubmit={onSubmit} />
         </Panel>
       </div>

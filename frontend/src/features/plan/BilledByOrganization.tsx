@@ -11,7 +11,7 @@ export function BilledByOrganization({ organization }: { organization: PayerOrga
   const admins = useSession().user?.organizations ?? [];
   const isAdmin = admins.some((choice) => choice.id === organization.id);
   return (
-    <Panel aria-label={words.label} className="p-4">
+    <Panel aria-label={words.label} inset="card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="m-0 text-body">{words.title(organization.name)}</p>
         {isAdmin ? (

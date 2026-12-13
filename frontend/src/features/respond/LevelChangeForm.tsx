@@ -77,7 +77,7 @@ export function LevelChangeForm(props: LevelChangeFormProps) {
   const reply = signing.ready ? levelReply(only ?? chosen, comment, confirmed, attestation) : null;
 
   return (
-    <Panel aria-label={RESPOND_TEXT.levelLabel} className="flex flex-col gap-4 px-5 py-4.5">
+    <Panel aria-label={RESPOND_TEXT.levelLabel} inset="card" className="flex flex-col gap-4">
       <ChangeLadder change={change} />
       <p className="m-0 text-body-lg whitespace-pre-line">{change.shown}</p>
       {only ? null : <AnswerChoices change={change} answer={chosen} onChoose={setChosen} />}

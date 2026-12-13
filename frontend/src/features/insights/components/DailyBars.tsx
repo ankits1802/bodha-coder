@@ -42,7 +42,7 @@ export function DailyBars({ bars }: { bars: DayBar[] }) {
   const max = axisMax(bars.map((bar) => bar.notes));
   const gap = bars.length > LABEL_EVERY_LIMIT ? "gap-px" : "gap-2";
   return (
-    <Panel className="flex flex-col gap-4 px-5.5 py-5">
+    <Panel inset="card" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="m-0 font-sans text-headline font-semibold tracking-headline">{INSIGHTS_TEXT.perDayTitle}</h2>
         <Legend />
