@@ -16,7 +16,7 @@ export function SignedPanel({ title, addendumText, serviceDate, answeredAt, acti
     <Panel role="status" className="flex flex-col items-center gap-2.5 px-7 py-9 text-center">
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-ok text-white">
         <svg width="26" height="26" viewBox="0 0 20 20">
-          <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points="4.5,10.5 8,14 15.5,6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter" />
         </svg>
       </span>
       <h2 className="mt-1.5 mb-0 font-sans text-title3 font-semibold tracking-headline">{title}</h2>

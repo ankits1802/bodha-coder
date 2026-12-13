@@ -99,8 +99,8 @@
   fill: none;
   stroke: var(--color-ok-text);
   stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
 
 .stage {
