@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import ColumnElement, Integer, Select, and_, case, cast, column, func, select, true
+from sqlalchemy import ColumnElement, Integer, Select, and_, case, cast, column, exists, func, literal, select, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -13,12 +14,15 @@ from app.codes.billing_codes import Code
 from app.codes.em import EM_FAMILIES
 from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
 from app.models.quality import AuditCoderLevel
+from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
+from app.services.audit_verdicts import audited_level
 from app.services.estimates import estimate_difference
 from app.services.finding import VISIT_KIND
 from app.services.same_visits import READ_STATUSES
 
 __all__ = [
     "KEEP",
+    "MODIFIER_KIND",
     "SUPPORTED_ACTIONS",
     "AuditVisit",
     "VisitGroup",
@@ -30,11 +34,14 @@ __all__ = [
 ]
 
 KEEP = "keep"
+MODIFIER_KIND = "modifier"
+ADD = "add"
 SUPPORTED_ACTIONS = ("lower", "raise", "replace", "add")
 BILLED = "billed"
 FAILED = "failed"
 EM_CODES = tuple(sorted(level.code for family in EM_FAMILIES for level in family.levels))
 VISIT = and_(Suggestion.analysis_id == Note.current_analysis_id, Suggestion.kind == VISIT_KIND)
+EM_PLACES = {level.code: (family.id, index) for family in EM_FAMILIES for index, level in enumerate(family.levels)}
 
 
 @dataclass(frozen=True)
@@ -52,9 +59,16 @@ class AuditVisit:
     bodha: str | None
     coder: str | None
     read: bool
+    audited: str | None
+    outcome: str | None
+    modifier_missing: bool
+
+    @property
+    def level(self) -> str | None:
+        return self.audited or self.bodha
 
     def difference(self) -> Decimal | None:
-        return level_difference(self.billed, self.bodha, self.place_code, self.service_date)
+        return level_difference(self.billed, self.level, self.place_code, self.service_date)
 
 
 @dataclass(frozen=True)
@@ -63,15 +77,17 @@ class VisitGroup:
     status: str
     read: bool
     level_group: str | None
+    outcome: str | None
     billed: str | None
     bodha: str | None
+    audited: str | None
     coder: str | None
     place_code: str
     year: int
     visits: int
 
     def difference(self) -> Decimal | None:
-        return level_difference(self.billed, self.bodha, self.place_code, date(self.year, 1, 1))
+        return level_difference(self.billed, self.audited or self.bodha, self.place_code, date(self.year, 1, 1))
 
 
 def level_difference(billed: str | None, bodha: str | None, place_code: str, day: date) -> Decimal | None:
@@ -83,6 +99,33 @@ def level_difference(billed: str | None, bodha: str | None, place_code: str, day
 
 
 def audit_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
+    base = _base_rows(*conditions).subquery()
+    outcome = _outcome_of(base.c.level_group, base.c.billed, base.c.bodha, base.c.audited)
+    return select(*base.c, outcome.label("outcome"))
+
+
+def _outcome_of(group: ColumnElement, billed: ColumnElement, bodha: ColumnElement, audited: ColumnElement) -> Any:
+    same = _em_family(audited) == _em_family(billed)
+    return case(
+        (audited.is_(None), group),
+        (and_(same, _em_rank(audited) == _em_rank(billed)), literal(LEVEL_CORRECT)),
+        (and_(same, _em_rank(audited) < _em_rank(billed)), literal(BILLED_HIGHER)),
+        (same, literal(BILLED_LOWER)),
+        (billed.is_(None), literal(BILLED_LOWER)),
+        (audited == bodha, group),
+        else_=literal(BILLED_HIGHER),
+    )
+
+
+def _em_family(code: ColumnElement) -> Any:
+    return case(*((code == item, literal(place[0])) for item, place in EM_PLACES.items()), else_=None)
+
+
+def _em_rank(code: ColumnElement) -> Any:
+    return case(*((code == item, literal(place[1])) for item, place in EM_PLACES.items()), else_=None)
+
+
+def _base_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
     return (
         select(
             Note.id.label("note_id"),
@@ -98,6 +141,8 @@ def audit_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
             _bodha_level().label("bodha"),
             _coder_level().label("coder"),
             and_(Note.status.in_(READ_STATUSES), Note.current_analysis_id.is_not(None)).label("read"),
+            audited_level().label("audited"),
+            _modifier_missing().label("modifier_missing"),
             Note.project_id,
         )
         .outerjoin(Suggestion, VISIT)
@@ -123,8 +168,10 @@ async def visit_groups(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
         rows.c.status,
         rows.c.read,
         rows.c.level_group,
+        rows.c.outcome,
         rows.c.billed,
         rows.c.bodha,
+        rows.c.audited,
         rows.c.coder,
         rows.c.place_code,
         year,
@@ -158,6 +205,16 @@ def _bodha_level() -> ColumnElement[str | None]:
         (Suggestion.action.in_(SUPPORTED_ACTIONS), Suggestion.code_after),
         else_=None,
     )
+
+
+def _modifier_missing() -> ColumnElement[bool]:
+    added = aliased(Suggestion, name="modifier_finding")
+    found = exists().where(
+        added.analysis_id == Note.current_analysis_id,
+        added.kind == MODIFIER_KIND,
+        added.action == ADD,
+    )
+    return found.correlate(Note)
 
 
 def _coder_level() -> ColumnElement[str | None]:

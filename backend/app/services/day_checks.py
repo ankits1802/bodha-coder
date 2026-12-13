@@ -13,6 +13,7 @@ from app.core.calendar import day_range, today_in
 from app.core.deps import Actor
 from app.core.errors import NotFound
 from app.models import VOIDED, Analysis, Note, Provider
+from app.services.audit_guard import in_scope, outside_audits
 from app.services.audit_log import record_access
 from app.services.day_rules import DayVisit, Shares, benchmark_shares, level_families, repeat_visits
 from app.services.review_actions import note_for
@@ -97,11 +98,14 @@ def day_summary(
     }
 
 
-async def provider_day(db: AsyncSession, practice_id: str, provider_id: str, service_date: date) -> dict[str, Any]:
+async def provider_day(
+    db: AsyncSession, practice_id: str, provider_id: str, service_date: date, *, project_id: str | None = None
+) -> dict[str, Any]:
     provider = await db.get(Provider, provider_id)
     if provider is None or provider.practice_id != practice_id:
         raise NotFound("provider not found")
-    rows = await _day_rows(db, practice_id, Note.provider_id == provider_id, Note.service_date == service_date)
+    day = (Note.provider_id == provider_id, Note.service_date == service_date, in_scope(project_id))
+    rows = await _day_rows(db, practice_id, *day)
     return {
         "provider": {"id": provider.id, "name": provider.name},
         "service_date": service_date.isoformat(),
@@ -111,7 +115,7 @@ async def provider_day(db: AsyncSession, practice_id: str, provider_id: str, ser
 
 async def note_day(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, Any]:
     note = await note_for(db, actor, note_id)
-    day = await provider_day(db, actor.practice_id, note.provider_id, note.service_date)
+    day = await provider_day(db, actor.practice_id, note.provider_id, note.service_date, project_id=note.project_id)
     record_access(db, actor, "opened provider day", note_id=note.id, detail=f"{len(day['notes'])} notes")
     await db.commit()
     return {"note_id": note.id, **day}
@@ -119,7 +123,8 @@ async def note_day(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, An
 
 async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: date | None) -> dict[str, Any]:
     start, end = day_range(start, end, today_in(actor.zone), default_days=DEFAULT_RANGE_DAYS, max_days=MAX_RANGE_DAYS)
-    rows = await _day_rows(db, actor.practice_id, Note.service_date >= start, Note.service_date <= end)
+    window = (Note.service_date >= start, Note.service_date <= end, outside_audits())
+    rows = await _day_rows(db, actor.practice_id, *window)
     groups: dict[tuple[str, date], list[tuple[Any, ...]]] = {}
     for row in rows:
         groups.setdefault((row.provider_id, row.service_date), []).append(row)

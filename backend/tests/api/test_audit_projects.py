@@ -29,10 +29,11 @@ async def _member(harness, practice, email: str, role: str) -> dict[str, str]:
     return await sign_in(harness.client, email, secret_box=practice.secrets)
 
 
-async def test_admins_and_compliance_start_projects_and_no_other_role_reaches_them(harness):
+async def test_admins_and_compliance_start_projects_and_coders_only_list_and_review_them(harness):
     practice = await practice_with_provider(harness)
     compliance = await _member(harness, practice, COMPLIANCE_EMAIL, "compliance")
     coder = await _member(harness, practice, CODER_EMAIL, "coder")
+    biller = await _member(harness, practice, "biller@lakeside.example.com", "biller")
 
     made = await new_project(harness, practice, codes=["99310"])
     by_compliance = await new_project(harness, practice, headers=compliance)
@@ -48,9 +49,15 @@ async def test_admins_and_compliance_start_projects_and_no_other_role_reaches_th
     assert (project["status"], project["state"], project["figures"]["total"]) == ("open", "empty", 0)
     assert by_compliance.status_code == 200
     assert refused.status_code == 403
-    assert (await harness.client.get("/api/audits", headers=coder)).status_code == 403
+    assert (await harness.client.get("/api/audits", headers=biller)).status_code == 403
     listed = (await harness.client.get("/api/audits", headers=compliance)).json()
     assert (listed["totals"]["projects"], len(listed["projects"])) == (2, 2)
+    assert len((await harness.client.get("/api/audits", headers=coder)).json()["projects"]) == 2
+    review = await harness.client.get(f"/api/audits/{project['id']}/review", headers=coder)
+    assert (review.status_code, review.json()["name"], review.json()["audited"]) == (200, PROJECT_NAME, 0)
+    for path in ("", "/notes", "/report"):
+        assert (await harness.client.get(f"/api/audits/{project['id']}{path}", headers=coder)).status_code == 403
+    assert (await harness.client.get(f"/api/audits/{project['id']}/review", headers=biller)).status_code == 403
 
 
 async def test_a_project_refuses_backwards_dates_diagnosis_codes_and_another_practices_provider(harness):

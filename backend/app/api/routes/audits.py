@@ -13,21 +13,31 @@ from app.api.responses.audits import (
     AuditNotePage,
     AuditProject,
     AuditProjectDetail,
+    AuditProjectReview,
     AuditProjects,
     CoderImport,
     VisitLevelShares,
 )
 from app.api.responses.base import ExactRoute, attachment, file_download
 from app.core.deps import Actor, Db, require
-from app.core.roles import AUDITORS
+from app.core.roles import AUDIT_REVIEWERS, AUDITORS
 from app.models import utcnow
 from app.models.quality import AUDIT_NAME_LENGTH
-from app.services import audit_notes, audit_projects, audit_views, coder_levels, visit_level_shares
+from app.services import (
+    audit_notes,
+    audit_projects,
+    audit_review,
+    audit_views,
+    audit_workbook,
+    coder_levels,
+    visit_level_shares,
+)
 from app.services.audit_notes import NOTE_OUTCOMES
 from app.services.audit_projects import MAX_PROJECT_CODES
 
 router = APIRouter(tags=["audits"], route_class=ExactRoute)
 Auditor = Annotated[Actor, Depends(require(*AUDITORS))]
+Reviewer = Annotated[Actor, Depends(require(*AUDIT_REVIEWERS))]
 ProjectName = Annotated[str, StringConstraints(min_length=1, max_length=AUDIT_NAME_LENGTH)]
 BilledCode = Annotated[str, StringConstraints(min_length=1, max_length=12)]
 OUTCOME_PATTERN = "^(" + "|".join(NOTE_OUTCOMES) + ")$"
@@ -45,7 +55,7 @@ class AuditProjectBody(Body):
 
 
 @router.get("/audits", response_model=AuditProjects)
-async def projects(db: Db, actor: Auditor) -> dict[str, Any]:
+async def projects(db: Db, actor: Reviewer) -> dict[str, Any]:
     return await audit_views.project_list(db, actor)
 
 
@@ -60,6 +70,11 @@ async def create(body: AuditProjectBody, db: Db, actor: Auditor) -> dict[str, An
 @router.get("/audits/{project_id}", response_model=AuditProjectDetail)
 async def project(project_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
     return await audit_views.project_detail(db, actor, project_id)
+
+
+@router.get("/audits/{project_id}/review", response_model=AuditProjectReview)
+async def review(project_id: str, db: Db, actor: Reviewer) -> dict[str, Any]:
+    return await audit_review.project_review(db, actor, project_id)
 
 
 @router.post("/audits/{project_id}/close", response_model=AuditProject)
@@ -84,7 +99,7 @@ async def notes(
 
 @router.get("/audits/{project_id}/report", **file_download("text/csv"))
 async def report(project_id: str, db: Db, actor: Auditor) -> Response:
-    content = await audit_notes.report_csv(db, actor, project_id)
+    content = await audit_workbook.report_csv(db, actor, project_id)
     name = f"bodha-audit-{project_id[:8]}-{utcnow():%Y%m%d-%H%M}.csv"
     return attachment(content.encode(), "text/csv", name)
 

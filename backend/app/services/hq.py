@@ -28,6 +28,7 @@ from app.models import (
     utcnow,
 )
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_activity
 from app.services.costly_notes import month_spend
 from app.services.expenditure import SPEND_TIME_ZONE, spend_since
@@ -51,6 +52,7 @@ from app.services.user_sessions import end_practice_sessions
 from app.services.worklists import count_of
 
 STATUSES = ("trial", "active", "ended", "blocked")
+WAITING_STATUSES = ("queued", "reading", "ready")
 ACTIVITY_PAGE = 100
 ADMIN_ORDER = (
     (PracticeMembership.status == BLOCKED).asc(),
@@ -114,7 +116,7 @@ async def practices(db: AsyncSession, *, practice_id: str | None = None) -> list
     counts = {
         "users": await _count_by_practice(db, PracticeMembership.practice_id, *SEAT_HOLDING),
         "providers": await _count_by_practice(db, Provider.practice_id),
-        "waiting": await _count_by_practice(db, Note.practice_id, Note.status.in_(("queued", "reading", "ready"))),
+        "waiting": await _count_by_practice(db, Note.practice_id, Note.status.in_(WAITING_STATUSES), outside_audits()),
     }
     admins = await _first_admins(db)
     failures = await _recent_failures(db, utcnow() - timedelta(hours=24))

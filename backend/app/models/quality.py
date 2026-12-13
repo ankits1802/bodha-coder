@@ -11,6 +11,11 @@ AUDIT_OPEN, AUDIT_CLOSED = "open", "closed"
 AUDIT_PROJECT_STATUSES = (AUDIT_OPEN, AUDIT_CLOSED)
 AUDIT_NAME_LENGTH = 120
 AUDIT_CODE_LENGTH = 10
+AUDIT_AUTO_REASON = "auto"
+AUDIT_VERDICT_REASONS = ("approved", "round", "compliance confirm", "compliance keep", AUDIT_AUTO_REASON)
+AUDIT_REASON_LENGTH = 24
+AUDIT_DECIDER_LENGTH = 120
+AUDIT_ROLE_LENGTH = 16
 
 
 class AuditRun(IdMixin, Base):
@@ -98,3 +103,25 @@ class AuditCoderLevel(LedgerMixin, Base):
     code: Mapped[str] = mapped_column(String(AUDIT_CODE_LENGTH))
     import_id: Mapped[str] = mapped_column(String(36))
     imported_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+
+
+class AuditVerdict(LedgerMixin, Base):
+    __tablename__ = "audit_verdicts"
+    __table_args__ = (
+        one_of("reason", AUDIT_VERDICT_REASONS),
+        CheckConstraint(f"(decided_by IS NULL) = (reason = '{AUDIT_AUTO_REASON}')", name="person_unless_auto"),
+        Index("ix_audit_verdicts_note", "note_id", "created_at"),
+        Index("ix_audit_verdicts_project", "project_id", "created_at"),
+    )
+    practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
+    project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))
+    note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"))
+    analysis_id: Mapped[str | None] = mapped_column(ForeignKey("analyses.id"))
+    visit_code: Mapped[str | None] = mapped_column(String(AUDIT_CODE_LENGTH))
+    codes: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    decisions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    reason: Mapped[str] = mapped_column(String(AUDIT_REASON_LENGTH))
+    round_id: Mapped[str | None] = mapped_column(ForeignKey("review_rounds.id"))
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    decider_name: Mapped[str] = mapped_column(String(AUDIT_DECIDER_LENGTH))
+    decider_role: Mapped[str] = mapped_column(String(AUDIT_ROLE_LENGTH))

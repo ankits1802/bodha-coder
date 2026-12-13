@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Exists, func, or_, select
+from sqlalchemy import ColumnElement, Exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.roles import CODER_ROLE
@@ -35,6 +35,7 @@ __all__ = [
     "on_approved",
     "reading_closed",
     "release",
+    "round_scope",
     "samples_to_check",
     "sampling_closed",
     "skip",
@@ -97,7 +98,11 @@ def reading_closed(note_id: Any, analysis_id: Any) -> Exists:
     )
 
 
-async def samples_to_check(db: AsyncSession, practice_id: str) -> dict[str, int]:
+def round_scope(project_id: str | None) -> ColumnElement[bool]:
+    return ReviewRound.project_id.is_(None) if project_id is None else ReviewRound.project_id == project_id
+
+
+async def samples_to_check(db: AsyncSession, practice_id: str, *, project_id: str | None = None) -> dict[str, int]:
     rows = await db.execute(
         select(ReviewRound.level_group, func.count())
         .select_from(RoundNote)
@@ -105,6 +110,7 @@ async def samples_to_check(db: AsyncSession, practice_id: str) -> dict[str, int]
         .join(Note, Note.id == RoundNote.note_id)
         .where(
             RoundNote.practice_id == practice_id,
+            round_scope(project_id),
             Note.status != VOIDED,
             RoundNote.sampled.is_(True),
             RoundNote.result.is_(None),

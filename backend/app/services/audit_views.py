@@ -9,7 +9,7 @@ from app.core.deps import Actor
 from app.models import Note
 from app.models.quality import AuditProject
 from app.services.audit_log import record_access
-from app.services.audit_projects import practice_projects, project_for, refuse_non_auditor
+from app.services.audit_projects import practice_projects, project_for, refuse_non_reviewer
 from app.services.audit_reports import (
     AuditFigures,
     audit_figures,
@@ -27,7 +27,7 @@ OPENED = "opened bulk audit project"
 
 
 async def project_list(db: AsyncSession, actor: Actor) -> dict[str, Any]:
-    refuse_non_auditor(actor)
+    refuse_non_reviewer(actor)
     names = await provider_names(db, actor.practice_id)
     projects = await practice_projects(db, actor.practice_id)
     groups = await visit_groups(db, Note.project_id.in_([project.id for project in projects])) if projects else []

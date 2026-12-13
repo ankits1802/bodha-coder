@@ -24,12 +24,21 @@ from app.models.review_rounds import (
     ReviewRound,
     RoundNote,
 )
+from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes_for
 from app.services.finding import VISIT_KIND
 from app.services.level_doubt import DOUBT_KEYS, doubt_cap, doubt_signs, least_certain
 from app.services.placement import SETTLED_STATUSES
-from app.services.round_members import advance, assign_samples, live_member, locked_round, reading_closed, release
+from app.services.round_members import (
+    advance,
+    assign_samples,
+    live_member,
+    locked_round,
+    reading_closed,
+    release,
+    round_scope,
+)
 from app.services.round_sampling import sample_size, stratified_sample
 
 __all__ = [
@@ -68,27 +77,32 @@ class Drawn:
 
     @property
     def detail(self) -> str:
-        return f"{self.round.level_group}: {self.sampled} of {self.notes} at {self.round.percent}%"
+        scope = f" in project {self.round.project_id}" if self.round.project_id else ""
+        return f"{self.round.level_group}{scope}: {self.sampled} of {self.notes} at {self.round.percent}%"
 
 
 def percent_for(practice: Practice, group: str) -> int:
     return practice.sample_percent_lower if group == BILLED_LOWER else practice.sample_percent_correct
 
 
-async def open_round(db: AsyncSession, practice_id: str, group: str) -> ReviewRound | None:
+async def open_round(
+    db: AsyncSession, practice_id: str, group: str, *, project_id: str | None = None
+) -> ReviewRound | None:
     return await db.scalar(
         select(ReviewRound).where(
             ReviewRound.practice_id == practice_id,
+            round_scope(project_id),
             ReviewRound.level_group == group,
             ReviewRound.status.in_(OPEN_ROUND_STATUSES),
         )
     )
 
 
-def _waiting(practice_id: str, group: str) -> list[Any]:
+def _waiting(practice_id: str, group: str, project_id: str | None) -> list[Any]:
     live = exists().where(RoundNote.note_id == Note.id, RoundNote.released_at.is_(None))
     return [
         Note.practice_id == practice_id,
+        in_scope(project_id),
         Note.status == "ready",
         Note.sampleable.is_(True),
         Note.level_group == group,
@@ -97,33 +111,38 @@ def _waiting(practice_id: str, group: str) -> list[Any]:
     ]
 
 
-async def waiting_notes(db: AsyncSession, practice_id: str, group: str) -> list[str]:
-    query = select(Note.id).where(*_waiting(practice_id, group)).order_by(Note.due_at, Note.id).limit(MAX_ROUND_NOTES)
+async def waiting_notes(db: AsyncSession, practice_id: str, group: str, project_id: str | None) -> list[str]:
+    waiting = _waiting(practice_id, group, project_id)
+    query = select(Note.id).where(*waiting).order_by(Note.due_at, Note.id).limit(MAX_ROUND_NOTES)
     return list(await db.scalars(query))
 
 
-async def waiting_count(db: AsyncSession, practice_id: str, group: str) -> int:
-    return await db.scalar(select(func.count()).select_from(Note).where(*_waiting(practice_id, group))) or 0
+async def waiting_count(db: AsyncSession, practice_id: str, group: str, *, project_id: str | None = None) -> int:
+    waiting = _waiting(practice_id, group, project_id)
+    return await db.scalar(select(func.count()).select_from(Note).where(*waiting)) or 0
 
 
-async def draw_round(db: AsyncSession, actor: Actor, group: str) -> ReviewRound:
+async def draw_round(db: AsyncSession, actor: Actor, group: str, *, project_id: str | None = None) -> ReviewRound:
     _check_group(group)
-    drawn = await draw_for_practice(db, actor.own_practice, group, drawn_by=actor.user.id)
+    practice = actor.own_practice
+    drawn = await draw_for_practice(db, practice, group, drawn_by=actor.user.id, project_id=project_id)
     record_activity(db, actor, ROUND_DRAWN, practice_id=drawn.round.practice_id, detail=drawn.detail)
     await db.commit()
     return drawn.round
 
 
-async def draw_for_practice(db: AsyncSession, practice: Practice, group: str, *, drawn_by: str | None) -> Drawn:
+async def draw_for_practice(
+    db: AsyncSession, practice: Practice, group: str, *, drawn_by: str | None, project_id: str | None = None
+) -> Drawn:
     percent = percent_for(practice, group)
     if percent <= 0:
         raise Conflict(SAMPLING_OFF)
-    if await open_round(db, practice.id, group) is not None:
+    if await open_round(db, practice.id, group, project_id=project_id) is not None:
         raise Conflict(ROUND_OPEN)
-    note_ids = await waiting_notes(db, practice.id, group)
+    note_ids = await waiting_notes(db, practice.id, group, project_id)
     if not note_ids:
         raise Conflict(NOTHING_TO_SAMPLE)
-    round_ = await _new_round(db, practice, group, drawn_by=drawn_by)
+    round_ = await _new_round(db, practice, group, drawn_by=drawn_by, project_id=project_id)
     size = sample_size(len(note_ids), percent)
     by_code, rng = await _by_visit_code(db, note_ids), random.Random(round_.seed)
     sampled = set(stratified_sample(by_code, size, rng)) | await _risk_picks(db, by_code, rng)
@@ -163,16 +182,17 @@ async def round_for(db: AsyncSession, actor: Actor, round_id: str) -> ReviewRoun
     return round_
 
 
-async def round_view(db: AsyncSession, actor: Actor, group: str) -> dict[str, Any]:
+async def round_view(db: AsyncSession, actor: Actor, group: str, *, project_id: str | None = None) -> dict[str, Any]:
     _check_group(group)
     practice = actor.own_practice
-    round_ = await open_round(db, practice.id, group)
+    round_ = await open_round(db, practice.id, group, project_id=project_id)
     return {
         "level_group": group,
+        "project_id": project_id,
         "percent": percent_for(practice, group),
-        "waiting": await waiting_count(db, practice.id, group),
+        "waiting": await waiting_count(db, practice.id, group, project_id=project_id),
         "round": await _round_detail(db, round_) if round_ else None,
-        "ended": round_ is None and await _last_ended(db, practice.id, group),
+        "ended": round_ is None and await _last_ended(db, practice.id, group, project_id),
     }
 
 
@@ -181,9 +201,12 @@ def _check_group(group: str) -> None:
         raise NotFound("no such group")
 
 
-async def _new_round(db: AsyncSession, practice: Practice, group: str, *, drawn_by: str | None) -> ReviewRound:
+async def _new_round(
+    db: AsyncSession, practice: Practice, group: str, *, drawn_by: str | None, project_id: str | None
+) -> ReviewRound:
     round_ = ReviewRound(
         practice_id=practice.id,
+        project_id=project_id,
         level_group=group,
         percent=percent_for(practice, group),
         pass_percent=practice.sample_pass_percent,
@@ -261,10 +284,10 @@ async def _by_visit_code(db: AsyncSession, note_ids: list[str]) -> dict[str, lis
     return dict(grouped)
 
 
-async def _last_ended(db: AsyncSession, practice_id: str, group: str) -> bool:
+async def _last_ended(db: AsyncSession, practice_id: str, group: str, project_id: str | None) -> bool:
     last = await db.scalar(
         select(ReviewRound.status)
-        .where(ReviewRound.practice_id == practice_id, ReviewRound.level_group == group)
+        .where(ReviewRound.practice_id == practice_id, round_scope(project_id), ReviewRound.level_group == group)
         .order_by(ReviewRound.created_at.desc())
         .limit(1)
     )

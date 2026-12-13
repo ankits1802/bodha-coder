@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
-from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, CHANGED, LEVEL_CORRECT
+from app.models.review_rounds import CHANGED
+from app.models.tables import AUDITED
 from app.services.audit_guard import is_audit_note
 from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
@@ -15,15 +16,21 @@ from app.services.estimates import impact_cents
 from app.services.findings import Finding
 from app.services.override_reasons import agrees_with_bodha
 from app.services.round_members import leave_if_moved, lock_open_rounds, sampling_closed
-from app.services.routing import choices_for, claim, has_diagnosis_codes, is_sampleable, level_group, place
+from app.services.routing import (
+    choices_for,
+    claim,
+    has_diagnosis_codes,
+    is_sampleable,
+    level_group,
+    place,
+    without_provider,
+)
 from app.services.same_visits import open_same_visits, same_visit_partners
 
 SETTLED_STATUSES = ("approved", "exported")
 KEPT_ANSWER = "keep"
 READY = "ready"
-FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED)
-AUDIT_HEADLINES = {BILLED_HIGHER: "Billed too high", BILLED_LOWER: "Billed too low", LEVEL_CORRECT: "Level correct"}
-AUDIT_UNLEVELLED = "Visit level not confirmed"
+FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED, AUDITED)
 
 
 def finding_from(row: Suggestion) -> Finding:
@@ -76,9 +83,7 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     if note.status != READY or note.current_analysis_id is None:
         return
     findings = await current_findings(db, note)
-    if is_audit_note(note):
-        _place_for_audit(note, findings)
-        return
+    audit = is_audit_note(note)
     billed = await latest_codes(db, note.id, "billed")
     diagnoses = has_diagnosis_codes(billed)
     same_visit = bool(await open_same_visits(db, note))
@@ -86,12 +91,13 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
         findings,
         flagged=note.flag_reason is not None,
         cleared=note.compliance_cleared_by is not None,
-        awaiting_provider=await awaiting_provider(db, note.id),
+        awaiting_provider=not audit and await awaiting_provider(db, note.id),
         billed_diagnoses=diagnoses,
         returned=note.returned_at is not None,
         same_visit=same_visit,
     )
-    note.lane, note.lane_reason, note.headline = placement.lane, placement.reason, placement.headline
+    placed = without_provider(placement) if audit else placement
+    note.lane, note.lane_reason, note.headline = placed.lane, placed.reason, placed.headline
     decisions = await current_decisions(db, note.id)
     departed = not agrees_with_bodha(findings, decisions)
     note.level_group = level_group(findings)
@@ -126,12 +132,6 @@ async def locked_visit_partners(db: AsyncSession, notes: Sequence[Note]) -> list
 async def refresh_placements(db: AsyncSession, notes: Sequence[Note]) -> None:
     for note in notes:
         await refresh_placement(db, note)
-
-
-def _place_for_audit(note: Note, findings: list[Finding]) -> None:
-    note.lane, note.lane_reason, note.sampleable = None, None, False
-    note.level_group = level_group(findings)
-    note.headline = AUDIT_HEADLINES.get(note.level_group or "", AUDIT_UNLEVELLED)
 
 
 async def _kept_from_sampling(db: AsyncSession, note: Note) -> bool:

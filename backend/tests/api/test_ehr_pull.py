@@ -348,3 +348,16 @@ async def test_purging_a_practice_removes_its_keys_connections_runs_and_document
             count = await db.scalar(select(func.count()).select_from(table).where(table.practice_id == practice.id))
             assert count == 0, table.__tablename__
     assert (await harness.client.get(jwks_path)).status_code == 404
+
+
+async def test_a_visit_on_a_day_without_a_code_set_is_refused_at_intake(harness, ehr):
+    practice = await connected(harness)
+    visit(ehr, start="2024-03-14T09:30:00-06:00")
+    ehr.binaries["Binary/b1"] = (NOTE_PDF, "application/pdf")
+    ehr.documents.append(document("d1"))
+
+    assert await poll(harness) == 0
+
+    reasons = {row["document_id"]: (row["outcome"], row["reason"]) for row in await documents(harness, practice)}
+    assert reasons == {"d1": ("refused", "no_code_set")}
+    assert await _notes(practice.id) == []

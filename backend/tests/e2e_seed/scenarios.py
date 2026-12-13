@@ -54,8 +54,12 @@ async def upload_day(run: SeedRun) -> dict[str, Any]:
 
 async def audit_day(run: SeedRun) -> dict[str, Any]:
     practice = await run.practice("Audit Clinic")
+    await turn_audit_off(run.api, practice)
     officer = await run.member(practice, name="Morgan Officer", role="compliance", two_step=True)
+    coder = await run.member(practice, name="Casey Coder", role="coder")
     provider = await run.provider(practice, name="Elena Varga", npi=VARGA_NPI)
+    for account in (officer, coder):
+        await adopt_signature(run.api, await practice_caller(account, practice.id), name=account.name)
     notes = [
         SyntheticNote("Mara", "Lindqvist", "billed_too_high", provider),
         SyntheticNote("Owen", "Halvorsen", "matches", provider),
@@ -63,6 +67,7 @@ async def audit_day(run: SeedRun) -> dict[str, Any]:
     folder = Path(tempfile.mkdtemp(prefix=f"bodha-e2e-{run.marker}-"))
     return {
         "officer": officer.view(),
+        "coder": coder.view(),
         "provider": provider.view(),
         "files": write_pdfs(folder, notes),
         "patients": [note.patient for note in notes],

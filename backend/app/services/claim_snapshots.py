@@ -24,6 +24,7 @@ from app.services.override_reasons import departs_from_bodha
 __all__ = [
     "Approver",
     "approver_of",
+    "decision_records",
     "latest_snapshots",
     "note_snapshots",
     "original_billed",
@@ -61,7 +62,7 @@ async def write_snapshot(
     claim = with_pointers(codes, resolved_pointers(tables, codes, note.service_date))
     analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
     texts = current_texts(await note_texts(db, note.id))
-    decisions = await _decision_records(db, note, {finding.key: finding for finding in findings})
+    decisions = await decision_records(db, note, findings)
     snapshot = ApprovedClaim(
         practice_id=note.practice_id,
         note_id=note.id,
@@ -173,10 +174,11 @@ async def _billed_history(db: AsyncSession, note_id: str) -> BilledHistory:
     )
 
 
-async def _decision_records(db: AsyncSession, note: Note, findings: Mapping[str, Finding]) -> list[dict[str, Any]]:
+async def decision_records(db: AsyncSession, note: Note, findings: Sequence[Finding]) -> list[dict[str, Any]]:
+    keyed = {finding.key: finding for finding in findings}
     names = await member_names(db, note.practice_id)
     rows = await db.scalars(select(Decision).where(Decision.note_id == note.id).order_by(Decision.created_at))
-    return [_decision_record(row, findings.get(row.suggestion_key), names) for row in rows]
+    return [_decision_record(row, keyed.get(row.suggestion_key), names) for row in rows]
 
 
 def _decision_record(row: Decision, finding: Finding | None, names: Mapping[str, str]) -> dict[str, Any]:

@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.models.review_rounds import LEVEL_GROUPS
 from app.models.tables import QUEUE_STATUSES
-from app.services.audit_guard import outside_audits
+from app.services.audit_guard import in_scope, outside_audits
 from app.services.batch_progress import recent_batches
 from app.services.finding import VISIT_KIND
 from app.services.request_activity import ASKED
@@ -59,24 +59,29 @@ class QueueFilter:
     overdue: bool = False
     long_wait: bool = False
     sort: str = DUE_SORT
+    project_id: str | None = None
 
 
 LONG_WAIT_VIEW = QueueFilter(lane=PROVIDER_LANE, reason=WAITING_ON_PROVIDER, long_wait=True)
 
 
-async def lane_counts(db: AsyncSession, practice_id: str, *, now: datetime | None = None) -> dict[str, dict[str, int]]:
-    return await _ready_counts(db, practice_id, Note.lane, LANES, now=now)
+async def lane_counts(
+    db: AsyncSession, practice_id: str, *, now: datetime | None = None, project_id: str | None = None
+) -> dict[str, dict[str, int]]:
+    return await _ready_counts(db, practice_id, Note.lane, LANES, in_scope(project_id), now=now)
 
 
-async def group_counts(db: AsyncSession, practice_id: str, *, now: datetime | None = None) -> dict[str, dict[str, int]]:
-    return await _ready_counts(db, practice_id, Note.level_group, LEVEL_GROUPS, now=now)
+async def group_counts(
+    db: AsyncSession, practice_id: str, *, now: datetime | None = None, project_id: str | None = None
+) -> dict[str, dict[str, int]]:
+    return await _ready_counts(db, practice_id, Note.level_group, LEVEL_GROUPS, in_scope(project_id), now=now)
 
 
 async def provider_reason_counts(
-    db: AsyncSession, practice_id: str, *, now: datetime | None = None
+    db: AsyncSession, practice_id: str, *, now: datetime | None = None, project_id: str | None = None
 ) -> dict[str, dict[str, int]]:
-    provider_lane = Note.lane == PROVIDER_LANE
-    return await _ready_counts(db, practice_id, Note.lane_reason, PROVIDER_REASONS, provider_lane, now=now)
+    provider_lane = (Note.lane == PROVIDER_LANE, in_scope(project_id))
+    return await _ready_counts(db, practice_id, Note.lane_reason, PROVIDER_REASONS, *provider_lane, now=now)
 
 
 async def _ready_counts(
@@ -90,7 +95,7 @@ async def _ready_counts(
     soon = (now or utcnow()) + DUE_SOON
     rows = await db.execute(
         select(column, func.count(), func.count().filter(Note.due_at <= soon))
-        .where(Note.practice_id == practice_id, Note.status == "ready", outside_audits(), *conditions)
+        .where(Note.practice_id == practice_id, Note.status == "ready", *conditions)
         .group_by(column)
     )
     found = {key: {"total": total, "due_soon": due} for key, total, due in rows}
@@ -104,7 +109,7 @@ def queue_query(practice_id: str, wanted: QueueFilter, *, now: datetime | None =
         .where(
             Note.practice_id == practice_id,
             Note.status.in_(QUEUE_STATUSES),
-            outside_audits(),
+            in_scope(wanted.project_id),
             *_conditions(wanted, now or utcnow()),
         )
     )
@@ -165,18 +170,18 @@ async def count_of(db: AsyncSession, query: Select[Any]) -> int:
     return await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
 
 
-async def failed_count(db: AsyncSession, practice_id: str) -> int:
-    query = select(Note.id).where(Note.practice_id == practice_id, Note.status == "failed", outside_audits())
+async def failed_count(db: AsyncSession, practice_id: str, *, project_id: str | None = None) -> int:
+    query = select(Note.id).where(Note.practice_id == practice_id, Note.status == "failed", in_scope(project_id))
     return await count_of(db, query)
 
 
-async def queue_counts(db: AsyncSession, practice_id: str) -> dict[str, Any]:
+async def queue_counts(db: AsyncSession, practice_id: str, *, project_id: str | None = None) -> dict[str, Any]:
     return {
-        "lanes": await lane_counts(db, practice_id),
-        "provider_reasons": await provider_reason_counts(db, practice_id),
-        "groups": await group_counts(db, practice_id),
-        "all_total": await count_of(db, queue_query(practice_id, QueueFilter())),
-        "failed": await failed_count(db, practice_id),
+        "lanes": await lane_counts(db, practice_id, project_id=project_id),
+        "provider_reasons": await provider_reason_counts(db, practice_id, project_id=project_id),
+        "groups": await group_counts(db, practice_id, project_id=project_id),
+        "all_total": await count_of(db, queue_query(practice_id, QueueFilter(project_id=project_id))),
+        "failed": await failed_count(db, practice_id, project_id=project_id),
         "page_size": PAGE_SIZE,
     }
 

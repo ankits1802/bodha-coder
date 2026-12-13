@@ -252,6 +252,7 @@ def test_the_inbox_is_sorted_into_visit_days_and_rejects():
         f"{inbox}rejected/2026-11-27/abc.pdf",
         f"{inbox}loose.pdf",
         f"{inbox}varga/20-11-2026/d.pdf",
+        f"{inbox}varga/2024-03-14/e.pdf",
     ]
 
     found = sort_inbox(inbox, keys, config, date(2026, 11, 27))
@@ -263,6 +264,7 @@ def test_the_inbox_is_sorted_into_visit_days_and_rejects():
     assert found.rejects == (
         (f"{inbox}loose.pdf", "files go in <provider folder>/<YYYY-MM-DD>/<file>.pdf or .docx"),
         (f"{inbox}varga/20-11-2026/d.pdf", "20-11-2026 is not a date (YYYY-MM-DD)"),
+        (f"{inbox}varga/2024-03-14/e.pdf", "No code set for dates of service before 1 Oct 2024"),
     )
 
 

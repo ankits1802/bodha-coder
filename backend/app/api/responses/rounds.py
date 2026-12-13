@@ -29,6 +29,7 @@ class RoundDetail(View):
 
 class GroupRound(View):
     level_group: SampledGroup
+    project_id: str | None
     percent: int
     waiting: int
     round: RoundDetail | None

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import hold_transaction_lock
 from app.models import VOIDED, Analysis, Note, NoteChange
+from app.models.tables import AUDITED
 from app.services.remittance_matching import same_patient
 from app.services.routing import SAME_VISIT_LANE_REASON
 
@@ -28,7 +29,7 @@ __all__ = [
 
 SEPARATE_VISITS = "separate_visit"
 READY = "ready"
-READ_STATUSES = (READY, "approved", "exported")
+READ_STATUSES = (READY, "approved", "exported", AUDITED)
 LOCK_NAME = "visit:{practice}:{provider}:{day}"
 READ_PATIENT = Analysis.report["patient"]["name"].astext
 

@@ -33,6 +33,7 @@ async def outside_ai_notes(db: AsyncSession, practice_id: str, first: date, afte
         .where(
             Note.practice_id == practice_id,
             Note.status != VOIDED,
+            outside_audits(),
             Note.service_date >= first,
             Note.service_date < after,
         )

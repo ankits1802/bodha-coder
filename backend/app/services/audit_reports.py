@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Analysis, Note, utcnow
 from app.models.quality import AUDIT_CLOSED, AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
+from app.models.tables import AUDITED
 from app.services.audit_guard import outside_audits
 from app.services.audit_rows import VisitGroup
 from app.services.estimates import money
@@ -52,6 +53,7 @@ class AuditFigures:
     read: int
     failed: int
     unread: int
+    audited: int
     level_correct: int
     billed_higher: int
     billed_lower: int
@@ -65,14 +67,15 @@ def audit_figures(groups: Sequence[VisitGroup]) -> AuditFigures:
     read = [group for group in groups if group.read]
     outcomes: Counter[str | None] = Counter()
     for group in read:
-        outcomes[group.level_group] += group.visits
-    differences = [(group.difference(), group.visits) for group in read if group.level_group == BILLED_HIGHER]
+        outcomes[group.outcome] += group.visits
+    differences = [(group.difference(), group.visits) for group in read if group.outcome == BILLED_HIGHER]
     compared = [group for group in read if group.coder and group.bodha]
     return AuditFigures(
         total=sum(group.visits for group in groups),
         read=sum(group.visits for group in read),
         failed=sum(group.visits for group in groups if group.status == FAILED),
         unread=sum(group.visits for group in groups if group.status in UNREAD_STATUSES),
+        audited=sum(group.visits for group in groups if group.status == AUDITED),
         level_correct=outcomes[LEVEL_CORRECT],
         billed_higher=outcomes[BILLED_HIGHER],
         billed_lower=outcomes[BILLED_LOWER],
@@ -89,6 +92,7 @@ def figures_view(figures: AuditFigures) -> dict[str, Any]:
         "read": figures.read,
         "failed": figures.failed,
         "unread": figures.unread,
+        "audited": figures.audited,
         "level_correct": figures.level_correct,
         "billed_higher": figures.billed_higher,
         "billed_lower": figures.billed_lower,

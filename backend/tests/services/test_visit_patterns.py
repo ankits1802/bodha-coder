@@ -47,6 +47,23 @@ def test_five_visits_or_six_split_across_months_providers_or_birth_dates_are_not
     assert patients_seen_often(five + months + providers + births) == []
 
 
+def test_a_visit_without_a_birth_date_never_joins_two_patients_of_the_same_name_together():
+    undated = _visits(ORTIZ, "Ada Okafor", [1])
+    first = _visits(ORTIZ, "Ada Okafor", [2, 3, 4], born=BORN)
+    second = _visits(ORTIZ, "Ada Okafor", [5, 6, 7], born=date(1990, 1, 1))
+
+    assert patients_seen_often(undated + first + second) == []
+
+
+def test_a_visit_without_a_birth_date_joins_the_one_patient_of_that_name():
+    undated = _visits(ORTIZ, "Ada Okafor", [1])
+    dated = _visits(ORTIZ, "Ada Okafor", [2, 3, 4, 5, 6], born=BORN)
+
+    [found] = patients_seen_often(undated + dated)
+
+    assert [visit.service_date.day for visit in found.visits] == [1, 2, 3, 4, 5, 6]
+
+
 def test_an_unnamed_visit_counts_for_no_one():
     assert patients_seen_often(_visits(ORTIZ, "", [1, 2, 3, 4, 5, 6])) == []
 
@@ -83,7 +100,11 @@ def test_a_share_is_the_99310_visits_over_every_subsequent_nursing_facility_visi
         (CodeShare(100, 22), CodeShare(1000, 180), "in_range"),
         (CodeShare(100, 12), CodeShare(1000, 180), "in_range"),
         (CodeShare(9, 9), CodeShare(1000, 180), "few"),
-        (CodeShare(100, 50), CodeShare(0, 0), "few"),
+        (CodeShare(100, 50), CodeShare(0, 0), "no_baseline"),
+        (CodeShare(100, 50), CodeShare(9, 2), "no_baseline"),
+        (CodeShare(100, 23), CodeShare(1000, 180), "in_range"),
+        (CodeShare(1000, 231), CodeShare(1000, 180), "above"),
+        (CodeShare(100, 36), CodeShare(1000, 180), "far_above"),
     ],
 )
 def test_a_provider_stands_against_the_practice_share(own, practice, standing):

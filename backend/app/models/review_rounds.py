@@ -23,14 +23,17 @@ class ReviewRound(IdMixin, Base):
         one_of("level_group", SAMPLED_GROUPS),
         one_of("status", ROUND_STATUSES),
         Index(
-            "uq_review_rounds_open_group",
+            "uq_review_rounds_open_scope",
             "practice_id",
+            "project_id",
             "level_group",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("status IN ('checking', 'approvable')"),
         ),
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("audit_projects.id"))
     level_group: Mapped[str] = mapped_column(String(16))
     percent: Mapped[int] = mapped_column(SmallInteger)
     pass_percent: Mapped[int] = mapped_column(SmallInteger)

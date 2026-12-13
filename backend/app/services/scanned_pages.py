@@ -13,12 +13,13 @@ from app.adapters.pdf_text import DocumentUnreadable
 from app.core.db import exclusive_job
 from app.models import CLOSED_STATUSES, Note, OcrRun, Practice, new_id
 from app.models.ocr_runs import OCR_NOT_NEEDED, OCR_READ, OCR_REFUSED
+from app.models.tables import AUDITED
 from app.services.page_words import WORDS_TYPE, current_run, words_file
 
 __all__ = ["OCR_NOTE_STATUSES", "OCR_PAGE_CAP", "notes_awaiting_ocr", "read_scanned_pages"]
 
 OCR_PAGE_CAP = 20
-OCR_NOTE_STATUSES = ("ready", "approved", "exported")
+OCR_NOTE_STATUSES = ("ready", "approved", "exported", AUDITED)
 OCR_LOCK = "scanned page reading"
 
 

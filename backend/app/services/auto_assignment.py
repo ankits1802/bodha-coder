@@ -13,7 +13,7 @@ from app.core.roles import CODER_ROLE
 from app.models import Note, NoteChange, Practice, User
 from app.models.tables import QUEUE_STATUSES
 from app.services.assignment import ASSIGNED, ASSIGNEE_FIELD
-from app.services.audit_guard import is_audit_note, outside_audits
+from app.services.audit_guard import in_scope
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.memberships import active_members
 from app.services.note_change_history import record_note_change
@@ -102,7 +102,7 @@ async def assign_on_placement(db: AsyncSession, note: Note) -> None:
     if not settings.on or not await _assignable(db, note):
         return
     await hold_transaction_lock(db, LOCK_PREFIX + note.practice_id)
-    coder = await _next_coder(db, note.practice_id, settings.coders)
+    coder = await _next_coder(db, note, settings.coders)
     if coder is None:
         return
     record_note_change(db, None, note, ASSIGNEE_FIELD, old=None, new=coder.id)
@@ -111,7 +111,7 @@ async def assign_on_placement(db: AsyncSession, note: Note) -> None:
 
 
 async def _assignable(db: AsyncSession, note: Note) -> bool:
-    if note.status != READY or note.lane == COMPLIANCE_LANE or is_audit_note(note):
+    if note.status != READY or note.lane == COMPLIANCE_LANE:
         return False
     if await db.scalar(select(Note.assigned_to).where(Note.id == note.id)) is not None:
         return False
@@ -123,7 +123,8 @@ async def _assignable(db: AsyncSession, note: Note) -> bool:
     return by_hand is None
 
 
-async def _next_coder(db: AsyncSession, practice_id: str, chosen: Sequence[str]) -> Coder | None:
+async def _next_coder(db: AsyncSession, note: Note, chosen: Sequence[str]) -> Coder | None:
+    practice_id = note.practice_id
     coders = [coder for coder in await active_coders(db, practice_id) if not chosen or coder.id in chosen]
     if not coders:
         return None
@@ -133,7 +134,7 @@ async def _next_coder(db: AsyncSession, practice_id: str, chosen: Sequence[str])
             Note.practice_id == practice_id,
             Note.assigned_to.in_([coder.id for coder in coders]),
             Note.status.in_(QUEUE_STATUSES),
-            outside_audits(),
+            in_scope(note.project_id),
         )
         .group_by(Note.assigned_to)
     )

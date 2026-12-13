@@ -4,9 +4,10 @@ from datetime import date
 
 from app.core.db import SessionFactory
 from app.services.expenditure import month_to_date
+from tests.api.audit_helpers import PROJECT_NAME, file_for, project_id, upload_into
 from tests.api.spend_helpers import UNLISTED, Run, figures, figures_of, hq_headers, record_runs, utc
 from tests.batches import NoteFile, add_provider, note_ids_by_file, upload_batch
-from tests.builders import FILE_NAME, Harness, practice_with_provider, upload_note
+from tests.builders import BILLED, FILE_NAME, Harness, practice_with_provider, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
 
 PATH = "/api/hq/expenditure"
@@ -134,3 +135,34 @@ async def test_the_month_so_far_is_the_spend_report_from_the_first_of_the_month_
         early = await month_to_date(db, date(2026, 11, 11))
     assert whole == {"from": "2026-11-01", "to": "2026-11-30", "cost_usd": 2.14, "unpriced_analyses": 1}
     assert early == {"from": "2026-11-01", "to": "2026-11-11", "cost_usd": 1.8, "unpriced_analyses": 1}
+
+
+async def test_a_practice_s_spend_is_split_between_regular_work_and_each_audit_project(harness):
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    project = await project_id(harness, practice)
+    audited = file_for(1)
+    assert (await upload_into(harness, practice, project, {audited: BILLED})).status_code == 200
+    notes = await note_ids_by_file(harness, practice)
+    listed = await harness.client.get(f"/api/audits/{project}/notes", headers=practice.admin)
+    audited_id = next(item["id"] for item in listed.json()["items"] if item["file_name"] == audited)
+    await record_runs(notes[FILE_NAME], [Run("succeeded", utc("2026-11-05T09:00:00"), 200_000, 0, 100_000)])
+    await record_runs(
+        audited_id,
+        [
+            Run("superseded", utc("2026-11-06T09:00:00"), 400_000, 0, 200_000),
+            Run("succeeded", utc("2026-11-07T09:00:00"), 400_000, 0, 200_000),
+        ],
+    )
+
+    hq = await hq_headers(harness)
+    report = await harness.client.get(PATH, headers=hq, params={**NOVEMBER, "practice_id": practice.id})
+
+    [row] = report.json()["practices"]
+    assert [(item["project_id"], item["project_name"], item["analyses"], item["cost_usd"]) for item in row["work"]] == [
+        (None, None, 1, 0.1),
+        (project, PROJECT_NAME, 2, 0.4),
+    ]
+    assert [(item["name"], item["analyses"], item["cost_usd"]) for item in row["providers"]] == [
+        ("Elena Varga", 3, 0.5)
+    ]

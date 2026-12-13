@@ -13,8 +13,9 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid
 from app.models import AddendumRequest, CodeSet, Decision, Note, Provider, utcnow
 from app.models.review_rounds import AGREED, CHANGED
-from app.services.audit_guard import refuse_audit_note
+from app.services.audit_guard import is_audit_note
 from app.services.audit_log import record_access
+from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
 from app.services.compliance_queries import FLAGGER_REFUSED
@@ -57,6 +58,7 @@ __all__ = [
 ]
 
 APPROVED_REASON = "approved"
+ROUND_REASON = "round"
 UNCONFIRMED_REFUSAL = (
     "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"
 )
@@ -82,6 +84,7 @@ class Signing:
     event: str
     statement: str
     basis: str | None = None
+    round_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -125,7 +128,6 @@ async def _signed_approval(
     db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing, *, held: Set[str] | None
 ) -> Approval:
     note = await open_note(db, actor, note_id)
-    refuse_audit_note(note)
     if note.lane == "compliance" and signing.event == APPROVAL_EVENT:
         raise Conflict(AWAITING_COMPLIANCE)
     signature = await person_signature(db, actor)
@@ -134,6 +136,9 @@ async def _signed_approval(
     codes = await current_claim(db, note)
     if not codes:
         raise Conflict("there are no codes to bill")
+    if is_audit_note(note):
+        await _audit_verdict(db, actor, note, codes, findings, signing=signing)
+        return Approval(note, findings, None)
     final_set = await _final_set(db, actor, note, codes, signing.reason)
     note.status, note.lane, note.lane_reason, note.headline = "approved", None, None, "Approved"
     note.approved_by, note.approved_at, note.returned_at = actor.user.id, utcnow(), None
@@ -144,6 +149,14 @@ async def _signed_approval(
     record_access(db, actor, "approved", note_id=note.id, detail=" · ".join(part for part in parts if part)[:300])
     request = await level_request(db, actor, note, snapshot=snapshot, findings=findings)
     return Approval(note, findings, request)
+
+
+async def _audit_verdict(
+    db: AsyncSession, actor: Actor, note: Note, codes: tuple[Code, ...], findings: list[Finding], *, signing: Signing
+) -> None:
+    verdict = Verdict(ROUND_REASON if signing.round_id else signing.reason, signing.round_id)
+    row = await record_verdict(db, note, codes, findings, by=approver_of(actor), verdict=verdict)
+    record_access(db, actor, AUDITED_ACTION, note_id=note.id, detail=verdict_detail(row))
 
 
 async def approve_many(

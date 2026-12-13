@@ -257,7 +257,8 @@ async def reopen_many(body: BulkReopenBody, db: Db, actor: Approver) -> dict[str
 async def retry_failed(
     body: RetryBody, db: Db, actor: Annotated[Actor, Depends(require(*NOTE_KEEPERS))]
 ) -> dict[str, list[str]]:
-    return {"queued": await review_actions.retry_failed(db, actor, body.note_ids)}
+    queued = await review_actions.retry_failed(db, actor, body.note_ids, project_id=body.project_id)
+    return {"queued": queued}
 
 
 @router.post("/{note_id}/retry", response_model=NoteState)

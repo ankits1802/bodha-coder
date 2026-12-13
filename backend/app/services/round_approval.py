@@ -43,6 +43,7 @@ class RoundPlan:
     signing: Signing
     raise_level: bool
     held: frozenset[str]
+    asks_provider: bool
 
 
 @dataclass(frozen=True)
@@ -79,10 +80,12 @@ async def _plan(db: AsyncSession, actor: Actor, round_: ReviewRound, page: list[
         select(RoundNote.id).where(RoundNote.round_id == round_.id, RoundNote.checked_by == actor.user.id).limit(1)
     )
     statement = ROUND_STATEMENT if checked is not None else SHARED_ROUND_STATEMENT
-    signing = Signing(APPROVED_REASON, APPROVAL_EVENT, statement, basis=f"round {round_.id}")
-    raise_level = round_.level_group == BILLED_LOWER and actor.own_practice.ask_raise_approval
+    signing = Signing(APPROVED_REASON, APPROVAL_EVENT, statement, basis=f"round {round_.id}", round_id=round_.id)
+    audit = round_.project_id is not None
+    raise_level = round_.level_group == BILLED_LOWER and (audit or actor.own_practice.ask_raise_approval)
     notes = list((await db.scalars(select(Note).where(Note.id.in_(page)))).all())
-    return RoundPlan(round_.id, round_.level_group, signing, raise_level, frozenset(await held_note_ids(db, notes)))
+    held = frozenset(await held_note_ids(db, notes))
+    return RoundPlan(round_.id, round_.level_group, signing, raise_level, held, asks_provider=raise_level and not audit)
 
 
 async def _page(db: AsyncSession, round_id: str) -> list[str]:
@@ -114,7 +117,7 @@ async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: Rou
     same = note.current_analysis_id == member.analysis_id and note.level_group == plan.level_group
     if note.status != "ready" or not note.sampleable or not same or note.id in plan.held:
         return False
-    return not plan.raise_level or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
+    return not plan.asks_provider or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
 
 
 async def _finish(db: AsyncSession, actor: Actor, round_id: str, counts: tuple[int, int]) -> bool:

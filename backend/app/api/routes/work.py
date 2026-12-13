@@ -23,7 +23,7 @@ from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.roles import APPROVERS, COMPLIANCE, NOTE_READERS, STAFF_ROLES
 from app.models import utcnow
-from app.services import provider_month, queue_views, today_figures, worklists
+from app.services import audit_projects, provider_month, queue_views, today_figures, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QueueFilter
@@ -60,8 +60,10 @@ async def queue(
     overdue: bool = False,
     long_wait: bool = False,
     sort: QueueSort = DUE_SORT,
+    project_id: Annotated[str | None, Query(max_length=36)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
+    project = await audit_projects.project_to_review(db, actor, project_id) if project_id else None
     wanted = QueueFilter(
         lane=lane,
         reason=reason,
@@ -73,13 +75,17 @@ async def queue(
         overdue=overdue,
         long_wait=long_wait,
         sort=sort,
+        project_id=project_id,
     )
     query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
-    record_access(db, actor, "listed notes", detail=f"lane {lane or 'all'}, {len(rows)} rows")
+    scope = f" in project {project_id}" if project_id else ""
+    record_access(db, actor, "listed notes", detail=f"lane {lane or 'all'}{scope}, {len(rows)} rows")
     await db.commit()
     total = await worklists.count_of(db, query)
-    return {"items": rows, "total": total, **await worklists.queue_counts(db, actor.practice_id)}
+    counts = await worklists.queue_counts(db, actor.practice_id, project_id=project_id)
+    reference = {"id": project.id, "name": project.name} if project else None
+    return {"items": rows, "total": total, **counts, "project": reference}
 
 
 @router.get("/queue-views", response_model=QueueViews)

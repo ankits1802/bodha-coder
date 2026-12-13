@@ -7,12 +7,13 @@ import pytest
 from app.codes.billing_codes import Code
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
-from app.services.audit_notes import report_cell, why_view
+from app.services.audit_notes import why_view
 from app.services.audit_projects import billed_in_scope, checked_codes
 from app.services.audit_reports import audit_figures, project_state
 from app.services.audit_rows import AuditVisit, VisitGroup
-from app.services.coder_levels import CoderRow, coder_rows, matched_levels
-from app.services.estimates import claim_estimate
+from app.services.audit_workbook import audited_level_text, checklist_text, report_cell, report_row, status_text
+from app.services.coder_levels import CoderRow, coder_rows, matched_levels, row_matches
+from app.services.estimates import claim_estimate, estimate_difference
 
 DAY = date(2026, 10, 14)
 LATER = date(2026, 10, 15)
@@ -25,14 +26,17 @@ def _visit(note_id: str, *, billed: str | None, bodha: str | None, **rest) -> Au
         patient_name=rest.pop("patient", "Marisol Reyes"),
         birth_date=None,
         file_name=rest.pop("file_name", f"{note_id}.pdf"),
-        status="ready",
+        status=rest.pop("status", "ready"),
         level_group="level_correct",
         place_code="11",
         analysis_id=f"analysis-{note_id}",
         billed=billed,
         bodha=bodha,
         coder=None,
-        read=True,
+        read=rest.pop("read", True),
+        audited=rest.pop("audited", None),
+        outcome=rest.pop("outcome", "level_correct"),
+        modifier_missing=rest.pop("modifier_missing", False),
     )
 
 
@@ -42,8 +46,10 @@ def _group(level_group: str | None, billed: str | None, bodha: str | None, **res
         status=rest.pop("status", "ready"),
         read=rest.pop("read", True),
         level_group=level_group,
+        outcome=rest.pop("outcome", level_group),
         billed=billed,
         bodha=bodha,
+        audited=rest.pop("audited", None),
         coder=rest.pop("coder", None),
         place_code="11",
         year=rest.pop("year", DAY.year),
@@ -121,9 +127,10 @@ def test_the_why_keeps_only_the_four_known_elements_and_well_formed_values():
 
     assert (why["mdm_level"], why["basis"], why["time_minutes"]) == ("Moderate", "MDM", None)
     assert why["levels"] == [
-        {"element": "problems", "needed": "High", "shown": "Moderate", "met": False},
-        {"element": "time", "needed": 40, "shown": 25, "met": None},
+        {"element": "problems", "needed": "High", "shown": "Moderate", "met": False, "component": None},
+        {"element": "time", "needed": 40, "shown": 25, "met": None, "component": None},
     ]
+    assert (why["recommendation"], why["checklist"]) == (None, [])
 
 
 def test_a_project_s_codes_are_cpt_codes_once_each_and_every_visit_is_none():
@@ -194,3 +201,90 @@ def test_coder_levels_match_by_patient_only_among_the_notes_of_that_day():
 
     assert matched_levels([CoderRow(None, "Pike, Jonah", DAY, "99213")], [same_day, other_day]) == {"n9": "99213"}
     assert matched_levels([CoderRow(None, "Jonah Pike", LATER, "99215")], [same_day, other_day]) == {"n10": "99215"}
+
+
+def test_the_figures_follow_the_audited_level_where_a_verdict_was_recorded():
+    kept = _group("billed_higher", "99215", "99214", outcome="level_correct", audited="99215", status="audited")
+    confirmed = _group("billed_higher", "99215", "99214", audited="99214", status="audited", visits=2)
+
+    figures = audit_figures([kept, confirmed, CORRECT])
+
+    assert (figures.audited, figures.level_correct, figures.billed_higher) == (3, 2, 2)
+    assert figures.revert == 2 * (_medicare("99215") - _medicare("99214"))
+
+
+def test_a_consultation_pair_without_fees_is_not_priced_rather_than_zero():
+    assert estimate_difference((Code("99244", "CPT"),), (Code("99245", "CPT"),), "11", DAY) is None
+    assert estimate_difference((Code("99254", "CPT"),), (Code("99223", "CPT"),), "21", DAY) is None
+    figures = audit_figures([_group("billed_higher", "99245", "99244"), _group("billed_higher", "99223", "99254")])
+    assert (figures.revert, figures.unpriced) == (Decimal(0), 2)
+
+
+def test_a_line_unpriced_on_both_sides_leaves_the_difference_of_the_rest():
+    drug = Code("J3490", "CPT")
+    found = estimate_difference((Code("99214", "CPT"), drug), (Code("99215", "CPT"), drug), "11", DAY)
+    assert found == _medicare("99214") - _medicare("99215")
+
+
+def test_the_workbook_row_names_each_table_status_and_the_audited_level():
+    why = {
+        "analysis-n1": {
+            "levels": [
+                {"element": "problems", "component": "present"},
+                {"element": "data", "component": "not_required"},
+                {"element": "risk", "component": "absent"},
+            ],
+            "recommendation": "Document the risk discussed.",
+            "checklist": [
+                {"table": "Table A", "item": "Stable / uncomplicated", "mark": "yes"},
+                {"table": "Table B", "item": "Independent Historian", "mark": "not_mentioned"},
+            ],
+        }
+    }
+    visit = _visit("n1", billed="99215", bodha="99214", outcome="billed_higher")
+
+    row = report_row(visit, why)
+
+    assert row[2:8] == [
+        "Required component present",
+        "Not required",
+        "Required component absent",
+        "99215",
+        "Billed higher",
+        "99214 (not yet audited)",
+    ]
+    assert row[11:13] == [
+        "Document the risk discussed.",
+        "Stable / uncomplicated – Yes; Independent Historian – Not mentioned",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("changes", "status", "level"),
+    [
+        ({"read": False, "outcome": None}, "Not read", "99214 (not yet audited)"),
+        ({"outcome": None}, "Visit level not confirmed", "99214 (not yet audited)"),
+        ({"modifier_missing": True}, "Missing modifier", "99214 (not yet audited)"),
+        ({"status": "audited", "audited": "99215"}, "Level correct", "99215"),
+        ({"status": "audited"}, "Level correct", "No visit code"),
+    ],
+)
+def test_the_workbook_status_and_audited_level_texts(changes, status, level):
+    visit = _visit("n1", billed="99215", bodha="99214", **changes)
+
+    assert (status_text(visit), audited_level_text(visit)) == (status, level)
+    assert checklist_text([]) is None
+
+
+def test_a_coder_file_prefers_the_coder_code_column_over_a_plain_code():
+    content = "File name,Code,Coder code\na.pdf,99215,99214\n"
+
+    assert coder_rows(content.encode()) == [CoderRow("a.pdf", None, None, "99214")]
+
+
+def test_two_coder_rows_for_one_note_each_count_as_matched_and_the_later_one_is_kept():
+    named = _visit("n1", billed="99215", bodha="99214")
+    rows = [CoderRow("n1.pdf", None, None, "99214"), CoderRow("n1.pdf", None, None, "99213")]
+
+    assert row_matches(rows, [named]) == ["n1", "n1"]
+    assert matched_levels(rows, [named]) == {"n1": "99213"}

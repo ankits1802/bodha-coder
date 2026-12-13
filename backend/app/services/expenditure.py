@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Invalid, NotFound
 from app.core.model_prices import usd_from_microusd
 from app.models import Analysis, Note, Organization, Practice, Provider
+from app.models.quality import AuditProject
 from app.services.plans import PER_CHART
 from app.services.service_tiers import TIER_RATES_CENTS
 
@@ -58,6 +59,8 @@ class SpendRow:
     unpriced: int
     tier: str = ""
     custom_rate: int | None = None
+    project_id: str | None = None
+    project_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -151,15 +154,40 @@ def _chart_rate(practice: PracticeRef) -> int | None:
 
 
 def _practice_view(practice: PracticeRef, group: list[SpendRow]) -> dict[str, Any]:
-    providers = sorted(group, key=lambda row: (-row.cost_microusd, row.provider_name, row.provider_id))
     return {
         "id": practice.id,
         "name": practice.name,
         "plan": practice.plan,
         "chart_rate_cents": _chart_rate(practice),
         **spend_figures(group),
-        "providers": [{"id": row.provider_id, "name": row.provider_name, **spend_figures([row])} for row in providers],
+        "providers": _providers(group),
+        "work": _work(group),
     }
+
+
+def _providers(group: list[SpendRow]) -> list[dict[str, Any]]:
+    found = _grouped(group, lambda row: (row.provider_id, row.provider_name))
+    ordered = sorted(found.items(), key=lambda item: (-_cost(item[1]), item[0][1], item[0][0]))
+    return [{"id": key[0], "name": key[1], **spend_figures(rows)} for key, rows in ordered]
+
+
+def _work(group: list[SpendRow]) -> list[dict[str, Any]]:
+    found = _grouped(group, lambda row: (row.project_id, row.project_name))
+    ordered = sorted(found.items(), key=lambda item: (item[0][0] is not None, -_cost(item[1]), item[0][1] or ""))
+    return [{"project_id": key[0], "project_name": key[1], **spend_figures(rows)} for key, rows in ordered]
+
+
+def _grouped(
+    group: list[SpendRow], key: Callable[[SpendRow], tuple[Any, Any]]
+) -> dict[tuple[Any, Any], list[SpendRow]]:
+    found: dict[tuple[Any, Any], list[SpendRow]] = {}
+    for row in group:
+        found.setdefault(key(row), []).append(row)
+    return found
+
+
+def _cost(rows: list[SpendRow]) -> int:
+    return sum(row.cost_microusd for row in rows)
 
 
 def _rank(cost: int, row: SpendRow) -> tuple[int, str, str]:
@@ -192,11 +220,14 @@ async def _spend_rows(db: AsyncSession, conditions: list[ColumnElement[bool]]) -
             func.count(Analysis.id).filter(Analysis.cost_microusd.is_(None)),
             Practice.service_tier,
             Practice.chart_rate_cents,
+            Note.project_id,
+            AuditProject.name,
         )
         .select_from(Analysis)
         .join(Note, Note.id == Analysis.note_id)
         .join(Practice, Practice.id == Note.practice_id)
         .join(Provider, Provider.id == Note.provider_id)
+        .outerjoin(AuditProject, AuditProject.id == Note.project_id)
         .where(CONSUMED_TOKENS, *conditions)
         .group_by(
             Note.practice_id,
@@ -206,14 +237,23 @@ async def _spend_rows(db: AsyncSession, conditions: list[ColumnElement[bool]]) -
             Practice.chart_rate_cents,
             Note.provider_id,
             Provider.name,
+            Note.project_id,
+            AuditProject.name,
         )
     )
     return [_spend_row(tuple(row)) for row in rows.all()]
 
 
 def _spend_row(values: tuple[Any, ...]) -> SpendRow:
-    names, counts, (tier, custom_rate) = values[:5], values[5:11], values[11:]
-    return SpendRow(*names, *(int(count) for count in counts), tier=tier, custom_rate=custom_rate)
+    names, counts, (tier, custom_rate, project_id, project_name) = values[:5], values[5:11], values[11:]
+    return SpendRow(
+        *names,
+        *(int(count) for count in counts),
+        tier=tier,
+        custom_rate=custom_rate,
+        project_id=project_id,
+        project_name=project_name,
+    )
 
 
 async def _unpriced_models(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> list[str]:

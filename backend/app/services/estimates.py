@@ -41,7 +41,7 @@ def estimate_difference(
 ) -> Decimal | None:
     after = claim_estimate(final, place_code, service_date)
     before = claim_estimate(billed, place_code, service_date)
-    if after is None or before is None:
+    if after is None or before is None or sorted(after.unpriced) != sorted(before.unpriced):
         return None
     return after.total - before.total
 
