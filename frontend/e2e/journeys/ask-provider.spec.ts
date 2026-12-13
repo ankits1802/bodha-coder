@@ -31,8 +31,8 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(heading(page, day.note.patient)).toBeVisible();
-  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.specificity })).toBeVisible();
-  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.finding })).toBeVisible();
+  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.specificity, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.finding, exact: true })).toBeVisible();
   const leaveGap = page.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.leaveOutLabel(GAP_WORDS)}`) });
   await leaveGap.click();
   await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
@@ -60,7 +60,7 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expect(page).toHaveURL(/[?&]tab=fix/);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
   for (const group of [REVIEW_TEXT.fix.groups.finding, REVIEW_TEXT.fix.groups.specificity]) {
-    await expect(page.getByRole("region", { name: group }).getByText(REVIEW_TEXT.fix.asked, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: group, exact: true }).getByText(REVIEW_TEXT.fix.asked, { exact: true })).toBeVisible();
   }
 
   const questions = await nextMessage(day.provider.email, asksProvider(day.practice));
