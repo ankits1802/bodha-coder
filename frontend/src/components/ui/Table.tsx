@@ -1,21 +1,22 @@
 "use client";
 
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
-import { useOverflowing } from "./useOverflowing";
+import { fadeClass, isScrolling, useScrollEdges, type PinnedEdge } from "./useScrollEdges";
 
 interface TableProps {
   label: string;
   minWidth?: "sm" | "md" | "lg" | "xl";
+  pinned?: PinnedEdge;
   children: ReactNode;
 }
 
 const MIN_WIDTHS = { sm: "min-w-105", md: "min-w-160", lg: "min-w-205", xl: "min-w-300" } as const;
 
-export function Table({ label, minWidth = "md", children }: TableProps) {
-  const [scroller, overflowing] = useOverflowing<HTMLDivElement>();
-  const scrolling = overflowing ? { role: "region", "aria-label": label, tabIndex: 0 } : {};
+export function Table({ label, minWidth = "md", pinned, children }: TableProps) {
+  const [scroller, edges] = useScrollEdges<HTMLDivElement>();
+  const scrolling = isScrolling(edges) ? { role: "region", "aria-label": label, tabIndex: 0 } : {};
   return (
-    <div ref={scroller} className="relative overflow-x-auto" {...scrolling}>
+    <div ref={scroller} className={`relative overflow-x-auto ${fadeClass(edges, pinned)}`} {...scrolling}>
       <table aria-label={label} className={`w-full border-collapse ${MIN_WIDTHS[minWidth]}`}>
         {children}
       </table>
@@ -23,11 +24,15 @@ export function Table({ label, minWidth = "md", children }: TableProps) {
   );
 }
 
-export function Th({ className = "", ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
+interface ThProps extends ThHTMLAttributes<HTMLTableCellElement> {
+  wrap?: boolean;
+}
+
+export function Th({ className = "", wrap = false, ...rest }: ThProps) {
   return (
     <th
       scope="col"
-      className={`border-b border-separator px-3 py-2.75 text-left first:pl-4 last:pr-4 text-caption font-medium whitespace-nowrap text-secondary ${className}`}
+      className={`border-b border-separator px-3 py-2.75 text-left first:pl-4 last:pr-4 text-caption font-medium text-secondary ${wrap ? "min-w-16" : "whitespace-nowrap"} ${className}`}
       {...rest}
     />
   );

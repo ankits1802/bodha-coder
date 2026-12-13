@@ -9,24 +9,24 @@ const NUMBER = "text-right tabular-nums";
 export function InsightTable({ practices }: { practices: readonly PracticeInsight[] }) {
   const columns = words.columns;
   return (
-    <Table label={words.tableLabel} minWidth="xl">
+    <Table label={words.tableLabel} minWidth="lg">
       <thead>
         <tr>
           <Th>{columns.practice}</Th>
-          <Th className="text-right">{columns.notes}</Th>
-          <Th className="text-right">{columns.approved}</Th>
-          <Th className="text-right">{columns.onTime}</Th>
-          <Th className="text-right">{columns.matched}</Th>
-          <Th className="text-right">{columns.tooLow}</Th>
-          <Th className="text-right">{columns.tooHigh}</Th>
-          <Th className="text-right">{columns.diagnoses}</Th>
-          <Th className="text-right">{columns.difference}</Th>
+          <Th wrap className="text-right">{columns.notes}</Th>
+          <Th wrap className="text-right">{columns.approved}</Th>
+          <Th wrap className="text-right">{columns.onTime}</Th>
+          <Th wrap className="text-right">{columns.matched}</Th>
+          <Th wrap className="text-right">{columns.tooLow}</Th>
+          <Th wrap className="text-right">{columns.tooHigh}</Th>
+          <Th wrap className="text-right">{columns.diagnoses}</Th>
+          <Th wrap className="text-right">{columns.difference}</Th>
         </tr>
       </thead>
       <tbody>
         {practices.map((practice) => (
           <Tr key={practice.id}>
-            <Td className="text-body font-medium text-label">{practice.name}</Td>
+            <Td className="text-body font-medium whitespace-nowrap text-label">{practice.name}</Td>
             <Td className={NUMBER}>{formatCount(practice.notes)}</Td>
             <Td className={NUMBER}>{formatCount(practice.approved)}</Td>
             <Td className={NUMBER}>{formatPercent(ratio(practice.approved_on_time, practice.approved))}</Td>

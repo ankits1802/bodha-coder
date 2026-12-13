@@ -27,11 +27,10 @@ function placeOf(code: string | null, placeNames: Map<string, string>): string {
 export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, onRemove, onChanged }: ProvidersTableProps) {
   const columns = PROVIDER_TEXT.columns;
   return (
-    <Table label={PROVIDER_TEXT.tableLabel} minWidth="md">
+    <Table label={PROVIDER_TEXT.tableLabel} minWidth="md" pinned="end">
       <thead>
         <tr>
           <Th>{columns.name}</Th>
-          <Th>{columns.specialty}</Th>
           <Th>{columns.npi}</Th>
           <Th>{columns.place}</Th>
           <Th>{columns.channel}</Th>
@@ -44,23 +43,26 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
       <tbody>
         {providers.map((provider) => (
           <Tr key={provider.id} className={provider.active ? "" : "text-secondary"}>
-            <Td className="whitespace-nowrap font-medium">
-              {provider.name}
+            <Td className="whitespace-nowrap">
+              <span className="font-medium">{provider.name}</span>
               <span className="ml-1.5 rounded-chip bg-chip px-1.5 py-px text-micro font-semibold text-label-soft">
                 {provider.credential}
               </span>
-              {provider.active ? null : <span className="ml-2 text-footnote font-normal">{PROVIDER_TEXT.inactive}</span>}
+              {provider.active ? null : <span className="ml-2 text-footnote">{PROVIDER_TEXT.inactive}</span>}
+              <span className="block text-footnote text-secondary">
+                <span className="sr-only">{columns.specialty}: </span>
+                {provider.specialty ?? FORMAT_WORDS.empty}
+              </span>
             </Td>
-            <Td className="text-secondary">{provider.specialty ?? FORMAT_WORDS.empty}</Td>
-            <Td className="tabular-nums">
+            <Td className="whitespace-nowrap tabular-nums">
               {provider.npi ?? (
                 <TextButton tone="warn" onClick={() => onEdit(provider)}>
                   {PROVIDER_TEXT.addNpi}
                 </TextButton>
               )}
             </Td>
-            <Td className="text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
-            <Td className="text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
+            <Td className="whitespace-nowrap text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
+            <Td className="whitespace-nowrap text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
             <Td>
               <ProviderSignInCell provider={provider} onChanged={onChanged} />
             </Td>

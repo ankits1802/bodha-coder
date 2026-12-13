@@ -2,6 +2,7 @@ import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
 import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiScore, meatRows, specificityGaps } from "./cdiView";
+import { COMPLIANCE_SEVERITY } from "./findings";
 import { fixRowKey, noteFixes } from "./fixChoices";
 import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
@@ -120,14 +121,21 @@ export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
   return counts;
 }
 
+function holdsCriticalRisk(groups: ReviewGroups): boolean {
+  return groups.audit.some((row) => row.blocking && row.finding.kind === "audit_risk" && row.finding.severity === COMPLIANCE_SEVERITY);
+}
+
 export function tabItems(detail: TabSource, groups: ReviewGroups, current: ReviewTab): TabItem<ReviewTab>[] {
   const counts = tabCounts(detail, groups);
   const blocked = blockerCounts(blockers(groups));
   blocked.overview += detail.same_visits.length;
+  const critical = holdsCriticalRisk(groups);
   return shownTabs(detail, groups, current).map((value) => ({
     value,
     label: REVIEW_TEXT.tabs[value],
+    short: REVIEW_TEXT.shortTabs[value],
     count: counts[value],
     attention: blocked[value] > 0 ? REVIEW_TEXT.blockers.tab(blocked[value]) : null,
+    attentionTone: value === "audit" && critical ? "bad" : "warn",
   }));
 }

@@ -79,7 +79,7 @@ export function BillingTable({ rows, showClaims, onDetails }: { rows: BillingRow
             <Th>{words.patient}</Th>
             <Th>{words.provider}</Th>
             <Th>{words.codes}</Th>
-            <Th className="text-right">{words.estimate}</Th>
+            <Th wrap className="text-right">{words.estimate}</Th>
             <Th>{words.review}</Th>
             {showClaims ? <Th>{CLAIM_TEXT.column}</Th> : null}
             <Th>{words.approvedBy}</Th>

@@ -1,7 +1,7 @@
 "use client";
 
 import { StatusDot } from "@/components/ui/StatusDot";
-import { useOverflowing } from "@/components/ui/useOverflowing";
+import { fadeClass, isScrolling, useScrollEdges } from "@/components/ui/useScrollEdges";
 import { FORMAT_WORDS } from "@/lib/format";
 import { REVIEW_TEXT } from "../strings";
 import { COMPONENT_TONES, type LevelComponent, type LevelRow } from "../visitLevel";
@@ -23,10 +23,10 @@ function Met({ met, component }: { met: boolean | null; component: LevelComponen
 }
 
 export function VisitLevelRows({ rows }: { rows: LevelRow[] }) {
-  const [scroller, overflowing] = useOverflowing<HTMLDivElement>();
-  const scrolling = overflowing ? { role: "region", "aria-label": WORDS.tableLabel, tabIndex: 0 } : {};
+  const [scroller, edges] = useScrollEdges<HTMLDivElement>();
+  const scrolling = isScrolling(edges) ? { role: "region", "aria-label": WORDS.tableLabel, tabIndex: 0 } : {};
   return (
-    <div ref={scroller} className="overflow-x-auto" {...scrolling}>
+    <div ref={scroller} className={`overflow-x-auto ${fadeClass(edges)}`} {...scrolling}>
       <table aria-label={WORDS.tableLabel} className="w-full border-collapse">
         <thead>
           <tr>

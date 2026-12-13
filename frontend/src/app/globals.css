@@ -167,6 +167,7 @@
   --radius-panel: 14px;
   --radius-float: 16px;
   --radius-feature: 24px;
+  --spacing-fade: 2rem;
 
   --shadow-panel: 0 0 0 1px color-mix(in srgb, var(--color-shade) 6%, transparent), 0 2px 6px color-mix(in srgb, var(--color-shadow) 3%, transparent);
   --shadow-segment-on: 0 1px 3px color-mix(in srgb, var(--color-shadow) 12%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--color-shade) 4%, transparent);
@@ -330,6 +331,18 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@utility fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 var(--spacing-fade));
+}
+
+@utility fade-end {
+  mask-image: linear-gradient(to left, transparent, #000 var(--spacing-fade));
+}
+
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 var(--spacing-fade), #000 calc(100% - var(--spacing-fade)), transparent);
 }
 
 @utility hl-ok {

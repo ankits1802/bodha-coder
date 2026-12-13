@@ -91,4 +91,24 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Questions 3, 1 needs a decision" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "CDI 2" })).toBeInTheDocument();
   });
+
+  it("keeps the full name on a wide screen, hides the end of a long label on a phone, and colours a critical dot bad", () => {
+    render(
+      <Tabs
+        label="Findings"
+        tabs={[
+          { value: "overview", label: "Overview" },
+          { value: "audit", label: "Audit readiness", short: "Audit", count: 58, attention: "1 needs a decision", attentionTone: "bad" },
+        ]}
+        value="overview"
+        onChange={vi.fn()}
+      >
+        <p>Overview panel</p>
+      </Tabs>,
+    );
+    const audit = screen.getByRole("tab", { name: "Audit readiness 58, 1 needs a decision" });
+    expect(screen.getByText("readiness")).toHaveClass("max-sm:hidden");
+    expect(audit.querySelector(".bg-bad")).not.toBeNull();
+    expect(screen.getByRole("tab", { name: "Overview" }).querySelector(".max-sm\\:hidden")).toBeNull();
+  });
 });

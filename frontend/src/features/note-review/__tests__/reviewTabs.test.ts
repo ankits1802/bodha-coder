@@ -99,6 +99,19 @@ describe("what holds approval", () => {
     expect(items.find((item) => item.value === "fix")?.count).toBe(2);
   });
 
+  it("colours the Audit readiness dot bad while a critical risk holds the note, as the header and the score say, and names it Audit on a phone", () => {
+    const items = tabItems(detail, groups, "overview");
+    expect(items.map((item) => [item.value, item.attentionTone])).toEqual([
+      ["overview", "warn"],
+      ["cdi", "warn"],
+      ["audit", "bad"],
+      ["fix", "warn"],
+    ]);
+    expect(items.find((item) => item.value === "audit")?.short).toBe("Audit");
+    const coder = noteDetail(ALL);
+    expect(tabItems(coder, reviewGroups(coder), "overview").find((item) => item.value === "audit")?.attentionTone).toBe("warn");
+  });
+
   it("lists nothing when no item holds approval", () => {
     expect(blockers(reviewGroups(noteDetail([LOWER, QUERY])))).toEqual([]);
   });

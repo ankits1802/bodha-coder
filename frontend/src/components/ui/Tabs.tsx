@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { fadeClass, useScrollEdges } from "./useScrollEdges";
 
 export interface TabItem<V extends string> {
   value: V;
   label: string;
+  short?: string;
   count?: number | null;
   attention?: string | null;
+  attentionTone?: "warn" | "bad";
 }
+
+const ATTENTION_DOTS = { warn: "bg-warn", bad: "bg-bad" } as const;
 
 export type TabActivation = "automatic" | "manual";
 
@@ -40,11 +45,22 @@ function revealTab(box: HTMLElement | null, tab: HTMLElement | null | undefined)
   else if (place.right > shown.right) box.scrollLeft += place.right - shown.right;
 }
 
+function Name<V extends string>({ tab }: { tab: TabItem<V> }) {
+  const rest = tab.short && tab.label.startsWith(tab.short) ? tab.label.slice(tab.short.length) : "";
+  if (!rest) return <>{tab.label}</>;
+  return (
+    <>
+      {tab.short}
+      <span className="max-sm:hidden">{rest}</span>
+    </>
+  );
+}
+
 function TabLabel<V extends string>({ tab }: { tab: TabItem<V> }) {
   const counted = tab.count !== undefined && tab.count !== null;
   return (
     <>
-      {tab.label}
+      <Name tab={tab} />
       {counted ? (
         <>
           {" "}
@@ -54,7 +70,7 @@ function TabLabel<V extends string>({ tab }: { tab: TabItem<V> }) {
       {tab.attention ? (
         <>
           <span className="sr-only">, {tab.attention}</span>
-          <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-warn align-middle" />
+          <span aria-hidden="true" className={`ml-1.5 inline-block size-1.5 rounded-full align-middle ${ATTENTION_DOTS[tab.attentionTone ?? "warn"]}`} />
         </>
       ) : null}
     </>
@@ -65,7 +81,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
   const { label, tabs, value, onChange, activation = "automatic", headerClassName = "", panelClassName = "", actions, children } = props;
   const prefix = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const scroller = useRef<HTMLDivElement>(null);
+  const [scroller, edges] = useScrollEdges<HTMLDivElement>();
   const chosen = tabs.findIndex((tab) => tab.value === value);
 
   useEffect(() => {
@@ -84,7 +100,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
   return (
     <>
       <div className={headerClassName}>
-        <div ref={scroller} className="scroll-quiet -m-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto p-1">
+        <div ref={scroller} className={`scroll-quiet -m-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto p-1 ${fadeClass(edges)}`}>
           <div role="tablist" aria-label={label} className="inline-flex rounded-segment bg-control p-0.5">
             {tabs.map((tab, index) => {
               const on = tab.value === value;

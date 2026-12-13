@@ -26,7 +26,7 @@ const NAME_CELL = "sticky left-0 z-1 bg-surface";
 export function ProviderTable({ providers, month }: { providers: ProviderMonthRow[]; month: string }) {
   const words = INSIGHTS_TEXT.columns;
   return (
-    <Table label={INSIGHTS_TEXT.providersLabel(month)} minWidth="xl">
+    <Table label={INSIGHTS_TEXT.providersLabel(month)} minWidth="xl" pinned="start">
       <thead>
         <tr>
           <Th className={NAME_CELL}>{words.provider}</Th>

@@ -54,6 +54,7 @@ export const REVIEW_TEXT = {
   reviewLabel: "Coding review",
   tabsLabel: "Findings",
   tabs: { overview: "Overview", cdi: "CDI", audit: "Audit readiness", fix: "To fix" },
+  shortTabs: { overview: "Overview", cdi: "CDI", audit: "Audit", fix: "To fix" },
   nothingHere: "Nothing here.",
   noDetail: "No further detail",
   hero: {
