@@ -13,6 +13,7 @@ const BASE: HqPractice = {
   providers: 6,
   waiting: 0,
   renews_on: "2027-03-01",
+  plan_ended: false,
   closed_at: null,
   purge_after: null,
   purged_at: null,

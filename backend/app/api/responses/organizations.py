@@ -47,6 +47,7 @@ class OrganizationPracticeRow(View):
     status: PracticeStatus
     plan: PlanKey
     renews_on: str | None
+    plan_ended: bool
     combined_billing: bool
     users: int
     providers: int

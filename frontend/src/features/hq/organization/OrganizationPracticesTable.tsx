@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { practiceStandingView, renewalWords } from "@/components/shared/practices/practiceStanding";
 import { MenuButton } from "@/components/ui/MenuButton";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { Toggle } from "@/components/ui/Toggle";
 import type { OrganizationPracticeRow } from "@/lib/api/types";
-import { formatCalendarDay, formatCount } from "@/lib/format";
-import { PLAN_LABELS, PRACTICE_STATUS_LABELS } from "@/lib/labels";
+import { formatCount } from "@/lib/format";
+import { PLAN_LABELS } from "@/lib/labels";
 import { practiceHref } from "../practice/practiceTabs";
-import { PRACTICE_STATUS_TONES } from "../practiceStatus";
 import { HQ_TEXT } from "../strings";
 
 const words = HQ_TEXT.organization.practices;
@@ -24,6 +24,8 @@ type RowProps = Omit<OrganizationPracticesTableProps, "practices"> & { practice:
 
 function PracticeRow({ practice, editable, busy, onCombined, onRemove }: RowProps) {
   const changeable = editable && practice.open;
+  const standing = practiceStandingView(practice);
+  const renewal = renewalWords(practice);
   return (
     <Tr>
       <Td>
@@ -33,9 +35,7 @@ function PracticeRow({ practice, editable, busy, onCombined, onRemove }: RowProp
       </Td>
       <Td>
         {PLAN_LABELS[practice.plan]}
-        {practice.renews_on ? (
-          <span className="block text-footnote text-secondary">{HQ_TEXT.status.renews(formatCalendarDay(practice.renews_on, "year"))}</span>
-        ) : null}
+        {renewal ? <span className="block text-footnote text-secondary">{renewal}</span> : null}
       </Td>
       <Td className="text-right tabular-nums">{formatCount(practice.users)}</Td>
       <Td className="text-right tabular-nums">{formatCount(practice.providers)}</Td>
@@ -48,7 +48,7 @@ function PracticeRow({ practice, editable, busy, onCombined, onRemove }: RowProp
         />
       </Td>
       <Td>
-        <StatusDot size="cell" tone={PRACTICE_STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
+        <StatusDot size="cell" tone={standing.tone}>{standing.label}</StatusDot>
       </Td>
       <Td className="w-10">
         {editable ? (

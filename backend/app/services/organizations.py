@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deps import plan_ended_on
 from app.core.errors import NotFound
 from app.models import (
     CLOSED_STATUSES,
@@ -137,6 +138,7 @@ async def practice_rows(
             "status": practice.status,
             "plan": practice.plan,
             "renews_on": practice.renews_on.isoformat() if practice.renews_on else None,
+            "plan_ended": plan_ended_on(practice) is not None,
             "combined_billing": practice.combined_billing,
             "users": users.get(practice.id, 0),
             "providers": providers.get(practice.id, 0),

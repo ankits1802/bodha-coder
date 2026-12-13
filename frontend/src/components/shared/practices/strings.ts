@@ -7,4 +7,6 @@ export const PRACTICE_TEXT = {
   newPractice: "New practice",
   choice: (name: string, role: string) => `${name} · ${role}`,
   organization: (name: string) => `${name} · Organization`,
+  renews: (day: string) => `Renews ${day}`,
+  ended: (day: string) => `Ended ${day}`,
 } as const;

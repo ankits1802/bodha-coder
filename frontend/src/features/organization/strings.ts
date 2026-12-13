@@ -20,7 +20,6 @@ export const ORGANIZATION_TEXT = {
     newPractice: "New practice",
     addPerson: "Add person",
     columns: { practice: "Practice", plan: "Plan", combined: "Combined billing", users: "Users", providers: "Active providers", open: "Open" },
-    renews: (day: string) => `Renews ${day}`,
     combinedFor: (name: string) => `Combined billing for ${name}`,
     open: "Open",
     openFor: (name: string) => `Open ${name}`,

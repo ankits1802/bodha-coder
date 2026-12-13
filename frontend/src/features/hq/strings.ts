@@ -71,7 +71,7 @@ export const HQ_TEXT = {
       `${count === 1 ? "1 note" : `${count} notes`} could not be read${reason ? `: ${reason}` : ""}`,
     endsIn: (days: number) => (days === 1 ? "Plan ends tomorrow" : `Plan ends in ${days} days`),
     endsToday: "Plan ends today",
-    renewalPassed: "Renewal date passed",
+    planEnded: (day: string) => `Plan ended ${day}`,
     columns: { practice: "Practice", waiting: "Waiting", users: "Users", providers: "Providers" },
   },
   practices: {

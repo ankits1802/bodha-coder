@@ -10,6 +10,7 @@ export const LAKESIDE: HqPractice = {
   providers: 3,
   waiting: 4,
   renews_on: "2099-03-01",
+  plan_ended: false,
   time_zone: "America/Chicago",
   source: "self",
   signed_up_on: "2026-11-02",

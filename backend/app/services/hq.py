@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
 from app.core.calendar import today_in, zone_named
-from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
+from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor, plan_ended_on
 from app.core.errors import Conflict, Invalid, NotFound
 from app.core.roles import ADMIN_ROLE
 from app.models import (
@@ -82,9 +82,8 @@ async def overview(db: AsyncSession) -> dict[str, Any]:
     failed = await db.scalar(
         select(func.count()).select_from(Analysis).where(Analysis.finished_at >= since, Analysis.status == "failed")
     )
-    practices = await db.scalar(
-        select(func.count()).select_from(Practice).where(Practice.status.in_(ACTIVE_PRACTICE_STATUSES))
-    )
+    live = await db.scalars(select(Practice).where(Practice.status.in_(ACTIVE_PRACTICE_STATUSES)))
+    practices = sum(1 for practice in live if plan_ended_on(practice) is None)
     people = await db.scalar(
         select(func.count(func.distinct(PracticeMembership.user_id)))
         .join(User, User.id == PracticeMembership.user_id)
@@ -92,7 +91,7 @@ async def overview(db: AsyncSession) -> dict[str, Any]:
     )
     return {
         "organizations": await organization_count(db),
-        "practices": practices or 0,
+        "practices": practices,
         "people": people or 0,
         "read_last_24h": read or 0,
         "tokens_last_24h": spent["input_tokens"] + spent["output_tokens"],
@@ -157,6 +156,7 @@ def _practice_row(
         "seats": practice.seats,
         **{key: found.get(practice.id, 0) for key, found in counts.items()},
         "renews_on": practice.renews_on.isoformat() if practice.renews_on else None,
+        "plan_ended": plan_ended_on(practice) is not None,
         "closed_at": practice.closed_at.isoformat() if practice.closed_at else None,
         "purge_after": purge_after(practice.closed_at).isoformat() if practice.closed_at else None,
         "purged_at": practice.purged_at.isoformat() if practice.purged_at else None,

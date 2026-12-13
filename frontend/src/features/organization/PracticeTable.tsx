@@ -1,10 +1,11 @@
+import { practiceStandingView, renewalWords } from "@/components/shared/practices/practiceStanding";
 import { Button } from "@/components/ui/Button";
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { Toggle } from "@/components/ui/Toggle";
-import type { MyOrganizationPractice, PracticeStatus } from "@/lib/api/types";
-import { formatCalendarDay, formatCount } from "@/lib/format";
-import { PLAN_LABELS, PRACTICE_STATUS_LABELS } from "@/lib/labels";
+import type { MyOrganizationPractice } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
+import { PLAN_LABELS } from "@/lib/labels";
 import { ORGANIZATION_TEXT } from "./strings";
 
 interface PracticeTableProps {
@@ -16,15 +17,15 @@ interface PracticeTableProps {
 }
 
 const words = ORGANIZATION_TEXT.practices;
-const STATUS_TONES: Record<PracticeStatus, StatusTone> = {
-  trial: "low",
-  active: "ok",
-  ended: "bad",
-  blocked: "bad",
-  closed: "neutral",
-  purged: "neutral",
-};
 
+function StandingDot({ practice }: { practice: MyOrganizationPractice }) {
+  const standing = practiceStandingView(practice);
+  return (
+    <StatusDot size="cell" tone={standing.tone}>
+      {standing.label}
+    </StatusDot>
+  );
+}
 function PracticeAction({ practice, busy, onOpen, onGetAccess }: Omit<PracticeTableProps, "practices" | "onCombined"> & { practice: MyOrganizationPractice }) {
   if (!practice.open) return null;
   if (practice.my_role) {
@@ -63,15 +64,13 @@ export function PracticeTable({ practices, busy, onCombined, onOpen, onGetAccess
             <Td>
               <div className="flex flex-col gap-1">
                 <span className="text-body font-medium text-label">{practice.name}</span>
-                <StatusDot size="cell" tone={STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
+                <StandingDot practice={practice} />
               </div>
             </Td>
             <Td>
               <div className="flex flex-col">
                 <span className="text-body text-label">{PLAN_LABELS[practice.plan]}</span>
-                {practice.renews_on ? (
-                  <span className="text-subhead text-secondary">{words.renews(formatCalendarDay(practice.renews_on, "year"))}</span>
-                ) : null}
+                {practice.renews_on ? <span className="text-subhead text-secondary">{renewalWords(practice)}</span> : null}
               </div>
             </Td>
             <Td>

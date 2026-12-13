@@ -10815,6 +10815,10 @@
             "title": "Plan",
             "type": "string"
           },
+          "plan_ended": {
+            "title": "Plan Ended",
+            "type": "boolean"
+          },
           "providers": {
             "title": "Providers",
             "type": "integer"
@@ -10911,6 +10915,7 @@
           "providers",
           "waiting",
           "renews_on",
+          "plan_ended",
           "closed_at",
           "purge_after",
           "purged_at",
@@ -13371,6 +13376,10 @@
             "title": "Plan",
             "type": "string"
           },
+          "plan_ended": {
+            "title": "Plan Ended",
+            "type": "boolean"
+          },
           "providers": {
             "title": "Providers",
             "type": "integer"
@@ -13409,6 +13418,7 @@
           "status",
           "plan",
           "renews_on",
+          "plan_ended",
           "combined_billing",
           "users",
           "providers",
@@ -15044,6 +15054,10 @@
             "title": "Plan",
             "type": "string"
           },
+          "plan_ended": {
+            "title": "Plan Ended",
+            "type": "boolean"
+          },
           "providers": {
             "title": "Providers",
             "type": "integer"
@@ -15082,6 +15096,7 @@
           "status",
           "plan",
           "renews_on",
+          "plan_ended",
           "combined_billing",
           "users",
           "providers",

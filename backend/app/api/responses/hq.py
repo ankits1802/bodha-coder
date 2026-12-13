@@ -70,6 +70,7 @@ class HqPractice(View):
     providers: int
     waiting: int
     renews_on: str | None
+    plan_ended: bool
     closed_at: str | None
     purge_after: str | None
     purged_at: str | None

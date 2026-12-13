@@ -23,6 +23,7 @@ export function practiceRow(changes: Partial<MyOrganizationPractice> = {}): MyOr
     status: "active",
     plan: "per_chart",
     renews_on: "2027-01-15",
+    plan_ended: false,
     combined_billing: true,
     users: 4,
     providers: 3,

@@ -6188,6 +6188,7 @@ export interface components {
             organization_id: string | null;
             organization_name: string | null;
             plan: "trial" | "per_chart" | "enterprise";
+            plan_ended: boolean;
             providers: number;
             purge_after: string | null;
             purged_at: string | null;
@@ -6616,6 +6617,7 @@ export interface components {
             name: string;
             open: boolean;
             plan: "trial" | "per_chart" | "enterprise";
+            plan_ended: boolean;
             providers: number;
             renews_on: string | null;
             status: "trial" | "active" | "ended" | "blocked" | "closed" | "purged";
@@ -6845,6 +6847,7 @@ export interface components {
             name: string;
             open: boolean;
             plan: "trial" | "per_chart" | "enterprise";
+            plan_ended: boolean;
             providers: number;
             renews_on: string | null;
             status: "trial" | "active" | "ended" | "blocked" | "closed" | "purged";
