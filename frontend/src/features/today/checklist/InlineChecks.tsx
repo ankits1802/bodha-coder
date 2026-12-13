@@ -19,7 +19,7 @@ export function InlineChecks({ checks, lead, pending, onSave }: InlineChecksProp
   const [draft, setDraft] = useState<Checks>(() => withAllChecks(checks));
   const locked = useLockedChecks();
   return (
-    <div className="-mx-4.5 flex flex-col">
+    <div className="-mr-4.5 ml-3.5 flex flex-col">
       <CheckToggles checks={draft} locked={locked} onChange={(key, on) => setDraft((current) => ({ ...current, [key]: on }))} />
       <div className="flex justify-end border-t border-hairline px-4 pt-3">
         <Button size="sm" variant={lead ? "primary" : "secondary"} pending={pending} onClick={() => onSave(draft)}>

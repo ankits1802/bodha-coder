@@ -83,7 +83,7 @@ function MoreRow({ more, canUpload }: { more: MoreBatches; canUpload: boolean })
 
 export function BeingRead({ batches, more, placeNames, canUpload, canOpenQueue }: BeingReadProps) {
   return (
-    <section aria-labelledby="today-being-read" className="flex min-w-0 flex-[2_1_20rem] flex-col gap-3">
+    <section aria-labelledby="today-being-read" className="flex min-w-0 flex-[2_1_22rem] flex-col gap-3">
       <SectionHeader
         id="today-being-read"
         title={TODAY_TEXT.beingRead}

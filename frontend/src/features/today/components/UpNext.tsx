@@ -29,7 +29,7 @@ function SuggestedCode({ row }: { row: QueueRow }) {
 
 export function UpNext({ rows, placeNames }: { rows: QueueRow[]; placeNames: PlaceNames }) {
   return (
-    <section aria-labelledby="today-up-next" className="flex min-w-0 flex-[3_1_28rem] flex-col gap-3">
+    <section aria-labelledby="today-up-next" className="flex min-w-0 flex-[3_1_40rem] flex-col gap-3">
       <SectionHeader
         id="today-up-next"
         title={TODAY_TEXT.upNext}
