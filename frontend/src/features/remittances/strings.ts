@@ -4,7 +4,6 @@ export const REMITTANCE_TEXT = {
   title: "Remittances",
   subtitle: (count: string) => `${count} files`,
   upload: "Upload 835",
-  uploadLabel: "Choose an 835 file",
   uploaded: (count: string) => `${count} lines read`,
   filesTitle: "Files",
   filesLabel: "Remittance files",

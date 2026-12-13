@@ -13,10 +13,12 @@ const QUALIFIER_OPTIONS = ID_QUALIFIERS.map((value) => ({ value, label: value })
 interface ConnectionIdentityFieldsProps {
   draft: ConnectionDraft;
   errors: ConnectionErrors;
+  offersSftp: boolean;
   onChange: DraftChange;
 }
 
-export function ConnectionIdentityFields({ draft, errors, onChange }: ConnectionIdentityFieldsProps) {
+export function ConnectionIdentityFields({ draft, errors, offersSftp, onChange }: ConnectionIdentityFieldsProps) {
+  const transports = offersSftp ? TRANSPORTS : TRANSPORTS.filter((value) => value !== "sftp");
   const words = CLEARINGHOUSE_TEXT;
   return (
     <>
@@ -41,7 +43,7 @@ export function ConnectionIdentityFields({ draft, errors, onChange }: Connection
         <SegmentedControl<ClaimTransport>
           label={words.transport}
           value={draft.transport}
-          segments={TRANSPORTS.map((value) => ({ value, label: words.transports[value] }))}
+          segments={transports.map((value) => ({ value, label: words.transports[value] }))}
           onChange={(transport) => onChange({ transport })}
         />
       </div>

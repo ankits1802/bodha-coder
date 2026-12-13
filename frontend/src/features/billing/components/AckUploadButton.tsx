@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { Button } from "@/components/ui/Button";
+import { FileButton } from "@/components/ui/FileButton";
 import { useAction } from "@/hooks/useAction";
 import { uploadAcknowledgment } from "@/lib/api/claims";
 import type { AckUpload } from "@/lib/api/types";
@@ -13,12 +12,9 @@ function uploadNotice(result: AckUpload): string {
 }
 
 export function AckUploadButton({ onUploaded }: { onUploaded: (notice: string) => void }) {
-  const input = useRef<HTMLInputElement>(null);
   const upload = useAction(uploadAcknowledgment);
 
-  async function pick(files: FileList | null): Promise<void> {
-    const file = files?.[0] ?? null;
-    if (input.current) input.current.value = "";
+  async function pick([file]: File[]): Promise<void> {
     if (!file) return;
     const outcome = await upload.run(file);
     if (outcome.ok) onUploaded(uploadNotice(outcome.value));
@@ -26,18 +22,13 @@ export function AckUploadButton({ onUploaded }: { onUploaded: (notice: string) =
 
   return (
     <>
-      <input
-        ref={input}
-        type="file"
+      <FileButton
+        label={CLAIM_FILE_TEXT.upload}
         accept=".txt,.x12,.999,.277,.edi"
-        aria-label={CLAIM_FILE_TEXT.uploadLabel}
-        tabIndex={-1}
-        className="sr-only"
-        onChange={(event) => void pick(event.target.files)}
+        size="sm"
+        pending={upload.pending}
+        onFiles={(files) => void pick(files)}
       />
-      <Button size="sm" pending={upload.pending} onClick={() => input.current?.click()}>
-        {CLAIM_FILE_TEXT.upload}
-      </Button>
       {upload.error ? (
         <span role="alert" className="basis-full text-footnote text-bad-text">
           {upload.error}

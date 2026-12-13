@@ -12,6 +12,7 @@ import {
   connectionDraftFrom,
   connectionInputFrom,
   keepsSavedSecret,
+  sftpOffered,
   validateConnection,
   type ConnectionDraft,
   type ConnectionErrors,
@@ -30,7 +31,8 @@ interface ClearinghouseFormProps {
 
 export function ClearinghouseForm({ view, onSaved, onRemoved }: ClearinghouseFormProps) {
   const connection = view.connection;
-  const [draft, setDraft] = useState<ConnectionDraft>(() => connectionDraftFrom(connection));
+  const offersSftp = sftpOffered(connection, view.encryption_ready);
+  const [draft, setDraft] = useState<ConnectionDraft>(() => connectionDraftFrom(connection, offersSftp));
   const [errors, setErrors] = useState<ConnectionErrors>({});
   const save = useAction(saveClearinghouse);
   const formId = useId();
@@ -56,7 +58,7 @@ export function ClearinghouseForm({ view, onSaved, onRemoved }: ClearinghouseFor
             <InlineAlert tone="warn">{words.noKey}</InlineAlert>
           </div>
         ) : null}
-        <ConnectionIdentityFields draft={draft} errors={errors} onChange={change} />
+        <ConnectionIdentityFields draft={draft} errors={errors} offersSftp={offersSftp} onChange={change} />
         {sftp ? (
           <>
             <SftpFields draft={draft} errors={errors} secretSaved={keepsSavedSecret(draft, connection)} onChange={change} />
@@ -66,7 +68,7 @@ export function ClearinghouseForm({ view, onSaved, onRemoved }: ClearinghouseFor
         <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
           {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
           {connection ? <ClearinghouseActions connection={connection} onRemoved={onRemoved} /> : null}
-          <Button type="submit" variant="primary" pending={save.pending}>
+          <Button type="submit" pending={save.pending}>
             {words.save}
           </Button>
         </div>

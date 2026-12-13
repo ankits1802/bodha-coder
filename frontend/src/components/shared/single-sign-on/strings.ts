@@ -10,7 +10,7 @@ export const SSO_TEXT = {
   emailFormat: "Email address",
   downloadMetadata: "Download metadata",
   identityProvider: "Identity provider",
-  metadataFile: "Metadata file",
+  metadataFile: "Choose metadata file",
   metadataUrl: "Metadata URL",
   fetch: "Fetch",
   ssoUrl: "Sign-in URL",

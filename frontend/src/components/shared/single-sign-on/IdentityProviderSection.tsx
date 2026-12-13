@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { FILE_INPUT_CLASSES } from "@/components/ui/fieldStyles";
+import { FileButton } from "@/components/ui/FileButton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
@@ -24,9 +24,7 @@ export function IdentityProviderSection({ scope, provider, onImported, onRemoveC
   const [url, setUrl] = useState("");
   const read = useAction(readSsoMetadata);
 
-  async function readFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  async function readFile([file]: File[]): Promise<void> {
     if (!file) return;
     const outcome = await read.run(scope, { xml: await file.text() });
     if (outcome.ok) onImported(outcome.value);
@@ -40,11 +38,9 @@ export function IdentityProviderSection({ scope, provider, onImported, onRemoveC
   return (
     <section aria-label={SSO_TEXT.identityProvider} className="flex flex-col gap-4 border-t border-hairline px-4 py-4">
       <h3 className="m-0 text-body font-semibold">{SSO_TEXT.identityProvider}</h3>
-      <Field label={SSO_TEXT.metadataFile}>
-        {(control) => (
-          <input {...control} type="file" accept=".xml,application/xml,text/xml" onChange={(event) => void readFile(event)} className={FILE_INPUT_CLASSES} />
-        )}
-      </Field>
+      <div>
+        <FileButton label={SSO_TEXT.metadataFile} accept=".xml,application/xml,text/xml" pending={read.pending} onFiles={(files) => void readFile(files)} />
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <Field label={SSO_TEXT.metadataUrl} className="min-w-64 flex-1">
           {(control) => (

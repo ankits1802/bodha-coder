@@ -102,7 +102,6 @@ export const CLAIM_FILE_TEXT = {
   test: "Test",
   download: "Download",
   upload: "Upload response",
-  uploadLabel: "Clearinghouse response file",
   uploaded: (kind: string, accepted: number, rejected: number) => `${kind} read: ${accepted} accepted, ${rejected} rejected`,
   duplicate: "This response was already received",
 } as const;

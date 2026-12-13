@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { Button } from "@/components/ui/Button";
+import { FileButton } from "@/components/ui/FileButton";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
 import { importCoderLevels } from "@/lib/api/audits";
@@ -16,7 +15,6 @@ interface CoderImportProps {
 }
 
 export function CoderImport({ projectId, onImported }: CoderImportProps) {
-  const input = useRef<HTMLInputElement>(null);
   const action = useAction(importCoderLevels);
 
   async function chosen(file: File | undefined): Promise<void> {
@@ -27,21 +25,7 @@ export function CoderImport({ projectId, onImported }: CoderImportProps) {
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <input
-        ref={input}
-        type="file"
-        accept={CSV_ACCEPT}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="hidden"
-        onChange={(event) => {
-          void chosen(event.target.files?.[0]);
-          event.target.value = "";
-        }}
-      />
-      <Button onClick={() => input.current?.click()} pending={action.pending}>
-        {AUDIT_TEXT.coder.import}
-      </Button>
+      <FileButton label={AUDIT_TEXT.coder.import} accept={CSV_ACCEPT} pending={action.pending} onFiles={([file]) => void chosen(file)} />
       {action.error ? (
         <span role="alert">
           <StatusDot tone="bad">{action.error}</StatusDot>

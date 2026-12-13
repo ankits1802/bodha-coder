@@ -29,11 +29,15 @@ export interface ConnectionDraft {
 export type ConnectionErrors = Partial<Record<keyof ConnectionDraft, string>>;
 export type DraftChange = (change: Partial<ConnectionDraft>) => void;
 
-export function connectionDraftFrom(connection: ClearinghouseConnection | null): ConnectionDraft {
+export function sftpOffered(connection: ClearinghouseConnection | null, encryptionReady: boolean): boolean {
+  return encryptionReady || connection?.transport === "sftp";
+}
+
+export function connectionDraftFrom(connection: ClearinghouseConnection | null, offersSftp = true): ConnectionDraft {
   return {
     name: connection?.name ?? "",
     usage: connection?.usage ?? "test",
-    transport: connection?.transport ?? "sftp",
+    transport: connection?.transport ?? (offersSftp ? "sftp" : "portal"),
     sender_qualifier: connection?.sender_qualifier ?? "ZZ",
     sender_id: connection?.sender_id ?? "",
     receiver_qualifier: connection?.receiver_qualifier ?? "ZZ",

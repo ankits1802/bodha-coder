@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
-import { FILE_INPUT_CLASSES } from "@/components/ui/fieldStyles";
+import { FileButton } from "@/components/ui/FileButton";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TextArea } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
@@ -32,8 +32,7 @@ export function ImportDialog({ words, run, onClose, onImported }: ImportDialogPr
   const upload = useAction(run);
   const formId = useId();
 
-  async function readFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
+  async function readFile([file]: File[]): Promise<void> {
     if (!file) return;
     setCsv(await file.text());
     setMissing(false);
@@ -76,11 +75,9 @@ export function ImportDialog({ words, run, onClose, onImported }: ImportDialogPr
             />
           )}
         </Field>
-        <Field label={words.file}>
-          {(control) => (
-            <input {...control} type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event)} className={FILE_INPUT_CLASSES} />
-          )}
-        </Field>
+        <div>
+          <FileButton label={words.file} accept=".csv,text/csv" onFiles={(files) => void readFile(files)} />
+        </div>
         {upload.error ? <InlineAlert tone="bad">{upload.error}</InlineAlert> : null}
       </form>
     </Dialog>

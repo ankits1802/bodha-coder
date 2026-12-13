@@ -34,8 +34,8 @@ const SAVED: ClearinghouseConnection = {
   saved_at: "2026-11-27T10:00:00Z",
 };
 
-function view(connection: ClearinghouseConnection | null): ClearinghouseView {
-  return { connection, encryption_ready: true };
+function view(connection: ClearinghouseConnection | null, encryptionReady = true): ClearinghouseView {
+  return { connection, encryption_ready: encryptionReady };
 }
 
 function type(name: string, value: string): void {
@@ -107,5 +107,16 @@ describe("clearinghouse connection", () => {
     expect(screen.queryByRole("textbox", { name: "Host" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read host key" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Sender ID" })).toBeInTheDocument();
+  });
+
+  it("offers only a portal upload, with no warning, while this server cannot keep an SFTP secret, and saves with a grey button", async () => {
+    vi.mocked(getClearinghouse).mockResolvedValue(view(null, false));
+    render(<ClearinghouseSection />);
+    await screen.findByRole("textbox", { name: "Clearinghouse" });
+    expect(screen.queryByRole("radio", { name: "SFTP" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Portal upload" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("textbox", { name: "Host" })).not.toBeInTheDocument();
+    expect(screen.queryByText("SFTP connections are not available on this server yet")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).not.toHaveClass("bg-primary");
   });
 });

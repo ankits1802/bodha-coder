@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { Button } from "@/components/ui/Button";
+import { FileButton } from "@/components/ui/FileButton";
 import type { Action } from "@/hooks/useAction";
 import type { RemittanceUpload } from "@/lib/api/types";
 import { REMITTANCE_TEXT } from "../strings";
@@ -12,30 +11,19 @@ interface UploadRemittanceButtonProps {
 }
 
 export function UploadRemittanceButton({ upload, onUploaded }: UploadRemittanceButtonProps) {
-  const input = useRef<HTMLInputElement>(null);
-
-  async function pick(files: FileList | null): Promise<void> {
-    const file = files?.[0] ?? null;
-    if (input.current) input.current.value = "";
+  async function pick([file]: File[]): Promise<void> {
     if (!file) return;
     const outcome = await upload.run(file);
     if (outcome.ok) onUploaded(outcome.value);
   }
 
   return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        accept=".835,.edi,.txt,.x12"
-        aria-label={REMITTANCE_TEXT.uploadLabel}
-        tabIndex={-1}
-        className="sr-only"
-        onChange={(event) => void pick(event.target.files)}
-      />
-      <Button variant="primary" pending={upload.pending} onClick={() => input.current?.click()}>
-        {REMITTANCE_TEXT.upload}
-      </Button>
-    </>
+    <FileButton
+      label={REMITTANCE_TEXT.upload}
+      accept=".835,.edi,.txt,.x12"
+      variant="primary"
+      pending={upload.pending}
+      onFiles={(files) => void pick(files)}
+    />
   );
 }
