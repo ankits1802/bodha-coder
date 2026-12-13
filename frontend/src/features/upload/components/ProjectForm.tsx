@@ -67,9 +67,12 @@ export function ProjectForm({ draft, providers, problems, today, locked, onChang
         </div>
         {problems.includes("dates") ? <span className="text-footnote text-bad-text">{words.datesMissing}</span> : null}
       </fieldset>
-      <div className="flex items-center justify-between gap-3 rounded-field bg-page px-4 py-3">
-        <StatusDot tone="neutral">{SHARED_TEXT.audit.notContacted}</StatusDot>
-      </div>
+      <dl className="m-0 flex flex-col gap-1.5">
+        <dt className="text-subhead font-medium text-label">{words.contact}</dt>
+        <dd className="m-0 rounded-field bg-page px-4 py-3">
+          <StatusDot tone="neutral">{SHARED_TEXT.audit.notContacted}</StatusDot>
+        </dd>
+      </dl>
     </Panel>
   );
 }

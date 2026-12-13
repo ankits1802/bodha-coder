@@ -209,5 +209,5 @@ export const QUALITY_TEXT = {
   autoApproveFor: (name: string) => `Auto-approve ${name}`,
   blindTitle: "Blind audit",
   allCoded: "Every note in this audit is coded",
-  assignedBack: "Assigned to you",
+  assignedBack: "Training",
 } as const;

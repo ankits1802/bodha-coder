@@ -29,6 +29,7 @@ describe("HelpScreen", () => {
       "Review notes",
       "A note's tabs",
       "Ask the provider",
+      "Bulk audit",
       "Two-step verification and recovery codes",
       "Appearance",
       "Keyboard shortcuts",
@@ -38,6 +39,8 @@ describe("HelpScreen", () => {
     expect(screen.getByText(/the menu under your name in the sidebar/)).toBeInTheDocument();
     expect(screen.getByText("Search notes")).toBeInTheDocument();
     expect(screen.getByText("Approve")).toBeInTheDocument();
+    expect(screen.getByText(/choose a row of its Review panel/)).toBeInTheDocument();
+    expect(screen.queryByText(/Choose New project/)).not.toBeInTheDocument();
   });
 
   it("shows a viewer only what applies to them", async () => {

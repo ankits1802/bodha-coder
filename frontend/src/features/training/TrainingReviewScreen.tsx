@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { BlindCodingPanel } from "@/components/shared/blind-coding/BlindCodingPanel";
 import { useBlindSession } from "@/components/shared/blind-coding/useBlindSession";
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { BackLink } from "@/components/ui/BackLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
@@ -48,9 +48,7 @@ function TrainingReview({ sampleId }: { sampleId: string }) {
       <PageHeader
         title={TRAINING_TEXT.reviewTitle}
         actions={
-          <ButtonLink href="/training" size="sm" variant="plain">
-            {TRAINING_TEXT.back}
-          </ButtonLink>
+          <BackLink href="/training">{TRAINING_TEXT.back}</BackLink>
         }
       />
       {session.pdf.error ? <InlineAlert tone="bad">{session.pdf.error}</InlineAlert> : null}

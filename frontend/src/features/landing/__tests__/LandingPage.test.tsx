@@ -38,7 +38,10 @@ describe("LandingPage", () => {
     const trials = screen.getAllByRole("link", { name: LANDING_TEXT.startTrial });
     expect(trials).toHaveLength(4);
     for (const link of trials) expect(link).toHaveAttribute("href", "/sign-up");
-    expect(screen.getByRole("link", { name: LANDING_TEXT.nav.startFree })).toHaveAttribute("href", "/sign-up");
+    const navTrial = screen.getByRole("link", { name: LANDING_TEXT.nav.startFree });
+    expect(navTrial).toHaveAttribute("href", "/sign-up");
+    expect(navTrial).not.toHaveClass("bg-primary");
+    expect(trials[0]).toHaveClass("bg-primary");
     const [heroDemo, ...otherDemos] = screen.getAllByRole("button", { name: LANDING_TEXT.requestDemo });
     expect(otherDemos).toHaveLength(2);
     if (!heroDemo) throw new Error("no demo request button");

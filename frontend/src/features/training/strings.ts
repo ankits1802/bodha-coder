@@ -12,7 +12,7 @@ export const TRAINING_TEXT = {
   },
   reviewTitle: "Training",
   allCoded: "Every note in this set is coded",
-  back: "Assigned to you",
+  back: "Training",
   feedbackTitle: "How you compared",
   comparisonLabel: "Your codes, the final claim and Bodha",
   comparisonColumns: { element: "Element", yours: "Yours", claim: "Final claim", bodha: "Bodha" },

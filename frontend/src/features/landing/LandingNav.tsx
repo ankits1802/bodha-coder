@@ -36,7 +36,7 @@ export function LandingNav({ sectionBase = "" }: { sectionBase?: string }) {
           <Link href="/sign-in" className={`hidden whitespace-nowrap hover:text-label min-[360px]:inline ${styles.link}`}>
             {words.signIn}
           </Link>
-          <StartTrialButton size="sm" label={words.startFree} />
+          <StartTrialButton size="sm" variant="secondary" label={words.startFree} />
           <SectionMenu label={words.sections} links={menuLinks} />
         </div>
       </div>

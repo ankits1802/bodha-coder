@@ -2,9 +2,15 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import type { ButtonSize } from "@/components/ui/buttonStyles";
 import { SIGN_UP_PATH } from "@/lib/api/auth";
 
-export function StartTrialButton({ size = "lg", label }: { size?: ButtonSize; label: string }) {
+interface StartTrialButtonProps {
+  label: string;
+  size?: ButtonSize;
+  variant?: "primary" | "secondary";
+}
+
+export function StartTrialButton({ label, size = "lg", variant = "primary" }: StartTrialButtonProps) {
   return (
-    <ButtonLink href={SIGN_UP_PATH} variant="primary" size={size}>
+    <ButtonLink href={SIGN_UP_PATH} variant={variant} size={size}>
       {label}
     </ButtonLink>
   );

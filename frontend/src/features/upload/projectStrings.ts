@@ -27,6 +27,7 @@ export const PROJECT_UPLOAD_TEXT = {
     nameMissing: "Name the project",
     datesMissing: "Choose the dates of service",
     codesMissing: "Write at least one code",
+    contact: "Provider contact",
   },
   files: {
     title: "Notes",

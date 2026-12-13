@@ -30,7 +30,7 @@ function LegalHeader({ document, draft }: { document: LegalDocumentData; draft: 
       <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1.5 text-subhead text-secondary">
         <Fact term={LEGAL_TEXT.version} value={document.version} />
         <Fact term={LEGAL_TEXT.updated} value={formatCalendarDay(document.updated, "year")} />
-        <Fact term={LEGAL_TEXT.effective} value={LEGAL_PARTY.effectiveDate} />
+        <Fact term={LEGAL_TEXT.effective} value={formatCalendarDay(LEGAL_PARTY.effectiveDate, "year")} />
       </dl>
     </header>
   );

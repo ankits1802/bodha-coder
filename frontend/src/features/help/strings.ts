@@ -5,6 +5,7 @@ export type HelpSectionKey =
   | "ask"
   | "compliance"
   | "audit"
+  | "auditReview"
   | "visitLevels"
   | "billing"
   | "security"
@@ -68,7 +69,15 @@ export const HELP_TEXT = {
         "Bulk audit reads a provider's past charts and reports on them. Nothing is sent to the provider or billed.",
         "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files. A folder of month folders is listed month by month; notes already uploaded or outside the codes are left out.",
         "The project shows how many notes are read, the share at the right level, the notes billed higher and lower, the claims to revert as a Medicare national estimate, and coder agreement once you import coder levels.",
-        "Open a note from the project's Notes to see it in note review. Decisions can be recorded, but an audit note is never approved, flagged or asked about. Download report gives the project as a CSV file, and Close project ends it.",
+        "Open a note from the project's Notes or its Review panel to see it in note review. Decide the codes as for any note, then Confirm audit level records the audited level; the provider is never asked and no claim is made. Download report gives the project as a CSV file, and Close project ends it.",
+      ],
+    },
+    auditReview: {
+      title: "Bulk audit",
+      paragraphs: [
+        "Bulk audit lists the projects an admin or compliance officer started to check a provider's past charts. Nothing is sent to the provider or billed.",
+        "Open a project and choose a row of its Review panel, such as Ready to confirm or Needs a coder. The review queue opens on that project's notes, with its lanes, samples and rounds.",
+        "Review each note as usual, then Confirm audit level records the audited level. The provider is never asked and no claim is made. An audited note shows who confirmed it, and Reopen undoes it.",
       ],
     },
     visitLevels: {

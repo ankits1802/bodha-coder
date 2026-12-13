@@ -92,6 +92,12 @@ describe("table of contents", () => {
     });
   });
 
+  it("writes the updated and effective days the same way in the header", () => {
+    render(<LegalDocument document={LEGAL_DOCUMENTS.terms} draft={false} />);
+    expect(screen.getByText("30 Nov 2026")).toBeInTheDocument();
+    expect(screen.queryByText("November 30, 2026")).not.toBeInTheDocument();
+  });
+
   it("numbers the sections of the agreements and not of the reference pages", () => {
     const { unmount } = render(<LegalDocument document={LEGAL_DOCUMENTS.baa} draft={false} />);
     expect(screen.getByRole("heading", { level: 2, name: "1. Agreement and effective date" })).toBeInTheDocument();
