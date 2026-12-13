@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
-import { TextButton } from "@/components/ui/TextButton";
 import { useAction } from "@/hooks/useAction";
 import { removeOrganizationAdmin, resendOrganizationAdminInvite } from "@/lib/api/hqOrganizations";
 import type { HqOrganization, HqOrganizationAdmin } from "@/lib/api/types";
@@ -26,15 +25,15 @@ interface AdminActions {
 
 function RowActions({ admin, actions }: { admin: HqOrganizationAdmin; actions: AdminActions }) {
   return (
-    <span className="inline-flex gap-3">
+    <span className="inline-flex gap-1">
       {admin.status === "invited" ? (
-        <TextButton aria-label={words.resendFor(admin.name)} disabled={actions.busy} onClick={() => actions.onResend(admin)}>
+        <Button variant="plain" size="sm" aria-label={words.resendFor(admin.name)} disabled={actions.busy} onClick={() => actions.onResend(admin)}>
           {words.resend}
-        </TextButton>
+        </Button>
       ) : null}
-      <TextButton aria-label={words.removeFor(admin.name)} onClick={() => actions.onRemove(admin)}>
+      <Button variant="plain" size="sm" aria-label={words.removeFor(admin.name)} onClick={() => actions.onRemove(admin)}>
         {words.remove}
-      </TextButton>
+      </Button>
     </span>
   );
 }
