@@ -1,0 +1,18 @@
+Bodha Assure: review fixes, bulk audit through review, and 2023 to 2024 charts
+Hello from Bodha Assure. This release fixes what a full review of the 12 December work found, and finishes what the call asked for bulk audit.
+
+Visit levels
+A level is never raised without evidence. Multiple morbidities count as High only for nursing facility and hospital visits, with three different conditions each changed at this visit; standing orders, holds and as-needed doses do not count. A bare problem list or "continue current medications" no longer counts. A condition word is never taken as a drug. The wound row needs four or more chronic wounds with bone involvement and a sharp debridement. Modifier AI is suggested only for Medicare, for a physician the note names as attending or physician of record. The practice's coder conventions sit behind one setting under Settings, Setup, Features. Readings are steadier from one read to the next.
+
+Bulk audit through review
+Project notes now go through the regular review: lanes, samples and rounds within the project, with a coder confirming each audit level. A confirmed level is recorded as the audit verdict; nothing is billed and no provider is contacted. The report follows the coders' workbook: Tables A, B and C, CPT coded, status, audited level and comments. Charts from 1 Jan 2023 are read and priced; earlier visits followed older E/M rules and are refused with that reason. HQ spend shows each project apart from regular work.
+
+Providers and note review
+A provider can answer "Doesn't apply" to any item, and nothing is added to the note for it. Items the coder leaves out stay left out. Notes read before a prompt change offer Read again. Help covers the new tabs and bulk audit.
+
+Reading
+A busy model pauses reading briefly instead of for minutes; a read that the model's quota refuses for a day fails with its reason, and paid model output is always counted. Secured PDFs that open without a password are read.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
