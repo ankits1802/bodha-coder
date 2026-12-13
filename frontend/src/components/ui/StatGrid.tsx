@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, type ReactNode } from "react";
-import { StatusDot, type StatusTone } from "./StatusDot";
+import { ToneDot, type StatusTone } from "./StatusDot";
 
 export type StatSize = "md" | "lg";
 
@@ -40,8 +40,15 @@ type StatCellProps = StatFacts &
   ({ value: ReactNode; note?: ReactNode; href?: undefined } | { value: string; note?: string; href: string | null });
 
 function StatLabel({ label, tone }: { label: string; tone?: StatusTone }) {
-  if (tone) return <StatusDot tone={tone}>{label}</StatusDot>;
-  return <span className="text-footnote text-secondary">{label}</span>;
+  if (!tone) return <span className="text-footnote text-secondary">{label}</span>;
+  return (
+    <span className="flex min-w-0 items-baseline gap-1.75 text-subhead text-label-soft">
+      <span className="flex h-[1lh] flex-none items-center">
+        <ToneDot tone={tone} />
+      </span>
+      <span className="min-w-0">{label}</span>
+    </span>
+  );
 }
 
 function Pause() {

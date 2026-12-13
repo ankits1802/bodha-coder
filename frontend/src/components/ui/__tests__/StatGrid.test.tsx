@@ -59,6 +59,15 @@ describe("StatCell", () => {
     );
     const link = screen.getByRole("link", { name: "Needs a coder, 4" });
     expect(within(link).getByText("4")).toHaveClass("text-stat-lg");
-    expect(within(link).getByText("Needs a coder").querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
+    expect(within(link).getByText("Needs a coder").parentElement?.querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
+  });
+
+  it("lets a labelled dot's words wrap inside the cell instead of running into the next one", () => {
+    render(
+      <StatGrid label="Checks">
+        <StatCell label="Billed lower samples to check" value="0" tone="warn" />
+      </StatGrid>,
+    );
+    expect(screen.getByText("Billed lower samples to check").closest(".whitespace-nowrap")).toBeNull();
   });
 });
