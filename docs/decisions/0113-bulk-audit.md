@@ -319,9 +319,10 @@ claims of 2023 and 2024 were not priced.
   1 January, which would have priced every 2024 note at the January factor; `audit_rows.visit_groups` now groups by
   fee period (`priced_on`: 1 January, or the day `fees.conversion_factor_changes()` names within the year) and prices
   each group on that day. 2023 and 2024 claims to revert are priced; before 2023 they are not.
-- **Memory.** `tools/catalog_memory.py` loads every release and table the processes use, one at a time, and prints
-  the resident memory after each (Linux `/proc/self/status`, Windows working set). On 2026-12-13, Windows 11 and
-  Python 3.14.7: 27 MB before loading; each ICD-10-CM release 34 MB (the six 204 MB, the three new ones 102 MB); the
+- **Memory.** `tools/catalog_memory.py` loads every release and table the processes use, one at a time, in a bare
+  interpreter, and prints the resident memory after each (Linux `/proc/self/status`, Windows working set). Each task
+  runs one process (the worker's readers are asyncio loops; the API runs `WEB_CONCURRENCY=1`), so one copy is loaded
+  per task. On 2026-12-13, Windows 11 and Python 3.14.7: 27 MB before loading; each ICD-10-CM release 34 MB (the six 204 MB, the three new ones 102 MB); the
   conventions 0.6 to 2.5 MB each (10 MB); each fee schedule 10 to 12 MB (57 MB, the new two 21 MB); the NCCI tables
   55 MB; the HCC model 4 MB; 330 MB in all, 357 MB resident, peak 387 MB. The worker and reader have 2 GB and the API
   1 GB; the API and every worker load the ICD-10-CM catalog at start and the rest on first use. No release costs near
@@ -329,31 +330,34 @@ claims of 2023 and 2024 were not priced.
 
 Not done:
 
+- **E/M before 2023-01-01.** Uploads now take October to December 2022, but hospital, observation, nursing facility,
+  home and domiciliary visits were levelled by history, examination and decision making until the 2023 CPT changes.
+  The prompts judge every visit by the 2021 office and 2023 other-setting decision making and time, and codes deleted
+  on 2023-01-01 (99218 to 99220, 99318, 99324 to 99337, 99343 among them) are not E/M families Bodha levels. A 99310
+  audit reaching into the last quarter of 2022 reads those months under the later rules, so its Billed higher and
+  Billed lower there are not reliable; Claims to revert does not price them either (no 2022 fee schedule). The owner
+  set the earliest date; reading those visits under the 1995 and 1997 rules is its own change.
+- **CPT and HCPCS list.** A billed procedure code is checked against the 2026 fee schedule code list
+  (`catalog_pfs`), whatever the date: the deleted visit codes above, and 166 codes payable in the 2023 or 2024 fee
+  schedule but gone by 2026 (11055 to 11057, 11719 and 11920 to 11922 among them), are shown as "not a 2026 physician
+  fee schedule code" for review.
 - **NCCI.** The tables serve 2025-10-01 to 2027-03-31. A note of 2022-10 to 2025-09 gets no PTP, add-on or MUE edits
   (`ncci.covers` false, `edits` empty, as for 2025 before), and its diagnosis pointers use the add-on edits kept today.
   Extending needs `tools/fetch_ncci.py --serves-from 2022-10-01` (to keep the PTP and add-on edits deleted since then)
   and the twelve MUE quarters 2022 Q4 to 2025 Q3, which the CMS archive names otherwise than the tool builds (its URLs
   answer 404), so it was left.
-- **HCC.** The model is CMS-HCC V28 for payment year 2027. A 2023 or 2024 note asks for payment year 2024 or 2025 and
-  its risk summary says not available, as a 2025 note's already did. Payment years 2024 and 2025 blended the 2020
-  CMS-HCC model (V24) with V28 (67/33, then 33/67), so they need the V24 software and the blend, not a run of
-  `tools/vendor_hcc.py`.
-- **October to December 2022** is read and coded, but Claims to revert does not price it: no 2022 fee schedule.
-- **E/M before 2023-01-01.** Hospital, observation, nursing facility, home and domiciliary visits were levelled by
-  history, examination and decision making until the 2023 CPT changes. The prompts judge every visit by the 2021
-  office and 2023 other-setting decision making and time, and codes deleted on 2023-01-01 (99218 to 99220, 99318,
-  99324 to 99337, 99343 among them) are not E/M families Bodha levels. A 99310 audit reaching into the last quarter of
-  2022 reads those months under the later rules.
-- **CPT and HCPCS list.** A billed procedure code is checked against the 2026 fee schedule code list
-  (`catalog_pfs`), whatever the date: the deleted visit codes above, and 166 codes payable in the 2023 or 2024 fee
-  schedule but gone by 2026 (11055 to 11057, 11719 and 11920 to 11922 among them), are shown as "not a 2026 physician
-  fee schedule code" for review.
+- **HCC.** The model is CMS-HCC V28 for payment year 2027. A note of October to December 2022, 2023 or 2024 asks for
+  payment year 2023, 2024 or 2025 and its risk summary says not available, as a 2025 note's already did. Those payment
+  years used the 2020 CMS-HCC model (V24), alone or blended with V28, so they need the V24 software and the blend of
+  each year's rate announcement, not a run of `tools/vendor_hcc.py`.
 - **U codes.** `is_icd_shaped` takes no U category, so a billed U07.1 (COVID-19, frequent in these years and valid in
   every release) is listed as not a code. It applies to every year.
 - **RVU27A.** CMS has since replaced the zip at the 2027 manifest's URL (4,075,970 bytes, "RELEASED 12/08/2026",
   17,425 codes). The vendored file still matches its manifest; re-vendoring 2027 is its own change.
-- **April 1, 2027.** CDC announced 2 new codes from 2027-04-01; vendor them as `2027-04` (and the October release with
-  `--serves-through 2027-03-31`) once the files are posted.
+- **April 1, 2027.** CDC announced 2 new codes from 2027-04-01, and CMS posted the files on 2026-12-04
+  ([april-1-2027-code-descriptions-tabular-order.zip](https://www.cms.gov/files/zip/april-1-2027-code-descriptions-tabular-order.zip),
+  [april-1-2027-code-tables-tabular-index.zip](https://www.cms.gov/files/zip/april-1-2027-code-tables-tabular-index.zip)).
+  Vendor them as `2027-04`, with the October release rebuilt `--serves-through 2027-03-31`, before 2027-04-01.
 
 Files: `tools/vendor_icd.py` (`--serves-through`, mid-year keys), `tools/vendor_pfs_rvu.py`, `tools/catalog_memory.py`,
 `backend/app/codes/data/icd10cm_2023.*`, `icd10cm_2023-04.*`, `icd10cm_2024.*`, `icd10cm_conventions_2023.*`,
