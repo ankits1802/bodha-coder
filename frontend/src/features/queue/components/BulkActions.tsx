@@ -17,11 +17,12 @@ interface BulkActionsProps {
   rows: QueueRow[];
   actions: QueueActions;
   dialog: BulkDialog;
+  audit: boolean;
   onDialog: (dialog: BulkDialog) => void;
   onClear: () => void;
 }
 
-export function BulkActions({ member, rows, actions, dialog, onDialog, onClear }: BulkActionsProps) {
+export function BulkActions({ member, rows, actions, dialog, audit, onDialog, onClear }: BulkActionsProps) {
   const ids = rows.map((row) => row.id);
   const amount = formatCount(rows.length);
   const show = (next: BulkDialog) => {
@@ -40,6 +41,7 @@ export function BulkActions({ member, rows, actions, dialog, onDialog, onClear }
         abilities={bulkAbilities(rows, member)}
         pending={actions.approving}
         reminding={actions.remindingAll}
+        audit={audit}
         handlers={{
           onClear,
           onApprove: () => void actions.approveSelected(ids),

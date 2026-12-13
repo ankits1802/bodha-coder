@@ -61,6 +61,7 @@ export const SHARED_TEXT = {
     exported: "Exported",
     ready: "Ready",
     voided: "Voided",
+    audited: "Audited",
   },
   nav: {
     groups: { work: "Work", practice: "Practice", platform: "Platform" },

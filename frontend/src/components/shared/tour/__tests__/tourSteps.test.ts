@@ -38,7 +38,7 @@ describe("tourStepsFor", () => {
   });
 
   it("shows a coder their work and the note review steps, and nothing an admin owns", () => {
-    expect(keysFor("coder")).toEqual(["welcome", "search", "today", "inbox", "upload", "queue", "decide", "evidence", "ask", "help", "replay"]);
+    expect(keysFor("coder")).toEqual(["welcome", "search", "today", "inbox", "upload", "queue", "decide", "evidence", "ask", "audit", "help", "replay"]);
   });
 
   it("gives every other practice role exactly the areas its sidebar shows", () => {

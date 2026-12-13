@@ -179,3 +179,5 @@ Amended by [0114](0114-note-size-assignment-and-cost-alert.md): the screen asks 
 no longer reaches the 413; the server's refusal for every channel reads "scan.pdf is too large: 52 MB, limit 40 MB",
 a protected or unreadable PDF is refused at page one, and Upload complete lists the files left out with their
 reasons.
+
+Amended by [0116](0116-project-notes-through-review.md): notes uploaded into a bulk audit project are reviewed in that project's queue (`/queue?project=`), never in the Review queue, and Read N again there reads only the project's failures.

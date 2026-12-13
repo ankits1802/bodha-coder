@@ -1,6 +1,9 @@
+import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import type { StatusTone } from "@/components/ui/StatusDot";
-import type { AuditFigures, AuditProject, AuditState, CodeShare } from "@/lib/api/types";
+import { urlFor } from "@/lib/api/client";
+import type { AuditFigures, AuditNote, AuditProject, AuditState, NoteOutcome, PatientSeenOften } from "@/lib/api/types";
 import { formatCalendarDay, formatMoney, formatPercent, ratio } from "@/lib/format";
+import { PROJECT_PARAM, notePath } from "@/lib/paths";
 import { AUDIT_TEXT } from "./strings";
 
 const MINUTES_PER_HOUR = 60;
@@ -39,10 +42,24 @@ export function revertNote(figures: AuditFigures): string {
   return figures.unpriced > 0 ? words.unpriced(figures.unpriced) : words.medicare;
 }
 
-export function shareText(share: CodeShare): string {
-  return formatPercent(share.share);
+export function patientCount(patients: readonly Pick<PatientSeenOften, "provider_id" | "patient_name">[]): number {
+  const keys = patients.map((patient) => `${patient.provider_id}:${patient.patient_name.toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(" ")}`);
+  return new Set(keys).size;
 }
 
 export function toRevert(difference: number | null): string {
   return difference !== null && difference < 0 ? formatMoney(-difference) : formatMoney(null);
+}
+
+const OUTCOME_TONES: Record<NoteOutcome, StatusTone> = { ...LEVEL_GROUP_TONES, missing_modifier: "warn" };
+const READ_STATUSES: readonly AuditNote["status"][] = ["ready", "approved", "exported", "audited"];
+
+export function outcomeView(note: Pick<AuditNote, "status" | "outcome">): { tone: StatusTone; label: string } {
+  const words = AUDIT_TEXT.notes;
+  if (note.outcome) return { tone: OUTCOME_TONES[note.outcome], label: words.statuses[note.outcome] };
+  return { tone: "neutral", label: READ_STATUSES.includes(note.status) ? words.unlevelled : words.notRead };
+}
+
+export function auditNoteHref(noteId: string, projectId: string): string {
+  return urlFor(notePath(noteId), { [PROJECT_PARAM]: projectId });
 }

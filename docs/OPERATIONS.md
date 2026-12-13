@@ -553,7 +553,25 @@ and built again before anything relies on it. Until 0047 finishes, the old pract
 nothing is ever unguarded. Its downgrade stops with "bulk audit projects exist" once a project exists.
 
 A read of a note dated before 1 Oct 2024 (no vendored ICD-10-CM release) fails at once with "No code set for dates of
-service before 1 Oct 2024", before any model call and never retried; uploads refuse such dates. Vendor the earlier
+service before 1 Oct 2024", before any model call and never retried; uploads, the watched folder, email intake and the
+EHR pull refuse such dates before storing a note (the watched folder moves the file to `rejected/` with the reason, an
+EHR document is recorded as `no_code_set`).
+
+## Migration 0048: audit verdicts
+
+0048 creates `audit_verdicts` (append-only, with the trigger `bodha_verdict_scope` that refuses a verdict for a note
+outside its project), adds its purge step, adds `review_rounds.project_id` with its key `NOT VALID`, and widens the
+checks on `notes.status` (`audited`) and `ehr_documents.reason` (`no_code_set`) `NOT VALID`, in one transaction under
+a 30-second lock timeout that scans nothing ([0116](decisions/0116-project-notes-through-review.md)). Then, each step
+on its own outside a transaction, it validates the key and both checks (reads without blocking writes), builds
+`uq_review_rounds_open_scope` `CONCURRENTLY` and drops `uq_review_rounds_open_group` `CONCURRENTLY`. If it stops part
+way, run the release again: the transactional part is skipped once `audit_verdicts` exists, an invalid index is
+dropped and built again, and until the new index is built the old one still allows one open round per group. Its
+downgrade stops while a verdict, an audited note, a project round or a `no_code_set` refusal exists.
+
+Audited notes are never billed: `audited` is not a status any billing, export or claim query takes, and the database
+trigger of 0047 still refuses a claim, an export line or a request for a project note. To see a project's verdicts:
+`SELECT reason, count(*) FROM audit_verdicts WHERE project_id = :id GROUP BY reason`. Vendor the earlier
 release with `tools/vendor_icd.py` to read them.
 
 ## Load the synthetic gold set and report its accuracy

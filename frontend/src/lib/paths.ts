@@ -24,6 +24,18 @@ export function auditUploadPath(projectId: string): string {
   return `${auditPath(projectId)}/upload`;
 }
 
+export const QUEUE_PATH = "/queue";
+export const PROJECT_PARAM = "project";
+
+export type ProjectQueueView = { lane?: string; group?: string };
+
+export function projectQueuePath(projectId: string, view: ProjectQueueView = {}): string {
+  const query = new URLSearchParams({ [PROJECT_PARAM]: projectId });
+  if (view.lane) query.set("lane", view.lane);
+  if (view.group) query.set("group", view.group);
+  return `${QUEUE_PATH}?${query.toString()}`;
+}
+
 export function myNotePath(noteId: string): string {
   return `${MY_NOTES_PATH}/${encodeURIComponent(noteId)}`;
 }

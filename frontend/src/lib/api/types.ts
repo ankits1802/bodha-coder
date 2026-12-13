@@ -346,6 +346,7 @@ export type CostlyNotes = Schemas["CostlyNotes"];
 export type CostlyNote = Schemas["CostlyNote"];
 export type PracticeSpend = Schemas["PracticeSpend"];
 export type ProviderSpend = Schemas["ProviderSpend"];
+export type WorkSpend = Schemas["WorkSpend"];
 export type HqInvite = Schemas["HqInviteBody"];
 export type HqMemberUpdate = Schemas["HqMemberBody"];
 export type HqOrganization = Schemas["HqOrganization"];
@@ -548,6 +549,7 @@ export interface QueueQuery {
   overdue?: boolean;
   long_wait?: boolean;
   sort?: QueueSort;
+  project_id?: string;
   offset?: number;
 }
 
@@ -633,3 +635,10 @@ export type VisitLevelShares = Schemas["VisitLevelShares"];
 export type VisitLevelPeriod = VisitLevelShares["period"];
 export type CoderImport = Schemas["CoderImport"];
 export type NewAuditProject = Schemas["AuditProjectBody"];
+export type AuditProjectReview = Schemas["AuditProjectReview"];
+export type ProjectRef = Schemas["ProjectRef"];
+export type RoundSummary = Schemas["RoundSummary"];
+export type AuditVerdictView = Schemas["AuditVerdictView"];
+export type ChecklistLine = Schemas["ChecklistLine"];
+export type NoteOutcome = NonNullable<AuditNote["outcome"]>;
+export type RequiredComponent = NonNullable<WhyLevel["component"]>;

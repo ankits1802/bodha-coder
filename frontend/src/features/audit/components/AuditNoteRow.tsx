@@ -3,38 +3,58 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { FoldChevron } from "@/components/ui/Chevron";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { Td, Tr } from "@/components/ui/Table";
 import type { AuditNote } from "@/lib/api/types";
 import { FORMAT_WORDS, formatCalendarDay } from "@/lib/format";
-import { notePath } from "@/lib/paths";
-import { toRevert } from "../auditFacts";
+import { auditNoteHref, outcomeView, toRevert } from "../auditFacts";
 import { AUDIT_TEXT } from "../strings";
 import { WhyBreakdown } from "./WhyBreakdown";
 
 const words = AUDIT_TEXT.notes;
-const CODE = "tabular-nums";
-export const NOTE_COLUMNS = 7;
+const CODE = "tabular-nums whitespace-nowrap";
+export const NOTE_COLUMNS = 9;
 
 function code(value: string | null): string {
   return value ?? FORMAT_WORDS.empty;
 }
 
-export function AuditNoteRow({ note }: { note: AuditNote }) {
+function AuditedCell({ note }: { note: AuditNote }) {
+  if (note.audited) return <Td className={`font-semibold ${CODE}`}>{code(note.audited_level)}</Td>;
+  return (
+    <Td className={CODE}>
+      {note.bodha ? (
+        <>
+          {note.bodha} <span className="text-footnote text-secondary">{words.notYetAudited}</span>
+        </>
+      ) : (
+        FORMAT_WORDS.empty
+      )}
+    </Td>
+  );
+}
+
+export function AuditNoteRow({ note, projectId }: { note: AuditNote; projectId: string }) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const day = formatCalendarDay(note.service_date, "year");
   const patient = note.patient_name ?? words.unnamed;
+  const status = outcomeView(note);
   return (
     <>
       <Tr>
         <Td className={CODE}>{day}</Td>
-        <Td>
-          <Link href={notePath(note.id)} className="font-medium hover:underline">
+        <Td className="whitespace-nowrap">
+          <Link href={auditNoteHref(note.id, projectId)} className="font-medium hover:underline">
             {patient}
           </Link>
         </Td>
         <Td className={CODE}>{code(note.billed)}</Td>
-        <Td className={`font-semibold ${CODE}`}>{code(note.bodha)}</Td>
+        <Td className="whitespace-nowrap">
+          <StatusDot tone={status.tone}>{status.label}</StatusDot>
+        </Td>
+        <AuditedCell note={note} />
+        <Td className={`text-secondary ${CODE}`}>{code(note.bodha)}</Td>
         <Td className={`text-secondary ${CODE}`}>{code(note.coder)}</Td>
         <Td className={`text-right ${CODE}`}>{toRevert(note.difference)}</Td>
         <Td className="w-12 text-right">
@@ -52,7 +72,7 @@ export function AuditNoteRow({ note }: { note: AuditNote }) {
       </Tr>
       <tr id={detailsId} hidden={!open}>
         <td colSpan={NOTE_COLUMNS} className="border-b border-hairline bg-muted-panel px-4 py-3">
-          {open ? <WhyBreakdown noteId={note.id} why={note.why} /> : null}
+          {open ? <WhyBreakdown href={auditNoteHref(note.id, projectId)} why={note.why} /> : null}
         </td>
       </tr>
     </>

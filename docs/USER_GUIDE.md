@@ -17,7 +17,7 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 | Role, as the app shows it | What it is for | Main screens |
 |---|---|---|
 | Admin | Runs the practice: setup, team, plan and security. Can also do every review and billing task | Today, Inbox, Upload notes, Review queue, Bulk audit, Compliance, Billing, Insights, Settings |
-| Coder | Reviews notes, accepts or keeps each change, approves claims | Today, Inbox, Upload notes, Review queue |
+| Coder | Reviews notes, accepts or keeps each change, approves claims and confirms audit levels in bulk audits | Today, Inbox, Upload notes, Review queue, Bulk audit |
 | CDI specialist | Clinical documentation integrity: finds what the note is missing and asks the provider | Today, Inbox, Upload notes, Review queue |
 | Compliance | Decides on flagged and high-risk notes, runs blind audits and bulk audits, reads the access log | Compliance, Today, Inbox, Upload notes, Review queue, Bulk audit, Insights |
 | Biller | Exports approved claims, sends them to the clearinghouse, reads payor remittances | Billing, Today, Inbox, Upload notes |
@@ -144,8 +144,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   [Sampled approval](#sampled-approval). **Assign new notes to coders automatically** (off to begin with)
   gives each note Bodha has read, as it becomes ready, to the active coder with the fewest open notes, taking
   turns when they are level. **Coders** under it (folded; **All coders** or "2 of 5 coders") lets you switch
-  off coders who should not get notes. Bodha never assigns a note for compliance or a note of a bulk audit, and
-  never counts bulk audit notes as a coder's open notes; it never changes an assignment someone made by hand
+  off coders who should not get notes. Bodha never assigns a note for compliance; a note of a bulk audit is assigned
+  counting only the coder's open notes of that project; it never changes an assignment someone made by hand
   (taking a note back to nobody included), and each assignment shows in the note's **History** by Bodha. Under
   **Repeat visits** (admins change it; everyone in the practice can see it), each row is a window such as
   **4** visits within **7** days. Bodha checks every window on every note: out of the box 4 visits in 7 days
@@ -579,10 +579,12 @@ someone decides.
 ### Bulk audit
 
 Admins and compliance use **Bulk audit** to read a provider's past charts, for example two years of notes kept
-as one folder per month, or every 99310 of a quarter for a provider whose 99310 share is high. The notes are read
-and reported only: Bodha never asks, reminds or messages the provider about them, they never appear on the
-provider's **My notes** or secure link, they are never approved or exported as claims, and they stay out of the
-Review queue, Today, the morning email and Insights' figures.
+as one folder per month, or every 99310 of a quarter for a provider whose 99310 share is high, and to review them the
+way the practice reviews its regular work: the notes go to the same lanes, level-correct and billed-lower notes are
+sampled in rounds, and a coder checks the rest. Bodha never asks, reminds or messages the provider about them, they
+never appear on the provider's **My notes** or secure link, they are never billed or exported as claims, and they
+stay out of the Review queue, Today, the morning email and Insights' figures. Coders see **Bulk audit** too, to
+review a project's notes.
 
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
@@ -594,28 +596,43 @@ Review queue, Today, the morning email and Insights' figures.
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**. Every file goes under the project's provider.
 3. **Create and read** sends the notes; the project page opens and fills in as Bodha reads them.
+4. **Review** on the project page opens the project's own review queue: **Ready to confirm**, **Needs a coder**,
+   **Compliance**, and the **Level correct** and **Billed lower** samples. Draw a sample, mark each sampled note
+   **Bodha is right** or **Not right**, and when the sample passes **Confirm** the round; a billed-lower round
+   confirms Bodha's higher level. Open the other notes one by one: the primary button reads **Confirm audit level
+   99309** (keep a level with a reason to confirm the billed level instead). Confirming records the audit level, who
+   and when; nothing is billed and the provider is never asked. The note then shows **Audited** and leaves the lanes;
+   **Reopen** puts it back. With automatic assignment on, project notes are assigned to coders too, counting each
+   coder's open notes of the same project.
 
-The project page shows how many notes are read and about how long is left, **Level correct**, **Billed
-higher**, **Billed lower**, **Claims to revert** (the Medicare national estimate of the difference for the notes
-billed higher, from the 2025, 2026 and 2027 fee schedules; a note dated before 2025 is counted as not priced) and
-**Coder agreement**. Notes Bodha could not read are counted under the progress bar; open the row for each reason
+The project page shows how many notes are read and about how long is left, how many are **Audited**, **Level
+correct**, **Billed higher**, **Billed lower**, **Claims to revert** (the Medicare national estimate of the difference
+between the billed level and the audited level, else Bodha's, for the notes billed higher, from the 2025, 2026 and
+2027 fee schedules; a note dated before 2025, or a code Medicare does not price such as a consultation, is counted as
+not priced) and **Coder agreement**. Once a note is audited, its audited level decides its outcome. Notes Bodha could not read are counted under the progress bar; open the row for each reason
 and how many notes it holds. A project with such notes and none left to read shows **Not all read**, not
 **Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
 **Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
 of every visit, the provider's **99310 share** by month against the practice's. **Notes** shows the notes by
-outcome and billed code; open a row for the decision making by element and **Open in note review**. In note
-review an audit note says **Provider not contacted** and offers no **Ask for addendum** or **Approve**.
+outcome and billed code with the **CPT coded**, **Status** and **Audited level** (Bodha's level marked **not yet
+audited** until someone confirms one); open a row for each table's required component (Table A, B and C),
+**Comments**, **Specific comments** and **Open in note review**. In note review an audit note says **Provider not
+contacted** and offers no **Ask for addendum**.
 
 - **Upload more** adds notes to an open project; **Close project** stops it taking more.
 - **Import coder levels** reads a CSV of at most 2 MB with a code column and either a file name column or patient
   and date of service columns (a file that is not plain CSV is refused with the reason); the coder's level then shows beside Bodha's and **Coder agreement** counts them. Only the
   matched codes are kept.
-- **Download report** saves a CSV: a summary (with the notes not read and why), then one row per note with the date of service, patient, billed
-  level, Bodha's level, the coder's level, the difference and the note's id. The download is in the access log.
+- **Download report** saves a CSV in the coders' workbook format: a summary (notes read, audited, failed and why,
+  level correct and its percent, billed higher and lower, claims to revert from the audited levels, coder agreement),
+  then one row per note: Date of service, Patient, Table A, Table B, Table C (Required component present, Required
+  component absent, Not required), CPT coded, Status, Audited level, Bodha level, Coder level, Difference (USD),
+  Comments, Specific comments (each item with Yes or Not mentioned) and the note's id. The download is in the access
+  log.
 
 **Insights**, **Visit levels** shows the same flags for the practice's regular work by **Quarter** or **Month**:
 each provider's 99310 share of subsequent nursing facility visits against the practice's (**Above practice**,
-**In range**, or **Few visits** under ten), each opening to its months, and the patients seen six or more times
+**In range**, **Few visits** under ten, or **No practice baseline** when the practice has fewer than ten), each opening to its months, and the patients seen six or more times
 by one provider in a month.
 
 ### More of your work

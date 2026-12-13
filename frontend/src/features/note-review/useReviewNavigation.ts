@@ -6,7 +6,7 @@ import { urlFor } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { reopenNote } from "@/lib/api/notes";
 import { getToday } from "@/lib/api/work";
-import { COMPLIANCE_PATH, notePath } from "@/lib/paths";
+import { COMPLIANCE_PATH, PROJECT_PARAM, QUEUE_PATH, notePath } from "@/lib/paths";
 import { useSession } from "@/lib/session/useSession";
 import { nextLaneView } from "./nextLane";
 import { REVIEW_TEXT } from "./strings";
@@ -15,6 +15,7 @@ import {
   leaveReviewOrder,
   neighboursIn,
   reviewOrder,
+  scopeQuery,
   useNeighbours,
   type Neighbours,
   type ReviewScope,
@@ -25,7 +26,7 @@ export interface ReviewNavigation {
   backHref: string;
   go: (noteId: string) => void;
   moveOn: () => void;
-  approved: (patient: string | null) => void;
+  approved: (patient: string | null, audited?: boolean) => void;
   complianceDone: (message: string) => void;
 }
 
@@ -33,8 +34,8 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
   const router = useRouter();
   const { user } = useSession();
   const neighbours = useNeighbours(noteId, scope);
-  const query = { lane: scope.lane, reason: scope.reason };
-  const backHref = urlFor("/queue", query);
+  const query = scopeQuery(scope);
+  const backHref = urlFor(QUEUE_PATH, query);
   const go = (target: string) => router.push(urlFor(notePath(target), query));
 
   async function nextNote(): Promise<string | null> {
@@ -44,9 +45,10 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
   }
 
   async function nextLaneHref(): Promise<string> {
+    if (scope.project) return urlFor(QUEUE_PATH, { [PROJECT_PARAM]: scope.project });
     const totals = await getToday().catch(() => null);
     const view = totals ? nextLaneView(totals, scope, user?.role) : null;
-    return view ? urlFor("/queue", { lane: view.lane, reason: view.reason }) : backHref;
+    return view ? urlFor(QUEUE_PATH, { lane: view.lane, reason: view.reason }) : backHref;
   }
 
   function goOn(next: string | null): void {
@@ -64,8 +66,9 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     );
   }
 
-  function approved(patient: string | null): void {
-    showToast(REVIEW_TEXT.approvedToast(patient ?? REVIEW_TEXT.patientUnknown), { label: REVIEW_TEXT.undo, run: undo });
+  function approved(patient: string | null, audited = false): void {
+    const toast = audited ? REVIEW_TEXT.auditedToast : REVIEW_TEXT.approvedToast;
+    showToast(toast(patient ?? REVIEW_TEXT.patientUnknown), { label: REVIEW_TEXT.undo, run: undo });
     void nextNote().then((next) => {
       leaveReviewOrder(noteId, scope);
       goOn(next);
@@ -75,7 +78,7 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
   function complianceDone(message: string): void {
     leaveReviewOrder(noteId, scope);
     showToast(message);
-    router.push(COMPLIANCE_PATH);
+    router.push(scope.project ? backHref : COMPLIANCE_PATH);
   }
 
   return { neighbours, backHref, go, moveOn: () => void nextNote().then(goOn), approved, complianceDone };

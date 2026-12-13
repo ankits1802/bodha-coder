@@ -1,7 +1,7 @@
 import { ASSIGNABLE_STATUSES, canVoidNote } from "@/components/shared/noteStatus";
 import { urlFor } from "@/lib/api/client";
 import type { Lane, LaneReason, QueueRow, User } from "@/lib/api/types";
-import { notePath } from "@/lib/paths";
+import { PROJECT_PARAM, notePath } from "@/lib/paths";
 import { canDo, type Action } from "@/lib/roles";
 
 export type Member = Pick<User, "id" | "role">;
@@ -34,8 +34,8 @@ export function canOpen(row: QueueRow): boolean {
   return row.status === "ready" || row.status === "failed";
 }
 
-export function noteHref(noteId: string, lane: Lane | undefined, reason?: LaneReason): string {
-  return urlFor(notePath(noteId), { lane, reason });
+export function noteHref(noteId: string, lane: Lane | undefined, reason?: LaneReason, project?: string): string {
+  return urlFor(notePath(noteId), { lane, reason, [PROJECT_PARAM]: project || undefined });
 }
 
 export function patientName(row: QueueRow): string {

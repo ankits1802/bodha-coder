@@ -38,11 +38,12 @@ function Projects() {
 
 export function ProjectsScreen() {
   const { user } = useSession();
-  const allowed = canReach(user, "audit");
+  const allowed = canReach(user, "auditReview");
+  const manages = canReach(user, "audit");
   return (
     <>
-      <PageHeader title={AUDIT_TEXT.title} actions={allowed ? <NewProjectLink /> : null} />
-      <AreaGuard area="audit">{allowed ? <Projects /> : null}</AreaGuard>
+      <PageHeader title={AUDIT_TEXT.title} actions={manages ? <NewProjectLink /> : null} />
+      <AreaGuard area="auditReview">{allowed ? <Projects /> : null}</AreaGuard>
     </>
   );
 }

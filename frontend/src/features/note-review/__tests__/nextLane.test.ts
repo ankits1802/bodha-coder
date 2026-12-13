@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { nextLaneView } from "../nextLane";
 import { queueTotals } from "./fixtures";
 
-const CODER = { lane: "coder", reason: null } as const;
-const QUESTIONS = { lane: "provider", reason: "questions" } as const;
+const CODER = { lane: "coder", reason: null, project: null } as const;
+const QUESTIONS = { lane: "provider", reason: "questions", project: null } as const;
 
 describe("the next lane after a lane empties", () => {
   it("stays on the lane while it still has notes", () => {

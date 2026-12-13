@@ -8,6 +8,7 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { placeName, usePlaceNames } from "@/hooks/usePlaceNames";
 import { useUsageTask } from "@/hooks/useUsageTask";
 import { formatCalendarDay } from "@/lib/format";
+import { PROJECT_PARAM } from "@/lib/paths";
 import { useSession } from "@/lib/session/useSession";
 import { NoteSkeleton } from "./components/NoteSkeleton";
 import { ReviewTopBar } from "./components/ReviewTopBar";
@@ -30,11 +31,11 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
   const actions = useReviewActions(noteId, {
     approved: () => {
       usage.complete();
-      nav.approved(detail?.note.patient_name ?? null);
+      nav.approved(detail?.note.patient_name ?? null, Boolean(detail?.note.project));
     },
     complianceDone: (decision) => {
       usage.complete();
-      nav.complianceDone(REVIEW_TEXT.complianceDone[decision]);
+      nav.complianceDone((detail?.note.project ? REVIEW_TEXT.auditDone : REVIEW_TEXT.complianceDone)[decision]);
     },
     changed: note.reload,
   });
@@ -94,7 +95,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
 
 export function NoteReviewScreen({ noteId }: { noteId: string }) {
   const searchParams = useSearchParams();
-  const scope = parseScope(searchParams.get("lane"), searchParams.get("reason"));
+  const scope = parseScope(searchParams.get("lane"), searchParams.get("reason"), searchParams.get(PROJECT_PARAM));
   return (
     <AreaGuard area="queue">
       <NoteReview key={noteId} noteId={noteId} scope={scope} />

@@ -15,6 +15,7 @@ import { AssigneeChip } from "./AssigneeChip";
 export interface RowControls {
   lane: Lane | undefined;
   reason: LaneReason | undefined;
+  project: string;
   member: Member;
   selectable: boolean;
   canRemind: boolean;
@@ -84,7 +85,7 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
       ) : null}
       <Td className="whitespace-nowrap">
         {canOpen(row) ? (
-          <Link href={noteHref(row.id, controls.lane, controls.reason)} className="font-medium hover:underline">
+          <Link href={noteHref(row.id, controls.lane, controls.reason, controls.project)} className="font-medium hover:underline">
             {patientName(row)}
           </Link>
         ) : (

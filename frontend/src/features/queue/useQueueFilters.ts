@@ -3,6 +3,7 @@
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
 import type { Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
 import { isLane, isLaneReason, isLevelGroup } from "@/lib/labels";
+import { PROJECT_PARAM } from "@/lib/paths";
 
 export type AssignedFilter = "" | "me" | "none";
 
@@ -18,6 +19,7 @@ export interface QueueFilters {
   longWait: boolean;
   sort: QueueSort;
   offset: number;
+  projectId: string;
   query: QueueQuery;
   key: string;
   update: (changes: QueryChanges) => void;
@@ -52,6 +54,7 @@ export function useQueueFilters(): QueueFilters {
   const longWait = reason === WAITING && ON_VALUES.includes(params.get("long_wait") ?? "");
   const sort: QueueSort = params.get("sort") === IMPACT ? IMPACT : "due";
   const offset = offsetFrom(params.get("offset"));
+  const projectId = params.get(PROJECT_PARAM) ?? "";
   const query: QueueQuery = {
     lane,
     reason,
@@ -63,6 +66,7 @@ export function useQueueFilters(): QueueFilters {
     overdue: overdue || undefined,
     long_wait: longWait || undefined,
     sort: sort === IMPACT ? IMPACT : undefined,
+    project_id: projectId || undefined,
     offset: offset || undefined,
   };
   return {
@@ -77,6 +81,7 @@ export function useQueueFilters(): QueueFilters {
     longWait,
     sort,
     offset,
+    projectId,
     query,
     key: JSON.stringify(query),
     update: params.update,

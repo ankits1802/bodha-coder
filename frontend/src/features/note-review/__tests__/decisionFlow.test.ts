@@ -15,14 +15,15 @@ function row(id: string): QueueRow {
   return { id } as QueueRow;
 }
 
-const CODER: ReviewScope = { lane: "coder", reason: null };
-const QUESTIONS: ReviewScope = { lane: "provider", reason: "questions" };
+const CODER: ReviewScope = { lane: "coder", reason: null, project: null };
+const QUESTIONS: ReviewScope = { lane: "provider", reason: "questions", project: null };
 const PAGE: QueuePage = {
   items: [row("a"), row("b"), row("c")],
   ...queueTotals({ coder: 3, provider: 2 }, { questions: 2 }),
   total: 3,
   all_total: 3,
   failed: 0,
+  project: null,
   page_size: 50,
 };
 

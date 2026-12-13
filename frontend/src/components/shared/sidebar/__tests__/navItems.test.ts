@@ -34,7 +34,7 @@ describe("billing-only navigation", () => {
 describe("role-based navigation", () => {
   it("shows each role only its own areas, and Upload to everyone in a practice", () => {
     expect(keysFor("admin")).toEqual(["today", "inbox", "upload", "queue", "audit", "compliance", "billing", "insights", "settings"]);
-    expect(keysFor("coder")).toEqual(["today", "inbox", "upload", "queue"]);
+    expect(keysFor("coder")).toEqual(["today", "inbox", "upload", "queue", "audit"]);
     expect(keysFor("cdi")).toEqual(["today", "inbox", "upload", "queue"]);
     expect(keysFor("compliance")).toEqual(["today", "inbox", "upload", "queue", "audit", "compliance", "insights"]);
     expect(keysFor("biller")).toEqual(["today", "inbox", "upload", "billing"]);

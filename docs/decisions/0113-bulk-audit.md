@@ -286,3 +286,18 @@ and Ask again answer every sender the same 409 `AUDIT_NOTE_REFUSAL`; a note of a
 
 Files: `backend/app/services/addenda.py`. Tests: `backend/tests/api/test_audit_provider_guard.py` (compliance's ask
 refused with the audit refusal and nothing sent).
+
+## Amended by 0116
+
+Date: 2026-12-13
+
+[0116](0116-project-notes-through-review.md) replaces "Approval and export: never" and "Out of the regular work" above:
+a project note now takes its lane, colour group and sampled rounds within its project, and every approval of it
+(Approve, Approve together, a round, compliance Confirm and Keep, auto-approval) records an append-only audit verdict
+(`audit_verdicts`, migration 0048) and marks the note `audited`; no claim, export or provider request is ever written,
+and every guard and trigger above stays. Coders review projects in their queues (`?project=`); starting, uploading,
+the report and Visit levels stay with admins and compliance. The report follows the coders' workbook and the audited
+levels, HQ spend splits each project from regular work (the gap noted above), and the Compliance copied-text month
+report and every intake channel close the items left under Not done. Its review fixes also cover Claims to revert for
+unpriced codes, provider days, query figures, HQ's Waiting, templates, the 99310 baseline and margin, patients seen
+often and coder imports.

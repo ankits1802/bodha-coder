@@ -1,7 +1,5 @@
-"use client";
-
-import { useId, useState, type ReactNode } from "react";
-import { FoldChevron } from "@/components/ui/Chevron";
+import type { ReactNode } from "react";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 
 interface FlagCardProps {
@@ -14,7 +12,7 @@ interface FlagCardProps {
 
 function Summary({ title, tone, value, facts }: Omit<FlagCardProps, "children">) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <span className="flex min-w-0 flex-1 flex-col gap-1.5 py-2">
       <StatusDot tone={tone} className="font-semibold text-label">
         {title}
       </StatusDot>{" "}
@@ -25,8 +23,6 @@ function Summary({ title, tone, value, facts }: Omit<FlagCardProps, "children">)
 }
 
 export function FlagCard({ children, ...summary }: FlagCardProps) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
   if (children === null) {
     return (
       <div className="flex rounded-panel bg-surface px-5 py-4.5 shadow-panel">
@@ -35,22 +31,10 @@ export function FlagCard({ children, ...summary }: FlagCardProps) {
     );
   }
   return (
-    <div className="flex flex-col rounded-panel bg-surface shadow-panel">
-      <h3 className="m-0 font-sans text-[length:inherit] font-normal">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen(!open)}
-          className="flex w-full cursor-pointer items-center gap-4 rounded-panel border-0 bg-transparent px-5 py-4.5 text-left text-label transition-colors hover:bg-row-hover focus-visible:outline-offset-[-2px]"
-        >
-          <Summary {...summary} />
-          <FoldChevron open={open} />
-        </button>
-      </h3>
-      <div id={panelId} inert={!open} hidden={!open} className="border-t border-separator px-5 pt-1 pb-3">
-        {open ? children : null}
-      </div>
+    <div className="rounded-panel bg-surface px-4 py-2 shadow-panel">
+      <Disclosure className="border-t-transparent" title={<Summary {...summary} />}>
+        {children}
+      </Disclosure>
     </div>
   );
 }

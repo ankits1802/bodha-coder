@@ -27,13 +27,13 @@ function ProjectRow({ project }: { project: AuditProject }) {
   const figures = project.figures;
   return (
     <Tr>
-      <Td>
+      <Td className="whitespace-nowrap">
         <Link href={auditPath(project.id)} className="font-semibold hover:underline">
           {project.name}
         </Link>
       </Td>
-      <Td>{project.provider_name}</Td>
-      <Td className="text-secondary">{projectDates(project)}</Td>
+      <Td className="whitespace-nowrap">{project.provider_name}</Td>
+      <Td className="whitespace-nowrap text-secondary">{projectDates(project)}</Td>
       <Td className={NUMBER}>{AUDIT_TEXT.readOf(figures.read, figures.total)}</Td>
       <Td className={NUMBER}>{formatCount(figures.billed_higher)}</Td>
       <Td className={NUMBER}>{formatMoney(figures.revert)}</Td>

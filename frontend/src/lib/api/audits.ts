@@ -3,6 +3,7 @@ import type {
   AuditNotePage,
   AuditProject,
   AuditProjectDetail,
+  AuditProjectReview,
   AuditProjects,
   CoderImport,
   NewAuditProject,
@@ -32,6 +33,10 @@ export function createAuditProject(body: NewAuditProject): Promise<AuditProject>
 
 export function getAuditProject(projectId: string): Promise<AuditProjectDetail> {
   return request<AuditProjectDetail>(projectPath(projectId));
+}
+
+export function getAuditProjectReview(projectId: string): Promise<AuditProjectReview> {
+  return request<AuditProjectReview>(`${projectPath(projectId)}/review`);
 }
 
 export function closeAuditProject(projectId: string): Promise<AuditProject> {

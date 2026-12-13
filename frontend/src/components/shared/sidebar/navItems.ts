@@ -55,7 +55,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "inbox", area: "inbox", href: "/inbox", label: words.inbox, icon: "bell", group: "work", count: "inbox" },
   { key: "upload", area: "upload", href: "/upload", label: words.upload, icon: "upload", group: "work" },
   { key: "queue", area: "queue", href: "/queue", label: words.queue, icon: "list", group: "work", count: "queue", hiddenFor: ["biller"] },
-  { key: "audit", area: "audit", href: AUDIT_PATH, label: words.audit, icon: "stack", group: "work" },
+  { key: "audit", area: "auditReview", href: AUDIT_PATH, label: words.audit, icon: "stack", group: "work" },
   { key: "compliance", area: "compliance", href: "/compliance", label: words.compliance, icon: "shield", group: "work", count: "compliance" },
   { key: "billing", area: "billing", href: "/billing", label: words.billing, icon: "card", group: "work", tabs: BILLING_TABS },
   { key: "insights", area: "insights", href: "/insights", label: words.insights, icon: "bars", group: "practice", tabs: INSIGHT_TABS },

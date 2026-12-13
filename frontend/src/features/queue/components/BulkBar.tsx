@@ -16,10 +16,11 @@ interface BulkBarProps {
   abilities: BulkAbilities;
   pending: boolean;
   reminding: boolean;
+  audit: boolean;
   handlers: BulkHandlers;
 }
 
-export function BulkBar({ count, abilities, pending, reminding, handlers }: BulkBarProps) {
+export function BulkBar({ count, abilities, pending, reminding, audit, handlers }: BulkBarProps) {
   if (count === 0) return null;
   const amount = formatCount(count);
   const busy = pending || reminding;
@@ -53,7 +54,7 @@ export function BulkBar({ count, abilities, pending, reminding, handlers }: Bulk
       ) : null}
       {abilities.approve ? (
         <Button variant="primary" size="sm" pending={pending} disabled={reminding} onClick={handlers.onApprove}>
-          {QUEUE_TEXT.approve(amount)}
+          {audit ? QUEUE_TEXT.confirm(amount) : QUEUE_TEXT.approve(amount)}
         </Button>
       ) : null}
     </div>

@@ -61,5 +61,5 @@ export const ROW: QueueRow = {
 export const GROUPS = { level_correct: { total: 0, due_soon: 0 }, billed_lower: { total: 0, due_soon: 0 }, billed_higher: { total: 1, due_soon: 0 } };
 
 export function page(items: QueueRow[], failed = 0): QueuePage {
-  return { items, lanes: LANES, provider_reasons: PROVIDER_REASONS, groups: GROUPS, total: 10, all_total: 12, failed, page_size: 50 };
+  return { items, lanes: LANES, provider_reasons: PROVIDER_REASONS, groups: GROUPS, total: 10, all_total: 12, failed, page_size: 50, project: null };
 }
