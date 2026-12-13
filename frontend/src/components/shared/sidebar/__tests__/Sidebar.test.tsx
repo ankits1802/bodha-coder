@@ -23,10 +23,10 @@ describe("Sidebar", () => {
     expect(screen.getByRole("button", { name: SHARED_TEXT.expandSidebar })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("gives a coder four entries and moves the account, the tour and sign out into the menu", async () => {
+  it("gives a coder five entries, Bulk audit among them, and moves the account, the tour and sign out into the menu", async () => {
     render(<Sidebar user={CODER} collapsed={false} onToggle={() => undefined} onNavigate={() => undefined} />);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Inbox3", "Upload notes", "Review queue7"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Inbox3", "Upload notes", "Review queue7", "Bulk audit"]);
     expect(screen.queryByRole("button", { name: SHARED_TEXT.signOut })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Priya Nair, Coder" }));
     expect(screen.getByRole("menuitem", { name: "Take the tour" })).toBeInTheDocument();

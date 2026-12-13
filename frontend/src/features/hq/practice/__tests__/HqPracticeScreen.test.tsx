@@ -131,10 +131,10 @@ describe("HqPracticeScreen", () => {
   it("shows a practice with no model use at zero instead of hiding it", async () => {
     navigation.search = "tab=spend";
     render(<HqPracticeScreen practiceId="p1" />);
-    const row = await screen.findByText("Lakeside Primary Care", { selector: "td span" });
+    const row = await screen.findByText("Lakeside Primary Care", { selector: "td" });
     expect(getHqExpenditure).toHaveBeenCalledWith({ from: "2026-11-01", to: "2026-11-28" }, { practice_id: "p1" });
     expect(within(row.closest("tr") as HTMLElement).getAllByText("$0.00").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Lakeside Primary Care" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Providers of Lakeside Primary Care" })).not.toBeInTheDocument();
   });
 
   it("filters HQ activity to the practice", async () => {

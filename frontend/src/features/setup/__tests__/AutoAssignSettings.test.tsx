@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { saveReviewSettings } from "@/lib/api/practice";
@@ -44,8 +44,11 @@ describe("automatic assignment", () => {
     render(<ReviewSettingsPanel settings={{ ...DEFAULTS, auto_assign: true }} coders={[]} onSaved={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Coders All coders" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Coders No active coders" }));
+    const coders = screen.getByRole("button", { name: "Coders No active coders" });
+    await user.click(coders);
     expect(screen.getAllByText("No active coders")).toHaveLength(2);
-    expect(screen.queryByRole("switch", { name: /^Assign new notes to / })).not.toBeInTheDocument();
+    const list = document.getElementById(coders.getAttribute("aria-controls") ?? "");
+    expect(list).toBeInTheDocument();
+    expect(within(list as HTMLElement).queryByRole("switch")).not.toBeInTheDocument();
   });
 });
