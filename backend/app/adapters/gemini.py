@@ -1,18 +1,19 @@
 from __future__ import annotations
 
 import asyncio
-import copy
 import io
 import logging
 import random
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from app.adapters.gemini_generation import Generation, generation_config
 from app.adapters.gemini_limits import ANSWER_TOO_LONG, OUTPUT_CUT, input_too_long
 from app.ai.contracts import ModelReply
 from app.ai.errors import (
@@ -38,7 +39,6 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-TEMPERATURE = 0.2
 JSON_MIME_TYPE = "application/json"
 PDF_MIME_TYPE = "application/pdf"
 INLINE_PDF_LIMIT_BYTES = 14 * 1024 * 1024
@@ -103,6 +103,7 @@ class GeminiClient:
         self._client = client if client is not None else _sdk_client(settings)
         self._inline_limit = VERTEX_INLINE_PDF_LIMIT_BYTES if self._vertex else INLINE_PDF_LIMIT_BYTES
         self._model = settings.gemini_model
+        self._generation = Generation.of(settings)
         self._timeout_seconds = float(settings.gemini_timeout_seconds)
         self._max_retries = max_retries
         self._retry_delay_seconds = retry_delay_seconds
@@ -132,15 +133,16 @@ class GeminiClient:
         self, contents: list[Any], *, schema: dict[str, Any] | None, system: str | None
     ) -> tuple[types.GenerateContentResponse, bool]:
         if schema is None:
-            return await self._generate(contents, _generation_config(system)), False
+            return await self._generate(contents, generation_config(system, self._generation)), False
         try:
-            config = _generation_config(system, mime_type=JSON_MIME_TYPE, schema=schema)
+            config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE, schema=schema)
             return await self._generate(contents, config), True
         except (ModelRequestRejected, ModelUnavailable) as error:
             if not _schema_may_be_at_fault(error):
                 raise
             logger.warning("Gemini schema-constrained call failed (%s); retrying once without the schema", error)
-        return await self._generate(contents, _generation_config(system, mime_type=JSON_MIME_TYPE)), False
+        config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE)
+        return await self._generate(contents, config), False
 
     async def _generate(
         self, contents: list[Any], config: types.GenerateContentConfig
@@ -211,20 +213,29 @@ class GeminiClient:
             logger.warning("Gemini did not delete an uploaded PDF (%s); the service expires it after 48 hours", error)
 
     def _reply(self, response: types.GenerateContentResponse, *, schema_applied: bool) -> ModelReply:
-        _raise_if_refused(response)
+        spent = self._spent(response, schema_applied=schema_applied)
+        _raise_if_refused(response, spent)
         text = response.text
         if text is None or not text.strip():
-            raise ModelRefused(f"Gemini returned no answer text (finish reason {_finish_reason(response)}).")
+            raise ModelRefused(
+                f"Gemini returned no answer text (finish reason {_finish_reason(response)}).", spent=(spent,)
+            )
+        return replace(spent, text=text)
+
+    def _spent(self, response: types.GenerateContentResponse, *, schema_applied: bool) -> ModelReply:
         usage = response.usage_metadata
         if usage is None:
             logger.warning("Gemini returned no usage metadata; the reply records zero tokens")
         return ModelReply(
-            text=text,
+            text="",
             model=response.model_version or self._model,
             input_tokens=_tokens(usage, "prompt_token_count"),
             output_tokens=_tokens(usage, "candidates_token_count") + _tokens(usage, "thoughts_token_count"),
-            temperature=TEMPERATURE,
+            temperature=self._generation.temperature,
             schema_applied=schema_applied,
+            seed=self._generation.seed,
+            thinking_budget=self._generation.thinking_budget,
+            max_output_tokens=self._generation.max_output_tokens,
         )
 
 
@@ -351,26 +362,15 @@ def _schema_may_be_at_fault(error: ModelError) -> bool:
     return isinstance(error, ModelUnavailable) and error.status == SERVER_ERROR
 
 
-def _generation_config(
-    system: str | None, *, mime_type: str | None = None, schema: dict[str, Any] | None = None
-) -> types.GenerateContentConfig:
-    return types.GenerateContentConfig(
-        temperature=TEMPERATURE,
-        system_instruction=system,
-        response_mime_type=mime_type,
-        response_schema=copy.deepcopy(schema) if schema is not None else None,
-    )
-
-
-def _raise_if_refused(response: types.GenerateContentResponse) -> None:
+def _raise_if_refused(response: types.GenerateContentResponse, spent: ModelReply) -> None:
     feedback = response.prompt_feedback
     if feedback is not None and feedback.block_reason is not None:
-        raise ModelRefused(f"Gemini blocked the request ({_enum_text(feedback.block_reason)}).")
+        raise ModelRefused(f"Gemini blocked the request ({_enum_text(feedback.block_reason)}).", spent=(spent,))
     reason = _finish_reason(response)
     if reason in _REFUSAL_FINISH_REASONS:
-        raise ModelRefused(f"Gemini stopped the answer ({reason}).")
+        raise ModelRefused(f"Gemini stopped the answer ({reason}).", spent=(spent,))
     if reason == OUTPUT_CUT:
-        raise ModelTooLong(ANSWER_TOO_LONG)
+        raise ModelTooLong(ANSWER_TOO_LONG, spent=(spent,))
 
 
 def _finish_reason(response: types.GenerateContentResponse) -> str | None:

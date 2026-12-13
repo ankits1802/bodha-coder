@@ -18,7 +18,7 @@ from app.ai.contracts import (
     ReviewReport,
     Section,
 )
-from app.ai.errors import ModelError, ModelRateLimited
+from app.ai.errors import ModelError
 from app.ai.evidence import verified_diagnoses, verified_em
 from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
@@ -30,7 +30,7 @@ from app.ai.prompts.frame import render_review_prompt
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.12.3"
+PROMPT_VERSION = "2026.12.4"
 
 logger = logging.getLogger(__name__)
 
@@ -87,8 +87,12 @@ def _pdf_for(inputs: ReviewInputs) -> bytes | None:
     return inputs.pdf or None
 
 
+def _request(inputs: ReviewInputs, parts: Sequence[Part]) -> ModelRequest:
+    return ModelRequest(render_review_prompt(inputs, parts), bundle_schema(parts), SYSTEM_INSTRUCTION)
+
+
 async def _ask(client: ModelClient, inputs: ReviewInputs, parts: Sequence[Part]) -> tuple[ModelRequest, ModelReply]:
-    request = ModelRequest(render_review_prompt(inputs, parts), bundle_schema(parts), SYSTEM_INSTRUCTION)
+    request = _request(inputs, parts)
     reply = await client.generate(request.prompt, schema=request.schema, pdf=_pdf_for(inputs), system=request.system)
     return request, reply
 
@@ -99,11 +103,10 @@ async def _top_up(
     logger.info("review top-up for %s", ", ".join(missing))
     try:
         call = await _ask(client, inputs, missing)
-    except ModelRateLimited:
-        raise
     except ModelError as error:
         logger.warning("review top-up for %s failed (%s)", ", ".join(missing), type(error).__name__)
-        return {}, ()
+        request = _request(inputs, missing)
+        return {}, tuple((request, spent) for spent in error.spent)
     return _parsed_parts(call[1], missing, inputs), (call,)
 
 

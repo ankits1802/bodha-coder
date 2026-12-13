@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from datetime import date
 from types import MappingProxyType
 
-from app.codes.em import EM_FAMILIES, codes_of_families, is_em_code
+from app.codes.em import FACILITY_FAMILIES, codes_of_families, is_em_code
 
 __all__ = [
     "ACO_COMPLEXITY_MODIFIER",
@@ -84,11 +84,7 @@ PROCEDURE_MODIFIERS: Mapping[str, str] = MappingProxyType(
 MODIFIER_CODES: Mapping[str, frozenset[str]] = MappingProxyType(
     {
         PRINCIPAL_PHYSICIAN_MODIFIER: codes_of_families("nursing_initial", "inpatient_initial"),
-        SPLIT_SHARED_MODIFIER: codes_of_families(
-            *(family.id for family in EM_FAMILIES if family.id.startswith(("inpatient", "nursing"))),
-            "emergency",
-            "critical_care",
-        ),
+        SPLIT_SHARED_MODIFIER: codes_of_families(*FACILITY_FAMILIES, "emergency", "critical_care"),
         COMPLEXITY_MODIFIER: codes_of_families("office_new", "office_established", "home_new", "home_established"),
         ACO_COMPLEXITY_MODIFIER: codes_of_families("office_new", "office_established", "home_new", "home_established"),
         PREVENTIVE_MODIFIER: ADVANCE_CARE_PLANNING,

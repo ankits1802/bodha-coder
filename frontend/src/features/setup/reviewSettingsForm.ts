@@ -2,7 +2,7 @@ import type { CoderOption, ReviewSettings } from "@/lib/api/types";
 import { activeChosen } from "./coderChoice";
 import { SETUP_TEXT } from "./strings";
 
-export type SwitchField = "ask_lower_acceptance" | "ask_raise_approval" | "count_multiple_morbidities";
+export type SwitchField = "ask_lower_acceptance" | "ask_raise_approval" | "practice_coder_conventions";
 export type SampleField = "sample_percent_correct" | "sample_percent_lower";
 export type PercentField = SampleField | "sample_pass_percent";
 export type SampleChoice = (typeof SAMPLE_PRESETS)[number] | "other";
@@ -10,7 +10,7 @@ type AssignField = "auto_assign" | "auto_assign_coders";
 export type PercentDraft = Pick<ReviewSettings, SwitchField | AssignField> & Record<PercentField, string> & { other: Record<SampleField, boolean> };
 type PercentErrors = Partial<Record<PercentField, string>>;
 
-export const SWITCH_FIELDS: readonly SwitchField[] = ["ask_lower_acceptance", "ask_raise_approval", "count_multiple_morbidities"];
+export const SWITCH_FIELDS: readonly SwitchField[] = ["ask_lower_acceptance", "ask_raise_approval", "practice_coder_conventions"];
 export const SAMPLE_FIELDS: readonly SampleField[] = ["sample_percent_correct", "sample_percent_lower"];
 export const PERCENT_FIELDS: readonly PercentField[] = [...SAMPLE_FIELDS, "sample_pass_percent"];
 export const SAMPLE_PRESETS = ["2", "5", "10"] as const;
@@ -31,7 +31,7 @@ export function percentDraft(settings: ReviewSettings, coders?: readonly CoderOp
   return {
     ask_lower_acceptance: settings.ask_lower_acceptance,
     ask_raise_approval: settings.ask_raise_approval,
-    count_multiple_morbidities: settings.count_multiple_morbidities,
+    practice_coder_conventions: settings.practice_coder_conventions,
     auto_assign: settings.auto_assign,
     auto_assign_coders: coders ? activeChosen(settings.auto_assign_coders, coders) : [...settings.auto_assign_coders].sort(),
     sample_percent_correct: correct,

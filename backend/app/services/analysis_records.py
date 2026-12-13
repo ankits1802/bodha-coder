@@ -141,7 +141,8 @@ def _request_view(request: ModelRequest | None) -> dict[str, Any]:
     return {"system": request.system, "prompt": request.prompt, "schema": request.schema}
 
 
+REPLY_SETTINGS = ("temperature", "schema_applied", "seed", "thinking_budget", "max_output_tokens")
+
+
 def _reply_settings(reply: ModelReply | None) -> dict[str, Any]:
-    if reply is None:
-        return {"temperature": None, "schema_applied": None}
-    return {"temperature": reply.temperature, "schema_applied": reply.schema_applied}
+    return {name: getattr(reply, name) if reply is not None else None for name in REPLY_SETTINGS}

@@ -10,7 +10,7 @@ vi.mock("@/lib/api/practice", () => ({ saveReviewSettings: vi.fn() }));
 
 const LOWER = "Ask the provider to accept a lower visit level";
 const RAISE = "Ask the provider to approve a higher visit level";
-const MORBIDITIES = "Count multiple morbidities requiring intensive management as High";
+const CONVENTIONS = "Count the practice coders' rows: multiple morbidities, medication review, IV fluids, referral and wound debridement";
 const CORRECT = "Sample of level-correct notes";
 const BILLED_LOWER = "Sample of billed-lower notes";
 const PASS = "Pass mark, %";
@@ -47,14 +47,14 @@ describe("review workflow settings", () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
-  it("counts multiple morbidities as High by default and saves the switch turned off", async () => {
+  it("counts the practice coders' rows by default and saves the switch turned off", async () => {
     const user = userEvent.setup();
-    const next = { ...DEFAULTS, count_multiple_morbidities: false };
+    const next = { ...DEFAULTS, practice_coder_conventions: false };
     vi.mocked(saveReviewSettings).mockResolvedValue(next);
     render(<ReviewSettingsPanel settings={DEFAULTS} coders={CODERS} onSaved={vi.fn()} />);
-    expect(screen.getByRole("switch", { name: MORBIDITIES })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: CONVENTIONS })).toHaveAttribute("aria-checked", "true");
 
-    await user.click(screen.getByRole("switch", { name: MORBIDITIES }));
+    await user.click(screen.getByRole("switch", { name: CONVENTIONS }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(saveReviewSettings).toHaveBeenCalledWith(next);

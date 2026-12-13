@@ -8,6 +8,7 @@ from types import MappingProxyType
 from app.ai.contracts import DataEvidence, DiagnosisFinding, EmReview, RiskEvidence
 from app.codes.mdm import (
     ASSESSED_ONLY_CEILING,
+    CONVENTION_RISK_KINDS,
     DRUG_DECISIONS,
     RISK_KIND_LABELS,
     RISK_KINDS,
@@ -28,14 +29,8 @@ from app.services.clinical_words import (
 )
 from app.services.counted_items import REPEATED, UNKNOWN_KIND, CountedItem, present_quotes
 from app.services.drug_names import is_named_drug
-from app.services.em_problems import (
-    MULTIPLE_MORBIDITIES,
-    counted_problems_level,
-    morbidity_reason,
-    problem_items,
-    unlisted_diagnoses,
-    with_morbidity,
-)
+from app.services.em_problems import counted_problems_level, problem_items, unlisted_diagnoses
+from app.services.morbidities import CONVENTION_OFF, changed_drugs, morbidity_reason, with_morbidity
 from app.services.wound_risk import debrides_many_wounds
 
 __all__ = [
@@ -67,8 +62,8 @@ DECIDED_KINDS = frozenset({"dnr_or_deescalation"})
 WOUND_KINDS = frozenset({"chronic_wound_debridement"})
 KIND_WORDS: Mapping[str, re.Pattern[str]] = MappingProxyType(
     {
-        "iv_fluids": re.compile(r"\b(iv|intravenous|fluids?|saline|ns|lr|lactated|hydration|bolus|d5w)\b"),
-        "medication_review": re.compile(r"\b(medications?|meds?|reconcil\w*|regimen)\b"),
+        "iv_fluids": re.compile(r"\b(iv|intravenous|ivf|normal saline|ns|lr|lactated ringer\w*|d5w|d5|bolus|clysis)\b"),
+        "medication_review": re.compile(r"\b(review\w*|reconcil\w*)\b"),
         "referral": re.compile(r"\b(refer\w*|consult\w*)\b"),
     }
 )
@@ -132,15 +127,16 @@ def count_evidence(
     *,
     templated_time: bool = False,
     diagnoses: Sequence[DiagnosisFinding] = (),
-    multiple_morbidities: bool = True,
+    conventions: bool = True,
 ) -> EvidenceCount:
     listed = problem_items(em.problems)
-    morbidity = morbidity_reason(listed, em.problems, counted=multiple_morbidities)
+    drugs = changed_drugs(em.risk)
+    morbidity = morbidity_reason(listed, em.problems, counted=conventions, code=em.code, drugs=drugs)
     problems = with_morbidity(listed, morbidity)
     unlisted = unlisted_diagnoses(diagnoses, em)
     tally = _DataTally()
     data = [_data(item, tally) for item in em.data]
-    risk = [_risk(item, morbidity) for item in em.risk]
+    risk = [_risk(item, conventions=conventions) for item in em.risk]
     time = _time(em, templated=templated_time)
     return EvidenceCount(
         problems=counted_problems_level(problems),
@@ -232,10 +228,10 @@ _DATA_RULES: Mapping[str, Callable[[DataEvidence, _DataTally], str]] = MappingPr
 )
 
 
-def _risk(item: RiskEvidence, morbidity: str) -> CountedItem:
+def _risk(item: RiskEvidence, *, conventions: bool) -> CountedItem:
     label = item.drug or RISK_KIND_LABELS.get(item.kind, item.kind)
     quotes = present_quotes(item.quote, item.effect_quote)
-    why = UNKNOWN_KIND if item.kind not in RISK_KINDS else _not_shown(item, quotes, morbidity)
+    why = UNKNOWN_KIND if item.kind not in RISK_KINDS else _not_shown(item, quotes, conventions=conventions)
     if why:
         return CountedItem("risk", item.kind, label, quotes, None, False, why)
     if item.kind != "prescription_drug":
@@ -249,14 +245,16 @@ def _risk(item: RiskEvidence, morbidity: str) -> CountedItem:
     return CountedItem("risk", item.kind, label, quotes, RISK_LEVELS[item.kind], True)
 
 
-def _not_shown(item: RiskEvidence, quotes: tuple[str, ...], morbidity: str) -> str:
+def _not_shown(item: RiskEvidence, quotes: tuple[str, ...], *, conventions: bool) -> str:
+    if item.kind in CONVENTION_RISK_KINDS and not conventions:
+        return CONVENTION_OFF
     if item.kind in DECIDED_KINDS and not RISK_DECISION.search(folded_text(item.quote)):
         return NOT_DECIDED
     if item.kind in WOUND_KINDS and not debrides_many_wounds(" ".join(quotes)):
         return NO_WOUNDS
     if item.kind in KIND_WORDS and not KIND_WORDS[item.kind].search(folded_text(item.quote)):
         return NOT_SHOWN
-    return morbidity if item.kind == MULTIPLE_MORBIDITIES else ""
+    return ""
 
 
 def _time(em: EmReview, *, templated: bool) -> CountedItem | None:

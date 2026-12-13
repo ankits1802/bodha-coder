@@ -13,6 +13,7 @@ from app.ai.contracts import BilledCode, ReviewInputs, ReviewOutcome
 from app.ai.errors import ModelError
 from app.ai.prompts.context import labelled_addendum
 from app.codes.billing_codes import Code
+from app.codes.em import VisitRulesUnavailable, require_visit_rules
 from app.codes.icd import IcdReleaseUnavailable
 from app.codes.mips_scope import MipsScope, practice_scope
 from app.codes.payer_rules import Payer
@@ -30,6 +31,7 @@ from app.services.note_change_history import value_at
 from app.services.note_texts import current_texts, note_texts
 from app.services.payers import review_payer
 from app.services.practice_measures import definitions_by_version
+from app.services.visit_types import visit_type_source
 
 __all__ = [
     "RUNS_PER_CASE",
@@ -43,7 +45,7 @@ __all__ = [
 
 RUNS_PER_CASE = 2
 ERROR_LENGTH = 300
-CASE_FAILURES = (ModelError, DocumentUnreadable, IcdReleaseUnavailable)
+CASE_FAILURES = (ModelError, DocumentUnreadable, IcdReleaseUnavailable, VisitRulesUnavailable)
 
 
 class CaseUnavailable(Exception):
@@ -132,6 +134,7 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
     suggested = [elements_of(codes) for codes in claims]
     replies = [reply for outcome in outcomes for reply in outcome.replies]
     reference = lines_from_expected(case.expected, note.place_code)
+    fallbacks = sum(_schema_fallbacks(outcome) for outcome in outcomes)
     lines = {"lines": compare_lines(reference, lines_of(claims[0], inputs.place_of_service))} if reference else {}
     return {
         **base,
@@ -139,6 +142,7 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
         "prompt_version": outcomes[0].prompt_version,
         "input_tokens": sum(reply.input_tokens for reply in replies),
         "output_tokens": sum(reply.output_tokens for reply in replies),
+        "schema_fallbacks": fallbacks,
         "runs": [elements.as_json() for elements in suggested],
         "agreement": compare_elements(elements_from_json(case.expected), suggested[0]),
         "repeat": compare_elements(suggested[0], suggested[1]),
@@ -146,7 +150,13 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
     }
 
 
+def _schema_fallbacks(outcome: ReviewOutcome) -> int:
+    calls = zip(outcome.requests, outcome.replies, strict=False)
+    return sum(request.schema is not None and reply.schema_applied is False for request, reply in calls)
+
+
 async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tuple[ReviewInputs, tuple[Code, ...]]:
+    require_visit_rules(note.service_date)
     analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
     sections = (analysis.context or {}).get("sections") if analysis else None
     if analysis is None or not sections:
@@ -158,6 +168,7 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
         setting=setting_for(note.place_code),
         place_of_service=note.place_code,
         visit_type=note.visit_type,
+        visit_type_source=await visit_type_source(db, note.id),
         service_date=note.service_date,
         billed_codes=tuple(BilledCode(code.code, code.type, code.modifiers, code.units) for code in billed),
         note_text=text,

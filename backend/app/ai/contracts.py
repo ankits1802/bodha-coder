@@ -25,7 +25,11 @@ MdmLevel = Literal["Straightforward", "Low", "Moderate", "High"]
 EvidenceElement = Literal["problems", "data", "risk", "time"]
 MeatElementName = Literal["monitor", "evaluate", "assess", "treat"]
 MeatState = Literal["met", "not_found", "no"]
+VisitTypeSource = Literal["person", "billed_code", "setting"]
 MEAT_ELEMENT_NAMES: tuple[MeatElementName, ...] = get_args(MeatElementName)
+PERSON_SOURCE: VisitTypeSource = "person"
+BILLED_SOURCE: VisitTypeSource = "billed_code"
+SETTING_SOURCE: VisitTypeSource = "setting"
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,7 @@ class ReviewInputs:
     visit_type: str
     service_date: date
     billed_codes: tuple[BilledCode, ...]
+    visit_type_source: VisitTypeSource = SETTING_SOURCE
     note_text: str | None = None
     pdf: bytes | None = None
     mips_scope: MipsScope | None = None
@@ -71,6 +76,9 @@ class ModelReply:
     output_tokens: int
     temperature: float | None = None
     schema_applied: bool | None = None
+    seed: int | None = None
+    thinking_budget: int | None = None
+    max_output_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -101,6 +109,8 @@ class ProblemEvidence(BaseModel):
     status: str = ""
     assessment_quote: str = ""
     plan_quote: str = ""
+    assessment_line: SkipJsonSchema[str | None] = None
+    listed_only: SkipJsonSchema[bool] = False
 
     @field_validator("category", mode="before")
     @classmethod
@@ -153,6 +163,7 @@ class ModifierSuggestion(BaseModel):
     code: str = ""
     reason: str = ""
     evidence: list[str] = Field(default_factory=list)
+    found: SkipJsonSchema[list[str] | None] = None
 
 
 class AddOnSuggestion(BaseModel):

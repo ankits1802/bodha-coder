@@ -45,7 +45,10 @@ class Finding:
 class Encounter:
     place_code: str
     service_date: date
-    multiple_morbidities: bool = True
+    practice_coders: bool = True
+    payer_plan: str | None = None
+    physician: bool = False
+    provider_name: str = ""
 
 
 def is_pattern_risk(finding: Finding) -> bool:

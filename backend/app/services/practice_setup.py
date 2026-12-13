@@ -34,7 +34,7 @@ from app.services.billing_profile import (
     PRACTICE_DETAILS,
     validated_practice_details,
 )
-from app.services.coding_conventions import counts_multiple_morbidities, set_multiple_morbidities
+from app.services.coding_conventions import counts_practice_coders, set_practice_coders
 from app.services.first_run import CHECKS_REVIEWED, SECURITY_REVIEWED, first_run_view, mark_first_run
 from app.services.payers import has_active_payer, payer_list, require_active_payer
 from app.services.plan_limits import ensure_provider_room
@@ -180,7 +180,7 @@ class ReviewSettingValues:
     sample_pass_percent: int
     auto_assign: bool
     auto_assign_coders: list[str]
-    count_multiple_morbidities: bool = True
+    practice_coder_conventions: bool = True
 
 
 def review_settings(practice: Practice) -> dict[str, Any]:
@@ -191,7 +191,7 @@ def review_settings(practice: Practice) -> dict[str, Any]:
         "sample_percent_correct": practice.sample_percent_correct,
         "sample_percent_lower": practice.sample_percent_lower,
         "sample_pass_percent": practice.sample_pass_percent,
-        "count_multiple_morbidities": counts_multiple_morbidities(practice),
+        "practice_coder_conventions": counts_practice_coders(practice),
         "auto_assign": assigning.on,
         "auto_assign_coders": list(assigning.coders),
     }
@@ -205,7 +205,7 @@ async def save_review_settings(db: AsyncSession, actor: Actor, values: ReviewSet
     practice.sample_percent_correct = values.sample_percent_correct
     practice.sample_percent_lower = values.sample_percent_lower
     practice.sample_pass_percent = values.sample_pass_percent
-    set_multiple_morbidities(practice, values.count_multiple_morbidities)
+    set_practice_coders(practice, values.practice_coder_conventions)
     practice.setup = {**practice.setup, AUTO_ASSIGN_KEY: stored_auto_assign(assigning)}
     saved = review_settings(practice)
     detail = (
@@ -213,7 +213,7 @@ async def save_review_settings(db: AsyncSession, actor: Actor, values: ReviewSet
         f"for a lower level {'on' if saved['ask_lower_acceptance'] else 'off'}; "
         f"sample {saved['sample_percent_correct']}% level correct, {saved['sample_percent_lower']}% billed lower, "
         f"pass at {saved['sample_pass_percent']}%; "
-        f"multiple morbidities as high {'on' if saved['count_multiple_morbidities'] else 'off'}; "
+        f"practice coders' conventions {'on' if saved['practice_coder_conventions'] else 'off'}; "
         f"{auto_assign_detail(assigning)}"
     )
     record_activity(db, actor, "review settings changed", practice_id=practice.id, detail=detail)

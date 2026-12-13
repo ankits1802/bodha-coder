@@ -24,6 +24,7 @@ def evaluation_summary(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "cases": len(results),
         "scored": len(scored),
         "failed": len(results) - len(scored),
+        "schema_fallbacks": sum(int(result.get("schema_fallbacks") or 0) for result in results),
         **{key: measured[key] for key in ("em", "em_higher", "em_lower", "icd_precision", "icd_recall", "icd_f1")},
         "modifiers": measured["modifiers"],
         **lines,

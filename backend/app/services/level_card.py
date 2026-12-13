@@ -70,17 +70,17 @@ def reaches(count: EvidenceCount, code: str) -> bool:
     return supported is not None and lower_em(code, supported) == code
 
 
-def level_rows(count: EvidenceCount, code: str | None) -> list[dict[str, Any]]:
+def level_rows(count: EvidenceCount, code: str | None, *, timed: bool = False) -> list[dict[str, Any]]:
     needed = needed_mdm(code)
-    met = {element: _element_met(count, element, needed) for element in ELEMENTS} if needed else {}
-    enough = sum(met.values()) >= ELEMENTS_TO_MEET
+    met = {element: _element_met(count, element, needed) for element in ELEMENTS} if needed and not timed else {}
+    enough = count.problems is not None and sum(met.values()) >= ELEMENTS_TO_MEET
     rows = [
         {
             "element": element,
             "needed": needed,
             "shown": count.level_of(element),
             "met": met.get(element),
-            "component": _component(met[element], enough=enough) if needed else None,
+            "component": _component(met[element], enough=enough) if element in met else None,
             "quotes": list(count.quotes_for(element)),
         }
         for element in ELEMENTS

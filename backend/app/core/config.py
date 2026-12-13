@@ -93,10 +93,16 @@ class Settings(BaseSettings):
     gemini_timeout_seconds: int = 90
     gemini_input_tokens: int = Field(default=1_048_576, ge=100_000)
     gemini_pdf_pages: int = Field(default=1_000, ge=1)
+    gemini_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    gemini_seed: int = 20261213
+    gemini_thinking_budget: int | None = Field(default=8_192, ge=0)
+    gemini_max_output_tokens: int = Field(default=65_536, ge=1_024)
     ai_workers: int = Field(default=8, ge=1, le=64)
     worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = 600
     ai_max_attempts: int = 3
+    ai_quota_refusals: int = Field(default=12, ge=1)
+    ai_quota_hours: int = Field(default=24, ge=1)
     ai_poll_seconds: float = 2.0
     ocr_backend: Literal["textract", "fake"] = "textract"
 

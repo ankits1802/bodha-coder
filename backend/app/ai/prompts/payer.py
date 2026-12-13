@@ -46,10 +46,8 @@ planType "medicare" (traditional Medicare, Part B):
   administration or another Part B preventive service. For a date of service in 2027 or later G2211 is not paid:
   never suggest it; suggest modifier B1 on the office or home E/M instead, under the same conditions and the same
   modifier 25 rule (B2 replaces B1 only for a practitioner in a Medicare ACO, which the note does not show).
-- Principal physician of record: add AI to an initial nursing facility visit (99304-99306) or initial hospital
-  inpatient or observation visit (99221-99223) when the note shows the billing physician is the attending or
-  admitting physician who oversees the patient's care. Never for a consultant or another specialist, and never on
-  a subsequent visit.
+- Principal physician of record: AI under the conditions of STEP 5, quoting the note's words that name the billing
+  physician the attending, the admitting physician or the physician of record.
 - Split or shared visit: FS only when the note documents that a physician and a nonphysician practitioner of the
   same group both performed the visit, in a hospital inpatient, observation, emergency department or skilled
   nursing facility (place of service 31) setting. Never on an office, home or nursing facility (place of service

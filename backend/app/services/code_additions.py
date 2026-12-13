@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
-from datetime import date
 
 from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
-from app.codes.modifiers import modifier_meaning
+from app.codes.modifiers import PRINCIPAL_PHYSICIAN_MODIFIER, modifier_meaning
 from app.codes.prolonged import PROLONGED_CODES, VisitTime, prolonged_problem, prolonged_units_due
-from app.services.finding import Finding
+from app.core.quotes import folded_text
+from app.services.finding import Encounter, Finding
 
 __all__ = [
     "ADD_ON_PREFIX",
@@ -19,6 +20,7 @@ __all__ = [
     "care_planning_time_finding",
     "modifier_findings",
     "opportunity_findings",
+    "principal_physician_shown",
     "prolonged_finding",
     "visit_code",
     "visit_time",
@@ -35,6 +37,15 @@ CARE_PLANNING_FIRST = "99497"
 CARE_PLANNING_MORE = "99498"
 CARE_PLANNING_TIME_KEY = f"acp_time:{CARE_PLANNING_MORE}"
 CARE_PLANNING_TITLE = f"Lacking time for {CARE_PLANNING_MORE}"
+PRINCIPAL_PAYERS = frozenset({"medicare", "medicare_advantage"})
+PRINCIPAL_ROLE = re.compile(r"\b(attending|admitting|physician of record|principal physician)\b")
+FIRST_PERSON = re.compile(r"\b(i|i m|i am|me|my|myself|this writer|undersigned)\b")
+NAME_TITLES = frozenset({"dr", "md", "do", "np", "pa", "phd", "mba", "mph", "facp", "jr", "sr"})
+MIN_NAME_LETTERS = 3
+PRINCIPAL_NEEDS = (
+    "Modifier AI needs a Medicare or Medicare Advantage payer, a physician billing the visit, and the note's own "
+    "words naming that physician the attending, the admitting physician or the physician of record."
+)
 CARE_PLANNING_REASON = (
     "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
     "advance care planning documented beyond the 99497 block."
@@ -106,7 +117,7 @@ def modifier_findings(
     visit: Finding | None,
     add_ons: Iterable[Finding],
     *,
-    service_date: date | None = None,
+    encounter: Encounter | None = None,
 ) -> list[Finding]:
     on_visit = visit_code(visit)
     billed_em = visit.code_before if visit is not None else None
@@ -122,9 +133,7 @@ def modifier_findings(
         billed_as = billed_em if is_visit else target
         if modifier in placed.get(billed_as or "", set()):
             continue
-        finding = _modifier_finding(
-            modifier, target, item, is_visit=is_visit, targets=targets, service_date=service_date
-        )
+        finding = _modifier_finding(modifier, target, item, is_visit=is_visit, targets=targets, encounter=encounter)
         found.setdefault(finding.key, finding)
     return list(found.values())
 
@@ -172,13 +181,16 @@ def _modifier_finding(
     *,
     is_visit: bool,
     targets: set[str | None],
-    service_date: date | None,
+    encounter: Encounter | None,
 ) -> Finding:
     key = f"{MODIFIER_PREFIX}{modifier}" if is_visit else f"{MODIFIER_PREFIX}{target}:{modifier}"
     readable = target and MODIFIER_PATTERN.match(modifier)
+    service_date = encounter.service_date if encounter else None
     meaning = modifier_meaning(target, modifier, service_date=service_date) if readable else None
     if target is None or target not in targets or meaning is None:
         return _unconfirmed_modifier(key, modifier, target, item)
+    if modifier == PRINCIPAL_PHYSICIAN_MODIFIER and not principal_physician_shown(item, encounter):
+        return _unconfirmed_modifier(key, modifier, target, item, why=PRINCIPAL_NEEDS)
     return Finding(
         "modifier",
         key,
@@ -192,9 +204,27 @@ def _modifier_finding(
     )
 
 
-def _unconfirmed_modifier(key: str, modifier: str, target: str | None, item: ModifierSuggestion) -> Finding:
+def principal_physician_shown(item: ModifierSuggestion, encounter: Encounter | None) -> bool:
+    if encounter is None or encounter.payer_plan not in PRINCIPAL_PAYERS or not encounter.physician:
+        return False
+    names = {word for word in folded_text(encounter.provider_name).split() if _name_word(word)}
+    quotes = [folded_text(quote) for quote in item.found or []]
+    return any(
+        PRINCIPAL_ROLE.search(quote) and (FIRST_PERSON.search(quote) or not names.isdisjoint(quote.split()))
+        for quote in quotes
+    )
+
+
+def _name_word(word: str) -> bool:
+    return word.isalpha() and len(word) >= MIN_NAME_LETTERS and word not in NAME_TITLES
+
+
+def _unconfirmed_modifier(
+    key: str, modifier: str, target: str | None, item: ModifierSuggestion, *, why: str = ""
+) -> Finding:
     where = f"{target}" if target else "the visit code"
-    reason = " ".join(part for part in (f"Bodha does not add modifier {modifier} to {where}.", item.reason) if part)
+    lead = f"Bodha does not add modifier {modifier} to {where}."
+    reason = " ".join(part for part in (lead, why, item.reason) if part)
     return Finding(
         "modifier",
         key,

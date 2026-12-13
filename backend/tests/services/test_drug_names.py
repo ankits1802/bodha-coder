@@ -16,9 +16,16 @@ from app.services.em_evidence import count_evidence
         ("Eliquis 5 mg BID", "Start Eliquis 5 mg twice daily"),
         ("metoprolol succinate ER", "Continue metoprolol 25 mg daily"),
         ("potassium chloride 20 mEq", "Continue potassium chloride 20 mEq daily"),
+        ("Effexor XR", "Continue Effexor XR 150 mg daily"),
+        ("losartan", "Increase losartan to 50 mg daily"),
+        ("clonazepam", "Continue clonazepam 0.5 mg at bedtime"),
+        ("venlafaxine (Effexor XR)", "Continue venlafaxine (Effexor XR) 150 mg daily"),
+        ("venlafaxine (Effexor XR)", "Continue Effexor XR 150 mg daily"),
+        ("insulin", "Increase insulin to 12 units before meals"),
+        ("Antivert", "Continue Antivert 25 mg as needed for dizziness"),
     ],
 )
-def test_a_brand_or_generic_drug_counts_when_each_word_of_its_name_is_in_its_quote(name, quote):
+def test_a_brand_or_generic_drug_counts_when_the_words_of_its_name_are_in_its_quote_in_order(name, quote):
     assert is_named_drug(name, quote) is True
 
 
@@ -33,9 +40,17 @@ def test_a_brand_or_generic_drug_counts_when_each_word_of_its_name_is_in_its_quo
         ("Effexor XR", "Continue venlafaxine XR 75 mg daily"),
         ("carbidopa and levodopa", "Continue levodopa"),
         ("metoprolol", "Increase the beta blocker"),
+        ("diabetes medications", "Continue diabetes medications"),
+        ("BP meds", "Continue BP meds"),
+        ("pain medication", "Continue pain medication as needed"),
+        ("antihypertensives", "Continue antihypertensives"),
+        ("statin", "Continue statin"),
+        ("psych meds", "Psych meds reviewed"),
+        ("levodopa carbidopa", "Continue carbidopa-levodopa 25/100"),
+        ("carbidopa levodopa", "Continue carbidopa 25 mg daily; stop levodopa"),
     ],
 )
-def test_a_placeholder_or_a_drug_word_missing_from_the_quote_is_no_drug(name, quote):
+def test_a_placeholder_a_condition_a_drug_class_or_a_drug_word_missing_or_out_of_order_is_no_drug(name, quote):
     assert is_named_drug(name, quote) is False
 
 

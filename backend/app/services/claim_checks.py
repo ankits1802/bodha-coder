@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code
 from app.codes.claim_rules import claim_flags
+from app.codes.credentials import is_physician
 from app.codes.em import MDM_LEVELS
 from app.codes.fees import fee_schedule_for
 from app.codes.icd import release_for
@@ -28,9 +29,8 @@ from app.services.remittance_matching import same_patient
 from app.services.review_actions import current_claim, note_for
 from app.services.visit_levels import visit_codes
 
-__all__ = ["PHYSICIAN_CREDENTIALS", "claim_checks", "edits_for", "stay_history", "visit_mdm"]
+__all__ = ["claim_checks", "edits_for", "stay_history", "visit_mdm"]
 
-PHYSICIAN_CREDENTIALS = frozenset({"MD", "DO"})
 HISTORY_COLUMNS = (
     Note.id,
     Note.patient_name,
@@ -140,4 +140,4 @@ def _note_payer(actor: Actor, note: Note) -> Mapping[str, Any] | None:
 
 def _supervised_nonphysician(provider: Provider) -> bool:
     details = provider.details or {}
-    return provider.credential not in PHYSICIAN_CREDENTIALS and bool(details.get("supervising_physician"))
+    return not is_physician(provider.credential) and bool(details.get("supervising_physician"))

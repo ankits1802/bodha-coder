@@ -3,7 +3,7 @@ import type { CoderOption, ReviewSettings } from "@/lib/api/types";
 export const DEFAULTS: ReviewSettings = {
   ask_lower_acceptance: true,
   ask_raise_approval: false,
-  count_multiple_morbidities: true,
+  practice_coder_conventions: true,
   sample_percent_correct: 5,
   sample_percent_lower: 10,
   sample_pass_percent: 95,

@@ -1,6 +1,7 @@
 import pytest
 
 from app.codes.mdm import (
+    CONVENTION_RISK_KINDS,
     ELEMENT_NAMES,
     ELEMENT_NEEDS,
     ELEMENTS,
@@ -99,7 +100,9 @@ def test_the_2024_table_rows_and_the_practice_conventions_have_their_levels():
     assert problems_level(["acute_uncomplicated_inpatient"]) == "Low"
     assert problems_level(["multiple_morbidities_intensive"]) == "High"
     assert [RISK_LEVELS[kind] for kind in ("iv_fluids", "medication_review", "referral")] == ["Low", "Low", "Low"]
-    assert RISK_LEVELS["chronic_wound_debridement"] == RISK_LEVELS["multiple_morbidities_intensive"] == "High"
+    assert RISK_LEVELS["chronic_wound_debridement"] == "High"
+    assert "multiple_morbidities_intensive" not in RISK_KINDS
+    assert {"iv_fluids", "medication_review", "referral", "chronic_wound_debridement"} == CONVENTION_RISK_KINDS
 
 
 def test_the_three_elements_carry_the_names_of_the_cpt_table_columns():

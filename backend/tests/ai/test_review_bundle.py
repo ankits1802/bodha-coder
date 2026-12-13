@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from app.ai.contracts import CodeReview, PatientFacts
-from app.ai.errors import ModelRateLimited, ModelUnavailable
+from app.ai.contracts import CodeReview, ModelReply, PatientFacts
+from app.ai.errors import ModelRateLimited, ModelTooLong, ModelUnavailable, spent_replies
 from app.ai.review import review_note
 from tests.ai.answers import NOTE, PDF, as_text, em_answer, full_answer, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
@@ -21,7 +21,7 @@ async def test_a_full_valid_bundle_yields_a_report_from_one_call() -> None:
 
     assert len(client.calls) == 1
     assert client.calls[0].requested_parts() == EVERY_PART
-    assert outcome.prompt_version == "2026.12.3"
+    assert outcome.prompt_version == "2026.12.4"
     assert outcome.failed_sections == frozenset()
     assert [reply.model for reply in outcome.replies] == ["fake-gemini"]
     report = outcome.report
@@ -102,14 +102,40 @@ async def test_b_one_invalid_section_gets_exactly_one_top_up_for_that_section() 
     assert len(outcome.replies) == 2
 
 
-async def test_b_a_top_up_over_the_model_quota_stops_the_read_so_it_is_read_again() -> None:
+async def test_b_a_top_up_over_the_model_quota_keeps_the_paid_first_call_and_fails_only_its_section() -> None:
     invalid_em = {**em_answer(), "basis": "Sometimes"}
     over_quota = ModelRateLimited("Gemini generate_content was over its quota (ClientError).", status=429)
     client = FakeModelClient([as_text(full_answer(em=invalid_em)), over_quota])
 
-    with pytest.raises(ModelRateLimited):
-        await review_note(client, review_inputs())
+    outcome = await review_note(client, review_inputs())
+
     assert len(client.calls) == 2
+    assert outcome.failed_sections == frozenset({"em"})
+    assert outcome.report.cdi is not None and outcome.report.audit is not None
+    assert [reply.model for reply in outcome.replies] == ["fake-gemini"]
+
+
+async def test_b_a_top_up_cut_at_the_output_limit_keeps_the_tokens_it_spent() -> None:
+    invalid_em = {**em_answer(), "basis": "Sometimes"}
+    spent = ModelReply(text="", model="fake-gemini", input_tokens=900, output_tokens=65_536)
+    cut = ModelTooLong("Too long to read: the answer reached the model's output limit", spent=(spent,))
+    client = FakeModelClient([as_text(full_answer(em=invalid_em)), cut])
+
+    outcome = await review_note(client, review_inputs())
+
+    assert outcome.failed_sections == frozenset({"em"})
+    assert outcome.replies[-1] == spent
+    assert len(outcome.requests) == len(outcome.replies) == 2
+    assert outcome.requests[1].schema is not None
+
+
+async def test_b_a_first_call_cut_at_the_output_limit_carries_its_spent_tokens_on_the_error() -> None:
+    spent = ModelReply(text="", model="fake-gemini", input_tokens=900, output_tokens=65_536)
+    client = FakeModelClient([ModelTooLong("Too long to read", spent=(spent,))])
+
+    with pytest.raises(ModelTooLong) as raised:
+        await review_note(client, review_inputs())
+    assert spent_replies(raised.value) == (spent,)
 
 
 async def test_b_a_top_up_the_model_cannot_answer_reports_its_section_failed() -> None:

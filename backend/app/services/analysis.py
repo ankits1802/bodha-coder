@@ -16,6 +16,7 @@ from app.ai.contracts import BilledCode, ModelClient, ReviewInputs, ReviewOutcom
 from app.ai.prompts.context import labelled_addendum
 from app.ai.prompts.payer import payer_record
 from app.codes.billing_codes import Code
+from app.codes.em import require_visit_rules
 from app.codes.icd import IcdCatalog, IcdRelease
 from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
@@ -23,12 +24,12 @@ from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
-from app.services.coding_conventions import encounter_for
+from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
-from app.services.costly_notes import alert_if_costly
 from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
 from app.services.mips_lists import practice_mips_scope
+from app.services.model_spend import add_spend
 from app.services.note_texts import current_texts, note_texts
 from app.services.passage_index import index_note
 from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
@@ -39,6 +40,7 @@ from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
+from app.services.visit_types import visit_type_source
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
 SUCCEEDED, SUPERSEDED = "succeeded", "superseded"
@@ -131,6 +133,7 @@ class ReadInputs:
 
 async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps) -> ReadInputs:
     note = await db.get_one(Note, analysis.note_id)
+    require_visit_rules(note.service_date)
     release = deps.icd.for_service_date(note.service_date)
     practice = await db.get_one(Practice, note.practice_id)
     source = await _note_source(db, note, deps.store)
@@ -180,7 +183,7 @@ async def _keep_read(
     _adopt_patient(note, outcome)
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
-    encounter = encounter_for(note, read.practice)
+    encounter = await encounter_of(db, note)
     findings = build_findings(outcome.report, read.billed, read.release, encounter=encounter, templated_time=templated)
     patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
@@ -222,6 +225,7 @@ async def _inputs(
         setting=setting_for(note.place_code),
         place_of_service=note.place_code,
         visit_type=note.visit_type,
+        visit_type_source=await visit_type_source(db, note.id),
         service_date=note.service_date,
         billed_codes=tuple(BilledCode(code.code, code.type, code.modifiers, code.units) for code in billed),
         note_text=source.text,
@@ -239,6 +243,7 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
         "setting": inputs.setting,
         "place_of_service": inputs.place_of_service,
         "visit_type": inputs.visit_type,
+        "visit_type_source": inputs.visit_type_source,
         "billed": billed_context(inputs.billed_codes),
         "mips_measures": list(scope.listed_ids) if scope else None,
         "practice_measures": [measure.version_id for measure in scope.practice_measures] if scope else [],
@@ -268,14 +273,9 @@ async def _record_run(
     replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
     await deps.store.put(key, json.dumps({"replies": replies}).encode(), content_type="application/json")
     analysis.response_key = key
-    analysis.model = outcome.replies[-1].model if outcome.replies else None
+    analysis.model = outcome.replies[-1].model if outcome.replies else analysis.model
     analysis.prompt_version = outcome.prompt_version
-    analysis.input_tokens = sum(reply.input_tokens for reply in outcome.replies)
-    analysis.output_tokens = sum(reply.output_tokens for reply in outcome.replies)
-    costing = deps.prices.costing(outcome.replies)
-    analysis.cost_microusd = costing.microusd if costing else None
-    analysis.price_snapshot = costing.snapshot if costing else None
-    await alert_if_costly(db, note, analysis)
+    await add_spend(db, analysis, note, outcome.replies, deps.prices)
 
 
 def _adopt_patient(note: Note, outcome: ReviewOutcome) -> None:

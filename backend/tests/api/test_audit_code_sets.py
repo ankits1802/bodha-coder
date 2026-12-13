@@ -1,7 +1,9 @@
 from datetime import date
 
+import pytest
 from sqlalchemy import select, update
 
+from app.codes.em import VISIT_RULES_GAP
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, AnalysisFailure, Note
@@ -12,16 +14,18 @@ from tests.batches import note_ids_by_file
 from tests.builders import FILE_NAME, analysis_deps, marisol_report, practice_with_provider, upload_note
 from tests.fakes import NOTE_TEXT, ScriptedReviewer, text_pdf
 
-GAP = "No code set for dates of service before 1 Oct 2022"
+GAP = "Visit levels before 1 Jan 2023 follow the older E/M rules"
 OLD_NAME = "2022-03-14 - REYES MARISOL - 99215 - Progress.pdf"
 
 
-async def test_an_upload_dated_before_every_vendored_code_set_is_refused_with_the_reason(harness):
+@pytest.mark.parametrize("day", ["2022-09-30", "2022-10-01", "2022-12-31"])
+async def test_an_upload_dated_before_the_2023_visit_rules_is_refused_with_the_reason(harness, day):
     practice = await practice_with_provider(harness)
 
-    refused = await upload_note(harness, practice, day="2022-09-30")
-    covered = await upload_note(harness, practice, day="2022-10-01")
+    refused = await upload_note(harness, practice, day=day)
+    covered = await upload_note(harness, practice, day="2023-01-01")
 
+    assert GAP == VISIT_RULES_GAP
     assert (refused.status_code, refused.json()["message"]) == (422, f"{FILE_NAME}: {GAP}")
     assert covered.status_code == 200, covered.text
 
@@ -36,12 +40,15 @@ async def test_the_preview_names_the_missing_code_set_for_a_date_read_from_the_f
     assert (row["service_date"], row["code_set_gap"]) == ("2022-03-14", GAP)
 
 
-async def test_a_note_dated_before_the_code_sets_fails_before_the_paid_read_and_is_never_retried(harness, icd_catalog):
+@pytest.mark.parametrize("day", [date(2022, 3, 14), date(2022, 11, 15)])
+async def test_a_note_dated_before_the_2023_visit_rules_fails_before_the_paid_read_and_is_never_retried(
+    harness, icd_catalog, day
+):
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice)).status_code == 200
     note_id = next(iter((await note_ids_by_file(harness, practice)).values()))
     async with SessionFactory() as db:
-        await db.execute(update(Note).where(Note.id == note_id).values(service_date=date(2022, 3, 14)))
+        await db.execute(update(Note).where(Note.id == note_id).values(service_date=day))
         await db.commit()
     reviewer = ScriptedReviewer(marisol_report())
 

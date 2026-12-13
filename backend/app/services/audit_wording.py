@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.codes.em import MDM_LEVELS, is_em_code
 from app.services.finding import VISIT_KIND, Finding
 
-__all__ = ["VisitLevelFacts", "aligned_audit", "level_advice", "level_line", "plain_words", "visit_level_facts"]
+__all__ = [
+    "ALIGNED",
+    "VisitLevelFacts",
+    "aligned_audit",
+    "aligned_findings",
+    "level_advice",
+    "level_line",
+    "plain_words",
+    "visit_level_facts",
+]
 
 PLAIN_WORDS = (
     (re.compile(r"\b(?:up|over)-?coding\b", re.I), "billing higher"),
@@ -20,16 +29,17 @@ PLAIN_WORDS = (
 )
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 EM_CODE = re.compile(r"\b9\d{4}\b")
-MDM_WORDS = re.compile(r"\b(?:mdm|medical decision[- ]making|decision[- ]making)\b", re.I)
+MDM_WORDS = re.compile(r"\b(?:mdm|medical decision[- ]making|decision[- ]making|complexity)\b", re.I)
 LEVEL_WORDS = re.compile(r"\b(straightforward|low|moderate|high)\b", re.I)
+LEVEL_NUMBER = re.compile(r"\blevel[- ]?(?:[1-5]|i{1,3}v?|v)\b", re.I)
 LEVEL_TOPIC = re.compile(
     r"\b(?:e/?m|evaluation and management|visit level|visit code|level of service|level billed|billed level|"
-    r"mdm|medical decision[- ]making|decision[- ]making)\b",
+    r"mdm|medical decision[- ]making|decision[- ]making|complexity)\b",
     re.I,
 )
 HIGHER_CLAIM = re.compile(
     r"\b(?:billing higher|billed higher|bill higher|exceeds?|exceeding|too high|not supported|unsupported|"
-    r"above what)\b",
+    r"above what|above (?:the )?documentation|level above|higher level)\b",
     re.I,
 )
 LOWER_CLAIM = re.compile(r"\b(?:billing lower|billed lower|bill lower|too low|below what|supports? a higher)\b", re.I)
@@ -38,6 +48,9 @@ LEVEL_CHECK = re.compile(r"\b(?:e/?m|evaluation and management|visit level|level
 CHECK_STATUS = {"keep": "Pass", "lower": "Fail"}
 UNSURE_STATUS = "Warning"
 LEVEL_TITLE = "Visit level"
+TIME_BASIS = "Time"
+ALIGNED = "aligned"
+AUDIT_KINDS = frozenset({"audit_risk", "audit_finding"})
 TEXT_FIELDS = {
     "codingCompliance": ("finding",),
     "cmsCDICompliance": ("note",),
@@ -45,6 +58,7 @@ TEXT_FIELDS = {
     "riskAreas": ("risk", "recommendation", "suggestedText"),
     "findings": ("title", "detail", "suggestedText"),
 }
+FINDING_FIELDS = {"audit_risk": ("risk", "recommendation"), "audit_finding": ("title", "detail")}
 SHORT_FIELDS = frozenset({"risk"})
 ADVICE_FIELDS = frozenset({"finding", "note", "deficiency", "detail"})
 
@@ -56,17 +70,22 @@ class VisitLevelFacts:
     supported: str | None
     mdm: str | None
     recommendation: str | None = None
+    basis: str | None = None
 
 
-def visit_level_facts(visit: Finding | None) -> VisitLevelFacts | None:
+UNCONFIRMED = VisitLevelFacts("review", None, None, None)
+
+
+def visit_level_facts(visit: Finding | None) -> VisitLevelFacts:
     if visit is None or visit.kind != VISIT_KIND:
-        return None
+        return UNCONFIRMED
     if visit.action == "review":
         return VisitLevelFacts(visit.action, visit.code_before, None, None)
     mdm = visit.detail.get("mdm_level")
     shown = mdm if mdm in MDM_LEVELS else None
     advice = visit.detail.get("recommendation")
-    return VisitLevelFacts(visit.action, visit.code_before, visit.code_after, shown, advice or None)
+    basis = visit.detail.get("basis")
+    return VisitLevelFacts(visit.action, visit.code_before, visit.code_after, shown, advice or None, basis)
 
 
 def aligned_audit(audit: dict[str, Any] | None, visit: Finding | None) -> dict[str, Any] | None:
@@ -78,14 +97,20 @@ def aligned_audit(audit: dict[str, Any] | None, visit: Finding | None) -> dict[s
     shown = {key: value for key, value in aligned.items() if audit.get(key) is not None}
     summary = audit.get("auditSummary")
     if summary:
-        shown["auditSummary"] = _aligned(summary, facts, fallback=level_line(facts) if facts else "")
+        shown["auditSummary"] = _aligned(summary, facts, fallback=level_line(facts))
     return {**audit, **shown}
+
+
+def aligned_findings(findings: Sequence[Finding]) -> list[Finding]:
+    visit = next((item for item in findings if item.kind == VISIT_KIND), None)
+    facts = visit_level_facts(visit)
+    return [_aligned_finding(item, facts) for item in findings]
 
 
 def level_line(facts: VisitLevelFacts) -> str:
     if facts.supported is None:
         return "Could not confirm: Bodha could not confirm the visit level from the note."
-    shown = f"{facts.supported} ({facts.mdm} decision making)" if facts.mdm else facts.supported
+    shown = _supported_words(facts)
     if facts.action == "keep":
         return f"Level correct: the note supports the billed {shown}."
     if facts.action == "lower":
@@ -109,13 +134,28 @@ def plain_words(text: str) -> str:
     return text
 
 
-def _aligned_items(items: Any, fields: Iterable[str], facts: VisitLevelFacts | None) -> list[dict[str, Any]] | None:
+def _supported_words(facts: VisitLevelFacts) -> str:
+    if facts.basis == TIME_BASIS:
+        return f"{facts.supported} (by total time)"
+    return f"{facts.supported} ({facts.mdm} decision making)" if facts.mdm else str(facts.supported)
+
+
+def _aligned_finding(finding: Finding, facts: VisitLevelFacts) -> Finding:
+    if finding.kind not in AUDIT_KINDS or finding.detail.get(ALIGNED):
+        return finding
+    title_field, text_field = FINDING_FIELDS[finding.kind]
+    title = _aligned(finding.title, facts, fallback=_fallback(title_field, facts)) if finding.title else ""
+    text = _aligned(finding.reasoning, facts, fallback=_fallback(text_field, facts)) if finding.reasoning else ""
+    return replace(finding, title=title, reasoning=text)
+
+
+def _aligned_items(items: Any, fields: Iterable[str], facts: VisitLevelFacts) -> list[dict[str, Any]] | None:
     if items is None:
         return None
     return [_aligned_item(item, fields, facts) for item in items]
 
 
-def _aligned_item(item: dict[str, Any], fields: Iterable[str], facts: VisitLevelFacts | None) -> dict[str, Any]:
+def _aligned_item(item: dict[str, Any], fields: Iterable[str], facts: VisitLevelFacts) -> dict[str, Any]:
     changed = {
         name: _aligned(item[name], facts, fallback=_fallback(name, facts))
         for name in fields
@@ -124,9 +164,7 @@ def _aligned_item(item: dict[str, Any], fields: Iterable[str], facts: VisitLevel
     return {**item, **changed}
 
 
-def _fallback(field: str, facts: VisitLevelFacts | None) -> str:
-    if facts is None:
-        return ""
+def _fallback(field: str, facts: VisitLevelFacts) -> str:
     if field == "title":
         return LEVEL_TITLE
     if field in SHORT_FIELDS:
@@ -134,25 +172,25 @@ def _fallback(field: str, facts: VisitLevelFacts | None) -> str:
     return level_advice(facts) if field in ADVICE_FIELDS else ""
 
 
-def _level_check(item: dict[str, Any], facts: VisitLevelFacts | None) -> dict[str, Any]:
-    if facts is None or not LEVEL_CHECK.search(str(item.get("check") or "")):
+def _level_check(item: dict[str, Any], facts: VisitLevelFacts) -> dict[str, Any]:
+    if not LEVEL_CHECK.search(str(item.get("check") or "")):
         return item
     return {**item, "status": CHECK_STATUS.get(facts.action, UNSURE_STATUS), "finding": level_advice(facts)}
 
 
-def _aligned(text: str, facts: VisitLevelFacts | None, *, fallback: str) -> str:
-    plain = plain_words(text)
-    if facts is None:
-        return plain
-    kept = [sentence for sentence in SENTENCE_END.split(plain) if not _contradicts(sentence, facts)]
+def _aligned(text: str, facts: VisitLevelFacts, *, fallback: str) -> str:
+    kept = [sentence for sentence in SENTENCE_END.split(plain_words(text)) if not _contradicts(sentence, facts)]
     return " ".join(kept) if kept else fallback
 
 
 def _contradicts(sentence: str, facts: VisitLevelFacts) -> bool:
     codes = {code for code in EM_CODE.findall(sentence) if is_em_code(code)}
     levels = {word.capitalize() for word in LEVEL_WORDS.findall(sentence)} if MDM_WORDS.search(sentence) else set()
-    if not (codes or levels or LEVEL_TOPIC.search(sentence) or LEVEL_CLAIM.search(sentence)):
+    numbered = LEVEL_NUMBER.search(sentence) is not None
+    if not (codes or levels or numbered or LEVEL_TOPIC.search(sentence) or LEVEL_CLAIM.search(sentence)):
         return False
+    if numbered:
+        return True
     if facts.supported is None:
         return bool(codes or levels or HIGHER_CLAIM.search(sentence) or LOWER_CLAIM.search(sentence))
     if codes and (facts.supported not in codes or codes - {facts.supported, facts.billed}):

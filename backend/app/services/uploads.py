@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
 from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
-from app.codes.icd import code_set_gap
 from app.codes.places import setting_for
+from app.codes.service_dates import service_date_gap
 from app.core.calendar import day_bounds, zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
@@ -101,7 +101,7 @@ def grouped_files(
         place_code = placement.place_code or default.place_code
         if not provider_id or service_date is None or not place_code:
             raise Invalid(f"{file.name}: choose the provider, date of service and place of service")
-        if gap := code_set_gap(service_date):
+        if gap := service_date_gap(service_date):
             raise Invalid(f"{file.name}: {gap}")
         groups.setdefault(UploadPlan(provider_id, service_date, place_code, visit_type), []).append(file)
     return list(groups.items())
@@ -279,6 +279,8 @@ async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> N
     place = await db.get(PlaceOfService, plan.place_code)
     if place is None or not place.active:
         raise Invalid("choose an active place of service")
+    if gap := service_date_gap(plan.service_date):
+        raise Invalid(gap)
     setting_for(plan.place_code)
 
 

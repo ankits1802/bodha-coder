@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
-from app.codes.icd import code_set_gap
+from app.codes.service_dates import service_date_gap
 from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
 from app.core.deps import Actor
@@ -120,7 +120,7 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
         "same_visits": same_visits,
         "provider_id": match.provider.value,
         "service_date": match.service_date.value.isoformat() if match.service_date.value else None,
-        "code_set_gap": code_set_gap(match.service_date.value) if match.service_date.value else None,
+        "code_set_gap": service_date_gap(match.service_date.value) if match.service_date.value else None,
         "place_code": match.place.value,
         "patient_name": match.patient.value,
         "confidence": {

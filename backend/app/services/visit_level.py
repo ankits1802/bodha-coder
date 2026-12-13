@@ -23,7 +23,7 @@ from app.services.em_evidence import EvidenceCount, count_evidence, counted_labe
 from app.services.finding import SEVERE_AUDIT, VISIT_KIND, Finding
 from app.services.finding_why import visit_why
 from app.services.level_card import TIME_ELEMENT, level_gaps, level_rows, verdict_for
-from app.services.level_tables import checklist_marks, level_recommendation
+from app.services.level_tables import LevelBasis, checklist_marks, level_recommendation
 
 __all__ = [
     "BLOCKED_AUDIT",
@@ -106,18 +106,16 @@ def em_finding(
     audit: AuditChecklistOutput | None = None,
     templated_time: bool = False,
     diagnoses: Sequence[DiagnosisFinding] = (),
-    multiple_morbidities: bool = True,
+    conventions: bool = True,
 ) -> Finding:
     billed_em = billed_visit(billed)
     verdict = _billed_verdict(review, billed_em)
-    count = count_evidence(
-        em, templated_time=templated_time, diagnoses=diagnoses, multiple_morbidities=multiple_morbidities
-    )
+    count = count_evidence(em, templated_time=templated_time, diagnoses=diagnoses, conventions=conventions)
     level = supported_level(em, count, billed_em, verdict, critical=has_critical_risk(audit))
     action = compare_em(billed_em, level.code).direction if level.code and is_em_code(em.code) else "review"
     because = _because(level, count, em, verdict) if action != "review" else _unconfirmed_because(em, review)
     detail = _detail(em, count, level, billed_em, action)
-    detail = _with_tables(detail, count, level, billed=billed_em, action=action, conventions=multiple_morbidities)
+    detail = _with_tables(detail, count, level, billed=billed_em, action=action, conventions=conventions)
     title = describe_em(level.code) if level.code and action != "review" else UNCONFIRMED_TITLE
     reasoning = visit_reasoning(billed_em, level.code, action, because)
     evidence = count.quotes()
@@ -140,10 +138,11 @@ def _detail(
     comparison = compare_em(billed, level.code)
     alternative = _alternative(em.alternative_code, level.code)
     gaps = level_gaps(count, billed) if action == "lower" else []
+    basis = _basis(em, level)
     return {
         "family": comparison.family,
         "level_difference": comparison.level_difference,
-        "basis": _basis(em, level),
+        "basis": basis,
         "mdm_level": count.mdm,
         "mdm_elements": _elements(count),
         "time_minutes": count.minutes,
@@ -153,7 +152,7 @@ def _detail(
         "model_code": em.code,
         "rail": level.rail,
         "verdict": verdict_for(action),
-        "levels": level_rows(count, billed or level.code),
+        "levels": level_rows(count, billed or level.code, timed=basis == TIME_BASIS),
         "gaps": gaps,
         "evidence_items": [item.as_json() for item in count.items],
         "unverified": [item.model_dump() for item in em.unverified],
@@ -175,9 +174,10 @@ def _with_tables(
 ) -> dict[str, Any]:
     supported = level.code if action != "review" else None
     target = billed if action == "lower" else step_up(level.code) if level.code else None
-    recommendation = level_recommendation(count, supported, target, conventions=conventions)
     timed = [" and ".join(gap["needs"]) for gap in level_gaps(count, target) if gap["elements"] == [TIME_ELEMENT]]
-    changes = [recommendation, *timed] if recommendation else detail["why"]["would_change"]
+    basis = LevelBasis(conventions, detail["basis"] == TIME_BASIS, timed[0] if timed else None)
+    recommendation = level_recommendation(count, supported, target, basis)
+    changes = [recommendation] if recommendation else detail["why"]["would_change"]
     why = {**detail["why"], "would_change": changes}
     return {**detail, "recommendation": recommendation, "checklist": checklist_marks(count), "why": why}
 

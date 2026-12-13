@@ -248,7 +248,7 @@ class ReviewSettingsBody(Body):
     sample_percent_correct: int = Field(ge=0, le=100)
     sample_percent_lower: int = Field(ge=0, le=100)
     sample_pass_percent: int = Field(ge=50, le=100)
-    count_multiple_morbidities: bool = True
+    practice_coder_conventions: bool = True
     auto_assign: bool = False
     auto_assign_coders: list[Annotated[str, Field(max_length=36)]] = Field(
         default_factory=list, max_length=MAX_CHOSEN_CODERS

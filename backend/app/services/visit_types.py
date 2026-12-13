@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.contracts import BILLED_SOURCE, PERSON_SOURCE, SETTING_SOURCE, VisitTypeSource
 from app.codes.billing_codes import Code
 from app.codes.em import is_em_code, visit_type_of
 from app.models import Note, NoteChange
@@ -20,10 +21,12 @@ __all__ = [
     "typed_by_hand",
     "upload_visit_type",
     "visit_type_records",
+    "visit_type_source",
 ]
 
 FIELD = "visit_type"
 FROM_BILLED = "from billed code {code}"
+FROM_BILLED_START = FROM_BILLED.split("{", 1)[0]
 CHOSEN_AT_UPLOAD = "chosen at upload"
 
 
@@ -70,6 +73,20 @@ async def typed_by_hand(db: AsyncSession, note_id: str) -> bool:
         .limit(1)
     )
     return found is not None
+
+
+async def visit_type_source(db: AsyncSession, note_id: str) -> VisitTypeSource:
+    latest = await db.scalar(
+        select(NoteChange)
+        .where(NoteChange.note_id == note_id, NoteChange.field == FIELD)
+        .order_by(NoteChange.created_at.desc(), NoteChange.id.desc())
+        .limit(1)
+    )
+    if latest is None:
+        return SETTING_SOURCE
+    if latest.actor_id is not None:
+        return PERSON_SOURCE
+    return BILLED_SOURCE if (latest.reason or "").startswith(FROM_BILLED_START) else SETTING_SOURCE
 
 
 async def follow_billed_codes(db: AsyncSession, note: Note, billed: Iterable[Code]) -> bool:

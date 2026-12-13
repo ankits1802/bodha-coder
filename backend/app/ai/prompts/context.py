@@ -34,9 +34,11 @@ _CONTEXT_BLOCK = (
     + CONTEXT_HEADING
     + """
 These facts come from the claim, not from the note. They are ground truth for the care setting, the place of
-service, the visit type, the date of service, the payer and the codes billed (billedCodes is empty when nothing was
-billed). payer is null when the payer is not known yet; otherwise its planType is "medicare", "medicare_advantage",
-"medicaid", "commercial" or "other", and its family is "cigna" or null.
+service, the date of service, the payer and the codes billed (billedCodes is empty when nothing was billed), and for
+the visit type unless visitTypeSource is "billed_code" (see the E/M task). visitTypeSource is "person" when a person
+chose the visit type, "setting" when it is the practice's upload or intake setting, and "billed_code" when it was
+taken from the billed visit code. payer is null when the payer is not known yet; otherwise its planType is
+"medicare", "medicare_advantage", "medicaid", "commercial" or "other", and its family is "cigna" or null.
 {{json .}}
 """
 )
@@ -99,6 +101,7 @@ def encounter_context(inputs: ReviewInputs) -> dict[str, Any]:
         "setting": inputs.setting,
         "placeOfService": inputs.place_of_service,
         "visitType": inputs.visit_type,
+        "visitTypeSource": inputs.visit_type_source,
         "dateOfService": inputs.service_date.isoformat(),
         "payer": payer_facts(inputs.payer),
         "billedCodes": [

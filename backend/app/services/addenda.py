@@ -28,7 +28,7 @@ from app.services.query_options import OTHER_ANSWER, offered_options
 from app.services.review_actions import note_for
 from app.services.routing import choices_for, open_questions
 from app.services.service_tiers import refuse_provider_query
-from app.services.written_questions import WrittenInput, refuse_leading_wording, written_questions
+from app.services.written_questions import WrittenInput, refuse_label_wording, written_questions
 
 __all__ = [
     "NO_QUESTION",
@@ -38,6 +38,7 @@ __all__ = [
     "ask_again",
     "create_request",
     "question_payload",
+    "refuse_provider_wording",
     "send_request",
     "shown_questions",
 ]
@@ -94,6 +95,7 @@ async def ask_again(
     if earlier.status != "expired":
         raise Conflict(NOT_EXPIRED)
     await refuse_repeat_queries(db, note, [str(question["key"]) for question in earlier.questions])
+    refuse_provider_wording(earlier.questions)
     provider = await db.get_one(Provider, note.provider_id)
     channel = usable_channel(earlier.channel, name=provider.name, email=provider.email)
     request = await send_request(db, messenger, actor, note, Outgoing(earlier.questions, channel, earlier.hold_claim))
@@ -165,9 +167,7 @@ async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEd
 
 def question_payload(finding: Any, text: str) -> dict[str, Any]:
     wording = " ".join(text.split()) or finding.title
-    if wording not in {" ".join(str(own).split()) for own in (finding.title, finding.reasoning)}:
-        refuse_leading_wording(wording)
-    return {
+    payload = {
         "key": finding.key,
         "text": wording,
         "topic": finding.title if finding.kind == DIAGNOSIS else topic_of(wording),
@@ -175,3 +175,10 @@ def question_payload(finding: Any, text: str) -> dict[str, Any]:
         "context": list(finding.evidence),
         "options": offered_options(finding.detail),
     }
+    refuse_provider_wording([payload])
+    return payload
+
+
+def refuse_provider_wording(questions: Sequence[dict[str, Any]]) -> None:
+    for question in questions:
+        refuse_label_wording(str(question["text"]), str(question.get("topic") or ""), *map(str, question["options"]))

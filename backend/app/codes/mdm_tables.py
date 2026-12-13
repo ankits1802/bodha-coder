@@ -19,6 +19,7 @@ STRAIGHTFORWARD, LOW, MODERATE, HIGH = MDM_LEVELS
 ANY_ONE = "any one element should qualify"
 ANY_TWO = "any two elements should qualify"
 MORBIDITIES = "multiple morbidities requiring intensive management"
+WOUNDS = "a minimum of four chronic wounds in severe intensity for bone debridement"
 TABLES: Mapping[str, str] = MappingProxyType({"problems": "Table A", "data": "Table B", "risk": "Table C"})
 _DATA_CATEGORIES = (
     "any combination of three of: review of prior external notes from each unique source, review of the result of "
@@ -70,9 +71,6 @@ TABLE_ITEMS: Mapping[str, Mapping[str, tuple[str, ...]]] = MappingProxyType(
                     "over-the-counter drugs",
                     "minor surgery without identified risk factors",
                     "physical or occupational therapy",
-                    "IV fluids",
-                    "medication review",
-                    "referral",
                 ),
                 MODERATE: (
                     "prescription drug management",
@@ -87,7 +85,6 @@ TABLE_ITEMS: Mapping[str, Mapping[str, tuple[str, ...]]] = MappingProxyType(
                     "decision regarding hospitalization or escalation of hospital-level care",
                     "decision not to resuscitate or to de-escalate care because of poor prognosis",
                     "parenteral controlled substances",
-                    "a minimum of four chronic wounds in severe intensity for bone debridement",
                 ),
             }
         ),
@@ -96,7 +93,7 @@ TABLE_ITEMS: Mapping[str, Mapping[str, tuple[str, ...]]] = MappingProxyType(
 CONVENTION_ITEMS: Mapping[str, Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {
         "problems": MappingProxyType({HIGH: (MORBIDITIES,)}),
-        "risk": MappingProxyType({HIGH: (MORBIDITIES,)}),
+        "risk": MappingProxyType({LOW: ("IV fluids", "medication review", "referral"), HIGH: (WOUNDS,)}),
     }
 )
 

@@ -50,6 +50,7 @@ class EvalSummary(View):
     cases: Omittable[int] = None
     scored: Omittable[int] = None
     failed: Omittable[int] = None
+    schema_fallbacks: Omittable[int] = None
     em: Omittable[Rate] = None
     em_higher: Omittable[Rate] = None
     em_lower: Omittable[Rate] = None
@@ -142,6 +143,7 @@ class EvalCaseResult(View):
     prompt_version: Omittable[str] = None
     input_tokens: Omittable[int] = None
     output_tokens: Omittable[int] = None
+    schema_fallbacks: Omittable[int] = None
     runs: Omittable[list[ClaimElements]] = None
     agreement: Omittable[ElementComparison] = None
     repeat: Omittable[ElementComparison] = None

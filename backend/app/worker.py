@@ -18,8 +18,8 @@ from app.adapters.demo_answers import DemoCodeBook
 from app.adapters.demo_model import DemoModelClient
 from app.adapters.gemini import GeminiClient
 from app.adapters.object_store import S3ObjectStore
-from app.ai.contracts import ModelClient
-from app.ai.errors import ModelRateLimited, ModelUnavailable
+from app.ai.contracts import ModelClient, ModelReply
+from app.ai.errors import ModelRateLimited, ModelUnavailable, spent_replies
 from app.ai.review import review_note
 from app.codes.em import em_ladder
 from app.codes.icd import IcdCatalog, load_catalog
@@ -28,16 +28,19 @@ from app.core.db import SessionFactory, is_lock_conflict
 from app.core.error_reports import start_error_reports
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
-from app.models import Analysis
+from app.models import Analysis, Note
 from app.schedule import JOB_CONNECTIONS, scheduled_jobs
 from app.services.analysis import AnalysisDeps, claim_next, fail_attempt, postpone_attempt, run_analysis
 from app.services.job_control import (
     PERMANENT_FAILURES,
+    QUOTA_GIVEN_UP,
     failure_reason,
+    quota_given_up,
     rate_limit_delay,
     requeue_interrupted,
     retry_delay,
 )
+from app.services.model_spend import add_spend
 
 __all__ = [
     "POOL_BUSY_DELAY",
@@ -82,6 +85,7 @@ class Failure:
     reason: str
     retry_in: timedelta | None
     postpone_by: timedelta | None = None
+    quota: bool = False
 
 
 async def process_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitPause | None = None) -> bool:
@@ -99,7 +103,8 @@ async def process_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimi
         except Exception as error:
             failure = classify_failure(error, analysis_id, attempts, settings, pause=pause)
             await db.rollback()
-            await _record_failure(db, analysis_id, failure)
+            await _record_spent(db, analysis_id, spent_replies(error), deps)
+            await _record_failure(db, analysis_id, failure, settings)
             return True
         pause.clear()
         return True
@@ -113,7 +118,7 @@ def classify_failure(
         return Failure(reason, None)
     if isinstance(error, ModelRateLimited):
         logger.warning("analysis %s met the model's quota; reads pause and it is read again", analysis_id)
-        return Failure(reason, None, postpone_by=pause.strike(random.random()))
+        return Failure(reason, None, postpone_by=pause.strike(random.random()), quota=True)
     if isinstance(error, PoolTimeout):
         logger.warning("analysis %s found no free database connection; it is read again", analysis_id)
         return Failure(reason, None, postpone_by=POOL_BUSY_DELAY)
@@ -133,12 +138,26 @@ def _database_retry(analysis_id: str, error: DBAPIError, attempts: int, settings
     return None
 
 
-async def _record_failure(db: AsyncSession, analysis_id: str, failure: Failure) -> None:
+async def _record_failure(db: AsyncSession, analysis_id: str, failure: Failure, settings: Settings) -> None:
     analysis = await db.get_one(Analysis, analysis_id)
+    if failure.quota and await quota_given_up(
+        db, analysis, refusals=settings.ai_quota_refusals, hours=settings.ai_quota_hours
+    ):
+        await fail_attempt(db, analysis, QUOTA_GIVEN_UP.format(hours=settings.ai_quota_hours), retry_in=None)
+        return
     if failure.postpone_by is not None:
         await postpone_attempt(db, analysis, failure.reason, retry_in=failure.postpone_by)
         return
     await fail_attempt(db, analysis, failure.reason, retry_in=failure.retry_in)
+
+
+async def _record_spent(db: AsyncSession, analysis_id: str, spent: tuple[ModelReply, ...], deps: AnalysisDeps) -> None:
+    if not spent:
+        return
+    analysis = await db.get_one(Analysis, analysis_id)
+    analysis.model = analysis.model or spent[-1].model
+    await add_spend(db, analysis, await db.get_one(Note, analysis.note_id), spent, deps.prices)
+    await db.commit()
 
 
 async def _claim(db: AsyncSession) -> Analysis | None:

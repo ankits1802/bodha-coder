@@ -87,7 +87,7 @@ export const SETUP_TEXT = {
     switches: {
       ask_lower_acceptance: "Ask the provider to accept a lower visit level",
       ask_raise_approval: "Ask the provider to approve a higher visit level",
-      count_multiple_morbidities: "Count multiple morbidities requiring intensive management as High",
+      practice_coder_conventions: "Count the practice coders' rows: multiple morbidities, medication review, IV fluids, referral and wound debridement",
     },
     labels: {
       sample_percent_correct: "Sample of level-correct notes",

@@ -2,36 +2,49 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Note, Practice
+from app.codes.credentials import is_physician
+from app.models import Note, Practice, Provider
 from app.services.finding import Encounter
+from app.services.payers import review_payer
 
 __all__ = [
     "CONVENTIONS",
-    "MULTIPLE_MORBIDITIES",
-    "counts_multiple_morbidities",
+    "PRACTICE_CODERS",
+    "counts_practice_coders",
     "encounter_for",
     "encounter_of",
-    "set_multiple_morbidities",
+    "set_practice_coders",
 ]
 
 CONVENTIONS = "coding_conventions"
-MULTIPLE_MORBIDITIES = "multiple_morbidities"
+PRACTICE_CODERS = "practice_coders"
+EARLIER_KEY = "multiple_morbidities"
 
 
-def counts_multiple_morbidities(practice: Practice) -> bool:
+def counts_practice_coders(practice: Practice) -> bool:
     stored = (practice.setup or {}).get(CONVENTIONS) or {}
-    value = stored.get(MULTIPLE_MORBIDITIES)
+    value = stored.get(PRACTICE_CODERS, stored.get(EARLIER_KEY))
     return True if value is None else bool(value)
 
 
-def set_multiple_morbidities(practice: Practice, counted: bool) -> None:
+def set_practice_coders(practice: Practice, counted: bool) -> None:
     setup = practice.setup or {}
-    practice.setup = {**setup, CONVENTIONS: {**(setup.get(CONVENTIONS) or {}), MULTIPLE_MORBIDITIES: counted}}
+    kept = {key: value for key, value in (setup.get(CONVENTIONS) or {}).items() if key != EARLIER_KEY}
+    practice.setup = {**setup, CONVENTIONS: {**kept, PRACTICE_CODERS: counted}}
 
 
-def encounter_for(note: Note, practice: Practice) -> Encounter:
-    return Encounter(note.place_code, note.service_date, counts_multiple_morbidities(practice))
+def encounter_for(note: Note, practice: Practice, provider: Provider) -> Encounter:
+    payer = review_payer(practice, note.payer)
+    return Encounter(
+        note.place_code,
+        note.service_date,
+        counts_practice_coders(practice),
+        payer.plan if payer else None,
+        is_physician(provider.credential),
+        provider.name,
+    )
 
 
 async def encounter_of(db: AsyncSession, note: Note) -> Encounter:
-    return encounter_for(note, await db.get_one(Practice, note.practice_id))
+    practice = await db.get_one(Practice, note.practice_id)
+    return encounter_for(note, practice, await db.get_one(Provider, note.provider_id))

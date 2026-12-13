@@ -55,7 +55,7 @@ describe("project folders", () => {
   });
 
   it("leaves out a file dated where no code set reaches and counts it in its folder", () => {
-    const gap = { serviceDate: "2022-03-14", reason: "No code set for dates of service before 1 Oct 2022" };
+    const gap = { serviceDate: "2022-03-14", reason: "Visit levels before 1 Jan 2023 follow the older E/M rules" };
     const old = entry("2022-03/a.pdf", { serviceDate: "2022-03-14", codeSetGap: gap });
 
     const summaries = folderSummaries([old, entry("2022-03/b.pdf")], null);

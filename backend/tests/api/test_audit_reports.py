@@ -21,7 +21,7 @@ from tests.fakes import ScriptedReviewer
 HIGHER, CORRECT, LOWER = 1, 2, 3
 CODER_EMAIL = "coder@lakeside.example.com"
 NURSING_99310, NURSING_99309 = "99310, I10", "99309, I10"
-NO_CODE_SET = "No code set for dates of service before 1 Oct 2022"
+NO_CODE_SET = "Visit levels before 1 Jan 2023 follow the older E/M rules"
 
 
 async def _coder(harness, practice) -> dict[str, str]:

@@ -36,11 +36,13 @@ test, a decision or a change documented for THAT problem today. List every condi
 address, each once, with its category and its status, and every condition the diagnoses list marks "supported". A
 problem the assessment evaluates counts even without a plan line of its own: quote the assessment words that show
 the evaluation ("Hypertension, stable, BP 128/74 today") in assessment_quote, and the plan specific to it, if any,
-in plan_quote. Quote the assessment and plan, never the history or the problem list. A problem that is only listed
-(history, problem list, a bare name such as "HTN") or that the note says another professional manages, with no
-assessment or care of its own at this encounter, is not addressed: report it with the words that list it and an
-empty plan_quote, and Bodha counts such problems together as at most one Low problem. A plan line that names no
-problem and no drug ("continue current medications", "follow up next month") is not the plan of any one problem.
+in plan_quote. Quote the assessment and plan only, never a line of the history or the problem list, even one with a
+status ("HTN - stable" in a problem list). A condition named only in the history or the problem list is not
+addressed at this encounter: do not report it. A condition the assessment names without evaluating it (a bare name
+such as "HTN") or that the note says another professional manages, with no care of its own at this encounter, is not
+addressed either: report it with the assessment words that name it and an empty plan_quote, and Bodha does not
+count it. A plan line that names no problem and no drug ("continue current medications", "follow up next month") is
+not the plan of any one problem.
 Category of each problem:
 - self_limited: a self-limited or minor problem
 - stable_chronic: a chronic illness at the patient's treatment goal; a chronic illness not at goal is
@@ -55,10 +57,12 @@ Category of each problem:
   observation level of care
 - chronic_severe: a chronic illness with severe exacerbation, progression or side effects of treatment
 - threat_to_life: an acute or chronic illness or injury that poses a threat to life or bodily function
-- multiple_morbidities_intensive: several serious conditions, each under intensive active management at this
-  encounter (started, stopped or changed treatment, new orders, IV therapy, close monitoring). Never for a long
+- multiple_morbidities_intensive: three or more different serious conditions, each with its own plan line showing
+  an active change decided at this encounter: a named drug started, stopped or its dose changed, a new test or IV
+  therapy ordered, or a transfer to the hospital decided. Standing or continued orders, holds with parameters ("hold
+  for SBP < 100"), as-needed doses and history ("since hospitalization") are not active changes. Never for a long
   problem list or for conditions that are stable or unchanged: list each of those conditions as its own problem
-  too. This is not an AMA category: {CONVENTION}
+  too. Only for a nursing facility or hospital visit. This is not an AMA category: {CONVENTION}
 
 DATA. Count only what the note EXPLICITLY documents; never assume a test was reviewed or ordered.
 - test_result: review of the result of a unique test. A panel (basic or comprehensive metabolic panel, CBC, lipid
@@ -79,16 +83,20 @@ DATA. Count only what the note EXPLICITLY documents; never assume a test was rev
 
 RISK. Match risk to the SPECIFIC treatments and decisions the note documents. Kinds:
 - prescription_drug (moderate, only as defined below), otc_drug (low), minor_surgery (low, without risk factors),
-  physical_therapy (low, physical or occupational therapy), iv_fluids (low), medication_review (low, the
-  medications reviewed at this encounter), referral (low, a referral or consultation ordered)
+  physical_therapy (low, physical or occupational therapy)
+- iv_fluids (low, IV fluids given), medication_review (low, the note's words that the medications were reviewed or
+  reconciled at this encounter; "continue current medications" is not a review), referral (low, a referral or
+  consultation ordered): {CONVENTION}
 - minor_surgery_with_risk, elective_major_surgery (without risk factors), sdoh_limiting (diagnosis or treatment
   significantly limited by social determinants of health): moderate
 - intensive_monitoring_drug, elective_major_surgery_with_risk, emergency_major_surgery, hospitalization (a decision
-  about hospitalization or escalation of hospital-level care), dnr_or_deescalation, parenteral_controlled_substance,
-  chronic_wound_debridement (a decision to debride, down to bone, a minimum of four chronic wounds of severe
-  intensity), multiple_morbidities_intensive (several serious conditions requiring intensive management, as defined
-  under PROBLEMS; {CONVENTION}): high. For chronic_wound_debridement, quote the words that count the wounds and the
-  debridement decision.
+  about hospitalization or escalation of hospital-level care), dnr_or_deescalation, parenteral_controlled_substance:
+  high
+- chronic_wound_debridement (high; {CONVENTION}): a decision at this encounter to debride sharply or excisionally,
+  down to bone, four or more chronic wounds of severe intensity, the note counting the wounds in words or digits.
+  Never for a debridement the note declines, defers or calls unnecessary, or an enzymatic debridement (Santyl).
+  Quote the words that count the wounds, name the bone and state the debridement decision.
+Multiple morbidities requiring intensive management is a PROBLEMS category only: never a risk item.
 
 PRESCRIPTION DRUG MANAGEMENT (Moderate risk) needs ALL of:
 - the drug NAMED in the note, brand or generic (for example "metoprolol", "insulin glargine", "Effexor XR"): one

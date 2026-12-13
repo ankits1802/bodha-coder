@@ -81,7 +81,7 @@ REVIEW_SETTINGS = {
     "sample_percent_correct": 5,
     "sample_percent_lower": 10,
     "sample_pass_percent": 95,
-    "count_multiple_morbidities": True,
+    "practice_coder_conventions": True,
     "auto_assign": False,
     "auto_assign_coders": [],
 }

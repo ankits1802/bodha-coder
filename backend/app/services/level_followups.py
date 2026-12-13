@@ -52,6 +52,7 @@ logger = logging.getLogger("bodha.levels")
 ANSWERED_NOTICE = "level_disagreed"
 ADDENDUM = "addendum"
 EXPIRY_ACTOR = SystemActor("bodha-levels", "Bodha")
+SUPPORT_TOPIC = "What the note does not yet say"
 SUPPORT_QUESTION = (
     "Is there anything about the problems addressed, the data reviewed or the risk of this visit "
     "that the note does not yet say?"
@@ -179,7 +180,7 @@ async def _gap_questions(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
         {
             "key": LEVEL_SUPPORT_KEY,
             "text": SUPPORT_QUESTION,
-            "topic": "Visit level",
+            "topic": SUPPORT_TOPIC,
             "section": None,
             "context": [],
             "options": [],

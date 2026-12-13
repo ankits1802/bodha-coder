@@ -51,12 +51,13 @@ async def month_spend(db: AsyncSession, today: date) -> dict[str, Any]:
     return {**month, "costly_notes": await costly_count(db, start=today.replace(day=1), end=today)}
 
 
-async def alert_if_costly(db: AsyncSession, note: Note, analysis: Analysis) -> None:
+async def alert_if_costly(db: AsyncSession, note: Note, analysis: Analysis, *, added: int | None = None) -> None:
     spent = analysis.cost_microusd or 0
-    before = int(await db.scalar(select(TOTAL_COST).where(Analysis.note_id == note.id, Analysis.id != analysis.id)))
-    if not before <= COSTLY_NOTE_MICROUSD < before + spent:
+    others = int(await db.scalar(select(TOTAL_COST).where(Analysis.note_id == note.id, Analysis.id != analysis.id)))
+    before = others + spent - (spent if added is None else added)
+    if not before <= COSTLY_NOTE_MICROUSD < others + spent:
         return
-    details = {"practice_id": note.practice_id, "analysis_id": analysis.id, "cost_microusd": before + spent}
+    details = {"practice_id": note.practice_id, "analysis_id": analysis.id, "cost_microusd": others + spent}
     counts = {COSTLY_NOTES_METRIC: 1}
     log_counts(logger, "note passed the cost alert", counts, at=utcnow(), level=logging.WARNING, details=details)
 

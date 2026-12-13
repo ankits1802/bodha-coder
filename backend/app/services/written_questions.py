@@ -13,6 +13,7 @@ __all__ = [
     "MAX_QUOTE",
     "MAX_WRITTEN",
     "NO_CODES",
+    "NO_LABELS",
     "NO_MONEY",
     "NOT_IN_NOTE",
     "WRITTEN_PREFIX",
@@ -21,6 +22,7 @@ __all__ = [
     "is_written_key",
     "leading_reason",
     "plain_for_provider",
+    "refuse_label_wording",
     "refuse_leading_wording",
     "sendable",
     "written_key",
@@ -43,15 +45,20 @@ ICD_CODE = re.compile(r"\b[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4
 NOT_CODES = frozenset(("B12", "T10", "T11", "T12"))
 LABEL_WORDS = re.compile(
     r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|levels? [1-5]|"
-    r"up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|bill\w*|claims?|audit\w*|compliance|"
-    r"risk[- ]adjust\w*|hccs?|raf|e/m|mdm|decision[- ]making|cpt|icd(?:-10)?(?:-cm)?|codes?|coding|coded|"
-    r"payers?|payors?|insurance|medicare|medicaid)\b",
+    r"level[- ]?(?:[1-5]|i{1,3}v?|v)|up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|\w*bill\w*|claims?|"
+    r"audit\w*|compliance|risk[- ]adjust\w*|hccs?|raf|e/m|e ?& ?m|mdm|decision[- ]making|complexity|cpt|"
+    r"icd(?:-10)?(?:-cm)?|(?<!full )(?<!no )codes?(?! status)|coding|coded|coders?|modifiers?|cms|denials?|"
+    r"insurers?|overpa\w*|payers?|payors?|insurance|medicare|medicaid)\b",
     re.IGNORECASE,
 )
 TOO_SHORT = "write the question"
 TOO_LONG = f"keep each question to {MAX_LENGTH} characters"
 NO_MONEY = "a question to the provider never mentions payment"
 NO_CODES = "a question to the provider never names a code"
+NO_LABELS = (
+    "a question to the provider never mentions billing, coding, codes, visit levels, complexity, audits or payers: "
+    "edit it before sending"
+)
 NOT_IN_NOTE = "quote the note's own words"
 
 
@@ -83,6 +90,13 @@ def refuse_leading_wording(text: str) -> None:
         raise Invalid(reason)
 
 
+def refuse_label_wording(*texts: str) -> None:
+    for text in texts:
+        refuse_leading_wording(text)
+        if LABEL_WORDS.search(text):
+            raise Invalid(NO_LABELS)
+
+
 def sendable(text: str) -> bool:
     wording = " ".join(text.split())
     return MIN_LENGTH <= len(wording) <= MAX_LENGTH and leading_reason(wording) is None
@@ -102,7 +116,7 @@ def written_question(text: str) -> WrittenQuestion:
         raise Invalid(TOO_SHORT)
     if len(wording) > MAX_LENGTH:
         raise Invalid(TOO_LONG)
-    refuse_leading_wording(wording)
+    refuse_label_wording(wording)
     return WrittenQuestion(written_key(wording), wording)
 
 

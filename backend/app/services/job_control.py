@@ -11,15 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.pdf_text import DocumentUnreadable
 from app.ai.errors import ModelRefused, ModelRequestRejected, ModelUnavailable
+from app.codes.em import VisitRulesUnavailable
 from app.codes.icd import IcdReleaseUnavailable
 from app.core.db import is_lock_conflict
-from app.models import Analysis, Note, utcnow
+from app.models import Analysis, AnalysisFailure, Note, utcnow
 
 __all__ = [
     "LOCK_CONFLICT_REASON",
     "PERMANENT_FAILURES",
     "POOL_BUSY_REASON",
     "QUEUED",
+    "QUOTA_GIVEN_UP",
     "RATE_LIMIT_BASE",
     "RATE_LIMIT_CAP",
     "RETRY_DELAYS",
@@ -27,6 +29,7 @@ __all__ = [
     "fair_candidates",
     "failure_reason",
     "queue_counts",
+    "quota_given_up",
     "rate_limit_delay",
     "regular_first",
     "requeue_interrupted",
@@ -34,7 +37,16 @@ __all__ = [
 ]
 
 QUEUED, RUNNING = "queued", "running"
-PERMANENT_FAILURES = (DocumentUnreadable, ModelRefused, ModelRequestRejected, IcdReleaseUnavailable)
+PERMANENT_FAILURES = (
+    DocumentUnreadable,
+    ModelRefused,
+    ModelRequestRejected,
+    IcdReleaseUnavailable,
+    VisitRulesUnavailable,
+)
+QUOTA_GIVEN_UP = (
+    "The model's quota refused this read again and again for {hours} hours; read it again once the quota allows."
+)
 LOCK_CONFLICT_REASON = "Another change to this visit was being saved at the same moment."
 POOL_BUSY_REASON = "The database had no free connection for this read; it is read again."
 RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10))
@@ -70,6 +82,17 @@ def rate_limit_delay(strikes: int, *, jitter: float) -> timedelta:
         raise ValueError(f"jitter is a fraction from 0 to 1, not {jitter}")
     longest = min(RATE_LIMIT_CAP, RATE_LIMIT_BASE * 2 ** min(strikes - 1, RATE_LIMIT_DOUBLINGS))
     return longest * (0.5 + jitter / 2)
+
+
+async def quota_given_up(db: AsyncSession, analysis: Analysis, *, refusals: int, hours: int) -> bool:
+    count, first = (
+        await db.execute(
+            select(func.count(AnalysisFailure.id), func.min(AnalysisFailure.created_at)).where(
+                AnalysisFailure.analysis_id == analysis.id
+            )
+        )
+    ).one()
+    return count + 1 >= refusals or (first is not None and utcnow() - first >= timedelta(hours=hours))
 
 
 async def requeue_interrupted(db: AsyncSession, analysis_id: str) -> None:

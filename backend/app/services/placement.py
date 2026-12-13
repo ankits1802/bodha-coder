@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, CHANGED, LEVEL_CORRECT
 from app.services.audit_guard import is_audit_note
+from app.services.audit_wording import aligned_findings
 from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
 from app.services.code_sets import codes_edited, latest_codes
@@ -48,7 +49,7 @@ async def current_findings(db: AsyncSession, note: Note) -> list[Finding]:
     if note.current_analysis_id is None:
         return []
     rows = await db.scalars(select(Suggestion).where(Suggestion.analysis_id == note.current_analysis_id))
-    return [finding_from(row) for row in rows]
+    return aligned_findings([finding_from(row) for row in rows])
 
 
 async def current_decisions(db: AsyncSession, note_id: str) -> dict[str, str]:

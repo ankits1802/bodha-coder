@@ -15,7 +15,7 @@ from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
-from app.services.audit_wording import aligned_audit
+from app.services.audit_wording import ALIGNED, aligned_audit
 from app.services.finding import VISIT_KIND, Encounter, Finding
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
@@ -58,7 +58,7 @@ def build_findings(
             templated_time=templated_time,
             service_date=_service_date(encounter),
             diagnoses=report.diagnoses or (),
-            multiple_morbidities=encounter.multiple_morbidities if encounter else True,
+            encounter=encounter,
         )
         findings[0] = with_setting_reason(findings[0], report.em, em)
         timing = additions.visit_time(em, findings[0])
@@ -70,7 +70,8 @@ def build_findings(
     hcc_model = hcc_model_for(report.hcc.paymentYear) if report.hcc is not None else None
     findings += risk_adjustment_findings(report, billed, icd, hcc_model, place_code=place_code)
     findings += cdi_findings(section_data(report.cdi), billed)
-    findings += audit_findings(aligned_audit(section_data(report.audit), visit))
+    audits = audit_findings(aligned_audit(section_data(report.audit), visit))
+    findings += [replace(item, detail={**item.detail, ALIGNED: True}) for item in audits]
     findings += mips_findings(section_data(report.mips))
     return with_why(findings)
 
@@ -97,12 +98,13 @@ def visit_findings(
     templated_time: bool = False,
     service_date: date | None = None,
     diagnoses: Sequence[DiagnosisFinding] = (),
-    multiple_morbidities: bool = True,
+    encounter: Encounter | None = None,
 ) -> list[Finding]:
-    counting = {"templated_time": templated_time, "diagnoses": diagnoses, "multiple_morbidities": multiple_morbidities}
+    conventions = encounter.practice_coders if encounter else True
+    counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
     visit = held_if_paid_more(em_finding(em, billed, review, audit=audit, **counting), service_date)
     add_ons = additions.add_on_findings(em, billed, visit)
-    modifiers = additions.modifier_findings(em, billed, visit, add_ons, service_date=service_date)
+    modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
     return [visit, *modifiers, *add_ons, *([planning] if planning else []), *level_questions(visit)]
 

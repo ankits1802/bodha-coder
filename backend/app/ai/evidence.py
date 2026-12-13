@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 
+from app.ai.assessment_lines import with_assessment_lines
 from app.ai.contracts import (
     DataEvidence,
     DiagnosisFinding,
@@ -9,6 +10,7 @@ from app.ai.contracts import (
     MeatElement,
     MeatElements,
     MeatState,
+    ModifierSuggestion,
     ProblemEvidence,
     RiskEvidence,
     UnverifiedQuote,
@@ -28,7 +30,8 @@ def verified_em(em: EmReview, note_text: str | None) -> EmReview:
     risk = [kept for item in em.risk if (kept := _risk(item, quotes, dropped)) is not None]
     minutes, time_quote = _time(em, quotes, dropped)
     update = {
-        "problems": problems,
+        "problems": with_assessment_lines(problems, note_text or ""),
+        "modifiers": [_modifier(item, quotes) for item in em.modifiers],
         "data": data,
         "risk": risk,
         "time_minutes": minutes,
@@ -57,6 +60,10 @@ def _problem(item: ProblemEvidence, quotes: NoteQuotes, dropped: list[Unverified
         dropped.append(UnverifiedQuote(element="problems", item=item.name, field="plan_quote", quote=item.plan_quote))
         return item.model_copy(update={"plan_quote": ""})
     return item
+
+
+def _modifier(item: ModifierSuggestion, quotes: NoteQuotes) -> ModifierSuggestion:
+    return item.model_copy(update={"found": [quote for quote in item.evidence if quotes.contains(quote)]})
 
 
 def _data(item: DataEvidence, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> DataEvidence | None:

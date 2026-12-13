@@ -9,12 +9,14 @@ from app.codes.em import MDM_LEVELS, mdm_by_two_of_three
 
 __all__ = [
     "ASSESSED_ONLY_CEILING",
+    "CONVENTION_RISK_KINDS",
     "DATA_KINDS",
     "DRUG_DECISIONS",
     "DRUG_DECISION_WORDS",
     "ELEMENTS",
     "ELEMENT_NAMES",
     "ELEMENT_NEEDS",
+    "MULTIPLE_MORBIDITIES",
     "PROBLEM_CATEGORIES",
     "PROBLEM_LEVELS",
     "RISK_KINDS",
@@ -74,7 +76,6 @@ RiskKind = Literal[
     "dnr_or_deescalation",
     "parenteral_controlled_substance",
     "chronic_wound_debridement",
-    "multiple_morbidities_intensive",
 ]
 DrugDecision = Literal["start", "stop", "change", "continue"]
 Element = Literal["problems", "data", "risk"]
@@ -153,7 +154,6 @@ RISK_LEVELS: Mapping[str, str] = MappingProxyType(
         "dnr_or_deescalation": HIGH,
         "parenteral_controlled_substance": HIGH,
         "chronic_wound_debridement": HIGH,
-        "multiple_morbidities_intensive": HIGH,
     }
 )
 RISK_KIND_LABELS: Mapping[str, str] = MappingProxyType(
@@ -175,9 +175,10 @@ RISK_KIND_LABELS: Mapping[str, str] = MappingProxyType(
         "dnr_or_deescalation": "Decision not to resuscitate or to de-escalate care",
         "parenteral_controlled_substance": "Parenteral controlled substances",
         "chronic_wound_debridement": "Bone debridement of four or more severe chronic wounds",
-        "multiple_morbidities_intensive": "Multiple morbidities requiring intensive management",
     }
 )
+CONVENTION_RISK_KINDS = frozenset({"iv_fluids", "medication_review", "referral", "chronic_wound_debridement"})
+MULTIPLE_MORBIDITIES = "multiple_morbidities_intensive"
 ELEMENT_NAMES: Mapping[str, str] = MappingProxyType(
     {
         "problems": "Number and Complexity of Problems Addressed",
@@ -213,13 +214,12 @@ ELEMENT_NEEDS: Mapping[str, Mapping[str, str]] = MappingProxyType(
         "risk": MappingProxyType(
             {
                 STRAIGHTFORWARD: "minimal risk from the management",
-                LOW: "low-risk management such as an over-the-counter drug, physical or occupational therapy, IV "
-                "fluids, a medication review or a referral",
+                LOW: "low-risk management such as an over-the-counter drug, physical or occupational therapy, or "
+                "minor surgery without risk factors",
                 MODERATE: "prescription drug management: a named drug, the decision made today and its effect on "
                 "the condition assessed",
                 HIGH: "a decision about hospitalization, emergency or high-risk surgery, de-escalation of care, "
-                "drug therapy needing intensive monitoring for toxicity, parenteral controlled substances, or bone "
-                "debridement of four or more severe chronic wounds",
+                "drug therapy needing intensive monitoring for toxicity, or parenteral controlled substances",
             }
         ),
     }

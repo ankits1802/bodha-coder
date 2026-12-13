@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
 
 MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
+VISIT_RULES_FROM = date(2023, 1, 1)
+VISIT_RULES_GAP = "Visit levels before 1 Jan 2023 follow the older E/M rules"
+FACILITY_PREFIXES = ("nursing", "inpatient")
 ACCEPT_ONLY_LEVEL_CHANGES: frozenset[tuple[str, str]] = frozenset({("99310", "99309")})
 _FIRST_NUMBER = re.compile(r"\d+")
 _OVER = "over "
@@ -177,6 +181,13 @@ VISIT_TYPE_BY_FAMILY: dict[str, str] = {
 }
 
 
+FACILITY_FAMILIES = frozenset(family.id for family in EM_FAMILIES if family.id.startswith(FACILITY_PREFIXES))
+
+
+class VisitRulesUnavailable(LookupError):
+    pass
+
+
 @dataclass(frozen=True)
 class EmComparison:
     direction: Direction
@@ -196,6 +207,21 @@ def em_position(code: str) -> tuple[EmFamily, int] | None:
 
 def is_em_code(code: str) -> bool:
     return em_position(code) is not None
+
+
+def is_facility_visit(code: str) -> bool:
+    position = em_position(code)
+    return position is not None and position[0].id in FACILITY_FAMILIES
+
+
+def visit_rules_gap(service_date: date) -> str | None:
+    return VISIT_RULES_GAP if service_date < VISIT_RULES_FROM else None
+
+
+def require_visit_rules(service_date: date) -> None:
+    gap = visit_rules_gap(service_date)
+    if gap is not None:
+        raise VisitRulesUnavailable(gap)
 
 
 def visit_type_of(code: str) -> str | None:

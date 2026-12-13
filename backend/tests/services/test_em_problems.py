@@ -64,14 +64,24 @@ def test_a_problem_the_assessment_evaluates_counts_without_a_plan_of_its_own():
     assert _items(em)[:2] == [("problems", "Type 2 diabetes", True, ""), ("problems", "Hypertension", True, "")]
 
 
-def test_a_bare_listed_name_still_counts_as_one_low_problem_at_most_and_says_why():
+def test_a_bare_listed_name_never_counts_and_says_why():
     listed = [
         ProblemEvidence(name="Hypertension", category="stable_chronic", assessment_quote="HTN"),
         ProblemEvidence(name="Hyperlipidemia", category="stable_chronic", assessment_quote="History of hyperlipidemia"),
     ]
     em = EmReview(code="99309", problems=listed)
-    assert count_evidence(em).problems == "Low"
+    assert count_evidence(em).problems is None
     assert [why for _, _, _, why in _items(em)] == ["no_plan", "no_plan"]
+
+
+def test_medications_reviewed_beside_a_bare_problem_list_gives_no_visit_level():
+    listed = [
+        ProblemEvidence(name="Hypertension", category="stable_chronic", assessment_quote="HTN"),
+        ProblemEvidence(name="Hypothyroidism", category="stable_chronic", assessment_quote="Hypothyroidism"),
+    ]
+    reviewed = RiskEvidence(kind="medication_review", quote="Medications reviewed")
+    counted = count_evidence(EmReview(code="99309", problems=listed, risk=[reviewed]))
+    assert (counted.problems, counted.risk, counted.mdm) == (None, "Low", None)
 
 
 def test_a_problem_another_professional_manages_does_not_count_on_its_assessment():
@@ -80,7 +90,23 @@ def test_a_problem_another_professional_manages_does_not_count_on_its_assessment
     )
     planned = managed.model_copy(update={"plan_quote": "repeat basic metabolic panel in one week"})
     assert _items(EmReview(code="99309", problems=[managed])) == [("problems", "CKD", False, "managed_elsewhere")]
+    assert count_evidence(EmReview(code="99309", problems=[managed])).problems is None
     assert _items(EmReview(code="99309", problems=[planned])) == [("problems", "CKD", True, "")]
+
+
+def test_a_generic_plan_still_pools_to_one_low_problem_at_most():
+    generic = ProblemEvidence(
+        name="Hypertension", category="chronic_progressing", assessment_quote="HTN", plan_quote="Continue current meds"
+    )
+    em = EmReview(code="99309", problems=[generic])
+    assert _items(em) == [("problems", "Hypertension", False, "generic_plan")]
+    assert count_evidence(em).problems == "Low"
+
+
+def test_a_plan_naming_only_a_condition_or_a_drug_class_is_generic():
+    for plan in ("Continue BP meds", "continue diabetes medications", "continue statin"):
+        item = ProblemEvidence(name="Hypertension", category="stable_chronic", assessment_quote="HTN", plan_quote=plan)
+        assert _items(EmReview(code="99309", problems=[item])) == [("problems", "Hypertension", False, "generic_plan")]
 
 
 def test_an_evaluated_assessment_counts_even_when_its_plan_is_generic():

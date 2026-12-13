@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from app.codes.em import MDM_LEVELS, code_by_mdm, em_position
 from app.codes.mdm import ELEMENTS, level_rank
 from app.codes.mdm_tables import CHECKLIST, CONVENTION_ITEMS, TABLE_ITEMS, TABLES, ChecklistRow, qualifying_rule
@@ -7,7 +9,7 @@ from app.services.counted_items import CountedItem
 from app.services.em_evidence import EvidenceCount
 from app.services.level_card import needed_mdm
 
-__all__ = ["NOT_MENTIONED", "ONLY_WORK_DONE", "YES", "checklist_marks", "level_recommendation"]
+__all__ = ["NOT_MENTIONED", "ONLY_WORK_DONE", "YES", "LevelBasis", "checklist_marks", "level_recommendation"]
 
 STRAIGHTFORWARD, LOW, MODERATE, HIGH = MDM_LEVELS
 YES = "yes"
@@ -25,17 +27,38 @@ def checklist_marks(count: EvidenceCount) -> list[dict[str, str]]:
     ]
 
 
+@dataclass(frozen=True)
+class LevelBasis:
+    conventions: bool = True
+    timed: bool = False
+    time_need: str | None = None
+
+
+DEFAULT_BASIS = LevelBasis()
+
+
 def level_recommendation(
-    count: EvidenceCount, supported: str | None, target: str | None, *, conventions: bool
+    count: EvidenceCount, supported: str | None, target: str | None, basis: LevelBasis = DEFAULT_BASIS
 ) -> str | None:
     goal = needed_mdm(target)
     if count.mdm is None or supported is None or goal is None or level_rank(goal) <= level_rank(count.mdm):
         return None
     tables = [
-        _table_text(element, goal, conventions=conventions) for element in ELEMENTS if _short(count, element, goal)
+        _table_text(element, goal, conventions=basis.conventions)
+        for element in ELEMENTS
+        if _short(count, element, goal)
     ]
-    shown = f"Documentation supports only {count.mdm} MDM – {_code_at(supported, count.mdm)}."
-    return f"{shown} To meet {goal} MDM, document: {'; and/or '.join(tables)}. {ONLY_WORK_DONE}"
+    by_time = f" Or document {basis.time_need}." if basis.time_need else ""
+    shown = _supported_line(count.mdm, supported, timed=basis.timed)
+    return f"{shown} To meet {goal} MDM, document: {'; and/or '.join(tables)}.{by_time} {ONLY_WORK_DONE}"
+
+
+def _supported_line(mdm: str, supported: str, *, timed: bool) -> str:
+    if timed:
+        return f"Documentation supports only {supported} by total time ({mdm} MDM)."
+    if _code_at(supported, mdm) != supported:
+        return f"Documentation supports only {supported} ({mdm} MDM)."
+    return f"Documentation supports only {mdm} MDM – {supported}."
 
 
 def _marked(row: ChecklistRow, count: EvidenceCount) -> bool:
