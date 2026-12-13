@@ -28,7 +28,7 @@ from app.services.query_options import OTHER_ANSWER, offered_options
 from app.services.review_actions import note_for
 from app.services.routing import choices_for, open_questions
 from app.services.service_tiers import refuse_provider_query
-from app.services.written_questions import WrittenInput, refuse_label_wording, written_questions
+from app.services.written_questions import WrittenInput, free_of_labels, refuse_label_wording, written_questions
 
 __all__ = [
     "NO_QUESTION",
@@ -38,7 +38,7 @@ __all__ = [
     "ask_again",
     "create_request",
     "question_payload",
-    "refuse_provider_wording",
+    "provider_wording",
     "send_request",
     "shown_questions",
 ]
@@ -95,10 +95,10 @@ async def ask_again(
     if earlier.status != "expired":
         raise Conflict(NOT_EXPIRED)
     await refuse_repeat_queries(db, note, [str(question["key"]) for question in earlier.questions])
-    refuse_provider_wording(earlier.questions)
+    questions = [provider_wording(question) for question in earlier.questions]
     provider = await db.get_one(Provider, note.provider_id)
     channel = usable_channel(earlier.channel, name=provider.name, email=provider.email)
-    request = await send_request(db, messenger, actor, note, Outgoing(earlier.questions, channel, earlier.hold_claim))
+    request = await send_request(db, messenger, actor, note, Outgoing(questions, channel, earlier.hold_claim))
     detail = f"{len(earlier.questions)} questions again by {channel}"
     record_access(db, actor, "asked provider again", note_id=note.id, detail=detail)
     await db.commit()
@@ -175,10 +175,16 @@ def question_payload(finding: Any, text: str) -> dict[str, Any]:
         "context": list(finding.evidence),
         "options": offered_options(finding.detail),
     }
-    refuse_provider_wording([payload])
-    return payload
+    return provider_wording(payload)
 
 
-def refuse_provider_wording(questions: Sequence[dict[str, Any]]) -> None:
-    for question in questions:
-        refuse_label_wording(str(question["text"]), str(question.get("topic") or ""), *map(str, question["options"]))
+def provider_wording(question: dict[str, Any]) -> dict[str, Any]:
+    text = str(question["text"])
+    refuse_label_wording(text)
+    topic = str(question.get("topic") or "")
+    options = [str(option) for option in question.get("options") or []]
+    return {
+        **question,
+        "topic": topic if topic and free_of_labels(topic) else topic_of(text),
+        "options": [option for option in options if free_of_labels(option)],
+    }

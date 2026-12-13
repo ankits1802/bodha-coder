@@ -123,11 +123,13 @@ change it" (now the recommendation alone) carry it. Bodha's level line says "(by
 
 ### 10. Provider questions
 
-- The word screen runs when a question is **sent**: `addenda.question_payload` (every chosen, edited or unedited
-  question, its topic and its options), written questions, the follow-up questions after a provider's answer and
-  an expired request asked again (`refuse_provider_wording`). A question that fails is refused with "a question to
-  the provider never mentions billing, coding, codes, visit levels, complexity, audits or payers: edit it before
-  sending" (`written_questions.NO_LABELS`).
+- The word screen runs when a question is **sent** (`addenda.provider_wording`): every chosen question, edited or
+  as Bodha wrote it, written questions, the follow-up questions after a provider's answer and an expired request
+  asked again. A question text that fails is refused with "a question to the provider never mentions billing,
+  coding, codes, visit levels, complexity, audits or payers: edit it before sending"
+  (`written_questions.NO_LABELS`), since the coder can edit it. The coder cannot edit a topic or an answer option,
+  so a topic that fails (a diagnosis name with its code, the earlier "Visit level") is replaced by the topic of the
+  question's own words, and an option that fails is left out ("Other" always stays).
 - `LABEL_WORDS` widens to any word containing "bill", coder(s), complexity, CMS, denial, insurer, overpay…, modifier,
   E&M, and "level 1" to "level 5" or "level I" to "level V"; "full code", "no code" and "code status" are clinical
   and pass.

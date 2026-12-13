@@ -20,6 +20,7 @@ __all__ = [
     "WRITTEN_PREFIX",
     "WrittenInput",
     "WrittenQuestion",
+    "free_of_labels",
     "is_written_key",
     "leading_reason",
     "plain_for_provider",
@@ -105,6 +106,10 @@ def sendable(text: str) -> bool:
 
 def plain_for_provider(text: str) -> bool:
     return sendable(text) and LABEL_WORDS.search(text) is None
+
+
+def free_of_labels(text: str) -> bool:
+    return leading_reason(text) is None and LABEL_WORDS.search(text) is None
 
 
 def written_key(text: str) -> str:
