@@ -3,6 +3,7 @@ import type { FilePreview, Provider } from "@/lib/api/types";
 import { applyPreview, placed } from "../uploadEdits";
 import { newEntry, type References, type UploadEntry } from "../uploadEntries";
 import { MIXED_PAYER, batchPayerOptions, chosenPayer, payerOptions, sharedPayer, usualPayer } from "../uploadPayers";
+import { CODE_SETS } from "./uploadFixtures";
 
 const MEDICARE = { id: "payer-medicare", name: "Medicare Part B", plan_type: "medicare" } as const;
 const AETNA = { id: "payer-aetna", name: "Aetna", plan_type: "commercial" } as const;
@@ -15,6 +16,7 @@ const REFERENCES: References = {
   providers: [provider("prov-medicare", MEDICARE.id), provider("prov-aetna", AETNA.id), provider("prov-retired", "payer-gone"), provider("prov-none", null)],
   places: [{ code: "11", name: "Office" }],
   payers: [MEDICARE, AETNA],
+  codeSets: CODE_SETS,
 };
 
 function file(id: string): UploadEntry {

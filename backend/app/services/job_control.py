@@ -13,10 +13,13 @@ from app.adapters.pdf_text import DocumentUnreadable
 from app.ai.errors import ModelRefused, ModelRequestRejected, ModelUnavailable
 from app.codes.em import VisitRulesUnavailable
 from app.codes.icd import IcdReleaseUnavailable
+from app.core.config import MEGABYTE
 from app.core.db import is_lock_conflict
 from app.models import Analysis, AnalysisFailure, Note, utcnow
 
 __all__ = [
+    "LARGE_READS_AT_ONCE",
+    "LARGE_READ_BYTES",
     "LOCK_CONFLICT_REASON",
     "PERMANENT_FAILURES",
     "POOL_BUSY_REASON",
@@ -51,6 +54,8 @@ RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=1
 RATE_LIMIT_BASE = timedelta(seconds=60)
 RATE_LIMIT_CAP = timedelta(minutes=15)
 RATE_LIMIT_DOUBLINGS = 4
+LARGE_READ_BYTES = 10 * MEGABYTE
+LARGE_READS_AT_ONCE = 2
 
 
 def failure_reason(error: Exception) -> str:

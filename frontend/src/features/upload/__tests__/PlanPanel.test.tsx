@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { Provider } from "@/lib/api/types";
 import { PlanPanel } from "../components/PlanPanel";
 import { newEntry, type References } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", payer: null } as Provider],
   places: [{ code: "11", name: "Office" }],
   payers: [{ id: "payer-medicare", name: "Medicare Part B", plan_type: "medicare" }],
+  codeSets: CODE_SETS,
 };
 
 function entries() {

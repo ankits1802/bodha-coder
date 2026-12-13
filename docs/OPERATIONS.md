@@ -115,11 +115,13 @@ signs out, so each run's sessions stay refreshable for 7 days unused like any ot
 Symptoms: notes land in Failed with "The Gemini account has no credits left (HTTP 402)." (no retry)
 or "Gemini … failed after retries (…)" (an outage: tried `AI_MAX_ATTEMPTS` times, 30 seconds and 2 minutes
 apart, then failed). A quota refusal does not spend an attempt: the worker and reader logs show `met the model's
-quota; reads pause` warnings, each process pauses its reads for 60 seconds, doubling with each refusal in a row
-up to 15 minutes, and the note is queued again without spending an attempt
-([0111](decisions/0111-parallel-reading.md)), until it has been refused `AI_QUOTA_REFUSALS` (12) times or for
-`AI_QUOTA_HOURS` (24): then it fails with "The model's quota kept refusing this read; read it again once the quota allows."
-([0117](decisions/0117-engine-fixes-after-review.md)). Tokens a refused or cut answer spent are kept on its analysis. `QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
+quota; reads pause` warnings, each process pauses its reads for 60 seconds, doubling each time reads are refused
+again after a pause has run out (reads refused together count once), up to 15 minutes, and the note is queued again
+without spending an attempt ([0111](decisions/0111-parallel-reading.md)), until it has been refused
+`AI_QUOTA_REFUSALS` (12) times or for `AI_QUOTA_HOURS` (24): then it fails with
+"The model's quota kept refusing this read; read it again once the quota allows."
+([0117](decisions/0117-engine-fixes-after-review.md)). Tokens a refused or cut answer spent are kept on its analysis.
+`QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
 the queue-stuck alarm may fire while every read is paused.
 
 1. In the Google Cloud console for the project that holds the key in `bodha/staging/gemini-api-key`
@@ -155,6 +157,8 @@ What follows in the queue:
 - `QueuedAnalyses` jumps by the number of notes and falls by about 19 a minute: the worker and the reader each
   read 16 notes at once (`AI_WORKERS=16`), about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)).
   1,000 notes take about an hour, 10,000 about nine hours. The queue-stuck alarm stays quiet while reads run.
+  Scans over 10 MB are read two at a time in each process, so a backfill of large scans moves slower and its notes
+  wait queued while smaller notes are read.
 - Other practices are not held up: each free worker takes the oldest due read of the practice with the fewest
   reads running, so a second practice with work gets about half of the reads until it is caught up.
 - To see the backlog by practice:

@@ -5,10 +5,10 @@ import logging
 import random
 import signal
 import time
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
@@ -30,8 +30,17 @@ from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
 from app.models import Analysis, Note
 from app.schedule import JOB_CONNECTIONS, scheduled_jobs
-from app.services.analysis import AnalysisDeps, claim_next, fail_attempt, postpone_attempt, run_analysis
+from app.services.analysis import (
+    AnalysisDeps,
+    claim_next,
+    fail_attempt,
+    postpone_attempt,
+    run_analysis,
+    still_claimed,
+)
 from app.services.job_control import (
+    LARGE_READ_BYTES,
+    LARGE_READS_AT_ONCE,
     PERMANENT_FAILURES,
     QUOTA_GIVEN_UP,
     failure_reason,
@@ -45,10 +54,12 @@ from app.services.model_spend import add_spend
 __all__ = [
     "POOL_BUSY_DELAY",
     "READER",
+    "Claim",
     "Failure",
     "RateLimitPause",
     "classify_failure",
     "connections_needed",
+    "largest_read",
     "model_client",
     "process_loops",
     "process_one",
@@ -66,18 +77,20 @@ POOL_BUSY_DELAY = timedelta(seconds=30)
 class RateLimitPause:
     strikes: int = 0
     until: float = 0.0
+    clock: Callable[[], float] = time.monotonic
 
     def strike(self, jitter: float) -> timedelta:
-        self.strikes += 1
-        delay = rate_limit_delay(self.strikes, jitter=jitter)
-        self.until = max(self.until, time.monotonic() + delay.total_seconds())
-        return delay
+        now = self.clock()
+        if self.strikes == 0 or now >= self.until:
+            self.strikes += 1
+            self.until = max(self.until, now + rate_limit_delay(self.strikes, jitter=jitter).total_seconds())
+        return timedelta(seconds=self.until - now)
 
     def clear(self) -> None:
         self.strikes = 0
 
     def remaining(self) -> float:
-        return max(0.0, self.until - time.monotonic())
+        return max(0.0, self.until - self.clock())
 
 
 @dataclass(frozen=True)
@@ -88,23 +101,32 @@ class Failure:
     quota: bool = False
 
 
-async def process_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitPause | None = None) -> bool:
+@dataclass(frozen=True)
+class Claim:
+    analysis_id: str
+    attempts: int
+    started_at: datetime | None
+
+
+async def process_one(
+    deps: AnalysisDeps, settings: Settings, *, pause: RateLimitPause | None = None, largest: int | None = None
+) -> bool:
     pause = RateLimitPause() if pause is None else pause
     async with SessionFactory() as db:
-        claimed = await _claim(db)
+        claimed = await _claim(db, largest)
         if claimed is None:
             return False
-        analysis_id, attempts = claimed.id, claimed.attempts
+        claim = Claim(claimed.id, claimed.attempts, claimed.started_at)
         try:
             await asyncio.wait_for(run_analysis(db, claimed, deps), timeout=settings.ai_job_timeout_seconds)
         except asyncio.CancelledError:
-            await asyncio.shield(_hand_back(db, analysis_id))
+            await asyncio.shield(_hand_back(db, claim.analysis_id))
             raise
         except Exception as error:
-            failure = classify_failure(error, analysis_id, attempts, settings, pause=pause)
+            failure = classify_failure(error, claim.analysis_id, claim.attempts, settings, pause=pause)
             await db.rollback()
-            await _record_spent(db, analysis_id, spent_replies(error), deps)
-            await _record_failure(db, analysis_id, failure, settings)
+            await _record_spent(db, claim.analysis_id, spent_replies(error), deps)
+            await _record_failure(db, claim, failure, settings)
             return True
         pause.clear()
         return True
@@ -138,8 +160,12 @@ def _database_retry(analysis_id: str, error: DBAPIError, attempts: int, settings
     return None
 
 
-async def _record_failure(db: AsyncSession, analysis_id: str, failure: Failure, settings: Settings) -> None:
-    analysis = await db.get_one(Analysis, analysis_id)
+async def _record_failure(db: AsyncSession, claim: Claim, failure: Failure, settings: Settings) -> None:
+    if not await still_claimed(db, claim.analysis_id, claim.started_at):
+        await db.rollback()
+        logger.warning("analysis %s was settled elsewhere; its failure is not recorded", claim.analysis_id)
+        return
+    analysis = await db.get_one(Analysis, claim.analysis_id)
     if failure.quota and await quota_given_up(
         db, analysis, refusals=settings.ai_quota_refusals, hours=settings.ai_quota_hours
     ):
@@ -160,9 +186,9 @@ async def _record_spent(db: AsyncSession, analysis_id: str, spent: tuple[ModelRe
     await db.commit()
 
 
-async def _claim(db: AsyncSession) -> Analysis | None:
+async def _claim(db: AsyncSession, largest: int | None) -> Analysis | None:
     try:
-        return await claim_next(db)
+        return await claim_next(db, largest=largest)
     except (DBAPIError, PoolTimeout, OSError) as error:
         logger.warning("claiming the next analysis failed (%s); trying again on the next poll", type(error).__name__)
         await db.rollback()
@@ -176,16 +202,18 @@ async def _hand_back(db: AsyncSession, analysis_id: str) -> None:
     logger.info("analysis %s handed back to the queue on shutdown", analysis_id)
 
 
-async def worker_loop(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause) -> None:
+async def worker_loop(
+    deps: AnalysisDeps, settings: Settings, pause: RateLimitPause, *, largest: int | None = None
+) -> None:
     while True:
         await asyncio.sleep(pause.remaining())
-        if not await _read_next(deps, settings, pause):
+        if not await _read_next(deps, settings, pause, largest):
             await asyncio.sleep(settings.ai_poll_seconds)
 
 
-async def _read_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause) -> bool:
+async def _read_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause, largest: int | None) -> bool:
     try:
-        return await process_one(deps, settings, pause=pause)
+        return await process_one(deps, settings, pause=pause, largest=largest)
     except (SQLAlchemyError, OSError):
         logger.exception("a read could not be finished or recorded; the recovery loop reads it again")
         return False
@@ -197,10 +225,14 @@ def connections_needed(settings: Settings) -> int:
 
 def process_loops(deps: AnalysisDeps, settings: Settings) -> list[Awaitable[None]]:
     pause = RateLimitPause()
-    loops = [worker_loop(deps, settings, pause) for _ in range(settings.ai_workers)]
+    loops = [worker_loop(deps, settings, pause, largest=largest_read(number)) for number in range(settings.ai_workers)]
     if settings.worker_role == READER:
         return loops
     return [*loops, *scheduled_jobs(deps, settings)]
+
+
+def largest_read(loop_number: int) -> int | None:
+    return None if loop_number < LARGE_READS_AT_ONCE else LARGE_READ_BYTES
 
 
 def model_client(settings: Settings, icd: IcdCatalog) -> ModelClient:

@@ -6,6 +6,7 @@ import { FileSummary } from "../components/FileSummary";
 import { FileTable } from "../components/FileTable";
 import { UploadBar } from "../components/UploadBar";
 import { newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null } as Provider],
@@ -14,6 +15,7 @@ const REFERENCES: References = {
     { code: "31", name: "Skilled nursing facility" },
   ],
   payers: [],
+  codeSets: CODE_SETS,
 };
 
 function row(name: string, change: Partial<UploadEntry>): UploadEntry {

@@ -8,7 +8,8 @@ export interface UploadReferences extends References {
 
 export async function loadReferences(): Promise<UploadReferences> {
   const [providers, places, payers, limits] = await Promise.all([getProviders(), getPlaces(), getPayers(), getUploadLimits()]);
-  return { providers: providers.filter((provider) => provider.active), places, payers, maxFileMb: limits.max_file_mb };
+  const codeSets = { from: limits.code_sets_from, through: limits.code_sets_through, visitRulesFrom: limits.visit_rules_from };
+  return { providers: providers.filter((provider) => provider.active), places, payers, codeSets, maxFileMb: limits.max_file_mb };
 }
 
 export function withOneProvider<T extends References>(references: T, providerId: string): T {

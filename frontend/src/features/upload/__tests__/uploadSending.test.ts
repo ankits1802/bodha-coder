@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, messageOf } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { newEntry, type UploadEntry } from "../uploadEntries";
 import { mergedResult, sendInChunks } from "../uploadSending";
@@ -19,11 +19,15 @@ function accepted(form: FormData, batchIds: string[]): UploadResult {
 const DAY = Array.from({ length: 60 }, (_, index) => entry(index));
 const noWait = async () => undefined;
 
+function names(form: FormData): string[] {
+  return (form.getAll("files") as File[]).map((file) => file.name);
+}
+
 describe("sendInChunks", () => {
   it("sends a day of 60 notes in three requests, each naming the same upload run", async () => {
     const upload = vi.fn(async (form: FormData) => accepted(form, ["batch-1"]));
     const onSent = vi.fn();
-    await sendInChunks("Established patient", DAY, { upload, onSent, run: RUN, wait: noWait });
+    await sendInChunks("Established patient", DAY, { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
     const forms = upload.mock.calls.map(([form]) => form);
     expect(forms.map((form) => form.getAll("files").length)).toEqual([25, 25, 10]);
     expect(forms.map((form) => form.get("upload_run"))).toEqual([RUN, RUN, RUN]);
@@ -36,36 +40,58 @@ describe("sendInChunks", () => {
       .mockRejectedValueOnce(new ApiError(504, "error", "gateway timeout"))
       .mockImplementation(async (form) => accepted(form, ["batch-1"]));
     const onSent = vi.fn();
-    await sendInChunks("Established patient", DAY.slice(0, 3), { upload, onSent, run: RUN, wait: noWait });
+    await sendInChunks("Established patient", DAY.slice(0, 3), { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
     const [first, retry] = upload.mock.calls.map(([form]) => form);
     expect(retry).toBe(first);
     expect(first?.get("upload_run")).toBe(RUN);
     expect(onSent).toHaveBeenCalledTimes(1);
   });
 
-  it("stops at a refused request and keeps the notes after it unsent", async () => {
+  it("finds the one file the server refused, leaves only it out and sends every other note", async () => {
+    const refusal = "No code set for dates of service before 1 Jan 2023";
+    const upload = vi.fn(async (form: FormData) => {
+      if (names(form).includes("visit-31.pdf")) throw new ApiError(422, "invalid", `visit-31.pdf: ${refusal}`);
+      return accepted(form, ["batch-1"]);
+    });
+    const onSent = vi.fn<(chunk: UploadEntry[], result: UploadResult) => void>();
+    const onRefused = vi.fn<(entry: UploadEntry, reason: string) => void>();
+    await sendInChunks("Established patient", DAY, { upload, onSent, onRefused, run: RUN, wait: noWait });
+    const sent = onSent.mock.calls.flatMap(([chunk]) => chunk.map((item) => item.file.name));
+    expect(sent).toHaveLength(59);
+    expect(sent).not.toContain("visit-31.pdf");
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(onRefused).toHaveBeenCalledWith(DAY[31], `Visit-31.pdf: ${refusal}`);
+  });
+
+  it("stops at a request the server could not take for a reason other than its files", async () => {
     const upload = vi
       .fn<(form: FormData) => Promise<UploadResult>>()
       .mockImplementationOnce(async (form) => accepted(form, ["batch-1"]))
-      .mockRejectedValueOnce(new ApiError(422, "invalid", "visit-55.pdf is larger than 40 MB"));
+      .mockRejectedValueOnce(new ApiError(409, "conflict", "the upload run was closed"));
     const onSent = vi.fn();
-    await expect(sendInChunks("Established patient", DAY, { upload, onSent, run: RUN, wait: noWait })).rejects.toMatchObject({ status: 422 });
+    const sending = sendInChunks("Established patient", DAY, { upload, onSent, onRefused: vi.fn(), run: RUN, wait: noWait });
+    await expect(sending).rejects.toMatchObject({ status: 409 });
     expect(onSent).toHaveBeenCalledTimes(1);
   });
 
-  it("names the file when a request of one file is too large for the server to take", async () => {
-    const upload = vi.fn(async () => {
-      throw new ApiError(413, "error", "That file is too large.");
+  it("names the file when a request of one file is too large for the server to take, and goes on", async () => {
+    const upload = vi.fn(async (form: FormData) => {
+      if (names(form).includes("visit-7.pdf")) throw new ApiError(413, "error", "That file is too large.");
+      return accepted(form, ["batch-1"]);
     });
-    const caught = await sendInChunks("Established patient", [entry(7)], { upload, onSent: vi.fn(), run: RUN, wait: noWait }).catch((error: unknown) => error);
-    expect(messageOf(caught)).toBe("visit-7.pdf is too large to upload");
+    const onRefused = vi.fn<(entry: UploadEntry, reason: string) => void>();
+    await sendInChunks("Established patient", [entry(7), entry(8)], { upload, onSent: vi.fn(), onRefused, run: RUN, wait: noWait });
+    expect(onRefused.mock.calls.map(([refused, reason]) => [refused.file.name, reason])).toEqual([
+      ["visit-7.pdf", "visit-7.pdf is too large to upload"],
+    ]);
   });
 
   it("sends nothing more once the screen that started it has gone", async () => {
     const stop = new AbortController();
     const upload = vi.fn(async (form: FormData) => accepted(form, ["batch-1"]));
     const onSent = vi.fn(() => stop.abort());
-    await expect(sendInChunks("Established patient", DAY, { upload, onSent, run: RUN, signal: stop.signal, wait: noWait })).rejects.toHaveProperty("name", "AbortError");
+    const sender = { upload, onSent, onRefused: vi.fn(), run: RUN, signal: stop.signal, wait: noWait };
+    await expect(sendInChunks("Established patient", DAY, sender)).rejects.toHaveProperty("name", "AbortError");
     expect(upload).toHaveBeenCalledTimes(1);
   });
 });

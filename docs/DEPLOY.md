@@ -637,8 +637,8 @@ each charge; Bodha sends no invoice of its own yet.
   `log_statement=all`, so query parameters (patient data) never reach the database logs.
   `log_min_duration_statement=1000` is safe with those set.
 - Connections ([0111](decisions/0111-parallel-reading.md)): each API process holds up to 15 (the default pool,
-  5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its three job slots
-  and evaluation. No read holds one while the model reads. Production's `db.t4g.micro` has about 80
+  5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its jobs: two shared
+  job slots of two connections, and evaluation, queue metrics and stale read recovery with one each. No read holds one while the model reads. Production's `db.t4g.micro` has about 80
   (`SHOW max_connections`), about 75 after the administrators' reserve. The built stack holds at most 54
   (15 + 23 + 16), and 69 during a release while two api tasks overlap. The reference fleet at its maximum size (six
   api tasks, a worker and four readers at 16 reads) holds 90 + 23 + 64 = 177, which needs `max_connections` of

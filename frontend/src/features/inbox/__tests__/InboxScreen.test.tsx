@@ -65,9 +65,14 @@ describe("InboxScreen", () => {
     vi.mocked(getInbox).mockResolvedValue(inboxPage([ANSWERED, MENTION], 1));
     vi.mocked(markInboxRead).mockResolvedValue({ unread: 0 });
     render(<InboxScreen />);
-    fireEvent.click(await screen.findByRole("link", { name: /answered 3 questions/ }));
+    const answered = await screen.findByRole("link", { name: /answered 3 questions/ });
+    await waitFor(() => expect(announceInboxCount).toHaveBeenLastCalledWith(1));
+    fireEvent.click(answered);
     expect(markInboxRead).toHaveBeenCalledWith(["item-1"]);
-    await vi.waitFor(() => expect(announceInboxCount).toHaveBeenLastCalledWith(0));
+    await waitFor(() => expect(announceInboxCount).toHaveBeenLastCalledWith(0));
+    expect(screen.getByRole("link", { name: /answered 3 questions/ })).not.toHaveTextContent("Unread");
+    expect(screen.queryByText("1 unread")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /answered 3 questions/ }));
     fireEvent.click(screen.getByRole("link", { name: /mentioned you/ }));
     expect(markInboxRead).toHaveBeenCalledTimes(1);
   });

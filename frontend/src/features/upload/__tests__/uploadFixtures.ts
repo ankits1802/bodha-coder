@@ -1,4 +1,7 @@
 import type { FilePreview, UploadResult } from "@/lib/api/types";
+import type { CodeSetRange } from "../uploadEntries";
+
+export const CODE_SETS: CodeSetRange = { from: "2023-01-01", through: "2027-09-30", visitRulesFrom: "2023-01-01" };
 
 export function filePreview(change: Partial<FilePreview> = {}): FilePreview {
   return {

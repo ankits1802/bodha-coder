@@ -4,7 +4,7 @@ import type { FilePreview, PreviewSameVisit, Provider } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { entryStatus, type References } from "../uploadEntries";
 import { useUploadEntries, type ProjectScope } from "../useUploadEntries";
-import { filePreview, held } from "./uploadFixtures";
+import { CODE_SETS, filePreview, held } from "./uploadFixtures";
 
 vi.mock("@/lib/api/uploads", async (original) => ({ ...(await original<typeof import("@/lib/api/uploads")>()), previewFiles: vi.fn() }));
 
@@ -19,7 +19,7 @@ const PLACES = [
 const HELD: PreviewSameVisit = { note_id: "note-9", provider_id: "prov-1", service_date: "2026-11-25", file_name: "visit.pdf" };
 
 function onlyProvider(id: string): References {
-  return { providers: PROVIDERS.filter((provider) => provider.id === id), places: PLACES, payers: [] };
+  return { providers: PROVIDERS.filter((provider) => provider.id === id), places: PLACES, payers: [], codeSets: CODE_SETS };
 }
 
 function pdf(name: string): File {

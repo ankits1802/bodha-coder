@@ -48,6 +48,7 @@ ERROR_LENGTH = 300
 STOPPED_WHILE_READING = "worker stopped while running"
 VOIDED_WHILE_READ = "The note was voided while Bodha read it."
 REPLACED_WHILE_READ = "The note's PDF was replaced while Bodha read it."
+READ_AGAIN_WHILE_READ = "The note was sent to be read again while Bodha read it."
 Reviewer = Callable[[ModelClient, ReviewInputs], Awaitable[ReviewOutcome]]
 logger = logging.getLogger("bodha.analysis")
 
@@ -67,9 +68,9 @@ async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Anal
     return analysis
 
 
-async def claim_next(db: AsyncSession) -> Analysis | None:
-    analysis = await _first_free(db, await fair_candidates(db)) or await db.scalar(
-        _claimable().order_by(*regular_first()).limit(1)
+async def claim_next(db: AsyncSession, *, largest: int | None = None) -> Analysis | None:
+    analysis = await _first_free(db, await fair_candidates(db), largest) or await db.scalar(
+        _claimable(largest).order_by(*regular_first()).limit(1)
     )
     if analysis is None:
         return None
@@ -79,18 +80,19 @@ async def claim_next(db: AsyncSession) -> Analysis | None:
     return analysis
 
 
-def _claimable() -> Select[tuple[Analysis]]:
-    return (
+def _claimable(largest: int | None) -> Select[tuple[Analysis]]:
+    query = (
         select(Analysis)
         .join(Note, Note.id == Analysis.note_id)
         .where(Analysis.status == QUEUED, Analysis.requested_at <= utcnow())
         .with_for_update(skip_locked=True, of=[Analysis, Note])
     )
+    return query if largest is None else query.where(Note.file_bytes <= largest)
 
 
-async def _first_free(db: AsyncSession, analysis_ids: list[str]) -> Analysis | None:
+async def _first_free(db: AsyncSession, analysis_ids: list[str], largest: int | None) -> Analysis | None:
     for analysis_id in analysis_ids:
-        found = await db.scalar(_claimable().where(Analysis.id == analysis_id))
+        found = await db.scalar(_claimable(largest).where(Analysis.id == analysis_id))
         if found is not None:
             return found
     return None
@@ -102,11 +104,11 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     await db.commit()
     await refuse_too_long(read.source.text, read.source.pdf)
     outcome = await deps.review(deps.client, read.inputs)
-    if not await _still_claimed(db, analysis_id, read.claimed_at):
+    if not await still_claimed(db, analysis_id, read.claimed_at):
         await db.rollback()
         logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
         return
-    moved = await _moved_on(db, read.note.id, read.note.file_sha256)
+    moved = await _moved_on(db, analysis, read.note.file_sha256)
     if moved is not None:
         await _set_aside(db, analysis, read.note, outcome, deps, reason=moved)
         return
@@ -143,20 +145,35 @@ async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     return ReadInputs(note, practice, source, billed, inputs, analysis.started_at, release)
 
 
-async def _still_claimed(db: AsyncSession, analysis_id: str, claimed_at: datetime | None) -> bool:
+async def still_claimed(db: AsyncSession, analysis_id: str, claimed_at: datetime | None) -> bool:
     query = select(Analysis.status, Analysis.started_at).where(Analysis.id == analysis_id).with_for_update()
     status, started_at = (await db.execute(query)).one()
     return status == RUNNING and started_at == claimed_at
 
 
-async def _moved_on(db: AsyncSession, note_id: str, read_sha256: str) -> str | None:
-    query = select(Note.status, Note.file_sha256).where(Note.id == note_id).with_for_update()
+async def _moved_on(db: AsyncSession, analysis: Analysis, read_sha256: str) -> str | None:
+    query = select(Note.status, Note.file_sha256).where(Note.id == analysis.note_id).with_for_update()
     status, file_sha256 = (await db.execute(query)).one()
     if status == VOIDED:
         return VOIDED_WHILE_READ
     if file_sha256 != read_sha256:
         return REPLACED_WHILE_READ
+    if await _asked_again(db, analysis):
+        return READ_AGAIN_WHILE_READ
     return None
+
+
+async def _asked_again(db: AsyncSession, analysis: Analysis) -> bool:
+    later = await db.scalar(
+        select(Analysis.id)
+        .where(
+            Analysis.note_id == analysis.note_id,
+            Analysis.revision > analysis.revision,
+            Analysis.status != SUPERSEDED,
+        )
+        .limit(1)
+    )
+    return later is not None
 
 
 async def _set_aside(
@@ -172,7 +189,7 @@ async def _set_aside(
 async def _keep_read(
     db: AsyncSession, analysis: Analysis, read: ReadInputs, outcome: ReviewOutcome, deps: AnalysisDeps
 ) -> None:
-    note, source = read.note, read.source
+    note, source = await db.get_one(Note, read.note.id, populate_existing=True), read.source
     await _store_outcome(db, analysis, note, outcome, deps)
     await record_chart_read(db, note, read.practice, analysis)
     await keep_run_inputs(deps.store, analysis, note, outcome)

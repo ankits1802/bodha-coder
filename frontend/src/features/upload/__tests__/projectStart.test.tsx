@@ -7,7 +7,7 @@ import { EVERY_VISIT, type ProjectDraft } from "../projectDraft";
 import type { References } from "../uploadEntries";
 import { useNewProject } from "../useNewProject";
 import { useProjectUpload } from "../useProjectUpload";
-import { held } from "./uploadFixtures";
+import { CODE_SETS, held } from "./uploadFixtures";
 
 vi.mock("@/lib/api/audits", async (original) => ({ ...(await original<typeof import("@/lib/api/audits")>()), createAuditProject: vi.fn() }));
 
@@ -17,6 +17,7 @@ const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null, active: true } as Provider],
   places: [{ code: "11", name: "Office" }],
   payers: [],
+  codeSets: CODE_SETS,
 };
 
 beforeEach(() => {

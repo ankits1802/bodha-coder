@@ -30,7 +30,7 @@ export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWor
   const [result, setResult] = useState<UploadResult | null>(null);
   const [page, setPage] = useState(0);
   const files = useUploadEntries(references, maxFileMb);
-  const sending = useUploadSending(files.removeSent);
+  const sending = useUploadSending(files.removeSent, files.refuse);
   const included = includedEntries(files.entries);
 
   function more(): void {

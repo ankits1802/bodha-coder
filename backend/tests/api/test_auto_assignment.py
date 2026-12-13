@@ -1,11 +1,15 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+import logging
+
+import pytest
+from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import NoteChange
+from app.models import Note, NoteChange
+from app.models import Practice as PracticeRow
 from app.services.assignment import ASSIGNEE_FIELD
-from app.services.auto_assignment import NOT_A_CODER
+from app.services.auto_assignment import NOT_A_CODER, SETUP_KEY
 from tests.api.audit_helpers import project_id, read_audit_note, stored_note
 from tests.api.return_helpers import matching_report_with_critical_risk
 from tests.api.review_helpers import REVIEW_SETTINGS, access_rows, review_settings
@@ -155,3 +159,47 @@ async def test_a_bulk_audit_note_stays_unassigned_while_automatic_assignment_is_
     by_hand = {"note_ids": [audited], "user_id": people["Avery Lane"]}
     assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=by_hand)).status_code == 200
     assert (await stored_note(audited)).assigned_to == people["Avery Lane"]
+
+
+async def test_a_coder_whose_notes_were_approved_takes_the_next_note_before_a_coder_never_given_one(
+    harness, icd_catalog
+):
+    practice, _ = await _team(harness)
+    await review_settings(harness, practice, auto_assign=True)
+    first = await _read(harness, icd_catalog, practice, "2026-11-24")
+    assert await _assignee(harness, practice, first) == "Avery Lane"
+    async with SessionFactory() as db:
+        await db.execute(update(Note).where(Note.id == first).values(status="approved"))
+        await db.commit()
+
+    second = await _read(harness, icd_catalog, practice, "2026-11-23")
+
+    assert await _assignee(harness, practice, second) == "Avery Lane"
+
+
+@pytest.mark.parametrize(
+    ("stored", "kinds"),
+    [
+        ({"version": 9, "on": True, "coders": []}, "(dict)"),
+        (["on"], "(list)"),
+        ({"version": 1, "on": "yes", "coders": {}}, "(on str, coders dict)"),
+    ],
+    ids=["unknown-version", "not-a-mapping", "unreadable"],
+)
+async def test_a_stored_setting_bodha_cannot_read_leaves_assignment_off_and_every_read_kept(
+    harness, icd_catalog, caplog, stored, kinds
+):
+    practice, _ = await _team(harness)
+    async with SessionFactory() as db:
+        row = await db.get_one(PracticeRow, practice.id)
+        row.setup = {**row.setup, SETUP_KEY: stored}
+        await db.commit()
+
+    with caplog.at_level(logging.WARNING, logger="bodha.assignment"):
+        note_id = await _read(harness, icd_catalog, practice, "2026-11-24")
+
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()["note"]
+    assert (detail["status"], detail["assignee_name"]) == ("ready", None)
+    assert "automatic assignment settings" in caplog.text and kinds in caplog.text
+    setup = await harness.client.get("/api/practice/setup", headers=practice.admin)
+    assert (setup.status_code, setup.json()["review"]["auto_assign"]) == (200, False)

@@ -118,7 +118,7 @@ def _signed_by(request: AddendumRequest, actor: ProviderActor) -> bool:
 
 
 async def _sign_one(db: AsyncSession, signing: Signing, request: AddendumRequest, item: SignedItem) -> None:
-    note = await db.get_one(Note, request.note_id)
+    note = await db.get_one(Note, request.note_id, with_for_update={"key_share": True}, populate_existing=True)
     chosen = _validated(request.questions, item.answers)
     signed_on = signing_day(signing.practice, utcnow())
     header = late_entry_header(signer_label(signing.provider), signed_on=signed_on, visit_on=note.service_date)

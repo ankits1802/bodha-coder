@@ -25,12 +25,12 @@ beforeEach(() => {
 describe("useUploadSending", () => {
   it("counts on from the notes already sent when sending starts again after a stop, in the same upload run", async () => {
     const send = vi.mocked(uploadNotes);
-    send.mockImplementationOnce(async (form) => acceptedAll(form)).mockRejectedValueOnce(new ApiError(422, "invalid", "visit-27.pdf is not a PDF"));
-    const { result } = renderHook(() => useUploadSending(vi.fn()));
+    send.mockImplementationOnce(async (form) => acceptedAll(form)).mockRejectedValueOnce(new ApiError(409, "conflict", "the upload run was closed"));
+    const { result } = renderHook(() => useUploadSending(vi.fn(), vi.fn()));
     await act(async () => {
       await result.current.send(VISIT, DAY);
     });
-    expect(result.current.error).toBe("Visit-27.pdf is not a PDF");
+    expect(result.current.error).toBe("The upload run was closed");
 
     const later = held();
     send.mockImplementationOnce(async (form) => {
@@ -58,7 +58,7 @@ describe("useUploadSending", () => {
     vi.mocked(uploadNotes).mockImplementation(async (form) => acceptedAll(form));
     const working = vi.fn();
     window.addEventListener(WORKING_EVENT, working);
-    const { result } = renderHook(() => useUploadSending(vi.fn()));
+    const { result } = renderHook(() => useUploadSending(vi.fn(), vi.fn()));
     await act(async () => {
       await result.current.send(VISIT, DAY);
     });
@@ -72,7 +72,7 @@ describe("useUploadSending", () => {
       await first.wait;
       return acceptedAll(form);
     });
-    const { result, unmount } = renderHook(() => useUploadSending(vi.fn()));
+    const { result, unmount } = renderHook(() => useUploadSending(vi.fn(), vi.fn()));
     let finished: Promise<SendOutcome> = Promise.resolve({ complete: true, sent: null });
     act(() => {
       finished = result.current.send(VISIT, DAY);
@@ -82,5 +82,23 @@ describe("useUploadSending", () => {
 
     await expect(finished).resolves.toMatchObject({ complete: false });
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves out a file the server refused and completes the rest", async () => {
+    vi.mocked(uploadNotes).mockImplementation(async (form) => {
+      if ((form.getAll("files") as File[]).some((file) => file.name === "visit-3.pdf")) throw new ApiError(422, "invalid", "visit-3.pdf is not a PDF");
+      return acceptedAll(form);
+    });
+    const onSent = vi.fn();
+    const onRefused = vi.fn();
+    const { result } = renderHook(() => useUploadSending(onSent, onRefused));
+    let outcome: SendOutcome = { complete: false, sent: null };
+    await act(async () => {
+      outcome = await result.current.send(VISIT, DAY.slice(0, 5));
+    });
+    expect(onRefused).toHaveBeenCalledWith("file-3", "Visit-3.pdf is not a PDF");
+    expect(outcome.complete).toBe(true);
+    expect(outcome.sent?.accepted).toEqual(["visit-0.pdf", "visit-1.pdf", "visit-2.pdf", "visit-4.pdf"]);
+    expect(result.current.error).toBeNull();
   });
 });

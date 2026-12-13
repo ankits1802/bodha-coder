@@ -1,12 +1,14 @@
+import { messageOf } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadChunks } from "./uploadChunks";
 import { includedEntries, makeUploadForm, type UploadEntry } from "./uploadEntries";
-import { namedRefusal } from "./uploadRefusal";
+import { isRefusal, namedRefusal } from "./uploadRefusal";
 import { pause, withRetries, type Wait } from "./uploadRetry";
 
 export interface ChunkSender {
   upload: (form: FormData) => Promise<UploadResult>;
   onSent: (chunk: UploadEntry[], result: UploadResult) => void;
+  onRefused: (entry: UploadEntry, reason: string) => void;
   run: string;
   projectId?: string | null;
   signal?: AbortSignal;
@@ -30,18 +32,28 @@ export function sendingTotal(entries: UploadEntry[]): number {
   return includedEntries(entries).length;
 }
 
-async function sendChunk(visitType: string, chunk: UploadEntry[], sender: ChunkSender): Promise<UploadResult> {
+async function sendChunk(visitType: string, chunk: UploadEntry[], sender: ChunkSender): Promise<void> {
+  sender.signal?.throwIfAborted();
   const form = makeUploadForm(visitType, chunk, sender.run, sender.projectId ?? null);
   try {
-    return await withRetries(() => sender.upload(form), sender.wait ?? pause);
+    sender.onSent(chunk, await withRetries(() => sender.upload(form), sender.wait ?? pause));
   } catch (error) {
-    throw namedRefusal(error, chunk.map((entry) => entry.file));
+    if (!isRefusal(error)) throw error;
+    await sendAround(visitType, chunk, sender, error);
   }
 }
 
-export async function sendInChunks(visitType: string, entries: UploadEntry[], sender: ChunkSender): Promise<void> {
-  for (const chunk of uploadChunks(includedEntries(entries))) {
-    sender.signal?.throwIfAborted();
-    sender.onSent(chunk, await sendChunk(visitType, chunk, sender));
+async function sendAround(visitType: string, chunk: UploadEntry[], sender: ChunkSender, refusal: unknown): Promise<void> {
+  const [only] = chunk;
+  if (only && chunk.length === 1) {
+    sender.onRefused(only, messageOf(namedRefusal(refusal, [only.file])));
+    return;
   }
+  const half = Math.ceil(chunk.length / 2);
+  await sendChunk(visitType, chunk.slice(0, half), sender);
+  await sendChunk(visitType, chunk.slice(half), sender);
+}
+
+export async function sendInChunks(visitType: string, entries: UploadEntry[], sender: ChunkSender): Promise<void> {
+  for (const chunk of uploadChunks(includedEntries(entries))) await sendChunk(visitType, chunk, sender);
 }

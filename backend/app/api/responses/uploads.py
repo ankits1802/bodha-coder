@@ -53,6 +53,9 @@ class FilePreview(View):
 
 class UploadLimits(View):
     max_file_mb: int
+    code_sets_from: str
+    code_sets_through: str
+    visit_rules_from: str
 
 
 class UploadResult(View):

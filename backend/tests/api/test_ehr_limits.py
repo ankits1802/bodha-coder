@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from app.core.config import get_settings
@@ -9,6 +11,10 @@ from tests.api.ehr_helpers import API, NOW, connected, poll, visit
 from tests.ehr_fakes import attachment, document
 
 FIFTY_TWO_MB = 52 * 1024 * 1024
+TWO_MB = 2 * 1024 * 1024
+INLINE_BYTES = 3 * 400_000
+UNDERSTATED = 1_000
+PDF_START = b"%PDF-1.4"
 
 
 def _run(outcome: str, *, pages: int, accepted: int, duplicates: int = 0, refused: int = 0) -> EhrPullRun:
@@ -56,3 +62,23 @@ async def test_an_attachment_over_the_size_limit_keeps_the_size_it_offered(harne
     rows = {row["document_id"]: (row["reason"], row["file_bytes"]) for row in page["items"]}
     assert rows == {"d-big": ("too_large", 54_525_952), "d-huge": ("too_large", None)}
     assert page["max_file_mb"] == 40
+
+
+async def test_an_attachment_that_understated_its_size_is_never_shown_with_a_size_under_the_limit(
+    harness, ehr, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "max_upload_mb", 1)
+    practice = await connected(harness)
+    visit(ehr)
+    ehr.binaries["Binary/b3"] = (PDF_START + b"0" * TWO_MB, "application/pdf")
+    inline = base64.b64encode(PDF_START + b"0" * (INLINE_BYTES - len(PDF_START))).decode()
+    ehr.documents += [
+        document("d-served", content=[attachment("Binary/b3", size=UNDERSTATED)]),
+        document("d-inline", content=[attachment("Binary/b4", size=UNDERSTATED, data=inline)]),
+    ]
+
+    await poll(harness)
+
+    page = (await harness.client.get(f"{API}/documents", headers=practice.admin)).json()
+    rows = {row["document_id"]: (row["reason"], row["file_bytes"]) for row in page["items"]}
+    assert rows == {"d-served": ("too_large", None), "d-inline": ("too_large", INLINE_BYTES)}

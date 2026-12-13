@@ -23876,13 +23876,28 @@
       "UploadLimits": {
         "additionalProperties": false,
         "properties": {
+          "code_sets_from": {
+            "title": "Code Sets From",
+            "type": "string"
+          },
+          "code_sets_through": {
+            "title": "Code Sets Through",
+            "type": "string"
+          },
           "max_file_mb": {
             "title": "Max File Mb",
             "type": "integer"
+          },
+          "visit_rules_from": {
+            "title": "Visit Rules From",
+            "type": "string"
           }
         },
         "required": [
-          "max_file_mb"
+          "max_file_mb",
+          "code_sets_from",
+          "code_sets_through",
+          "visit_rules_from"
         ],
         "title": "UploadLimits",
         "type": "object"

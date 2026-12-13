@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import MAXYEAR, UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.core.errors import Invalid
@@ -12,6 +12,7 @@ DAYS_PER_WEEK = 7
 MONTH_PATTERN = re.compile(r"(\d{4})-(\d{2})")
 QUARTER_PATTERN = re.compile(r"(\d{4})-Q([1-4])")
 MONTHS_PER_QUARTER = 3
+QUARTERS_PER_YEAR = MONTHS_PER_YEAR // MONTHS_PER_QUARTER
 
 
 def zone_named(name: str) -> ZoneInfo:
@@ -69,6 +70,8 @@ def month_bounds(month: str) -> tuple[date, date]:
     year, number = int(found.group(1)), int(found.group(2))
     if year < 1 or not 1 <= number <= MONTHS_PER_YEAR:
         raise Invalid(f"{month} is not a month (YYYY-MM)")
+    if year == MAXYEAR and number == MONTHS_PER_YEAR:
+        raise Invalid(f"{month} ends past the last day the calendar holds")
     after = date(year + 1, 1, 1) if number == MONTHS_PER_YEAR else date(year, number + 1, 1)
     return date(year, number, 1), after
 
@@ -82,6 +85,8 @@ def quarter_bounds(quarter: str) -> tuple[date, date]:
     if found is None or int(found.group(1)) < 1:
         raise Invalid(f"{quarter} is not a quarter (YYYY-Qn)")
     year, number = int(found.group(1)), int(found.group(2))
+    if year == MAXYEAR and number == QUARTERS_PER_YEAR:
+        raise Invalid(f"{quarter} ends past the last day the calendar holds")
     first = date(year, (number - 1) * MONTHS_PER_QUARTER + 1, 1)
-    after = date(year + 1, 1, 1) if number == 4 else date(year, number * MONTHS_PER_QUARTER + 1, 1)
+    after = date(year + 1, 1, 1) if number == QUARTERS_PER_YEAR else date(year, number * MONTHS_PER_QUARTER + 1, 1)
     return first, after

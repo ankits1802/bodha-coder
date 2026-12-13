@@ -57,6 +57,9 @@ export const UPLOAD_TEXT = {
       count === 1 ? "1 file could not be read. Choose its provider, date and place." : `${files(count)} could not be read. Choose the provider, date and place for each.`,
     tooLarge: (name: string) => `${name} is too large to upload`,
     overLimit: (size: string, limit: number) => `Too large: ${size}, limit ${formatCount(limit)} MB`,
+    olderVisitRules: (day: string) => `Visit levels before ${day} follow the older E/M rules`,
+    noCodeSetBefore: (day: string) => `No code set for dates of service before ${day}`,
+    noCodeSetAfter: (day: string) => `No code set for dates of service after ${day}`,
   },
   table: {
     patient: "Patient",

@@ -214,3 +214,89 @@ moment has no process left. Later ticks keep the six-hour rule. Tests in `tests/
 ## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
 
 A top-up call over the quota no longer stops the read: the first call's sections are kept and the missing ones failed, with the tokens spent recorded. A read the quota refuses fails after 12 refusals or 24 hours (`AI_QUOTA_REFUSALS`, `AI_QUOTA_HOURS`).
+
+## Amended after review
+
+A review of this record on 13 December found the following. Each is fixed with a test.
+
+- **One quota refusal no longer pauses reading for 15 minutes.** `RateLimitPause.strike` counted every refusal,
+  also those of reads that were already with the model when the first came back. Sixteen reads refused together
+  made sixteen strikes, so the pause ran 60 seconds, then 120, up to 900. A refusal now adds a strike only once the
+  pause it meets has run out, or when no strike is counted since a good read. A refusal during a pause queues its
+  read for the end of that pause. So sixteen refusals together pause the process 30 to 60 seconds, and the pause
+  doubles only when reads are refused again after it. Every refusal, a strike or not, still adds a failure row
+  toward the give-up after 12 refusals or 24 hours of [0117](0117-engine-fixes-after-review.md), and any tokens
+  the refused read spent are still kept on its analysis. Tests: `tests/services/test_read_retries.py` and
+  `tests/api/test_parallel_reading.py` (refusals during a pause, a good read ending the run of strikes, one pause
+  shared by every loop of a process).
+- **A read asked for again while the model read is set aside.** Signing an addendum (`provider_signing`) sets the
+  note to `queued` and adds an analysis while an earlier read may be with the model. The check after the answer
+  looked only at a void and the PDF. `place_read` then worked from the note as the session had read it before the
+  call (`reading`), wrote `ready` over `queued`, and the note could be approved on the read without the addendum.
+  - A read that is kept reloads the note the check locked (`populate_existing`) before it writes, so placement
+    works from the note as it is and a change made meanwhile (a patient's age, say) is not written over.
+  - It sets the read aside as `superseded` with `READ_AGAIN_WHILE_READ` ("The note was sent to be read again while
+    Bodha read it.") when the note has a later analysis that is not `superseded`: queued, running, read or failed.
+    Every path that reads a note again (an addendum, a visit type, a payor, a retry, a restore, a replaced PDF) adds
+    that analysis in the transaction that queues the note.
+  - `provider_signing` reads the note under the row lock its own update takes (`FOR NO KEY UPDATE`, which still lets
+    other rows refer to the note) and reloads it, before it adds the addendum and queues the note, so it waits for
+    a read being kept and works from the note that read left.
+  - The note's own `queued` status is not the sign. A stopped worker hands an older read back by setting the note to
+    `queued`; the newer read finishing then would be set aside, and the older one, without the addendum, would
+    place the note.
+  - The lock order stays analysis, then note.
+  Tests: `tests/api/test_reads_asked_again.py` (asked again; a later read running, read or failed; a change made
+  to the note meanwhile kept; an addendum signed while the model reads).
+- **A failure is recorded only on the claim that failed.** When `AI_JOB_TIMEOUT_SECONDS` cancelled the last commit
+  after the database had applied it, the worker recorded a failure on an analysis that had succeeded and queued it
+  again. `worker._record_failure` now records the failure only while the analysis is still `running` with this
+  claim's `started_at` (`analysis.still_claimed`, the check the answer already used, under the analysis row lock).
+  The tokens a failed read spent ([0117](0117-engine-fixes-after-review.md)) are added to the analysis before that
+  check, so they are kept even when the failure is not recorded.
+  Tests: `tests/api/test_parallel_reading.py` (a read settled, or claimed again by another worker, before its
+  failure is recorded).
+- **Queue metrics and stale read recovery have slots of their own.** All 17 jobs shared three slots, and an EHR pull
+  can hold one for 600 seconds, so `worker_silent` and the recovery of stale reads could wait behind slow jobs.
+  Evaluation, queue metrics and stale read recovery now each run in a slot of their own (`OWN_SLOT_JOBS`, one
+  connection each), and the other 14 jobs share two slots (`JOB_SLOTS`) of at most two connections each.
+  `JOB_CONNECTIONS` stays 2 × 2 + 3 = 7, so the pools, the compose and CI defaults and the connection budget above
+  are unchanged. The shared jobs lose a slot: a long EHR pull and a scanned page pass together can hold both for up
+  to two minutes, which delays intake polls and reminders, none of which is due to the minute. Rejected: keeping
+  three shared slots, which makes 9 connections and so needs the default pool (the api's too) and the worker's task
+  pool raised before the release. Test: `tests/services/test_job_slots.py` holds every shared slot and shows the
+  three still run.
+- **At most two large scans are read at once in a process.** Measured on 13 December with pypdf 7.1.1 and Python
+  3.14 (`tracemalloc`, a synthetic 48-page scan of 38.9 MB): counting its pages peaks at 40 MB beyond the file,
+  reading the text of every page at 41 MB, and a request body with the PDF inline in base64 at 182 MB. A 9.7 MB scan
+  peaks at 45 MB for the request. With the file held, a 40 MB read peaks near 220 MB and a 10 MB read near 55 MB. The
+  developer API uploads a PDF over 14 MB through its Files API instead of inline; Vertex sends up to 50 MB inline.
+  Sixteen 40 MB reads would need about 3.5 GB beside the 387 MB of code sets, in a 2 GB task. Now the first two
+  reading loops of a process (`LARGE_READS_AT_ONCE`) claim any note and the others only notes of at most 10 MB
+  (`LARGE_READ_BYTES`, by `notes.file_bytes`; `analysis.claim_next(largest=)`, `worker.largest_read`). A large scan
+  waits in the queue instead of holding a claim, and the process peaks near 2 × 220 + 14 × 55 + 390 ≈ 1.6 GB.
+  Rejected: a semaphore taken after the claim, which would hold a running read while it waited and spend its
+  `AI_JOB_TIMEOUT_SECONDS` waiting. Test: `tests/api/test_parallel_reading.py` (a loop kept from large scans passes
+  over one for the next smaller note, and the first two loops take it).
+- **Tests that passed without checking their rule.**
+  - The answer check is tested with the read claimed again by another worker (running with a new `started_at`), not
+    only handed back.
+  - The quota tests no longer clear the pause by hand; they step the pause's clock (`RateLimitPause.clock`,
+    `tests.timing.SteppedClock`) and check that a good read through `process_one` clears it.
+  - The six-hour rule for evaluations is tested after the first tick, either side of six hours
+    (`tests/api/test_evaluation_runs.py`).
+  - `tests/api/test_auto_assignment.py` tells open notes from notes ever assigned: a coder whose notes were approved
+    takes the next note before a coder never given one.
+  - The five `exclusive_job` lock tests and the evaluation row-lock test wait at most 10 seconds for the call made
+    while the lock is held (`tests.timing.promptly`), so a lock that became blocking fails instead of hanging CI.
+- **Other findings of the same review.**
+  - `GET /api/insights/visit-levels?value=9999-12` (or `9999-Q4`) was a 500, because the period ends on a day the
+    calendar does not hold. `core.calendar.month_bounds` and `quarter_bounds` refuse it as invalid (422). Tests:
+    `tests/core/test_calendar.py`, `tests/api/test_visit_level_periods.py`.
+  - The inbox test "marks an unread item read when it is opened" failed on slow CI: React ran the effect that
+    announces the page's unread count after the click had already announced 0. Opening an item now puts the read
+    item and the server's count into the page (`inbox.replace`, `inboxModel.pageWithRead`), so the effect is the
+    only place the screen announces the count; Mark all read does the same before it reloads. The test waits for
+    the announced 1 before it clicks.
+  - The findings on file sizes, PDFs, the code sets an upload can use and automatic assignment are recorded in
+    [0114](0114-note-size-assignment-and-cost-alert.md).

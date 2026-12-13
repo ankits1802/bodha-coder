@@ -11,7 +11,7 @@ import { EVERY_VISIT, type ProjectDraft } from "../projectDraft";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
 import type { References } from "../uploadEntries";
 import { useNewProject } from "../useNewProject";
-import { acceptedAll, filePreview, held } from "./uploadFixtures";
+import { acceptedAll, CODE_SETS, filePreview, held } from "./uploadFixtures";
 
 vi.mock("@/lib/api/audits", async (original) => ({ ...(await original<typeof import("@/lib/api/audits")>()), createAuditProject: vi.fn() }));
 vi.mock("@/lib/api/uploads", async (original) => ({
@@ -25,6 +25,7 @@ const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null, active: true } as Provider],
   places: [{ code: "11", name: "Office" }],
   payers: [],
+  codeSets: CODE_SETS,
 };
 const GAP = "Visit levels before 1 Jan 2023 follow the older E/M rules";
 

@@ -21,6 +21,7 @@ from tests.api.review_helpers import (
 )
 from tests.api.test_quality_samples import audit_setup
 from tests.builders import invite_member, practice_with_provider, reviewed_note, sign_in
+from tests.timing import promptly
 
 CHICAGO = ZoneInfo("America/Chicago")
 VARGA = "Elena Varga"
@@ -189,7 +190,7 @@ async def test_plan_ending_notices_are_written_by_one_worker_at_a_time(harness):
     async with SessionFactory() as holder, exclusive_job(holder, NOTICE_LOCK) as held:
         assert held
         async with SessionFactory() as db:
-            assert await notify_plans_ending(db, utcnow()) == 0
+            assert await promptly(notify_plans_ending(db, utcnow())) == 0
         assert entries(await inbox_of(harness, practice.admin)) == []
 
     async with SessionFactory() as db:

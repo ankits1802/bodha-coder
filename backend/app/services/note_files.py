@@ -70,7 +70,7 @@ def note_file(name: str, data: bytes) -> NoteFile:
         pdf = word_note_pdf(data)
     except WordRefused as error:
         raise Invalid(f"{name} {error}") from error
-    check_pdf(name, pdf)
+    _check_word_pdf(name, data, pdf)
     return NoteFile(pdf, data)
 
 
@@ -108,6 +108,15 @@ def check_size(name: str, data: bytes) -> None:
     limit = get_settings().max_upload_mb
     if len(data) > limit * MEGABYTE:
         raise Invalid(f"{name} is too large: {megabytes(len(data))}, limit {limit} MB")
+
+
+def _check_word_pdf(name: str, original: bytes, pdf: bytes) -> None:
+    if not pdf.startswith(PDF_MAGIC):
+        raise Invalid(f"{name} is not a PDF")
+    limit = get_settings().max_upload_mb
+    if len(pdf) > limit * MEGABYTE:
+        sizes = f"{megabytes(len(original))}, {megabytes(len(pdf))} as a PDF"
+        raise Invalid(f"{name} is too large: {sizes}, limit {limit} MB")
 
 
 def megabytes(size: int) -> str:

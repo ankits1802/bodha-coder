@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Provider } from "@/lib/api/types";
 import { startingEntry, withBatchDefaults } from "../uploadDefaults";
 import { newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 function pdf(name: string): File {
   return new File([`%PDF ${name}`], name, { type: "application/pdf" });
@@ -16,7 +17,7 @@ const PLACES = [
   { code: "31", name: "Skilled nursing facility" },
 ];
 const PAYERS = [{ id: "payer-medicare", name: "Medicare Part B", plan_type: "medicare" as const }];
-const TWO: References = { providers: [provider("prov-1", "31", "payer-medicare"), provider("prov-2", null)], places: PLACES, payers: PAYERS };
+const TWO: References = { providers: [provider("prov-1", "31", "payer-medicare"), provider("prov-2", null)], places: PLACES, payers: PAYERS, codeSets: CODE_SETS };
 const ONE: References = { ...TWO, providers: [provider("prov-1", "31", "payer-medicare")] };
 const ALL_FIELDS = ["providerId", "serviceDate", "placeCode"];
 

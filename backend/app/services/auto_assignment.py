@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -42,6 +43,8 @@ COMPLIANCE_LANE = "compliance"
 LOCK_PREFIX = "auto assignment:"
 ASSIGNER = SystemActor("bodha-assignment", "Bodha")
 NOT_A_CODER = "only active coders of this practice can be chosen"
+UNKNOWN_VERSION, UNREADABLE = "of an unknown version", "unreadable"
+logger = logging.getLogger("bodha.assignment")
 
 
 @dataclass(frozen=True)
@@ -64,11 +67,22 @@ def auto_assign_settings(practice: Practice) -> AutoAssign:
     if stored is None:
         return AUTO_ASSIGN_OFF
     if not isinstance(stored, Mapping) or stored.get("version") != SETTINGS_VERSION:
-        raise ValueError(f"practice {practice.id} has automatic assignment settings of an unknown version")
-    on, coders = stored["on"], stored["coders"]
+        return _left_off(practice, UNKNOWN_VERSION, _kind(stored))
+    on, coders = stored.get("on"), stored.get("coders")
     if not isinstance(on, bool) or not isinstance(coders, list):
-        raise ValueError(f"practice {practice.id} has unreadable automatic assignment settings")
+        return _left_off(practice, UNREADABLE, f"on {_kind(on)}, coders {_kind(coders)}")
     return AutoAssign(on=on, coders=tuple(str(coder) for coder in coders))
+
+
+def _kind(value: object) -> str:
+    return type(value).__name__
+
+
+def _left_off(practice: Practice, fault: str, kinds: str) -> AutoAssign:
+    logger.warning(
+        "practice %s has automatic assignment settings %s (%s); new notes are not assigned", practice.id, fault, kinds
+    )
+    return AUTO_ASSIGN_OFF
 
 
 def stored_auto_assign(settings: AutoAssign) -> dict[str, Any]:

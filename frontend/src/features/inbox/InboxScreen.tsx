@@ -17,18 +17,10 @@ import { getInbox, markAllInboxRead, markInboxRead } from "@/lib/api/inbox";
 import type { InboxEntry } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 import { InboxRow } from "./components/InboxRow";
-import { isUnread } from "./inboxModel";
+import { isUnread, pageWithRead } from "./inboxModel";
 import { INBOX_TEXT } from "./strings";
 
 const REMOTE_TEXT = { loading: INBOX_TEXT.loading, empty: INBOX_TEXT.empty, retry: INBOX_TEXT.retry };
-
-function openEntry(entry: InboxEntry): void {
-  if (!isUnread(entry)) return;
-  markInboxRead([entry.id]).then(
-    (count) => announceInboxCount(count.unread),
-    () => undefined,
-  );
-}
 
 function InboxContent() {
   const params = useQueryParams();
@@ -42,10 +34,22 @@ function InboxContent() {
     if (unread !== null) announceInboxCount(unread);
   }, [unread]);
 
+  function showRead(read: (entry: InboxEntry) => boolean, count: number): void {
+    if (page) inbox.replace(pageWithRead(page, read, count, new Date().toISOString()));
+  }
+
+  function openEntry(entry: InboxEntry): void {
+    if (!isUnread(entry)) return;
+    markInboxRead([entry.id]).then(
+      (count) => showRead((item) => item.id === entry.id, count.unread),
+      () => undefined,
+    );
+  }
+
   async function readAll(): Promise<void> {
     const outcome = await markAll.run();
     if (!outcome.ok) return;
-    announceInboxCount(outcome.value.unread);
+    showRead(() => true, outcome.value.unread);
     inbox.reload();
   }
 

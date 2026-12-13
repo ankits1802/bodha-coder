@@ -13,6 +13,7 @@ from app.services.chart_usage import report_chart_reads
 from app.services.paypal_charges import CHARGE_LOCK, charge_due_periods
 from tests.builders import kept_on_coding, maintenance, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FakeVaultBilling
+from tests.timing import promptly
 
 PRACTICE_ZONE = ZoneInfo("America/Chicago")
 TOKEN = "token-SETUP-1"
@@ -194,7 +195,7 @@ async def test_monthly_charges_are_made_by_one_worker_at_a_time_and_each_only_on
 
     async with SessionFactory() as holder, exclusive_job(holder, CHARGE_LOCK) as held:
         assert held
-        assert await _charge(harness, ended + timedelta(seconds=1)) == 0
+        assert await promptly(_charge(harness, ended + timedelta(seconds=1))) == 0
         assert (fake.charges, await _count(PayPalCharge)) == ([], 0)
 
     assert await _charge(harness, ended + timedelta(seconds=1)) == 1

@@ -1,4 +1,4 @@
-import type { InboxEntry, InboxKind } from "@/lib/api/types";
+import type { InboxEntry, InboxKind, InboxPage } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { RETURN_REASON_LABELS, isReturnReason } from "@/lib/labels";
 import { BILLING_PATH, MY_NOTES_PATH, TEAM_PATH, notePath, noteHistoryPath } from "@/lib/paths";
@@ -56,4 +56,8 @@ export function inboxMeta(entry: InboxEntry): string | null {
 
 export function isUnread(entry: InboxEntry): boolean {
   return entry.read_at === null;
+}
+
+export function pageWithRead(page: InboxPage, read: (entry: InboxEntry) => boolean, unread: number, at: string): InboxPage {
+  return { ...page, unread, items: page.items.map((entry) => (isUnread(entry) && read(entry) ? { ...entry, read_at: at } : entry)) };
 }

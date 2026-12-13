@@ -20,7 +20,7 @@ export interface ProjectUpload {
 
 export function useProjectUpload(references: References, maxFileMb: number, scope: ProjectScope, codes: readonly string[] | null): ProjectUpload {
   const files = useUploadEntries(references, maxFileMb, scope);
-  const sending = useUploadSending(files.removeSent);
+  const sending = useUploadSending(files.removeSent, files.refuse);
   const [starting, setStarting] = useState(false);
   const running = useRef(false);
   const scoped = sendable(files.entries, codes);

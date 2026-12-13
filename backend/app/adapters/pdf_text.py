@@ -1,14 +1,28 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
 
-from pypdf import DocumentInformation, PdfReader
-from pypdf.errors import PdfReadError
+from pypdf import DocumentInformation, PasswordType, PdfReader
+from pypdf.errors import PyPdfError
 
 MIN_TEXT_LAYER_CHARS = 100
 UNREADABLE = "the file is not a readable PDF"
+PROTECTED = "the PDF is password protected"
 TITLE, PRODUCER, CREATOR = "Title", "Producer", "Creator"
+NO_PASSWORD = ""
+BROKEN_PDF = (
+    PyPdfError,
+    ArithmeticError,
+    AttributeError,
+    IndexError,
+    KeyError,
+    NotImplementedError,
+    RecursionError,
+    TypeError,
+    ValueError,
+)
 
 
 class DocumentUnreadable(ValueError):
@@ -40,35 +54,50 @@ class DocumentPages:
 
 
 def read_pdf_text(pdf: bytes) -> DocumentText:
-    try:
-        reader = opened_pdf(pdf)
-        text = "\n".join(_page_texts(reader)).strip()
-    except PdfReadError as error:
-        raise DocumentUnreadable(UNREADABLE) from error
-    return DocumentText(text, len(reader.pages))
+    return guarded_read(lambda: _document_text(opened_pdf(pdf)))
 
 
 def read_pdf_pages(pdf: bytes) -> DocumentPages:
-    try:
-        reader = opened_pdf(pdf)
-        return DocumentPages(tuple(_page_texts(reader)), _info(reader.metadata))
-    except PdfReadError as error:
-        raise DocumentUnreadable(UNREADABLE) from error
+    return guarded_read(lambda: _document_pages(opened_pdf(pdf)))
 
 
 def read_first_page_text(pdf: bytes) -> str:
-    try:
-        reader = opened_pdf(pdf)
-        return (reader.pages[0].extract_text() or "").strip() if reader.pages else ""
-    except PdfReadError as error:
-        raise DocumentUnreadable(UNREADABLE) from error
+    return guarded_read(lambda: _first_page_text(opened_pdf(pdf)))
 
 
 def opened_pdf(pdf: bytes) -> PdfReader:
     reader = PdfReader(BytesIO(pdf))
-    if reader.is_encrypted:
-        raise DocumentProtected("the PDF is password protected")
+    if reader.is_encrypted and not _opens_without_password(reader):
+        raise DocumentProtected(PROTECTED)
     return reader
+
+
+def guarded_read[T](read: Callable[[], T]) -> T:
+    try:
+        return read()
+    except DocumentUnreadable:
+        raise
+    except BROKEN_PDF as error:
+        raise DocumentUnreadable(UNREADABLE) from error
+
+
+def _opens_without_password(reader: PdfReader) -> bool:
+    try:
+        return reader.decrypt(NO_PASSWORD) != PasswordType.NOT_DECRYPTED
+    except BROKEN_PDF:
+        return False
+
+
+def _document_text(reader: PdfReader) -> DocumentText:
+    return DocumentText("\n".join(_page_texts(reader)).strip(), len(reader.pages))
+
+
+def _document_pages(reader: PdfReader) -> DocumentPages:
+    return DocumentPages(tuple(_page_texts(reader)), _info(reader.metadata))
+
+
+def _first_page_text(reader: PdfReader) -> str:
+    return (reader.pages[0].extract_text() or "").strip() if reader.pages else ""
 
 
 def _page_texts(reader: PdfReader) -> list[str]:
