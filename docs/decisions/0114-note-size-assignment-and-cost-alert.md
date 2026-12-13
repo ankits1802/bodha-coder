@@ -183,3 +183,9 @@ A review of this record on 13 December found the following, recorded with the re
 - **A stored assignment setting Bodha cannot read leaves assignment off.** It raised `ValueError`, which failed every
   read of that practice for good, and its setup page. It now reads as off and is logged as a warning that names the
   kinds found, never the values (logger `bodha.assignment`). Test: `tests/api/test_auto_assignment.py`.
+
+## Amended by 0116
+
+[0116](0116-project-notes-through-review.md) no longer passes over audit notes. With the setting on, a bulk audit note
+goes to the coder with the fewest open notes of its own project, and a regular note counts only regular open notes
+(`audit_guard.in_scope`).

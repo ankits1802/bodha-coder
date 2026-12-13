@@ -122,8 +122,10 @@ no lane, was never sampled and could not be approved, so nothing of the review f
   `audited`, `audited_level`, `WhyLevel.component`, `VisitWhy.recommendation` and `checklist`, `AuditFigures.audited`,
   `PracticeSpend.work`; note status `audited`; EHR reason `no_code_set`; share standing `no_baseline`.
 - Amends [0113](0113-bulk-audit.md) (lanes, rounds, approval as a verdict, coders review, the report),
-  [0088](0088-colour-groups-sampling-and-provider-level-steps.md) (a round belongs to regular work or one project) and
-  [0101](0101-large-uploads.md) (audit notes are reviewed in their project's queue, never the Review queue).
+  [0088](0088-colour-groups-sampling-and-provider-level-steps.md) (a round belongs to regular work or one project),
+  [0101](0101-large-uploads.md) (audit notes are reviewed in their project's queue, never the Review queue) and
+  [0114](0114-note-size-assignment-and-cost-alert.md) (audit notes are assigned automatically, counting the open notes
+  of their own project).
 - Not done: a project's rounds are not drawn daily on their own; an auditor draws them. A note audited and then
   reopened keeps its verdict rows; the report counts only notes still audited.
 
