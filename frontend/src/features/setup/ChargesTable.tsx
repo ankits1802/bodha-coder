@@ -1,5 +1,5 @@
+import { Button } from "@/components/ui/Button";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
-import { TextButton } from "@/components/ui/TextButton";
 import type { Charge } from "@/lib/api/types";
 import { formatMoney } from "@/lib/format";
 import { CHARGE_TEXT } from "./strings";
@@ -26,15 +26,13 @@ export function ChargesTable({ charges, onEdit, onRemove }: ChargesTableProps) {
           <Tr key={charge.code}>
             <Td className="font-medium tabular-nums">{charge.code}</Td>
             <Td className="text-right tabular-nums">{formatMoney(charge.cents / 100)}</Td>
-            <Td className="text-right">
-              <span className="inline-flex gap-3">
-                <TextButton aria-label={CHARGE_TEXT.editFor(charge.code)} onClick={() => onEdit(charge)}>
-                  {CHARGE_TEXT.edit}
-                </TextButton>
-                <TextButton aria-label={CHARGE_TEXT.removeFor(charge.code)} onClick={() => onRemove(charge)}>
-                  {CHARGE_TEXT.remove}
-                </TextButton>
-              </span>
+            <Td className="text-right whitespace-nowrap">
+              <Button variant="plain" size="sm" aria-label={CHARGE_TEXT.editFor(charge.code)} onClick={() => onEdit(charge)}>
+                {CHARGE_TEXT.edit}
+              </Button>
+              <Button variant="plain" size="sm" aria-label={CHARGE_TEXT.removeFor(charge.code)} onClick={() => onRemove(charge)}>
+                {CHARGE_TEXT.remove}
+              </Button>
             </Td>
           </Tr>
         ))}
