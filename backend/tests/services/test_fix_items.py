@@ -1,5 +1,5 @@
 from app.services.finding import Finding
-from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_identity, fix_items
+from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_identity, fix_items, fix_subject
 from app.services.written_questions import written_key, written_question
 
 AUDIT_FINDING = Finding(
@@ -125,3 +125,13 @@ def test_the_same_wording_twice_is_offered_once_and_keyed_as_the_written_questio
 
     assert item.key == "finding:0"
     assert item.written_key == written_question(item.text).key == written_question(item.text.upper()).key
+
+
+def test_a_left_out_item_is_named_by_its_subject_in_records():
+    titles = {"dx:R52": "Generalized pain", "finding:0": "A prescribed medication is not addressed in the plan"}
+
+    assert fix_subject("fix:required:Provider signature", titles) == "Provider signature"
+    assert fix_subject("fix:meat:dx:R52", titles) == "Generalized pain"
+    assert fix_subject("fix:necessity", titles) == "Medical necessity"
+    assert fix_subject("fix:finding:0", titles) == "A prescribed medication is not addressed in the plan"
+    assert fix_subject("dx:R52", titles) is None

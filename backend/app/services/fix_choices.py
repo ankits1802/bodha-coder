@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
 from app.models import Analysis, Note
+from app.services.audit_guard import refuse_audit_note
 from app.services.audit_wording import aligned_audit
+from app.services.compliance_queries import refuse_query_sender
 from app.services.finding import VISIT_KIND, Finding
 from app.services.fix_items import FixItem, fix_identity, fix_items
 from app.services.placement import current_decisions, current_findings
@@ -69,6 +71,8 @@ async def fix_states(db: AsyncSession, note: Note, items: Sequence[FixItem]) -> 
 
 async def choose_fixes(db: AsyncSession, actor: Actor, note_id: str, choices: Mapping[str, bool]) -> Note:
     note = await open_note(db, actor, note_id)
+    refuse_audit_note(note)
+    refuse_query_sender(actor, note)
     await _open_items(db, note, choices.keys())
     for key, left_out in choices.items():
         db.add(new_decision(note, actor, fix_identity(key), LEFT_OUT if left_out else INCLUDED, None))

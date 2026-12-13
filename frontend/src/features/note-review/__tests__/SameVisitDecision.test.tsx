@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/notes/note-1",
   useRouter: () => ({ replace: navigation.replace, push: vi.fn() }),
 }));
-vi.mock("@/lib/api/notes", () => ({ saveDecisions: vi.fn(), saveBilledCodes: vi.fn(), confirmSeparateVisits: vi.fn() }));
+vi.mock("@/lib/api/notes", () => ({ saveDecisions: vi.fn(), saveBilledCodes: vi.fn(), confirmSeparateVisits: vi.fn(), chooseFix: vi.fn() }));
 vi.mock("@/lib/api/defensibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/defensibility")>()),
   getNoteDay: () => new Promise(() => {}),

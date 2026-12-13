@@ -28,7 +28,7 @@ function renderCdi(detail: NoteDetail) {
     onReveal: vi.fn(),
     onReplace: vi.fn(),
     onTab: vi.fn(),
-    fixes: { leftOut: new Set<string>(), toggle: vi.fn() },
+    fixes: { savingKey: null, error: null, toggle: vi.fn() },
   } as unknown as ReviewTabProps;
   render(<CdiTab {...props} />);
   return userEvent.setup();

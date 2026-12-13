@@ -11,6 +11,7 @@ from app.services.written_questions import plain_for_provider, written_key
 __all__ = [
     "FINDING",
     "FIX_GROUPS",
+    "FIX_CHOICE_WORDS",
     "FIX_PREFIX",
     "MEAT_PREFIX",
     "MISSING",
@@ -20,6 +21,7 @@ __all__ = [
     "SPECIFICITY",
     "FixItem",
     "fix_identity",
+    "fix_subject",
     "fix_items",
 ]
 
@@ -29,6 +31,8 @@ NECESSITY = "necessity"
 MISSING = "missing"
 FIX_GROUPS = (FINDING, SPECIFICITY, NECESSITY, MISSING)
 FIX_PREFIX = "fix:"
+FIX_CHOICE_WORDS = {"skip": "Left out of the provider request", "ask": "Put back in the provider request"}
+NECESSITY_SUBJECT = "Medical necessity"
 IDENTITY_LENGTH = 80
 IDENTITY_DIGITS = 16
 NECESSITY_KEY = "necessity"
@@ -76,6 +80,18 @@ def fix_identity(key: str) -> str:
     if len(whole) <= IDENTITY_LENGTH:
         return whole
     return f"{whole[: IDENTITY_LENGTH - IDENTITY_DIGITS - 1]}~{digest(key)[:IDENTITY_DIGITS]}"
+
+
+def fix_subject(identity: str, titles: Mapping[str, str]) -> str | None:
+    if not identity.startswith(FIX_PREFIX):
+        return None
+    key = identity.removeprefix(FIX_PREFIX)
+    if key.startswith(REQUIRED_PREFIX):
+        return key.removeprefix(REQUIRED_PREFIX)
+    if key == NECESSITY_KEY:
+        return NECESSITY_SUBJECT
+    finding_key = key.removeprefix(MEAT_PREFIX)
+    return titles.get(finding_key, finding_key)
 
 
 def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> list[FixItem]:

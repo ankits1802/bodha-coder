@@ -2,6 +2,7 @@ import json
 import re
 
 from app.ai.audit import AuditChecklistOutput, AuditFinding, RequiredElement, RiskArea
+from tests.api.return_helpers import compliance_member
 from tests.api.review_helpers import note_detail, provider_requests, provider_session
 from tests.builders import marisol_report, reviewed_note
 
@@ -138,3 +139,16 @@ async def test_an_item_asked_in_its_wording_before_0118_still_counts_as_asked(ha
 
     fixes = (await note_detail(harness, practice, note_id))["fixes"]
     assert [(item["text"], item["asked"]) for item in fixes] == [(UNADDRESSED, False), (UNSIGNED, True)]
+
+
+async def test_only_those_who_may_ask_about_the_note_leave_an_item_out(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    _, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    compliance = await compliance_member(harness, practice)
+
+    refused = await harness.client.put(
+        f"/api/notes/{note_id}/fixes", headers=compliance, json={"key": signature["key"], "left_out": True}
+    )
+
+    assert refused.status_code == 403
+    assert [item["left_out"] for item in (await note_detail(harness, practice, note_id))["fixes"]] == [False, False]

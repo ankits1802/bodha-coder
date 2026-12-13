@@ -42,7 +42,11 @@ async def provider_home(db: AsyncSession, actor: ProviderActor) -> ProviderHome:
     now = utcnow()
     opened = await open_requests(db, provider.id, practice.id, now)
     asked = {item.note_id for item in opened}
-    signed = [item for item in await waiting_requests(db, provider.id, practice.id) if item.note_id not in asked]
+    signed = [
+        item
+        for item in await waiting_requests(db, provider.id, practice.id)
+        if item.note_id not in asked and item.addendum_text
+    ]
     home = ProviderHome(
         provider=provider,
         practice=practice,

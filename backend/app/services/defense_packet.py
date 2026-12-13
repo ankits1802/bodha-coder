@@ -42,6 +42,7 @@ from app.services.defense_layout import (
 from app.services.defense_records import packet_records
 from app.services.estimates import claim_estimate
 from app.services.finding import VISIT_KIND, Finding
+from app.services.fix_items import FIX_CHOICE_WORDS, fix_subject
 from app.services.memberships import member_names
 from app.services.override_reasons import reason_text
 from app.services.placement import SETTLED_STATUSES, current_findings
@@ -257,6 +258,9 @@ def _decision_text(row: Decision, titles: Mapping[str, str]) -> str:
 
 
 def _decision_subject(row: Decision, titles: Mapping[str, str]) -> str:
+    fixed = fix_subject(row.suggestion_key, titles)
+    if fixed is not None:
+        return f"{FIX_CHOICE_WORDS.get(row.choice, row.choice)} · {fixed}"
     parsed = read_pointer_key(row.suggestion_key)
     if parsed is None:
         return f"{CHOICE_LABELS.get(row.choice, row.choice)} · {titles.get(row.suggestion_key, row.suggestion_key)}"

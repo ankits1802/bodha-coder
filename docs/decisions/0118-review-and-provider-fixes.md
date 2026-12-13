@@ -25,7 +25,7 @@ offered only after a payer change, so a note read before a prompt change could n
 - **Signing needs each item answered or marked Doesn't apply.** When every answer of a request is Doesn't apply the
   provider still signs the attestation; nothing is added to the note, no new note text is written and the note is
   not read again (`provider_signing._sign_one`), `addendum_text` stays empty and the page says "Nothing is added to
-  the note." Rejected: refusing such a request (it would make the provider invent words) and an empty addendum
+  the note."; My notes does not list the request under Waiting, since nothing is being read again. Rejected: refusing such a request (it would make the provider invent words) and an empty addendum
   revision (a revision that says nothing).
 - **The page.** An open question shows a "Doesn't apply" checkbox above its answer field; ticked, the field becomes
   "Reason, optional". Questions · N to answer counts it as answered.
@@ -147,5 +147,12 @@ offered only after a payer change, so a note read before a prompt change could n
   `calendarFormat.test`, and the class-name checks of `ClaimBar`, `StatGrid`, `LinkRow` and `RemoteView` replaced by
   behaviour. Journeys: `ask-provider` (Leave out kept across a reload, the prefilled dialog, an item answered and
   one marked Doesn't apply), `provider-account` and the recorded `demo/provider-dashboard`.
-- Left for a later pass: Bulk audit's notes table could use `FoldIconButton`; `SignAllPanel` and `FixCard` could
-  take `Panel inset="card"`.
+- Records name a fix decision by its item: History shows the item's words with "Left out of the provider request"
+  or "Put back in the provider request", and the defense packet the item's subject (`fix_items.fix_subject`). The
+  reading reason `prompt` reads "Read again with the current prompt" in History.
+- `PUT /api/notes/{id}/fixes` takes the same guards as asking: a sighted query sender (`blinding.sighted`), not an
+  audit note, and on the compliance lane compliance only (`compliance_queries.refuse_query_sender`).
+- `SignAllPanel` takes `Panel inset="card"`; What to fix keeps the card's 20 px sides for its rows so their words
+  line up with the request's heading. Left for a later pass: Bulk audit's notes table could use `FoldIconButton`.
+  After a request answered only Doesn't apply the signed list's heading still reads "Addendum signed"; its panel
+  says nothing was added.

@@ -311,7 +311,7 @@ async def choose_fix(
     body: FixChoiceBody,
     db: Db,
     store: Store,
-    actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))],
+    actor: Annotated[Actor, Depends(sighted(*QUERY_SENDERS))],
 ) -> dict[str, Any]:
     await fix_choices.choose_fixes(db, actor, note_id, {body.key: body.left_out})
     return await note_view.note_detail(db, store, actor, note_id)
