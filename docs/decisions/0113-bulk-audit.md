@@ -62,7 +62,8 @@ auto-approval, requests to the provider and the billing export.
   checks of [0101](0101-large-uploads.md) and [0109](0109-same-visit-duplicates.md). The date of service is read from
   page one as it is today. The project's dates are not enforced at upload: they describe the audit and bound the
   practice share it is compared with. On the screen, the upload is a mode of the upload feature (Choose folder takes
-  a folder of month folders through `webkitdirectory`; each file's folder is its parent folder), so the pipeline is
+  a folder of month folders through `webkitdirectory`; each file's folder is its parent folder, its path below the chosen
+folder since [0116](0116-project-notes-through-review.md)), so the pipeline is
   reused rather than copied or imported sideways.
 - **Report.** `GET /api/audits/{id}` computes, when asked, the notes and those read, failed and still to read, Level
   correct (of the notes with a visit level), Billed higher, Billed lower, Claims to revert, coder agreement, the

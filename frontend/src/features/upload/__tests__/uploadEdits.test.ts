@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FilePreview, Provider } from "@/lib/api/types";
 import { afterPageOne, applyPreview, confirmed, edited, placed } from "../uploadEdits";
 import { countOnPageOne, entryStatus, includedEntries, newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { filePreview } from "./uploadFixtures";
 
 function pdf(name: string): File {
   return new File([`%PDF ${name}`], name, { type: "application/pdf" });
@@ -28,30 +29,8 @@ function placedEntry(change: Partial<UploadEntry> = {}): UploadEntry {
   return entry("1", { providerId: "prov-1", serviceDate: "2026-11-25", placeCode: "11", billed: "99213", pageOne: "read", ...change });
 }
 
-function preview(change: Partial<FilePreview>): FilePreview {
-  return {
-    file_name: "a.pdf",
-    cpt: null,
-    duplicate: false,
-    same_visits: [],
-    provider_id: null,
-    service_date: null,
-    code_set_gap: null,
-    place_code: null,
-    place_read: false,
-    patient_name: null,
-    confidence: { provider: 0, service_date: 0, place: 0, patient: 0 },
-    overall: 0,
-    to_check: [],
-    payer_id: null,
-    payer_confidence: 0,
-    payer_confident: false,
-    ...change,
-  };
-}
-
 function readOne(row: UploadEntry, change: Partial<FilePreview>): UploadEntry {
-  const [read] = applyPreview([row], [row.id], [preview(change)], REFERENCES);
+  const [read] = applyPreview([row], [row.id], [filePreview(change)], REFERENCES);
   if (!read) throw new Error("no entry");
   return read;
 }

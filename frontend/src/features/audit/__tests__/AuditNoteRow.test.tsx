@@ -48,7 +48,7 @@ describe("an audit note row", () => {
     expect(screen.getByText("Required component absent")).toBeInTheDocument();
     expect(screen.getByText("Required component present")).toBeInTheDocument();
     expect(screen.getByText("Document the management options considered.")).toBeInTheDocument();
-    const specific = screen.getByRole("list");
+    const specific = screen.getByRole("list", { name: "Specific comments" });
     expect(within(specific).getByText("Prescription drug management").parentElement).toHaveTextContent("Yes");
     expect(within(specific).getByText(/Severe Exacerbation/).parentElement).toHaveTextContent("Not mentioned");
     expect(screen.getByRole("link", { name: "Open in note review" })).toHaveAttribute("href", "/notes/note-1?project=project-1");

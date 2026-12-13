@@ -1,11 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
 import { WORKING_EVENT } from "@/lib/session/idle";
 import { newEntry, type UploadEntry } from "../uploadEntries";
 import { useUploadSending, type SendOutcome } from "../useUploadSending";
+import { acceptedAll, held } from "./uploadFixtures";
 
 vi.mock("@/lib/api/uploads", async (original) => ({ ...(await original<typeof import("@/lib/api/uploads")>()), uploadNotes: vi.fn() }));
 
@@ -14,19 +14,6 @@ const VISIT = "Established patient";
 function entry(index: number): UploadEntry {
   const file = new File([`%PDF ${index}`], `visit-${index}.pdf`, { type: "application/pdf" });
   return { ...newEntry(file, `file-${index}`), providerId: "prov-a", serviceDate: "2026-01-01", placeCode: "11", billed: "99213", pageOne: "read" };
-}
-
-function accepted(form: FormData): UploadResult {
-  const names = (form.getAll("files") as File[]).map((file) => file.name);
-  return { batch_id: "batch-1", batch_ids: ["batch-1"], accepted: names, duplicates: [], same_visits: [], outside_codes: [] };
-}
-
-function held(): { wait: Promise<void>; release: () => void } {
-  let release: () => void = () => undefined;
-  const wait = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { wait, release };
 }
 
 const DAY = Array.from({ length: 30 }, (_, index) => entry(index));
@@ -38,7 +25,7 @@ beforeEach(() => {
 describe("useUploadSending", () => {
   it("counts on from the notes already sent when sending starts again after a stop, in the same upload run", async () => {
     const send = vi.mocked(uploadNotes);
-    send.mockImplementationOnce(async (form) => accepted(form)).mockRejectedValueOnce(new ApiError(422, "invalid", "visit-27.pdf is not a PDF"));
+    send.mockImplementationOnce(async (form) => acceptedAll(form)).mockRejectedValueOnce(new ApiError(422, "invalid", "visit-27.pdf is not a PDF"));
     const { result } = renderHook(() => useUploadSending(vi.fn()));
     await act(async () => {
       await result.current.send(VISIT, DAY);
@@ -48,7 +35,7 @@ describe("useUploadSending", () => {
     const later = held();
     send.mockImplementationOnce(async (form) => {
       await later.wait;
-      return accepted(form);
+      return acceptedAll(form);
     });
     let finished: Promise<SendOutcome> = Promise.resolve({ complete: false, sent: null });
     act(() => {
@@ -68,7 +55,7 @@ describe("useUploadSending", () => {
   });
 
   it("tells the idle timer the page is working each time a request is answered", async () => {
-    vi.mocked(uploadNotes).mockImplementation(async (form) => accepted(form));
+    vi.mocked(uploadNotes).mockImplementation(async (form) => acceptedAll(form));
     const working = vi.fn();
     window.addEventListener(WORKING_EVENT, working);
     const { result } = renderHook(() => useUploadSending(vi.fn()));
@@ -83,7 +70,7 @@ describe("useUploadSending", () => {
     const first = held();
     const send = vi.mocked(uploadNotes).mockImplementation(async (form) => {
       await first.wait;
-      return accepted(form);
+      return acceptedAll(form);
     });
     const { result, unmount } = renderHook(() => useUploadSending(vi.fn()));
     let finished: Promise<SendOutcome> = Promise.resolve({ complete: true, sent: null });

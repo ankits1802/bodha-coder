@@ -24,6 +24,7 @@ interface ProjectFormProps {
   providers: Provider[];
   problems: readonly DraftProblem[];
   today: string;
+  locked: boolean;
   onChange: (draft: ProjectDraft) => void;
 }
 
@@ -31,39 +32,41 @@ function shownError(problems: readonly DraftProblem[], problem: DraftProblem, te
   return problems.includes(problem) ? text : null;
 }
 
-export function ProjectForm({ draft, providers, problems, today, onChange }: ProjectFormProps) {
+export function ProjectForm({ draft, providers, problems, today, locked, onChange }: ProjectFormProps) {
   const providerOptions = providers.map((provider) => ({ value: provider.id, label: UPLOAD_TEXT.plan.providerOption(provider.name, provider.credential) }));
   return (
     <Panel aria-label={words.label} className="flex flex-col gap-4 p-5">
-      <Field label={words.name} error={shownError(problems, "name", words.nameMissing)}>
-        {(control) => <Input {...control} value={draft.name} maxLength={120} onChange={(event) => onChange({ ...draft, name: event.target.value })} />}
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={words.provider}>
-          {(control) => (
-            <Select {...control} value={draft.providerId} options={providerOptions} onChange={(providerId) => onChange({ ...draft, providerId })} />
-          )}
+      <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <Field label={words.name} error={shownError(problems, "name", words.nameMissing)}>
+          {(control) => <Input {...control} value={draft.name} maxLength={120} onChange={(event) => onChange({ ...draft, name: event.target.value })} />}
         </Field>
-        <Field label={words.codes}>
-          {(control) => <Select {...control} value={draft.codes} options={CODE_OPTIONS} onChange={(codes) => onChange({ ...draft, codes })} />}
-        </Field>
-      </div>
-      {draft.codes === OTHER_CODES ? (
-        <Field label={words.codeList} error={shownError(problems, "codes", words.codesMissing)}>
-          {(control) => <Input {...control} value={draft.otherCodes} onChange={(event) => onChange({ ...draft, otherCodes: event.target.value })} />}
-        </Field>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DateRange
-          start={draft.start}
-          end={draft.end}
-          max={today}
-          today={today}
-          labels={{ start: words.from, end: words.to }}
-          onChange={(range) => onChange({ ...draft, start: range.start, end: range.end })}
-        />
-      </div>
-      {problems.includes("dates") ? <span className="text-footnote text-bad-text">{words.datesMissing}</span> : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={words.provider}>
+            {(control) => (
+              <Select {...control} value={draft.providerId} options={providerOptions} onChange={(providerId) => onChange({ ...draft, providerId })} />
+            )}
+          </Field>
+          <Field label={words.codes}>
+            {(control) => <Select {...control} value={draft.codes} options={CODE_OPTIONS} onChange={(codes) => onChange({ ...draft, codes })} />}
+          </Field>
+        </div>
+        {draft.codes === OTHER_CODES ? (
+          <Field label={words.codeList} error={shownError(problems, "codes", words.codesMissing)}>
+            {(control) => <Input {...control} value={draft.otherCodes} onChange={(event) => onChange({ ...draft, otherCodes: event.target.value })} />}
+          </Field>
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateRange
+            start={draft.start}
+            end={draft.end}
+            max={today}
+            today={today}
+            labels={{ start: words.from, end: words.to }}
+            onChange={(range) => onChange({ ...draft, start: range.start, end: range.end })}
+          />
+        </div>
+        {problems.includes("dates") ? <span className="text-footnote text-bad-text">{words.datesMissing}</span> : null}
+      </fieldset>
       <div className="flex items-center justify-between gap-3 rounded-field bg-page px-4 py-3">
         <StatusDot tone="neutral">{SHARED_TEXT.audit.notContacted}</StatusDot>
       </div>

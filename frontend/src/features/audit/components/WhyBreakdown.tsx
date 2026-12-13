@@ -37,7 +37,7 @@ function Checklist({ lines }: { lines: ChecklistLine[] }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-subhead font-semibold">{words.specificComments}</span>
-      <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 sm:grid-cols-2">
+      <ul aria-label={words.specificComments} className="m-0 grid list-none gap-x-6 gap-y-1 p-0 sm:grid-cols-2">
         {lines.map((line) => (
           <li key={`${line.table}:${line.item}`} className="flex items-baseline justify-between gap-3 text-subhead">
             <span className="min-w-0">{line.item}</span>

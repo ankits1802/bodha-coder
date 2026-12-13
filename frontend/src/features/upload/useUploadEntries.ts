@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FilePreview } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
@@ -19,7 +19,7 @@ import {
   type UploadEntry,
 } from "./uploadEntries";
 import { refusedForSize } from "./uploadLimits";
-import { chosenPayer } from "./uploadPayers";
+import { chosenPayer, providerPayer } from "./uploadPayers";
 
 export interface UploadEntries {
   entries: UploadEntry[];
@@ -54,23 +54,46 @@ function pageOneOf(project: ProjectScope | null): (files: File[]) => Promise<Fil
   return projectId ? (files) => previewFiles(files, projectId) : previewFiles;
 }
 
+interface EntryScope {
+  references: References;
+  project: ProjectScope | null;
+}
+
 function inProject(entry: UploadEntry, project: ProjectScope): UploadEntry {
   const pinned = pinnedProvider(entry, project.providerId);
-  return project.id ? pinned : { ...pinned, sameVisits: [] };
+  return project.id ? pinned : { ...pinned, sameVisits: [], serverDuplicate: false };
+}
+
+function scoped(entries: UploadEntry[], project: ProjectScope | null): UploadEntry[] {
+  return project ? entries.map((entry) => inProject(entry, project)) : entries;
+}
+
+function movedTo(entry: UploadEntry, providerId: string, references: References): UploadEntry {
+  if (entry.pageOne !== "reading") return placed(entry, { providerId }, references);
+  return { ...pinnedProvider(entry, providerId), ...providerPayer(entry, providerId, references) };
 }
 
 export function useUploadEntries(references: References, maxFileMb: number, project: ProjectScope | null = null): UploadEntries {
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [pinnedTo, setPinnedTo] = useState(project?.providerId ?? null);
   const sequence = useRef(0);
+  const scope = useRef<EntryScope>({ references, project });
+
+  useEffect(() => {
+    scope.current = { references, project };
+  });
+
+  if (project && project.providerId !== pinnedTo) {
+    setPinnedTo(project.providerId);
+    setEntries((current) => current.map((entry) => movedTo(entry, project.providerId, references)));
+  }
 
   function pageOneRead(ids: Map<File, string>, files: File[], outcome: PageOneOutcome): void {
     const read = files.map((file) => ids.get(file) ?? "");
+    const now = scope.current;
     reportWorking();
-    setEntries((current) => {
-      const next = withBatchDefaults(afterPageOne(current, read, outcome, references), references);
-      return project ? next.map((entry) => inProject(entry, project)) : next;
-    });
+    setEntries((current) => withBatchDefaults(scoped(afterPageOne(current, read, outcome, now.references), now.project), now.references));
   }
 
   async function addFiles(files: File[]): Promise<void> {

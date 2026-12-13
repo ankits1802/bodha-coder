@@ -1,0 +1,36 @@
+import type { FilePreview, UploadResult } from "@/lib/api/types";
+
+export function filePreview(change: Partial<FilePreview> = {}): FilePreview {
+  return {
+    file_name: "a.pdf",
+    cpt: null,
+    duplicate: false,
+    same_visits: [],
+    provider_id: null,
+    service_date: null,
+    code_set_gap: null,
+    place_code: null,
+    place_read: false,
+    patient_name: null,
+    confidence: { provider: 0, service_date: 0, place: 0, patient: 0 },
+    overall: 0,
+    to_check: [],
+    payer_id: null,
+    payer_confidence: 0,
+    payer_confident: false,
+    ...change,
+  };
+}
+
+export function acceptedAll(form: FormData): UploadResult {
+  const names = (form.getAll("files") as File[]).map((file) => file.name);
+  return { batch_id: "batch-1", batch_ids: ["batch-1"], accepted: names, duplicates: [], same_visits: [], outside_codes: [] };
+}
+
+export function held(): { wait: Promise<void>; release: () => void } {
+  let release: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { wait, release };
+}

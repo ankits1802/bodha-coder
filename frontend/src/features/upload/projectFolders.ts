@@ -1,9 +1,9 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
 import { parseCodeList } from "@/lib/validation";
-import { entryStatus, includedEntries, isLeftOut, isReady, type UploadEntry } from "./uploadEntries";
+import { entryStatus, isReady, type UploadEntry } from "./uploadEntries";
 
 export const LOOSE_FILES = "";
-const MONTH_FOLDER = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MONTH_FOLDER = /^\d{4}[-/](0[1-9]|1[0-2])$/;
 
 export interface FolderSummary {
   name: string;
@@ -18,18 +18,23 @@ export interface FolderSummary {
 }
 
 type LeftOutKind = "refused" | "uploaded" | "sameVisit" | "noCodeSet" | "outside";
+type RowKind = "reading" | "check" | LeftOutKind | "ready";
 
 export type FolderState = { kind: "reading" } | { kind: "check" | LeftOutKind; count: number } | { kind: "ready" };
 
+const LISTED_LEFT_OUT: readonly RowKind[] = ["refused", "uploaded", "sameVisit", "noCodeSet"];
+
 export function folderOf(file: File): string {
   const path = (file as { webkitRelativePath?: string }).webkitRelativePath ?? "";
-  const parts = path.split("/").filter(Boolean);
-  return parts.length >= 2 ? (parts[parts.length - 2] ?? LOOSE_FILES) : LOOSE_FILES;
+  const folders = path.split("/").filter(Boolean).slice(0, -1);
+  if (folders.length === 0) return LOOSE_FILES;
+  return (folders.length === 1 ? folders : folders.slice(1)).join("/");
 }
 
 export function inCodes(entry: UploadEntry, codes: readonly string[] | null): boolean {
   if (codes === null || entry.pageOne === "reading") return true;
   const parsed = parseCodeList(entry.billed ?? "");
+  if (entry.pageOne === "unread" && parsed.codes.length === 0) return true;
   return parsed.invalid.length > 0 || parsed.codes.some((code) => codes.includes(code));
 }
 
@@ -37,8 +42,21 @@ export function sendable(entries: UploadEntry[], codes: readonly string[] | null
   return entries.filter((entry) => inCodes(entry, codes));
 }
 
-export function toCheck(entries: UploadEntry[]): UploadEntry[] {
-  return includedEntries(entries).filter((entry) => !isReady(entry) && entry.pageOne !== "reading");
+function rowKind(entry: UploadEntry, codes: readonly string[] | null): RowKind {
+  const status = entryStatus(entry);
+  if (entry.pageOne === "reading") return "reading";
+  if (status === "refused") return "refused";
+  if (!inCodes(entry, codes)) return "outside";
+  if (status === "uploaded" || status === "duplicate") return "uploaded";
+  if (status === "sameVisit" || status === "noCodeSet") return status;
+  return isReady(entry) ? "ready" : "check";
+}
+
+export function toCheck(entries: UploadEntry[], codes: readonly string[] | null): UploadEntry[] {
+  const rows = entries.map((entry) => ({ entry, kind: rowKind(entry, codes) }));
+  const checked = rows.filter((row) => row.kind === "check");
+  const leftOut = rows.filter((row) => LISTED_LEFT_OUT.includes(row.kind));
+  return [...checked, ...leftOut].map((row) => row.entry);
 }
 
 function emptySummary(name: string): FolderSummary {
@@ -46,15 +64,9 @@ function emptySummary(name: string): FolderSummary {
 }
 
 function counted(summary: FolderSummary, entry: UploadEntry, codes: readonly string[] | null): FolderSummary {
-  const status = entryStatus(entry);
+  const kind = rowKind(entry, codes);
   const next = { ...summary, notes: summary.notes + 1 };
-  if (entry.pageOne === "reading") return { ...next, reading: next.reading + 1 };
-  if (status === "refused") return { ...next, refused: next.refused + 1 };
-  if (!inCodes(entry, codes)) return { ...next, outside: next.outside + 1 };
-  if (status === "uploaded" || status === "duplicate") return { ...next, uploaded: next.uploaded + 1 };
-  if (status === "sameVisit") return { ...next, sameVisit: next.sameVisit + 1 };
-  if (status === "noCodeSet") return { ...next, noCodeSet: next.noCodeSet + 1 };
-  if (!isLeftOut(status) && !isReady(entry)) return { ...next, check: next.check + 1 };
+  if (kind !== "ready") next[kind] += 1;
   return next;
 }
 

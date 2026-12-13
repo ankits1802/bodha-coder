@@ -93,6 +93,14 @@ no lane, was never sampled and could not be approved, so nothing of the review f
   often place dated visits first and join an undated visit to the one dated patient of that name (never to two), so
   two same-name patients with different birth dates are never merged. Coder imports prefer a coder code column over a
   plain code column, and two rows for one note both count as matched (the later code kept).
+- The project upload: on `/audit/new` (no project yet) a file regular work holds is no longer marked already uploaded,
+  so it is sent ([0113](0113-bulk-audit.md) scopes "already uploaded" by project); "Create and read" creates the
+  project once however often it is pressed (`useNewProject` keeps the creation in flight, the start is pending and
+  guarded) and the form locks once the project is being created; a note whose page one could not be read counts as
+  in a code-limited project until its codes are typed; changing the provider keeps the chosen files; the left-out
+  rows (already uploaded, duplicate copies, same visit, No code set, too large or unreadable) are listed under To check
+  with the regular upload's actions and a folder's non-note files are named (`SkippedFiles`); folders are named by
+  their path below the chosen folder ("2025/12"), so two years' December folders never merge.
 - The project page refreshes every five seconds while notes are read; the share card says its standing in words;
   headings follow the page (the failures row is an h2, the patients under a flag an h4, under Insights an h3); Visit
   levels shows either the empty state or the list; a coder's link from note review opens the project's queue; names
@@ -136,6 +144,8 @@ no lane, was never sampled and could not be approved, so nothing of the review f
 `StatusBanner`, `AuditLine`, `ReviewDialogs`, `NoteReviewScreen`, `useNoteData`, `useReviewNavigation`, strings),
 `features/audit` (`ProjectScreen`, `ProjectsScreen`, `ProjectReview`, `AuditNoteRow`, `WhyBreakdown`, `ProjectNotes`,
 `ProjectFigures`, `ProjectFlags`, `FlagCard`, `ProjectsTable`, `auditFacts`, `useWhileReading`, strings),
+`features/upload` (`useNewProject`, `NewProjectScreen`, `ProjectForm`, `ProjectUploadWorkspace`, `UploadBar`,
+`UploadWorkspace`, `SkippedFiles`, `projectFolders`, `useProjectUpload`, `useUploadEntries`),
 `features/hq/spend/WorkSpendTable`, `features/hq/practice/SpendTab`, `features/insights`, `features/setup/ehr`,
 `components/shared` (`noteStatus`, `visit-patterns`, sidebar, tour, strings), `lib/roles.ts`, `lib/paths.ts`,
 `lib/api` (`audits`, `rounds`, `notes`, `types`).
@@ -157,6 +167,10 @@ code column, two rows for one note), `test_visit_patterns.py` (baseline, five po
 `backend/tests/migrations/test_0048_audit_verdicts.py`; `frontend/src/features/queue/__tests__/ProjectQueue.test.tsx`,
 `RoundPanel.test.tsx`, `features/note-review/__tests__/auditLimits.test.tsx`,
 `features/audit/__tests__/ProjectReview.test.tsx`, `AuditNoteRow.test.tsx`, `ProjectsScreen.test.tsx`,
-`features/hq/practice/__tests__/SpendTab.test.tsx`; the journey `frontend/e2e/journeys/bulk-audit.spec.ts` (create a
+`ProjectFlags.test.tsx`, `useWhileReading.test.tsx`, `auditFacts.test.ts`,
+`features/hq/practice/__tests__/SpendTab.test.tsx`, `features/upload/__tests__/useUploadEntries.test.tsx`
+(a new project's files regular work holds are sent, the provider change keeps the files),
+`projectStart.test.tsx` and `ProjectUploadWorkspace.test.tsx` (one project however often Create is pressed, the form
+locked, skipped files named), `projectFolders.test.ts` (unread notes in scope, folders by path); the journey `frontend/e2e/journeys/bulk-audit.spec.ts` (create a
 project, upload, check and confirm the level-correct sample, a coder confirms the billed-higher note, the report shows
 the audited levels) with the `audit-day` seed adding a coder and signatures.
