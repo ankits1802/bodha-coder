@@ -5,7 +5,7 @@ import { emDetail, textValue } from "../findings";
 import { findingWhy } from "../findingWhy";
 import { REVIEW_TEXT } from "../strings";
 import { isConfirmed, visitLevel, type VisitLevel } from "../visitLevel";
-import { whyTables } from "../whyView";
+import { tablesShown, whySummary, whyTables } from "../whyView";
 import { WhyBody } from "./WhyPanel";
 import { WhyNeedsRow } from "./WhyNeedsRow";
 import { WhyTableRow } from "./WhyTableRow";
@@ -27,7 +27,7 @@ export function VisitWhy({ em }: { em: Finding }) {
   const headingId = useId();
   const level = visitLevel(em);
   const tables = whyTables(em, level);
-  const shown = level !== null || tables.some((table) => table.items.length > 0);
+  const shown = tablesShown(tables, level);
   const why = findingWhy(em);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -35,7 +35,7 @@ export function VisitWhy({ em }: { em: Finding }) {
         <h2 id={headingId} className="m-0 font-sans text-title3 font-bold tracking-snug">
           {WORDS.title(isConfirmed(em) ? em.code_after : null)}
         </h2>
-        {em.reasoning ? <p className="m-0 text-body-lg text-label-soft">{em.reasoning}</p> : null}
+        {em.reasoning ? <p className="m-0 text-body-lg text-label-soft">{shown ? whySummary(em.reasoning, tables) : em.reasoning}</p> : null}
         {factLines(em, level).map((line) => (
           <p key={line} className="m-0 text-callout text-secondary">
             {line}
@@ -43,7 +43,7 @@ export function VisitWhy({ em }: { em: Finding }) {
         ))}
       </div>
       <div className="border-b border-hairline">
-        {shown ? tables.map((table, index) => <WhyTableRow key={table.element} table={table} defaultOpen={index === 0} />) : null}
+        {shown ? tables.map((table, index) => <WhyTableRow key={table.element} table={table} billed={em.code_before} defaultOpen={index === 0} />) : null}
         <WhyNeedsRow em={em} level={level} />
         {why ? (
           <Disclosure title={<span className="font-semibold">{WORDS.rules}</span>} heading="h4">

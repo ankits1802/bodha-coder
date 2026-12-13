@@ -260,7 +260,8 @@ export const REVIEW_TEXT = {
     given: (reason: string) => `Reason: ${reason}`,
   },
   comments: {
-    toggle: (count: number) => (count === 0 ? "Comment" : count === 1 ? "1 comment" : `${count} comments`),
+    toggle: (count: number) =>
+      count === 0 ? "Comment on this finding" : count === 1 ? "1 comment on this finding" : `${count} comments on this finding`,
     on: (title: string) => `Comment on ${title}`,
     note: "Comment on the note",
     post: "Post",
@@ -486,6 +487,7 @@ export const REVIEW_TEXT = {
     met: "Met",
     short: "Short",
     components: { present: "Required component present", absent: "Required component absent", not_required: "Not required" },
+    against: (code: string) => `against ${code}`,
     checklist: (table: string) => `Checklist · ${table}`,
     marks: { yes: "Yes", not_mentioned: "Not mentioned" } as Record<string, string>,
     needsOneOf: (code: string) => `To support ${code} the note needs one of:`,

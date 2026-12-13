@@ -150,6 +150,18 @@ export function whyTables(em: Finding, level: VisitLevel | null): WhyTable[] {
   return hasTime ? [...tables, time] : tables;
 }
 
+export function tablesShown(tables: WhyTable[], level: VisitLevel | null): boolean {
+  return level !== null || tables.some((table) => table.level !== null || table.items.length > 0);
+}
+
+export function whySummary(reasoning: string, tables: WhyTable[]): string {
+  const read = tables.filter((table) => tableElement(table.element) !== null && table.level !== null);
+  if (read.length < MDM.length) return reasoning;
+  const starts = MDM.map((element) => reasoning.indexOf(`${REVIEW_TEXT.level.elements[element]}: `));
+  if (starts.some((at) => at < 0)) return reasoning;
+  return reasoning.slice(0, Math.min(...starts)).trim() || reasoning;
+}
+
 export function whyNeeds(em: Finding, level: VisitLevel | null): WhyNeeds {
   const recommendation = level?.recommendation ?? null;
   const gaps = recommendation ? [] : (level?.gaps ?? []).map((gap) => REVIEW_TEXT.level.needsTogether(gap.needs));

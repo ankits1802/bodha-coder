@@ -16,12 +16,25 @@ function Verdict({ table }: { table: WhyTable }) {
   return <StatusDot tone={table.met ? "ok" : "warn"}>{table.met ? LEVEL.met : LEVEL.short}</StatusDot>;
 }
 
-function Title({ table }: { table: WhyTable }) {
+function Against({ table, billed }: { table: WhyTable; billed: string | null }) {
+  if (!billed || (!table.verdict && table.met === null)) return null;
+  return (
+    <>
+      {" "}
+      <span>{LEVEL.against(billed)}</span>
+    </>
+  );
+}
+
+function Title({ table, billed }: { table: WhyTable; billed: string | null }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-semibold">{LEVEL.elements[table.element]}</span>{" "}
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-subhead text-secondary">
-        <Verdict table={table} />
+        <span className="inline-flex flex-wrap items-center gap-x-1">
+          <Verdict table={table} />
+          <Against table={table} billed={billed} />
+        </span>
         {table.rule ? (
           <>
             {" "}
@@ -76,11 +89,17 @@ function Checklist({ table, lines }: { table: string; lines: ChecklistLine[] }) 
   );
 }
 
-export function WhyTableRow({ table, defaultOpen = false }: { table: WhyTable; defaultOpen?: boolean }) {
+interface WhyTableRowProps {
+  table: WhyTable;
+  billed: string | null;
+  defaultOpen?: boolean;
+}
+
+export function WhyTableRow({ table, billed, defaultOpen = false }: WhyTableRowProps) {
   const aside = table.level ? <span className="font-semibold text-label">{table.level}</span> : WORDS.items(table.items.length);
   const empty = table.items.length === 0 && table.dropped.length === 0 && table.checklist.length === 0;
   return (
-    <Disclosure title={<Title table={table} />} aside={aside} heading="h4" defaultOpen={defaultOpen}>
+    <Disclosure title={<Title table={table} billed={billed} />} aside={aside} heading="h4" defaultOpen={defaultOpen}>
       {table.items.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {table.items.map((item, index) => (

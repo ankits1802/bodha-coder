@@ -16,12 +16,19 @@ import { RiskSummarySection } from "./RiskSummarySection";
 
 const WORDS = REVIEW_TEXT.details;
 
-export function ReviewRows({ rows, decision, texts }: { rows: ReviewRow[]; decision: DecisionProps; texts: NoteText[] }) {
+interface ReviewRowsProps {
+  rows: ReviewRow[];
+  decision: DecisionProps;
+  texts: NoteText[];
+  whyAbove?: boolean;
+}
+
+export function ReviewRows({ rows, decision, texts, whyAbove = false }: ReviewRowsProps) {
   if (rows.length === 0) return null;
   return (
     <ul className="m-0 list-none p-0">
       {rows.map((row) => (
-        <DecidableRow key={row.finding.key} finding={row.finding} decision={decision} quote={quoteCheck(row.finding, texts)}>
+        <DecidableRow key={row.finding.key} finding={row.finding} decision={decision} quote={quoteCheck(row.finding, texts)} whyAbove={whyAbove}>
           {row.wording.map((gap) => (
             <WordingBlock key={gap.key} gap={gap} />
           ))}
@@ -42,7 +49,7 @@ export function ChangesSection(props: ReviewTabProps) {
   if (rows.length === 0) return null;
   return (
     <DetailRow id={SECTIONS.changes} title={WORDS.changes} aside={changeSummary(rows)} needsDecision={rows.some(needsDecision)}>
-      <ReviewRows rows={rows} decision={props.decision} texts={props.detail.texts} />
+      <ReviewRows rows={rows} decision={props.decision} texts={props.detail.texts} whyAbove />
     </DetailRow>
   );
 }

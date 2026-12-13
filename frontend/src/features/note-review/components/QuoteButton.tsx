@@ -44,10 +44,11 @@ export function QuoteButton({ quote, tone = null, variant = "inline" }: QuoteBut
 }
 
 export function QuoteList({ quotes, tone = null, variant = "inline" }: { quotes: string[]; tone?: HighlightTone | null; variant?: QuoteVariant }) {
-  if (quotes.length === 0) return null;
+  const distinct = [...new Set(quotes)];
+  if (distinct.length === 0) return null;
   return (
     <ul className={`m-0 flex list-none flex-col p-0 ${variant === "block" ? "gap-2.5" : "gap-1"}`}>
-      {quotes.map((quote) => (
+      {distinct.map((quote) => (
         <li key={quote}>
           <QuoteButton quote={quote} tone={tone} variant={variant} />
         </li>

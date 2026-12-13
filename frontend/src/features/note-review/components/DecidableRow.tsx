@@ -20,10 +20,11 @@ interface DecidableRowProps {
   finding: Finding;
   decision: DecisionProps;
   quote?: QuoteCheck | null;
+  whyAbove?: boolean;
   children?: ReactNode;
 }
 
-export function DecidableRow({ finding, decision, quote = null, children }: DecidableRowProps) {
+export function DecidableRow({ finding, decision, quote = null, whyAbove = false, children }: DecidableRowProps) {
   const { editable, savingKey, currentKey, onChoose, onPicked, prompt } = decision;
   const pending = prompt?.pending?.finding.key === finding.key ? prompt.pending : null;
   const shown = pending ? { ...finding, choice: pending.choice, decide_again: false } : finding;
@@ -31,6 +32,7 @@ export function DecidableRow({ finding, decision, quote = null, children }: Deci
     <FindingRow
       finding={finding}
       quote={quote}
+      whyAbove={whyAbove}
       current={editable && currentKey === finding.key}
       decision={
         <DecisionControl finding={shown} editable={editable} busy={savingKey === finding.key} onChoose={onChoose} onPicked={onPicked} />

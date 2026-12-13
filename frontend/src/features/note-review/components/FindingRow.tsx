@@ -15,15 +15,17 @@ interface FindingRowProps {
   decision?: ReactNode;
   quote?: QuoteCheck | null;
   current?: boolean;
+  whyAbove?: boolean;
   children?: ReactNode;
 }
 
 export const CURRENT_ROW = "rounded-control bg-row-selected shadow-[inset_0_0_0_1.5px_var(--color-focus)]";
 
-export function FindingRow({ finding, decision, quote = null, current = false, children }: FindingRowProps) {
+export function FindingRow({ finding, decision, quote = null, current = false, whyAbove = false, children }: FindingRowProps) {
   const status = findingStatus(finding);
   const quoted = quote ? quoteStatus(quote) : null;
   const options = stringList(finding.detail.options);
+  const explained = whyAbove && finding.kind === "em";
   return (
     <li
       data-finding-key={finding.key}
@@ -47,19 +49,19 @@ export function FindingRow({ finding, decision, quote = null, current = false, c
               <span className="text-footnote text-secondary tabular-nums">{REVIEW_TEXT.amountChange(formatMoneyChange(finding.amount_change))}</span>
             ) : null}
           </span>
-          {finding.reasoning ? <span className="text-callout text-secondary">{finding.reasoning}</span> : null}
+          {finding.reasoning && !explained ? <span className="text-callout text-secondary">{finding.reasoning}</span> : null}
         </div>
         {decision}
       </div>
       <FindingEvidence finding={finding} />
-      {finding.kind === "em" ? <EmDetails finding={finding} /> : null}
+      {finding.kind === "em" && !explained ? <EmDetails finding={finding} /> : null}
       {options.length > 0 ? (
         <span className="flex flex-wrap items-center gap-2 text-callout text-secondary">
           {REVIEW_TEXT.options}
           <CodeList codes={options} />
         </span>
       ) : null}
-      <WhyPanel finding={finding} />
+      {explained ? null : <WhyPanel finding={finding} />}
       {children}
     </li>
   );
