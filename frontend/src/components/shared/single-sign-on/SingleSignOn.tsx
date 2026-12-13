@@ -13,7 +13,7 @@ import { SSO_TEXT } from "./strings";
 
 const TEXT = { loading: SSO_TEXT.loading, empty: SSO_TEXT.loading, retry: SSO_TEXT.retry };
 
-export function SingleSignOn({ scope }: { scope: DomainScope }) {
+export function SingleSignOn({ scope, titled = true }: { scope: DomainScope; titled?: boolean }) {
   const remote = useRemote(ssoScopeKey(scope), () => getSso(scope));
   const setUp = useAction(setUpSso);
 
@@ -23,8 +23,8 @@ export function SingleSignOn({ scope }: { scope: DomainScope }) {
   }
 
   return (
-    <Panel aria-label={SSO_TEXT.title}>
-      <PanelHeader title={SSO_TEXT.title} />
+    <Panel aria-label={SSO_TEXT.title} className={titled ? "" : "[&>section:first-child]:border-t-0"}>
+      {titled ? <PanelHeader title={SSO_TEXT.title} /> : null}
       <RemoteView state={remote.state} text={TEXT} onRetry={remote.reload}>
         {(settings) =>
           settings.connection ? (
@@ -36,7 +36,7 @@ export function SingleSignOn({ scope }: { scope: DomainScope }) {
               onChanged={remote.replace}
             />
           ) : (
-            <div className="flex flex-col gap-3 px-4 pb-4">
+            <div className={`flex flex-col gap-3 px-4 pb-4 ${titled ? "" : "pt-4"}`}>
               <Button className="self-start" pending={setUp.pending} onClick={() => void begin()}>
                 {SSO_TEXT.setUp}
               </Button>

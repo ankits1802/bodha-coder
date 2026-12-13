@@ -4,7 +4,8 @@ import { SHARED_TEXT } from "@/components/shared/strings";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Pager, offsetFrom } from "@/components/ui/Pager";
-import { Panel, PanelHeader } from "@/components/ui/Panel";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useAction } from "@/hooks/useAction";
 import { usePracticeToday } from "@/hooks/usePracticeToday";
@@ -33,50 +34,51 @@ export function AccessLogPanel() {
     if (outcome.ok) saveFile(outcome.value.blob, outcome.value.fileName ?? words.fileName(filters.start, filters.end));
   }
 
+  const exportButton = (
+    <Button disabled={!page || page.total === 0} pending={download.pending} onClick={() => void exportCsv()}>
+      {words.export}
+    </Button>
+  );
+
   return (
-    <Panel aria-label={words.title}>
-      <PanelHeader
-        title={words.title}
-        actions={
-          <Button size="sm" disabled={!page || page.total === 0} pending={download.pending} onClick={() => void exportCsv()}>
-            {words.export}
-          </Button>
-        }
-      />
-      <AccessLogFilterBar
-        filters={filters}
-        today={today}
-        people={page?.people ?? []}
-        actions={page?.actions ?? []}
-        onChange={(changes) => query.update(filterChanges(changes))}
-      />
-      {download.error ? (
-        <div className="px-4 pb-3">
-          <InlineAlert tone="bad">{download.error}</InlineAlert>
-        </div>
-      ) : null}
-      <RemoteView
-        state={log.state}
-        text={{ loading: words.loading, empty: words.empty, retry: words.retry }}
-        isEmpty={(data) => data.items.length === 0 && data.offset === 0}
-        onRetry={log.reload}
-      >
-        {(data) => (
-          <>
-            <AccessLogTable entries={data.items} />
-            <div className="px-4 py-3 empty:hidden">
-              <Pager
-                offset={data.offset}
-                pageSize={data.page_size}
-                shown={data.items.length}
-                total={data.total}
-                text={SHARED_TEXT.pager}
-                onOffset={(next) => query.update({ offset: next > 0 ? String(next) : null })}
-              />
-            </div>
-          </>
-        )}
-      </RemoteView>
-    </Panel>
+    <>
+      <PageHeader title={words.title} actions={exportButton} />
+      <Panel aria-label={words.title} className="pt-4">
+        <AccessLogFilterBar
+          filters={filters}
+          today={today}
+          people={page?.people ?? []}
+          actions={page?.actions ?? []}
+          onChange={(changes) => query.update(filterChanges(changes))}
+        />
+        {download.error ? (
+          <div className="px-4 pb-3">
+            <InlineAlert tone="bad">{download.error}</InlineAlert>
+          </div>
+        ) : null}
+        <RemoteView
+          state={log.state}
+          text={{ loading: words.loading, empty: words.empty, retry: words.retry }}
+          isEmpty={(data) => data.items.length === 0 && data.offset === 0}
+          onRetry={log.reload}
+        >
+          {(data) => (
+            <>
+              <AccessLogTable entries={data.items} />
+              <div className="px-4 py-3 empty:hidden">
+                <Pager
+                  offset={data.offset}
+                  pageSize={data.page_size}
+                  shown={data.items.length}
+                  total={data.total}
+                  text={SHARED_TEXT.pager}
+                  onOffset={(next) => query.update({ offset: next > 0 ? String(next) : null })}
+                />
+              </div>
+            </>
+          )}
+        </RemoteView>
+      </Panel>
+    </>
   );
 }

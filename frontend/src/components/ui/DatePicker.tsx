@@ -79,6 +79,7 @@ export function DatePicker(props: DatePickerProps) {
         type="text"
         autoComplete="off"
         aria-label={label}
+        placeholder={variant === "filter" ? label : undefined}
         aria-describedby={props["aria-describedby"]}
         aria-invalid={props["aria-invalid"] || text.invalid || undefined}
         disabled={disabled}

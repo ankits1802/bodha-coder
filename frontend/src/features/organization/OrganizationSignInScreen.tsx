@@ -11,7 +11,7 @@ export function OrganizationSignInScreen({ organizationId }: { organizationId: s
   return (
     <>
       <PageHeader title={ORGANIZATION_TEXT.signIn.title} />
-      <SingleSignOn scope={scope} />
+      <SingleSignOn scope={scope} titled={false} />
     </>
   );
 }
