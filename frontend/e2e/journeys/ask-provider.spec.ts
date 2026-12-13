@@ -17,6 +17,8 @@ interface ProviderDay {
 }
 
 const ATTESTATION = "This is clinically accurate";
+const GAP_WORDS = "Please document any further detail you can confirm about";
+const FINDING_WORDS = "Please review and document, if it applies to this visit";
 const MATCHES_HEADLINE = "Matches the note";
 const CODE = new RegExp("\\b(\\d{6})\\b");
 const SHORT_SCREEN = { width: 390, height: 520 };
@@ -27,22 +29,39 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await signIn(page, day.coder);
   await expect(heading(page, TODAY_TEXT.title)).toBeVisible();
 
-  await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions`);
+  await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(heading(page, day.note.patient)).toBeVisible();
+  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.specificity })).toBeVisible();
+  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.finding })).toBeVisible();
+  const leaveGap = page.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.leaveOutLabel(GAP_WORDS)}`) });
+  await leaveGap.click();
+  await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(REVIEW_TEXT.fix.included(2, 3))).toBeVisible();
+  await page.reload();
+  await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
+  await expect(page).not.toHaveURL(/[?&]leave=/);
+  await leaveGap.click();
+  await expect(leaveGap).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(REVIEW_TEXT.fix.included(3, 3))).toBeVisible();
+
   const screen = page.viewportSize();
   await page.setViewportSize(SHORT_SCREEN);
   await page.keyboard.press("q");
   const ask = page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(day.provider.name) });
   await expect(ask).toBeVisible();
-  const send = ask.getByRole("button", { name: REVIEW_TEXT.askDialog.send(1) });
+  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(2) })).toHaveValue(new RegExp(`^${FINDING_WORDS}`));
+  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(3) })).toHaveValue(new RegExp(`^${GAP_WORDS}`));
+  const send = ask.getByRole("button", { name: REVIEW_TEXT.askDialog.send(3) });
   await expect(send).toBeInViewport();
   if (screen) await page.setViewportSize(screen);
   await expectAccessible(page);
   await send.click();
   await expect(ask).toBeHidden();
-  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.fix}`) }).click();
   await expect(page).toHaveURL(/[?&]tab=fix/);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
+  for (const group of [REVIEW_TEXT.fix.groups.finding, REVIEW_TEXT.fix.groups.specificity]) {
+    await expect(page.getByRole("region", { name: group }).getByText(REVIEW_TEXT.fix.asked, { exact: true })).toBeVisible();
+  }
 
   const questions = await nextMessage(day.provider.email, asksProvider(day.practice));
   expect(questions.subject).toBe(`1 visit note needs your answers - ${day.practice}`);
@@ -63,10 +82,16 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
-  await expect(visit.getByRole("region", { name: RESPOND_TEXT.fixes.title })).toBeVisible();
+  await expect(visit.getByRole("region", { name: RESPOND_TEXT.fixes.title }).getByRole("listitem")).toHaveCount(3);
   await expectAccessible(provider);
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
+  const finding = visit.getByRole("group", { name: new RegExp(FINDING_WORDS) });
+  await finding.getByRole("textbox", { name: RESPOND_TEXT.otherAnswer }).fill("Recheck the A1c and blood pressure at the follow-up visit.");
+  const gap = visit.getByRole("group", { name: new RegExp(GAP_WORDS) });
+  await gap.getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
+  await expect(gap.getByRole("textbox", { name: `${RESPOND_TEXT.reason}, ${RESPOND_TEXT.optional}` })).toBeVisible();
+  await expect(visit.getByRole("button", { name: `${RESPOND_TEXT.questions} · ${RESPOND_TEXT.questionsLeft(0)}` })).toBeVisible();
   await expect(visit.getByRole("region", { name: RESPOND_TEXT.previewTitle })).toContainText("Late entry by");
   await provider.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();
   await provider.getByRole("checkbox", { name: ATTESTATION }).check();

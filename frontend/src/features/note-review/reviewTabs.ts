@@ -2,7 +2,7 @@ import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
 import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiScore, meatRows, specificityGaps } from "./cdiView";
-import { fixRowKey } from "./fixChoices";
+import { fixRowKey, noteFixes } from "./fixChoices";
 import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
 import { REVIEW_TEXT } from "./strings";
@@ -81,7 +81,7 @@ export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewT
     for (const row of meatRows(detail.findings)) entries.set(row.finding.key, { row: row.finding.key, section: null });
   }
   if (tab === "fix") {
-    for (const item of detail.fixes) {
+    for (const item of noteFixes(detail)) {
       if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: null });
     }
   }
@@ -89,7 +89,7 @@ export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewT
 }
 
 export function fixCount(detail: Pick<NoteDetail, "fixes">, groups: ReviewGroups): number {
-  return groups.questions.length + detail.fixes.length;
+  return groups.questions.length + noteFixes(detail).length;
 }
 
 export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<ReviewTab, number | null> {

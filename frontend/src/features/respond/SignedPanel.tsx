@@ -20,12 +20,14 @@ export function SignedPanel({ title, addendumText, serviceDate, answeredAt, acti
         </svg>
       </span>
       <h2 className="mt-1.5 mb-0 font-sans text-title3 font-semibold tracking-headline">{title}</h2>
-      <p className="m-0 text-secondary">{RESPOND_TEXT.signedFor(formatCalendarDay(serviceDate, "long"))}</p>
+      <p className="m-0 text-secondary">{addendumText ? RESPOND_TEXT.signedFor(formatCalendarDay(serviceDate, "long")) : RESPOND_TEXT.nothingAdded}</p>
       {answeredAt ? <p className="m-0 text-subhead text-secondary">{RESPOND_TEXT.signedAt(formatDateTime(answeredAt))}</p> : null}
-      <div className="mt-2 w-full rounded-field bg-chip px-4 py-3.5 text-left">
-        <h3 className="m-0 mb-1 font-sans text-caption font-semibold text-tertiary">{RESPOND_TEXT.addendum}</h3>
-        <p className="m-0 text-body-lg whitespace-pre-wrap">{addendumText}</p>
-      </div>
+      {addendumText ? (
+        <div className="mt-2 w-full rounded-field bg-chip px-4 py-3.5 text-left">
+          <h3 className="m-0 mb-1 font-sans text-caption font-semibold text-tertiary">{RESPOND_TEXT.addendum}</h3>
+          <p className="m-0 text-body-lg whitespace-pre-wrap">{addendumText}</p>
+        </div>
+      ) : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </Panel>
   );

@@ -5,7 +5,16 @@ import { Field } from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/Input";
 import { RadioOption } from "@/components/ui/RadioOption";
 import type { AddendumQuestion } from "@/lib/api/types";
-import { isOpenQuestion, needsComment, openAnswer, OTHER_ANSWER, type AnswerDraft } from "./answers";
+import {
+  isNotApplicable,
+  isOpenQuestion,
+  markedNotApplicable,
+  needsComment,
+  offersNotApplicable,
+  openAnswer,
+  OTHER_ANSWER,
+  type AnswerDraft,
+} from "./answers";
 import { RESPOND_TEXT } from "./strings";
 
 interface QuestionCardProps {
@@ -15,11 +24,31 @@ interface QuestionCardProps {
   onChange: (draft: AnswerDraft) => void;
 }
 
-function OpenAnswer({ draft, onChange }: Pick<QuestionCardProps, "draft" | "onChange">) {
+function NotApplicable({ draft, onChange }: Pick<QuestionCardProps, "draft" | "onChange">) {
   return (
-    <Field label={RESPOND_TEXT.otherAnswer} className="mt-2">
-      {(control) => <TextArea {...control} required value={draft.comment} onChange={(event) => onChange(openAnswer(event.target.value))} />}
-    </Field>
+    <label className="mt-1 flex cursor-pointer items-center gap-3 self-start text-body">
+      <input
+        type="checkbox"
+        checked={isNotApplicable(draft)}
+        onChange={(event) => onChange(markedNotApplicable(draft, event.target.checked))}
+        className="size-5 flex-none accent-label"
+      />
+      {RESPOND_TEXT.notApplicable}
+    </label>
+  );
+}
+
+function OpenAnswer({ question, draft, onChange }: Pick<QuestionCardProps, "question" | "draft" | "onChange">) {
+  const skipped = isNotApplicable(draft);
+  return (
+    <>
+      {offersNotApplicable(question) ? <NotApplicable draft={draft} onChange={onChange} /> : null}
+      <Field label={skipped ? RESPOND_TEXT.reason : RESPOND_TEXT.otherAnswer} optional={skipped ? RESPOND_TEXT.optional : undefined} className="mt-2">
+        {(control) => (
+          <TextArea {...control} required={!skipped} value={draft.comment} onChange={(event) => onChange(openAnswer(event.target.value, draft))} />
+        )}
+      </Field>
+    </>
   );
 }
 
@@ -46,7 +75,7 @@ export function QuestionCard({ number, question, draft, onChange }: QuestionCard
           {number}. {question.text}
         </legend>
         <QuestionContext question={question} />
-        <OpenAnswer draft={draft} onChange={onChange} />
+        <OpenAnswer question={question} draft={draft} onChange={onChange} />
       </fieldset>
     );
   }

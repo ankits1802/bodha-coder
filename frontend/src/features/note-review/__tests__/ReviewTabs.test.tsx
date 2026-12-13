@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveDecisions } from "@/lib/api/notes";
+import { chooseFix, saveDecisions } from "@/lib/api/notes";
+import { finding } from "./fixtures";
 import { QUERY, currentTitle, renderPanel } from "./panelHarness";
 
 const navigation = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
@@ -10,14 +11,15 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/notes/note-1",
   useRouter: () => ({ replace: navigation.replace, push: vi.fn() }),
 }));
-vi.mock("@/lib/api/notes", () => ({ saveDecisions: vi.fn(), saveBilledCodes: vi.fn() }));
+vi.mock("@/lib/api/notes", () => ({ saveDecisions: vi.fn(), saveBilledCodes: vi.fn(), chooseFix: vi.fn() }));
 vi.mock("@/lib/api/defensibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/defensibility")>()),
   getNoteDay: () => new Promise(() => {}),
 }));
 
-const GAP = { key: "gap-1", group: "specificity", text: "Anxiety without its type", finding_key: null, asked: false } as const;
-const SENT = { key: "finding:0", group: "finding", text: "A medication is not addressed in the plan", finding_key: null, asked: true } as const;
+const GAP = { key: "gap-1", group: "specificity", text: "Anxiety without its type", finding_key: null, asked: false, left_out: false } as const;
+const SENT = { key: "finding:0", group: "finding", text: "A medication is not addressed in the plan", finding_key: null, asked: true, left_out: false } as const;
+const BILLED_QUESTION = finding({ kind: "diagnosis", key: "dx:E11.9", action: "ask", code_before: "E11.9", choice: "ask", allowed: ["ask", "keep"], title: "Type of the diabetes" });
 
 describe("the To fix tab", () => {
   beforeEach(() => {
@@ -44,28 +46,44 @@ describe("the To fix tab", () => {
     expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "skip" }, {});
   });
 
-  it("groups the other items, marks what was already asked and keeps what is left out in the address", async () => {
+  it("groups the other items, marks what was already asked and keeps what is left out on the server, not in the address", async () => {
     const user = renderPanel(undefined, { fixes: [GAP, SENT] });
     expect(screen.getByRole("heading", { name: "Specificity" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Findings in the note" })).toBeInTheDocument();
-    expect(screen.getByText("2 of 3 included")).toBeInTheDocument();
+    expect(screen.getByText("3 of 3 included")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: `Leave out: ${SENT.text}` })).not.toBeInTheDocument();
     expect(screen.getByText("Asked")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: `Leave out: ${GAP.text}` }));
-    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=fix&leave=gap-1", { scroll: false });
+    expect(chooseFix).toHaveBeenCalledWith("note-1", "gap-1", true);
+    expect(await screen.findByText("2 of 3 included")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Leave out: ${GAP.text}` })).toHaveAttribute("aria-pressed", "true");
+    expect(navigation.replace).not.toHaveBeenCalled();
   });
 
-  it("shows an item left out as pressed and leaves it out of the count", () => {
-    navigation.search = "tab=fix&leave=gap-1";
-    renderPanel(undefined, { fixes: [GAP] });
+  it("shows an item the server keeps left out as pressed and leaves it out of the count", () => {
+    renderPanel(undefined, { fixes: [{ ...GAP, left_out: true }] });
     expect(screen.getByRole("button", { name: `Leave out: ${GAP.text}` })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("1 of 2 included")).toBeInTheDocument();
   });
 
-  it("shows a question compliance sent back as undecided, neither included nor left out", () => {
-    renderPanel([{ ...QUERY, choice: "skip", decide_again: true }]);
-    expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toHaveAttribute("aria-pressed", "false");
+  it("includes a question compliance sent back in one press, recording one decision", async () => {
+    const user = renderPanel([{ ...QUERY, choice: "skip", decide_again: true }]);
     expect(screen.getByText("0 of 1 included")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { pressed: true })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Include: Stage of the kidney disease" }));
+    expect(saveDecisions).toHaveBeenCalledTimes(1);
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "cdiq-1": "ask" }, {});
+    expect(await screen.findByText("1 of 1 included")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Leave out: Stage of the kidney disease" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps the billed code's name on a billed diagnosis question left out, and moves on to the next question", async () => {
+    const user = renderPanel([BILLED_QUESTION, QUERY]);
+    expect(currentTitle()).toContain("Type of the diabetes");
+    await user.click(screen.getByRole("button", { name: "Leave out: Type of the diabetes" }));
+    expect(saveDecisions).toHaveBeenCalledWith("note-1", { "dx:E11.9": "keep" }, {});
+    expect(await screen.findByText("Keep E11.9")).toBeInTheDocument();
+    expect(currentTitle()).toContain("Stage of the kidney disease");
   });
 
   it("opens an old Questions link on To fix", () => {

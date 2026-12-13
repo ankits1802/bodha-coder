@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import type { FixGroup } from "@/lib/api/types";
 import { askableQuestions } from "@/components/shared/noteQuestions";
 import { shownChoice } from "../decisionFlow";
-import { FIX_GROUPS, fixesIn, includedFixes } from "../fixChoices";
+import { FIX_GROUPS, fixTally, fixesIn, noteFixes } from "../fixChoices";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { FixRow } from "./FixRow";
@@ -31,22 +33,24 @@ function Group({ title, count, children }: { title: string; count: number; child
 export function FixTab({ detail, groups, decision, questions, permissions, fixes }: ReviewTabProps) {
   const headingId = useId();
   const rows = groups.questions;
-  const asked = rows.filter((row) => shownChoice(row.finding) === "ask").length;
-  const included = includedFixes(detail.fixes, fixes.leftOut).length;
-  const total = rows.length + detail.fixes.length;
-  const count = askableQuestions(detail.findings, detail.requests).length + included;
-  const tools = hasQuestionTools(detail, questions, count);
-  const toggle = (key: string) => (permissions.ask ? () => fixes.toggle(key) : null);
+  const items = noteFixes(detail);
+  const tally = fixTally(items, {
+    total: rows.length,
+    included: rows.filter((row) => shownChoice(row.finding) === "ask").length,
+    toSend: askableQuestions(detail.findings, detail.requests).length,
+  });
+  const tools = hasQuestionTools(detail, questions, tally.toSend);
   return (
     <div className="flex flex-col gap-8">
-      {total > 0 ? (
+      {tally.total > 0 ? (
         <section aria-labelledby={headingId} className="flex flex-col gap-7">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 id={headingId} className="m-0 font-display text-title font-bold tracking-headline">
               {WORDS.title}
             </h2>
-            <span className="text-body text-secondary tabular-nums">{WORDS.included(asked + included, total)}</span>
+            <span className="text-body text-secondary tabular-nums">{WORDS.included(tally.included, tally.total)}</span>
           </div>
+          {fixes.error ? <InlineAlert tone="bad">{fixes.error}</InlineAlert> : null}
           {rows.length > 0 ? (
             <Group title={WORDS.groups.questions} count={rows.length}>
               {rows.map((row) => (
@@ -55,20 +59,26 @@ export function FixTab({ detail, groups, decision, questions, permissions, fixes
             </Group>
           ) : null}
           {FIX_GROUPS.map((group: FixGroup) => {
-            const items = fixesIn(detail.fixes, group);
-            if (items.length === 0) return null;
+            const shown = fixesIn(items, group);
+            if (shown.length === 0) return null;
             return (
-              <Group key={group} title={WORDS.groups[group]} count={items.length}>
-                {items.map((item) => (
-                  <FixRow key={item.key} item={item} detail={detail} leftOut={fixes.leftOut.has(item.key)} onToggle={toggle(item.key)} />
+              <Group key={group} title={WORDS.groups[group]} count={shown.length}>
+                {shown.map((item) => (
+                  <FixRow
+                    key={item.key}
+                    item={item}
+                    detail={detail}
+                    busy={fixes.savingKey === item.key}
+                    onToggle={permissions.ask ? () => fixes.toggle(item) : null}
+                  />
                 ))}
               </Group>
             );
           })}
         </section>
       ) : null}
-      {tools ? <QuestionTools detail={detail} tools={questions} count={count} /> : null}
-      {total === 0 && !tools ? <p className="m-0 py-6 text-secondary">{REVIEW_TEXT.nothingHere}</p> : null}
+      {tools ? <QuestionTools detail={detail} tools={questions} count={tally.toSend} /> : null}
+      {tally.total === 0 && !tools ? <EmptyState size="sm" title={REVIEW_TEXT.nothingHere} /> : null}
     </div>
   );
 }

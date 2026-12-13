@@ -30,7 +30,7 @@ describe("what each tab holds", () => {
   });
 
   it("leads the highlights of To fix to the question and to the item each finding feeds", () => {
-    const fixes = [{ key: "gap-2", group: "specificity", text: "Asthma without its severity", finding_key: "gap-2", asked: false }] as const;
+    const fixes = [{ key: "gap-2", group: "specificity", text: "Asthma without its severity", finding_key: "gap-2", asked: false, left_out: false }] as const;
     const detail = noteDetail(ALL, { fixes: [...fixes] });
     const entries = tabEntries(detail, reviewGroups(detail), "fix");
     expect(entries.get("cdiq-1")).toEqual({ row: "cdiq-1", section: null });

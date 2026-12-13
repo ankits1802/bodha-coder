@@ -136,6 +136,10 @@ export function askProvider(noteId: string, body: AskBody): Promise<RequestCreat
   return request<RequestCreated>(notePath(noteId, "/ask"), { body });
 }
 
+export function chooseFix(noteId: string, key: string, leftOut: boolean): Promise<NoteDetail> {
+  return request<NoteDetail>(notePath(noteId, "/fixes"), { method: "PUT", body: { key, left_out: leftOut } });
+}
+
 export function remindProvider(noteId: string, extend = false, requestId?: string): Promise<ReminderSent> {
   return request<ReminderSent>(notePath(noteId, "/remind"), { body: { extend, request_id: requestId ?? null } });
 }

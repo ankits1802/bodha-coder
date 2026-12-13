@@ -5,13 +5,14 @@ import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
 import { askableQuestions } from "@/components/shared/noteQuestions";
-import { LEAVE_PARAM, fixChoices, includedFixes } from "../fixChoices";
+import { askCount, includedFixes, noteFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
 import type { Neighbours } from "../useNoteData";
 import type { ReviewActions } from "../useReviewActions";
 import { useDecisions } from "../useDecisions";
+import { useFixChoices } from "../useFixChoices";
 import { CommentsContext, useNoteComments } from "../useNoteComments";
 import { useOverridePrompt } from "../useOverridePrompt";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
@@ -56,15 +57,14 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
     },
   };
   const questions = askableQuestions(detail.findings, detail.requests);
-  const fixes = fixChoices(query);
-  const included = includedFixes(detail.fixes, fixes.leftOut);
+  const fixes = useFixChoices(detail.note.id, onReplace);
+  const included = includedFixes(noteFixes(detail));
   const { previous, next } = neighbours;
   const openAsk = permissions.ask ? () => setDialog("ask") : null;
 
-  function closeDialog(sent = false): void {
+  function closeDialog(): void {
     setDialog(null);
-    const changes = { ...(query.get(ASK_PARAM) !== null ? { [ASK_PARAM]: null } : {}), ...(sent ? { [LEAVE_PARAM]: null } : {}) };
-    if (Object.keys(changes).length > 0) query.update(changes);
+    if (query.get(ASK_PARAM) !== null) query.update({ [ASK_PARAM]: null });
   }
 
   useReviewShortcuts({
@@ -106,7 +106,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
             detail={detail}
             permissions={permissions}
             actions={actions}
-            questionCount={questions.length + included.length}
+            questionCount={askCount(questions.length, included)}
             onAsk={() => setDialog("ask")}
             onFlag={() => setDialog("flag")}
             onKeep={() => setDialog("keep")}
@@ -119,7 +119,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               fixes={included}
               onClose={closeDialog}
               onChanged={() => {
-                closeDialog(true);
+                closeDialog();
                 onReload();
               }}
               onComplianceDone={onComplianceDone}

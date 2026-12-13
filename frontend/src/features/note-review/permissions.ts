@@ -41,7 +41,7 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
     flag: ready && !inCompliance && canDo(role, "flag"),
     compliance: ready && inCompliance && canDo(role, "complianceDecision"),
     retry: status === "failed" && canDo(role, "retry"),
-    readAgain: ready && detail.analysis?.payer_changed === true && canDo(role, "retry"),
+    readAgain: ready && readAgainReason(detail) !== null && canDo(role, "retry"),
     reopen: status === "approved" && canDo(role, "approve"),
     remind: manages,
     cancelRequest: manages,
@@ -53,6 +53,13 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
     seeRemovedComments: canDo(role, "complianceDecision"),
     auditPackage: canDo(role, "complianceDecision"),
   };
+}
+
+export type ReadAgainReason = "payer" | "prompt";
+
+export function readAgainReason(detail: Pick<NoteDetail, "analysis">): ReadAgainReason | null {
+  if (detail.analysis?.payer_changed === true) return "payer";
+  return detail.analysis?.outdated === true ? "prompt" : null;
 }
 
 export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {

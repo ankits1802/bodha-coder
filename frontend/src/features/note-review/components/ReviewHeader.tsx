@@ -1,5 +1,5 @@
 import type { NoteDetail } from "@/lib/api/types";
-import type { ReviewPermissions } from "../permissions";
+import { readAgainReason, type ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
 import { AuditLine } from "./AuditLine";
 import { NoteHeading } from "./NoteHeading";
@@ -23,6 +23,7 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, onReloa
         <NoteTools
           note={detail.note}
           permissions={permissions}
+          readAgain={readAgainReason(detail)}
           readAgainPending={actions.pending}
           onVisitType={(visitType) => void actions.changeVisitType(visitType)}
           onReadAgain={() => void actions.retry()}

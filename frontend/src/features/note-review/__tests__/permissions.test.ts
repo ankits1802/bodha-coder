@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AddendumRequestView, NoteDetail, NoteStatus } from "@/lib/api/types";
 import { askableQuestions } from "@/components/shared/noteQuestions";
-import { reviewPermissions, withPracticeLimits } from "../permissions";
+import { readAgainReason, reviewPermissions, withPracticeLimits } from "../permissions";
 import { finding, noteDetail } from "./fixtures";
 
 function detail(status: NoteStatus, read = true): NoteDetail {
@@ -38,6 +38,16 @@ describe("reviewPermissions", () => {
     expect(reviewPermissions("coder", changed("approved")).readAgain).toBe(false);
     expect(reviewPermissions("coder", detail("ready")).readAgain).toBe(false);
     expect(reviewPermissions("coder", detail("ready", false)).readAgain).toBe(false);
+  });
+
+  it("offers to read a ready note again when it was read with an older prompt, under the same roles", () => {
+    const outdated = (status: NoteStatus) => ({ ...detail(status), analysis: { payer_changed: false, outdated: true } }) as unknown as NoteDetail;
+    expect(reviewPermissions("coder", outdated("ready")).readAgain).toBe(true);
+    expect(reviewPermissions("biller", outdated("ready")).readAgain).toBe(false);
+    expect(reviewPermissions("coder", outdated("approved")).readAgain).toBe(false);
+    expect(readAgainReason(outdated("ready"))).toBe("prompt");
+    expect(readAgainReason({ analysis: { payer_changed: true, outdated: true } } as unknown as NoteDetail)).toBe("payer");
+    expect(readAgainReason(detail("ready"))).toBeNull();
   });
 
   it("lets a coder void only a note Bodha never read and an admin any note not being read", () => {
