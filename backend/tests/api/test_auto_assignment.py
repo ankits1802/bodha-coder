@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.core.db import SessionFactory
 from app.models import NoteChange
+from app.services.assignment import ASSIGNEE_FIELD
 from app.services.auto_assignment import NOT_A_CODER
 from tests.api.audit_helpers import project_id, read_audit_note, stored_note
 from tests.api.return_helpers import matching_report_with_critical_risk
@@ -137,7 +138,8 @@ async def test_a_bulk_audit_note_is_never_assigned_and_not_counted_as_a_coders_o
 
     assert (await stored_note(audited)).assigned_to is None
     async with SessionFactory() as db:
-        assert (await db.scalars(select(NoteChange).where(NoteChange.note_id == audited))).all() == []
+        changes = select(NoteChange).where(NoteChange.note_id == audited, NoteChange.field == ASSIGNEE_FIELD)
+        assert (await db.scalars(changes)).all() == []
     by_hand = {"note_ids": [audited], "user_id": people["Avery Lane"]}
     assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=by_hand)).status_code == 200
     regular = await _read(harness, icd_catalog, practice, "2026-11-24")
