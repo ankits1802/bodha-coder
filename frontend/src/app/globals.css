@@ -175,6 +175,9 @@
   --shadow-field: 0 0 0 1px var(--color-field-border);
   --shadow-field-focus: 0 0 0 1px var(--color-outline), 0 0 0 4px color-mix(in srgb, var(--color-shade) 6%, transparent);
   --shadow-field-error: 0 0 0 1.5px var(--color-bad);
+  --shadow-control: inset 0 0 0 1px var(--color-field-border);
+  --shadow-control-focus: inset 0 0 0 1px var(--color-outline), 0 0 0 3px color-mix(in srgb, var(--color-shade) 6%, transparent);
+  --shadow-control-error: inset 0 0 0 1.5px var(--color-bad);
   --shadow-pop: 0 0 0 1px color-mix(in srgb, var(--color-shade) 8%, transparent), 0 1px 2px color-mix(in srgb, var(--color-shadow) 4%, transparent);
   --shadow-option: inset 0 0 0 1px var(--color-separator);
   --shadow-option-on: inset 0 0 0 1.5px var(--color-label);

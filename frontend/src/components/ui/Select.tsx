@@ -27,7 +27,7 @@ interface SelectProps<V extends string> {
 }
 
 const VARIANTS: Record<SelectVariant, string> = {
-  field: `${FIELD_CLASSES} h-9 w-full pr-3 pl-3 aria-expanded:shadow-field-focus`,
+  field: `${FIELD_CLASSES} h-9 w-full pr-3 pl-3 aria-expanded:shadow-control-focus`,
   filter: `${FILTER_CLASSES} max-w-full pr-2.5 pl-3`,
   inline: "h-7 rounded-nav bg-transparent px-2 text-callout text-label outline-none hover:bg-fill-plain-hover focus-visible:shadow-field-focus aria-expanded:bg-fill-plain-hover",
 };

@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { FILE_INPUT_CLASSES } from "@/components/ui/fieldStyles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
@@ -41,7 +42,7 @@ export function IdentityProviderSection({ scope, provider, onImported, onRemoveC
       <h3 className="m-0 text-body font-semibold">{SSO_TEXT.identityProvider}</h3>
       <Field label={SSO_TEXT.metadataFile}>
         {(control) => (
-          <input {...control} type="file" accept=".xml,application/xml,text/xml" onChange={(event) => void readFile(event)} className="text-body" />
+          <input {...control} type="file" accept=".xml,application/xml,text/xml" onChange={(event) => void readFile(event)} className={FILE_INPUT_CLASSES} />
         )}
       </Field>
       <div className="flex flex-wrap items-end gap-3">

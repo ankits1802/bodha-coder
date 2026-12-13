@@ -4,12 +4,10 @@ import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
+import { FILE_INPUT_CLASSES } from "@/components/ui/fieldStyles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TextArea } from "@/components/ui/Input";
 import { useAction } from "@/hooks/useAction";
-
-const FILE_BUTTON =
-  "text-subhead text-secondary file:mr-3 file:h-8 file:cursor-pointer file:rounded-full file:border-0 file:bg-fill file:px-4 file:text-body file:font-medium file:text-label";
 
 export interface ImportWords {
   title: string;
@@ -80,7 +78,7 @@ export function ImportDialog({ words, run, onClose, onImported }: ImportDialogPr
         </Field>
         <Field label={words.file}>
           {(control) => (
-            <input {...control} type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event)} className={FILE_BUTTON} />
+            <input {...control} type="file" accept=".csv,text/csv" onChange={(event) => void readFile(event)} className={FILE_INPUT_CLASSES} />
           )}
         </Field>
         {upload.error ? <InlineAlert tone="bad">{upload.error}</InlineAlert> : null}
