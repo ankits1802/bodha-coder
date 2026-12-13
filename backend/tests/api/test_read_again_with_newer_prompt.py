@@ -3,7 +3,7 @@ from sqlalchemy import update
 from app.ai.review import PROMPT_VERSION
 from app.core.db import SessionFactory
 from app.models import Analysis, Note
-from tests.builders import read_next_note, reviewed_note
+from tests.builders import maintenance, read_next_note, reviewed_note
 
 PAYER_UNCHANGED = "the payor has not changed since this note was read"
 
@@ -16,6 +16,7 @@ async def _detail(harness, practice, note_id: str) -> dict:
 
 async def _read_with(note_id: str, version: str) -> None:
     async with SessionFactory() as db:
+        await maintenance(db)
         note = await db.get_one(Note, note_id)
         await db.execute(update(Analysis).where(Analysis.id == note.current_analysis_id).values(prompt_version=version))
         await db.commit()

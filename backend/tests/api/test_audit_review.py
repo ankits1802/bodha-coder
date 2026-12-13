@@ -91,7 +91,7 @@ async def test_a_billed_lower_project_round_audits_at_bodhas_level_without_askin
     assert (await review_settings(harness, practice, ask_raise_approval=True)).status_code == 200
     project = await project_id(harness, practice)
     notes = await _project_notes(
-        harness, icd_catalog, practice, project, (1, 2), report=raise_report(), billed=LOWER_BILLED
+        harness, icd_catalog, practice, project, indexes=(1, 2), report=raise_report(), billed=LOWER_BILLED
     )
     round_ = await draw(harness, practice, {**ORANGE, "project_id": project})
     await check_all(harness, practice, round_)

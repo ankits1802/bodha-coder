@@ -127,11 +127,11 @@ async def test_a_database_error_while_claiming_leaves_the_worker_reading(
     await upload_note(harness, practice)
     claims: list[str] = []
 
-    async def failing_once(db):
+    async def failing_once(db, *, largest=None):
         claims.append("claim")
         if len(claims) == 1:
             raise error
-        return await claim_next(db)
+        return await claim_next(db, largest=largest)
 
     monkeypatch.setattr(worker, "claim_next", failing_once)
     deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(marisol_report()))

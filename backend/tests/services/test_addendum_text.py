@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from app.services.addendum_text import Answer, addendum_body, late_entry_header, signed_text, statement, topic_of
-from app.services.query_options import NOT_AGREED, offered_options
+from app.services.query_options import NOT_AGREED, NOT_APPLICABLE, offered_options
 
 CKD = {"key": "dx:N18.30", "text": "Stage not documented", "topic": "CKD, stable"}
 DIABETES = {
@@ -71,8 +71,8 @@ def test_a_suspected_diagnosis_is_never_offered_as_yes_or_no():
     ]
 
 
-def test_ruling_out_counts_as_not_agreeing_like_no():
-    assert {"No", "Ruled out", "Clinically undetermined", "Other"} == set(NOT_AGREED)
+def test_ruling_out_and_doesnt_apply_count_as_not_agreeing_like_no():
+    assert {"No", "Ruled out", "Clinically undetermined", "Other", NOT_APPLICABLE} == set(NOT_AGREED)
 
 
 def test_doesnt_apply_adds_no_line_even_with_a_reason_and_counts_as_not_agreed():
