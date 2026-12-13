@@ -134,6 +134,7 @@ async def send_request(
 
 async def _askable_note(db: AsyncSession, actor: Actor, note_id: str) -> Note:
     note = await note_for(db, actor, note_id)
+    refuse_audit_note(note)
     refuse_voided(note)
     refuse_query_sender(actor, note)
     refuse_provider_query(await db.get_one(Practice, note.practice_id))

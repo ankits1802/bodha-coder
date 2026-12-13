@@ -274,3 +274,15 @@ Tests: `backend/tests/codes/test_code_libraries.py`, `test_fees.py`, `tests/serv
 Amended by [0114](0114-note-size-assignment-and-cost-alert.md): a note of a bulk audit is never assigned automatically
 and is not counted as a coder's open notes; a project upload leaves out a file over the size limit before reading it
 and counts files left out on page one as too large or unreadable.
+
+## Amended 2026-12-13: an audit note is refused before the sender's role
+
+The first CI run of the merge found that compliance asking on an audit note was answered 403 by the sender check
+(`compliance_queries.refuse_query_sender`: compliance asks only from the compliance lane, and an audit note takes no
+lane), so the audit guard this record names for compliance's ask was never reached. `addenda._askable_note` now calls
+`refuse_audit_note` right after it finds the note, before the voided, role and question checks, so Ask for addendum
+and Ask again answer every sender the same 409 `AUDIT_NOTE_REFUSAL`; a note of another practice is still 404 first.
+`send_request` keeps its own call where the request is created.
+
+Files: `backend/app/services/addenda.py`. Tests: `backend/tests/api/test_audit_provider_guard.py` (compliance's ask
+refused with the audit refusal and nothing sent).

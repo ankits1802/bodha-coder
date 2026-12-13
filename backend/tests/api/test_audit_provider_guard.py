@@ -86,7 +86,7 @@ async def test_compliance_asking_on_an_audit_note_is_refused(harness, icd_catalo
         f"/api/notes/{note_id}/ask", headers=compliance, json={"questions": [QUESTION], "channel": "email"}
     )
 
-    assert asked.status_code == 409
+    assert (asked.status_code, asked.json()["message"]) == (409, AUDIT_NOTE_REFUSAL)
     assert await _requests_for(note_id) == 0
 
 
