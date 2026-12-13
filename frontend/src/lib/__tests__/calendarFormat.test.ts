@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTH_NAMES, WEEKDAY_NAMES, formatCalendarDay, formatMonthYear, parseCalendarDay } from "@/lib/format";
+import { MONTH_NAMES, WEEKDAY_NAMES, formatCalendarDay, formatDateTime, formatInstantDay, formatMonthYear, parseCalendarDay } from "@/lib/format";
 
 describe("parseCalendarDay", () => {
   it("reads the app's own day format, with or without a weekday", () => {
@@ -30,6 +30,21 @@ describe("parseCalendarDay", () => {
   it("reads back what formatCalendarDay writes", () => {
     expect(parseCalendarDay(formatCalendarDay("2026-09-03", "year"))).toBe("2026-09-03");
     expect(parseCalendarDay(formatCalendarDay("2024-02-29", "long"))).toBe("2024-02-29");
+  });
+});
+
+describe("one written day", () => {
+  it("writes every month in three letters, September included, with or without the year", () => {
+    expect(formatCalendarDay("2026-09-14", "year")).toBe("14 Sep 2026");
+    expect(formatCalendarDay("2026-09-14")).toBe("14 Sep");
+    expect(formatCalendarDay("2026-12-12")).toBe("12 Dec");
+    expect(formatCalendarDay("2026-06-03", "year")).toBe("3 Jun 2026");
+    expect(formatCalendarDay("2026-09-14", "long")).toBe("Mon 14 Sep 2026");
+  });
+
+  it("writes an instant's day and time the same way", () => {
+    expect(formatInstantDay("2026-09-14T12:00:00Z")).toBe("14 Sep");
+    expect(formatDateTime("2026-09-14T12:00:00Z")).toMatch(/^14 Sep, \d{2}:\d{2}$/);
   });
 });
 
