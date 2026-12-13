@@ -5764,6 +5764,7 @@ export interface components {
             provider_name?: string;
             repeat?: components["schemas"]["ElementComparison"];
             runs?: components["schemas"]["ClaimElements"][];
+            schema_fallbacks?: number;
             service_date?: string;
         };
         EvalCaseRow: {
@@ -5826,6 +5827,7 @@ export interface components {
             modifiers?: components["schemas"]["Rate"];
             place_of_service?: components["schemas"]["Rate"];
             procedures?: components["schemas"]["Rate"];
+            schema_fallbacks?: number;
             scored?: number;
             units?: components["schemas"]["Rate"];
         };
@@ -7584,7 +7586,7 @@ export interface components {
             ask_raise_approval: boolean;
             auto_assign: boolean;
             auto_assign_coders: string[];
-            count_multiple_morbidities: boolean;
+            practice_coder_conventions: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;
@@ -7594,7 +7596,7 @@ export interface components {
             ask_raise_approval: boolean;
             auto_assign?: boolean;
             auto_assign_coders?: string[];
-            count_multiple_morbidities?: boolean;
+            practice_coder_conventions?: boolean;
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;

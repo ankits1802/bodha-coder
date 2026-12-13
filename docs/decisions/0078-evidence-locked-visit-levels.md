@@ -103,3 +103,7 @@ Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the 
   medication review and a referral at Low; and, while the practice keeps the convention on, multiple morbidities
   requiring intensive management at High. Each counts only with a quote found in the note.
 - `PROMPT_VERSION` 2026.12.3.
+
+## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
+
+Problems only listed (`no_plan`) or managed by another professional (`managed_elsewhere`) no longer pool into one Low problem; a problem with a generic plan still does.

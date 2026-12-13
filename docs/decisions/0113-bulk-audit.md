@@ -372,3 +372,7 @@ now dated 2022), `tests/api/test_audit_code_sets.py` (upload
 refusal at 2022-09-30 and 2022-10-01, Claims to revert for 2023 and 2024 notes read through the API),
 `test_audit_reports.py`; frontend fixtures `ProjectProgress.test.tsx`, `projectFolders.test.ts`,
 `uploadEdits.test.ts`.
+
+## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
+
+Dates of service before 1 Jan 2023 are refused at upload, in the preview, at intake and before the model call: "Visit levels before 1 Jan 2023 follow the older E/M rules". October to December 2022 visits are no longer read under the 2023 rules.

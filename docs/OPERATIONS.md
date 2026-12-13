@@ -114,10 +114,12 @@ signs out, so each run's sessions stay refreshable for 7 days unused like any ot
 
 Symptoms: notes land in Failed with "The Gemini account has no credits left (HTTP 402)." (no retry)
 or "Gemini … failed after retries (…)" (an outage: tried `AI_MAX_ATTEMPTS` times, 30 seconds and 2 minutes
-apart, then failed). A quota refusal never fails a note: the worker and reader logs show `met the model's
+apart, then failed). A quota refusal does not spend an attempt: the worker and reader logs show `met the model's
 quota; reads pause` warnings, each process pauses its reads for 60 seconds, doubling with each refusal in a row
 up to 15 minutes, and the note is queued again without spending an attempt
-([0111](decisions/0111-parallel-reading.md)). `QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
+([0111](decisions/0111-parallel-reading.md)), until it has been refused `AI_QUOTA_REFUSALS` (12) times or for
+`AI_QUOTA_HOURS` (24): then it fails with "The model's quota refused this read again and again for 24 hours"
+([0117](decisions/0117-engine-fixes-after-review.md)). Tokens a refused or cut answer spent are kept on its analysis. `QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
 the queue-stuck alarm may fire while every read is paused.
 
 1. In the Google Cloud console for the project that holds the key in `bodha/staging/gemini-api-key`

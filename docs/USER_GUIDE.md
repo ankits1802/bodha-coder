@@ -139,8 +139,11 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   holds **Ask the provider to accept a lower visit level** (on to begin with), **Ask the provider to approve
   a higher visit level** (off), **Sample of level-correct notes** (5%) and **Sample of billed-lower notes**
   (10%), each chosen as **2%**, **5%** or **10%**, or **Other** to type any whole number from 0 to 100,
-  **Pass mark** (95%), and **Count multiple morbidities requiring intensive management as High** (on: the
-  practice coders' convention, not the AMA table; see the **Visit level** row); see
+  **Pass mark** (95%), and **Count the practice coders' rows: multiple morbidities, medication review, IV
+  fluids, referral and wound debridement** (on: the practice coders' conventions, not the AMA table; multiple
+  morbidities count as High problems only for three different conditions each with its own change of
+  treatment, order or transfer at a nursing facility or hospital visit, and the wound row only for four or
+  more chronic wounds debrided sharply to bone); see
   [Sampled approval](#sampled-approval). **Assign new notes to coders automatically** (off to begin with)
   gives each note Bodha has read, as it becomes ready, to the active coder with the fewest open notes, taking
   turns when they are level. **Coders** under it (folded; **All coders** or "2 of 5 coders") lets you switch
@@ -473,8 +476,10 @@ opens it.
    nothing to send opens with one ready to write); the provider answers those in their own words. Under each one you may pick a **quote from the
    note** (a finding's evidence, or text you selected in the note before opening the dialog) so the
    provider sees what you are asking about. Questions stay neutral: Bodha refuses one that mentions
-   payment or names any code (CPT, HCPCS or ICD-10-CM), also when you reword one of Bodha's questions,
-   and the same question twice on a note while it is waiting or answered without new documentation.
+   payment or names any code (CPT, HCPCS or ICD-10-CM), or speaks of billing, coders, coding, visit levels
+   (such as "level 4"), complexity, audits, CMS, denials, insurers, modifiers or payers, whether you wrote
+   it, reworded one of Bodha's questions or send one as Bodha wrote it (edit it, then send), and the same
+   question twice on a note while it is waiting or answered without new documentation.
 3. **Send by** **Text message** or **Email**; both carry a **Secure link**. Text message is offered only
    when the practice can send texts.
 4. **While waiting**: **Hold the claim until answered** or **Allow approval before an answer**, then
@@ -589,7 +594,8 @@ Review queue, Today, the morning email and Insights' figures.
 2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
-   billed outside the project's codes, or dated where Bodha has no code set (before 1 Oct 2022) are counted and
+   billed outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
+   rules) are counted and
    left out. A file already in the Review queue can still be read into a project,
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**. Every file goes under the project's provider.
@@ -903,7 +909,9 @@ upload**) to be taken there with the files.
    else the provider's usual place (marked **Check** when most files read another place); and the visit
    type is left at **Automatic**: Bodha sets it from the billed visit code when the note is stored (99304
    to 99306 an initial visit, 99307 to 99310 a subsequent visit, 99202 to 99205 a new patient, 99211 to 99215
-   established), and keeps a visit type you choose for the row. The note's **History** says which. The place is never assumed before page one is read,
+   established), and keeps a visit type you choose for the row. The note's **History** says which. A visit type
+   taken from the billed code is checked against the note when it is read: a note that shows a follow-up visit
+   billed as initial gets a different-family suggestion. The place is never assumed before page one is read,
    and choosing a provider never replaces a place page one read or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
    **Payor for all** (recommended, never required) and **Visit type** in one go.
@@ -917,8 +925,8 @@ upload**) to be taken there with the files.
    and use **Replace PDF** instead), **Left out** (Bodha cannot
    take the file, and the row says why, for example "Too large: 52 MB, limit 40 MB" or "locked.pdf is password
    protected; save it without a password"), **No code set** (the date of service read from the file is one Bodha
-   has no ICD-10-CM code set for, before 1 Oct 2022; the row says so and the file is left out unless you correct a
-   misread date) or **Optional** (no billed codes). Changing one value clears **Check** for that value only.
+   cannot read: before 1 Jan 2023, when visit levels followed the older E/M rules, or with no ICD-10-CM code set;
+   the row says so and the file is left out unless you correct a misread date) or **Optional** (no billed codes). Changing one value clears **Check** for that value only.
    **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.
    **Add files** below the table adds more.

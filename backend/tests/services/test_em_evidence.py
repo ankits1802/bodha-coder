@@ -57,11 +57,11 @@ def test_an_effect_is_a_response_or_a_measured_value_not_the_dose(effect, drug, 
     assert effect_assessed(effect, drug) is assessed
 
 
-def test_two_problems_only_listed_without_plans_count_as_one_low_problem():
+def test_two_problems_only_listed_without_plans_never_count():
     em = EmReview(
         code="99309", problems=[_problem("Hypertension", "stable_chronic"), _problem("Diabetes", "stable_chronic")]
     )
-    assert count_evidence(em).problems == "Low"
+    assert count_evidence(em).problems is None
     assert [why for _, _, why in _why(em, "problems")] == ["no_plan", "no_plan"]
     planned = EmReview(
         code="99309",

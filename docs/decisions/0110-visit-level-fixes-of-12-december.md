@@ -235,3 +235,7 @@ The Visit level row is gone from note review. Each table's `component` shows on 
 99309" and in the Status of the element table under Evidence in the note; the `checklist` lines show inside
 their table's row in Why; the `recommendation` leads "What 99309 needs" (or "What the next level needs") in
 Why. `VisitLevelNotes.tsx` is removed.
+
+## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
+
+Multiple morbidities count in the Problems table only, for three different conditions each with its own active change, on nursing facility and hospital visits; the risk kind is gone. Medication review, IV fluids, referral and the wound row sit behind the renamed setting `practice_coder_conventions`. Drug names read in order and never as a condition or a drug class. The wound row needs four counted chronic wounds, bone and a sharp debridement, never a refused one. The visit type from the billed code is confirmed from the note. Listed and managed-elsewhere problems never count. The audit drops level numbers, complexity and above-the-documentation claims, and stored audit rows are aligned when read.

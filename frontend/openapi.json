@@ -8205,6 +8205,10 @@
             "title": "Runs",
             "type": "array"
           },
+          "schema_fallbacks": {
+            "title": "Schema Fallbacks",
+            "type": "integer"
+          },
           "service_date": {
             "title": "Service Date",
             "type": "string"
@@ -8552,6 +8556,10 @@
           "procedures": {
             "$ref": "#/components/schemas/Rate",
             "title": "Procedures"
+          },
+          "schema_fallbacks": {
+            "title": "Schema Fallbacks",
+            "type": "integer"
           },
           "scored": {
             "title": "Scored",
@@ -20463,8 +20471,8 @@
             "title": "Auto Assign Coders",
             "type": "array"
           },
-          "count_multiple_morbidities": {
-            "title": "Count Multiple Morbidities",
+          "practice_coder_conventions": {
+            "title": "Practice Coder Conventions",
             "type": "boolean"
           },
           "sample_pass_percent": {
@@ -20486,7 +20494,7 @@
           "sample_percent_correct",
           "sample_percent_lower",
           "sample_pass_percent",
-          "count_multiple_morbidities",
+          "practice_coder_conventions",
           "auto_assign",
           "auto_assign_coders"
         ],
@@ -20518,9 +20526,9 @@
             "title": "Auto Assign Coders",
             "type": "array"
           },
-          "count_multiple_morbidities": {
+          "practice_coder_conventions": {
             "default": true,
-            "title": "Count Multiple Morbidities",
+            "title": "Practice Coder Conventions",
             "type": "boolean"
           },
           "sample_pass_percent": {

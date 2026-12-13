@@ -210,3 +210,7 @@ interrupted run stayed "running" for six hours and blocked a new one. The worker
 marked running on its first evaluation tick after it starts (`schedule.evaluation_job`): worker deployments
 stop the old task before the new one starts, and the reader never runs evaluations, so a running run at that
 moment has no process left. Later ticks keep the six-hour rule. Tests in `tests/api/test_evaluation_runs.py`.
+
+## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
+
+A top-up call over the quota no longer stops the read: the first call's sections are kept and the missing ones failed, with the tokens spent recorded. A read the quota refuses fails after 12 refusals or 24 hours (`AI_QUOTA_REFUSALS`, `AI_QUOTA_HOURS`).
