@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { SAMPLE_CHECK_TEXT } from "../../src/components/shared/sample-check/strings";
-import { REVIEW_TEXT } from "../../src/features/note-review/strings";
+import { SHARED_TEXT } from "../../src/components/shared/strings";
 import { QUEUE_TEXT } from "../../src/features/queue/strings";
 import { TODAY_TEXT } from "../../src/features/today/strings";
 import type { GroupRound } from "../../src/lib/api/types";
@@ -75,5 +75,5 @@ test("a coder draws a sample of level-correct notes, marks it right and approves
   const [first] = day.notes;
   await page.goto(notePath(first?.id ?? ""));
   await expect(heading(page, first?.patient ?? "")).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: REVIEW_TEXT.banner.approved }).first()).toBeVisible();
+  await expect(page.locator("header").getByText(SHARED_TEXT.noteStatus.approved, { exact: true })).toBeVisible();
 });

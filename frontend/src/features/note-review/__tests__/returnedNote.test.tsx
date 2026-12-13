@@ -14,7 +14,7 @@ function header(overrides: Partial<NoteHeader>): NoteHeader {
 }
 
 function renderBanner(note: NoteHeader) {
-  render(<StatusBanner note={note} reason={null} onRetry={null} onReopen={null} retryPending={false} canRestore={false} onRestored={vi.fn()} />);
+  render(<StatusBanner note={note} reason={null} onRetry={null} retryPending={false} canRestore={false} onRestored={vi.fn()} />);
 }
 
 describe("a note compliance returned", () => {

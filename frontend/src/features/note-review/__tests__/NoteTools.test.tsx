@@ -4,6 +4,7 @@ import { downloadAuditPackage } from "@/lib/api/defensibility";
 import { downloadWordOriginal } from "@/lib/api/notes";
 import type { NoteHeader } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
+import { headingStatus } from "../components/NoteHeading";
 import { NoteTools } from "../components/NoteTools";
 import type { ReviewPermissions } from "../permissions";
 
@@ -39,7 +40,7 @@ function header(wordOriginal: boolean): NoteHeader {
 }
 
 function renderTools(note: NoteHeader, permissions: ReviewPermissions = NOTHING) {
-  return render(<NoteTools note={note} permissions={permissions} readAgain={null} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+  return render(<NoteTools note={note} permissions={permissions} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
 }
 
 describe("NoteTools downloads", () => {
@@ -53,7 +54,7 @@ describe("NoteTools downloads", () => {
     const { rerender } = renderTools(header(false));
     expect(screen.queryByRole("button", { name: WORD })).not.toBeInTheDocument();
 
-    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: WORD })).toBeInTheDocument();
   });
@@ -94,11 +95,26 @@ describe("NoteTools read again", () => {
     const onReadAgain = vi.fn();
     const permissions = { ...NOTHING, readAgain: true };
     const { rerender } = render(
-      <NoteTools note={header(false)} permissions={permissions} readAgain="prompt" readAgainPending={false} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />,
+      <NoteTools note={header(false)} permissions={permissions} readAgain="prompt" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Read again" }));
     expect(onReadAgain).toHaveBeenCalledTimes(1);
-    rerender(<NoteTools note={header(false)} permissions={permissions} readAgain="payer" readAgainPending={false} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />);
+    rerender(<NoteTools note={header(false)} permissions={permissions} readAgain="payer" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Read again with this payor" })).toBeInTheDocument();
+  });
+});
+
+describe("a settled note", () => {
+  it("offers Reopen among the note's tools, where a banner would only repeat the status", () => {
+    const onReopen = vi.fn();
+    render(<NoteTools note={header(false)} permissions={NOTHING} readAgain={null} pending={false} onReopen={onReopen} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    expect(onReopen).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows billed too high in the header in the bad tone, as the queue and Today do", () => {
+    const note = { ...header(false), lane: "coder", lane_reason: "code_changes", headline: "Billed too high", project: null } as NoteHeader;
+    expect(headingStatus(note, "lower")).toEqual({ tone: "bad", label: "Billed too high" });
+    expect(headingStatus({ ...note, status: "approved" } as NoteHeader, "lower")).toEqual({ tone: "ok", label: "Approved" });
   });
 });

@@ -1,4 +1,4 @@
-import type { NoteDetail } from "@/lib/api/types";
+import type { EmAction, NoteDetail } from "@/lib/api/types";
 import { readAgainReason, type ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
 import { AuditLine } from "./AuditLine";
@@ -15,18 +15,24 @@ interface ReviewHeaderProps {
   onReload: () => void;
 }
 
+function emActionOf(detail: NoteDetail): EmAction | null {
+  const action = detail.findings.find((finding) => finding.kind === "em")?.action;
+  return action ? (action as EmAction) : null;
+}
+
 export function ReviewHeader({ detail, placeLabel, permissions, actions, onReload }: ReviewHeaderProps) {
   return (
     <div data-usage-step="summary" className="flex flex-none flex-col gap-3.5 bg-surface px-4 pt-5 pb-4 sm:px-7">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <NoteHeading note={detail.note} placeLabel={placeLabel} />
+        <NoteHeading note={detail.note} placeLabel={placeLabel} emAction={emActionOf(detail)} />
         <NoteTools
           note={detail.note}
           permissions={permissions}
           readAgain={readAgainReason(detail)}
-          readAgainPending={actions.pending}
+          pending={actions.pending}
           onVisitType={(visitType) => void actions.changeVisitType(visitType)}
           onReadAgain={() => void actions.retry()}
+          onReopen={permissions.reopen ? () => void actions.reopen() : null}
           onChanged={onReload}
         />
       </div>
@@ -34,7 +40,6 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, onReloa
         note={detail.note}
         reason={detail.failure}
         onRetry={permissions.retry ? () => void actions.retry() : null}
-        onReopen={permissions.reopen ? () => void actions.reopen() : null}
         retryPending={actions.pending}
         canRestore={permissions.restore}
         onRestored={onReload}

@@ -6,6 +6,7 @@ import type { NoteDetail, NoteProject } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
 import { approveLabel } from "../components/ClaimActions";
 import { AuditLine } from "../components/AuditLine";
+import { headingStatus } from "../components/NoteHeading";
 import { StatusBanner } from "../components/StatusBanner";
 import { reviewPermissions, withAuditLimits } from "../permissions";
 import { providerStepLine } from "../providerStep";
@@ -41,12 +42,14 @@ describe("a note read for a bulk audit", () => {
     expect(providerStepLine(detail(null), practice)).not.toBeNull();
   });
 
-  it("can be reopened once audited and shows the audited level and who confirmed it", () => {
+  it("can be reopened once audited and says once, in the header, the audited level and who confirmed it", () => {
     const audited = detail({ ...PROJECT, verdict: VERDICT }, "audited");
     expect(withAuditLimits(reviewPermissions("coder", audited), audited).reopen).toBe(true);
-    render(<StatusBanner note={audited.note} reason={null} onRetry={null} onReopen={() => undefined} retryPending={false} canRestore={false} onRestored={() => undefined} />);
-    expect(screen.getByText("Audited at 99309 by Casey Coder")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    expect(headingStatus(audited.note, null)).toEqual({ tone: "ok", label: "Audited at 99309 by Casey Coder" });
+    const { container } = render(
+      <StatusBanner note={audited.note} reason={null} onRetry={null} retryPending={false} canRestore={false} onRestored={() => undefined} />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("links an auditor to the project and a coder to the project's review queue", () => {

@@ -18,7 +18,7 @@ const NOTE = {
 
 function banner(canRestore: boolean, onRestored = vi.fn()) {
   return render(
-    <StatusBanner note={NOTE} reason={null} onRetry={null} onReopen={null} retryPending={false} canRestore={canRestore} onRestored={onRestored} />,
+    <StatusBanner note={NOTE} reason={null} onRetry={null} retryPending={false} canRestore={canRestore} onRestored={onRestored} />,
   );
 }
 

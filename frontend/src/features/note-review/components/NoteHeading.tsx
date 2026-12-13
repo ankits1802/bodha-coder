@@ -1,17 +1,24 @@
-import { noteStatus } from "@/components/shared/noteStatus";
+import { noteStatus, type NoteStatusView } from "@/components/shared/noteStatus";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { NoteHeader } from "@/lib/api/types";
+import type { EmAction, NoteHeader } from "@/lib/api/types";
 import { formatCalendarDay, formatDueIn } from "@/lib/format";
 import { REVIEW_TEXT } from "../strings";
 
 interface NoteHeadingProps {
   note: NoteHeader;
   placeLabel: string;
+  emAction: EmAction | null;
 }
 
-export function NoteHeading({ note, placeLabel }: NoteHeadingProps) {
+export function headingStatus(note: NoteHeader, emAction: EmAction | null): NoteStatusView {
+  const status = noteStatus({ ...note, em_action: emAction });
+  const verdict = note.status === "audited" ? note.project?.verdict : null;
+  return verdict ? { ...status, label: REVIEW_TEXT.banner.audited(verdict.code, verdict.by) } : status;
+}
+
+export function NoteHeading({ note, placeLabel, emAction }: NoteHeadingProps) {
   const due = formatDueIn(note.due_at);
-  const status = noteStatus(note);
+  const status = headingStatus(note, emAction);
   const parts = [
     REVIEW_TEXT.ageSex(note.patient_age, note.patient_sex),
     REVIEW_TEXT.seen(formatCalendarDay(note.service_date, "long")),

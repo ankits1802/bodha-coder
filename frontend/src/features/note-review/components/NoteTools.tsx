@@ -21,9 +21,10 @@ interface NoteToolsProps {
   note: NoteHeader;
   permissions: ReviewPermissions;
   readAgain: ReadAgainReason | null;
-  readAgainPending: boolean;
+  pending: boolean;
   onVisitType: (visitType: string) => void;
   onReadAgain: () => void;
+  onReopen: (() => void) | null;
   onChanged: () => void;
 }
 
@@ -36,7 +37,7 @@ const VOID_TEXT = {
   invalid: words.voidTooShort,
 };
 
-export function NoteTools({ note, permissions, readAgain, readAgainPending, onVisitType, onReadAgain, onChanged }: NoteToolsProps) {
+export function NoteTools({ note, permissions, readAgain, pending, onVisitType, onReadAgain, onReopen, onChanged }: NoteToolsProps) {
   const router = useRouter();
   const [voiding, setVoiding] = useState(false);
   const visitTypes: readonly string[] = VISIT_TYPES.includes(note.visit_type as (typeof VISIT_TYPES)[number])
@@ -57,8 +58,13 @@ export function NoteTools({ note, permissions, readAgain, readAgainPending, onVi
       ) : null}
       {permissions.setPayer ? <PayerSelect noteId={note.id} payer={note.payer} onChanged={onChanged} /> : null}
       {permissions.readAgain && readAgain ? (
-        <Button size="sm" onClick={onReadAgain} pending={readAgainPending}>
+        <Button size="sm" onClick={onReadAgain} pending={pending}>
           {words.readAgain[readAgain]}
+        </Button>
+      ) : null}
+      {onReopen ? (
+        <Button size="sm" onClick={onReopen} pending={pending}>
+          {REVIEW_TEXT.banner.reopen}
         </Button>
       ) : null}
       {note.word_original ? (
