@@ -31,19 +31,21 @@ Findings were sorted four ways before any change:
 | chevron | Folded rows mixed a right chevron that turns down, a right chevron that rotates 90° and a left-placed chevron with the down chevron of `Disclosure` | Compliance (Flagged providers, Copied text and its patterns), HQ Spend, Security (two-step roles), provider dialog (More), provider page (Questions), Bulk audit flags and notes | `FoldChevron` in `components/ui/Chevron`: a down chevron at the right edge that turns over as the row opens, used by `Disclosure` and every in-place expander | Done |
 | duplicate-label | A field label repeated the heading right above it ("Comment" over "Comment on the note"; a finding's "Comment" row over "Comment on …") | Note review, every role | `Field` takes `labelHidden`: the label stays the field's accessible name and is not drawn twice | Done |
 | number-alignment | A stat label that wraps pushed its figure below the figures beside it | Today (Waiting on provider more than 2 days), HQ Overview, Spend, Plan | `StatGrid` cells share their rows (CSS subgrid), so labels, figures and notes line up across a row | Done |
-| wrap | Stat labels with a dot never wrapped and ran into the next cell | Today on a phone, Today checks | The labelled dot wraps inside its cell | To do |
+| wrap | Stat labels with a dot never wrapped and ran into the next cell | Today on a phone, Today checks | The labelled dot wraps inside its cell | Done |
 | helper-sentence | Help showed every topic as an open card of prose | Help, every role | One panel of accordion rows, each topic folded | Done |
-| other | A second typeface: monospace for the Entity ID, Reply URL, certificate fingerprints, host key and DNS record | Settings → Security, organization Single sign-on, Clearinghouse, Domains | System font with tabular figures | To do |
-| empty-state | Empty states came in four forms: bare text on the page, centred in a tall card, a small left-aligned line, an untitled card | Bulk audit, Remittances, Compliance, Insights Overview and Usage, Visit levels, HQ Usage and Spend, Intake, Domains | One `EmptyState` in its panel; a compact size for a list inside a panel | To do |
-| wrap | Names, dates, times, "1 / 10" and code chips broke over two lines while other columns had room | Review queue, Ready to bill, Setup providers, HQ Practices, Activity, Access log, Spend, Team, Today's Up next | Short values do not wrap; inner table cells take 12 px padding, the outer ones keep 16 px | To do |
-| number-alignment | Counts such as "0 of 1" left-aligned | Training, Quality blind audits | Right-aligned, tabular | To do |
-| other | Native "Choose File / No file chosen" control | Settings → Security and organization Single sign-on (metadata file) | The same file button the CSV import uses | To do |
-| button-height | Text fields 38 px tall beside 36 px buttons | Recovery codes, Metadata URL with Fetch, Domain with Claim | Fields and medium buttons share one height | To do |
-| card-style | The search field was a grey fill while the filters beside it are white with a border | Review queue, Access log, HQ Activity | Search takes the filter style | To do |
-| spacing | The header action sat on the title line on some pages and on the subtitle line on others | Today, Review queue, Ready to bill, Bulk audit, Inbox | Header actions centre on the title line | To do |
-| heading-scale | Section headings outside a panel were drawn four ways (title3 semibold with or without tracking, title3 bold, headline) | Today, Bulk audit project, Plan, HQ Overview | `SectionHeader` in `components/ui` | To do |
-| wording | Plurals: "1 notes", "1 practices" | Compliance, HQ Organizations | Counted words | To do |
-| table | Row actions mixed an underlined text button with plain buttons and `···` menus | Organization admins (Remove) | Plain small buttons for row actions | To do |
+| other | A second typeface: monospace for the Entity ID, Reply URL, certificate fingerprints, host key and DNS record | Settings → Security, organization Single sign-on, Clearinghouse, Domains | System font with tabular figures | Done |
+| empty-state | Empty states came in four forms: bare text on the page, centred in a tall card, a small left-aligned line, an untitled card | Bulk audit, Remittances, Compliance, Insights Overview and Usage, Visit levels, HQ Usage and Spend, Intake, Domains | One `EmptyState`; `RemoteView` takes `panel` for a page's list; a small size for a list among other things in a panel | Done |
+| wrap | Names, dates, times, "1 / 10" and code chips broke over two lines while other columns had room | Review queue, Ready to bill, Setup providers, HQ Practices, Activity, Access log, Spend, Team, Today's Up next | Short values do not wrap; inner table cells take 12 px padding, the outer ones keep 16 px | Done |
+| number-alignment | Counts such as "0 of 1" left-aligned | Training, Quality blind audits | Kept: the Coded columns are already right-aligned in tabular figures (`AssignedTable`, `SampleTable`) | Kept |
+| other | Native "Choose File / No file chosen" control | Settings → Security and organization Single sign-on (metadata file) | `FILE_INPUT_CLASSES`, the file button the CSV import already used | Done |
+| button-height | Text fields 38 px tall beside 36 px buttons | Recovery codes, Metadata URL with Fetch, Domain with Claim | A field's ring is drawn inside its box (`--shadow-control`), so both are 36 px | Done |
+| card-style | The search field was a grey fill while the filters beside it are white with a border | Review queue, Access log, HQ Activity | Search takes the filter style | Done |
+| spacing | The header action sat on the title line on some pages and on the subtitle line on others | Today, Review queue, Ready to bill, Bulk audit, Inbox | Header actions centre on the title line | Done |
+| heading-scale | Section headings outside a panel were drawn four ways (title3 semibold with or without tracking, title3 bold, headline) | Today, Bulk audit project, Plan, HQ Overview | `SectionHeader` in `components/ui` | Done |
+| wording | Plurals: "1 notes", "1 practices" | Compliance, HQ Organizations | Counted words | Done |
+| table | Row actions mixed an underlined text button with plain buttons and `···` menus | Organization admins (Remove) | Plain small buttons for row actions (also a charge's Edit and Remove) | Done |
+| chevron | A link row's › fell onto a line of its own when the row's facts wrapped | Today's Up next (phone and 1,280 px), My notes, Compliance flagged and copied notes, provider days | `LinkRow`: the facts wrap inside, the › stays at the right edge | Done |
+| form | Segmented controls stretched their grey track across a form or page column with the segments at the left | Clearinghouse, Team's role filter | Segmented controls are as wide as their segments | Done |
 | card-style | Card insets of 16, 18, 20 and 24 px | Every screen | Not done: 18 px rows and 20 px stat cells follow DESIGN.md and the canvas; aligning every inset is a layout change for each screen, left for a separate pass | Not done |
 | purple | Purple outside the primary button | none found | | Kept |
 | left-bar | Accent bars at a card's left edge | none found | | Kept |
@@ -57,7 +59,7 @@ CDI on the provider note; coder on the coder and ready notes; compliance on the 
 | Kind | Issue | Fix | Status |
 |---|---|---|---|
 | duplicate-label | "Comment" heading over the field label "Comment on the note" | Label hidden, still the field's name | Done |
-| chevron | "What 99214 needs" on a phone without a chevron beside rows that have one | It is a `Disclosure`; the summary truncated the row on a phone | To do |
+| chevron | "What 99214 needs" on a phone without a chevron beside rows that have one | Kept: the row is a `Disclosure` and carries its chevron; the picture was cut at the row | Kept |
 | heading-scale | "Comment" smaller than "Audit readiness" and "Why 99214" | Kept: the canvas draws Comment as a 14 px semibold label over its field, not a section title | Kept |
 | helper-sentence | "Why 99214" reasoning is an open paragraph | Kept: DESIGN.md's Overview puts the reasoning sentence open with the tables folded below it | Kept |
 | heading-scale | Uppercase "Suggested code" beside sentence-case headings; "Coded by provider" in a borderless grey tile | Kept: both are drawn as the canvas and DESIGN.md specify | Kept |
@@ -82,10 +84,10 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, viewer, red
 | Kind | Issue | Fix | Status |
 |---|---|---|---|
 | number-alignment | "Waiting on provider more than 2 days" wraps and drops its 0 below the others | Subgrid stat rows | Done |
-| wrap | "Billed lower samples to check" runs into the next cell on a phone | Dot labels wrap | To do |
-| wrap | Up next row: "Elena Varga · Office · seen 25 Nov" wraps, and the due time and › fall to a line of their own | Up next and Being read take the full width each below 1,440 px; the row keeps its line | To do |
-| spacing | Get set up: the feature switches start left of the step names, so they read as steps | Switches indented to the step text | To do |
-| heading-scale | "Up next", "Being read", "Assigned to you" at 20 px outside their cards, "Get set up" at 17 px inside | `SectionHeader` for the three outside; Get set up keeps its panel header | To do |
+| wrap | "Billed lower samples to check" runs into the next cell on a phone | Dot labels wrap | Done |
+| wrap | Up next row: "Elena Varga · Office · seen 25 Nov" wraps, and the due time and › fall to a line of their own | Up next and Being read take the full width each below 1,440 px, and `LinkRow` keeps the › at the right edge | Done |
+| spacing | Get set up: the feature switches start left of the step names, so they read as steps | Switches indented to the step text | Done |
+| heading-scale | "Up next", "Being read", "Assigned to you" at 20 px outside their cards, "Get set up" at 17 px inside | `SectionHeader` for the three outside; Get set up keeps its panel header | Done |
 | duplicate-label | "1 due within a day" under every lane; "0 due within a day" eight times when empty | Not done: the note is the lane's second figure; hiding zero drops it | Not done |
 | other | "Hide" only once providers are in | Kept: DESIGN.md (First steps) | Kept |
 | duplicate-label | Viewer: Upload notes (primary) and "Upload more" beside Being read | Not done: one is the page action, the other the panel's link; both are specified | Not done |
@@ -97,8 +99,8 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, phone.
 
 | Kind | Issue | Fix | Status |
 |---|---|---|---|
-| wrap | "Owen / Halvorsen", "Elena / Varga" and code chips wrap while Assigned is empty | Names and code lists do not wrap; tighter inner padding | To do |
-| card-style | Search field grey, filters white with a border | Search takes the filter style | To do |
+| wrap | "Owen / Halvorsen", "Elena / Varga" and code chips wrap while Assigned is empty | Names and code lists do not wrap; tighter inner padding | Done |
+| card-style | Search field grey, filters white with a border | Search takes the filter style | Done |
 | helper-sentence | "5 notes, sorted by when they're due" | Not done: the sort is a state the page shows nowhere else (Due date is a filter, not the sort) | Not done |
 | other | Review next is secondary while Today's Start reviewing is primary | Kept: the queue's one action leads to the same place as a row; Today carries the primary (DESIGN.md) | Kept |
 | empty-state | Assigned blank, Suggested "—" | Not done: an unassigned note shows no avatar by design; a dash in every row adds noise | Not done |
@@ -110,7 +112,7 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, phone.
 
 | Screen | Kind | Issue | Fix | Status |
 |---|---|---|---|---|
-| Bulk audit (empty) | empty-state | "No projects yet" as bare text | In the panel's empty state | To do |
+| Bulk audit (empty) | empty-state | "No projects yet" as bare text | In the panel's empty state | Done |
 | Upload notes | helper-sentence | "PDF or Word (.docx), as many as you like" | Kept: DESIGN.md (Drop area) | Kept |
 | Upload notes | card-style | Dashed drop area inside a card | Kept: DESIGN.md (Drop area) | Kept |
 | Upload notes (no providers) | helper-sentence | "Add a provider in Practice setup first." | Not done: it states why the page cannot be used and carries its button | Not done |
@@ -120,9 +122,9 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, phone.
 
 | Kind | Issue | Fix | Status |
 |---|---|---|---|
-| wording | "1 notes" | Counted word | To do |
+| wording | "1 notes" | Counted word | Done |
 | chevron | Flagged providers and Copied text rows turned a right chevron down | `FoldChevron` | Done |
-| empty-state | "Nothing waiting for compliance" bare while Flagged providers and Copied text are cards | In a panel | To do |
+| empty-state | "Nothing waiting for compliance" bare while Flagged providers and Copied text are cards | In a panel | Done |
 | button-height | Open note, Keep as billed (plain), Ask for addendum (secondary) and Confirm and approve (primary) in one row | Kept: three ranks of one action group | Kept |
 | helper-sentence | The critical risk's sentence is open | Not done: it is the case's finding, not an explanation of the screen | Not done |
 | other | Month menu and a 14 days / 30 days / Quarter control on one screen | Not done: they filter different panels | Not done |
@@ -132,9 +134,9 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, phone.
 
 | Kind | Issue | Fix | Status |
 |---|---|---|---|
-| wrap | Patient and provider names, "Avery Admin · 20:15" and code chips wrap | Names and times do not wrap | To do |
+| wrap | Patient and provider names, "Avery Admin · 20:15" and code chips wrap | Names and times do not wrap | Done |
 | duplicate-label | "Ready to bill" as tab, title and first stat | Not done: the stat is a figure that opens its list | Not done |
-| empty-state | Remittances: "No remittance files yet" bare beside the Appeal windows card | In a panel | To do |
+| empty-state | Remittances: "No remittance files yet" bare beside the Appeal windows card | In a panel | Done |
 | button-height | The CSV menu (compact, 30 px) beside Export (36 px) | Kept: menus in a header use the compact pill (DESIGN.md) | Kept |
 
 ## Inbox
@@ -150,13 +152,13 @@ Pictures: Overview (admin, compliance, viewer; empty), Quality, Visit levels, Us
 
 | Screen | Kind | Issue | Fix | Status |
 |---|---|---|---|---|
-| Overview (empty) | empty-state | "No notes read in this period" bare above a carded empty state | In a panel | To do |
-| Usage | empty-state | "No usage recorded in this period" bare | In a panel | To do |
-| Visit levels | empty-state | Small left-aligned empty lines | Compact `EmptyState` | To do |
-| Visit levels | other | "Practice —" with nothing read | The share line is left out when there is no share | To do |
-| Quality | number-alignment | "Coded 0 of 1" left-aligned | Right-aligned, tabular | To do |
-| Access log | wrap | Time, person and note link wrap | Do not wrap | To do |
-| Access log | card-style | Grey search fields beside white filters | Search takes the filter style | To do |
+| Overview (empty) | empty-state | "No notes read in this period" bare above a carded empty state | In a panel | Done |
+| Usage | empty-state | "No usage recorded in this period" bare | In a panel | Done |
+| Visit levels | empty-state | Small left-aligned empty lines | Compact `EmptyState` | Done |
+| Visit levels | other | "Practice —" with nothing read | The share line is left out when there is no share | Done |
+| Quality | number-alignment | "Coded 0 of 1" left-aligned | Kept: the column is already right-aligned in tabular figures | Kept |
+| Access log | wrap | Time, person and note link wrap | Do not wrap | Done |
+| Access log | card-style | Grey search fields beside white filters | Search takes the filter style | Done |
 | Access log | other | Machine strings in Detail ("2026-12-12 to 2026-12-12", "1 rows") | Not done: the server writes the detail | Not done |
 | Access log | other | 130 rows on one page | Not done: paging is behaviour | Not done |
 | Overview | duplicate-label | The difference stat and the card below it | Not done: the card breaks the stat down | Not done |
@@ -168,8 +170,9 @@ Pictures: every section, with data and empty.
 
 | Screen | Kind | Issue | Fix | Status |
 |---|---|---|---|---|
-| Shared | spacing | The progress bar floats alone at the right under "1 of 12 complete" | Under the count | To do |
-| Providers | wrap | "Elena / Varga MD", "Internal / medicine"; Edit and Remove scroll out of view | Names do not wrap; tighter inner padding | To do |
+| Shared | spacing | The progress bar floats alone at the right under "1 of 12 complete" | Under the count | Done |
+| Providers | wrap | "Elena / Varga MD" wraps | Names do not wrap; tighter inner padding | Done |
+| Providers | table | Edit and Remove scroll out of view at 1,280 px | Not done: the table needs about 800 px beside the setup list; it scrolls inside its panel as tables do (DESIGN.md); narrowing the setup list is a layout decision | Not done |
 | Features | form | Three Save buttons ("Save features", "Save", "Save") | Not done: three panels each save their own settings; their names are in tests | Not done |
 | Clearinghouse | duplicate-label | Heading "Clearinghouse" over a field "Clearinghouse" | Not done: the field is the clearinghouse's name and its label is the accessible name tests use | Not done |
 | Clearinghouse, Intake, EHR | form | Free-text fields for yes/no, durations and lists; State as text | Not done: field types are behaviour | Not done |
@@ -182,10 +185,10 @@ Pictures: every section, with data and empty.
 | Screen | Kind | Issue | Fix | Status |
 |---|---|---|---|---|
 | Security | chevron | Two-step roles row with a right chevron that rotates 90° | `FoldChevron` | Done |
-| Security, organization Single sign-on | other | Monospace values | System font | To do |
-| Security, organization Single sign-on | other | Native file input | Styled file button | To do |
-| Security, Account, Team | button-height | 38 px fields beside 36 px buttons | One height | To do |
-| Team | other | Role filter stretched across the panel | Not done: a segmented control fills its row on narrow screens; left as specified | Not done |
+| Security, organization Single sign-on | other | Monospace values | System font | Done |
+| Security, organization Single sign-on | other | Native file input | Styled file button | Done |
+| Security, Account, Team | button-height | 38 px fields beside 36 px buttons | One height | Done |
+| Team | other | Role filter stretched across the page | Segmented controls are as wide as their segments | Done |
 | Plan | card-style | Two plan cards in a three-column grid | Not done: the grid holds a third card for Coding practices | Not done |
 | Plan | helper-sentence | "rate arranged with Bodha" | Kept: DESIGN.md (Plan cards) | Kept |
 | Account | empty-state | "No signature yet" in a 5:2 frame | Kept: the frame is the signature's shape (DESIGN.md) | Kept |
@@ -195,17 +198,17 @@ Pictures: every section, with data and empty.
 
 | Screen | Kind | Issue | Fix | Status |
 |---|---|---|---|---|
-| Practices | wrap | "1 / 10", emails, "Renews 12 Mar 2027" and practice names wrap | Do not wrap | To do |
-| Organizations | wording | "1 practices · 0 billed together" | Counted word | To do |
+| Practices | wrap | "1 / 10", emails, "Renews 12 Mar 2027" and practice names wrap | Do not wrap | Done |
+| Organizations | wording | "1 practices · 0 billed together" | Counted word | Done |
 | Spend | chevron | Practice rows open with a left chevron | `FoldChevron` after the name | Done |
-| Spend | wrap | "$0.50 per chart" wraps | Does not wrap | To do |
+| Spend | wrap | "$0.50 per chart" wraps | Does not wrap | Done |
 | Spend | card-style | Six stats in a five-column grid leave one alone | Not done: needs a grid that balances its rows by count | Not done |
-| Activity | wrap | "By" and "Practice" names wrap | Do not wrap | To do |
-| Activity | card-style | Grey search beside white menus | Search takes the filter style | To do |
-| Demo requests | card-style | The only table drawn on the page background | In a panel | To do |
-| Usage, Spend | empty-state | Tall card against a small grey line | Compact empty state | To do |
-| Overview | heading-scale | "Needs attention" and "Most waiting" outside their cards, others inside | `SectionHeader` | To do |
-| Organization admins | table | Remove as an underlined text button | Plain small button | To do |
+| Activity | wrap | "By" and "Practice" names wrap | Do not wrap | Done |
+| Activity | card-style | Grey search beside white menus | Search takes the filter style | Done |
+| Demo requests | card-style | The only table drawn on the page background | In a panel | Done |
+| Usage, Spend | empty-state | Tall card against a small grey line | Compact empty state | Done |
+| Overview | heading-scale | "Needs attention" and "Most waiting" outside their cards, others inside | `SectionHeader` | Done |
+| Organization admins | table | Remove as an underlined text button | Plain small button | Done |
 | Practice, plan ended | other | "Ending soon" with a past date | Not done: the standing comes from the server | Not done |
 | Organization tabs | other | The tab row sits above the title and hugs its tabs; HQ's spans the width under the title | Not done: two shells; left for the organization pass | Not done |
 | Several | wording | "Billed together" and "Combined billing", "Activity" and "Activity log" | Not done: words in tests and journeys | Not done |
@@ -221,8 +224,38 @@ Pictures: every section, with data and empty.
 | Legal (Subprocessors) | table | Names break one word per line in the text column | Not done: the tables follow the document's reading width | Not done |
 | Legal (BAA, Acceptable Use) | other | A contact address named twice, the old domain | Not done: legal content is the owner's | Not done |
 | Queue, Billing (phone) | phone | Tables scroll sideways | Kept: tables scroll inside their panel (DESIGN.md) | Kept |
-| Today (phone) | wrap | Stat labels overlap | Dot labels wrap | To do |
+| Today (phone) | wrap | Stat labels overlap | Dot labels wrap | Done |
 
 ## Counts
 
-Filled in when the pass ends.
+Every row above, by kind. The rows that record a clean check (no purple outside the primary button, no
+left bars, no ✓ glyphs) count as Kept; the capture artefacts are not counted.
+
+| Kind | Found | Done | Not done | Kept |
+|---|---|---|---|---|
+| other | 28 | 6 | 15 | 7 |
+| wrap | 12 | 12 | 0 | 0 |
+| empty-state | 11 | 8 | 2 | 1 |
+| card-style | 10 | 5 | 3 | 2 |
+| duplicate-label | 9 | 2 | 7 | 0 |
+| chevron | 8 | 5 | 0 | 3 |
+| helper-sentence | 7 | 1 | 3 | 3 |
+| button-height | 7 | 2 | 2 | 3 |
+| heading-scale | 6 | 3 | 1 | 2 |
+| table | 5 | 2 | 2 | 1 |
+| phone | 5 | 0 | 3 | 2 |
+| number-alignment | 4 | 2 | 0 | 2 |
+| wording | 4 | 3 | 1 | 0 |
+| spacing | 3 | 3 | 0 | 0 |
+| form | 3 | 1 | 2 | 0 |
+| purple | 2 | 0 | 0 | 2 |
+| left-bar | 1 | 0 | 0 | 1 |
+| contrast | 1 | 0 | 0 | 1 |
+| all | 126 | 55 | 41 | 30 |
+
+Of the 55 done, the 17 systemic rows were each fixed once in a shared piece (`components/ui`: `Chevron`'s
+`FoldChevron`, `Field`, `StatGrid`, `EmptyState`, `RemoteView`, `Table`, `PageHeader`, `SectionHeader`, `LinkRow`,
+`SegmentedControl`, `SearchField`, the field styles; `components/shared`: `NoteLinkRow`, the day checks list,
+single sign-on and intake). The 38 per-screen rows are mostly those fixes as seen on one screen, plus fixes
+made on the screen itself: the plurals, the setup progress bar, Today's layout and setup indent, the HQ demo
+requests panel, the Visit levels share line, and the charge and organization admin row actions.
