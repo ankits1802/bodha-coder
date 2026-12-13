@@ -13,7 +13,7 @@ from app.models import Analysis, AnalysisFailure, Note, utcnow
 from app.services.job_control import QUOTA_GIVEN_UP
 from app.worker import RateLimitPause, process_one
 from tests.api.spend_helpers import FLASH, flash_prices
-from tests.builders import analysis_deps, practice_with_provider, upload_note
+from tests.builders import analysis_deps, maintenance, practice_with_provider, upload_note
 from tests.fakes import FailingReviewer
 
 QUOTA = "Gemini generate_content was over its quota (ClientError)."
@@ -81,6 +81,7 @@ async def test_a_read_the_quota_has_refused_for_a_day_fails_on_its_next_refusal(
     note_id = await _queued(harness)
     first = await _analysis(note_id)
     async with SessionFactory() as db:
+        await maintenance(db)
         db.add(
             AnalysisFailure(
                 analysis_id=first.id, attempt=1, error=QUOTA, retried=True, created_at=utcnow() - timedelta(hours=25)

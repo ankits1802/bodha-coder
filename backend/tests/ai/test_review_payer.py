@@ -68,7 +68,8 @@ async def test_the_payer_step_gives_medicare_prolonged_codes_telehealth_places_a
     assert "Suggest 95 only with place of service 19 or 22" in prompt
     assert "put G2211 in add_on_codes" in prompt
     assert "suggest modifier B1 on the office or home E/M instead" in prompt
-    assert "add AI to an initial nursing facility visit (99304-99306)" in prompt
+    assert "- Principal physician of record: AI under the conditions of STEP 5" in prompt
+    assert "physician the attending, the admitting physician or the physician of record." in prompt
     others = 'planType "commercial", "medicaid" or "other":\n- Prolonged service: 99417 or 99418 as STEP 4 says'
     assert others in prompt
 
