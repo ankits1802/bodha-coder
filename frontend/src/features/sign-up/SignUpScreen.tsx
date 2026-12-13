@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AuthFrame } from "@/components/shared/AuthFrame";
+import { AuthFrame, AuthTitle } from "@/components/shared/AuthFrame";
 import { ProviderButtons } from "@/components/shared/sign-in-providers/ProviderButtons";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -11,8 +11,6 @@ import { SIGN_IN_PATH } from "@/lib/api/client";
 import type { SignInProviders } from "@/lib/api/types";
 import { SignUpForm } from "./SignUpForm";
 import { SIGN_UP_TEXT } from "./strings";
-
-const TITLE = "m-0 text-center font-sans text-headline font-semibold tracking-snug";
 
 function Divider() {
   return (
@@ -27,7 +25,7 @@ function Divider() {
 function CheckEmail({ email }: { email: string }) {
   return (
     <div role="status" className="flex flex-col gap-2 text-center">
-      <h2 className={TITLE}>{SIGN_UP_TEXT.checkEmailTitle}</h2>
+      <AuthTitle>{SIGN_UP_TEXT.checkEmailTitle}</AuthTitle>
       <p className="m-0 text-body text-secondary">{email}</p>
     </div>
   );
@@ -39,7 +37,7 @@ function SignUpChoices({ options }: { options: SignInProviders }) {
   if (sentTo) return <CheckEmail email={sentTo} />;
   return (
     <div className="flex flex-col gap-5">
-      <h2 className={TITLE}>{SIGN_UP_TEXT.title}</h2>
+      <AuthTitle>{SIGN_UP_TEXT.title}</AuthTitle>
       {options.providers.length > 0 ? (
         <>
           <ProviderButtons providers={options.providers} intent="signup" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AuthTitle } from "@/components/shared/AuthFrame";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
@@ -28,9 +29,7 @@ export function JoinChoices({ token, page }: { token: string; page: JoinPage }) 
   if (result) return <Done page={page} result={result} />;
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="m-0 text-center font-sans text-headline font-semibold tracking-snug">
-        {offer ? words.title(offer.practice_name) : SIGN_UP_TEXT.completeTitle}
-      </h2>
+      <AuthTitle>{offer ? words.title(offer.practice_name) : SIGN_UP_TEXT.completeTitle}</AuthTitle>
       <div className="flex flex-col gap-0.5">
         <span className="text-subhead font-medium text-label">{SIGN_UP_TEXT.email}</span>
         <span className="text-body text-secondary">{page.email}</span>

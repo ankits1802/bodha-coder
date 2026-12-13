@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AuthFrame } from "@/components/shared/AuthFrame";
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { AuthFrame, AuthTitle, ExpiredLink } from "@/components/shared/AuthFrame";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useRemote } from "@/hooks/useRemote";
@@ -18,14 +17,7 @@ import { openPage } from "@/lib/openPage";
 import { SIGN_UP_TEXT } from "./strings";
 
 function Expired() {
-  return (
-    <div className="flex flex-col">
-      <ErrorState message={SIGN_UP_TEXT.expired} />
-      <ButtonLink href={SIGN_UP_PATH} variant="plain" size="sm" className="self-center">
-        {SIGN_UP_TEXT.startAgain}
-      </ButtonLink>
-    </div>
-  );
+  return <ExpiredLink action={{ href: SIGN_UP_PATH, label: SIGN_UP_TEXT.startAgain }} />;
 }
 
 interface ChoiceProps {
@@ -56,7 +48,7 @@ export function PracticeCompletionScreen() {
 
   return (
     <AuthFrame>
-      <h2 className="m-0 text-center font-sans text-headline font-semibold tracking-snug">{SIGN_UP_TEXT.completeTitle}</h2>
+      <AuthTitle>{SIGN_UP_TEXT.completeTitle}</AuthTitle>
       {pending.status === "loading" || config.status === "loading" ? <LoadingState label={SIGN_UP_TEXT.loading} /> : null}
       {pending.status === "error" ? <Expired /> : null}
       {pending.status === "success" && config.status === "error" ? (

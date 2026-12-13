@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { AuthTitle } from "@/components/shared/AuthFrame";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -40,7 +41,7 @@ export function PasswordForm({ pending, error, onSubmit }: PasswordFormProps) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <h2 className="m-0 text-center font-sans text-headline font-semibold tracking-snug">{SET_PASSWORD_TEXT.title}</h2>
+      <AuthTitle>{SET_PASSWORD_TEXT.title}</AuthTitle>
       <Field label={SET_PASSWORD_TEXT.password} error={problems.password}>
         {(control) => (
           <PasswordInput

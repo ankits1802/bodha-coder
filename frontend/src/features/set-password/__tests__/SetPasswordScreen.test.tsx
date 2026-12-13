@@ -54,4 +54,12 @@ describe("SetPasswordScreen", () => {
     expect(screen.getByRole("link", { name: "Get a new link" })).toBeInTheDocument();
     expect(enterPractice).not.toHaveBeenCalled();
   });
+
+  it("says a link without its token has expired, in the words every expired link uses", () => {
+    window.history.replaceState(null, "", "/set-password-empty");
+    render(<SetPasswordScreen />);
+    expect(screen.getByRole("alert")).toHaveTextContent("This link has expired.");
+    expect(screen.getByRole("link", { name: "Get a new link" })).toHaveAttribute("href", "/forgot-password");
+    expect(screen.queryByLabelText("New password")).not.toBeInTheDocument();
+  });
 });
