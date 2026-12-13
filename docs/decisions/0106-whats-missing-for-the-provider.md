@@ -110,3 +110,9 @@ below anyway) with its kind from `question_kind`, and a level request's Short el
 `ProviderRequest.fixes` is what the page reads (`missing` stays one release for the previous build); wording that names a code or money is held back and only its kind
 shows. The rejection of a question's words on the card is withdrawn by the owner's 12 December design; the
 card still never carries a code, money, an audit label or a coder's comment. The email is unchanged.
+
+## Amended by 0118, 2026-12-13
+
+An item to fix sent from To fix takes its kind from its group (specificity: diagnosis detail; necessity: medical
+necessity) before its words are read ([0118](0118-review-and-provider-fixes.md)). A written question also offers
+Doesn't apply, which the page counts as answered and which adds no line to the addendum.
