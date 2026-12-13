@@ -202,3 +202,11 @@ the default pool of 15.
 - [0101](0101-large-uploads.md): reading by the model runs 32 notes at once across the worker and the reader, about
   1,150 an hour. A quota refusal no longer fails a note after the retries. Of the levers it named, the second task
   and the higher `AI_WORKERS` are now taken.
+
+## Amended 2026-12-13: an evaluation left running by a stopped worker
+
+A release restarts the worker while an evaluation may be reading, and only queued runs are picked up, so the
+interrupted run stayed "running" for six hours and blocked a new one. The worker now fails every run still
+marked running on its first evaluation tick after it starts (`schedule.evaluation_job`): worker deployments
+stop the old task before the new one starts, and the reader never runs evaluations, so a running run at that
+moment has no process left. Later ticks keep the six-hour rule. Tests in `tests/api/test_evaluation_runs.py`.

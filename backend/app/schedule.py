@@ -93,7 +93,7 @@ async def every(slots: asyncio.Semaphore, seconds: float, name: str, job: Job) -
 
 def scheduled_jobs(deps: AnalysisDeps, settings: Settings) -> list[Awaitable[None]]:
     shared = asyncio.Semaphore(JOB_SLOTS)
-    evaluation = every(asyncio.Semaphore(1), EVALUATION_INTERVAL_SECONDS, "evaluation", lambda: evaluate_once(deps))
+    evaluation = every(asyncio.Semaphore(1), EVALUATION_INTERVAL_SECONDS, "evaluation", evaluation_job(deps))
     return [evaluation, *(every(shared, seconds, name, job) for seconds, name, job in _shared_jobs(deps, settings))]
 
 
@@ -267,9 +267,21 @@ async def charge_paypal_once(billing: dict[str, BillingProvider]) -> None:
         await charge_due_periods(db, billing, utcnow())
 
 
-async def evaluate_once(deps: AnalysisDeps) -> None:
+def evaluation_job(deps: AnalysisDeps) -> Job:
+    started = False
+
+    async def job() -> None:
+        nonlocal started
+        orphaned_after = STALE_EVALUATION if started else timedelta(0)
+        started = True
+        await evaluate_once(deps, older_than=orphaned_after)
+
+    return job
+
+
+async def evaluate_once(deps: AnalysisDeps, *, older_than: timedelta = STALE_EVALUATION) -> None:
     async with SessionFactory() as db:
-        await fail_stale_evaluations(db, older_than=STALE_EVALUATION)
+        await fail_stale_evaluations(db, older_than=older_than)
         run_id = await next_queued_evaluation(db)
         if run_id is None:
             return

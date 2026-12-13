@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.ai.contracts import AddOnSuggestion, DiagnosisFinding, PatientFacts, ReviewReport
 from app.ai.errors import ModelUnavailable
@@ -10,6 +10,7 @@ from app.codes.payer_rules import Payer
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, CodeSet, EvalRun, NoteText, Suggestion, User
+from app.schedule import evaluation_job
 from app.services.evaluation_runs import run_evaluation
 from tests.api.payer_helpers import add_payer
 from tests.api.quality_helpers import SequenceReviewer, approved_note, higher_report, read_note
@@ -310,3 +311,37 @@ async def test_a_case_approved_without_a_payer_is_reread_without_one(harness, ic
     await evaluate(harness, icd_catalog, practice, reviewer)
 
     assert [inputs.payer for inputs in reviewer.calls] == [None, None]
+
+
+async def _queue_as_running(harness, practice) -> str:
+    queued = await harness.client.post("/api/quality/evaluations", headers=practice.admin)
+    assert queued.status_code == 200, queued.text
+    async with SessionFactory() as db:
+        await db.execute(update(EvalRun).where(EvalRun.id == queued.json()["id"]).values(status="running"))
+        await db.commit()
+    return queued.json()["id"]
+
+
+async def _run_status(run_id: str) -> str:
+    async with SessionFactory() as db:
+        return (await db.get_one(EvalRun, run_id)).status
+
+
+async def test_a_starting_worker_fails_a_run_its_stopped_predecessor_left_running(harness, icd_catalog):
+    practice, _ = await evaluation_case(harness, icd_catalog)
+    run_id = await _queue_as_running(harness, practice)
+
+    await evaluation_job(analysis_deps(harness, icd_catalog, ScriptedReviewer(marisol_report())))()
+
+    assert await _run_status(run_id) == "failed"
+
+
+async def test_after_its_first_look_a_worker_leaves_a_recent_running_run_alone(harness, icd_catalog):
+    practice, _ = await evaluation_case(harness, icd_catalog)
+    job = evaluation_job(analysis_deps(harness, icd_catalog, ScriptedReviewer(marisol_report())))
+    await job()
+    run_id = await _queue_as_running(harness, practice)
+
+    await job()
+
+    assert await _run_status(run_id) == "running"
