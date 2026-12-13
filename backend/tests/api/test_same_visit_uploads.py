@@ -66,7 +66,7 @@ async def note_count(practice_id: str) -> tuple[int, int]:
     return notes or 0, batches or 0
 
 
-async def nothing_held(db, practice_id, digests) -> set[str]:
+async def nothing_held(db, practice_id, digests, *, project_id) -> set[str]:
     return set()
 
 

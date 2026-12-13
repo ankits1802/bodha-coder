@@ -146,7 +146,7 @@ async def test_the_csv_report_has_a_summary_and_one_row_per_note_and_is_logged(h
         )
     ]
     assert sorted(rows[start + 1 :], key=lambda row: row[-1]) == sorted(expected, key=lambda row: row[-1])
-    assert names[notes["higher"]] == "REYES MARISOL"
+    assert names[notes["higher"]] == "Reyes Marisol"
     assert _cents("99215", "99214").startswith("-")
     async with SessionFactory() as db:
         logged = await db.scalar(select(AccessLog.detail).where(AccessLog.action == "exported bulk audit report"))
@@ -190,7 +190,7 @@ async def test_a_patient_seen_six_times_in_a_month_is_flagged_with_each_visit(ha
     flags = (await harness.client.get(f"/api/audits/{project}", headers=practice.admin)).json()["flags"]
 
     [patient] = flags["seen_often"]
-    assert (patient["patient_name"], patient["month"], patient["visits"]) == ("REYES MARISOL", "2026-10", 6)
+    assert (patient["patient_name"], patient["month"], patient["visits"]) == ("Reyes Marisol", "2026-10", 6)
     assert [visit["service_date"] for visit in patient["notes"]] == days
     assert flags["threshold"] == SEEN_OFTEN_VISITS
 

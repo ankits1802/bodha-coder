@@ -95,8 +95,15 @@ async def test_a_project_takes_only_its_own_provider_and_only_from_an_auditor(ha
     other = await harness.client.post(
         "/api/providers",
         headers=practice.admin,
-        json={"name": "Noor Haddad", "credential": "MD", "npi": "1245319599", "place_code": "11"},
+        json={
+            "name": "Noor Haddad",
+            "credential": "MD",
+            "npi": "1245319599",
+            "place_code": "11",
+            "email": "haddad@clinic.example.com",
+        },
     )
+    assert other.status_code == 200, other.text
     project = await project_id(harness, practice)
     name = file_for(1)
 
@@ -149,7 +156,7 @@ async def test_a_purged_practice_takes_its_projects_and_coder_levels_with_it(har
     await harness.client.patch(path, headers=hq, json={"status": "ended"})
     assert (
         await harness.client.post(f"{path}/close", headers=hq, json={"confirm_name": "Lakeside"})
-    ).status_code == 200
+    ).status_code == 204
     await backdate_closure(practice.id, 2558)
 
     purged = await harness.client.post(f"{path}/purge", headers=hq, json={"confirm_name": "Lakeside"})

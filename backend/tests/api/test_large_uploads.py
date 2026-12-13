@@ -1,8 +1,9 @@
 import json
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
+from app.codes.icd import served_from
 from app.core.config import UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB
 from app.core.db import SessionFactory
 from app.models import Batch, Note
@@ -177,7 +178,7 @@ async def test_a_run_that_is_not_a_uuid_is_refused_and_nothing_is_stored(harness
 
 async def test_today_lists_the_latest_uploads_whatever_their_date_of_service_and_sums_the_rest(harness):
     practice = await practice_with_provider(harness)
-    old_days = [(date(2023, 12, 1) + timedelta(days=n)).isoformat() for n in range(8)]
+    old_days = [(served_from() + timedelta(days=n)).isoformat() for n in range(8)]
     sent = await send(harness, practice, {f"old-{n}.pdf": day for n, day in enumerate(old_days)})
     assert sent.status_code == 200, sent.text
 

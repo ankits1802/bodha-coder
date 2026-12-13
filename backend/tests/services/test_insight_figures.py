@@ -57,15 +57,16 @@ def test_estimated_differences_add_up_per_provider():
         _note("b", billed="99213, I10", final="99214, I10"),
         _note("c", provider="Omar Haddad", billed="99232", final="99232", place="21"),
         _note("d", provider="Omar Haddad", billed="99215", final="99214", service_date=date(2025, 12, 1)),
+        _note("e", provider="Omar Haddad", billed="99215", final="99214", service_date=date(2024, 12, 1)),
     ]
 
     figures = estimated_differences(notes)
 
-    assert figures["notes"] == 3
-    assert figures["difference"] == -16.36
+    assert figures["notes"] == 4
+    assert figures["difference"] == -66.82
     assert figures["providers"] == [
         {"provider_name": "Elena Varga", "notes": 2, "difference": -16.36},
-        {"provider_name": "Omar Haddad", "notes": 1, "difference": 0.0},
+        {"provider_name": "Omar Haddad", "notes": 2, "difference": -50.46},
     ]
 
 

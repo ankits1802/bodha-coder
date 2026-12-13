@@ -270,7 +270,9 @@ def sign_in_page(fragment: str) -> str:
 
 
 def patient_named(index: int) -> str:
-    return PATIENTS[(index - 1) % len(PATIENTS)]
+    if not 1 <= index <= len(PATIENTS):
+        raise ValueError(f"patient {index} would repeat one of the {len(PATIENTS)} patients, a same visit on one day")
+    return PATIENTS[index - 1]
 
 
 def report_for(patient: str) -> ReviewReport:
