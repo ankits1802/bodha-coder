@@ -60,7 +60,7 @@ function RemittancesContent({ canSetWindows }: { canSetWindows: boolean }) {
       />
       {notice ? <InlineAlert tone="ok">{notice}</InlineAlert> : null}
       {upload.error ? <InlineAlert tone="bad">{upload.error}</InlineAlert> : null}
-      <RemoteView state={files.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={files.reload}>
+      <RemoteView panel state={files.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={files.reload}>
         {(data) => (
           <>
             <RemittanceFiles files={data.items} selectedId={selected} onSelect={(id) => params.update({ file: id, status: null })} />

@@ -105,6 +105,7 @@ function QueueContent({ user }: { user: User }) {
       {actions.notice ? <InlineAlert tone="ok">{actions.notice}</InlineAlert> : null}
       {actions.error ? <InlineAlert tone="bad">{actions.error}</InlineAlert> : null}
       <RemoteView
+        panel
         state={queue.state}
         text={REMOTE_TEXT}
         isEmpty={(data) => data.items.length === 0}

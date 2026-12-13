@@ -68,7 +68,7 @@ function InsightsContent() {
         subtitle={INSIGHTS_TEXT.range(formatCalendarDay(start), formatCalendarDay(today))}
         actions={period}
       />
-      <RemoteView state={insights.state} text={REMOTE_TEXT} isEmpty={isQuiet} onRetry={insights.reload}>
+      <RemoteView panel state={insights.state} text={REMOTE_TEXT} isEmpty={isQuiet} onRetry={insights.reload}>
         {(data) => <InsightsBody insights={data} days={days} start={start} today={today} />}
       </RemoteView>
       <ProviderMonthPanel today={today} />

@@ -3,6 +3,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { CostlyNote, CostlyNotes } from "@/lib/api/types";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/format";
 import { HQ_TEXT } from "../strings";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const words = HQ_TEXT.spend.costly;
 const NUMBER_CELL = "text-right whitespace-nowrap tabular-nums";
@@ -64,7 +65,7 @@ export function CostlyNotesPanel({ costly, showPractice }: CostlyNotesPanelProps
     <Panel aria-label={words.title}>
       <PanelHeader title={title} actions={over} />
       {costly.items.length === 0 ? (
-        <p className="m-0 border-t border-hairline px-4 py-3 text-subhead text-secondary">{words.empty}</p>
+        <EmptyState title={words.empty} />
       ) : (
         <CostlyTable costly={costly} showPractice={showPractice} />
       )}

@@ -17,6 +17,7 @@ import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { ProviderShares } from "./components/ProviderShares";
 import { VISIT_LEVELS_TEXT, chosenValue, quarterLabel, recentQuarters } from "./visitLevelText";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const words = VISIT_LEVELS_TEXT;
 const PERIODS: readonly VisitLevelPeriod[] = ["quarter", "month"];
@@ -32,7 +33,7 @@ function SeenOften({ shares, period }: { shares: VisitLevelShares; period: strin
     <Panel aria-label={words.seenOftenTitle(period)}>
       <PanelHeader title={words.seenOftenTitle(period)} actions={threshold} />
       <div className="flex flex-col px-4 pb-2">
-        {shares.seen_often.length === 0 ? <p className="m-0 pb-3 text-subhead text-secondary">{words.noneSeenOften}</p> : null}
+        {shares.seen_often.length === 0 ? <EmptyState title={words.noneSeenOften} /> : null}
         <SeenOftenList patients={shares.seen_often} withProvider />
       </div>
     </Panel>

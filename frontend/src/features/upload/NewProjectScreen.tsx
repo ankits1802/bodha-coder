@@ -75,7 +75,7 @@ export function NewProjectScreen() {
     <>
       <PageHeader title={PROJECT_UPLOAD_TEXT.newTitle} actions={back} />
       <AreaGuard area="audit">
-        <RemoteView state={references.state} text={REMOTE_TEXT} isEmpty={(data) => data.providers.length === 0} onRetry={references.reload}>
+        <RemoteView panel state={references.state} text={REMOTE_TEXT} isEmpty={(data) => data.providers.length === 0} onRetry={references.reload}>
           {(data) => <NewProject references={data} />}
         </RemoteView>
       </AreaGuard>

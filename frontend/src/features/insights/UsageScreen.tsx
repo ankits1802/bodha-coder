@@ -32,7 +32,7 @@ function UsageContent() {
   return (
     <>
       <PageHeader title={words.title} actions={period} />
-      <RemoteView state={figures.state} text={REMOTE_TEXT} isEmpty={(data) => !hasUsage(data)} onRetry={figures.reload}>
+      <RemoteView panel state={figures.state} text={REMOTE_TEXT} isEmpty={(data) => !hasUsage(data)} onRetry={figures.reload}>
         {(data) => <UsageFiguresView figures={data} />}
       </RemoteView>
     </>

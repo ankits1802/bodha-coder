@@ -93,7 +93,7 @@ function ComplianceContent({ role }: { role: Role }) {
         />
       </div>
       {notice ? <InlineAlert tone="ok">{notice}</InlineAlert> : null}
-      <RemoteView state={list.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0} onRetry={list.reload}>
+      <RemoteView panel state={list.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0} onRetry={list.reload}>
         {(data) => (
           <ComplianceBody data={data} kind={kind} decided={decided} canDecide={canDo(role, "complianceDecision")} onDecided={onDecided} />
         )}

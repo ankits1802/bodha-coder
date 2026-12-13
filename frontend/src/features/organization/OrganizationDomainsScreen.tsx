@@ -16,7 +16,7 @@ export function OrganizationDomainsScreen({ organizationId }: { organizationId: 
   return (
     <>
       <PageHeader title={ORGANIZATION_TEXT.domains.title} />
-      <RemoteView state={remote.state} text={TEXT} isEmpty={(data) => data.practices.length === 0} onRetry={remote.reload}>
+      <RemoteView panel state={remote.state} text={TEXT} isEmpty={(data) => data.practices.length === 0} onRetry={remote.reload}>
         {(data) => (
           <DomainClaims
             scope={scope}

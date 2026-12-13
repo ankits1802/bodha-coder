@@ -9,6 +9,7 @@ import { useAction } from "@/hooks/useAction";
 import { allowIntakeSender, removeIntakeSender } from "@/lib/api/emailIntake";
 import type { EmailIntake, IntakeSender } from "@/lib/api/types";
 import { EMAIL_INTAKE_TEXT } from "./strings";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 interface AllowedSendersProps {
   senders: readonly IntakeSender[];
@@ -50,7 +51,7 @@ export function AllowedSenders({ senders, onChange }: AllowedSendersProps) {
           ))}
         </ul>
       ) : (
-        <span className="text-subhead text-secondary">{words.noSenders}</span>
+        <EmptyState size="sm" title={words.noSenders} />
       )}
       {remove.error ? <InlineAlert tone="bad">{remove.error}</InlineAlert> : null}
       <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-wrap items-end gap-3">

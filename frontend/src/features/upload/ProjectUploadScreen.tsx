@@ -54,7 +54,7 @@ export function ProjectUploadScreen({ projectId }: { projectId: string }) {
     <>
       <PageHeader title={PROJECT_UPLOAD_TEXT.moreTitle} subtitle={name} actions={back} />
       <AreaGuard area="audit">
-        <RemoteView state={loaded.state} text={REMOTE_TEXT} isEmpty={(data) => data.references.providers.length === 0} onRetry={loaded.reload}>
+        <RemoteView panel state={loaded.state} text={REMOTE_TEXT} isEmpty={(data) => data.references.providers.length === 0} onRetry={loaded.reload}>
           {(data) => <ProjectUpload data={data} />}
         </RemoteView>
       </AreaGuard>

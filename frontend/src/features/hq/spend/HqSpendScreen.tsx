@@ -50,6 +50,7 @@ export function HqSpendScreen() {
       />
       <SpendFilters range={range} today={today} onChange={choose} />
       <RemoteView
+        panel
         state={spend.state}
         text={{ loading: words.loading, empty: words.empty, retry: HQ_TEXT.retry }}
         isEmpty={(data) => data.practices.length === 0}

@@ -45,7 +45,7 @@ export function OrganizationInsightsScreen({ organizationId }: { organizationId:
   return (
     <>
       <PageHeader title={words.title} actions={period} />
-      <RemoteView state={remote.state} text={TEXT} isEmpty={(data) => data.practices.length === 0} onRetry={remote.reload}>
+      <RemoteView panel state={remote.state} text={TEXT} isEmpty={(data) => data.practices.length === 0} onRetry={remote.reload}>
         {(data) => (
           <>
             <Totals insights={data} />

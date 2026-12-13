@@ -61,7 +61,7 @@ function InboxContent() {
         }
       />
       {markAll.error ? <InlineAlert tone="bad">{markAll.error}</InlineAlert> : null}
-      <RemoteView state={inbox.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={inbox.reload}>
+      <RemoteView panel state={inbox.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={inbox.reload}>
         {(data) => (
           <>
             <Panel as="div">

@@ -25,7 +25,7 @@ function NewProjectLink() {
 function Projects() {
   const projects = useRemote("audit:projects", getAuditProjects);
   return (
-    <RemoteView state={projects.state} text={REMOTE_TEXT} isEmpty={(data) => data.projects.length === 0} onRetry={projects.reload}>
+    <RemoteView panel state={projects.state} text={REMOTE_TEXT} isEmpty={(data) => data.projects.length === 0} onRetry={projects.reload}>
       {(data) => (
         <>
           <ProjectTotals totals={data.totals} />

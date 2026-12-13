@@ -43,7 +43,7 @@ function AccountNote({ noteId }: { noteId: string }) {
           </ButtonLink>
         }
       />
-      <RemoteView state={remote.state} text={REMOTE_TEXT} isEmpty={(loaded) => loaded === null} onRetry={remote.reload}>
+      <RemoteView panel state={remote.state} text={REMOTE_TEXT} isEmpty={(loaded) => loaded === null} onRetry={remote.reload}>
         {(loaded) => (loaded ? <NoteAndRequests noteId={noteId} data={loaded} session={session} /> : null)}
       </RemoteView>
     </div>

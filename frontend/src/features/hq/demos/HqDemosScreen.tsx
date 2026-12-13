@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import { useRemote } from "@/hooks/useRemote";
@@ -50,14 +51,16 @@ export function HqDemosScreen() {
   return (
     <>
       <PageHeader title={words.title} />
-      <RemoteView
-        state={demos.state}
-        text={{ loading: words.loading, empty: words.empty, retry: HQ_TEXT.retry }}
-        isEmpty={(rows) => rows.length === 0}
-        onRetry={demos.reload}
-      >
-        {(rows) => <DemoTable rows={rows} />}
-      </RemoteView>
+      <Panel aria-label={words.tableLabel}>
+        <RemoteView
+          state={demos.state}
+          text={{ loading: words.loading, empty: words.empty, retry: HQ_TEXT.retry }}
+          isEmpty={(rows) => rows.length === 0}
+          onRetry={demos.reload}
+        >
+          {(rows) => <DemoTable rows={rows} />}
+        </RemoteView>
+      </Panel>
     </>
   );
 }

@@ -80,7 +80,7 @@ function BillingContent({ linked }: { linked: boolean }) {
       />
       {notice ? <InlineAlert tone="ok">{notice}</InlineAlert> : null}
       {rows && rows.length > 0 ? null : filter}
-      <RemoteView state={billing.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={billing.reload}>
+      <RemoteView panel state={billing.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={billing.reload}>
         {(data) => (
           <>
             <BillingStats billing={data} linked={linked} />

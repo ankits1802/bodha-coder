@@ -27,6 +27,7 @@ export function SpendTab({ scope }: { scope: SpendScope }) {
     <>
       <SpendFilters range={range} today={today} onChange={(next) => query.update({ from: next.from, to: next.to })} />
       <RemoteView
+        panel
         state={spend.state}
         text={{ loading: words.loading, empty: HQ_TEXT.practice.spendEmpty, retry: HQ_TEXT.retry }}
         isEmpty={(data) => data.practices.length === 0}

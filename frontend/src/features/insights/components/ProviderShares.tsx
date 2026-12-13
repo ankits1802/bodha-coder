@@ -6,6 +6,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import type { ProviderShare, ShareStanding, VisitLevelShares } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
 import { VISIT_LEVELS_TEXT } from "../visitLevelText";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const words = VISIT_LEVELS_TEXT;
 const BAR_FILLS: Record<ShareStanding, string> = {
@@ -37,9 +38,9 @@ export function ProviderShares({ shares, period }: { shares: VisitLevelShares; p
   const practice = <span className="text-subhead text-secondary">{words.practice(formatPercent(shares.practice.share))}</span>;
   return (
     <Panel aria-label={words.shareTitle(shares.code, period)}>
-      <PanelHeader title={words.shareTitle(shares.code, period)} actions={practice} />
+      <PanelHeader title={words.shareTitle(shares.code, period)} actions={shares.practice.share === null ? null : practice} />
       <div className="flex flex-col px-4 pb-2">
-        {shares.providers.length === 0 ? <p className="m-0 pb-3 text-subhead text-secondary">{words.noShares}</p> : null}
+        {shares.providers.length === 0 ? <EmptyState title={words.noShares} /> : null}
         {shares.providers.map((row) => (
           <Disclosure key={row.provider_id} heading="h3" title={<ShareSummary row={row} />}>
             <MonthShares months={row.months} />
