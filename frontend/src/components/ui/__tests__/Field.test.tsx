@@ -23,4 +23,14 @@ describe("Field", () => {
     expect(input).toHaveAccessibleDescription("Enter a name");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
+
+  it("keeps a hidden label as the field's name when a heading above already shows the word", () => {
+    render(
+      <Field label="Comment on the note" labelHidden>
+        {(control) => <Input {...control} />}
+      </Field>,
+    );
+    expect(screen.getByRole("textbox")).toHaveAccessibleName("Comment on the note");
+    expect(screen.getByText("Comment on the note")).toHaveClass("sr-only");
+  });
 });
