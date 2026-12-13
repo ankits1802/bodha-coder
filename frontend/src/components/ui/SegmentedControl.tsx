@@ -21,7 +21,7 @@ interface SegmentedControlProps<V extends string> {
 const SIDE_KEYS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 const NEXT_KEYS: Record<string, number> = { ...SIDE_KEYS, ArrowDown: 1, ArrowUp: -1 };
 
-const GROUP = "inline-flex max-w-full flex-wrap rounded-segment bg-control p-0.5";
+const GROUP = "inline-flex w-fit max-w-full flex-wrap rounded-segment bg-control p-0.5";
 
 const MOTION = "transition-[background-color,box-shadow,color] duration-200 motion-reduce:transition-none";
 
