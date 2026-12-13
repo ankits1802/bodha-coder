@@ -324,6 +324,14 @@
   }
 }
 
+@utility scroll-quiet {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility hl-ok {
   background: var(--color-highlight-ok);
   border-bottom: 1.5px solid var(--color-ok);
