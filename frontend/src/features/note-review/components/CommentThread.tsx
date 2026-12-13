@@ -44,7 +44,14 @@ export function CommentList({ comments, onRemove }: { comments: NoteComment[]; o
   );
 }
 
-export function CommentComposer({ api, findingKey, label }: { api: NoteCommentsApi; findingKey: string | null; label: string }) {
+interface ComposerProps {
+  api: NoteCommentsApi;
+  findingKey: string | null;
+  label: string;
+  labelHidden?: boolean;
+}
+
+export function CommentComposer({ api, findingKey, label, labelHidden }: ComposerProps) {
   const [text, setText] = useState("");
   const [chosen, setChosen] = useState<CommentPerson[]>([]);
 
@@ -61,6 +68,7 @@ export function CommentComposer({ api, findingKey, label }: { api: NoteCommentsA
     <div className="flex flex-col gap-2">
       <MentionInput
         label={label}
+        labelHidden={labelHidden}
         value={text}
         maxLength={COMMENT_MAX}
         people={api.people}
@@ -82,12 +90,12 @@ export function CommentComposer({ api, findingKey, label }: { api: NoteCommentsA
   );
 }
 
-export function CommentThread({ api, findingKey, label }: { api: NoteCommentsApi; findingKey: string | null; label: string }) {
+export function CommentThread({ api, findingKey, label }: Omit<ComposerProps, "labelHidden">) {
   const comments = api.comments.filter((comment) => comment.finding_key === findingKey);
   return (
     <div className="flex flex-col gap-3">
       <CommentList comments={comments} onRemove={(id) => void api.remove(id)} />
-      <CommentComposer api={api} findingKey={findingKey} label={label} />
+      <CommentComposer api={api} findingKey={findingKey} label={label} labelHidden />
     </div>
   );
 }

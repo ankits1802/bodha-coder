@@ -8,6 +8,7 @@ import { activeMention, insertMention, matchingPeople } from "../mentions";
 
 interface MentionInputProps {
   label: string;
+  labelHidden?: boolean;
   value: string;
   maxLength: number;
   people: CommentPerson[];
@@ -16,7 +17,7 @@ interface MentionInputProps {
   onSubmit: () => void;
 }
 
-export function MentionInput({ label, value, maxLength, people, onChange, onMention, onSubmit }: MentionInputProps) {
+export function MentionInput({ label, labelHidden, value, maxLength, people, onChange, onMention, onSubmit }: MentionInputProps) {
   const listId = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
@@ -55,7 +56,7 @@ export function MentionInput({ label, value, maxLength, people, onChange, onMent
 
   return (
     <div className="relative">
-      <Field label={label}>
+      <Field label={label} labelHidden={labelHidden}>
         {(control) => (
           <TextArea
             {...control}

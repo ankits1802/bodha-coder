@@ -15,18 +15,19 @@ interface FieldProps {
   error?: string | null;
   hint?: ReactNode;
   optional?: ReactNode;
+  labelHidden?: boolean;
   className?: string;
   children: (control: FieldControlProps) => ReactNode;
 }
 
-export function Field({ label, error, hint, optional, className = "", children }: FieldProps) {
+export function Field({ label, error, hint, optional, labelHidden = false, className = "", children }: FieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label id={fieldLabelId(id)} htmlFor={id} className="text-subhead font-medium text-label">
+      <label id={fieldLabelId(id)} htmlFor={id} className={labelHidden ? "sr-only" : "text-subhead font-medium text-label"}>
         {label}
         {optional ? (
           <>
