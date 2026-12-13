@@ -1,3 +1,4 @@
+from app.ai.bundle import bundle_schema
 from app.ai.contracts import EmReview, ModifierSuggestion, ProblemEvidence
 from app.ai.evidence import verified_em
 from app.services.em_evidence import count_evidence
@@ -68,3 +69,15 @@ def test_only_the_modifier_quotes_found_in_the_note_are_kept_as_found():
     em = verified_em(EmReview(code="99306", modifiers=[modifier]), GS56_NOTE)
     assert em.modifiers[0].found == ["Type 2 diabetes"]
     assert em.modifiers[0].evidence == ["Type 2 diabetes", "I am the attending physician"]
+
+
+def test_the_model_is_never_asked_for_the_line_the_listing_or_the_found_quotes():
+    schema = bundle_schema(["em"])
+    assert list(schema["$defs"]["ProblemEvidence"]["properties"]) == [
+        "name",
+        "category",
+        "status",
+        "assessment_quote",
+        "plan_quote",
+    ]
+    assert list(schema["$defs"]["ModifierSuggestion"]["properties"]) == ["modifier", "code", "reason", "evidence"]
