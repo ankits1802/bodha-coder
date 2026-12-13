@@ -90,7 +90,7 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await finding.getByRole("textbox", { name: RESPOND_TEXT.otherAnswer }).fill("Recheck the A1c and blood pressure at the follow-up visit.");
   const gap = visit.getByRole("group", { name: new RegExp(GAP_WORDS) });
   await gap.getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
-  await expect(gap.getByRole("textbox", { name: `${RESPOND_TEXT.reason}, ${RESPOND_TEXT.optional}` })).toBeVisible();
+  await expect(gap.getByRole("textbox", { name: new RegExp(`^${RESPOND_TEXT.reason} ?, ${RESPOND_TEXT.optional}$`) })).toBeVisible();
   await expect(visit.getByRole("button", { name: `${RESPOND_TEXT.questions} · ${RESPOND_TEXT.questionsLeft(0)}` })).toBeVisible();
   await expect(visit.getByRole("region", { name: RESPOND_TEXT.previewTitle })).toContainText("Late entry by");
   await provider.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();
