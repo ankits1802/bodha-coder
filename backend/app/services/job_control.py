@@ -44,9 +44,7 @@ PERMANENT_FAILURES = (
     IcdReleaseUnavailable,
     VisitRulesUnavailable,
 )
-QUOTA_GIVEN_UP = (
-    "The model's quota refused this read again and again for {hours} hours; read it again once the quota allows."
-)
+QUOTA_GIVEN_UP = "The model's quota kept refusing this read; read it again once the quota allows."
 LOCK_CONFLICT_REASON = "Another change to this visit was being saved at the same moment."
 POOL_BUSY_REASON = "The database had no free connection for this read; it is read again."
 RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10))

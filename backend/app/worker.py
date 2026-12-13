@@ -143,7 +143,7 @@ async def _record_failure(db: AsyncSession, analysis_id: str, failure: Failure, 
     if failure.quota and await quota_given_up(
         db, analysis, refusals=settings.ai_quota_refusals, hours=settings.ai_quota_hours
     ):
-        await fail_attempt(db, analysis, QUOTA_GIVEN_UP.format(hours=settings.ai_quota_hours), retry_in=None)
+        await fail_attempt(db, analysis, QUOTA_GIVEN_UP, retry_in=None)
         return
     if failure.postpone_by is not None:
         await postpone_attempt(db, analysis, failure.reason, retry_in=failure.postpone_by)

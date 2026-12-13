@@ -70,7 +70,7 @@ async def test_a_read_the_quota_refuses_again_and_again_fails_with_a_clear_reaso
         assert await process_one(deps, get_settings(), pause=pause) is True
 
     analysis = await _analysis(note_id)
-    given_up = QUOTA_GIVEN_UP.format(hours=24)
+    given_up = QUOTA_GIVEN_UP
     assert (analysis.status, analysis.error) == ("failed", given_up)
     assert await _failures(analysis.id) == [(QUOTA, True), (QUOTA, True), (given_up, False)]
     async with SessionFactory() as db:
@@ -92,4 +92,4 @@ async def test_a_read_the_quota_has_refused_for_a_day_fails_on_its_next_refusal(
     assert await process_one(deps, get_settings(), pause=RateLimitPause()) is True
 
     analysis = await _analysis(note_id)
-    assert (analysis.status, analysis.error) == ("failed", QUOTA_GIVEN_UP.format(hours=24))
+    assert (analysis.status, analysis.error) == ("failed", QUOTA_GIVEN_UP)

@@ -170,8 +170,8 @@ longer read. `service_dates.first_readable_date()` is 1 Jan 2023.
   tokens, cost, price snapshot, model) before recording the failure, so HQ spend and the costly-note alarm see them;
   a successful read adds its tokens to any spent before on the same analysis.
 - A read the quota refuses is still put back without spending an attempt, but after `AI_QUOTA_REFUSALS` (12)
-  failure rows or `AI_QUOTA_HOURS` (24) since its first one it fails with "The model's quota refused this read again
-  and again for 24 hours; read it again once the quota allows." (`job_control.quota_given_up`).
+  failure rows or `AI_QUOTA_HOURS` (24) since its first one it fails with "The model's quota kept refusing this read; read it again once the quota allows."
+  (`job_control.quota_given_up`).
 
 ### 14. Prompt version
 

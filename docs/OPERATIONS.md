@@ -118,7 +118,7 @@ apart, then failed). A quota refusal does not spend an attempt: the worker and r
 quota; reads pause` warnings, each process pauses its reads for 60 seconds, doubling with each refusal in a row
 up to 15 minutes, and the note is queued again without spending an attempt
 ([0111](decisions/0111-parallel-reading.md)), until it has been refused `AI_QUOTA_REFUSALS` (12) times or for
-`AI_QUOTA_HOURS` (24): then it fails with "The model's quota refused this read again and again for 24 hours"
+`AI_QUOTA_HOURS` (24): then it fails with "The model's quota kept refusing this read; read it again once the quota allows."
 ([0117](decisions/0117-engine-fixes-after-review.md)). Tokens a refused or cut answer spent are kept on its analysis. `QueuedAnalyses` climbs while `RunningAnalyses` stays low, and
 the queue-stuck alarm may fire while every read is paused.
 
