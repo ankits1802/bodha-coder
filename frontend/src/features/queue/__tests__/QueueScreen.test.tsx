@@ -83,14 +83,14 @@ describe("QueueScreen", () => {
     expect(screen.getByText("99215")).toBeInTheDocument();
     expect(screen.getByText("I10")).toBeInTheDocument();
     expect(screen.getByText("99214")).toBeInTheDocument();
-    expect(screen.getByText("10 notes, sorted by when they're due")).toBeInTheDocument();
+    expect(screen.getByText("10 notes")).toBeInTheDocument();
   });
 
   it("offers to read again the notes that could not be read", async () => {
     vi.mocked(getQueue).mockResolvedValue(page([ROW], 2));
     render(<QueueScreen />);
     expect(await screen.findByRole("button", { name: "Read 2 again" })).toBeInTheDocument();
-    expect(screen.getByText("10 notes, sorted by when they're due")).toBeInTheDocument();
+    expect(screen.getByText("10 notes")).toBeInTheDocument();
   });
 
   it("shows who has each note by initials, with the full name on hover", async () => {

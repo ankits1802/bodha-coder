@@ -88,7 +88,7 @@ function QueueContent({ user }: { user: User }) {
 
   return (
     <>
-      <PageHeader title={QUEUE_TEXT.title} subtitle={page ? QUEUE_TEXT.subtitle(formatCount(page.total), filters.sort) : undefined} actions={header} />
+      <PageHeader title={QUEUE_TEXT.title} subtitle={page ? QUEUE_TEXT.subtitle(formatCount(page.total), page.total) : undefined} actions={header} />
       <QueueViewsBar filters={filters} />
       <QueueFiltersBar filters={filters} counts={page} />
       {filters.group === "level_correct" || filters.group === "billed_lower" ? (

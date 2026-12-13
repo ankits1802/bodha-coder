@@ -7,8 +7,7 @@ function notes(count: number): string {
 
 export const QUEUE_TEXT = {
   title: "Review queue",
-  subtitle: (count: string, sort: QueueSort) =>
-    sort === "impact" ? `${count} notes, sorted by dollar impact` : `${count} notes, sorted by when they're due`,
+  subtitle: (count: string, total: number) => (total === 1 ? "1 note" : `${count} notes`),
   reviewNext: "Review next",
   oneBatch: "One batch",
   allBatches: "Show all notes",

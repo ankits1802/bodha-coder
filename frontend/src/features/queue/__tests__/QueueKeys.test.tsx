@@ -91,7 +91,8 @@ describe("sorting by dollar impact", () => {
   it("asks for the impact order and says so", async () => {
     search.value = "sort=impact";
     render(<QueueScreen />);
-    expect(await screen.findByText("10 notes, sorted by dollar impact")).toBeInTheDocument();
+    expect(await screen.findByText("10 notes")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent("Dollar impact");
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ sort: "impact" }));
     expect(screen.getByText(/\$42\.11/)).toBeInTheDocument();
   });
