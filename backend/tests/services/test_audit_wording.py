@@ -3,7 +3,7 @@ import re
 
 from app.ai.contracts import EmReview, ProblemEvidence, RiskEvidence
 from app.codes.billing_codes import Code
-from app.services.audit_wording import aligned_audit, plain_words
+from app.services.audit_wording import aligned_audit, aligned_findings, plain_words
 from app.services.finding import Finding
 from app.services.visit_level import em_finding
 
@@ -114,8 +114,63 @@ def test_without_a_confirmed_level_every_level_statement_is_dropped():
     assert aligned["codingCompliance"][0]["status"] == "Warning"
 
 
-def test_without_a_visit_level_only_the_words_change():
+def test_without_a_visit_finding_every_level_statement_is_dropped_too():
     aligned = aligned_audit(_audit(), None)
-    assert aligned["auditSummary"] == "MDM only supports 99309. The note is signed. Billing higher is a risk."
-    assert aligned["codingCompliance"] == _audit()["codingCompliance"]
+    assert aligned["auditSummary"] == "The note is signed."
+    assert (aligned["codingCompliance"][0]["status"], aligned["codingCompliance"][0]["finding"]) == (
+        "Warning",
+        "Could not confirm: Bodha could not confirm the visit level from the note.",
+    )
+    assert aligned["codingCompliance"][1] == _audit()["codingCompliance"][1]
     assert aligned_audit(None, None) is None
+
+
+def test_a_level_number_complexity_or_above_the_documentation_against_bodha_is_dropped():
+    summary = (
+        "The visit is billed above the documentation. A level 4 visit is supported. Moderate complexity fits. "
+        "The note is signed."
+    )
+    assert aligned_audit(_audit(auditSummary=summary), _level_correct())["auditSummary"] == "The note is signed."
+    kept = aligned_audit(_audit(auditSummary=summary), _billed_higher())["auditSummary"]
+    assert kept == "The visit is billed above the documentation. The note is signed."
+
+
+def test_the_renamed_audit_risk_title_gives_way_to_bodhas_line_unless_bodha_found_the_level_billed_higher():
+    renamed = _audit(riskAreas=[{**_audit()["riskAreas"][0], "risk": "Billed level above the documentation"}])
+    assert aligned_audit(renamed, _level_correct())["riskAreas"][0]["risk"] == (
+        "Level correct: the note supports the billed 99308 (Low decision making)."
+    )
+    assert aligned_audit(renamed, _billed_higher())["riskAreas"][0]["risk"] == "Billed level above the documentation"
+
+
+def test_under_a_time_basis_bodhas_line_names_the_time_not_the_decision_making():
+    timed = em_finding(
+        EmReview(
+            code="99310",
+            basis="Time",
+            problems=[STABLE],
+            risk=[OTC],
+            time_minutes=50,
+            time_quote="Total time on the date of service: 50 minutes",
+        ),
+        (Code("99310", "CPT"),),
+    )
+    assert (timed.action, timed.detail["basis"]) == ("keep", "Time")
+    aligned = aligned_audit(_audit(), timed)
+    assert aligned["riskAreas"][0]["risk"] == "Level correct: the note supports the billed 99310 (by total time)."
+
+
+def test_stored_audit_findings_read_before_the_wording_rule_are_aligned_when_read():
+    visit = _level_correct()
+    old = Finding("audit_risk", "risk-1", "info", "Upcoding of the E/M level", "Code 99309.", severity="Critical")
+    new = Finding("audit_risk", "risk-2", "info", "Upcoding risk", "Code 99309.", detail={"aligned": True})
+    shown = aligned_findings([visit, old, new])
+    assert shown[0] == visit
+    assert (shown[1].key, shown[1].severity, shown[1].title, shown[1].reasoning) == (
+        "risk-1",
+        "Critical",
+        "Level correct: the note supports the billed 99308 (Low decision making).",
+        "",
+    )
+    assert shown[2] == new
+    assert not BANNED.search(shown[1].title)

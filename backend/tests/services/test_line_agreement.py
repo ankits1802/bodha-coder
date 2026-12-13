@@ -93,8 +93,9 @@ def test_the_summary_counts_cases_per_metric_and_skips_results_without_claim_lin
     }
     older = {"agreement": SAME_ELEMENTS, "repeat": SAME_ELEMENTS}
     failed = {"error": "model down"}
-    summary = evaluation_summary([with_lines, older, failed])
+    summary = evaluation_summary([{**with_lines, "schema_fallbacks": 2}, older, failed])
     assert (summary["cases"], summary["scored"], summary["failed"]) == (3, 2, 1)
+    assert summary["schema_fallbacks"] == 2
     assert summary["case_counts"] == {
         "em": 2,
         "icd": 2,

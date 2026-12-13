@@ -1,8 +1,18 @@
 import json
 
+from app.ai.prompts.context import encounter_context
+from app.core.config import get_settings
+from app.worker import process_one
 from tests.api.review_helpers import note_detail
-from tests.builders import DOCUMENTED, practice_with_provider, read_next_note, reviewed_note
-from tests.fakes import NOTE_TEXT, text_pdf
+from tests.builders import (
+    DOCUMENTED,
+    analysis_deps,
+    marisol_report,
+    practice_with_provider,
+    read_next_note,
+    reviewed_note,
+)
+from tests.fakes import NOTE_TEXT, ScriptedReviewer, text_pdf
 
 SERVICE_DAY = "2026-11-24"
 BATCH = "Established patient"
@@ -81,3 +91,30 @@ async def test_a_visit_type_a_person_chose_wins_over_a_later_billed_code_edit(ha
 
     assert edited.status_code == 200, edited.text
     assert (edited.json()["note"]["visit_type"], edited.json()["note"]["status"]) == ("New patient", "ready")
+
+
+async def test_the_reading_is_told_where_the_visit_type_came_from(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    uploaded = await _upload(
+        harness,
+        practice,
+        {
+            "billed.pdf": {"billed": "99306, I10", "visit_type": None},
+            "chosen.pdf": {"billed": "99306", "visit_type": "Subsequent visit"},
+            "setting.pdf": {"billed": "99214", "visit_type": None},
+        },
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    reviewer = ScriptedReviewer(marisol_report())
+    deps = analysis_deps(harness, icd_catalog, reviewer)
+    for _ in range(3):
+        assert await process_one(deps, get_settings()) is True
+
+    sources = {(inputs.visit_type, inputs.visit_type_source) for inputs in reviewer.calls}
+    assert sources == {
+        ("Initial visit", "billed_code"),
+        ("Subsequent visit", "person"),
+        ("Established patient", "setting"),
+    }
+    facts = {encounter_context(inputs)["visitTypeSource"] for inputs in reviewer.calls}
+    assert facts == {"billed_code", "person", "setting"}

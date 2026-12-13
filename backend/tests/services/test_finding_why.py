@@ -53,7 +53,7 @@ def test_the_visit_level_cites_the_mdm_rows_it_rests_on_and_what_would_support_t
     ]
 
 
-def test_what_would_change_a_billed_higher_level_is_the_coders_recommendation_then_the_time_option():
+def test_what_would_change_a_billed_higher_level_is_the_coders_recommendation_with_the_time_option_in_it():
     em = EmReview(code="99309", problems=PROBLEMS, risk=[BARE], alternative_code="99307", alternative_reason="")
     visit = em_finding(em, (Code("99309", "CPT"),))
     assert visit.detail["why"]["would_change"] == [
@@ -66,9 +66,10 @@ def test_what_would_change_a_billed_higher_level_is_the_coders_recommendation_th
         "reported); and/or Table C (any one element should qualify): (i) prescription drug management (ii) decision "
         "regarding minor surgery with identified patient or procedure risk factors (iii) decision regarding elective "
         "major surgery without identified patient or procedure risk factors (iv) diagnosis or treatment "
-        "significantly limited by social determinants of health. Document only work actually done at this visit.",
-        "a total time of 30 minutes or more on the date of service",
+        "significantly limited by social determinants of health. Or document a total time of 30 minutes or more on "
+        "the date of service. Document only work actually done at this visit."
     ]
+    assert visit.detail["recommendation"] == visit.detail["why"]["would_change"][0]
     assert visit.detail["gaps"] == [
         {"elements": ["data"], "needs": [ELEMENT_NEEDS["data"]["Moderate"]]},
         {"elements": ["risk"], "needs": [ELEMENT_NEEDS["risk"]["Moderate"]]},

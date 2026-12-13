@@ -5,10 +5,12 @@ from app.services.query_metrics import scored_choices
 from app.services.written_questions import (
     MAX_WRITTEN,
     NO_CODES,
+    NO_LABELS,
     WrittenInput,
     is_written_key,
     leading_reason,
     plain_for_provider,
+    refuse_label_wording,
     sendable,
     written_question,
     written_questions,
@@ -94,3 +96,46 @@ def test_ten_questions_of_ones_own_may_go_and_an_eleventh_is_refused():
     assert len(written_questions(asked, open_option="Other", note_text="")) == 10
     with pytest.raises(Invalid):
         written_questions([*asked, WrittenInput("One question too many here.")], open_option="Other", note_text="")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Please document more so we can rebill this visit.",
+        "Was this unbillable?",
+        "Could the coder confirm the stage?",
+        "Please document the complexity of your decisions.",
+        "Is this a level 4 visit?",
+        "Is this a level-IV visit?",
+        "Is this level v?",
+        "Please document the E&M work.",
+        "Please document the E & M work.",
+        "Would CMS accept this?",
+        "Will this lead to a denial?",
+        "Would the insurer accept this?",
+        "Is this an overpayment?",
+        "Should a modifier be added?",
+    ],
+)
+def test_a_question_naming_billing_coders_complexity_levels_or_payers_is_refused_when_sent(text):
+    with pytest.raises(Invalid) as refused:
+        refuse_label_wording(text)
+    assert refused.value.message == NO_LABELS
+    assert not plain_for_provider(text)
+    with pytest.raises(Invalid):
+        written_question(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Please document the stage of the kidney disease.",
+        "Please document the A1c level today.",
+        "Was the full code status discussed?",
+        "Was the patient a full code?",
+        "Was the potassium level 4.2 rechecked?",
+    ],
+)
+def test_clinical_wording_still_goes_to_the_provider(text):
+    refuse_label_wording(text)
+    assert plain_for_provider(text)

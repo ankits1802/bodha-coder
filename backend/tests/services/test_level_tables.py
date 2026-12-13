@@ -1,7 +1,7 @@
 from app.ai.contracts import DataEvidence, EmReview, ProblemEvidence, RiskEvidence
 from app.codes.billing_codes import Code
 from app.services.em_evidence import count_evidence
-from app.services.level_tables import checklist_marks, level_recommendation
+from app.services.level_tables import LevelBasis, checklist_marks, level_recommendation
 from app.services.visit_level import em_finding
 
 PROGRESSING = ProblemEvidence(
@@ -63,7 +63,7 @@ def test_two_stable_chronic_illnesses_mark_the_moderate_problems_row():
 
 def test_the_recommendation_follows_the_coders_template_for_the_tables_short_of_the_level():
     counted = count_evidence(EmReview(code="99309", problems=[PROGRESSING], risk=[OTC]))
-    assert level_recommendation(counted, "99308", "99309", conventions=True) == (
+    assert level_recommendation(counted, "99308", "99309", LevelBasis(conventions=True)) == (
         "Documentation supports only Low MDM – 99308. To meet Moderate MDM, document: Table B (any one element "
         "should qualify): (i) any combination of three of: review of prior external notes from each unique source, "
         "review of the result of each unique test, ordering of each unique test, assessment requiring an independent "
@@ -75,15 +75,55 @@ def test_the_recommendation_follows_the_coders_template_for_the_tables_short_of_
         "major surgery without identified patient or procedure risk factors (iv) diagnosis or treatment "
         "significantly limited by social determinants of health. Document only work actually done at this visit."
     )
-    assert level_recommendation(counted, "99308", "99308", conventions=True) is None
-    assert level_recommendation(counted, None, "99309", conventions=True) is None
+    assert level_recommendation(counted, "99308", "99308", LevelBasis(conventions=True)) is None
+    assert level_recommendation(counted, None, "99309", LevelBasis(conventions=True)) is None
 
 
-def test_the_high_tables_name_multiple_morbidities_only_while_the_practice_counts_them():
+def test_the_high_tables_name_the_coders_rows_only_while_the_practice_counts_them():
     counted = count_evidence(EmReview(code="99309", problems=[PROGRESSING], risk=[AMLODIPINE]))
-    with_convention = level_recommendation(counted, "99309", "99310", conventions=True) or ""
-    without = level_recommendation(counted, "99309", "99310", conventions=False) or ""
+    with_convention = level_recommendation(counted, "99309", "99310", LevelBasis(conventions=True)) or ""
+    without = level_recommendation(counted, "99309", "99310", LevelBasis(conventions=False)) or ""
     assert with_convention.startswith("Documentation supports only Moderate MDM – 99309. To meet High MDM, document:")
     assert "Table B (any two elements should qualify)" in with_convention
-    assert with_convention.count("multiple morbidities requiring intensive management") == 2
-    assert "multiple morbidities" not in without
+    assert with_convention.count("multiple morbidities requiring intensive management") == 1
+    assert with_convention.count("a minimum of four chronic wounds in severe intensity for bone debridement") == 1
+    assert "multiple morbidities" not in without and "chronic wounds" not in without
+
+
+def test_the_low_risk_row_names_iv_fluids_a_medication_review_and_a_referral_only_with_the_coders_rows():
+    counted = count_evidence(EmReview(code="99308", problems=[PROGRESSING]))
+    with_convention = level_recommendation(counted, "99307", "99308", LevelBasis(conventions=True)) or ""
+    without = level_recommendation(counted, "99307", "99308", LevelBasis(conventions=False)) or ""
+    assert "(iv) IV fluids (v) medication review (vi) referral" in with_convention
+    assert "IV fluids" not in without and "medication review" not in without
+
+
+def test_under_a_time_basis_the_recommendation_names_the_code_time_supports_and_the_time_option():
+    counted = count_evidence(EmReview(code="99309", problems=[PROGRESSING], risk=[OTC]))
+    basis = LevelBasis(conventions=True, timed=True, time_need="a total time of 45 minutes or more")
+    text = level_recommendation(counted, "99309", "99310", basis) or ""
+    assert text.startswith("Documentation supports only 99309 by total time (Low MDM). To meet High MDM, document:")
+    assert text.endswith(
+        ". Or document a total time of 45 minutes or more. Document only work actually done at this visit."
+    )
+
+
+def test_with_no_problem_counted_the_problems_table_is_absent_and_the_others_are_shown_as_they_are():
+    em = EmReview(code="99309", risk=[AMLODIPINE], data=[HISTORIAN])
+    components = _components(em, "99308")
+    assert components == {"problems": "absent", "data": "present", "risk": "present", "time": None}
+
+
+def test_under_a_time_basis_the_mdm_tables_carry_no_verdict_beside_the_level():
+    timed = EmReview(
+        code="99310",
+        basis="Time",
+        problems=[PROGRESSING],
+        risk=[OTC],
+        time_minutes=50,
+        time_quote="Total time on the date of service: 50 minutes",
+    )
+    visit = em_finding(timed, (Code("99310", "CPT"),))
+    assert (visit.action, visit.detail["basis"]) == ("keep", "Time")
+    rows = {row["element"]: (row["met"], row["component"]) for row in visit.detail["levels"]}
+    assert rows == {"problems": (None, None), "data": (None, None), "risk": (None, None), "time": (True, None)}

@@ -10,6 +10,7 @@ from app.core.security import digest
 from app.services.addendum_text import topic_of
 
 __all__ = [
+    "LABEL_WORDS",
     "MAX_QUOTE",
     "MAX_WRITTEN",
     "NO_CODES",
@@ -44,11 +45,11 @@ HCPCS_CODE = re.compile(r"\b[A-V]\d{4}\b")
 ICD_CODE = re.compile(r"\b[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4})?\b")
 NOT_CODES = frozenset(("B12", "T10", "T11", "T12"))
 LABEL_WORDS = re.compile(
-    r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|levels? [1-5]|"
-    r"level[- ]?(?:[1-5]|i{1,3}v?|v)|up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|\w*bill\w*|claims?|"
-    r"audit\w*|compliance|risk[- ]adjust\w*|hccs?|raf|e/m|e ?& ?m|mdm|decision[- ]making|complexity|cpt|"
-    r"icd(?:-10)?(?:-cm)?|(?<!full )(?<!no )codes?(?! status)|coding|coded|coders?|modifiers?|cms|denials?|"
-    r"insurers?|overpa\w*|payers?|payors?|insurance|medicare|medicaid)\b",
+    r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|"
+    r"levels?[- ]?(?:[1-5]|i{1,3}v?|v)(?![.,]?\d)|up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|"
+    r"\w*bill\w*|claims?|audit\w*|compliance|risk[- ]adjust\w*|hccs?|raf|e/m|e ?& ?m|mdm|"
+    r"decision[- ]making|complexity|cpt|icd(?:-10)?(?:-cm)?|(?<!full )(?<!no )codes?(?! status)|coding|coded|"
+    r"coders?|modifiers?|cms|denials?|insurers?|overpa\w*|payers?|payors?|insurance|medicare|medicaid)\b",
     re.IGNORECASE,
 )
 TOO_SHORT = "write the question"

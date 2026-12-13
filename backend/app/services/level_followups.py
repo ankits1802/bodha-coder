@@ -52,7 +52,7 @@ logger = logging.getLogger("bodha.levels")
 ANSWERED_NOTICE = "level_disagreed"
 ADDENDUM = "addendum"
 EXPIRY_ACTOR = SystemActor("bodha-levels", "Bodha")
-SUPPORT_TOPIC = "What the note does not yet say"
+SUPPORT_TOPIC = "Additional documentation for this visit"
 SUPPORT_QUESTION = (
     "Is there anything about the problems addressed, the data reviewed or the risk of this visit "
     "that the note does not yet say?"

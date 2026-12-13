@@ -316,3 +316,32 @@ async def test_an_image_check_sends_the_picture_before_the_prompt_and_reads_the_
     contents = models.calls[0]["contents"]
     assert contents[1] == "is this a signature"
     assert models.calls[0]["config"].response_schema == SCHEMA
+
+
+async def test_every_call_runs_at_temperature_zero_with_a_fixed_seed_thinking_budget_and_output_cap() -> None:
+    client, models, _ = gemini(answer('{"code": "99214"}'), client_error(400), answer('{"code": "99214"}'))
+
+    reply = await client.generate("review", schema=SCHEMA)
+    fallback = await client.generate("review", schema=SCHEMA)
+
+    for call in models.calls:
+        config = call["config"]
+        assert (config.temperature, config.seed, config.max_output_tokens) == (0.0, 20261213, 65_536)
+        assert config.thinking_config.thinking_budget == 8_192
+    assert (reply.temperature, reply.seed, reply.thinking_budget, reply.max_output_tokens) == (
+        0.0,
+        20261213,
+        8_192,
+        65_536,
+    )
+    assert (reply.schema_applied, fallback.schema_applied) == (True, False)
+
+
+async def test_an_answer_cut_at_the_output_limit_carries_the_tokens_it_spent() -> None:
+    client, _, _ = gemini(answer('{"code": "992', finish=types.FinishReason.MAX_TOKENS))
+
+    with pytest.raises(ModelTooLong) as raised:
+        await client.generate("review", schema=SCHEMA)
+
+    [spent] = raised.value.spent
+    assert (spent.model, spent.input_tokens, spent.output_tokens, spent.text) == ("gemini-test-001", 1200, 340, "")

@@ -4,6 +4,7 @@ from app.ai.prompts.audit import AUDIT_TASK
 from app.ai.prompts.cdi import CDI_TASK
 from app.ai.prompts.em import EM_TASK
 from app.ai.prompts.em_mdm import EVIDENCE_OUTPUT, MDM_STEP
+from app.ai.prompts.payer import PAYER_STEP
 from app.codes.mdm import ELEMENT_NAMES, PROBLEM_CATEGORIES, RISK_KINDS
 
 
@@ -26,7 +27,6 @@ def test_the_prompt_asks_for_problems_from_the_assessment_and_each_drug_as_the_n
     assert "problem the assessment evaluates counts even without a plan line of its own" in MDM_STEP
     assert 'every\n  condition the diagnoses list marks "supported"' in EVIDENCE_OUTPUT
     assert "drug the drug exactly as the note writes it, brand or generic, one drug per item" in EVIDENCE_OUTPUT
-    assert "set from the billed visit code unless a\nperson chose it" in EM_TASK
 
 
 def test_the_audit_never_names_a_level_of_its_own_and_never_says_upcoding():
@@ -39,3 +39,43 @@ def test_the_audit_never_names_a_level_of_its_own_and_never_says_upcoding():
 def test_cdi_queries_ask_for_the_documentation_a_long_term_care_level_rests_on_without_leading():
     assert "each diagnosis named as acute or\n  chronic with its severity or status" in CDI_TASK
     assert "never suggests an\n  answer" in CDI_TASK
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_a_visit_type_taken_from_the_billed_code_is_confirmed_from_the_note_not_taken_as_fact():
+    task = _flat(EM_TASK)
+    assert 'When visitTypeSource is "person" or "setting", treat visitType as ground truth' in task
+    assert 'When visitTypeSource is "billed_code", visitType was taken from the visit code you are checking' in task
+    assert "code the family the note shows, even though it differs from the billed code's family" in task
+
+
+def test_problem_list_lines_are_never_quoted_as_the_assessment_and_listed_problems_never_count():
+    step = _flat(MDM_STEP)
+    assert 'never a line of the history or the problem list, even one with a status ("HTN - stable"' in step
+    assert "Bodha does not count it" in step
+    assert "at most one Low problem" not in step
+
+
+def test_multiple_morbidities_are_a_problems_row_only_with_an_active_change_for_each_of_three_conditions():
+    step = _flat(MDM_STEP)
+    assert "three or more different serious conditions, each with its own plan line showing an active change" in step
+    assert "Only for a nursing facility or hospital visit" in step
+    assert "Multiple morbidities requiring intensive management is a PROBLEMS category only: never a risk item" in step
+    assert "multiple_morbidities_intensive" not in RISK_KINDS
+
+
+def test_the_coders_risk_rows_and_the_wound_row_say_they_are_the_practices_convention():
+    step = _flat(MDM_STEP)
+    assert '"continue current medications" is not a review' in step
+    assert "Never for a debridement the note declines, defers or calls unnecessary, or an enzymatic debridement" in step
+
+
+def test_modifier_ai_has_its_conditions_in_the_general_step_and_the_payer_step_points_to_them():
+    task = _flat(EM_TASK)
+    assert "- AI: only on an initial nursing facility visit (99304-99306)" in task
+    assert "only for a Medicare or Medicare Advantage payer" in task
+    assert "(never a nurse practitioner or physician assistant)" in task
+    assert "AI under the conditions of STEP 5" in _flat(PAYER_STEP)

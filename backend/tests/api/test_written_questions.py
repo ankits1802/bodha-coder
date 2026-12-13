@@ -1,6 +1,13 @@
 from app.services.addenda import NO_QUESTION
 from app.services.service_tiers import QUERIES_REFUSED
-from app.services.written_questions import NO_CODES, NO_MONEY, NOT_IN_NOTE
+from app.services.written_questions import (
+    LABEL_WORDS,
+    NO_CODES,
+    NO_LABELS,
+    NO_MONEY,
+    NOT_IN_NOTE,
+    leading_reason,
+)
 from tests.api.review_helpers import note_detail, provider_requests, sign_answers
 from tests.builders import kept_on_coding, reviewed_note
 
@@ -124,3 +131,40 @@ async def test_a_practice_whose_tier_leaves_out_provider_questions_cannot_ask(ha
 
     assert (refused.status_code, refused.json()["message"]) == (403, QUERIES_REFUSED)
     assert (await note_detail(harness, practice, note_id))["requests"] == []
+
+
+async def test_no_billing_coding_or_level_word_is_sent_in_written_or_edited_wording(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    edited = {"key": "dx:N18.30", "text": "Could the coders confirm the kidney disease stage?"}
+
+    refusals = [
+        await _ask(harness, practice, note_id, written=["Please document more so we can rebill this visit."]),
+        await _ask(harness, practice, note_id, written=["Please document the complexity of your decisions."]),
+        await _ask(harness, practice, note_id, written=["Was this a level 4 or a level IV visit?"]),
+        await _ask(harness, practice, note_id, written=["Please document the E&M work to avoid a denial."]),
+        await _ask(harness, practice, note_id, written=["Would CMS or the insurer see an overpayment here?"]),
+        await _ask(harness, practice, note_id, written=["Should a modifier go on this visit?"]),
+        await _ask(harness, practice, note_id, questions=[edited]),
+    ]
+
+    assert {(item.status_code, item.json()["message"]) for item in refusals} == {(422, NO_LABELS)}
+    assert (await note_detail(harness, practice, note_id))["requests"] == []
+
+
+async def test_every_question_the_provider_reads_holds_no_code_money_or_billing_word(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    chosen = [
+        {"key": "dx:N18.30", "text": "What stage is the kidney disease?"},
+        {"key": "level:risk", "text": ""},
+        {"key": "level:problems", "text": ""},
+    ]
+
+    asked = await _ask(harness, practice, note_id, questions=chosen, written=[WRITTEN])
+
+    assert asked.status_code == 200, asked.text
+    [request] = await provider_requests(harness, await _provider(harness))
+    assert len(request["questions"]) == 4
+    for question in request["questions"]:
+        for text in (question["text"], question.get("topic") or "", *question["options"]):
+            assert leading_reason(text) is None, text
+            assert LABEL_WORDS.search(text) is None, text

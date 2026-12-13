@@ -16,8 +16,23 @@ SCHEMA = {"type": "object", "properties": {"em": {"type": "object"}}}
 SCHEMA_SHA256 = hashlib.sha256(b'{"properties":{"em":{"type":"object"}},"type":"object"}').hexdigest()
 REQUEST = ModelRequest(prompt="Review the note below.", schema=SCHEMA, system="Answer in JSON.")
 REPLY = ModelReply(
-    text="{}", model="gemini-test-001", input_tokens=10, output_tokens=5, temperature=0.2, schema_applied=True
+    text="{}",
+    model="gemini-test-001",
+    input_tokens=10,
+    output_tokens=5,
+    temperature=0.0,
+    schema_applied=True,
+    seed=20261213,
+    thinking_budget=8192,
+    max_output_tokens=65536,
 )
+SETTINGS = {
+    "temperature": 0.0,
+    "schema_applied": True,
+    "seed": 20261213,
+    "thinking_budget": 8192,
+    "max_output_tokens": 65536,
+}
 BILLED = "99214-25, 96127x2, I10"
 
 
@@ -67,16 +82,11 @@ async def test_a_run_keeps_its_rendered_prompt_settings_code_version_codes_and_d
                 "system": "Answer in JSON.",
                 "prompt": "Review the note below.",
                 "schema": SCHEMA,
-                "temperature": 0.2,
-                "schema_applied": True,
+                **SETTINGS,
             }
         ],
     }
-    assert analysis.generation == {
-        "calls": [
-            {"model": "gemini-test-001", "schema_sha256": SCHEMA_SHA256, "temperature": 0.2, "schema_applied": True}
-        ]
-    }
+    assert analysis.generation == {"calls": [{"model": "gemini-test-001", "schema_sha256": SCHEMA_SHA256, **SETTINGS}]}
     assert (analysis.app_version, analysis.document_key) == ("2026.11.28-4f2a9c1", note.file_key)
     assert analysis.context["billed"] == [
         {"code": "99214", "type": "CPT", "modifiers": ["25"], "units": 1},

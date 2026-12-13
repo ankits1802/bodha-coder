@@ -155,7 +155,7 @@ async def test_a_read_set_aside_is_not_the_read_that_bills_the_chart(harness, ic
         assert (await db.scalars(select(ChartUsage.note_id))).all() == [note_id]
 
 
-async def test_a_read_over_the_model_quota_waits_longer_each_time_and_never_fails(harness, icd_catalog):
+async def test_a_read_over_the_model_quota_waits_longer_each_time_without_using_an_attempt(harness, icd_catalog):
     _, note_id = await _queued_note(harness)
     deps = analysis_deps(harness, icd_catalog, FailingReviewer(ModelRateLimited(QUOTA, status=429)))
     pause = RateLimitPause()

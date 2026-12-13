@@ -31,12 +31,13 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 EM_CODE = re.compile(r"\b9\d{4}\b")
 MDM_WORDS = re.compile(r"\b(?:mdm|medical decision[- ]making|decision[- ]making|complexity)\b", re.I)
 LEVEL_WORDS = re.compile(r"\b(straightforward|low|moderate|high)\b", re.I)
-LEVEL_NUMBER = re.compile(r"\blevel[- ]?(?:[1-5]|i{1,3}v?|v)\b", re.I)
+LEVEL_NUMBER = re.compile(r"\blevel[- ]?(?:[1-5]|i{1,3}v?|v)\b(?![.,]?\d)", re.I)
 LEVEL_TOPIC = re.compile(
     r"\b(?:e/?m|evaluation and management|visit level|visit code|level of service|level billed|billed level|"
     r"mdm|medical decision[- ]making|decision[- ]making|complexity)\b",
     re.I,
 )
+LEVEL_ABOVE = re.compile(r"\b(?:above (?:the )?documentation|level above|higher level)\b", re.I)
 HIGHER_CLAIM = re.compile(
     r"\b(?:billing higher|billed higher|bill higher|exceeds?|exceeding|too high|not supported|unsupported|"
     r"above what|above (?:the )?documentation|level above|higher level)\b",
@@ -187,7 +188,8 @@ def _contradicts(sentence: str, facts: VisitLevelFacts) -> bool:
     codes = {code for code in EM_CODE.findall(sentence) if is_em_code(code)}
     levels = {word.capitalize() for word in LEVEL_WORDS.findall(sentence)} if MDM_WORDS.search(sentence) else set()
     numbered = LEVEL_NUMBER.search(sentence) is not None
-    if not (codes or levels or numbered or LEVEL_TOPIC.search(sentence) or LEVEL_CLAIM.search(sentence)):
+    claimed = LEVEL_CLAIM.search(sentence) or LEVEL_ABOVE.search(sentence)
+    if not (codes or levels or numbered or claimed or LEVEL_TOPIC.search(sentence)):
         return False
     if numbered:
         return True
