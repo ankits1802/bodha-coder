@@ -97,7 +97,7 @@ function PracticeRow({ practice, ...actions }: { practice: HqPractice } & RowAct
   return (
     <Tr>
       <Td>
-        <Link href={practiceHref(practice.id)} className="font-medium text-label hover:underline">
+        <Link href={practiceHref(practice.id)} className="font-medium whitespace-nowrap text-label hover:underline">
           {practice.name}
         </Link>
         <span className="block text-footnote text-secondary">{words.providers(practice.providers)}</span>
