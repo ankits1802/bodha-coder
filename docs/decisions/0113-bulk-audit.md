@@ -335,14 +335,19 @@ Not done:
   and the twelve MUE quarters 2022 Q4 to 2025 Q3, which the CMS archive names otherwise than the tool builds (its URLs
   answer 404), so it was left.
 - **HCC.** The model is CMS-HCC V28 for payment year 2027. A 2023 or 2024 note asks for payment year 2024 or 2025 and
-  its risk summary says not available, as a 2025 note's already did. Those years paid a blend of V24 and V28 (67/33 and
-  33/67), so they need the V24 software and the blend, not a run of `tools/vendor_hcc.py`.
+  its risk summary says not available, as a 2025 note's already did. Payment years 2024 and 2025 blended the 2020
+  CMS-HCC model (V24) with V28 (67/33, then 33/67), so they need the V24 software and the blend, not a run of
+  `tools/vendor_hcc.py`.
 - **October to December 2022** is read and coded, but Claims to revert does not price it: no 2022 fee schedule.
 - **E/M before 2023-01-01.** Hospital, observation, nursing facility, home and domiciliary visits were levelled by
   history, examination and decision making until the 2023 CPT changes. The prompts judge every visit by the 2021
   office and 2023 other-setting decision making and time, and codes deleted on 2023-01-01 (99218 to 99220, 99318,
   99324 to 99337, 99343 among them) are not E/M families Bodha levels. A 99310 audit reaching into the last quarter of
   2022 reads those months under the later rules.
+- **CPT and HCPCS list.** A billed procedure code is checked against the 2026 fee schedule code list
+  (`catalog_pfs`), whatever the date: the deleted visit codes above, and 166 codes payable in the 2023 or 2024 fee
+  schedule but gone by 2026 (11055 to 11057, 11719 and 11920 to 11922 among them), are shown as "not a 2026 physician
+  fee schedule code" for review.
 - **U codes.** `is_icd_shaped` takes no U category, so a billed U07.1 (COVID-19, frequent in these years and valid in
   every release) is listed as not a code. It applies to every year.
 - **RVU27A.** CMS has since replaced the zip at the 2027 manifest's URL (4,075,970 bytes, "RELEASED 12/08/2026",
@@ -358,7 +363,8 @@ Files: `tools/vendor_icd.py` (`--serves-through`, mid-year keys), `tools/vendor_
 Tests: `backend/tests/codes/test_icd_releases.py` (the April 2023 split, a 2024 lookup, the gap wording, every release
 with its conventions, the older manifests and their integrity), `test_code_libraries.py` (refusal before 2022-10-01),
 `test_fees.py` (2023 and both sides of 9 March 2024 by hand from the RVUs, an estimate with G2211, the 2024 manifest),
-`tests/services/test_audit_rules.py` (2024 groups priced by period), `tests/api/test_audit_code_sets.py` (upload
+`tests/services/test_audit_rules.py` (2024 groups priced by period), `test_insight_figures.py` (the unpriced note is
+now dated 2022), `tests/api/test_audit_code_sets.py` (upload
 refusal at 2022-09-30 and 2022-10-01, Claims to revert for 2023 and 2024 notes read through the API),
 `test_audit_reports.py`; frontend fixtures `ProjectProgress.test.tsx`, `projectFolders.test.ts`,
 `uploadEdits.test.ts`.

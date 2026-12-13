@@ -57,7 +57,7 @@ def test_estimated_differences_add_up_per_provider():
         _note("b", billed="99213, I10", final="99214, I10"),
         _note("c", provider="Omar Haddad", billed="99232", final="99232", place="21"),
         _note("d", provider="Omar Haddad", billed="99215", final="99214", service_date=date(2025, 12, 1)),
-        _note("e", provider="Omar Haddad", billed="99215", final="99214", service_date=date(2024, 12, 1)),
+        _note("e", provider="Omar Haddad", billed="99215", final="99214", service_date=date(2022, 12, 1)),
     ]
 
     figures = estimated_differences(notes)
