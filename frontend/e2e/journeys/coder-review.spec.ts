@@ -58,6 +58,7 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   await page.keyboard.press("n");
   const picker = page.getByRole("group", { name: new RegExp(`^${REVIEW_TEXT.override.label("")}`) });
   await expect(picker).toBeVisible();
+  await expect(picker.getByRole("radio").first()).toBeFocused();
   await page.keyboard.press("1");
   await expect(picker.getByRole("radio", { name: reasons.documentation })).toBeChecked();
   await page.keyboard.press("Enter");
