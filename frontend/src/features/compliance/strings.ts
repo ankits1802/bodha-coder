@@ -1,6 +1,6 @@
 export const COMPLIANCE_TEXT = {
   title: "Compliance",
-  subtitle: (count: string) => `${count} notes`,
+  subtitle: (count: string, total: number) => (total === 1 ? "1 note" : `${count} notes`),
   kindFilter: "Show notes",
   kinds: {
     all: "All",

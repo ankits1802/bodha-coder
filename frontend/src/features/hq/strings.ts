@@ -255,11 +255,12 @@ export const HQ_TEXT = {
     title: "Organizations",
     loading: "Loading organizations",
     empty: "No organizations yet",
-    subtitle: (organizations: number, practices: number) => `${organizations} organizations · ${practices} practices`,
+    subtitle: (organizations: number, practices: number) =>
+      `${organizations === 1 ? "1 organization" : `${organizations} organizations`} · ${practices === 1 ? "1 practice" : `${practices} practices`}`,
     add: "Add organization",
     tableLabel: "Organizations",
     columns: { organization: "Organization", practices: "Practices", admins: "Admins", plan: "Plan", status: "Status" },
-    practices: (all: number, combined: number) => `${all} practices · ${combined} billed together`,
+    practices: (all: number, combined: number) => `${all === 1 ? "1 practice" : `${all} practices`} · ${combined} billed together`,
     providers: (count: number) => (count === 1 ? "1 provider billed" : `${count} providers billed`),
     statuses: { active: "Active", closed: "Closed", purged: "Purged" } satisfies Record<OrganizationStatus, string>,
     form: {

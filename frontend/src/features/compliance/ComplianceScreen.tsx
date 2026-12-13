@@ -83,7 +83,7 @@ function ComplianceContent({ role }: { role: Role }) {
   };
   return (
     <>
-      <PageHeader title={COMPLIANCE_TEXT.title} subtitle={items ? COMPLIANCE_TEXT.subtitle(formatCount(items.length)) : undefined} />
+      <PageHeader title={COMPLIANCE_TEXT.title} subtitle={items ? COMPLIANCE_TEXT.subtitle(formatCount(items.length), items.length) : undefined} />
       <div className="self-start">
         <SegmentedControl
           label={COMPLIANCE_TEXT.kindFilter}
