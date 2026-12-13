@@ -27,7 +27,7 @@ function PatientSummary({ patient, withProvider }: { patient: PatientSeenOften; 
 
 export function SeenOftenList({ patients, withProvider }: { patients: PatientSeenOften[]; withProvider: boolean }) {
   return (
-    <div aria-label={words.patientsLabel} className="flex flex-col">
+    <div role="group" aria-label={words.patientsLabel} className="flex flex-col">
       {patients.map((patient) => (
         <Disclosure
           key={patientKey(patient)}

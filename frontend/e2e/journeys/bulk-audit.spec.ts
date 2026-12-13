@@ -29,9 +29,9 @@ test("compliance starts a bulk audit, reads the provider's past notes and downlo
   await page.getByRole("link", { name: AUDIT_TEXT.newProject }).click();
   await expect(heading(page, PROJECT_UPLOAD_TEXT.newTitle)).toBeVisible();
   await page.getByLabel(PROJECT_UPLOAD_TEXT.form.name, { exact: true }).fill(PROJECT);
-  await page.getByLabel(PROJECT_UPLOAD_TEXT.form.from, { exact: true }).fill("1 Jan 2026");
+  await page.getByRole("textbox", { name: PROJECT_UPLOAD_TEXT.form.from, exact: true }).fill("1 Jan 2026");
   await page.keyboard.press("Tab");
-  await page.getByLabel(PROJECT_UPLOAD_TEXT.form.to, { exact: true }).fill("25 Nov 2026");
+  await page.getByRole("textbox", { name: PROJECT_UPLOAD_TEXT.form.to, exact: true }).fill("25 Nov 2026");
   await page.keyboard.press("Tab");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: PROJECT_UPLOAD_TEXT.files.files }).click();
