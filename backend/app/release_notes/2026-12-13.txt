@@ -1,0 +1,21 @@
+Bodha Assure: visit levels read like your coders, note review rebuilt, bulk audit, and faster reading
+Hello from Bodha Assure. This release builds everything from the 12 December call.
+
+Visit levels read like your coders
+Bodha now follows the practice's MDM table and documentation guide, and the method your coders use. Each table (problems, data, risk) is marked against the billed level as required component present, absent or not required, with the coders' checklist marked yes or not mentioned. Brand and generic drug names both count. A problem the assessment evaluates counts even without a separate plan line. The audit text always agrees with Bodha's level. Visit type comes from the billed code. Multiple morbidities requiring intensive management count as High, as your coders count them; an admin can turn this off. Codes for dates of service from October 2024 are now covered, with 2025 fees.
+
+Note review rebuilt
+The Overview shows the suggested code beside the code the provider billed, then why: one row per table, each opening to every item counted and not counted with its quote. Evidence, the comment box and an Audit readiness summary follow. CDI has three larger sections (medical necessity, MEAT, specificity gaps) and a large CDI score; each condition opens to why MEAT is met or not. The last tab, To fix, lists everything the provider has to fix; nothing has to be marked ask or skip. Approve is the main button. The provider's page lists the same fixes. Nothing that explained a decision was removed: details are folded under rows that open in place.
+
+Bulk audit
+A new Bulk audit area runs one-off audits, such as a provider's past two years or every 99310 of a quarter. Notes are uploaded by folder, read and reported, and never sent to the provider, approved or billed. Each project shows level correct, billed higher and lower, claims to revert and agreement with your coders' levels, and downloads as a report. Patients seen six or more times in a month and each provider's 99310 share are flagged, and Insights shows the 99310 share by provider by month or quarter.
+
+Faster reading
+Bodha now reads about 32 notes at once, roughly 1,100 an hour, and waits rather than failing when the model is busy.
+
+Smaller changes
+Files over the size limit, password-protected files and scanned pages past the highlight limit are named in plain words. New notes can be assigned to coders automatically (off by default). HQ sees notes whose reading cost passes 20 cents.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
