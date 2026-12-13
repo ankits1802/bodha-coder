@@ -122,6 +122,7 @@ line; their date is the commit that added them.
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | current |
 | [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | current |
+| [0115](0115-one-build-for-each-repeated-piece.md) | One build for each repeated piece of a screen | 2026-12-13 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
