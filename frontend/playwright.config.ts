@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { SITE_ORIGIN } from "./e2e/support/app";
 import type { SweepOptions } from "./e2e/sweep/fixtures";
 
+const DEMO_SIZE = { width: 1440, height: 900 };
 const SWEEP = { testDir: "./e2e/sweep", testMatch: /\.spec\.ts$/, dependencies: ["sweep-setup"] };
 const LARGER_TEXT = { theme: "system", text_size: "larger", reduce_motion: "system" } as const;
 
@@ -30,5 +31,10 @@ export default defineConfig<SweepOptions>({
     { name: "sweep", ...SWEEP, use: { ...devices["Desktop Chrome"] } },
     { name: "sweep-dark", ...SWEEP, use: { ...devices["Desktop Chrome"], colorScheme: "dark" } },
     { name: "sweep-larger", ...SWEEP, use: { ...devices["Desktop Chrome"], appearance: LARGER_TEXT } },
+    {
+      name: "demo",
+      testDir: "./e2e/demo",
+      use: { ...devices["Desktop Chrome"], viewport: DEMO_SIZE, video: { mode: "on", size: DEMO_SIZE } },
+    },
   ],
 });
