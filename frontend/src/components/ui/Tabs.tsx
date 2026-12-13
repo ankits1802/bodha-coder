@@ -86,7 +86,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
 
   useEffect(() => {
     revealTab(scroller.current, refs.current[chosen]);
-  }, [chosen]);
+  }, [chosen, scroller]);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
     const next = targetIndex(event.key, index, tabs.length);

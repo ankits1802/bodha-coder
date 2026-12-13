@@ -34,6 +34,11 @@ ALL_LANES = "All lanes"
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 
 
+def _listing_words(lane: str | None, project_id: str | None, count: int) -> str:
+    scope = f" in project {project_id}" if project_id else ""
+    return f"{LANE_NAMES.get(lane or '', ALL_LANES)}{scope}, {counted(count, 'row')}"
+
+
 @router.get("/today", response_model=TodaySummary)
 async def today(db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))]) -> dict[str, Any]:
     summary = await worklists.today(db, actor.practice_id, actor.zone)
@@ -81,10 +86,7 @@ async def queue(
     )
     query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
-    scope = f" in project {project_id}" if project_id else ""
-    record_access(
-        db, actor, "listed notes", detail=f"{LANE_NAMES.get(lane or '', ALL_LANES)}{scope}, {counted(len(rows), 'row')}"
-    )
+    record_access(db, actor, "listed notes", detail=_listing_words(lane, project_id, len(rows)))
     await db.commit()
     total = await worklists.count_of(db, query)
     counts = await worklists.queue_counts(db, actor.practice_id, project_id=project_id)

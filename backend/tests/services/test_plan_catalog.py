@@ -1,9 +1,11 @@
+from datetime import date
+
 import pytest
 
 from app.adapters.billing_contract import ChartPrice
 from app.core.errors import Invalid
 from app.models import Practice
-from app.services.plans import CATALOG, PLAN_KEYS, plan_terms
+from app.services.plans import CATALOG, PLAN_KEYS, plan_terms, plan_with_seats, renewal_words
 from app.services.service_tiers import chart_price, tier_catalog
 
 
@@ -53,3 +55,10 @@ def test_a_chart_is_priced_at_the_tier_rate_unless_hq_arranged_a_rate_for_that_t
     assert chart_price(kept) == ChartPrice("coding", 20, standard=True)
     assert chart_price(kept, "complete") == ChartPrice("complete", 50, standard=True)
     assert chart_price(same_as_listed) == ChartPrice("coding", 20, standard=True)
+
+
+def test_activity_names_a_plan_and_its_seats_and_renewal_in_words():
+    assert plan_with_seats("per_chart", 1) == "Per chart, 1 seat"
+    assert plan_with_seats("trial", 10) == "Trial, 10 seats"
+    assert renewal_words("enterprise", date(2099, 6, 30)) == "Enterprise, renews 30 Jun 2099"
+    assert renewal_words("per_chart", None) == "Per chart, no end date"

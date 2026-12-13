@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.calendar import calendar_day, today_in
+from app.core.calendar import today_in
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
@@ -30,7 +30,7 @@ from app.services.organization_billing import (
 from app.services.organization_plan import organization_plan
 from app.services.organizations import LIVE_ADMIN, organization_admins, practice_rows
 from app.services.plan_limits import combined_provider_count, organization_subscription
-from app.services.plans import PLAN_KEYS, TRIAL, plan_terms
+from app.services.plans import PLAN_KEYS, TRIAL, plan_terms, renewal_words
 from app.services.retention import purge_after
 from app.services.worklists import count_of
 
@@ -194,8 +194,7 @@ async def renew_organization(
     changed = [{"field": "renews_on", "before": _day(previous), "after": _day(until)}]
     if organization.plan != previous_plan:
         changed.append({"field": "plan", "before": previous_plan, "after": organization.plan})
-    ends = f"renews {calendar_day(until)}" if until else "no end date"
-    detail = f"{organization.name}: {plan_terms(organization.plan).name}, {ends}"
+    detail = f"{organization.name}: {renewal_words(organization.plan, until)}"
     record_activity(db, actor, "organization renewed", practice_id=None, detail=detail, changes=changed)
     await db.commit()
     return organization
