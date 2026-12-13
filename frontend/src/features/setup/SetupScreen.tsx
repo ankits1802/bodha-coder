@@ -39,13 +39,15 @@ export function SetupScreen() {
     <>
       <PageHeader
         title={SETUP_TEXT.title}
-        subtitle={setup ? SETUP_TEXT.progress(setup.complete, setup.total) : undefined}
-        actions={
+        subtitle={
           setup ? (
-            <span className="block w-60 max-w-full">
-              <ProgressBar label={SETUP_TEXT.progressLabel} value={setup.complete} max={setup.total} tone="ok" />
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {SETUP_TEXT.progress(setup.complete, setup.total)}
+              <span className="block w-40 max-w-full">
+                <ProgressBar label={SETUP_TEXT.progressLabel} value={setup.complete} max={setup.total} tone="ok" />
+              </span>
             </span>
-          ) : null
+          ) : undefined
         }
       />
       <RemoteView
