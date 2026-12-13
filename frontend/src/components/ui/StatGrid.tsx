@@ -11,7 +11,7 @@ const SIZES: Record<StatSize, { grid: string; gap: string; value: string; note: 
   lg: { grid: "grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", gap: "gap-1.5", value: "text-stat-lg", note: "text-subhead" },
 };
 
-const CELL = "-ml-px flex flex-col border-l border-hairline px-5 py-4.5";
+const CELL = "-ml-px row-span-3 grid grid-rows-subgrid content-start border-l border-hairline px-5 py-4.5";
 const LINKED = "hover:bg-row-hover focus-visible:-outline-offset-2";
 const PAUSE = ",";
 
