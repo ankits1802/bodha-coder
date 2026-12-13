@@ -55,4 +55,5 @@ export const PROJECT_UPLOAD_TEXT = {
     create: (count: number) => `Create and read ${notes(count)}`,
     read: (count: number) => `Read ${notes(count)}`,
   },
+  open: "Open project",
 } as const;

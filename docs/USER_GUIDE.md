@@ -610,7 +610,9 @@ review a project's notes.
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
-   page opens and fills in as Bodha reads them.
+   page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**),
+   **Upload complete** first shows how many notes are being read and each refused file with the reason;
+   **Open project** then opens the project.
 4. **Review** on the project page opens the project's own review queue: **Ready to confirm**, **Needs a coder**,
    **Compliance**, and the **Level correct** and **Billed lower** samples. Draw a sample, mark each sampled note
    **Bodha is right** or **Not right**, and when the sample passes **Confirm** the round; a billed-lower round

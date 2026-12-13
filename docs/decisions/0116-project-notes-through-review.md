@@ -176,3 +176,12 @@ code column, two rows for one note), `test_visit_patterns.py` (baseline, five po
 locked, skipped files named), `projectFolders.test.ts` (unread notes in scope, folders by path); the journey `frontend/e2e/journeys/bulk-audit.spec.ts` (create a
 project, upload, check and confirm the level-correct sample, a coder confirms the billed-higher note, the report shows
 the audited levels) with the `audit-day` seed adding a coder and signatures.
+
+## Amended 2026-12-13: files refused while sending
+
+When the server refuses a file while a project upload sends it (New project or Upload more), the screen no longer
+opens the project: `useUploadSending` returns the run's refused files on its outcome, and `ProjectUploadWorkspace`
+shows the regular upload's `UploadDone` with the notes being read, each refused file and its reason, and Open project
+as the only button; with nothing refused the project opens as before. Files left out before sending (too large, or
+refused on page one) do not hold the screen, since To check already lists them. Test:
+`frontend/src/features/upload/__tests__/ProjectUploadDone.test.tsx`.

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -11,11 +12,12 @@ import { refusalLine, type RefusedFile } from "../uploadLimits";
 
 export const NAMES_LISTED = 5;
 
-interface UploadDoneProps {
+interface UploadOutcome {
   result: UploadResult;
   refused?: readonly RefusedFile[];
-  onMore: () => void;
 }
+
+type UploadDoneProps = UploadOutcome & ({ onMore: () => void; actions?: never } | { actions: ReactNode; onMore?: never });
 
 function LeftOut({ names, listed, counted }: { names: string[]; listed: (names: string) => string; counted: (count: number) => string }) {
   if (names.length === 0) return null;
@@ -36,11 +38,28 @@ function RefusedFiles({ files }: { files: readonly RefusedFile[] }) {
   );
 }
 
-export function UploadDone({ result, refused = [], onMore }: UploadDoneProps) {
+function NextSteps({ result, onMore }: { result: UploadResult; onMore?: () => void }) {
+  const words = UPLOAD_TEXT.done;
+  const accepted = result.accepted.length;
+  const [only] = accepted > 0 && result.batch_ids.length === 1 ? result.batch_ids : [];
+  return (
+    <>
+      {accepted > 0 ? (
+        <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">
+          {only ? words.queue : words.today}
+        </ButtonLink>
+      ) : null}
+      <Button variant={accepted > 0 ? "secondary" : "primary"} onClick={onMore}>
+        {words.more}
+      </Button>
+    </>
+  );
+}
+
+export function UploadDone({ result, refused = [], onMore, actions }: UploadDoneProps) {
   const words = UPLOAD_TEXT.done;
   const heading = useFocusWhen<HTMLHeadingElement>(true);
   const accepted = result.accepted.length;
-  const [only] = accepted > 0 && result.batch_ids.length === 1 ? result.batch_ids : [];
   return (
     <section className="flex flex-col gap-4">
       <h2 ref={heading} tabIndex={-1} className="text-headline font-semibold outline-none">
@@ -50,16 +69,7 @@ export function UploadDone({ result, refused = [], onMore }: UploadDoneProps) {
       <LeftOut names={result.duplicates} listed={words.duplicates} counted={words.duplicateCount} />
       <LeftOut names={result.same_visits} listed={words.sameVisits} counted={words.sameVisitCount} />
       <RefusedFiles files={refused} />
-      <div className="flex flex-wrap gap-2.5">
-        {accepted > 0 ? (
-          <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">
-            {only ? words.queue : words.today}
-          </ButtonLink>
-        ) : null}
-        <Button variant={accepted > 0 ? "secondary" : "primary"} onClick={onMore}>
-          {words.more}
-        </Button>
-      </div>
+      <div className="flex flex-wrap gap-2.5">{actions ?? <NextSteps result={result} onMore={onMore} />}</div>
     </section>
   );
 }

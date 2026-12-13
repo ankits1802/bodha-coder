@@ -6,6 +6,7 @@ import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
 import { reportWorking } from "@/lib/session/idle";
 import type { UploadEntry } from "./uploadEntries";
+import type { RefusedFile } from "./uploadLimits";
 import { mergedResult, sendInChunks, sendingTotal } from "./uploadSending";
 
 export interface SendProgress {
@@ -16,6 +17,7 @@ export interface SendProgress {
 export interface SendOutcome {
   complete: boolean;
   sent: UploadResult | null;
+  refused: RefusedFile[];
 }
 
 export interface UploadSending {
@@ -36,6 +38,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   const [sent, setSent] = useState<UploadResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const total = useRef<UploadResult | null>(null);
+  const refusals = useRef<RefusedFile[]>([]);
   const run = useRef<SendRun | null>(null);
   const sending = useRef<AbortController | null>(null);
 
@@ -62,15 +65,16 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     const onLeftOut = (entry: UploadEntry, reason: string) => {
       goal -= 1;
       setProgress({ sent: current.sent, total: goal });
+      refusals.current = [...refusals.current, { name: entry.file.name, reason }];
       onRefused(entry.id, reason);
     };
     try {
       const sender = { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
       await sendInChunks(visitType, entries, sender);
-      return { complete: true, sent: total.current };
+      return { complete: true, sent: total.current, refused: refusals.current };
     } catch (caught) {
       setError(messageOf(caught));
-      return { complete: false, sent: total.current };
+      return { complete: false, sent: total.current, refused: refusals.current };
     } finally {
       sending.current = null;
       setProgress(null);
@@ -79,6 +83,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
 
   function clear(): void {
     total.current = null;
+    refusals.current = [];
     run.current = null;
     setSent(null);
     setError(null);

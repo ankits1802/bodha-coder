@@ -37,7 +37,7 @@ describe("useUploadSending", () => {
       await later.wait;
       return acceptedAll(form);
     });
-    let finished: Promise<SendOutcome> = Promise.resolve({ complete: false, sent: null });
+    let finished: Promise<SendOutcome> = Promise.resolve({ complete: false, sent: null, refused: [] });
     act(() => {
       finished = result.current.send(VISIT, DAY.slice(25));
     });
@@ -73,7 +73,7 @@ describe("useUploadSending", () => {
       return acceptedAll(form);
     });
     const { result, unmount } = renderHook(() => useUploadSending(vi.fn(), vi.fn()));
-    let finished: Promise<SendOutcome> = Promise.resolve({ complete: true, sent: null });
+    let finished: Promise<SendOutcome> = Promise.resolve({ complete: true, sent: null, refused: [] });
     act(() => {
       finished = result.current.send(VISIT, DAY);
     });
@@ -92,11 +92,12 @@ describe("useUploadSending", () => {
     const onSent = vi.fn();
     const onRefused = vi.fn();
     const { result } = renderHook(() => useUploadSending(onSent, onRefused));
-    let outcome: SendOutcome = { complete: false, sent: null };
+    let outcome: SendOutcome = { complete: false, sent: null, refused: [] };
     await act(async () => {
       outcome = await result.current.send(VISIT, DAY.slice(0, 5));
     });
     expect(onRefused).toHaveBeenCalledWith("file-3", "Visit-3.pdf is not a PDF");
+    expect(outcome.refused).toEqual([{ name: "visit-3.pdf", reason: "Visit-3.pdf is not a PDF" }]);
     expect(outcome.complete).toBe(true);
     expect(outcome.sent?.accepted).toEqual(["visit-0.pdf", "visit-1.pdf", "visit-2.pdf", "visit-4.pdf"]);
     expect(result.current.error).toBeNull();

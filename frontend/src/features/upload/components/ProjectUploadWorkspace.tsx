@@ -3,14 +3,16 @@
 import { useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
+import { Button } from "@/components/ui/Button";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
 import type { References, UploadEntry } from "../uploadEntries";
-import { useProjectUpload } from "../useProjectUpload";
+import { useProjectUpload, type ProjectUploadDone } from "../useProjectUpload";
 import type { ProjectScope } from "../useUploadEntries";
 import { FileTable, filePageOf } from "./FileTable";
 import { ProjectFiles } from "./ProjectFiles";
 import { SkippedFiles } from "./SkippedFiles";
 import { UploadBar } from "./UploadBar";
+import { UploadDone } from "./UploadDone";
 import { UploadProgress } from "./UploadProgress";
 
 interface ProjectUploadWorkspaceProps {
@@ -25,13 +27,22 @@ interface ProjectUploadWorkspaceProps {
   children?: ReactNode;
 }
 
+function ProjectDone({ done, onOpen }: { done: ProjectUploadDone; onOpen: (projectId: string) => void }) {
+  const open = (
+    <Button variant="primary" onClick={() => onOpen(done.projectId)}>
+      {PROJECT_UPLOAD_TEXT.open}
+    </Button>
+  );
+  return <UploadDone result={done.result} refused={done.refused} actions={open} />;
+}
+
 export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, startLabel, ready = true, prepare, onDone, children }: ProjectUploadWorkspaceProps) {
   const [page, setPage] = useState(0);
   const upload = useProjectUpload(references, maxFileMb, scope, codes);
   const { files, sending, attention } = upload;
 
   function addFiles(chosen: File[]): void {
-    if (!sending.progress) void files.addFiles(chosen);
+    if (!sending.progress && !upload.done) void files.addFiles(chosen);
   }
 
   useDroppedFiles(addFiles);
@@ -49,6 +60,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
     flushSync(() => setPage(filePageOf(attention.indexOf(entry))));
   }
 
+  if (upload.done) return <ProjectDone done={upload.done} onOpen={onDone} />;
   if (sending.progress) return <UploadProgress progress={sending.progress} />;
   return (
     <>
