@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
 from app.codes.billing_codes import parse_note_filename
+from app.codes.service_dates import service_date_gap
 from app.core.errors import AppError, Invalid
 from app.models import Note, Practice
 from app.services.intake import ALREADY_UPLOADED, arrival_name
@@ -112,6 +113,8 @@ def plan_for(match: FileMatch, config: IntakeConfig) -> tuple[UploadPlan | None,
         return None, NO_PROVIDER
     if match.service_date.value is None or match.service_date.confidence < CHECK_BELOW:
         return None, NO_SERVICE_DATE
+    if gap := service_date_gap(match.service_date.value):
+        return None, gap
     place = match.place.value or config.place_code
     if not place:
         return None, NO_PLACE

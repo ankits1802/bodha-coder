@@ -17,7 +17,6 @@ export const EM_MIX_TEXT = {
   test: (statistic: string, degrees: string, p: string) => `χ² ${statistic}, df ${degrees}, ${p}`,
   pBelow: "p < 0.001",
   pValue: (value: string) => `p ${value}`,
-  providersLabel: "Providers",
   loading: "Loading visit levels",
   empty: "No visits with a benchmarked visit code in this period",
   retry: "Try again",

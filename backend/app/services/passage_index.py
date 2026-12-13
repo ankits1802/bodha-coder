@@ -219,8 +219,9 @@ async def _mark_templates(db: AsyncSession, cluster_ids: set[int]) -> None:
     shared = (
         select(Passage.cluster_id)
         .join(PassageNote, PassageNote.id == Passage.note_ref)
+        .join(Note, Note.id == PassageNote.note_id)
         .where(Passage.cluster_id.in_(cluster_ids))
-        .group_by(Passage.cluster_id)
+        .group_by(Passage.cluster_id, Note.project_id)
         .having(func.count(distinct(PassageNote.provider_id)) >= TEMPLATE_PROVIDERS)
     )
     await db.execute(

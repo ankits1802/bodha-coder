@@ -14,6 +14,7 @@ const BAR_FILLS: Record<ShareStanding, string> = {
   above: "bg-chart-warn",
   in_range: "bg-chart-bar",
   few: "bg-chart-muted",
+  no_baseline: "bg-chart-muted",
 };
 const PERCENT = 100;
 

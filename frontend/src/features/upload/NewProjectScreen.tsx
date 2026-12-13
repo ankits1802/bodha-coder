@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -9,53 +8,34 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { usePracticeToday } from "@/hooks/usePracticeToday";
 import { useRemote } from "@/hooks/useRemote";
-import { createAuditProject } from "@/lib/api/audits";
-import { messageOf } from "@/lib/api/errors";
 import { AUDIT_PATH, auditPath } from "@/lib/paths";
 import { ProjectForm } from "./components/ProjectForm";
 import { ProjectUploadWorkspace } from "./components/ProjectUploadWorkspace";
-import { chosenCodes, draftProblems, emptyDraft, projectBody, type ProjectDraft } from "./projectDraft";
+import { chosenCodes, emptyDraft } from "./projectDraft";
 import { PROJECT_UPLOAD_TEXT } from "./projectStrings";
 import { loadReferences, withOneProvider, type UploadReferences } from "./uploadReferences";
+import { useNewProject } from "./useNewProject";
 import { useNoProviders } from "./useNoProviders";
 
 function NewProject({ references }: { references: UploadReferences }) {
   const router = useRouter();
   const today = usePracticeToday();
-  const [draft, setDraft] = useState<ProjectDraft>(() => emptyDraft(references.providers[0]?.id ?? ""));
-  const [tried, setTried] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const created = useRef<string | null>(null);
-
-  async function prepare(): Promise<string | null> {
-    if (created.current) return created.current;
-    setTried(true);
-    const body = projectBody(draft);
-    if (!body) return null;
-    try {
-      created.current = (await createAuditProject(body)).id;
-      return created.current;
-    } catch (caught) {
-      setError(messageOf(caught));
-      return null;
-    }
-  }
-
+  const project = useNewProject(emptyDraft(references.providers[0]?.id ?? ""));
+  const { draft, error } = project;
   const form = (
     <>
       {error ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
-      <ProjectForm draft={draft} providers={references.providers} problems={tried ? draftProblems(draft) : []} today={today} onChange={setDraft} />
+      <ProjectForm draft={draft} providers={references.providers} problems={project.problems} today={today} locked={project.locked} onChange={project.edit} />
     </>
   );
   return (
     <ProjectUploadWorkspace
-      key={draft.providerId}
       references={withOneProvider(references, draft.providerId)}
       maxFileMb={references.maxFileMb}
       scope={{ id: null, providerId: draft.providerId }}
       codes={chosenCodes(draft)}
       startLabel={PROJECT_UPLOAD_TEXT.start.create}
-      prepare={prepare}
+      prepare={project.prepare}
       onDone={(projectId) => router.push(auditPath(projectId))}
     >
       {form}

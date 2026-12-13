@@ -45,6 +45,7 @@ DOCUMENT_REASONS = (
     "no_place",
     "foreign_reference",
     "upload_refused",
+    "no_code_set",
 )
 
 

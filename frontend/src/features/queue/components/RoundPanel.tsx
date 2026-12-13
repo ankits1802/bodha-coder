@@ -16,13 +16,14 @@ import { approveRound, checkSample, drawRound, getGroupRound } from "@/lib/api/r
 import type { GroupRound, RoundApproved, RoundSample, SampledGroup, SampleResult } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { LEVEL_GROUP_LABELS } from "@/lib/labels";
-import { notePath } from "@/lib/paths";
+import { noteHref } from "../queueRules";
 import { QUEUE_TEXT } from "../strings";
 
 const WORDS = QUEUE_TEXT.round;
 
 interface RoundPanelProps {
   group: SampledGroup;
+  projectId: string;
   canAct: boolean;
   onApproved: () => void;
 }
@@ -30,11 +31,12 @@ interface RoundPanelProps {
 interface SampleRowProps {
   sample: RoundSample;
   roundId: string;
+  projectId: string;
   canAct: boolean;
   onChecked: (round: GroupRound) => void;
 }
 
-function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
+function SampleRow({ sample, roundId, projectId, canAct, onChecked }: SampleRowProps) {
   const check = useAction((result: SampleResult) => checkSample(roundId, sample.note_id, result));
   const name = sample.patient_name ?? WORDS.unnamed;
 
@@ -46,7 +48,7 @@ function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline px-4 py-2.5">
       <span className="flex min-w-0 flex-col">
-        <Link href={notePath(sample.note_id)} className="font-medium hover:underline">
+        <Link href={noteHref(sample.note_id, undefined, undefined, projectId)} className="font-medium hover:underline">
           {name}
         </Link>
         <span className="text-footnote text-secondary">{WORDS.sampleLine(sample.provider_name, formatCalendarDay(sample.service_date))}</span>
@@ -63,9 +65,10 @@ function SampleRow({ sample, roundId, canAct, onChecked }: SampleRowProps) {
   );
 }
 
-export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
-  const remote = useRemote(`round:${group}`, () => getGroupRound(group));
-  const draw = useAction(() => drawRound(group));
+export function RoundPanel({ group, projectId, canAct, onApproved }: RoundPanelProps) {
+  const scope = projectId || undefined;
+  const remote = useRemote(`round:${group}:${projectId}`, () => getGroupRound(group, scope));
+  const draw = useAction(() => drawRound(group, scope));
   const approve = useAction((roundId: string) => approveRound(roundId));
   const [done, setDone] = useState<RoundApproved | null>(null);
   const text = { loading: WORDS.loading, empty: "", retry: WORDS.retry };
@@ -100,18 +103,18 @@ export function RoundPanel({ group, canAct, onApproved }: RoundPanelProps) {
               ) : null}
               {canAct && view.round?.status === "approvable" ? (
                 <Button size="sm" variant="primary" pending={approve.pending} onClick={() => void finish(view.round?.id ?? "")}>
-                  {WORDS.approve(view.round.next_page, view.round.notes)}
+                  {(scope ? WORDS.confirm : WORDS.approve)(view.round.next_page, view.round.notes)}
                 </Button>
               ) : null}
             </div>
-            {done ? <InlineAlert tone="ok">{WORDS.approved(done)}</InlineAlert> : null}
+            {done ? <InlineAlert tone="ok">{(scope ? WORDS.confirmed : WORDS.approved)(done)}</InlineAlert> : null}
             {view.ended && !done ? <InlineAlert tone="warn">{WORDS.ended}</InlineAlert> : null}
             {draw.error ? <InlineAlert tone="bad">{draw.error}</InlineAlert> : null}
             {approve.error ? <InlineAlert tone="bad">{approve.error}</InlineAlert> : null}
             {view.round ? (
               <ul className="m-0 list-none p-0">
                 {view.round.samples.map((sample) => (
-                  <SampleRow key={sample.note_id} sample={sample} roundId={view.round?.id ?? ""} canAct={canAct} onChecked={remote.replace} />
+                  <SampleRow key={sample.note_id} sample={sample} roundId={view.round?.id ?? ""} projectId={projectId} canAct={canAct} onChecked={remote.replace} />
                 ))}
               </ul>
             ) : null}

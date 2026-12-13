@@ -23,7 +23,7 @@ const words = QUEUE_TEXT.round;
 type RoundDetail = NonNullable<GroupRound["round"]>;
 
 function groupView(waiting: number, round: RoundDetail | null): GroupRound {
-  return { level_group: GROUP, percent: SAMPLE_PERCENT, waiting, round, ended: false };
+  return { level_group: GROUP, project_id: null, percent: SAMPLE_PERCENT, waiting, round, ended: false };
 }
 
 function passedRound(notes: number): RoundDetail {

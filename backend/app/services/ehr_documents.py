@@ -16,6 +16,7 @@ from app.adapters.guarded_http import TooLarge
 from app.adapters.note_pdf import html_text, text_note_pdf
 from app.adapters.object_store import ObjectStore
 from app.adapters.smart_backend import BadAnswer
+from app.codes.service_dates import service_date_gap
 from app.core.errors import AppError, Invalid
 from app.models import EhrDocument, EhrPullRun, Practice
 from app.services.ehr_resources import (
@@ -124,6 +125,8 @@ async def _placed(shelf: Shelf, trail: Trail) -> Placed:
         raise Refusal("no_service_date")
     if day > directory.today:
         raise Refusal("future_service_date")
+    if service_date_gap(day):
+        raise Refusal("no_code_set")
     provider = await _provider(shelf, trail, encounter)
     place = place_for(encounter, provider.place_code, directory.places) or directory.fallback_place
     if not place or place not in directory.places:

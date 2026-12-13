@@ -9,6 +9,7 @@ import { useProjectUpload } from "../useProjectUpload";
 import type { ProjectScope } from "../useUploadEntries";
 import { FileTable, filePageOf } from "./FileTable";
 import { ProjectFiles } from "./ProjectFiles";
+import { SkippedFiles } from "./SkippedFiles";
 import { UploadBar } from "./UploadBar";
 import { UploadProgress } from "./UploadProgress";
 
@@ -35,9 +36,13 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
 
   useDroppedFiles(addFiles);
 
+  async function projectOf(): Promise<string | null> {
+    return scope.id ?? (await prepare?.()) ?? null;
+  }
+
   async function start(): Promise<void> {
-    const projectId = scope.id ?? (await prepare?.()) ?? null;
-    if (projectId && (await upload.send(projectId))) onDone(projectId);
+    const projectId = await upload.start(projectOf);
+    if (projectId) onDone(projectId);
   }
 
   function reveal(entry: UploadEntry): void {
@@ -49,6 +54,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
     <>
       {children}
       <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} />
+      <SkippedFiles names={files.skipped} />
       {attention.length > 0 ? (
         <section aria-label={PROJECT_UPLOAD_TEXT.files.toCheck} className="flex flex-col gap-3">
           <h2 className="m-0 text-headline font-semibold">{PROJECT_UPLOAD_TEXT.files.toCheck}</h2>
@@ -72,6 +78,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
           entries={upload.scoped}
           count={upload.count}
           canStart={upload.canStart && ready}
+          pending={upload.starting}
           error={sending.error}
           onStart={() => void start()}
           onReveal={reveal}

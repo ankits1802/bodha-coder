@@ -20,11 +20,19 @@ function returnedText(returned: ReturnView): string {
   return REVIEW_TEXT.returned(returned.note ? `${label} · ${returned.note}` : label, returned.by);
 }
 
+function settledText(note: NoteHeader): string {
+  const words = REVIEW_TEXT.banner;
+  if (note.status === "exported") return words.exported;
+  if (note.status === "approved") return words.approved;
+  const verdict = note.project?.verdict;
+  return verdict ? words.audited(verdict.code, verdict.by) : words.auditedPlain;
+}
+
 export function StatusBanner({ note, reason, onRetry, onReopen, retryPending, canRestore, onRestored }: StatusBannerProps) {
   const words = REVIEW_TEXT.banner;
   if (note.voided) return <VoidedLine noteId={note.id} voided={note.voided} canRestore={canRestore} onRestored={onRestored} />;
   if (note.status === "queued" || note.status === "reading") return <InlineAlert tone="warn">{words.reading}</InlineAlert>;
-  if (note.status === "approved" || note.status === "exported") {
+  if (note.status === "approved" || note.status === "exported" || note.status === "audited") {
     const reopen = onReopen ? (
       <Button size="sm" onClick={onReopen} pending={retryPending}>
         {words.reopen}
@@ -32,7 +40,7 @@ export function StatusBanner({ note, reason, onRetry, onReopen, retryPending, ca
     ) : null;
     return (
       <InlineAlert tone="ok" action={reopen}>
-        {note.status === "approved" ? words.approved : words.exported}
+        {settledText(note)}
       </InlineAlert>
     );
   }

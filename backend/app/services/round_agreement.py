@@ -10,6 +10,7 @@ from app.core.calendar import day_bounds, day_range, today_in
 from app.core.deps import Actor
 from app.core.statistics import wilson
 from app.models.review_rounds import AGREED, CHANGED, SAMPLED_GROUPS, ReviewRound, RoundNote
+from app.services.round_members import round_scope
 
 __all__ = ["DEFAULT_DAYS", "MAX_DAYS", "group_agreement", "round_agreement"]
 
@@ -30,6 +31,7 @@ async def round_agreement(db: AsyncSession, actor: Actor, start: date | None, en
         .outerjoin(RoundNote, (RoundNote.round_id == ReviewRound.id) & RoundNote.sampled)
         .where(
             ReviewRound.practice_id == actor.practice_id,
+            round_scope(None),
             ReviewRound.created_at >= since,
             ReviewRound.created_at < until,
         )

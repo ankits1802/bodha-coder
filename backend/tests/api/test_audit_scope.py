@@ -1,11 +1,11 @@
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 
 from app.ai.contracts import EmReview, ReviewReport
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Analysis, Note
+from app.models import Analysis, Note, PassageCluster
 from app.services.analysis import claim_next
 from app.services.copied_text import count_new_patterns
 from app.services.job_control import fair_candidates
@@ -14,7 +14,8 @@ from app.services.remittance_835 import ClaimPayment, ServicePayment
 from app.services.remittance_matching import matching_note
 from app.worker import process_one
 from tests.api.audit_helpers import file_for, project_id, read_audit_note, upload_into
-from tests.batches import NoteFile, lines_pdf, note_ids_by_file, pages_pdf, upload_batch
+from tests.api.spend_helpers import hq_headers
+from tests.batches import NoteFile, add_provider, lines_pdf, note_ids_by_file, pages_pdf, upload_batch
 from tests.builders import BILLED, analysis_deps, practice_with_provider, upload_note
 from tests.fakes import NOTE_TEXT, ScriptedReviewer, text_pdf
 
@@ -176,3 +177,86 @@ async def test_an_audit_note_drafted_in_an_outside_ai_tool_is_not_counted_for_th
     await _set(note_id, project_id=None)
     async with SessionFactory() as db:
         assert await count_new_outside_ai(db, practice.id, since=started) == 1
+
+
+async def test_the_copied_text_month_report_lists_regular_notes_only(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    for marker in "ABC":
+        day, _ = VISITS[marker]
+        await upload_batch(harness, practice, practice.provider_id, day, [_plan_note(marker)])
+    await _read(harness, icd_catalog, 3)
+    await upload_batch(harness, practice, practice.provider_id, VISITS["D"][0], [_plan_note("D")], project_id=project)
+    await _read(harness, icd_catalog, 1)
+    audited = (await _audit_ids(harness, practice, project))[_plan_note("D").name]
+
+    listing = await harness.client.get(
+        "/api/compliance/copied-text", headers=practice.admin, params={"month": "2026-11"}
+    )
+
+    [provider] = listing.json()["providers"]
+    assert provider["notes"] == 3
+    for pattern in provider["patterns"]:
+        shown = await harness.client.get(
+            f"/api/compliance/copied-text/{pattern['cluster_id']}",
+            headers=practice.admin,
+            params={"provider_id": practice.provider_id},
+        )
+        assert audited not in [note["id"] for note in shown.json()["notes"]]
+        assert pattern["notes"] == 3
+
+
+async def test_a_provider_day_counts_only_the_notes_of_its_own_scope(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    day, _ = VISITS["A"]
+    await upload_batch(harness, practice, practice.provider_id, day, [_plan_note("A")])
+    await upload_batch(harness, practice, practice.provider_id, day, [_plan_note("A")], project_id=project)
+    await _read(harness, icd_catalog, 2)
+    regular_id = next(iter((await note_ids_by_file(harness, practice)).values()))
+    audited = (await _audit_ids(harness, practice, project))[_plan_note("A").name]
+
+    regular = (await harness.client.get(f"/api/notes/{regular_id}/day", headers=practice.admin)).json()
+    audit = (await harness.client.get(f"/api/notes/{audited}/day", headers=practice.admin)).json()
+
+    assert [note["id"] for note in regular["notes"]] == [regular_id]
+    assert [note["id"] for note in audit["notes"]] == [audited]
+    assert (regular["total_minutes"], regular["duplicates"]) == (35, [])
+
+
+async def test_hq_waiting_and_query_figures_count_regular_work_only(harness):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    assert (
+        await upload_into(harness, practice, project, {file_for(1): BILLED, file_for(2): BILLED})
+    ).status_code == 200
+    assert (await upload_note(harness, practice)).status_code == 200
+
+    rows = (await harness.client.get("/api/hq/practices", headers=await hq_headers(harness))).json()
+    metrics = (await harness.client.get("/api/insights/queries", headers=practice.admin)).json()
+
+    assert next(row for row in rows if row["id"] == practice.id)["waiting"] == 1
+    assert metrics["total"]["notes"] == 1
+
+
+async def _templates(practice_id: str) -> int:
+    async with SessionFactory() as db:
+        found = select(func.count(PassageCluster.id)).where(
+            PassageCluster.practice_id == practice_id, PassageCluster.template.is_(True)
+        )
+        return await db.scalar(found) or 0
+
+
+async def test_a_passage_becomes_a_template_only_when_three_providers_of_one_scope_share_it(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    others = [await add_provider(harness, practice, name=name, specialty=None) for name in ("Omar Haddad", "Lena Park")]
+    for provider, marker in zip(others, "AB", strict=True):
+        await upload_batch(harness, practice, provider, VISITS[marker][0], [_plan_note(marker)])
+    await upload_batch(harness, practice, practice.provider_id, VISITS["C"][0], [_plan_note("C")], project_id=project)
+    await _read(harness, icd_catalog, 3)
+
+    assert await _templates(practice.id) == 0
+    await upload_batch(harness, practice, practice.provider_id, VISITS["D"][0], [_plan_note("D")])
+    await _read(harness, icd_catalog, 1)
+    assert await _templates(practice.id) >= 1

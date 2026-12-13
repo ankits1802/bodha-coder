@@ -42,7 +42,7 @@ export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChang
         minLength={1}
         maxLength={COMPLIANCE_REASON_MAX}
         onClose={onClose}
-        onDone={() => onComplianceDone(REVIEW_TEXT.complianceDone.keep)}
+        onDone={() => onComplianceDone((detail.note.project ? REVIEW_TEXT.auditDone : REVIEW_TEXT.complianceDone).keep)}
         submit={gate.gated((reason: string) => decideCompliance(noteId, "keep", reason))}
       />
     );

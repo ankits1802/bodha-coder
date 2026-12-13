@@ -11,9 +11,10 @@ from app.codes.icd import IcdCatalog, format_icd
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
+from app.models.tables import AUDITED
 from app.services.analysis import latest_codes, next_revision, request_analysis
 from app.services.analysis_records import billed_context, derive_analysis, save_findings
-from app.services.audit_guard import outside_audits
+from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
@@ -30,6 +31,7 @@ from app.services.routing import choices_for, claim
 from app.services.visit_types import follow_billed_codes
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
+REOPENABLE = ("approved", AUDITED)
 RETRY_LIMIT = 500
 PAYER_READ = "payer"
 PROMPT_READ = "prompt"
@@ -245,7 +247,7 @@ async def reopen_many(db: AsyncSession, actor: Actor, note_ids: list[str]) -> li
 
 
 async def reopen_note(db: AsyncSession, actor: Actor, note: Note) -> None:
-    if note.status != "approved":
+    if note.status not in REOPENABLE:
         raise Conflict("only an approved note that has not been exported can be reopened")
     note.status, note.approved_by, note.approved_at = "ready", None, None
     await cancel_level_confirmations(db, note.id)
@@ -265,8 +267,10 @@ async def cancel_level_confirmations(db: AsyncSession, note_id: str) -> None:
     )
 
 
-async def retry_failed(db: AsyncSession, actor: Actor, note_ids: list[str] | None) -> list[str]:
-    chosen = outside_audits() if note_ids is None else Note.id.in_(note_ids)
+async def retry_failed(
+    db: AsyncSession, actor: Actor, note_ids: list[str] | None, *, project_id: str | None = None
+) -> list[str]:
+    chosen = in_scope(project_id) if note_ids is None else Note.id.in_(note_ids)
     query = (
         select(Note)
         .where(Note.practice_id == actor.practice_id, Note.status == "failed", chosen)

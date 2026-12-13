@@ -33,8 +33,7 @@ function SeenOften({ shares, period }: { shares: VisitLevelShares; period: strin
     <Panel aria-label={words.seenOftenTitle(period)}>
       <PanelHeader title={words.seenOftenTitle(period)} actions={threshold} />
       <div className="flex flex-col px-4 pb-2">
-        {shares.seen_often.length === 0 ? <EmptyState title={words.noneSeenOften} /> : null}
-        <SeenOftenList patients={shares.seen_often} withProvider />
+        {shares.seen_often.length === 0 ? <EmptyState title={words.noneSeenOften} /> : <SeenOftenList patients={shares.seen_often} withProvider heading="h3" />}
       </div>
     </Panel>
   );

@@ -2,17 +2,19 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.codes.billing_codes import format_code_list
+from app.codes.billing_codes import Code, format_code_list
 from app.core.errors import Conflict
 from app.core.security import digest
 from app.models import CodeSet, Note, Provider, utcnow
+from app.models.quality import AUDIT_AUTO_REASON
 from app.services import placement
 from app.services.audit_guard import is_audit_note
 from app.services.audit_log import SystemActor, record_system_access
+from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.autonomy import provider_eligibility
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import codes_edited, latest_codes, next_revision
-from app.services.finding import SEVERE_AUDIT, is_pattern_risk
+from app.services.finding import SEVERE_AUDIT, Finding, is_pattern_risk
 from app.services.round_members import kept_by_round
 from app.services.routing import choices_for, claim, open_questions
 from app.services.same_visits import open_same_visits
@@ -30,7 +32,7 @@ __all__ = [
 
 QUALITY_CHECK_EVERY = 10
 HASH_PREFIX = 8
-AUTO_REASON = "auto"
+AUTO_REASON = AUDIT_AUTO_REASON
 AUTO_ACTOR_ID = "bodha-auto"
 AUTO_ACTOR_NAME = "Bodha (auto)"
 AUTO_ACTOR = SystemActor(AUTO_ACTOR_ID, AUTO_ACTOR_NAME)
@@ -60,7 +62,7 @@ async def approve_if_eligible(db: AsyncSession, note: Note, *, same_visit: bool)
 
 
 async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
-    if is_audit_note(note) or not _waiting_as_a_match(note) or held_for_quality_check(note.id):
+    if not _waiting_as_a_match(note) or held_for_quality_check(note.id):
         return False
     provider = await db.get(Provider, note.provider_id)
     if provider is None or provider.practice_id != note.practice_id or not provider.auto_approve:
@@ -78,6 +80,9 @@ async def _approve_automatically(db: AsyncSession, note: Note) -> None:
     codes = claim(await latest_codes(db, note.id, "billed"), findings, choices)
     if not codes:
         raise Conflict("there are no codes to bill")
+    if is_audit_note(note):
+        await _audit_automatically(db, note, codes, findings)
+        return
     final_set = CodeSet(
         note_id=note.id,
         kind="final",
@@ -93,6 +98,12 @@ async def _approve_automatically(db: AsyncSession, note: Note) -> None:
     snapshot = await write_snapshot(db, note, final_set, AUTO_APPROVER, findings)
     detail = f"{format_code_list(codes)} · snapshot {snapshot.revision}"
     record_system_access(db, AUTO_ACTOR, note.practice_id, "approved", note_id=note.id, detail=detail[:300])
+
+
+async def _audit_automatically(db: AsyncSession, note: Note, codes: tuple[Code, ...], findings: list[Finding]) -> None:
+    row = await record_verdict(db, note, codes, findings, by=AUTO_APPROVER, verdict=Verdict(AUDIT_AUTO_REASON))
+    detail = verdict_detail(row)
+    record_system_access(db, AUTO_ACTOR, note.practice_id, AUDITED_ACTION, note_id=note.id, detail=detail)
 
 
 def _waiting_as_a_match(note: Note) -> bool:

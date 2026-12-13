@@ -14,10 +14,22 @@ function entry(path: string, changes: Partial<UploadEntry> = {}): UploadEntry {
 }
 
 describe("project folders", () => {
-  it("names each file's folder by its parent and keeps loose files apart", () => {
+  it("names each file's folder by its path below the chosen folder and keeps loose files apart", () => {
     expect(folderOf(fileIn("Ortiz/2025-01/a.pdf"))).toBe("2025-01");
+    expect(folderOf(fileIn("Ortiz/2025/12/a.pdf"))).toBe("2025/12");
     expect(folderOf(fileIn("2025-02/b.pdf"))).toBe("2025-02");
     expect(folderOf(fileIn("c.pdf"))).toBe(LOOSE_FILES);
+  });
+
+  it("keeps the same month of two years apart and still counts year and month folders as months", () => {
+    const summaries = folderSummaries([entry("Ortiz/2026/12/a.pdf"), entry("Ortiz/2025/12/b.pdf"), entry("Ortiz/2025/12/c.pdf")], null);
+
+    expect(summaries.map((summary) => [summary.name, summary.notes])).toEqual([
+      ["2025/12", 2],
+      ["2026/12", 1],
+    ]);
+    expect(areMonths(summaries)).toBe(true);
+    expect(areMonths(folderSummaries([entry("Ortiz/2025/13/a.pdf")], null))).toBe(false);
   });
 
   it("counts each folder's notes and says what holds it back, month folders in order and loose files last", () => {
@@ -60,7 +72,7 @@ describe("project folders", () => {
 
     const summaries = folderSummaries([old, entry("2022-03/b.pdf")], null);
 
-    expect(toCheck([old])).toEqual([]);
+    expect(toCheck([old], null)).toEqual([old]);
     expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
     expect(summaries.map(folderState)).toEqual([{ kind: "noCodeSet", count: 1 }]);
   });
@@ -73,7 +85,7 @@ describe("project folders", () => {
 
     expect(leftOutTotals(summaries)).toEqual({ refused: 2, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 });
     expect(summaries.map(folderState)).toEqual([{ kind: "refused", count: 2 }]);
-    expect(toCheck([large, locked])).toEqual([]);
+    expect(toCheck([large, locked], ["99310"])).toEqual([large, locked]);
   });
 
   it("keeps a row with a mistyped code in the upload so it can be fixed rather than left out", () => {
@@ -82,11 +94,29 @@ describe("project folders", () => {
     expect(folderSummaries([mistyped], ["99310"]).map(folderState)).toEqual([{ kind: "check", count: 1 }]);
   });
 
-  it("lists only the included rows that still need a provider, date, place or a code fixed", () => {
-    const missing = entry("2025-01/a.pdf", { placeCode: "" });
-    const fix = entry("2025-01/b.pdf", { billed: "9931" });
-    const duplicate = entry("2025-01/c.pdf", { serverDuplicate: true, placeCode: "" });
+  it("lists the rows that still need a provider, date, place or a code fixed, then the rows left out with their actions", () => {
+    const uploaded = entry("2025-01/a.pdf", { serverDuplicate: true, placeCode: "" });
+    const missing = entry("2025-01/b.pdf", { placeCode: "" });
+    const sameVisit = entry("2025-01/c.pdf", { sameVisits: [{ note_id: "note-9", provider_id: "provider-1", service_date: "2025-01-14", file_name: "visit.pdf" }] });
+    const fix = entry("2025-01/d.pdf", { billed: "9931" });
+    const reading = entry("2025-01/e.pdf", { pageOne: "reading", placeCode: "" });
 
-    expect(toCheck([missing, fix, duplicate, entry("2025-01/d.pdf")])).toEqual([missing, fix]);
+    expect(toCheck([uploaded, missing, sameVisit, fix, reading, entry("2025-01/f.pdf")], null)).toEqual([missing, fix, uploaded, sameVisit]);
+  });
+
+  it("does not list a file outside the project's codes", () => {
+    const outside = entry("2025-01/a.pdf", { billed: "99309", serverDuplicate: true });
+    expect(toCheck([outside], ["99310"])).toEqual([]);
+  });
+
+  it("keeps a note whose page one could not be read in a project of some codes so it can be placed", () => {
+    const unread = entry("2025-01/a.pdf", { pageOne: "unread", billed: null, serviceDate: "", placeCode: "" });
+    const typedOutside = { ...unread, billed: "99309" };
+
+    expect(sendable([unread], ["99310"])).toEqual([unread]);
+    expect(toCheck([unread], ["99310"])).toEqual([unread]);
+    expect(folderSummaries([unread], ["99310"]).map(folderState)).toEqual([{ kind: "check", count: 1 }]);
+    expect(sendable([typedOutside], ["99310"])).toEqual([]);
+    expect(sendable([{ ...unread, billed: "99310" }], ["99310"])).toHaveLength(1);
   });
 });

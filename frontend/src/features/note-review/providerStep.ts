@@ -4,7 +4,7 @@ import { REVIEW_TEXT } from "./strings";
 type StepSettings = Pick<PracticeSummary, "ask_lower_acceptance" | "ask_raise_approval">;
 
 export function providerStepLine(detail: Pick<NoteDetail, "note" | "findings">, practice: StepSettings | null): string | null {
-  if (!practice || detail.note.status !== "ready") return null;
+  if (!practice || detail.note.status !== "ready" || detail.note.project) return null;
   const visit = detail.findings.find((finding) => finding.kind === "em");
   if (!visit?.code_after || visit.choice !== "accept") return null;
   const group = detail.note.level_group;

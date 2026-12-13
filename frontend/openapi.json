@@ -1612,6 +1612,10 @@
             "title": "Agreed",
             "type": "integer"
           },
+          "audited": {
+            "title": "Audited",
+            "type": "integer"
+          },
           "billed_higher": {
             "title": "Billed Higher",
             "type": "integer"
@@ -1658,6 +1662,7 @@
           "read",
           "failed",
           "unread",
+          "audited",
           "level_correct",
           "billed_higher",
           "billed_lower",
@@ -1672,6 +1677,21 @@
       "AuditNote": {
         "additionalProperties": false,
         "properties": {
+          "audited": {
+            "title": "Audited",
+            "type": "boolean"
+          },
+          "audited_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audited Level"
+          },
           "billed": {
             "anyOf": [
               {
@@ -1740,6 +1760,23 @@
             ],
             "title": "Level Group"
           },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "level_correct",
+                  "billed_lower",
+                  "billed_higher",
+                  "missing_modifier"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
           "patient_name": {
             "anyOf": [
               {
@@ -1763,7 +1800,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -1786,8 +1824,11 @@
           "file_name",
           "status",
           "level_group",
+          "outcome",
           "billed",
           "bodha",
+          "audited",
+          "audited_level",
           "coder",
           "difference",
           "why"
@@ -2159,6 +2200,90 @@
         "title": "AuditProjectDetail",
         "type": "object"
       },
+      "AuditProjectReview": {
+        "additionalProperties": false,
+        "properties": {
+          "audited": {
+            "title": "Audited",
+            "type": "integer"
+          },
+          "billed_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Codes"
+          },
+          "ends_on": {
+            "title": "Ends On",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "groups": {
+            "$ref": "#/components/schemas/GroupCounts"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lanes": {
+            "$ref": "#/components/schemas/LaneCounts"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/RoundSummary"
+            },
+            "title": "Rounds",
+            "type": "array"
+          },
+          "starts_on": {
+            "title": "Starts On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provider_name",
+          "starts_on",
+          "ends_on",
+          "billed_codes",
+          "status",
+          "lanes",
+          "groups",
+          "failed",
+          "audited",
+          "rounds"
+        ],
+        "title": "AuditProjectReview",
+        "type": "object"
+      },
       "AuditProjects": {
         "additionalProperties": false,
         "properties": {
@@ -2207,6 +2332,57 @@
           "revert"
         ],
         "title": "AuditTotals",
+        "type": "object"
+      },
+      "AuditVerdictView": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "approved",
+              "round",
+              "compliance confirm",
+              "compliance keep",
+              "auto"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "codes",
+          "reason",
+          "by",
+          "at"
+        ],
+        "title": "AuditVerdictView",
         "type": "object"
       },
       "AuditVerification": {
@@ -2364,7 +2540,8 @@
                 "failed",
                 "approved",
                 "exported",
-                "voided"
+                "voided",
+                "audited"
               ]
             },
             "title": "Counts",
@@ -3279,6 +3456,34 @@
           "hcc"
         ],
         "title": "CheckTiers",
+        "type": "object"
+      },
+      "ChecklistLine": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "mark": {
+            "enum": [
+              "yes",
+              "not_mentioned"
+            ],
+            "title": "Mark",
+            "type": "string"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "item",
+          "mark"
+        ],
+        "title": "ChecklistLine",
         "type": "object"
       },
       "Checks": {
@@ -5232,7 +5437,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -5480,7 +5686,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -5983,7 +6190,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -6322,7 +6530,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -6956,6 +7165,18 @@
             ],
             "title": "Level Group",
             "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           }
         },
         "required": [
@@ -7304,7 +7525,8 @@
                   "no_provider",
                   "no_place",
                   "foreign_reference",
-                  "upload_refused"
+                  "upload_refused",
+                  "no_code_set"
                 ],
                 "type": "string"
               },
@@ -9566,7 +9788,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -9716,6 +9939,17 @@
             "title": "Percent",
             "type": "integer"
           },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
           "round": {
             "anyOf": [
               {
@@ -9733,6 +9967,7 @@
         },
         "required": [
           "level_group",
+          "project_id",
           "percent",
           "waiting",
           "round",
@@ -12922,7 +13157,8 @@
                 "failed",
                 "approved",
                 "exported",
-                "voided"
+                "voided",
+                "audited"
               ]
             },
             "title": "Counts",
@@ -13912,7 +14148,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -14097,11 +14334,22 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditVerdictView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "verdict"
         ],
         "title": "NoteProject",
         "type": "object"
@@ -14156,7 +14404,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -14324,7 +14573,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -16561,6 +16811,13 @@
           "unpriced_analyses": {
             "title": "Unpriced Analyses",
             "type": "integer"
+          },
+          "work": {
+            "items": {
+              "$ref": "#/components/schemas/WorkSpend"
+            },
+            "title": "Work",
+            "type": "array"
           }
         },
         "required": [
@@ -16575,7 +16832,8 @@
           "name",
           "plan",
           "chart_rate_cents",
-          "providers"
+          "providers",
+          "work"
         ],
         "title": "PracticeSpend",
         "type": "object"
@@ -16957,6 +17215,25 @@
         "title": "ProjectFlags",
         "type": "object"
       },
+      "ProjectRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProjectRef",
+        "type": "object"
+      },
       "ProjectShare": {
         "additionalProperties": false,
         "properties": {
@@ -16982,7 +17259,8 @@
               "few",
               "in_range",
               "above",
-              "far_above"
+              "far_above",
+              "no_baseline"
             ],
             "title": "Standing",
             "type": "string"
@@ -18343,7 +18621,8 @@
               "few",
               "in_range",
               "above",
-              "far_above"
+              "far_above",
+              "no_baseline"
             ],
             "title": "Standing",
             "type": "string"
@@ -18745,6 +19024,16 @@
             "title": "Page Size",
             "type": "integer"
           },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider_reasons": {
             "$ref": "#/components/schemas/ProviderReasonCounts"
           },
@@ -18761,7 +19050,8 @@
           "total",
           "all_total",
           "failed",
-          "page_size"
+          "page_size",
+          "project"
         ],
         "title": "QueuePage",
         "type": "object"
@@ -18971,7 +19261,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -20354,6 +20645,18 @@
               }
             ],
             "title": "Note Ids"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           }
         },
         "title": "RetryBody",
@@ -20770,6 +21073,67 @@
         "title": "RoundSample",
         "type": "object"
       },
+      "RoundSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "integer"
+          },
+          "level_group": {
+            "enum": [
+              "level_correct",
+              "billed_lower"
+            ],
+            "title": "Level Group",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "checking",
+                  "approvable",
+                  "approved",
+                  "ended"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level_group",
+          "percent",
+          "waiting",
+          "status",
+          "notes",
+          "samples",
+          "checked"
+        ],
+        "title": "RoundSummary",
+        "type": "object"
+      },
       "SameVisitNote": {
         "additionalProperties": false,
         "properties": {
@@ -20789,7 +21153,8 @@
               "failed",
               "approved",
               "exported",
-              "voided"
+              "voided",
+              "audited"
             ],
             "title": "Status",
             "type": "string"
@@ -23598,7 +23963,8 @@
                 "failed",
                 "approved",
                 "exported",
-                "voided"
+                "voided",
+                "audited"
               ]
             },
             "title": "Counts",
@@ -24250,6 +24616,13 @@
             ],
             "title": "Basis"
           },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistLine"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
           "levels": {
             "items": {
               "$ref": "#/components/schemas/WhyLevel"
@@ -24272,6 +24645,17 @@
             "title": "Reasoning",
             "type": "string"
           },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
           "time_minutes": {
             "anyOf": [
               {
@@ -24289,7 +24673,9 @@
           "mdm_level",
           "basis",
           "time_minutes",
-          "levels"
+          "levels",
+          "recommendation",
+          "checklist"
         ],
         "title": "VisitWhy",
         "type": "object"
@@ -24352,7 +24738,8 @@
                   "failed",
                   "approved",
                   "exported",
-                  "voided"
+                  "voided",
+                  "audited"
                 ],
                 "type": "string"
               },
@@ -24456,6 +24843,22 @@
       "WhyLevel": {
         "additionalProperties": false,
         "properties": {
+          "component": {
+            "anyOf": [
+              {
+                "enum": [
+                  "present",
+                  "absent",
+                  "not_required"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Component"
+          },
           "element": {
             "enum": [
               "problems",
@@ -24510,9 +24913,85 @@
           "element",
           "needed",
           "shown",
-          "met"
+          "met",
+          "component"
         ],
         "title": "WhyLevel",
+        "type": "object"
+      },
+      "WorkSpend": {
+        "additionalProperties": false,
+        "properties": {
+          "analyses": {
+            "title": "Analyses",
+            "type": "integer"
+          },
+          "cost_per_note_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Note Usd"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Name"
+          },
+          "unpriced_analyses": {
+            "title": "Unpriced Analyses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "analyses",
+          "notes",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "cost_per_note_usd",
+          "unpriced_analyses",
+          "project_id",
+          "project_name"
+        ],
+        "title": "WorkSpend",
         "type": "object"
       },
       "WrittenBody": {
@@ -25658,6 +26137,94 @@
           }
         },
         "summary": "Report",
+        "tags": [
+          "audits"
+        ]
+      }
+    },
+    "/api/audits/{project_id}/review": {
+      "get": {
+        "operationId": "review_api_audits__project_id__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditProjectReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Review",
         "tags": [
           "audits"
         ]
@@ -35551,6 +36118,23 @@
               ],
               "title": "Sort",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
             }
           },
           {
@@ -49554,6 +50138,23 @@
               ],
               "title": "Level Group",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
             }
           },
           {

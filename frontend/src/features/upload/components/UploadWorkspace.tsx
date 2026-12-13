@@ -14,20 +14,15 @@ import { useUploadSending } from "../useUploadSending";
 import { DropZone } from "./FilePicker";
 import { FileTable, filePageOf } from "./FileTable";
 import { PlanPanel } from "./PlanPanel";
+import { SkippedFiles } from "./SkippedFiles";
 import { UploadBar } from "./UploadBar";
-import { NAMES_LISTED, UploadDone } from "./UploadDone";
+import { UploadDone } from "./UploadDone";
 import { UploadProgress } from "./UploadProgress";
 
 interface UploadWorkspaceProps {
   references: References;
   maxFileMb: number;
   onUploaded: () => void;
-}
-
-function SkippedFiles({ names }: { names: string[] }) {
-  const words = UPLOAD_TEXT.files;
-  if (names.length === 0) return null;
-  return <InlineAlert tone="warn">{names.length > NAMES_LISTED ? words.onlyNotesCount(names.length) : words.onlyNotes(names.join(", "))}</InlineAlert>;
 }
 
 export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWorkspaceProps) {

@@ -1,5 +1,6 @@
 from typing import Any, Literal
 
+from app.api.responses.audits import NoteProject
 from app.api.responses.base import Channel, NoteStatus, Omittable, RequestStatus, TextSource, View
 from app.api.responses.review_records import (
     AttestationRecord,
@@ -17,7 +18,6 @@ from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_F
 from app.models.review_rounds import SAMPLED_GROUPS
 
 __all__ = [
-    "NoteProject",
     "AddendumAnswer",
     "AddendumQuestion",
     "AddendumRequestView",
@@ -69,11 +69,6 @@ class ProviderRef(View):
     specialty: str | None
     channel: Channel
     reachable: bool
-
-
-class NoteProject(View):
-    id: str
-    name: str
 
 
 class VoidInfo(View):

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_listing import ListingStore
 from app.codes.billing_codes import parse_note_filename
+from app.codes.service_dates import service_date_gap
 from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
@@ -130,6 +131,8 @@ def _placement_problem(parts: list[str], config: IntakeConfig, today: date) -> s
         return f"{day_text} is not a date (YYYY-MM-DD)"
     if day > today:
         return f"the date of service {day_text} is in the future"
+    if gap := service_date_gap(day):
+        return gap
     if not name.lower().endswith(NOTE_SUFFIXES):
         return ONLY_NOTE_FILES
     return None

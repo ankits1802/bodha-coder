@@ -313,3 +313,22 @@ async def test_a_broken_word_attachment_is_refused_with_its_reason(harness, inta
     [row] = await _messages(harness, practice)
     expected = f"{hashlib.sha256(broken).hexdigest()}.docx is not a Word (.docx) document"
     assert [file["reason"] for file in row["files"]] == [expected]
+
+
+async def test_a_mailed_note_dated_before_any_code_set_is_refused_at_intake_and_the_rest_are_read(
+    harness, intake_domain
+):
+    practice, address = await _ready(harness)
+    store = FakeListingStore()
+    old = text_pdf("Elena Varga MD NPI 1234567893 Date of service 2022-03-14 Follow-up of diabetes")
+    files = ((old, "2022-03-14 - REYES MARISOL - 99214 - Progress.pdf"), (PAGE_ONE, NOTE_NAME))
+    _arrive(store, "m-old", address, _mail(files=files))
+
+    assert await _poll(store) == 1
+
+    [row] = await _messages(harness, practice)
+    assert [file["reason"] for file in row["files"]] == [
+        "Visit levels before 1 Jan 2023 follow the older E/M rules",
+        None,
+    ]
+    assert row["accepted_files"] == 1

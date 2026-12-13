@@ -27,7 +27,7 @@ export interface QueueActions {
   signatureGate: SignatureGate;
 }
 
-export function useQueueActions(onChanged: () => void): QueueActions {
+export function useQueueActions(onChanged: () => void, projectId = ""): QueueActions {
   const signatureGate = useSignatureGate();
   const approve = useAction(signatureGate.gated(approveNotes));
   const assign = useAction(assignNotes);
@@ -91,7 +91,7 @@ export function useQueueActions(onChanged: () => void): QueueActions {
 
   async function retryFailed(): Promise<void> {
     setNotice(null);
-    const outcome = await retry.run(null);
+    const outcome = await retry.run(null, projectId || undefined);
     if (!outcome.ok) return;
     setNotice(QUEUE_TEXT.readingAgain(formatCount(outcome.value.queued.length)));
     onChanged();

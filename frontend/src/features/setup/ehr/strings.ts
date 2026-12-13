@@ -116,6 +116,7 @@ export const EHR_TEXT = {
     no_place: "No place of service",
     foreign_reference: "Refers to another host",
     upload_refused: "Upload refused",
+    no_code_set: "No code set for the date of service",
   } satisfies Record<EhrDocumentReason, string>,
   errors: {
     baseUrl: "Enter an https address",

@@ -9,7 +9,7 @@ import { VISIT_PATTERN_TEXT } from "./strings";
 
 const words = VISIT_PATTERN_TEXT;
 
-export const STANDING_TONES: Record<ShareStanding, StatusTone> = { far_above: "bad", above: "warn", in_range: "ok", few: "neutral" };
+export const STANDING_TONES: Record<ShareStanding, StatusTone> = { far_above: "bad", above: "warn", in_range: "ok", few: "neutral", no_baseline: "neutral" };
 
 function patientKey(patient: PatientSeenOften): string {
   return `${patient.provider_id}:${patient.month}:${patient.notes[0]?.id ?? patient.patient_name}`;
@@ -25,14 +25,20 @@ function PatientSummary({ patient, withProvider }: { patient: PatientSeenOften; 
   );
 }
 
-export function SeenOftenList({ patients, withProvider }: { patients: PatientSeenOften[]; withProvider: boolean }) {
+interface SeenOftenListProps {
+  patients: PatientSeenOften[];
+  withProvider: boolean;
+  heading: "h3" | "h4";
+}
+
+export function SeenOftenList({ patients, withProvider, heading }: SeenOftenListProps) {
   return (
     <div role="group" aria-label={words.patientsLabel} className="flex flex-col">
       {patients.map((patient) => (
         <Disclosure
           key={patientKey(patient)}
           size="sm"
-          heading="h4"
+          heading={heading}
           title={<PatientSummary patient={patient} withProvider={withProvider} />}
           aside={words.visits(patient.visits)}
         >

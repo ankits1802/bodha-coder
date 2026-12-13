@@ -31,6 +31,10 @@ const LAKESIDE: PracticeSpend = {
   chart_rate_cents: 75,
   ...figures(5, 3, 1_350_000, 166_000, 1.14, null, 1),
   providers: [VARGA, HADDAD],
+  work: [
+    { project_id: null, project_name: null, ...figures(3, 2, 1_220_000, 150_000, 1.06, null, 1) },
+    { project_id: "project-1", project_name: "Two-year chart review", ...figures(2, 1, 130_000, 16_000, 0.08, 0.08, 0) },
+  ],
 };
 
 const HILLSIDE: PracticeSpend = {
@@ -40,6 +44,7 @@ const HILLSIDE: PracticeSpend = {
   chart_rate_cents: 20,
   ...figures(1, 1, 2_000_000, 0, 1, 1, 0),
   providers: [RUIZ],
+  work: [{ project_id: null, project_name: null, ...figures(1, 1, 2_000_000, 0, 1, 1, 0) }],
 };
 
 export const COSTLY_HILLSIDE: CostlyNote = {
@@ -71,6 +76,7 @@ const QUIET: PracticeSpend = {
   chart_rate_cents: null,
   ...figures(0, 0, 0, 0, 0, null, 0),
   providers: [],
+  work: [],
 };
 
 export const WITH_QUIET_PRACTICE: HqExpenditure = { ...NOVEMBER_SPEND, practices: [LAKESIDE, HILLSIDE, QUIET] };

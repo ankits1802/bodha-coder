@@ -554,9 +554,12 @@ again: every step is `IF NOT EXISTS`, `IF EXISTS` or `OR REPLACE`, and an index 
 and built again before anything relies on it. Until 0047 finishes, the old practice-wide file index still holds, so
 nothing is ever unguarded. Its downgrade stops with "bulk audit projects exist" once a project exists.
 
-A read of a note dated before 1 Oct 2022 (no vendored ICD-10-CM release) fails at once with "No code set for dates of
-service before 1 Oct 2022", before any model call and never retried; uploads and the preview refuse such dates. The
-date is not written anywhere: `icd.served_from()` takes it from the first release in `icd.RELEASES`.
+A read of a note dated before 1 Jan 2023 fails at once with "Visit levels before 1 Jan 2023 follow the older E/M
+rules" ([0117](decisions/0117-engine-fixes-after-review.md)), and one no vendored ICD-10-CM release covers with "No
+code set for dates of service before ...", before any model call and never retried; uploads, the preview, the
+watched folder, email intake and the EHR pull refuse such dates before storing a note (the watched folder moves the
+file to `rejected/` with the reason, an EHR document is recorded as `no_code_set`). The code-set date is not written
+anywhere: `icd.served_from()` takes it from the first release in `icd.RELEASES`.
 
 ## Vendor an older code set
 
@@ -585,6 +588,22 @@ memory after each release. On 2026-12-13 each ICD-10-CM release cost about 34 MB
 everything Bodha loads (six ICD-10-CM releases with their conventions, five fee schedules, the NCCI tables and the HCC
 model) 330 MB, about 360 MB resident, against 2 GB for the worker and reader and 1 GB for the API, which loads the ICD
 catalog at start and the rest on first use.
+
+## Migration 0048: audit verdicts
+
+0048 creates `audit_verdicts` (append-only, with the trigger `bodha_verdict_scope` that refuses a verdict for a note
+outside its project), adds its purge step, adds `review_rounds.project_id` with its key `NOT VALID`, and widens the
+checks on `notes.status` (`audited`) and `ehr_documents.reason` (`no_code_set`) `NOT VALID`, in one transaction under
+a 30-second lock timeout that scans nothing ([0116](decisions/0116-project-notes-through-review.md)). Then, each step
+on its own outside a transaction, it validates the key and both checks (reads without blocking writes), builds
+`uq_review_rounds_open_scope` `CONCURRENTLY` and drops `uq_review_rounds_open_group` `CONCURRENTLY`. If it stops part
+way, run the release again: the transactional part is skipped once `audit_verdicts` exists, an invalid index is
+dropped and built again, and until the new index is built the old one still allows one open round per group. Its
+downgrade stops while a verdict, an audited note, a project round or a `no_code_set` refusal exists.
+
+Audited notes are never billed: `audited` is not a status any billing, export or claim query takes, and the database
+trigger of 0047 still refuses a claim, an export line or a request for a project note. To see a project's verdicts:
+`SELECT reason, count(*) FROM audit_verdicts WHERE project_id = :id GROUP BY reason`.
 
 ## Load the synthetic gold set and report its accuracy
 

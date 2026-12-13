@@ -34,7 +34,8 @@ PRACTICE_REALM = "practice"
 REALMS = (HQ_REALM, PRACTICE_REALM)
 DECIDER_PRESENT = f"actor_id IS NOT NULL OR actor_role = '{PROVIDER_ROLE}'"
 REALM_OF_ROLE = f"CASE WHEN role = '{HQ_REALM}' THEN '{HQ_REALM}' ELSE '{PRACTICE_REALM}' END"
-NOTE_STATUSES = ("queued", "reading", "ready", "failed", "approved", "exported", "voided")
+AUDITED = "audited"
+NOTE_STATUSES = ("queued", "reading", "ready", "failed", "approved", "exported", "voided", AUDITED)
 QUEUE_STATUSES = ("queued", "reading", "ready", "failed")
 VOIDED = "voided"
 PRACTICE_STATUSES = ("trial", "active", "ended", "blocked", "closed", "purged")

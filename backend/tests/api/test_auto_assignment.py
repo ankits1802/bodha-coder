@@ -130,9 +130,21 @@ async def test_only_the_chosen_coders_get_notes_and_only_coders_can_be_chosen(ha
     assert await _assignee(harness, practice, note_id) == "Blake Moss"
 
 
-async def test_a_bulk_audit_note_is_never_assigned_and_not_counted_as_a_coders_open_work(harness, icd_catalog):
+async def test_a_bulk_audit_note_is_assigned_counting_only_the_open_notes_of_its_project(harness, icd_catalog):
     practice, people = await _team(harness)
     await review_settings(harness, practice, auto_assign=True)
+    first = await _read(harness, icd_catalog, practice, "2026-11-24")
+    assert await _assignee(harness, practice, first) == "Avery Lane"
+
+    audited = await read_audit_note(harness, practice, icd_catalog, await project_id(harness, practice), 1)
+
+    assert (await stored_note(audited)).assigned_to == people["Avery Lane"]
+    second = await _read(harness, icd_catalog, practice, "2026-11-23")
+    assert await _assignee(harness, practice, second) == "Blake Moss"
+
+
+async def test_a_bulk_audit_note_stays_unassigned_while_automatic_assignment_is_off(harness, icd_catalog):
+    practice, people = await _team(harness)
 
     audited = await read_audit_note(harness, practice, icd_catalog, await project_id(harness, practice), 1)
 
@@ -142,5 +154,4 @@ async def test_a_bulk_audit_note_is_never_assigned_and_not_counted_as_a_coders_o
         assert (await db.scalars(changes)).all() == []
     by_hand = {"note_ids": [audited], "user_id": people["Avery Lane"]}
     assert (await harness.client.post("/api/notes/assign", headers=practice.admin, json=by_hand)).status_code == 200
-    regular = await _read(harness, icd_catalog, practice, "2026-11-24")
-    assert await _assignee(harness, practice, regular) == "Avery Lane"
+    assert (await stored_note(audited)).assigned_to == people["Avery Lane"]

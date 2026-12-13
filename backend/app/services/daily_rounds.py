@@ -14,6 +14,7 @@ from app.models import Practice
 from app.models.review_rounds import SAMPLED_GROUPS, ReviewRound
 from app.services.audit_log import record_activity
 from app.services.review_rounds import ROUND_DRAWN, draw_for_practice, open_round, percent_for, waiting_count
+from app.services.round_members import round_scope
 from app.services.round_sampling import MIN_SAMPLE
 
 __all__ = ["DRAW_TIME", "DRAW_WINDOW", "DRAWN_AUTOMATICALLY", "draw_daily_rounds"]
@@ -95,6 +96,7 @@ async def _wanted(db: AsyncSession, practice: Practice, due: DueDraw) -> bool:
         select(ReviewRound.id)
         .where(
             ReviewRound.practice_id == practice.id,
+            round_scope(None),
             ReviewRound.level_group == due.group,
             ReviewRound.drawn_by.is_(None),
             ReviewRound.created_at >= due.day_start,

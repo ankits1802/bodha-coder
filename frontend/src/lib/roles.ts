@@ -30,6 +30,7 @@ export type Area =
   | "upload"
   | "queue"
   | "audit"
+  | "auditReview"
   | "compliance"
   | "billing"
   | "insights"
@@ -70,6 +71,7 @@ const AREA_ROLES: Record<Area, readonly Role[]> = {
   upload: STAFF_ROLES,
   queue: NOTE_READERS,
   audit: AUDITORS,
+  auditReview: APPROVERS,
   compliance: COMPLIANCE,
   billing: BILLERS,
   insights: INSIGHT_READERS,

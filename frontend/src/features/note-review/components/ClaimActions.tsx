@@ -49,6 +49,16 @@ function visitFinding(detail: NoteDetail) {
   return detail.findings.find((finding) => finding.kind === "em");
 }
 
+export function approveLabel(detail: NoteDetail, code: string | null): string {
+  if (detail.note.project) return code ? WORDS.confirmAudit(code) : WORDS.confirmAuditPlain;
+  return code ? WORDS.approveCode(code) : WORDS.approve;
+}
+
+function confirmLabel(detail: NoteDetail, code: string | null): string {
+  if (detail.note.project) return code ? WORDS.confirmAudit(code) : WORDS.confirmAuditPlain;
+  return code ? WORDS.confirm(code) : WORDS.confirmPlain;
+}
+
 function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questionCount }: Omit<ClaimActionsProps, "onFlag">) {
   const em = visitFinding(detail);
   const billed = em?.code_before ?? null;
@@ -60,7 +70,7 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
       </Button>
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} className={WIDE_ONLY} /> : null}
       <Button variant="primary" className={MAIN} onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
-        {supported ? WORDS.confirm(supported) : WORDS.confirmPlain}
+        {confirmLabel(detail, supported)}
       </Button>
     </>
   );
@@ -73,7 +83,7 @@ function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Om
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} /> : null}
       {permissions.approve ? (
         <Button variant="primary" className={MAIN} data-target={APPROVE_TARGET} onClick={() => void actions.approve()} pending={actions.pending}>
-          {code ? WORDS.approveCode(code) : WORDS.approve} <WideHint shortcut="approve" onPrimary />
+          {approveLabel(detail, code)} <WideHint shortcut="approve" onPrimary />
         </Button>
       ) : null}
     </>

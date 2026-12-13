@@ -23,6 +23,7 @@ __all__ = [
     "level_group",
     "open_questions",
     "place",
+    "without_provider",
 ]
 
 COMPLIANCE_LEVEL_GAP = 2
@@ -49,6 +50,8 @@ class Placement:
 
 
 RETURNED_PLACEMENT = Placement("coder", RETURNED_LANE_REASON, "Returned")
+PROVIDER_LANE = "provider"
+MATCHES_PLACEMENT = Placement("approve", "matches", "Matches the note")
 SAME_VISIT_PLACEMENT = Placement("coder", SAME_VISIT_LANE_REASON, "Same visit as another note")
 
 
@@ -97,7 +100,11 @@ def place(
         return Placement("provider", "questions", f"{count} question{'s' if count > 1 else ''} to send")
     if any(_is_diagnosis_add(item) for item in findings):
         return Placement("approve", "matches", "Diagnoses added from the note")
-    return Placement("approve", "matches", "Matches the note")
+    return MATCHES_PLACEMENT
+
+
+def without_provider(placement: Placement) -> Placement:
+    return MATCHES_PLACEMENT if placement.lane == PROVIDER_LANE else placement
 
 
 def level_group(findings: Iterable[Finding]) -> str | None:

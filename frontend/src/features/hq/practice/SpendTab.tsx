@@ -11,6 +11,7 @@ import { SpendFilters } from "../spend/SpendFilters";
 import { rangeFrom, utcToday } from "../spend/spendModel";
 import { SpendStats } from "../spend/SpendStats";
 import { SpendTable } from "../spend/SpendTable";
+import { WorkSpendTable } from "../spend/WorkSpendTable";
 
 const words = HQ_TEXT.spend;
 
@@ -39,6 +40,7 @@ export function SpendTab({ scope }: { scope: SpendScope }) {
             <Panel aria-label={words.tableLabel}>
               <SpendTable practices={data.practices} />
             </Panel>
+            {scope.practice_id ? <WorkSpendTable work={data.practices[0]?.work ?? []} /> : null}
             <CostlyNotesPanel costly={data.costly} showPractice={!scope.practice_id} />
           </>
         )}

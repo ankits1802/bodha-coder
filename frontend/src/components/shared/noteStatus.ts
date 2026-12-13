@@ -58,6 +58,6 @@ export function noteStatus(note: StatusFields): NoteStatusView {
   if (note.status === "queued" || note.status === "reading") return { tone: "neutral", label: words.reading };
   if (note.status === "failed") return { tone: "bad", label: words.failed };
   if (note.status === "voided") return { tone: "neutral", label: words.voided };
-  if (note.status === "approved" || note.status === "exported") return { tone: "ok", label: words[note.status] };
+  if (note.status === "approved" || note.status === "exported" || note.status === "audited") return { tone: "ok", label: words[note.status] };
   return { tone: toneOf(note), label: note.headline ?? (note.lane ? LANE_LABELS[note.lane] : words.ready) };
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, select
@@ -18,6 +19,7 @@ __all__ = [
     "ABOVE_MARGIN",
     "FAR_ABOVE_RATIO",
     "MIN_SHARE_VISITS",
+    "NO_BASELINE",
     "SEEN_OFTEN_VISITS",
     "SHARE_CODE",
     "SHARE_FAMILY_CODES",
@@ -41,9 +43,10 @@ SHARE_CODE = "99310"
 SHARE_FAMILY = "nursing_subsequent"
 SHARE_FAMILY_CODES = tuple(level.code for family in EM_FAMILIES if family.id == SHARE_FAMILY for level in family.levels)
 MIN_SHARE_VISITS = 10
-ABOVE_MARGIN = 0.05
-FAR_ABOVE_RATIO = 2.0
-FEW, IN_RANGE, ABOVE, FAR_ABOVE = "few", "in_range", "above", "far_above"
+ABOVE_MARGIN = Decimal("0.05")
+FAR_ABOVE_RATIO = 2
+FEW, IN_RANGE, ABOVE, FAR_ABOVE, NO_BASELINE = "few", "in_range", "above", "far_above", "no_baseline"
+TENTHS_OF_A_PERCENT = Decimal(1000)
 PatientKey = tuple[frozenset[str], date | None]
 
 
@@ -104,11 +107,19 @@ def share_of(counts: Iterable[ShareCount]) -> CodeShare:
 
 
 def standing_of(own: CodeShare, practice: CodeShare) -> str:
-    if own.share is None or practice.share is None or own.visits < MIN_SHARE_VISITS:
+    if own.visits < MIN_SHARE_VISITS:
         return FEW
-    if own.share <= practice.share + ABOVE_MARGIN:
+    if practice.visits < MIN_SHARE_VISITS:
+        return NO_BASELINE
+    mine, theirs = _tenths(own), _tenths(practice)
+    if mine <= theirs + int(ABOVE_MARGIN * TENTHS_OF_A_PERCENT):
         return IN_RANGE
-    return FAR_ABOVE if own.share >= practice.share * FAR_ABOVE_RATIO else ABOVE
+    return FAR_ABOVE if mine >= theirs * FAR_ABOVE_RATIO else ABOVE
+
+
+def _tenths(share: CodeShare) -> int:
+    exact = Decimal(share.coded) * TENTHS_OF_A_PERCENT / Decimal(share.visits)
+    return int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 async def share_counts(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[ShareCount]:
@@ -194,9 +205,11 @@ def _patients(visits: Sequence[PatientVisit]) -> list[list[PatientVisit]]:
     patients: list[list[PatientVisit]] = []
     keys: list[PatientKey] = []
     by_token: dict[str, list[int]] = {}
-    for visit in visits:
+    dated = [visit for visit in visits if visit.birth_date is not None]
+    undated = [visit for visit in visits if visit.birth_date is None]
+    for visit in [*dated, *undated]:
         key = (name_tokens(visit.patient_name or ""), visit.birth_date)
-        found = next((index for index in _candidates(key[0], by_token) if _same(keys[index], key)), None)
+        found = _group_for(key, [index for index in _candidates(key[0], by_token) if _same(keys[index], key)], keys)
         if found is not None:
             patients[found].append(visit)
             continue
@@ -204,7 +217,16 @@ def _patients(visits: Sequence[PatientVisit]) -> list[list[PatientVisit]]:
             by_token.setdefault(token, []).append(len(patients))
         patients.append([visit])
         keys.append(key)
-    return patients
+    return [sorted(patient, key=lambda visit: (visit.service_date, visit.note_id)) for patient in patients]
+
+
+def _group_for(key: PatientKey, matches: list[int], keys: Sequence[PatientKey]) -> int | None:
+    if key[1] is not None:
+        return matches[0] if matches else None
+    dated = [index for index in matches if keys[index][1] is not None]
+    if len(dated) == 1:
+        return dated[0]
+    return next((index for index in matches if keys[index][1] is None), None)
 
 
 def _candidates(tokens: frozenset[str], by_token: Mapping[str, list[int]]) -> list[int]:

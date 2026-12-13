@@ -124,8 +124,8 @@ export function reopenNotes(noteIds: string[]): Promise<ReopenedNotes> {
   return request<ReopenedNotes>("/api/notes/reopen", { body: { note_ids: noteIds } });
 }
 
-export function retryFailedNotes(noteIds: string[] | null): Promise<QueuedNotes> {
-  return request<QueuedNotes>("/api/notes/retry", { body: { note_ids: noteIds } });
+export function retryFailedNotes(noteIds: string[] | null, projectId?: string): Promise<QueuedNotes> {
+  return request<QueuedNotes>("/api/notes/retry", { body: { note_ids: noteIds, project_id: projectId ?? null } });
 }
 
 export function retryNote(noteId: string): Promise<NoteState> {

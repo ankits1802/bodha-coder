@@ -24,6 +24,7 @@ __all__ = [
     "LevelGroup",
     "BuiltinView",
     "NoteSummary",
+    "ProjectRef",
     "ProviderReasonCounts",
     "QueuePage",
     "QueueRow",
@@ -134,6 +135,11 @@ class TodayFigures(View):
     long_wait: int | None
 
 
+class ProjectRef(View):
+    id: str
+    name: str
+
+
 class QueuePage(View):
     items: list[QueueRow]
     lanes: LaneCounts
@@ -143,6 +149,7 @@ class QueuePage(View):
     all_total: int
     failed: int
     page_size: int
+    project: ProjectRef | None
 
 
 class SearchResults(View):

@@ -147,6 +147,7 @@ class VisitTypeBody(Body):
 
 class RetryBody(Body):
     note_ids: list[str] | None = Field(default=None, max_length=500)
+    project_id: str | None = Field(default=None, max_length=36)
 
 
 class ExportBody(Body):

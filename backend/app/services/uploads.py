@@ -273,14 +273,14 @@ async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, op
 
 
 async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> None:
+    if gap := service_date_gap(plan.service_date):
+        raise Invalid(gap)
     provider = await db.get(Provider, plan.provider_id, with_for_update=True, populate_existing=True)
     if provider is None or provider.practice_id != practice_id or not provider.active:
         raise NotFound("provider not found")
     place = await db.get(PlaceOfService, plan.place_code)
     if place is None or not place.active:
         raise Invalid("choose an active place of service")
-    if gap := service_date_gap(plan.service_date):
-        raise Invalid(gap)
     setting_for(plan.place_code)
 
 

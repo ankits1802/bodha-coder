@@ -30,11 +30,17 @@ export const QUEUE_TEXT = {
     waiting: "Not checked",
     draw: "Draw a sample",
     approve: (next: number, total: number) => (next < total ? `Approve next ${formatCount(next)} of ${formatCount(total)}` : `Approve ${notes(total)}`),
+    confirm: (next: number, total: number) => (next < total ? `Confirm next ${formatCount(next)} of ${formatCount(total)}` : `Confirm ${notes(total)}`),
     ended: "The sample missed; these notes go back for one-by-one review",
     approved: (done: RoundApproved): string => {
       const approved = done.approved.length === 1 ? "1 note approved" : `${formatCount(done.approved.length)} notes approved`;
       const skipped = done.skipped.length === 0 ? "" : ` · ${formatCount(done.skipped.length)} left for review one by one`;
       return `${approved}${skipped}${done.more ? " · more to approve" : ""}`;
+    },
+    confirmed: (done: RoundApproved): string => {
+      const confirmed = done.approved.length === 1 ? "1 audit level confirmed" : `${formatCount(done.approved.length)} audit levels confirmed`;
+      const skipped = done.skipped.length === 0 ? "" : ` · ${formatCount(done.skipped.length)} left for review one by one`;
+      return `${confirmed}${skipped}${done.more ? " · more to confirm" : ""}`;
     },
     summary: (view: GroupRound): string => {
       if (view.round?.status === "approvable") return `The sample passed. ${notes(view.round.notes)} can be approved together`;
@@ -97,8 +103,10 @@ export const QUEUE_TEXT = {
   allMatch: "all match the note",
   clear: "Clear",
   approve: (count: string) => `Approve ${count}`,
+  confirm: (count: string) => `Confirm ${count}`,
   approved: (count: string, left: number) => (left > 0 ? `${count} approved · ${formatCount(left)} left for review one by one` : `${count} approved`),
   approveAll: (count: string) => `Approve all ${count}`,
+  confirmAll: (count: string, total: number) => (total === 1 ? "Confirm 1 audit level" : `Confirm ${count} audit levels`),
   undo: "Undo",
   reopened: (count: string) => `${count} back in the queue`,
   assign: "Assign to…",

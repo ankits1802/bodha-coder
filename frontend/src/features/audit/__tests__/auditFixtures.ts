@@ -19,6 +19,7 @@ export const PROJECT: AuditProject = {
     read: 5912,
     failed: 0,
     unread: 3928,
+    audited: 1200,
     level_correct: 4198,
     billed_higher: 1140,
     billed_lower: 212,
@@ -36,8 +37,11 @@ export const NOTE: AuditNote = {
   file_name: "2025-10-14 - HALE MARION - 99310.pdf",
   status: "ready",
   level_group: "billed_higher",
+  outcome: "billed_higher",
   billed: "99310",
   bodha: "99309",
+  audited: false,
+  audited_level: null,
   coder: null,
   difference: -41.8,
   why: {
@@ -46,8 +50,13 @@ export const NOTE: AuditNote = {
     basis: "MDM",
     time_minutes: null,
     levels: [
-      { element: "problems", needed: "High", shown: "Moderate", met: false },
-      { element: "risk", needed: "High", shown: "High", met: true },
+      { element: "problems", needed: "High", shown: "Moderate", met: false, component: "absent" },
+      { element: "risk", needed: "High", shown: "High", met: true, component: "present" },
+    ],
+    recommendation: "Document the management options considered.",
+    checklist: [
+      { table: "Table A", item: "Severe Exacerbation / Life threatening / Multiple morbidities", mark: "not_mentioned" },
+      { table: "Table C", item: "Prescription drug management", mark: "yes" },
     ],
   },
 };

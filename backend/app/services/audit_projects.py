@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code, parse_code_list
 from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
-from app.core.roles import AUDITORS
+from app.core.roles import AUDIT_REVIEWERS, AUDITORS
 from app.models import Provider, utcnow
 from app.models.quality import AUDIT_CLOSED, AUDIT_NAME_LENGTH, AUDIT_OPEN, AuditProject
 from app.services.audit_log import record_access
@@ -27,13 +27,16 @@ __all__ = [
     "open_project",
     "practice_projects",
     "project_for",
+    "project_to_review",
     "refuse_non_auditor",
+    "refuse_non_reviewer",
 ]
 
 MAX_PROJECT_CODES = 20
 NO_PROJECT = "project not found"
 CLOSED_PROJECT = "this project is closed; start a new project to read more notes"
 NOT_AN_AUDITOR = "only an admin or compliance can work in a bulk audit"
+NOT_A_REVIEWER = "only an admin, a coder or compliance can review the notes of a bulk audit"
 CREATED, CLOSED = "created bulk audit project", "closed bulk audit project"
 
 
@@ -49,6 +52,11 @@ class ProjectDraft:
 def refuse_non_auditor(actor: Actor) -> None:
     if actor.role not in AUDITORS:
         raise Forbidden(NOT_AN_AUDITOR)
+
+
+def refuse_non_reviewer(actor: Actor) -> None:
+    if actor.role not in AUDIT_REVIEWERS:
+        raise Forbidden(NOT_A_REVIEWER)
 
 
 async def create_project(db: AsyncSession, actor: Actor, draft: ProjectDraft) -> AuditProject:
@@ -96,10 +104,12 @@ def checked_codes(codes: Sequence[str] | None) -> list[str] | None:
 
 async def project_for(db: AsyncSession, actor: Actor, project_id: str, *, locked: bool = False) -> AuditProject:
     refuse_non_auditor(actor)
-    project = await db.get(AuditProject, project_id, with_for_update=True if locked else None)
-    if project is None or project.practice_id != actor.practice_id:
-        raise NotFound(NO_PROJECT)
-    return project
+    return await _practice_project(db, actor, project_id, locked=locked)
+
+
+async def project_to_review(db: AsyncSession, actor: Actor, project_id: str) -> AuditProject:
+    refuse_non_reviewer(actor)
+    return await _practice_project(db, actor, project_id, locked=False)
 
 
 async def open_project(db: AsyncSession, actor: Actor, project_id: str) -> AuditProject:
@@ -133,3 +143,10 @@ def billed_in_scope(project: AuditProject, codes: Iterable[Code]) -> bool:
         return True
     wanted = set(project.billed_codes)
     return any(code.code in wanted for code in codes)
+
+
+async def _practice_project(db: AsyncSession, actor: Actor, project_id: str, *, locked: bool) -> AuditProject:
+    project = await db.get(AuditProject, project_id, with_for_update=True if locked else None)
+    if project is None or project.practice_id != actor.practice_id:
+        raise NotFound(NO_PROJECT)
+    return project

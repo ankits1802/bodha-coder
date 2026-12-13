@@ -1,9 +1,12 @@
 from typing import Literal
 
 from app.api.responses.base import NoteStatus, View
-from app.models.quality import AUDIT_PROJECT_STATUSES
-from app.models.review_rounds import LEVEL_GROUPS
-from app.services.audit_notes import LEVEL_ELEMENTS
+from app.api.responses.rounds import SampledGroup
+from app.api.responses.work import GroupCounts, LaneCounts, ProjectRef
+from app.models.quality import AUDIT_PROJECT_STATUSES, AUDIT_VERDICT_REASONS
+from app.models.review_rounds import LEVEL_GROUPS, ROUND_STATUSES
+from app.services.audit_notes import CHECKLIST_MARKS, LEVEL_ELEMENTS, MISSING_MODIFIER
+from app.services.level_card import ABSENT, NOT_REQUIRED, PRESENT
 
 __all__ = [
     "AuditFigures",
@@ -11,17 +14,22 @@ __all__ = [
     "AuditNotePage",
     "AuditProject",
     "AuditProjectDetail",
+    "AuditProjectReview",
     "AuditProjects",
     "AuditTotals",
+    "AuditVerdictView",
+    "ChecklistLine",
     "CoderImport",
     "CodeShare",
     "MonthShare",
+    "NoteProject",
     "NoteVisit",
     "PatientSeenOften",
     "ProjectFlags",
     "ProjectShare",
     "ProviderShare",
     "ReadFailure",
+    "RoundSummary",
     "ShareStanding",
     "VisitLevelShares",
     "VisitWhy",
@@ -30,9 +38,12 @@ __all__ = [
 
 ProjectStatus = Literal[AUDIT_PROJECT_STATUSES]
 ProjectState = Literal["empty", "reading", "incomplete", "ready", "closed"]
-ShareStanding = Literal["few", "in_range", "above", "far_above"]
+ShareStanding = Literal["few", "in_range", "above", "far_above", "no_baseline"]
 LevelGroup = Literal[LEVEL_GROUPS]
 LevelElement = Literal[LEVEL_ELEMENTS]
+NoteOutcome = Literal[(*LEVEL_GROUPS, MISSING_MODIFIER)]
+RequiredComponent = Literal[PRESENT, ABSENT, NOT_REQUIRED]
+ChecklistMark = Literal[CHECKLIST_MARKS]
 
 
 class AuditFigures(View):
@@ -40,6 +51,7 @@ class AuditFigures(View):
     read: int
     failed: int
     unread: int
+    audited: int
     level_correct: int
     billed_higher: int
     billed_lower: int
@@ -130,6 +142,13 @@ class WhyLevel(View):
     needed: str | int | None
     shown: str | int | None
     met: bool | None
+    component: RequiredComponent | None
+
+
+class ChecklistLine(View):
+    table: str
+    item: str
+    mark: ChecklistMark
 
 
 class VisitWhy(View):
@@ -138,6 +157,8 @@ class VisitWhy(View):
     basis: str | None
     time_minutes: int | None
     levels: list[WhyLevel]
+    recommendation: str | None
+    checklist: list[ChecklistLine]
 
 
 class AuditNote(View):
@@ -147,8 +168,11 @@ class AuditNote(View):
     file_name: str
     status: NoteStatus
     level_group: LevelGroup | None
+    outcome: NoteOutcome | None
     billed: str | None
     bodha: str | None
+    audited: bool
+    audited_level: str | None
     coder: str | None
     difference: float | None
     why: VisitWhy | None
@@ -183,3 +207,40 @@ class VisitLevelShares(View):
     practice: CodeShare
     providers: list[ProviderShare]
     seen_often: list[PatientSeenOften]
+
+
+class RoundSummary(View):
+    level_group: SampledGroup
+    percent: int
+    waiting: int
+    status: Literal[ROUND_STATUSES] | None
+    notes: int
+    samples: int
+    checked: int
+
+
+class AuditProjectReview(View):
+    id: str
+    name: str
+    provider_name: str
+    starts_on: str
+    ends_on: str
+    billed_codes: list[str] | None
+    status: ProjectStatus
+    lanes: LaneCounts
+    groups: GroupCounts
+    failed: int
+    audited: int
+    rounds: list[RoundSummary]
+
+
+class AuditVerdictView(View):
+    code: str | None
+    codes: list[str]
+    reason: Literal[AUDIT_VERDICT_REASONS]
+    by: str
+    at: str
+
+
+class NoteProject(ProjectRef):
+    verdict: AuditVerdictView | None

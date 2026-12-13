@@ -478,6 +478,15 @@ export const HQ_TEXT = {
     unpriced: (count: number, models: readonly string[]) =>
       `${count} without a price${models.length > 0 ? ` · ${models.join(", ")}` : ""}`,
     tableLabel: "Spend by practice and provider",
+    work: {
+      label: "Spend by work",
+      work: "Work",
+      regular: "Regular work",
+      reads: "Reads",
+      notes: "Notes",
+      cost: "Model cost",
+      costPerNote: "Cost per note",
+    },
     columns: {
       practice: "Practice",
       plan: "Plan",

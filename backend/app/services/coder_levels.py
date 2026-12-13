@@ -26,6 +26,7 @@ __all__ = [
     "coder_rows",
     "import_coder_levels",
     "matched_levels",
+    "row_matches",
 ]
 
 CODER_FILE_BYTES = 2 * 1024 * 1024
@@ -34,7 +35,7 @@ IMPORTED = "imported coder levels"
 FILE_COLUMNS = ("file", "file name", "file_name", "filename", "document")
 PATIENT_COLUMNS = ("patient", "patient name", "patient_name", "name")
 DATE_COLUMNS = ("date of service", "date_of_service", "service date", "service_date", "dos", "date")
-CODE_COLUMNS = ("code", "coder code", "coder_code", "coder level", "coder_level", "level", "cpt", "e/m")
+CODE_COLUMNS = ("coder code", "coder_code", "coder level", "coder_level", "code", "level", "cpt", "e/m")
 DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d %b %Y")
 NUL = b"\x00"
 NOT_A_CSV = "the coder file cannot be read as CSV: save it again as CSV with one row per note"
@@ -59,7 +60,8 @@ class CoderImport:
 async def import_coder_levels(db: AsyncSession, actor: Actor, project_id: str, data: bytes) -> CoderImport:
     project = await project_for(db, actor, project_id)
     rows = coder_rows(data)
-    found = matched_levels(rows, await audit_visits(db, Note.project_id == project.id))
+    matches = row_matches(rows, await audit_visits(db, Note.project_id == project.id))
+    found = _levels(rows, matches)
     batch = new_id()
     for note_id, code in found.items():
         db.add(
@@ -73,7 +75,8 @@ async def import_coder_levels(db: AsyncSession, actor: Actor, project_id: str, d
             )
         )
     invalid = sum(row.code is None for row in rows)
-    outcome = CoderImport(len(rows), len(found), len(rows) - invalid - len(found), invalid)
+    matched = sum(note_id is not None for note_id in matches)
+    outcome = CoderImport(len(rows), matched, len(rows) - invalid - matched, invalid)
     record_access(db, actor, IMPORTED, detail=f"project {project.id}: {outcome.matched} of {outcome.rows} rows")
     await db.commit()
     return outcome
@@ -95,17 +98,21 @@ def coder_rows(data: bytes) -> list[CoderRow]:
 
 
 def matched_levels(rows: Sequence[CoderRow], visits: Sequence[AuditVisit]) -> dict[str, str]:
+    return _levels(rows, row_matches(rows, visits))
+
+
+def row_matches(rows: Sequence[CoderRow], visits: Sequence[AuditVisit]) -> list[str | None]:
     by_file: dict[str, list[AuditVisit]] = {}
     by_day: dict[date, list[AuditVisit]] = {}
     for visit in visits:
         by_file.setdefault(visit.file_name.casefold(), []).append(visit)
         by_day.setdefault(visit.service_date, []).append(visit)
-    found: dict[str, str] = {}
-    for row in rows:
-        visit = _match(row, by_file, by_day) if row.code else None
-        if visit is not None and row.code:
-            found[visit.note_id] = row.code
-    return found
+    found = [_match(row, by_file, by_day) if row.code else None for row in rows]
+    return [visit.note_id if visit else None for visit in found]
+
+
+def _levels(rows: Sequence[CoderRow], matches: Sequence[str | None]) -> dict[str, str]:
+    return {note_id: row.code for row, note_id in zip(rows, matches, strict=True) if note_id and row.code}
 
 
 def _read_rows(reader: csv.DictReader[str]) -> list[CoderRow]:

@@ -13,6 +13,7 @@ from app.core.calendar import month_bounds
 from app.core.deps import Actor
 from app.core.errors import NotFound
 from app.models import VOIDED, Note, NoteText, Passage, PassageCluster, PassageNote, Provider, User, utcnow
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access, record_activity
 from app.services.copied_text import CARRIED_VISITS, SAME_PATIENTS, open_clusters
 from app.services.copied_text_window import practice_window_days
@@ -175,6 +176,7 @@ async def _patterns(db: AsyncSession, practice_id: str, first: date, after: date
             PassageNote.service_date >= first - timedelta(days=window_days),
             PassageNote.service_date < after,
             Note.status != VOIDED,
+            outside_audits(),
         )
     )
     return month_patterns([PatternRow(*found) for found in rows.all()], first, after)
@@ -199,7 +201,7 @@ async def _cluster_rows(db: AsyncSession, cluster_id: int) -> list[Any]:
         )
         .join(PassageNote, PassageNote.id == Passage.note_ref)
         .join(Note, Note.id == PassageNote.note_id)
-        .where(Passage.cluster_id == cluster_id, Note.status != VOIDED)
+        .where(Passage.cluster_id == cluster_id, Note.status != VOIDED, outside_audits())
         .order_by(Note.service_date, PassageNote.id, Passage.ordinal)
     )
     return list(rows.all())

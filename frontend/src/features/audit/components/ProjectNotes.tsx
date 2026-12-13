@@ -17,15 +17,17 @@ const ANY_CODE = "any";
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: AUDIT_TEXT.retry };
 const SEGMENTS = OUTCOMES.map((outcome) => ({ value: outcome, label: words.outcomes[outcome] }));
 
-function NotesTable({ page }: { page: AuditNotePage }) {
+function NotesTable({ page, projectId }: { page: AuditNotePage; projectId: string }) {
   const columns = words.columns;
   return (
-    <Table label={words.tableLabel} minWidth="lg">
+    <Table label={words.tableLabel} minWidth="xl">
       <thead>
         <tr>
           <Th>{columns.date}</Th>
           <Th>{columns.patient}</Th>
           <Th>{columns.billed}</Th>
+          <Th>{columns.status}</Th>
+          <Th>{columns.audited}</Th>
           <Th>{columns.bodha}</Th>
           <Th>{columns.coder}</Th>
           <Th className="text-right">{columns.revert}</Th>
@@ -36,7 +38,7 @@ function NotesTable({ page }: { page: AuditNotePage }) {
       </thead>
       <tbody>
         {page.items.map((note) => (
-          <AuditNoteRow key={note.id} note={note} />
+          <AuditNoteRow key={note.id} note={note} projectId={projectId} />
         ))}
       </tbody>
     </Table>
@@ -71,7 +73,7 @@ export function ProjectNotes({ projectId, codes, version }: ProjectNotesProps) {
         <RemoteView state={notes.state} text={REMOTE_TEXT} isEmpty={(page) => page.items.length === 0} onRetry={notes.reload}>
           {(page) => (
             <>
-              <NotesTable page={page} />
+              <NotesTable page={page} projectId={projectId} />
               <div className="flex justify-end border-t border-separator px-4 py-3">
                 <Pager
                   offset={page.offset}

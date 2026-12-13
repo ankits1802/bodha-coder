@@ -42,7 +42,7 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
     compliance: ready && inCompliance && canDo(role, "complianceDecision"),
     retry: status === "failed" && canDo(role, "retry"),
     readAgain: ready && readAgainReason(detail) !== null && canDo(role, "retry"),
-    reopen: status === "approved" && canDo(role, "approve"),
+    reopen: (status === "approved" || status === "audited") && canDo(role, "approve"),
     remind: manages,
     cancelRequest: manages,
     askAgain: expired && ready && canDo(role, "ask"),
@@ -68,5 +68,5 @@ export function withPracticeLimits(permissions: ReviewPermissions, canAskProvide
 
 export function withAuditLimits(permissions: ReviewPermissions, detail: NoteDetail): ReviewPermissions {
   if (!detail.note.project) return permissions;
-  return { ...permissions, ask: false, askAgain: false, approve: false, flag: false, compliance: false, reopen: false };
+  return { ...permissions, ask: false, askAgain: false };
 }

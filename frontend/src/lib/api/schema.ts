@@ -159,6 +159,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audits/{project_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["review_api_audits__project_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/appearance": {
         parameters: {
             query?: never;
@@ -4821,6 +4837,7 @@ export interface components {
         };
         AuditFigures: {
             agreed: number;
+            audited: number;
             billed_higher: number;
             billed_lower: number;
             compared: number;
@@ -4833,6 +4850,8 @@ export interface components {
             unread: number;
         };
         AuditNote: {
+            audited: boolean;
+            audited_level: string | null;
             billed: string | null;
             bodha: string | null;
             coder: string | null;
@@ -4840,9 +4859,10 @@ export interface components {
             file_name: string;
             id: string;
             level_group: ("level_correct" | "billed_lower" | "billed_higher") | null;
+            outcome: ("level_correct" | "billed_lower" | "billed_higher" | "missing_modifier") | null;
             patient_name: string | null;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             why: components["schemas"]["VisitWhy"] | null;
         };
         AuditNotePage: {
@@ -4895,6 +4915,20 @@ export interface components {
             state: "empty" | "reading" | "incomplete" | "ready" | "closed";
             status: "open" | "closed";
         };
+        AuditProjectReview: {
+            audited: number;
+            billed_codes: string[] | null;
+            ends_on: string;
+            failed: number;
+            groups: components["schemas"]["GroupCounts"];
+            id: string;
+            lanes: components["schemas"]["LaneCounts"];
+            name: string;
+            provider_name: string;
+            rounds: components["schemas"]["RoundSummary"][];
+            starts_on: string;
+            status: "open" | "closed";
+        };
         AuditProjects: {
             projects: components["schemas"]["AuditProject"][];
             totals: components["schemas"]["AuditTotals"];
@@ -4904,6 +4938,13 @@ export interface components {
             projects: number;
             read: number;
             revert: number;
+        };
+        AuditVerdictView: {
+            at: string;
+            by: string;
+            code: string | null;
+            codes: string[];
+            reason: "approved" | "round" | "compliance confirm" | "compliance keep" | "auto";
         };
         AuditVerification: {
             chains: components["schemas"]["AuditChain"][];
@@ -5069,6 +5110,11 @@ export interface components {
             hcc: "coding" | "complete";
             icd: "coding" | "complete";
             mips: "coding" | "complete";
+        };
+        ChecklistLine: {
+            item: string;
+            mark: "yes" | "not_mentioned";
+            table: string;
         };
         Checks: {
             audit: boolean;
@@ -5352,7 +5398,7 @@ export interface components {
         };
         ComplianceOutcome: {
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         CompliancePattern: {
             count: number;
@@ -5379,7 +5425,7 @@ export interface components {
             place_code: string;
             provider_name: string;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             suggested: string[];
             visit_type: string;
         };
@@ -5442,7 +5488,7 @@ export interface components {
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             patient_name: string | null;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         CopiedTextProvider: {
             notes: number;
@@ -5498,7 +5544,7 @@ export interface components {
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             minutes: number | null;
             patient_name: string | null;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         DayProvider: {
             id: string;
@@ -5591,6 +5637,7 @@ export interface components {
         };
         DrawBody: {
             level_group: "level_correct" | "billed_lower";
+            project_id?: string | null;
         };
         EhrCheckStepView: {
             detail: string;
@@ -5641,7 +5688,7 @@ export interface components {
             id: string;
             note_id: string | null;
             outcome: "accepted" | "duplicate" | "refused";
-            reason: ("not_final" | "no_attachment" | "unsupported_format" | "too_large" | "attachment_unavailable" | "attachment_mismatch" | "file_refused" | "no_service_date" | "future_service_date" | "no_provider" | "no_place" | "foreign_reference" | "upload_refused") | null;
+            reason: ("not_final" | "no_attachment" | "unsupported_format" | "too_large" | "attachment_unavailable" | "attachment_mismatch" | "file_refused" | "no_service_date" | "future_service_date" | "no_provider" | "no_place" | "foreign_reference" | "upload_refused" | "no_code_set") | null;
         };
         EhrKeyBody: {
             algorithm?: "RS384" | "ES384";
@@ -5987,7 +6034,7 @@ export interface components {
             lane_reason: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
             patient_name: string | null;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         FlaggedNotes: {
             items: components["schemas"]["FlaggedNote"][];
@@ -6015,6 +6062,7 @@ export interface components {
             ended: boolean;
             level_group: "level_correct" | "billed_lower";
             percent: number;
+            project_id: string | null;
             round: components["schemas"]["RoundDetail"] | null;
             waiting: number;
         };
@@ -6672,7 +6720,7 @@ export interface components {
             provider_name: string;
             returned: components["schemas"]["ReturnView"] | null;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             visit_type: string;
             voided: components["schemas"]["VoidInfo"] | null;
             word_original: boolean;
@@ -6696,6 +6744,7 @@ export interface components {
         NoteProject: {
             id: string;
             name: string;
+            verdict: components["schemas"]["AuditVerdictView"] | null;
         };
         NoteSample: {
             level_group: "level_correct" | "billed_lower";
@@ -6703,7 +6752,7 @@ export interface components {
             round_id: string;
         };
         NoteState: {
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
         };
         NoteSummary: {
             assigned_to: string | null;
@@ -6721,7 +6770,7 @@ export interface components {
             place_code: string;
             provider_name: string;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             visit_type: string;
         };
         NoteText: {
@@ -7052,6 +7101,7 @@ export interface components {
             plan: "trial" | "per_chart" | "enterprise";
             providers: components["schemas"]["ProviderSpend"][];
             unpriced_analyses: number;
+            work: components["schemas"]["WorkSpend"][];
         };
         PracticeSummary: {
             ask_lower_acceptance: boolean;
@@ -7108,12 +7158,16 @@ export interface components {
             share: components["schemas"]["ProjectShare"] | null;
             threshold: number;
         };
+        ProjectRef: {
+            id: string;
+            name: string;
+        };
         ProjectShare: {
             code: string;
             months: components["schemas"]["MonthShare"][];
             practice: components["schemas"]["CodeShare"];
             project: components["schemas"]["CodeShare"];
-            standing: "few" | "in_range" | "above" | "far_above";
+            standing: "few" | "in_range" | "above" | "far_above" | "no_baseline";
         };
         Provider: {
             active: boolean;
@@ -7295,7 +7349,7 @@ export interface components {
             provider_id: string;
             provider_name: string;
             share: number | null;
-            standing: "few" | "in_range" | "above" | "far_above";
+            standing: "few" | "in_range" | "above" | "far_above" | "no_baseline";
             visits: number;
         };
         ProviderSpend: {
@@ -7363,6 +7417,7 @@ export interface components {
             items: components["schemas"]["QueueRow"][];
             lanes: components["schemas"]["LaneCounts"];
             page_size: number;
+            project: components["schemas"]["ProjectRef"] | null;
             provider_reasons: components["schemas"]["ProviderReasonCounts"];
             total: number;
         };
@@ -7386,7 +7441,7 @@ export interface components {
             place_code: string;
             provider_name: string;
             service_date: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             suggested: string[];
             visit_type: string;
         };
@@ -7588,6 +7643,7 @@ export interface components {
         };
         RetryBody: {
             note_ids?: string[] | null;
+            project_id?: string | null;
         };
         ReturnRecord: {
             at: string;
@@ -7650,10 +7706,19 @@ export interface components {
             result: ("agreed" | "changed") | null;
             service_date: string;
         };
+        RoundSummary: {
+            checked: number;
+            level_group: "level_correct" | "billed_lower";
+            notes: number;
+            percent: number;
+            samples: number;
+            status: ("checking" | "approvable" | "approved" | "ended") | null;
+            waiting: number;
+        };
         SameVisitNote: {
             file_name: string;
             note_id: string;
-            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided";
+            status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             uploaded_at: string;
         };
         SampleBody: {
@@ -8190,9 +8255,11 @@ export interface components {
         };
         VisitWhy: {
             basis: string | null;
+            checklist: components["schemas"]["ChecklistLine"][];
             levels: components["schemas"]["WhyLevel"][];
             mdm_level: string | null;
             reasoning: string;
+            recommendation: string | null;
             time_minutes: number | null;
         };
         VoidBatchBody: {
@@ -8202,7 +8269,7 @@ export interface components {
             at: string;
             by: string | null;
             reason: string | null;
-            was: ("queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided") | null;
+            was: ("queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited") | null;
         };
         VoidNotesBody: {
             note_ids: string[];
@@ -8218,10 +8285,22 @@ export interface components {
             voided: string[];
         };
         WhyLevel: {
+            component: ("present" | "absent" | "not_required") | null;
             element: "problems" | "data" | "risk" | "time";
             met: boolean | null;
             needed: string | number | null;
             shown: string | number | null;
+        };
+        WorkSpend: {
+            analyses: number;
+            cost_per_note_usd: number | null;
+            cost_usd: number;
+            input_tokens: number;
+            notes: number;
+            output_tokens: number;
+            project_id: string | null;
+            project_name: string | null;
+            unpriced_analyses: number;
         };
         WrittenBody: {
             fix_key?: string | null;
@@ -8793,6 +8872,61 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_api_audits__project_id__review_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditProjectReview"];
                 };
             };
             401: {
@@ -14832,6 +14966,7 @@ export interface operations {
                 overdue?: boolean;
                 long_wait?: boolean;
                 sort?: "due" | "impact";
+                project_id?: string | null;
                 offset?: number;
             };
             header?: {
@@ -23575,7 +23710,9 @@ export interface operations {
     };
     group_round_api_rounds__level_group__get: {
         parameters: {
-            query?: never;
+            query?: {
+                project_id?: string | null;
+            };
             header?: {
                 authorization?: string | null;
             };

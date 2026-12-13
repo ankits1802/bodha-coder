@@ -87,7 +87,7 @@ export const QUIET_SPEND: HqExpenditure = {
   to: "2026-11-28",
   time_zone: "UTC",
   totals: ZERO,
-  practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "per_chart", chart_rate_cents: 75, ...ZERO, providers: [] }],
+  practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "per_chart", chart_rate_cents: 75, ...ZERO, providers: [], work: [] }],
   unpriced_models: [],
   costly: { threshold_usd: 0.2, total: 0, items: [] },
 };
