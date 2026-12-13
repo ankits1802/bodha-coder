@@ -7,20 +7,22 @@ const EMPTY = { status: "success", data: [] as string[] } as const;
 
 describe("RemoteView", () => {
   it("draws a page's empty list inside a panel when asked", () => {
-    render(
+    const { container } = render(
       <RemoteView panel state={EMPTY} text={TEXT} isEmpty={(data) => data.length === 0} onRetry={() => undefined}>
         {() => null}
       </RemoteView>,
     );
-    expect(screen.getByText("No projects yet").closest(".rounded-panel")).not.toBeNull();
+    const empty = screen.getByText("No projects yet").parentElement;
+    expect(container.firstElementChild).not.toBe(empty);
+    expect(container.firstElementChild?.firstElementChild).toBe(empty);
   });
 
   it("leaves the empty state bare inside a panel that already frames it", () => {
-    render(
+    const { container } = render(
       <RemoteView state={EMPTY} text={TEXT} isEmpty={(data) => data.length === 0} onRetry={() => undefined}>
         {() => null}
       </RemoteView>,
     );
-    expect(screen.getByText("No projects yet").closest(".rounded-panel")).toBeNull();
+    expect(container.firstElementChild).toBe(screen.getByText("No projects yet").parentElement);
   });
 });

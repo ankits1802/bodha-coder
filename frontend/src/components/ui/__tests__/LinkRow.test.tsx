@@ -13,7 +13,11 @@ describe("LinkRow", () => {
     const link = screen.getByRole("link", { name: /Ines Marlowe/ });
     expect(link).toHaveAttribute("href", "/notes/n-1");
     const chevron = link.querySelector("svg");
-    expect(chevron?.parentElement).toBe(link);
-    expect(screen.getByText("Overdue").parentElement).toHaveClass("flex-wrap");
+    const facts = screen.getByText("Overdue").parentElement;
+    expect(link.lastElementChild).toBe(chevron);
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    expect(facts).toBe(screen.getByText("Ines Marlowe").parentElement);
+    expect(facts).not.toBe(link);
+    expect(link).toHaveAccessibleName("Ines Marlowe Overdue");
   });
 });

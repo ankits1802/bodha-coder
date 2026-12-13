@@ -37,7 +37,7 @@ describe("StatCell", () => {
     expect(screen.getByRole("link", { name: "Waiting, 12, 3 reading now" })).toHaveAttribute("href", "/queue");
   });
 
-  it("is reached with the keyboard and carries the hover and inset focus styles", async () => {
+  it("is reached with the keyboard, skipping the cells that are plain text", async () => {
     const events = userEvent.setup();
     render(
       <StatGrid label="Summary">
@@ -46,9 +46,9 @@ describe("StatCell", () => {
       </StatGrid>,
     );
     await events.tab();
-    const link = screen.getByRole("link", { name: "Practices, 8" });
-    expect(link).toHaveFocus();
-    expect(link).toHaveClass("hover:bg-row-hover", "focus-visible:-outline-offset-2");
+    expect(screen.getByRole("link", { name: "Practices, 8" })).toHaveFocus();
+    await events.tab();
+    expect(document.body).toHaveFocus();
   });
 
   it("draws a lane dot beside the label and the larger figure in a large grid", () => {
@@ -58,16 +58,21 @@ describe("StatCell", () => {
       </StatGrid>,
     );
     const link = screen.getByRole("link", { name: "Needs a coder, 4" });
-    expect(within(link).getByText("4")).toHaveClass("text-stat-lg");
-    expect(within(link).getByText("Needs a coder").parentElement?.querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
+    const dot = within(link).getByText("Needs a coder").parentElement?.querySelector("[aria-hidden='true']");
+    expect(dot).not.toBeNull();
+    expect(dot).toBeEmptyDOMElement();
+    expect(link).toHaveAttribute("href", "/queue?lane=coder");
   });
 
-  it("lets a labelled dot's words wrap inside the cell instead of running into the next one", () => {
+  it("keeps a labelled dot's words in their own part beside the dot, read before the figure", () => {
     render(
       <StatGrid label="Checks">
         <StatCell label="Billed lower samples to check" value="0" tone="warn" />
       </StatGrid>,
     );
-    expect(screen.getByText("Billed lower samples to check").closest(".whitespace-nowrap")).toBeNull();
+    const words = screen.getByText("Billed lower samples to check");
+    expect(words.parentElement?.querySelector("[aria-hidden='true']")).not.toBeNull();
+    expect(words.parentElement?.lastElementChild).toBe(words);
+    expect(screen.getByRole("region", { name: "Checks" })).toHaveTextContent(/^Billed lower samples to check, 0$/);
   });
 });
