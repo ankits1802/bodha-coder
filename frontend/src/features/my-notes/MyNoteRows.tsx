@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { patientLine } from "@/components/shared/patientLine";
-import { Chevron } from "@/components/ui/Chevron";
+import { LinkRow } from "@/components/ui/LinkRow";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { MyNoteRow } from "@/lib/api/types";
@@ -30,15 +29,14 @@ function RowState({ kind, row }: { kind: RowKind; row: MyNoteRow }) {
 function NoteRow({ kind, row }: { kind: RowKind; row: MyNoteRow }) {
   return (
     <li className="border-t border-hairline first:border-t-0">
-      <Link href={myNotePath(row.note_id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5 hover:bg-row-hover">
+      <LinkRow href={myNotePath(row.note_id)}>
         <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <span className="text-body-lg font-semibold">{MY_NOTES_TEXT.visit(formatCalendarDay(row.service_date, "year"))}</span>
           <span className="text-subhead text-secondary">{patientLine(row)}</span>
         </span>
         <span className="text-subhead">{kind === "needsYou" ? askedFor(row) : MY_NOTES_TEXT.readAgain}</span>
         <RowState kind={kind} row={row} />
-        <Chevron />
-      </Link>
+      </LinkRow>
     </li>
   );
 }

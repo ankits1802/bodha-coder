@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { noteStatus } from "@/components/shared/noteStatus";
-import { Chevron } from "@/components/ui/Chevron";
+import { LinkRow } from "@/components/ui/LinkRow";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { useRemote } from "@/hooks/useRemote";
@@ -19,15 +18,14 @@ function FlaggedNoteRow({ note }: { note: FlaggedNote }) {
   const status = noteStatus(note);
   return (
     <li>
-      <Link href={notePath(note.id)} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3 pr-4.5 pl-8 hover:bg-row-hover">
+      <LinkRow href={notePath(note.id)} className="py-3 pr-4.5 pl-8">
         <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <span className="truncate font-semibold">{note.patient_name ?? note.file_name}</span>
           <span className="text-subhead text-secondary">{words.meta(formatCalendarDay(note.service_date), note.flagged_by_name)}</span>
           {note.flag_reason ? <span className="text-callout text-label-soft">{note.flag_reason}</span> : null}
         </span>
         <StatusDot tone={status.tone}>{status.label}</StatusDot>
-        <Chevron />
-      </Link>
+      </LinkRow>
     </li>
   );
 }

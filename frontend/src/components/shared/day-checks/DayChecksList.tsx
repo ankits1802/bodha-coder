@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Chevron } from "@/components/ui/Chevron";
+import { LinkRow } from "@/components/ui/LinkRow";
 import type { ProviderDay } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { dayFacts, noteHref } from "./dayFacts";
@@ -23,10 +22,7 @@ function DayRow({ day }: { day: ProviderDay }) {
   return (
     <li>
       {first ? (
-        <Link href={noteHref(first.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5 hover:bg-row-hover">
-          {content}
-          <Chevron />
-        </Link>
+        <LinkRow href={noteHref(first.id)}>{content}</LinkRow>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5">{content}</div>
       )}

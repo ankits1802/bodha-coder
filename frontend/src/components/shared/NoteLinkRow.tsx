@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { LinkRow } from "@/components/ui/LinkRow";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { placeName, type PlaceNames } from "@/hooks/usePlaceNames";
 import type { Lane, QueueRow } from "@/lib/api/types";
@@ -20,10 +19,7 @@ export function NoteLinkRow({ row, lane, placeNames, codes }: NoteLinkRowProps) 
   const words = SHARED_TEXT.noteRow;
   return (
     <li>
-      <Link
-        href={`/notes/${encodeURIComponent(row.id)}?lane=${lane}`}
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5 hover:bg-row-hover"
-      >
+      <LinkRow href={`/notes/${encodeURIComponent(row.id)}?lane=${lane}`}>
         <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="truncate text-body-lg font-semibold">{row.patient_name ?? row.file_name}</span>
           <span className="text-subhead text-secondary">{words.meta(row.provider_name, placeName(placeNames, row.place_code) ?? row.place_code, formatCalendarDay(row.service_date))}</span>
@@ -36,8 +32,7 @@ export function NoteLinkRow({ row, lane, placeNames, codes }: NoteLinkRowProps) 
           <span className="sr-only">{words.dueIn} </span>
           {formatDueIn(row.due_at).text}
         </span>
-        <Chevron />
-      </Link>
+      </LinkRow>
     </li>
   );
 }

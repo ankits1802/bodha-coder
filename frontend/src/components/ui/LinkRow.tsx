@@ -1,0 +1,17 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+import { Chevron } from "./Chevron";
+
+interface LinkRowProps extends Omit<ComponentProps<typeof Link>, "className" | "children"> {
+  className?: string;
+  children: ReactNode;
+}
+
+export function LinkRow({ className = "px-4.5 py-3.5", children, ...rest }: LinkRowProps) {
+  return (
+    <Link className={`flex items-center gap-4 hover:bg-row-hover ${className}`} {...rest}>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">{children}</span>
+      <Chevron />
+    </Link>
+  );
+}
