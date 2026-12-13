@@ -1,9 +1,9 @@
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { CostlyNote, CostlyNotes } from "@/lib/api/types";
 import { formatCount, formatDateTime, formatMoney } from "@/lib/format";
 import { HQ_TEXT } from "../strings";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 const words = HQ_TEXT.spend.costly;
 const NUMBER_CELL = "text-right whitespace-nowrap tabular-nums";

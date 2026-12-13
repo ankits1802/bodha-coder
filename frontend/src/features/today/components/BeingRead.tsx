@@ -4,6 +4,7 @@ import { batchCounts, type BatchCounts } from "@/components/shared/batchProgress
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { placeName, type PlaceNames } from "@/hooks/usePlaceNames";
 import type { BatchProgress, MoreBatches } from "@/lib/api/types";
@@ -83,16 +84,17 @@ function MoreRow({ more, canUpload }: { more: MoreBatches; canUpload: boolean })
 export function BeingRead({ batches, more, placeNames, canUpload, canOpenQueue }: BeingReadProps) {
   return (
     <section aria-labelledby="today-being-read" className="flex min-w-0 flex-[2_1_20rem] flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="today-being-read" className="m-0 text-title3 font-semibold tracking-headline">
-          {TODAY_TEXT.beingRead}
-        </h2>
-        {canUpload ? (
-          <Link href="/upload" className="text-body text-secondary hover:underline">
-            {TODAY_TEXT.uploadMore}
-          </Link>
-        ) : null}
-      </div>
+      <SectionHeader
+        id="today-being-read"
+        title={TODAY_TEXT.beingRead}
+        actions={
+          canUpload ? (
+            <Link href="/upload" className="text-body text-secondary hover:underline">
+              {TODAY_TEXT.uploadMore}
+            </Link>
+          ) : null
+        }
+      />
       <Panel as="div">
         {batches.length === 0 ? (
           <EmptyState title={TODAY_TEXT.noBatches} />

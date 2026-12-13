@@ -3,6 +3,7 @@
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Pager } from "@/components/ui/Pager";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Table, Th } from "@/components/ui/Table";
@@ -65,12 +66,7 @@ export function ProjectNotes({ projectId, codes, version }: ProjectNotesProps) {
   );
   return (
     <section aria-labelledby="audit-notes" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="audit-notes" className="m-0 text-title3 font-semibold">
-          {words.title}
-        </h2>
-        {filters}
-      </div>
+      <SectionHeader id="audit-notes" title={words.title} actions={filters} />
       <div className="overflow-hidden rounded-panel bg-surface shadow-panel">
         <RemoteView state={notes.state} text={REMOTE_TEXT} isEmpty={(page) => page.items.length === 0} onRetry={notes.reload}>
           {(page) => (

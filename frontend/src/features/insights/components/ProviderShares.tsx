@@ -1,12 +1,12 @@
 import { MonthShares, STANDING_TONES } from "@/components/shared/visit-patterns/VisitPatterns";
 import { VISIT_PATTERN_TEXT } from "@/components/shared/visit-patterns/strings";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { ProviderShare, ShareStanding, VisitLevelShares } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
 import { VISIT_LEVELS_TEXT } from "../visitLevelText";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 const words = VISIT_LEVELS_TEXT;
 const BAR_FILLS: Record<ShareStanding, string> = {

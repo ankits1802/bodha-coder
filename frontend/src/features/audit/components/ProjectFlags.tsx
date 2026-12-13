@@ -1,5 +1,6 @@
 import { monthLabel } from "@/components/shared/month-picker/months";
 import { MonthShares, STANDING_TONES, SeenOftenList } from "@/components/shared/visit-patterns/VisitPatterns";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import type { ProjectFlags as Flags, ProjectShare } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
 import { AUDIT_TEXT } from "../strings";
@@ -29,9 +30,7 @@ function ShareFlag({ share }: { share: ProjectShare }) {
 export function ProjectFlags({ flags }: { flags: Flags }) {
   return (
     <section aria-labelledby="audit-flags" className="flex flex-col gap-2.5">
-      <h2 id="audit-flags" className="m-0 text-title3 font-semibold">
-        {words.title}
-      </h2>
+      <SectionHeader id="audit-flags" title={words.title} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] items-start gap-3.5">
         <SeenOftenFlag flags={flags} />
         {flags.share ? <ShareFlag share={flags.share} /> : null}

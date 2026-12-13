@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Input } from "@/components/ui/Input";
@@ -9,7 +10,6 @@ import { useAction } from "@/hooks/useAction";
 import { allowIntakeSender, removeIntakeSender } from "@/lib/api/emailIntake";
 import type { EmailIntake, IntakeSender } from "@/lib/api/types";
 import { EMAIL_INTAKE_TEXT } from "./strings";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 interface AllowedSendersProps {
   senders: readonly IntakeSender[];

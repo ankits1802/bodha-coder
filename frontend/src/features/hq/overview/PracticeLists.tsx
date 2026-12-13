@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Chevron } from "@/components/ui/Chevron";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { HqPractice } from "@/lib/api/types";
@@ -64,7 +65,7 @@ export function BusiestTable({ practices }: { practices: HqPractice[] }) {
 export function ListSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-[1_1_20rem] flex-col gap-3">
-      <h2 className="m-0 font-sans text-headline font-semibold tracking-headline">{title}</h2>
+      <SectionHeader title={title} />
       <Panel as="div">{children}</Panel>
     </section>
   );

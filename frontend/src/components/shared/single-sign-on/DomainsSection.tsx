@@ -1,8 +1,8 @@
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { SsoDomain } from "@/lib/api/types";
 import { toggled } from "./ssoDraft";
 import { SSO_TEXT } from "./strings";
 import { ToggleRow } from "./ToggleRow";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 interface DomainsSectionProps {
   domains: readonly SsoDomain[];

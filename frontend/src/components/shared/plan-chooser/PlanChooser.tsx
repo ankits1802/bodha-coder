@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useAction } from "@/hooks/useAction";
 import type { BillingProvider, PlanCatalog, ServiceTier, ServiceUsage } from "@/lib/api/types";
@@ -45,9 +46,7 @@ export function PlanChooser({ status, catalog, actions, service, onChanged }: Pl
 
   return (
     <section aria-labelledby="plans-heading" className="flex flex-col gap-4">
-      <h2 id="plans-heading" className="m-0 text-title3 font-semibold tracking-headline">
-        {words.plansHeading}
-      </h2>
+      <SectionHeader id="plans-heading" title={words.plansHeading} />
       <TierOptions catalog={catalog} service={service} />
       {service?.custom_rate ? <p className="m-0 text-subhead text-secondary">{words.arranged}</p> : null}
       {error ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
