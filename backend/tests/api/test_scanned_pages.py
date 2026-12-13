@@ -14,6 +14,7 @@ from tests.api.review_helpers import access_rows
 from tests.builders import practice_with_provider, read_next_note, reviewed_note
 from tests.fakes import NOTE_TEXT
 from tests.scans import SCAN_LINES, SCAN_LINES_JSON, page_widths, scan_width, scanned_pdf
+from tests.timing import promptly
 
 SCAN_TEXT = "opened scanned page text"
 
@@ -72,7 +73,7 @@ async def test_a_note_another_worker_is_reading_is_passed_over_and_its_pages_rea
 
     async with SessionFactory() as holder, exclusive_job(holder, f"{OCR_LOCK}:{note_id}") as held:
         assert held
-        assert await read_scanned_pages_once(harness.store, reader) == 0
+        assert await promptly(read_scanned_pages_once(harness.store, reader)) == 0
         assert (reader.pages, await _runs(note_id)) == ([], [])
 
     assert await read_scanned_pages_once(harness.store, reader) == 1

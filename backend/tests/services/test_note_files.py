@@ -4,9 +4,10 @@ import pytest
 
 from app.core.config import get_settings
 from app.core.errors import Invalid
-from app.services.note_files import is_note_file, megabytes, note_file, readable_first_page
-from tests.fakes import text_pdf
-from tests.large_notes import protected_pdf, sized_pdf
+from app.services import note_files
+from app.services.note_files import first_page_text, is_note_file, megabytes, note_file, readable_first_page
+from tests.fakes import NOTE_TEXT, text_pdf
+from tests.large_notes import protected_pdf, secured_pdf, sized_pdf, unmappable_pdf
 from tests.word_documents import LEGACY_DOC, VISIT_DOCX_BLOCKS, docx_bytes
 
 WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -45,6 +46,16 @@ def test_a_word_file_over_the_upload_size_is_refused_before_it_is_unpacked(monke
         note_file("visit.docx", docx_bytes(VISIT_DOCX_BLOCKS))
     assert refused.value.message.startswith("visit.docx is too large: ")
     assert refused.value.message.endswith(" MB, limit 0 MB")
+
+
+def test_a_word_file_whose_pdf_is_over_the_limit_names_its_own_size_before_the_pdf_size(monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_upload_mb", 1)
+    monkeypatch.setattr(note_files, "word_note_pdf", lambda data: sized_pdf(21))
+    word = docx_bytes(VISIT_DOCX_BLOCKS)
+    with pytest.raises(Invalid) as refused:
+        note_file("visit.docx", word)
+    assert refused.value.message == f"visit.docx is too large: {megabytes(len(word))}, 2.1 MB as a PDF, limit 1 MB"
+    assert len(word) < 1024 * 1024
 
 
 @pytest.mark.parametrize(
@@ -88,3 +99,14 @@ def test_page_one_of_a_password_protected_pdf_is_refused_in_plain_words():
     with pytest.raises(Invalid) as refused:
         readable_first_page("locked.pdf", protected_pdf())
     assert refused.value.message == "locked.pdf is password protected; save it without a password"
+
+
+def test_page_one_of_a_pdf_secured_only_against_changes_is_read():
+    assert readable_first_page("secured.pdf", secured_pdf()) == NOTE_TEXT
+
+
+def test_page_one_the_pdf_reader_cannot_finish_is_refused_as_unreadable_and_left_blank_for_intake():
+    with pytest.raises(Invalid) as refused:
+        readable_first_page("broken.pdf", unmappable_pdf())
+    assert refused.value.message == "broken.pdf is not a readable PDF"
+    assert first_page_text(unmappable_pdf()) == ""

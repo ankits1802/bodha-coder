@@ -11,9 +11,13 @@ export function sizeRefusal(file: File, maxFileMb: number): string | null {
   return file.size > maxFileMb * MEGABYTE ? UPLOAD_TEXT.files.overLimit(formatMegabytes(file.size), maxFileMb) : null;
 }
 
+export function refusedEntry(entry: UploadEntry, refusal: string): UploadEntry {
+  return { ...entry, pageOne: "refused", refusal };
+}
+
 export function refusedForSize(entry: UploadEntry, maxFileMb: number): UploadEntry {
   const refusal = sizeRefusal(entry.file, maxFileMb);
-  return refusal === null ? entry : { ...entry, pageOne: "refused", refusal };
+  return refusal === null ? entry : refusedEntry(entry, refusal);
 }
 
 export function refusedFiles(entries: readonly UploadEntry[]): RefusedFile[] {
@@ -21,5 +25,6 @@ export function refusedFiles(entries: readonly UploadEntry[]): RefusedFile[] {
 }
 
 export function refusalLine(file: RefusedFile): string {
-  return file.reason.startsWith(file.name) ? file.reason : UPLOAD_TEXT.done.refused(file.name, file.reason);
+  const named = file.reason.toLowerCase().startsWith(file.name.toLowerCase());
+  return named ? file.reason : UPLOAD_TEXT.done.refused(file.name, file.reason);
 }

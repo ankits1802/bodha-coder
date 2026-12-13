@@ -6,6 +6,7 @@ import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
 import { reportWorking } from "@/lib/session/idle";
 import { previewInChunks, type PageOneOutcome } from "./previewChunks";
+import { withCodeSetGap } from "./uploadCodeSets";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
 import { afterPageOne, confirmed, edited, pinnedProvider, placed } from "./uploadEdits";
 import {
@@ -18,7 +19,7 @@ import {
   type References,
   type UploadEntry,
 } from "./uploadEntries";
-import { refusedForSize } from "./uploadLimits";
+import { refusedEntry, refusedForSize } from "./uploadLimits";
 import { chosenPayer } from "./uploadPayers";
 
 export interface UploadEntries {
@@ -36,6 +37,7 @@ export interface UploadEntries {
   confirmAll: () => void;
   remove: (id: string) => void;
   removeSent: (ids: Set<string>) => void;
+  refuse: (id: string, reason: string) => void;
   reset: () => void;
 }
 
@@ -98,7 +100,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
   }
 
   return {
-    entries,
+    entries: entries.map((entry) => withCodeSetGap(entry, references.codeSets)),
     skipped,
     reading: countOnPageOne(entries, "reading"),
     unread: countOnPageOne(entries, "unread"),
@@ -112,6 +114,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     confirmAll: () => setEntries(confirmedAll),
     remove: (id) => setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id))),
     removeSent: (ids) => setEntries((current) => current.filter((entry) => !ids.has(entry.id))),
+    refuse: (id, reason) => edit(id, (entry) => refusedEntry(entry, reason)),
     reset,
   };
 }

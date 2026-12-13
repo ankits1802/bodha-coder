@@ -14,6 +14,7 @@ from app.models.ocr_runs import OCR_OUTCOMES
 
 __all__ = [
     "SCAN_TEXT_ACTION",
+    "SKIPPED_WORDS_VERSION",
     "WAITING",
     "WORDS_STATES",
     "WORDS_TYPE",
@@ -26,7 +27,8 @@ __all__ = [
     "words_file",
 ]
 
-WORDS_VERSION = 2
+WORDS_VERSION = 1
+SKIPPED_WORDS_VERSION = 2
 WORDS_TYPE = "application/json"
 WAITING = "waiting"
 WORDS_STATES = (*OCR_OUTCOMES, WAITING)
@@ -50,7 +52,9 @@ class WordsFile(BaseModel):
 
 def words_file(pages: Mapping[int, PageLines], skipped: Sequence[int]) -> bytes:
     read = [WordsPage(page=number, lines=[list(line) for line in pages[number]]) for number in sorted(pages)]
-    return WordsFile(version=WORDS_VERSION, pages=read, skipped=sorted(skipped)).model_dump_json().encode()
+    if not skipped:
+        return WordsFile(version=WORDS_VERSION, pages=read).model_dump_json(exclude={"skipped"}).encode()
+    return WordsFile(version=SKIPPED_WORDS_VERSION, pages=read, skipped=sorted(skipped)).model_dump_json().encode()
 
 
 def stored_words(data: bytes) -> WordsFile:

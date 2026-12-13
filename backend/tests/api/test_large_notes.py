@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 
 from app.adapters.fake_ocr import FakePageReader
+from app.codes.icd import code_set_gap
 from app.core.config import get_settings
 from app.schedule import read_scanned_pages_once
 from app.services.scanned_pages import OCR_PAGE_CAP
@@ -14,7 +16,9 @@ from tests.large_notes import (
     long_text_pdf,
     mixed_scan,
     protected_pdf,
+    secured_pdf,
     sized_pdf,
+    unmappable_pdf,
 )
 from tests.scans import SCAN_LINES
 
@@ -120,7 +124,18 @@ async def test_the_upload_screen_is_told_the_file_limit(harness, monkeypatch):
 
     limits = await harness.client.get("/api/uploads/limits", headers=practice.admin)
 
-    assert (limits.status_code, limits.json()) == (200, {"max_file_mb": 25})
+    assert (limits.status_code, limits.json()["max_file_mb"]) == (200, 25)
+
+
+async def test_the_upload_screen_is_told_the_dates_of_service_a_code_set_covers_as_uploads_refuse_them(harness):
+    practice = await practice_with_provider(harness)
+
+    limits = (await harness.client.get("/api/uploads/limits", headers=practice.admin)).json()
+
+    first, last = date.fromisoformat(limits["code_sets_from"]), date.fromisoformat(limits["code_sets_through"])
+    assert (code_set_gap(first), code_set_gap(last)) == (None, None)
+    assert code_set_gap(first - timedelta(days=1)) is not None
+    assert code_set_gap(last + timedelta(days=1)) is not None
 
 
 async def test_a_password_protected_pdf_is_refused_when_page_one_is_read(harness):
@@ -132,3 +147,24 @@ async def test_a_password_protected_pdf_is_refused_when_page_one_is_read(harness
         422,
         "locked.pdf is password protected; save it without a password",
     )
+
+
+async def test_a_pdf_secured_only_against_changes_is_read_like_any_other(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+
+    previewed = await _preview(harness, practice, "secured.pdf", secured_pdf())
+    note_id, calls = await _read_one(harness, icd_catalog, practice, "secured.pdf", secured_pdf())
+
+    assert previewed.status_code == 200, previewed.text
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+    assert (detail["note"]["status"], len(calls)) == ("ready", 1)
+
+
+async def test_a_pdf_the_reader_breaks_on_is_refused_at_page_one_and_taken_by_an_upload(harness):
+    practice = await practice_with_provider(harness)
+
+    refused = await _preview(harness, practice, "broken.pdf", unmappable_pdf())
+    uploaded = await _upload(harness, practice, "broken.pdf", unmappable_pdf())
+
+    assert (refused.status_code, refused.json()["message"]) == (422, "broken.pdf is not a readable PDF")
+    assert uploaded.status_code == 200, uploaded.text

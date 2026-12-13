@@ -12,6 +12,7 @@ from app.api.bodies import VoidBatchBody
 from app.api.responses.base import ExactRoute
 from app.api.responses.uploads import BatchPage, FilePreview, UploadLimits, UploadResult, VoidedBatch
 from app.api.wiring import Store
+from app.codes.icd import served_from, served_through
 from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB, get_settings
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
@@ -55,8 +56,12 @@ DETAILS = TypeAdapter(list[FileDetail])
 
 
 @router.get("/uploads/limits", response_model=UploadLimits)
-async def limits(actor: Uploader) -> dict[str, int]:
-    return {"max_file_mb": get_settings().max_upload_mb}
+async def limits(actor: Uploader) -> dict[str, int | str]:
+    return {
+        "max_file_mb": get_settings().max_upload_mb,
+        "code_sets_from": served_from().isoformat(),
+        "code_sets_through": served_through().isoformat(),
+    }
 
 
 @router.post(

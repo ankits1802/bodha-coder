@@ -31,7 +31,7 @@ interface SendRun {
   sent: number;
 }
 
-export function useUploadSending(onSent: (ids: Set<string>) => void): UploadSending {
+export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: (id: string, reason: string) => void): UploadSending {
   const [progress, setProgress] = useState<SendProgress | null>(null);
   const [sent, setSent] = useState<UploadResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,14 +53,20 @@ export function useUploadSending(onSent: (ids: Set<string>) => void): UploadSend
   async function send(visitType: string, entries: UploadEntry[], projectId: string | null = null): Promise<SendOutcome> {
     run.current ??= { id: crypto.randomUUID(), sent: 0 };
     const current = run.current;
-    const goal = current.sent + sendingTotal(entries);
+    let goal = current.sent + sendingTotal(entries);
     const controller = new AbortController();
     sending.current = controller;
     setError(null);
     setProgress({ sent: current.sent, total: goal });
     const onChunk = (chunk: UploadEntry[], result: UploadResult) => received(chunk, result, current, goal);
+    const onLeftOut = (entry: UploadEntry, reason: string) => {
+      goal -= 1;
+      setProgress({ sent: current.sent, total: goal });
+      onRefused(entry.id, reason);
+    };
     try {
-      await sendInChunks(visitType, entries, { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk });
+      const sender = { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
+      await sendInChunks(visitType, entries, sender);
       return { complete: true, sent: total.current };
     } catch (caught) {
       setError(messageOf(caught));

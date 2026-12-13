@@ -6,11 +6,13 @@ import { FileTable } from "../components/FileTable";
 import { UploadDone } from "../components/UploadDone";
 import { placed } from "../uploadEdits";
 import { entryStatus, makeUploadForm, newEntry, sameVisitOf, type References, type UploadEntry } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null } as Provider],
   places: [{ code: "11", name: "Office" }],
   payers: [],
+  codeSets: CODE_SETS,
 };
 const HELD: PreviewSameVisit = { note_id: "note-9", provider_id: "prov-1", service_date: "2026-11-25", file_name: "visit.pdf" };
 const FLAG_ONLY: PreviewSameVisit = { note_id: null, provider_id: "prov-1", service_date: "2026-11-25", file_name: null };

@@ -6,8 +6,9 @@ import pytest
 
 from app import worker
 from app.core.config import PoolTooSmall, Settings
-from app.services.job_control import rate_limit_delay, retry_delay
+from app.services.job_control import LARGE_READ_BYTES, rate_limit_delay, retry_delay
 from app.worker import RateLimitPause, connections_needed, process_loops, worker_loop
+from tests.timing import SteppedClock
 
 
 def _settings(**values: object) -> Settings:
@@ -32,13 +33,48 @@ def test_other_failures_are_tried_again_after_thirty_seconds_and_two_minutes_the
     assert [retry_delay(attempts, 3) for attempts in (1, 2, 3)] == [timedelta(seconds=30), timedelta(minutes=2), None]
 
 
-def test_a_quota_refusal_pauses_the_process_longer_each_time_until_a_read_succeeds():
-    pause = RateLimitPause()
+def test_refusals_of_reads_already_in_flight_add_no_strike_to_the_pause_they_meet():
+    clock = SteppedClock()
+    pause = RateLimitPause(clock=clock)
 
-    assert (pause.strike(1.0), pause.strike(1.0)) == (timedelta(seconds=60), timedelta(seconds=120))
-    assert 60 < pause.remaining() <= 120
+    assert pause.strike(1.0) == timedelta(seconds=60)
+    clock.now += 20
+    assert [pause.strike(1.0) for _ in range(15)] == [timedelta(seconds=40)] * 15
+    assert (pause.strikes, pause.remaining()) == (1, 40)
+
+
+def test_a_refusal_after_the_pause_has_run_out_doubles_the_next_pause():
+    clock = SteppedClock()
+    pause = RateLimitPause(clock=clock)
+    pause.strike(1.0)
+
+    clock.now = pause.until
+    assert (pause.strike(1.0), pause.strikes) == (timedelta(seconds=120), 2)
+    clock.now = pause.until
+    assert (pause.strike(0.0), pause.strikes) == (timedelta(seconds=120), 3)
+
+
+def test_a_refusal_after_a_good_read_is_the_first_strike_again_and_waits_out_the_running_pause():
+    clock = SteppedClock()
+    pause = RateLimitPause(clock=clock)
+    pause.strike(1.0)
+    clock.now = pause.until
+    pause.strike(1.0)
     pause.clear()
-    assert pause.strike(0.0) == timedelta(seconds=30)
+
+    clock.now += 10
+    assert (pause.strike(1.0), pause.strikes) == (timedelta(seconds=110), 1)
+
+
+def test_every_reading_loop_of_a_process_shares_one_pause_and_only_two_take_large_scans():
+    loops = process_loops(None, _settings(worker_role="reader", ai_workers=4))
+    try:
+        frames = [loop.cr_frame.f_locals for loop in loops]
+        assert len({id(frame["pause"]) for frame in frames}) == 1
+        assert [frame["largest"] for frame in frames] == [None, None, LARGE_READ_BYTES, LARGE_READ_BYTES]
+    finally:
+        for loop in loops:
+            loop.close()
 
 
 @pytest.mark.parametrize(("role", "workers", "needed"), [("reader", 16, 16), ("all", 16, 23), ("all", 8, 15)])

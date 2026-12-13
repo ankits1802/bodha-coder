@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newEntry } from "../uploadEntries";
-import { refusalLine, refusedFiles, refusedForSize, sizeRefusal } from "../uploadLimits";
+import { refusalLine, refusedEntry, refusedFiles, refusedForSize, sizeRefusal } from "../uploadLimits";
 
 const MB = 1024 * 1024;
 
@@ -25,5 +25,10 @@ describe("a file over the upload limit", () => {
     const locked = { ...newEntry(pdfOf("locked.pdf", 10), "file-2"), pageOne: "refused" as const, refusal: "locked.pdf is password protected; save it without a password" };
     const lines = refusedFiles([big, locked, newEntry(pdfOf("fine.pdf", 10), "file-3")]).map(refusalLine);
     expect(lines).toEqual(["big.pdf · Too large: 2 MB, limit 1 MB", "locked.pdf is password protected; save it without a password"]);
+  });
+
+  it("is listed once by name when the server's reason starts with the name in sentence case", () => {
+    const old = refusedEntry(newEntry(pdfOf("old.pdf", 10), "file-1"), "Old.pdf: No code set for dates of service before 1 Jan 2023");
+    expect(refusedFiles([old]).map(refusalLine)).toEqual(["Old.pdf: No code set for dates of service before 1 Jan 2023"]);
   });
 });

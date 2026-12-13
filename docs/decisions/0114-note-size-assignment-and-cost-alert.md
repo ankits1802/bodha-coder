@@ -131,3 +131,51 @@ Three requests of 13 December.
 
 Tests: `backend/tests/api/test_auto_assignment.py` (an audit note left unassigned and not counted),
 `frontend/src/features/upload/__tests__/projectFolders.test.ts` (refused files counted apart from the codes).
+
+## Amended after review
+
+A review of this record on 13 December found the following, recorded with the rest of the review in
+[0111](0111-parallel-reading.md). Each is fixed with a test.
+
+- **A PDF secured only against changes is read.** `pdf_text.opened_pdf` refused every PDF with an `/Encrypt` entry
+  as password protected, also a "secured" PDF that opens without a password and only restricts printing or editing.
+  It now refuses only when the empty password does not open the file (`decrypt("")`), or when pypdf cannot open its
+  encryption at all. Page one, the reading, the page count before the model is called (`pdf_pages.page_count`, which
+  had turned a protected PDF into "not a readable PDF") and the scanned page reading all open PDFs through it.
+  Fixture: `tests/large_notes.secured_pdf` (pypdf, AES-128, an owner password only). Tests:
+  `tests/adapters/test_pdf_pages.py`, `tests/services/test_note_files.py`, `tests/api/test_large_notes.py`.
+- **A PDF that breaks the reader is refused alone.** Page one caught only `PdfReadError`. pypdf raises other errors
+  for malformed files, for example `LimitReachedError` for a `/ToUnicode` map of four billion codes, and the
+  preview or upload request failed with a 500. Every PDF read now goes through `pdf_text.guarded_read`, which turns
+  pypdf's errors and the built-in errors a malformed file raises (`BROKEN_PDF`, the list `pdf_pages` already caught)
+  into `DocumentUnreadable`, and lets `DocumentProtected` through. The preview refuses that file ("broken.pdf is not
+  a readable PDF"; the screen splits a refused request until it finds the file), and an upload or intake takes it
+  and its reading fails with that reason. Fixture: `tests/large_notes.unmappable_pdf`.
+- **The upload screen knows the dates of service a code set covers.** It knew the gap only for the date page one
+  read, so a row moved to a date without a code set was sent and refused with a 422, which stopped the chunked send.
+  - `GET /api/uploads/limits` adds `code_sets_from` and `code_sets_through` (`codes.icd.served_from` and
+    `served_through`, the dates the upload's own refusal names). The screen reads them once with the providers.
+  - Each row's gap is derived from them while rendering (`uploadCodeSets.withCodeSetGap` in `useUploadEntries`):
+    a row dated outside reads "No code set" with the reason and is left out. A gap page one reported for its own
+    date stays.
+  - A refused request no longer stops the send. `uploadSending` splits it until it finds the refused file, leaves
+    that file out with the server's reason (`refuse`, listed on Upload complete) and sends the rest. Any other error
+    still stops the send.
+  - The earliest date is whatever the server reports; the screen holds none of its own.
+  Tests: `tests/api/test_large_notes.py` (the reported dates are the ones uploads refuse outside),
+  `uploadCodeSets.test.ts`, `useUploadEntries.test.ts`, `uploadSending.test.ts`, `useUploadSending.test.tsx`.
+- **An EHR "Too large" never shows a size under the limit.** When a download outgrew the limit, the refusal kept the
+  size the EHR had declared, which can be under it. It now keeps the declared size, or the size of inline data, only
+  when that is over the limit; otherwise none, and the report reads "(over the 40 MB limit)". Test:
+  `tests/api/test_ehr_limits.py`.
+- **A Word file is refused with its own size.** A `.docx` under the limit whose PDF was over it read "visit.docx is
+  too large: 52 MB, limit 40 MB", the PDF's size. It now reads "visit.docx is too large: 12 MB, 52 MB as a PDF,
+  limit 40 MB". Test: `tests/services/test_note_files.py`.
+- **Words files stay readable by the release before this record.** Its API tasks read only version 1 with no other
+  field, so a version 2 file was a 500 there while a release rolled, or after a rollback. The worker now writes
+  version 1 when no page was skipped, which every release reads, and version 2 (`SKIPPED_WORDS_VERSION`) only when
+  it names skipped pages; both are read. After a rollback past this record only notes with skipped scanned pages
+  lose their highlights. Test: `tests/services/test_page_words.py` reads the file with the older model.
+- **A stored assignment setting Bodha cannot read leaves assignment off.** It raised `ValueError`, which failed every
+  read of that practice for good, and its setup page. It now reads as off and is logged as a warning that names the
+  kinds found, never the values (logger `bodha.assignment`). Test: `tests/api/test_auto_assignment.py`.

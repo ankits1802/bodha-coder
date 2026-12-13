@@ -7,11 +7,13 @@ import type { Provider } from "@/lib/api/types";
 import { FileTable, filePageOf } from "../components/FileTable";
 import { UploadBar } from "../components/UploadBar";
 import { newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", place_code: "11", payer: null } as Provider],
   places: [{ code: "11", name: "Office" }],
   payers: [],
+  codeSets: CODE_SETS,
 };
 
 function row(index: number, billed = "99213"): UploadEntry {

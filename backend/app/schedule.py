@@ -43,6 +43,7 @@ from app.services.scanned_pages import notes_awaiting_ocr, read_scanned_pages
 __all__ = [
     "JOB_CONNECTIONS",
     "JOB_SLOTS",
+    "OWN_SLOT_JOBS",
     "REMINDER_LOCK",
     "every",
     "index_missing_passages_once",
@@ -53,8 +54,9 @@ __all__ = [
 ]
 
 logger = logging.getLogger("bodha.worker")
-JOB_SLOTS = 3
-JOB_CONNECTIONS = JOB_SLOTS * 2 + 1
+JOB_SLOTS = 2
+OWN_SLOT_JOBS = 3
+JOB_CONNECTIONS = JOB_SLOTS * 2 + OWN_SLOT_JOBS
 REMINDER_LOCK = "provider reminders"
 RECOVERY_INTERVAL_SECONDS = 60
 REMINDER_INTERVAL_SECONDS = 300
@@ -93,8 +95,16 @@ async def every(slots: asyncio.Semaphore, seconds: float, name: str, job: Job) -
 
 def scheduled_jobs(deps: AnalysisDeps, settings: Settings) -> list[Awaitable[None]]:
     shared = asyncio.Semaphore(JOB_SLOTS)
-    evaluation = every(asyncio.Semaphore(1), EVALUATION_INTERVAL_SECONDS, "evaluation", evaluation_job(deps))
-    return [evaluation, *(every(shared, seconds, name, job) for seconds, name, job in _shared_jobs(deps, settings))]
+    own = [every(asyncio.Semaphore(1), *job) for job in _own_slot_jobs(deps, settings)]
+    return [*own, *(every(shared, seconds, name, job) for seconds, name, job in _shared_jobs(deps, settings))]
+
+
+def _own_slot_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, str, Job]]:
+    return [
+        (EVALUATION_INTERVAL_SECONDS, "evaluation", evaluation_job(deps)),
+        (METRICS_INTERVAL_SECONDS, "queue metrics", report_queue_once),
+        (RECOVERY_INTERVAL_SECONDS, "stale read recovery", lambda: recover_stale_once(settings)),
+    ]
 
 
 def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, str, Job]]:
@@ -104,8 +114,6 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
     link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     reader = build_page_reader(settings)
     return [
-        (METRICS_INTERVAL_SECONDS, "queue metrics", report_queue_once),
-        (RECOVERY_INTERVAL_SECONDS, "stale read recovery", lambda: recover_stale_once(settings)),
         (REMINDER_INTERVAL_SECONDS, "provider reminders", lambda: send_reminders_once(messenger)),
         (PURGE_INTERVAL_SECONDS, "access log purge", purge_access_logs_once),
         (INTAKE_INTERVAL_SECONDS, "intake", lambda: poll_intake_once(listing)),

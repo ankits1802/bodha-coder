@@ -9,7 +9,7 @@ from app.ai.review import PROMPT_VERSION
 from app.codes.payer_rules import Payer
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.models import Analysis, CodeSet, EvalRun, NoteText, Suggestion, User
+from app.models import Analysis, CodeSet, EvalRun, NoteText, Suggestion, User, utcnow
 from app.schedule import evaluation_job
 from app.services.evaluation_runs import run_evaluation
 from tests.api.payer_helpers import add_payer
@@ -17,6 +17,7 @@ from tests.api.quality_helpers import SequenceReviewer, approved_note, higher_re
 from tests.builders import DOCUMENTED, analysis_deps, marisol_report, practice_with_provider
 from tests.em_reports import time_statement, timed_em
 from tests.fakes import FailingReviewer, ScriptedReviewer
+from tests.timing import promptly
 
 
 async def evaluation_case(harness, icd_catalog):
@@ -240,7 +241,7 @@ async def test_a_run_another_worker_is_claiming_is_left_to_it_and_run_once(harne
     async with SessionFactory() as holder:
         assert await holder.get(EvalRun, run_id, with_for_update=True) is not None
         async with SessionFactory() as db:
-            assert await run_evaluation(db, run_id, deps) is False
+            assert await promptly(run_evaluation(db, run_id, deps)) is False
         await holder.rollback()
     assert reviewer.calls == []
 
@@ -345,3 +346,24 @@ async def test_after_its_first_look_a_worker_leaves_a_recent_running_run_alone(h
     await job()
 
     assert await _run_status(run_id) == "running"
+
+
+async def _started_ago(run_id: str, age: timedelta) -> None:
+    async with SessionFactory() as db:
+        await db.execute(update(EvalRun).where(EvalRun.id == run_id).values(created_at=utcnow() - age))
+        await db.commit()
+
+
+async def test_after_its_first_look_a_worker_fails_a_run_only_once_it_has_run_six_hours(harness, icd_catalog):
+    practice, _ = await evaluation_case(harness, icd_catalog)
+    job = evaluation_job(analysis_deps(harness, icd_catalog, ScriptedReviewer(marisol_report())))
+    await job()
+    run_id = await _queue_as_running(harness, practice)
+
+    await _started_ago(run_id, timedelta(hours=5, minutes=59))
+    await job()
+    assert await _run_status(run_id) == "running"
+
+    await _started_ago(run_id, timedelta(hours=6, minutes=1))
+    await job()
+    assert await _run_status(run_id) == "failed"

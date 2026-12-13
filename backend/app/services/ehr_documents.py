@@ -210,7 +210,7 @@ async def _download(shelf: Shelf, attachment: Attachment) -> tuple[bytes, str]:
             return decoded_data(attachment.data, limit), attachment.media_type
         data, served = await shelf.fhir.attachment(attachment.url or "", attachment.media_type, max_bytes=limit)
     except TooLarge as error:
-        raise Refusal("too_large", size=_offered_size(attachment)) from error
+        raise Refusal("too_large", size=_size_over(attachment, limit)) from error
     except ForeignLink as error:
         raise Refusal("foreign_reference") from error
     except UNREACHABLE_PARTS as error:
@@ -277,12 +277,9 @@ def _storable(size: int | None) -> int | None:
     return size if size is not None and 0 <= size <= LARGEST_STORED_SIZE else None
 
 
-def _offered_size(attachment: Attachment) -> int | None:
-    if attachment.size is not None:
-        return attachment.size
-    if attachment.data:
-        return len("".join(attachment.data.split())) * BASE64_BYTES // BASE64_CHARS
-    return None
+def _size_over(attachment: Attachment, limit: int) -> int | None:
+    inline = len("".join(attachment.data.split())) * BASE64_BYTES // BASE64_CHARS if attachment.data else None
+    return max((size for size in (attachment.size, inline) if size is not None and size > limit), default=None)
 
 
 def _charset(attachment: Attachment) -> str:

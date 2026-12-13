@@ -8058,6 +8058,8 @@ export interface components {
             scored: boolean;
         };
         UploadLimits: {
+            code_sets_from: string;
+            code_sets_through: string;
             max_file_mb: number;
         };
         UploadResult: {

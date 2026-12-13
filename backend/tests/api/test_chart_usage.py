@@ -18,6 +18,7 @@ from app.services.chart_usage import (
 from tests.api.billing_helpers import send_event, stripe_state
 from tests.builders import maintenance, practice_with_provider, read_next_note, sign_in, upload_note
 from tests.fakes import NOTE_TEXT
+from tests.timing import promptly
 
 COMPLETE = ChartPrice("complete", 50, standard=True)
 OLD_COMPLETE = ChartPrice("complete", 75, standard=True)
@@ -209,7 +210,7 @@ async def test_charts_are_sent_by_one_worker_at_a_time_and_each_only_once(harnes
 
     async with SessionFactory() as holder, exclusive_job(holder, REPORT_LOCK) as held:
         assert held
-        assert await _report(harness) == 0
+        assert await promptly(_report(harness)) == 0
         assert (stripe.reads, await _sends()) == ([], [])
 
     assert await _report(harness) == 1

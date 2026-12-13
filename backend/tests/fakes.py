@@ -34,6 +34,7 @@ from app.ai.contracts import ModelClient, ModelReply, ModelRequest, ReviewInputs
 PNG_MAGIC = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 INK = bytes([0, 0, 0])
 PAPER = bytes([255, 255, 255])
+HELVETICA = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
 SIGNATURE_ANSWER = {
     "is_signature": True,
     "contains_other_text": False,
@@ -324,15 +325,16 @@ class ScriptedReviewer:
         return ReviewOutcome(report=self.report, prompt_version="test", replies=self.replies, requests=self.requests)
 
 
-def text_pdf(text: str) -> bytes:
+def text_pdf(text: str, *, font: bytes = HELVETICA, more: Sequence[bytes] = ()) -> bytes:
     stream = f"BT /F1 10 Tf 40 760 Td ({text}) Tj ET".encode("latin-1")
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
         b"/Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        stream_object(stream),
+        font,
+        *more,
     ]
     body, offsets = b"%PDF-1.4\n", []
     for number, content in enumerate(objects, start=1):
@@ -343,6 +345,10 @@ def text_pdf(text: str) -> bytes:
     body += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
     body += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
     return body
+
+
+def stream_object(data: bytes) -> bytes:
+    return b"<< /Length " + str(len(data)).encode() + b" >>\nstream\n" + data + b"\nendstream"
 
 
 @dataclass

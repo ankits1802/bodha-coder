@@ -23462,13 +23462,23 @@
       "UploadLimits": {
         "additionalProperties": false,
         "properties": {
+          "code_sets_from": {
+            "title": "Code Sets From",
+            "type": "string"
+          },
+          "code_sets_through": {
+            "title": "Code Sets Through",
+            "type": "string"
+          },
           "max_file_mb": {
             "title": "Max File Mb",
             "type": "integer"
           }
         },
         "required": [
-          "max_file_mb"
+          "max_file_mb",
+          "code_sets_from",
+          "code_sets_through"
         ],
         "title": "UploadLimits",
         "type": "object"

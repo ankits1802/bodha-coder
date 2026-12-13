@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InboxEntry } from "@/lib/api/types";
-import { inboxMeta, inboxSentence, inboxTarget } from "../inboxModel";
-import { inboxEntry } from "./inboxFixtures";
+import { inboxMeta, inboxSentence, inboxTarget, pageWithRead } from "../inboxModel";
+import { inboxEntry, inboxPage } from "./inboxFixtures";
 
 function sentence(change: Partial<InboxEntry>): string {
   return inboxSentence(inboxEntry(change));
@@ -55,5 +55,15 @@ describe("inbox targets", () => {
     expect(inboxTarget(inboxEntry({ kind: "claim_rejected" }))).toBe("/billing");
     expect(inboxTarget(inboxEntry({ kind: "provider_requests", note_id: null, patient_name: null }))).toBe("/my-notes");
     expect(inboxTarget(inboxEntry({ kind: "level_disagreed", note_id: null }))).toBeNull();
+  });
+});
+
+describe("pageWithRead", () => {
+  it("marks the opened unread items read with the count the server gave, and keeps when earlier items were read", () => {
+    const page = inboxPage([inboxEntry({ id: "a" }), inboxEntry({ id: "b" }), inboxEntry({ id: "c", read_at: "2026-11-27T16:00:00Z" })], 2);
+    const read = pageWithRead(page, (entry) => entry.id !== "b", 1, "2026-11-28T09:00:00Z");
+    expect(read.unread).toBe(1);
+    expect(read.items.map((entry) => entry.read_at)).toEqual(["2026-11-28T09:00:00Z", null, "2026-11-27T16:00:00Z"]);
+    expect(page.items[0]?.read_at).toBeNull();
   });
 });

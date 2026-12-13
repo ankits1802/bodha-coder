@@ -8,6 +8,7 @@ from app.schedule import REMINDER_LOCK, send_reminders_once
 from app.services.reminders import expire_requests
 from tests.api.review_helpers import send_next_morning_reminders
 from tests.builders import maintenance, reviewed_note
+from tests.timing import promptly
 
 QUESTION = {"key": "dx:N18.30", "text": "What stage is the kidney disease?"}
 EXTENSION = timedelta(hours=48)
@@ -110,7 +111,7 @@ async def test_the_reminder_pass_runs_in_one_worker_at_a_time(harness, icd_catal
 
     async with SessionFactory() as holder, exclusive_job(holder, REMINDER_LOCK) as held:
         assert held
-        assert await send_reminders_once(harness.messenger) is False
+        assert await promptly(send_reminders_once(harness.messenger)) is False
         assert await _statuses() == ["sent"]
 
     assert await send_reminders_once(harness.messenger) is True

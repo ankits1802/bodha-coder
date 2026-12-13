@@ -72,6 +72,15 @@ def test_text_that_is_not_a_month_is_refused(month):
         month_bounds(month)
 
 
+def test_the_last_month_and_quarter_the_calendar_can_end_are_the_last_counted():
+    assert month_bounds("9999-11") == (date(9999, 11, 1), date(9999, 12, 1))
+    assert quarter_bounds("9999-Q3") == (date(9999, 7, 1), date(9999, 10, 1))
+    with pytest.raises(Invalid):
+        month_bounds("9999-12")
+    with pytest.raises(Invalid):
+        quarter_bounds("9999-Q4")
+
+
 def test_a_range_without_dates_ends_today_and_spans_the_default_days():
     assert day_range(None, None, date(2026, 12, 6), default_days=90, max_days=366) == (
         date(2026, 9, 8),

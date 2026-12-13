@@ -36,6 +36,11 @@ export interface CodeSetGap {
   reason: string;
 }
 
+export interface CodeSetRange {
+  from: string;
+  through: string;
+}
+
 export type Placement = Pick<UploadEntry, "providerId" | "serviceDate" | "placeCode">;
 export type PlacementField = keyof Placement;
 export type EntryField = PlacementField | "billed";
@@ -46,6 +51,7 @@ export interface References {
   providers: Provider[];
   places: Place[];
   payers: PayerOption[];
+  codeSets: CodeSetRange;
 }
 
 export interface Blockers {

@@ -18,7 +18,7 @@ export interface ProjectUpload {
 
 export function useProjectUpload(references: References, maxFileMb: number, scope: ProjectScope, codes: readonly string[] | null): ProjectUpload {
   const files = useUploadEntries(references, maxFileMb, scope);
-  const sending = useUploadSending(files.removeSent);
+  const sending = useUploadSending(files.removeSent, files.refuse);
   const scoped = sendable(files.entries, codes);
 
   async function send(projectId: string): Promise<boolean> {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FilePreview, Provider } from "@/lib/api/types";
 import { afterPageOne, applyPreview, confirmed, edited, placed } from "../uploadEdits";
 import { countOnPageOne, entryStatus, includedEntries, newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { CODE_SETS } from "./uploadFixtures";
 
 function pdf(name: string): File {
   return new File([`%PDF ${name}`], name, { type: "application/pdf" });
@@ -18,6 +19,7 @@ const REFERENCES: References = {
     { code: "31", name: "Skilled nursing facility" },
   ],
   payers: [],
+  codeSets: CODE_SETS,
 };
 
 function entry(id: string, change: Partial<UploadEntry> = {}): UploadEntry {
