@@ -32,43 +32,6 @@
   color: var(--color-label);
 }
 
-.plus {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--color-fill);
-  transition:
-    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 0.3s ease;
-}
-
-.plus::before,
-.plus::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 12px;
-  height: 1.75px;
-  margin: -0.875px 0 0 -6px;
-  border-radius: 2px;
-  background: var(--color-inverse);
-}
-
-.plus::after {
-  transform: rotate(90deg);
-}
-
-.question:hover .plus {
-  background: var(--color-fill-hover);
-}
-
-.question[aria-expanded="true"] .plus {
-  transform: rotate(135deg);
-}
-
 .answer {
   max-width: 40rem;
   padding: 0 48px 24px 0;
@@ -76,12 +39,6 @@
   font-size: calc(17px * var(--text-scale, 1));
   line-height: 26px;
   animation: answer-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.plus {
-  @variant motion-reduce {
-    transition: none;
-  }
 }
 
 .answer {

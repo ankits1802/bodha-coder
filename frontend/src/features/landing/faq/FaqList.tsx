@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { haptic } from "@/lib/haptics";
 import styles from "./faq.module.css";
 
@@ -22,7 +23,7 @@ function FaqEntry({ id, item, expanded, onToggle }: FaqEntryProps) {
       <h3 className="m-0">
         <button id={`${id}-question`} type="button" aria-expanded={expanded} aria-controls={`${id}-answer`} onClick={onToggle} className={styles.question}>
           <span>{item.question}</span>
-          <span aria-hidden="true" className={styles.plus} />
+          <FoldChevron open={expanded} />
         </button>
       </h3>
       <div id={`${id}-answer`} hidden={!expanded} className={styles.answer}>
