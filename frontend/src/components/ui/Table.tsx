@@ -27,14 +27,14 @@ export function Th({ className = "", ...rest }: ThHTMLAttributes<HTMLTableCellEl
   return (
     <th
       scope="col"
-      className={`border-b border-separator px-4 py-2.75 text-left text-caption font-medium whitespace-nowrap text-secondary ${className}`}
+      className={`border-b border-separator px-3 py-2.75 text-left first:pl-4 last:pr-4 text-caption font-medium whitespace-nowrap text-secondary ${className}`}
       {...rest}
     />
   );
 }
 
 export function Td({ className = "", ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`border-b border-hairline px-4 py-3 align-middle ${className}`} {...rest} />;
+  return <td className={`border-b border-hairline px-3 py-3 align-middle first:pl-4 last:pr-4 ${className}`} {...rest} />;
 }
 
 interface RowProps extends HTMLAttributes<HTMLTableRowElement> {

@@ -60,7 +60,7 @@ function AdminCell({ practice }: { practice: HqPractice }) {
   return (
     <span className="flex flex-col">
       <span>{practice.admin_name}</span>
-      <span className="text-footnote text-secondary">{practice.admin_email ?? FORMAT_WORDS.empty}</span>
+      <span className="text-footnote whitespace-nowrap text-secondary">{practice.admin_email ?? FORMAT_WORDS.empty}</span>
       {practice.admin_status === "invited" ? (
         <StatusDot tone="warn" className="text-footnote">
           {MEMBER_STATUS_LABELS.invited}
@@ -106,10 +106,10 @@ function PracticeRow({ practice, ...actions }: { practice: HqPractice } & RowAct
       <Td>
         <AdminCell practice={practice} />
       </Td>
-      <Td className="tabular-nums">{`${formatCount(practice.users)} / ${formatCount(practice.seats)}`}</Td>
+      <Td className="whitespace-nowrap tabular-nums">{`${formatCount(practice.users)} / ${formatCount(practice.seats)}`}</Td>
       <Td>
         {PLAN_LABELS[practice.plan]}
-        <span className="block text-footnote text-secondary">{renewalLine(practice)}</span>
+        <span className="block text-footnote whitespace-nowrap text-secondary">{renewalLine(practice)}</span>
         <BillingLine practice={practice} />
       </Td>
       <Td className="text-right tabular-nums">{formatCount(practice.waiting)}</Td>

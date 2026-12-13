@@ -23,7 +23,7 @@ function ReviewCell({ changed, held }: { changed: number; held: boolean }) {
 function ApprovedCell({ row, today }: { row: BillingRow; today: string }) {
   const when = row.approved_at ? momentLabel(row.approved_at, today) : null;
   return (
-    <span className="flex flex-col text-secondary">
+    <span className="flex flex-col whitespace-nowrap text-secondary">
       <span>{when ? BILLING_TEXT.approvedAt(row.approved_by, when) : row.approved_by}</span>
       {row.exported_at ? (
         <span className="text-footnote text-tertiary">{BILLING_TEXT.exportedAt(momentLabel(row.exported_at, today))}</span>
@@ -40,12 +40,12 @@ interface ClaimColumnProps {
 function BillingRowView({ row, today, showClaims, onDetails }: { row: BillingRow; today: string } & ClaimColumnProps) {
   return (
     <Tr>
-      <Td>
+      <Td className="whitespace-nowrap">
         <Link href={`/notes/${encodeURIComponent(row.id)}`} className="font-medium hover:underline">
           {row.patient_name ?? row.id}
         </Link>
       </Td>
-      <Td className="text-secondary">{row.provider_name}</Td>
+      <Td className="whitespace-nowrap text-secondary">{row.provider_name}</Td>
       <Td>
         <CodeList codes={row.codes} />
       </Td>

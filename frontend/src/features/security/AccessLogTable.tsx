@@ -24,10 +24,10 @@ export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
       <tbody>
         {entries.map((entry, index) => (
           <Tr key={`${entry.at}-${index}`}>
-            <Td className="text-secondary tabular-nums">
+            <Td className="whitespace-nowrap text-secondary tabular-nums">
               <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
             </Td>
-            <Td>
+            <Td className="whitespace-nowrap">
               {entry.actor}
               {entry.actor_kind === "user" ? null : (
                 <span className="ml-1.5 text-footnote text-tertiary">{entry.actor_kind === "provider" ? words.provider : words.system}</span>
@@ -35,7 +35,7 @@ export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
             </Td>
             <Td>{entry.action}</Td>
             <Td className="text-secondary">{entry.detail ?? FORMAT_WORDS.empty}</Td>
-            <Td>
+            <Td className="whitespace-nowrap">
               {entry.note_id ? (
                 <Link href={`/notes/${encodeURIComponent(entry.note_id)}`} className="font-medium underline-offset-2 hover:underline">
                   {words.openNote}

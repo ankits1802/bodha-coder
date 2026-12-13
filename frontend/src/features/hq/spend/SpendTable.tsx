@@ -30,7 +30,7 @@ function PlanCell({ practice }: { practice: PracticeSpend }) {
     <Td>
       <span className="block">{PLAN_LABELS[practice.plan]}</span>
       {practice.chart_rate_cents === null ? null : (
-        <span className="block text-footnote text-secondary tabular-nums">{words.perChart(formatCents(practice.chart_rate_cents))}</span>
+        <span className="block text-footnote whitespace-nowrap text-secondary tabular-nums">{words.perChart(formatCents(practice.chart_rate_cents))}</span>
       )}
     </Td>
   );

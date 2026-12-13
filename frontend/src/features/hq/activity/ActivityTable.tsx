@@ -33,7 +33,7 @@ export function ActivityTable({ entries, names }: ActivityTableProps) {
             <Td>
               <StatusDot tone={actionTone(entry.action)}>{actionLabel(entry.action)}</StatusDot>
             </Td>
-            <Td>{practiceLabel(entry.practice_id, names)}</Td>
+            <Td className="whitespace-nowrap">{practiceLabel(entry.practice_id, names)}</Td>
             <Td className="text-secondary">
               {entry.detail ?? FORMAT_WORDS.empty}
               {changeLines(entry.changes).map((line) => (
@@ -42,7 +42,7 @@ export function ActivityTable({ entries, names }: ActivityTableProps) {
                 </span>
               ))}
             </Td>
-            <Td className="text-secondary">{entry.actor}</Td>
+            <Td className="whitespace-nowrap text-secondary">{entry.actor}</Td>
           </Tr>
         ))}
       </tbody>
