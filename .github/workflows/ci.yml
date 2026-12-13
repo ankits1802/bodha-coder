@@ -151,7 +151,7 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: mkdir -p "$MAIL_OUTBOX_DIR" "$E2E_LOGS"
+      - run: mkdir -p "$MAIL_OUTBOX_DIR" "$E2E_LOGS" /tmp/bodha-e2e/shots
       - run: echo "127.0.0.1 admin.localhost" | sudo tee -a /etc/hosts
       - name: Start the object store
         run: |
@@ -193,7 +193,16 @@ jobs:
           curl --fail --silent --retry 60 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:3000/sign-in
       - name: Browser journeys
         working-directory: frontend
+        env:
+          SWEEP_SHOTS_DIR: /tmp/bodha-e2e/shots
         run: npx playwright test
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sweep-shots
+          path: /tmp/bodha-e2e/shots
+          retention-days: 3
+          if-no-files-found: ignore
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
