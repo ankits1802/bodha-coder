@@ -79,7 +79,7 @@ def test_two_levels_too_high_goes_to_compliance_unless_cleared():
 def test_a_critical_audit_risk_goes_to_compliance():
     risk = Finding("audit_risk", "risk-1", "info", "Cloned note", "", severity="Critical", default_choice="keep")
     placed = place([risk], flagged=False, cleared=False, awaiting_provider=False, billed_diagnoses=True)
-    assert (placed.lane, placed.reason, placed.headline) == ("compliance", "audit_risk", "High audit risk")
+    assert (placed.lane, placed.reason, placed.headline) == ("compliance", "audit_risk", "Critical audit risk")
 
 
 def test_matching_codes_are_ready_to_approve():

@@ -148,7 +148,7 @@ def _compliance_placement(flagged: bool, gap: int) -> Placement:
         return Placement("compliance", "flagged", "Flagged for compliance")
     if gap >= COMPLIANCE_LEVEL_GAP:
         return Placement("compliance", "levels_too_high", f"{gap} levels too high")
-    return Placement("compliance", "audit_risk", "High audit risk")
+    return Placement("compliance", "audit_risk", "Critical audit risk")
 
 
 def _change_headline(em: Finding | None, changes: list[Finding]) -> str:

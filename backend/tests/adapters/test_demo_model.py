@@ -76,7 +76,7 @@ def test_the_outcome_is_the_first_sha256_byte_modulo_five():
         (3, ("coder", "code_changes", "Billed too high", "lower", "99213")),
         (2, ("coder", "code_changes", "Billed too low", "raise", "99215")),
         (14, ("provider", "questions", "1 question to send", "keep", "99214")),
-        (8, ("compliance", "audit_risk", "High audit risk", "keep", "99214")),
+        (8, ("compliance", "audit_risk", "Critical audit risk", "keep", "99214")),
     ],
 )
 async def test_each_outcome_reaches_its_lane(client, icd_catalog, weeks, expected):
