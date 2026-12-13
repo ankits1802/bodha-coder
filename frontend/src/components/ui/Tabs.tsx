@@ -84,7 +84,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
   return (
     <>
       <div className={headerClassName}>
-        <div ref={scroller} className="scroll-quiet max-w-full min-w-0 overflow-x-auto">
+        <div ref={scroller} className="scroll-quiet -m-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto p-1">
           <div role="tablist" aria-label={label} className="inline-flex rounded-segment bg-control p-0.5">
             {tabs.map((tab, index) => {
               const on = tab.value === value;
