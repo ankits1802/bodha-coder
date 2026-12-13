@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FoldChevron } from "./Chevron";
+import { spaced } from "./spaced";
 
 interface FoldButtonProps {
   open: boolean;
@@ -25,7 +26,7 @@ export function FoldButton({ open, controls, onToggle, className = "px-4.5 py-3.
       onClick={onToggle}
       className={`flex w-full cursor-pointer items-center gap-4 border-0 bg-transparent text-left text-label hover:bg-row-hover focus-visible:-outline-offset-2 ${className}`}
     >
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">{children}</span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">{spaced(children)}</span>
       <FoldChevron open={open} />
     </button>
   );
