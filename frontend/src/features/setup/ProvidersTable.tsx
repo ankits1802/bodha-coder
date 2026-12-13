@@ -35,7 +35,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
           <Th>{columns.place}</Th>
           <Th>{columns.channel}</Th>
           <Th>{columns.signIn}</Th>
-          <Th className={PINNED}>
+          <Th className={PINNED} data-pinned="end">
             <span className="sr-only">{columns.edit}</span>
           </Th>
         </tr>
@@ -66,7 +66,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
             <Td>
               <ProviderSignInCell provider={provider} onChanged={onChanged} />
             </Td>
-            <Td className={`${PINNED} text-right whitespace-nowrap`}>
+            <Td className={`${PINNED} text-right whitespace-nowrap`} data-pinned="end">
               <Button variant="plain" size="sm" aria-label={PROVIDER_TEXT.editFor(provider.name)} onClick={() => onEdit(provider)}>
                 {columns.edit}
               </Button>

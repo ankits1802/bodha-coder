@@ -1,7 +1,7 @@
 "use client";
 
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
-import { fadeClass, isScrolling, useScrollEdges, type PinnedEdge } from "./useScrollEdges";
+import { hiddenEdges, isScrolling, pinnedShadow, useScrollEdges, type PinnedEdge } from "./useScrollEdges";
 
 interface TableProps {
   label: string;
@@ -12,14 +12,21 @@ interface TableProps {
 
 const MIN_WIDTHS = { sm: "min-w-105", md: "min-w-160", lg: "min-w-205", xl: "min-w-300" } as const;
 
+const EDGE = "pointer-events-none absolute inset-y-0 z-2 w-8";
+
 export function Table({ label, minWidth = "md", pinned, children }: TableProps) {
   const [scroller, edges] = useScrollEdges<HTMLDivElement>();
   const scrolling = isScrolling(edges) ? { role: "region", "aria-label": label, tabIndex: 0 } : {};
+  const hidden = hiddenEdges(edges, pinned);
   return (
-    <div ref={scroller} className={`relative overflow-x-auto ${fadeClass(edges, pinned)}`} {...scrolling}>
-      <table aria-label={label} className={`w-full border-collapse ${MIN_WIDTHS[minWidth]}`}>
-        {children}
-      </table>
+    <div className="relative">
+      <div ref={scroller} className={`relative overflow-x-auto ${pinnedShadow(edges, pinned)}`} {...scrolling}>
+        <table aria-label={label} className={`w-full border-collapse ${MIN_WIDTHS[minWidth]}`}>
+          {children}
+        </table>
+      </div>
+      {hidden.start ? <span aria-hidden="true" data-edge="start" className={`${EDGE} edge-fade-start left-0`} /> : null}
+      {hidden.end ? <span aria-hidden="true" data-edge="end" className={`${EDGE} edge-fade-end right-0`} /> : null}
     </div>
   );
 }

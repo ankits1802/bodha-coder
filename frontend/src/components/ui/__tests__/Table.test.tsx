@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Table, Td, Th, Tr } from "../Table";
-import { edgesOf, fadeClass } from "../useScrollEdges";
+import { edgesOf, fadeClass, hiddenEdges, pinnedShadow } from "../useScrollEdges";
 
 function widths(scroll: number, client: number): void {
   vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(scroll);
@@ -41,10 +41,13 @@ describe("Table", () => {
   it("fades the edge that hides more columns, never the edge holding pinned columns", () => {
     widths(820, 358);
     render(<Practices />);
-    expect(screen.getByRole("region", { name: "Practices in the organization" })).toHaveClass("fade-end");
+    const region = screen.getByRole("region", { name: "Practices in the organization" });
+    expect(region.parentElement?.querySelector("[data-edge='end']")).not.toBeNull();
+    expect(region.parentElement?.querySelector("[data-edge='start']")).toBeNull();
     expect(fadeClass({ start: true, end: true })).toBe("fade-x");
-    expect(fadeClass({ start: true, end: true }, "end")).toBe("fade-start");
-    expect(fadeClass({ start: true, end: false }, "start")).toBe("");
+    expect(hiddenEdges({ start: true, end: true }, "end")).toEqual({ start: true, end: false });
+    expect(pinnedShadow({ start: false, end: true }, "end")).toBe("pinned-shadow-end");
+    expect(pinnedShadow({ start: true, end: false }, "end")).toBe("");
     expect(edgesOf({ scrollWidth: 820, clientWidth: 358, scrollLeft: 462 })).toEqual({ start: true, end: false });
     expect(edgesOf({ scrollWidth: 640, clientWidth: 640, scrollLeft: 0 })).toEqual({ start: false, end: false });
   });

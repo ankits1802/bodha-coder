@@ -302,7 +302,7 @@ def _audit(request: DemoRequest) -> dict[str, Any]:
         "cmsCDICompliance": [{"standard": "Signed and dated", "compliant": signed}],
         "riskAreas": [CRITICAL_RISK] if risky else [],
         "overallComplianceScore": 58 if risky else 94,
-        "auditSummary": "High audit risk in the plan." if risky else "No audit risk found.",
+        "auditSummary": "Critical audit risk in the plan." if risky else "No audit risk found.",
         "findings": [FOLLOW_UP_FINDING] if request.outcome == FIXING_OUTCOME else [],
     }
 

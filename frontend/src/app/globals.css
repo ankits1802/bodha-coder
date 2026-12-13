@@ -341,6 +341,26 @@
   mask-image: linear-gradient(to left, transparent, #000 var(--spacing-fade));
 }
 
+@utility edge-fade-start {
+  background: linear-gradient(to right, var(--color-surface), transparent);
+}
+
+@utility edge-fade-end {
+  background: linear-gradient(to left, var(--color-surface), transparent);
+}
+
+@utility pinned-shadow-start {
+  & [data-pinned="start"] {
+    box-shadow: 12px 0 12px -12px color-mix(in srgb, var(--color-shadow) 30%, transparent);
+  }
+}
+
+@utility pinned-shadow-end {
+  & [data-pinned="end"] {
+    box-shadow: -12px 0 12px -12px color-mix(in srgb, var(--color-shadow) 30%, transparent);
+  }
+}
+
 @utility fade-x {
   mask-image: linear-gradient(to right, transparent, #000 var(--spacing-fade), #000 calc(100% - var(--spacing-fade)), transparent);
 }

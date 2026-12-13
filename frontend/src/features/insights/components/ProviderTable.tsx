@@ -29,7 +29,9 @@ export function ProviderTable({ providers, month }: { providers: ProviderMonthRo
     <Table label={INSIGHTS_TEXT.providersLabel(month)} minWidth="xl" pinned="start">
       <thead>
         <tr>
-          <Th className={NAME_CELL}>{words.provider}</Th>
+          <Th className={NAME_CELL} data-pinned="start">
+            {words.provider}
+          </Th>
           {COUNT_COLUMNS.map((key) => (
             <Th key={key} className="text-right">
               {words[key]}
@@ -40,7 +42,9 @@ export function ProviderTable({ providers, month }: { providers: ProviderMonthRo
       <tbody>
         {providers.map((provider) => (
           <Tr key={provider.provider_id} className="group">
-            <Td className={`${NAME_CELL} font-medium group-hover:bg-row-hover`}>{provider.provider_name}</Td>
+            <Td className={`${NAME_CELL} font-medium group-hover:bg-row-hover`} data-pinned="start">
+              {provider.provider_name}
+            </Td>
             {COUNT_COLUMNS.map((key) => (
               <Td key={key} className="text-right tabular-nums">
                 {formatCount(provider[key])}

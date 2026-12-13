@@ -22,12 +22,19 @@ export function isScrolling(edges: ScrollEdges): boolean {
   return edges.start || edges.end;
 }
 
-export function fadeClass(edges: ScrollEdges, pinned?: PinnedEdge): string {
-  const start = edges.start && pinned !== "start";
-  const end = edges.end && pinned !== "end";
-  if (start && end) return "fade-x";
-  if (start) return "fade-start";
-  return end ? "fade-end" : "";
+export function hiddenEdges(edges: ScrollEdges, pinned?: PinnedEdge): ScrollEdges {
+  return { start: edges.start && pinned !== "start", end: edges.end && pinned !== "end" };
+}
+
+export function fadeClass(edges: ScrollEdges): string {
+  if (edges.start && edges.end) return "fade-x";
+  if (edges.start) return "fade-start";
+  return edges.end ? "fade-end" : "";
+}
+
+export function pinnedShadow(edges: ScrollEdges, pinned?: PinnedEdge): string {
+  if (pinned === "end" && edges.end) return "pinned-shadow-end";
+  return pinned === "start" && edges.start ? "pinned-shadow-start" : "";
 }
 
 export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, ScrollEdges] {
