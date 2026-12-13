@@ -30,9 +30,14 @@ function focusTarget(key: string | null): void {
   const selector = row === null ? `[data-target="${APPROVE_TARGET}"]` : decisionTarget(row);
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) return;
-  element.focus({ preventScroll: true });
   const shown = element.closest<HTMLElement>(`[${FINDING_KEY_ATTRIBUTE}]`) ?? element;
+  if (!holdsFocus(shown)) element.focus({ preventScroll: true });
   shown.scrollIntoView({ block: "nearest" });
+}
+
+export function holdsFocus(row: HTMLElement): boolean {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== row && row.contains(active);
 }
 
 export function revealFinding(key: string): void {
