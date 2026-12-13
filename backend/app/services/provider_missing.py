@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.em import is_accept_only
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
+from app.services.fix_items import NECESSITY, SPECIFICITY
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
 from app.services.written_questions import plain_for_provider
@@ -43,6 +44,7 @@ MISSING_KINDS = (VISIT_LEVEL, MEDICAL_NECESSITY, DIAGNOSIS, OTHER)
 SHORT_ELEMENTS = ("problems", "data", "risk")
 DIAGNOSIS_KEY_PREFIX = "dx:"
 OPEN_STATUS = "sent"
+FIX_KINDS = {SPECIFICITY: DIAGNOSIS, NECESSITY: MEDICAL_NECESSITY}
 MEAT_WORDS = re.compile(
     r"\b(?:plans?|planned|manag\w*|medications?|treat\w*|decisions?|monitor\w*|evaluat\w*|assessed|response"
     r"|necessity)\b",
@@ -117,6 +119,8 @@ def question_kind(question: Mapping[str, Any]) -> str:
         return VISIT_LEVEL
     if key.startswith(DIAGNOSIS_KEY_PREFIX):
         return DIAGNOSIS
+    if question.get("fix_group") in FIX_KINDS:
+        return FIX_KINDS[str(question["fix_group"])]
     asked = asked_sentence(str(question.get("text") or ""))
     if SPECIFICITY_WORDS.search(asked):
         return DIAGNOSIS

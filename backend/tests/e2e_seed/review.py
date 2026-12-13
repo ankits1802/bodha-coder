@@ -8,6 +8,7 @@ from app.core.db import SessionFactory
 from app.models import Note
 from app.services.placement import current_decisions, current_findings
 from app.services.routing import choices_for, open_questions
+from app.services.written_questions import MAX_WRITTEN
 from tests.e2e_seed.api import Api, Caller, SeedFailed
 from tests.fakes import signature_data_url
 
@@ -48,7 +49,14 @@ async def ask_provider(api: Api, caller: Caller, note_id: str) -> str:
         ]
     if not keys:
         raise SeedFailed(f"note {note_id} has no open question to ask its provider")
-    body = {"questions": [{"key": key, "text": ""} for key in keys], "channel": "email", "hold": True}
+    fixes = (await api.send(caller, "GET", f"/api/notes/{note_id}"))["fixes"]
+    written = [{"text": item["text"], "fix_key": item["key"]} for item in fixes if not item["asked"]][:MAX_WRITTEN]
+    body = {
+        "questions": [{"key": key, "text": ""} for key in keys],
+        "written": written,
+        "channel": "email",
+        "hold": True,
+    }
     asked = await api.send(caller, "POST", f"/api/notes/{note_id}/ask", json=body)
     return asked["request_id"]
 

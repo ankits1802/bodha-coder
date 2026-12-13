@@ -32,7 +32,7 @@ async def test_a_written_question_goes_alone_and_is_answered_in_the_providers_ow
     provider = await _provider(harness)
     [request] = await provider_requests(harness, provider)
     [question] = request["questions"]
-    assert (question["text"], question["context"], question["options"]) == (WRITTEN, [], ["Other"])
+    assert (question["text"], question["context"], question["options"]) == (WRITTEN, [], ["Other", "Doesn't apply"])
     assert question["topic"] == "The stage of the chronic kidney disease"
     assert question["key"].startswith("written:")
     answers = [{"key": question["key"], "choice": "Other", "comment": ANSWER}]

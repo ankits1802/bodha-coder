@@ -25,6 +25,7 @@ from app.models import (
     utcnow,
 )
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
+from app.services.answer_options import answer_options
 from app.services.audit_guard import requests_outside_audits
 from app.services.audit_log import record_provider_access
 from app.services.note_texts import current_texts, note_texts
@@ -248,7 +249,7 @@ def _text_for(
 
 
 def _checked_draft(questions: Sequence[dict[str, Any]], answers: Sequence[Answer]) -> list[Answer]:
-    offered = {str(question["key"]): list(question["options"]) for question in questions}
+    offered = {str(question["key"]): answer_options(question) for question in questions}
     for answer in answers:
         if answer.key not in offered or (answer.choice and answer.choice not in offered[answer.key]):
             raise Invalid("answer with one of the question's choices")

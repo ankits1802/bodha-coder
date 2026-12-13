@@ -9,7 +9,7 @@ from app.api import provider_replies
 from app.api.bodies import SignatureDraftBody
 from app.api.request_bodies import DraftBody, LevelChangeBody, SignBody
 from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file
-from app.api.responses.notes import DocumentWords
+from app.api.responses.document_words import DocumentWords
 from app.api.responses.respond import DraftSaved, MyNotes, ProviderRequests, SignedSet
 from app.api.responses.review_records import LevelChangeResult
 from app.api.responses.signatures import SignatureView

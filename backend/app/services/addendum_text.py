@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from app.services.query_options import OTHER_ANSWER
+from app.services.query_options import NOT_APPLICABLE, OTHER_ANSWER
 
 __all__ = [
     "MAX_WORDING",
@@ -82,7 +82,7 @@ def _reply(answer: Answer) -> str:
     said = " ".join((answer.comment or "").split())
     if answer.choice == OTHER_ANSWER:
         return _sentence(said)
-    if not answer.choice.strip():
+    if answer.choice == NOT_APPLICABLE or not answer.choice.strip():
         return ""
     return " ".join(part for part in (_sentence(answer.choice), _sentence(said)) if part)
 

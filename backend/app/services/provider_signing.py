@@ -13,6 +13,7 @@ from app.core.errors import Conflict, Invalid
 from app.models import QUESTIONS_PURPOSE, AddendumDraft, AddendumRequest, Note, NoteText, Practice, Provider, utcnow
 from app.services.addendum_text import MAX_WORDING, Answer, addendum_body, late_entry_header, signed_text
 from app.services.analysis import next_revision, request_analysis
+from app.services.answer_options import answer_options
 from app.services.attestations import (
     ADDENDUM_ATTESTATION,
     ALREADY_ANSWERED,
@@ -22,6 +23,7 @@ from app.services.attestations import (
 )
 from app.services.audit_log import record_provider_access
 from app.services.inbox import Notice, notify
+from app.services.placement import refresh_placement
 from app.services.provider_links import is_open
 from app.services.provider_session import session_request, signer_label, signing_day
 from app.services.query_options import OTHER_ANSWER
@@ -122,21 +124,29 @@ async def _sign_one(db: AsyncSession, signing: Signing, request: AddendumRequest
     header = late_entry_header(signer_label(signing.provider), signed_on=signed_on, visit_on=note.service_date)
     body = addendum_body(request.questions, chosen)
     edited = _edited(item.wording)
-    text = signed_text(header, edited or body)
+    added = (edited or body).strip()
+    text = signed_text(header, added)
     request.answers = [{"key": answer.key, "choice": answer.choice, "comment": answer.comment} for answer in chosen]
-    request.addendum_text, request.built_text = text, signed_text(header, body)
+    request.addendum_text, request.built_text = (text if added else None), signed_text(header, body)
     request.status, request.answered_at = "answered", utcnow()
     statement = await record_attestation(db, signing.actor, request, Statement(signing.wording, text, "signed", None))
     await seal_attestation(db, signing.signer, signing.signed_by, statement, note)
-    revision = await next_revision(db, NoteText, note.id)
-    db.add(NoteText(note_id=note.id, revision=revision, source="addendum", text=text, addendum_request_id=request.id))
-    await db.flush()
-    await _read_again(db, signing, note)
+    if added:
+        await _add_to_note(db, signing, note, request, text)
+    else:
+        await refresh_placement(db, note)
     _record_signed(db, signing, note, edited is not None and edited != body.strip())
     notice = Notice(ANSWERED, signing.provider.name, note_id=note.id, payload={"questions": len(chosen)})
     asker = await asker_of(db, request)
     await notify(db, note.practice_id, [asker] if asker else [], notice)
     await db.execute(delete(AddendumDraft).where(AddendumDraft.request_id == request.id))
+
+
+async def _add_to_note(db: AsyncSession, signing: Signing, note: Note, request: AddendumRequest, text: str) -> None:
+    revision = await next_revision(db, NoteText, note.id)
+    db.add(NoteText(note_id=note.id, revision=revision, source="addendum", text=text, addendum_request_id=request.id))
+    await db.flush()
+    await _read_again(db, signing, note)
 
 
 async def _read_again(db: AsyncSession, signing: Signing, note: Note) -> None:
@@ -168,7 +178,7 @@ def _validated(questions: Sequence[dict[str, Any]], answers: Sequence[Answer]) -
     chosen: list[Answer] = []
     for question in questions:
         found = by_key.get(question["key"])
-        if found is None or found.choice not in question["options"]:
+        if found is None or found.choice not in answer_options(question):
             raise Invalid("answer every question with one of its choices")
         comment = (found.comment or "").strip() or None
         if found.choice == OTHER_ANSWER and comment is None:

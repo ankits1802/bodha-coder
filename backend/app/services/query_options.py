@@ -6,6 +6,7 @@ from typing import Any
 __all__ = [
     "DEFAULT_OPTIONS",
     "NOT_AGREED",
+    "NOT_APPLICABLE",
     "OTHER_ANSWER",
     "SUSPECTED",
     "SUSPECTED_OPTIONS",
@@ -14,12 +15,13 @@ __all__ = [
 ]
 
 OTHER_ANSWER = "Other"
+NOT_APPLICABLE = "Doesn't apply"
 UNDETERMINED = "Clinically undetermined"
 RULED_OUT = "Ruled out"
 DEFAULT_OPTIONS = ("Yes", "No", UNDETERMINED)
 SUSPECTED_OPTIONS = ("Confirmed", RULED_OUT, UNDETERMINED)
 SUSPECTED = "suspected"
-NOT_AGREED = frozenset(("No", RULED_OUT, UNDETERMINED, OTHER_ANSWER))
+NOT_AGREED = frozenset(("No", RULED_OUT, UNDETERMINED, OTHER_ANSWER, NOT_APPLICABLE))
 
 
 def offered_options(detail: Mapping[str, Any]) -> list[str]:

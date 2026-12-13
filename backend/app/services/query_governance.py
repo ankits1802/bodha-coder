@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.models import AddendumRequest, Note, NoteText, Practice, Provider
 from app.services.audit_log import record_access
+from app.services.fix_items import fix_identity
 from app.services.review_actions import note_for
 
 __all__ = [
@@ -70,10 +72,15 @@ async def _blocking_requests(db: AsyncSession, note: Note) -> list[tuple[Addendu
         await db.execute(select(NoteText.created_at, NoteText.addendum_request_id).where(NoteText.note_id == note.id))
     ).all()
     return [
-        (request, {str(question["key"]) for question in request.questions})
+        (request, {key for question in request.questions for key in _asked_keys(question)})
         for request in earlier
         if not any(at > request.created_at and source != request.id for at, source in texts)
     ]
+
+
+def _asked_keys(question: Mapping[str, Any]) -> tuple[str, ...]:
+    fix = question.get("fix_key")
+    return (str(question["key"]), fix_identity(str(fix))) if fix else (str(question["key"]),)
 
 
 async def addendum_export(db: AsyncSession, actor: Actor, note_id: str, *, request_id: str | None) -> AddendumExport:

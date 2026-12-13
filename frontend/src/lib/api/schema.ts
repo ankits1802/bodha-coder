@@ -2319,6 +2319,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/{note_id}/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["choose_fix_api_notes__note_id__fixes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/{note_id}/flag": {
         parameters: {
             query?: never;
@@ -4701,6 +4717,7 @@ export interface components {
             id: string;
             mips_scope: components["schemas"]["MipsScope"] | null;
             model: string | null;
+            outdated: boolean;
             payer_changed: boolean;
             prompt_version: string | null;
             revision: number;
@@ -4755,6 +4772,7 @@ export interface components {
         AskBody: {
             channel: "email" | "sms";
             hold?: boolean;
+            left_out?: string[];
             questions?: components["schemas"]["QuestionBody"][];
             written?: (string | components["schemas"]["WrittenBody"])[];
         };
@@ -5937,11 +5955,16 @@ export interface components {
             dismissed: boolean;
             security: boolean;
         };
+        FixChoiceBody: {
+            key: string;
+            left_out: boolean;
+        };
         FixItem: {
             asked: boolean;
             finding_key: string | null;
             group: "finding" | "specificity" | "necessity" | "missing";
             key: string;
+            left_out: boolean;
             text: string;
         };
         FlagBody: {
@@ -8199,6 +8222,7 @@ export interface components {
             shown: string | number | null;
         };
         WrittenBody: {
+            fix_key?: string | null;
             quote?: string | null;
             text: string;
         };
@@ -16414,6 +16438,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentWords"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_fix_api_notes__note_id__fixes_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixChoiceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteDetail"];
                 };
             };
             401: {

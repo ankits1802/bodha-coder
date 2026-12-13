@@ -21,6 +21,7 @@ from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
+from app.services.fix_choices import fix_states
 from app.services.fix_items import fix_items
 from app.services.level_card import visit_ladder_for
 from app.services.note_files import ServedDocument, served_pdf
@@ -32,7 +33,7 @@ from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_word
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
-from app.services.query_governance import repeat_query_blocked
+from app.services.reading_versions import is_outdated
 from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.request_askers import asker_in
 from app.services.review_actions import allowed_choices, current_claim, note_for
@@ -90,17 +91,16 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
 async def _fixes(
     db: AsyncSession, note: Note, findings: list[Finding], audit: dict[str, Any] | None
 ) -> list[dict[str, Any]]:
-    items = fix_items(findings, audit)
-    asked = set(await repeat_query_blocked(db, note, [item.written_key for item in items]))
     return [
         {
-            "key": item.key,
-            "group": item.group,
-            "text": item.text,
-            "finding_key": item.finding_key,
-            "asked": item.written_key in asked,
+            "key": state.item.key,
+            "group": state.item.group,
+            "text": state.item.text,
+            "finding_key": state.item.finding_key,
+            "asked": state.asked,
+            "left_out": state.left_out,
         }
-        for item in items
+        for state in await fix_states(db, note, fix_items(findings, audit))
     ]
 
 
@@ -251,6 +251,7 @@ def _analysis(analysis: Analysis | None, audit: dict[str, Any] | None, *, change
         },
         "mips_scope": (report.get("mips") or {}).get("scope"),
         "payer_changed": changed,
+        "outdated": is_outdated(analysis),
     }
 
 
