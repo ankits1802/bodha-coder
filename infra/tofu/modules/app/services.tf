@@ -29,6 +29,7 @@ resource "aws_ecs_service" "this" {
   desired_count                      = var.desired_counts[each.key]
   deployment_minimum_healthy_percent = each.value.target == null ? 0 : 100
   deployment_maximum_percent         = each.value.target == null ? 100 : 200
+  availability_zone_rebalancing      = each.value.target == null ? "DISABLED" : "ENABLED"
   health_check_grace_period_seconds  = each.value.target == null ? null : 60
   enable_execute_command             = false
   propagate_tags                     = "SERVICE"
