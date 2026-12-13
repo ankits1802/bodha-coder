@@ -35,7 +35,7 @@ function PeopleTable({ people }: { people: HqPerson[] }) {
             </Td>
             <Td>{ROLE_LABELS[person.role]}</Td>
             <Td>
-              <StatusDot tone={STATUS_TONES[person.status]}>{MEMBER_STATUS_LABELS[person.status]}</StatusDot>
+              <StatusDot size="cell" tone={STATUS_TONES[person.status]}>{MEMBER_STATUS_LABELS[person.status]}</StatusDot>
             </Td>
             <Td>
               <MemberTwoStep member={person} />

@@ -17,7 +17,7 @@ function share(value: number | null | undefined): string {
 
 function ChangeCell({ run }: { run: EvalRunView }) {
   if (run.change === null) return <EmptyValue />;
-  return <StatusDot tone={changeTone(run.change)}>{QUALITY_TEXT.changes[run.change.status]}</StatusDot>;
+  return <StatusDot size="cell" tone={changeTone(run.change)}>{QUALITY_TEXT.changes[run.change.status]}</StatusDot>;
 }
 
 export function RunsTable({ runs }: { runs: EvalRunView[] }) {
@@ -44,7 +44,7 @@ export function RunsTable({ runs }: { runs: EvalRunView[] }) {
             <Td>{run.model}</Td>
             <Td className="tabular-nums">{run.prompt_version}</Td>
             <Td>
-              <StatusDot tone={RUN_TONES[run.status]}>{QUALITY_TEXT.runStatuses[run.status]}</StatusDot>
+              <StatusDot size="cell" tone={RUN_TONES[run.status]}>{QUALITY_TEXT.runStatuses[run.status]}</StatusDot>
             </Td>
             <Td className="tabular-nums">{rate(run.summary.em)}</Td>
             <Td className="text-right tabular-nums">{share(run.summary.icd_f1)}</Td>

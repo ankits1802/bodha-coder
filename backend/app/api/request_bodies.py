@@ -17,6 +17,7 @@ __all__ = [
     "CodeRequestBody",
     "CodeVerifyBody",
     "DraftBody",
+    "FixChoiceBody",
     "LevelChangeBody",
     "ProviderSigningBody",
     "QuestionBody",
@@ -31,6 +32,8 @@ ID_LENGTH = 36
 QUESTION_LENGTH = 1000
 MAX_SIGNED = 20
 MAX_REMINDED = 200
+FIX_KEY_LENGTH = 400
+MAX_LEFT_OUT = 100
 
 
 class QuestionBody(Body):
@@ -41,6 +44,7 @@ class QuestionBody(Body):
 class WrittenBody(Body):
     text: str = Field(max_length=QUESTION_LENGTH)
     quote: str | None = Field(default=None, max_length=MAX_QUOTE)
+    fix_key: str | None = Field(default=None, min_length=1, max_length=FIX_KEY_LENGTH)
 
 
 class AskBody(Body):
@@ -48,8 +52,16 @@ class AskBody(Body):
     written: list[Annotated[str, Field(max_length=QUESTION_LENGTH)] | WrittenBody] = Field(
         default_factory=list, max_length=MAX_WRITTEN
     )
+    left_out: list[Annotated[str, Field(min_length=1, max_length=FIX_KEY_LENGTH)]] = Field(
+        default_factory=list, max_length=MAX_LEFT_OUT
+    )
     channel: Literal["email", "sms"]
     hold: bool = True
+
+
+class FixChoiceBody(Body):
+    key: str = Field(min_length=1, max_length=FIX_KEY_LENGTH)
+    left_out: bool
 
 
 class AskAgainBody(Body):

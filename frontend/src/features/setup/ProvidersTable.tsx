@@ -17,6 +17,8 @@ interface ProvidersTableProps {
   onChanged: () => void;
 }
 
+const PINNED = "sticky right-0 z-1 bg-surface";
+
 function placeOf(code: string | null, placeNames: Map<string, string>): string {
   if (!code) return FORMAT_WORDS.empty;
   return placeNames.get(code) ?? code;
@@ -34,7 +36,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
           <Th>{columns.place}</Th>
           <Th>{columns.channel}</Th>
           <Th>{columns.signIn}</Th>
-          <Th>
+          <Th className={PINNED}>
             <span className="sr-only">{columns.edit}</span>
           </Th>
         </tr>
@@ -62,7 +64,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
             <Td>
               <ProviderSignInCell provider={provider} onChanged={onChanged} />
             </Td>
-            <Td className="text-right whitespace-nowrap">
+            <Td className={`${PINNED} text-right whitespace-nowrap`}>
               <Button variant="plain" size="sm" aria-label={PROVIDER_TEXT.editFor(provider.name)} onClick={() => onEdit(provider)}>
                 {columns.edit}
               </Button>

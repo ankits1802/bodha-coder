@@ -60,7 +60,7 @@ describe("HqSpendScreen", () => {
   it("lists practices and opens each one to its providers", async () => {
     const user = userEvent.setup();
     render(<HqSpendScreen />);
-    const lakeside = await screen.findByRole("button", { name: "Lakeside" });
+    const lakeside = await screen.findByRole("button", { name: "Providers of Lakeside" });
     expect(within(rowOf("Lakeside")).getByText("$1.14")).toBeInTheDocument();
     expect(within(rowOf("Lakeside")).getByText("$0.75 per chart")).toBeInTheDocument();
     expect(screen.queryByText("Elena Varga")).not.toBeInTheDocument();
@@ -75,9 +75,9 @@ describe("HqSpendScreen", () => {
   it("lists a practice with no model use at zero, with nothing to open", async () => {
     vi.mocked(getHqExpenditure).mockResolvedValue(WITH_QUIET_PRACTICE);
     render(<HqSpendScreen />);
-    await screen.findByRole("button", { name: "Lakeside" });
+    await screen.findByRole("button", { name: "Providers of Lakeside" });
     expect(within(rowOf("Quiet Creek")).getByText("$0.00")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Quiet Creek" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Providers of Quiet Creek" })).not.toBeInTheDocument();
   });
 
   it("puts a preset's days in the address", async () => {

@@ -24,7 +24,7 @@ const PATHS: Record<FlowStep, ReactNode> = {
   approve: (
     <>
       <circle cx="12" cy="12" r="8.5" />
-      <path d="m8.3 12.3 2.5 2.5 5-5.4" />
+      <path d="m8.3 12.3 2.5 2.5 5-5.4" strokeLinecap="square" strokeLinejoin="miter" />
     </>
   ),
   export: (

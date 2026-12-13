@@ -38,4 +38,14 @@ describe("automatic assignment", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(saveReviewSettings).toHaveBeenCalledWith({ ...stored, auto_assign_coders: ["coder-blake"] });
   });
+
+  it("says there are no active coders instead of offering all of them", async () => {
+    const user = userEvent.setup();
+    render(<ReviewSettingsPanel settings={{ ...DEFAULTS, auto_assign: true }} coders={[]} onSaved={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Coders All coders" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Coders No active coders" }));
+    expect(screen.getAllByText("No active coders")).toHaveLength(2);
+    expect(screen.queryByRole("switch", { name: /^Assign new notes to / })).not.toBeInTheDocument();
+  });
 });

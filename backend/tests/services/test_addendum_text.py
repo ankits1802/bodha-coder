@@ -73,3 +73,12 @@ def test_a_suspected_diagnosis_is_never_offered_as_yes_or_no():
 
 def test_ruling_out_counts_as_not_agreeing_like_no():
     assert {"No", "Ruled out", "Clinically undetermined", "Other"} == set(NOT_AGREED)
+
+
+def test_doesnt_apply_adds_no_line_even_with_a_reason_and_counts_as_not_agreed():
+    written = {"key": "written:abc", "text": "Please document the HPI if it applies.", "topic": "HPI"}
+    answers = [Answer("dx:N18.30", "Yes", None), Answer("written:abc", "Doesn't apply", "Not seen for this today")]
+
+    assert statement(written, answers[1]) is None
+    assert addendum_body([CKD, written], answers) == "CKD, stable: Yes."
+    assert "Doesn't apply" in NOT_AGREED

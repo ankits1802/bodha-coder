@@ -28,6 +28,13 @@ CRITICAL_RISK = {
     "recommendation": "Document the management options considered and the risk discussed with the patient.",
     "targetSection": "plan",
 }
+FIXING_OUTCOME: DemoOutcome = "cdi_query"
+FOLLOW_UP_FINDING = {
+    "severity": "Medium",
+    "title": "Reason for the follow-up interval not stated",
+    "detail": "The plan sets a return visit without saying what it will check.",
+    "targetSection": "plan",
+}
 _STEPS: dict[DemoOutcome, int] = {"billed_too_high": -1, "billed_too_low": 1}
 _PATIENT = re.compile(
     r"Patient:\s*(?P<name>\S.*?)\s{2,}DOB:\s*(?P<month>\d{2})/(?P<day>\d{2})/(?P<year>\d{4})\s+Sex:\s*(?P<sex>\w+)"
@@ -241,13 +248,31 @@ def _verdict(line: BilledLine, visit: _Visit, note: str) -> dict[str, Any]:
 def _cdi(request: DemoRequest, names: dict[str, str]) -> dict[str, Any]:
     queries = [_query(request, names)] if request.outcome in ASKING_OUTCOMES else []
     return {
-        "specificityGaps": [],
+        "specificityGaps": _gaps(request, names),
         "codeLinkingOpportunities": [],
         "queryRecommendations": queries,
         "overallCDIScore": 70 if queries else 92,
         "summaryGuidance": "Clarify one diagnosis with the provider." if queries else "Documentation is specific.",
         "refinedAssessmentPlan": _refined_plan(names, asking=bool(queries)),
     }
+
+
+def _gaps(request: DemoRequest, names: dict[str, str]) -> list[dict[str, Any]]:
+    subject = next(reversed(names.values()), None)
+    clauses = [part.strip()[:MAX_QUOTE] for part in _CLAUSE.split(request.note) if part.strip()]
+    at = _condition_clause(clauses, subject) if subject else None
+    if request.outcome != FIXING_OUTCOME or subject is None or at is None:
+        return []
+    return [
+        {
+            "finding": f"{subject}: severity and control not stated",
+            "currentDocumentation": clauses[at],
+            "recommendation": "Document the severity and control the visit found.",
+            "rationale": "The note names the condition without its severity or control.",
+            "priority": "Medium",
+            "targetSection": "assessment",
+        }
+    ]
 
 
 def _refined_plan(names: dict[str, str], *, asking: bool) -> str:
@@ -278,7 +303,7 @@ def _audit(request: DemoRequest) -> dict[str, Any]:
         "riskAreas": [CRITICAL_RISK] if risky else [],
         "overallComplianceScore": 58 if risky else 94,
         "auditSummary": "High audit risk in the plan." if risky else "No audit risk found.",
-        "findings": [],
+        "findings": [FOLLOW_UP_FINDING] if request.outcome == FIXING_OUTCOME else [],
     }
 
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MAX_WRITTEN, askBody, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices } from "../askRequest";
+import type { FixItem } from "@/lib/api/types";
+import { MAX_WRITTEN, askBody, heldBack, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices } from "../askRequest";
 import { finding } from "./fixtures";
 
 const STAGE = finding({ kind: "cdi_query", key: "cdiq-1", action: "ask", code_before: null, choice: "ask", title: "What stage is the kidney disease?" });
 const OPTIONS = { channel: "email" as const, hold: true };
+const GAP: FixItem = { key: "gap-1", group: "specificity", text: "Anxiety without its type", finding_key: "gap-1", asked: false, left_out: false };
 
 describe("the ask request", () => {
   it("sends the ticked questions with their wording and the written ones trimmed, counting both", () => {
@@ -35,10 +37,25 @@ describe("the ask request", () => {
   });
 
   it("starts the written questions from what is to fix, else one empty question when Bodha asks nothing", () => {
-    const gap = { key: "gap-1", group: "specificity", text: "Anxiety without its type", finding_key: "gap-1", asked: false } as const;
-    expect(initialWritten([STAGE], [gap])).toEqual([{ id: "fix-gap-1", text: "Anxiety without its type" }]);
+    expect(initialWritten([STAGE], [GAP])).toEqual([{ id: "fix-gap-1", text: "Anxiety without its type", fixKey: "gap-1" }]);
     expect(initialWritten([], [])).toEqual([{ id: "written-0", text: "" }]);
     expect(initialWritten([STAGE], [])).toEqual([]);
+  });
+
+  it("prefills at most ten items to fix and says how many wait", () => {
+    const fixes = Array.from({ length: 13 }, (_, index) => ({ ...GAP, key: `gap-${index}` }));
+    expect(initialWritten([], fixes)).toHaveLength(MAX_WRITTEN);
+    expect(heldBack(fixes)).toBe(3);
+    expect(heldBack(fixes.slice(0, 4))).toBe(0);
+  });
+
+  it("sends an item to fix with its key even in edited words, and leaves out an item removed from the dialog", () => {
+    const signature = { ...GAP, key: "required:Provider signature", group: "missing", text: "Please document the provider signature." } as const;
+    const written = initialWritten([], [GAP, signature]).slice(0, 1).map((draft) => ({ ...draft, text: "Please document the anxiety's type." }));
+    const body = askBody([], {}, written, { ...OPTIONS, prefilled: [GAP, signature] });
+    expect(body.written).toEqual([{ text: "Please document the anxiety's type.", fix_key: "gap-1" }]);
+    expect(body.left_out).toEqual(["required:Provider signature"]);
+    expect(askBody([], {}, initialWritten([], [GAP]), { ...OPTIONS, prefilled: [GAP] }).left_out).toBeUndefined();
   });
 
   it("refuses more written questions than the server takes", () => {

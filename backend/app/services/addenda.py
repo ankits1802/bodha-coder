@@ -14,9 +14,11 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import QUESTIONS_PURPOSE, AddendumRequest, Note, Practice, Provider, utcnow
 from app.services.addendum_text import topic_of
+from app.services.answer_options import answer_options
 from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import record_access
 from app.services.compliance_queries import clear_for_provider, refuse_query_sender
+from app.services.fix_choices import FixInput, fix_questions, leave_out, sent_fixes
 from app.services.note_texts import current_texts, note_texts
 from app.services.note_voids import refuse_voided
 from app.services.placement import current_decisions, current_findings, refresh_placement
@@ -45,12 +47,18 @@ __all__ = [
 
 NO_QUESTION = "choose or write at least one question"
 NOT_EXPIRED = "only an expired request can be asked again"
+SENT_AND_LEFT_OUT = "an item to fix is either sent or left out"
 DIAGNOSIS = "diagnosis"
 SHOWN_QUESTION_FIELDS = ("key", "text", "topic", "section", "context", "options")
 
 
 def shown_questions(questions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{field: question[field] for field in SHOWN_QUESTION_FIELDS if field in question} for question in questions]
+    return [_shown(question) for question in questions]
+
+
+def _shown(question: dict[str, Any]) -> dict[str, Any]:
+    shown = {field: question[field] for field in SHOWN_QUESTION_FIELDS if field in question}
+    return {**shown, "options": answer_options(question)}
 
 
 @dataclass(frozen=True)
@@ -74,11 +82,15 @@ async def create_request(
     *,
     edits: list[QuestionEdit],
     written: Sequence[WrittenInput] = (),
+    left_out: Sequence[str] = (),
     channel: str,
     hold: bool,
 ) -> AddendumRequest:
     note = await _askable_note(db, actor, note_id)
+    if set(left_out) & {item.key for item in written if isinstance(item, FixInput)}:
+        raise Invalid(SENT_AND_LEFT_OUT)
     questions = await _request_questions(db, note, edits, written)
+    await leave_out(db, actor, note, left_out)
     request = await send_request(db, messenger, actor, note, Outgoing(questions, channel, hold))
     record_access(db, actor, "asked provider", note_id=note.id, detail=f"{len(questions)} questions by {channel}")
     await db.commit()
@@ -150,8 +162,10 @@ async def _request_questions(
     own = written_questions(written, open_option=OTHER_ANSWER, note_text=note_text)
     if not edits and not own:
         raise Invalid(NO_QUESTION)
-    await refuse_repeat_queries(db, note, [edit.key for edit in edits] + [item["key"] for item in own])
-    return await _chosen_questions(db, note, edits) + own
+    fixes = await sent_fixes(db, note, written)
+    asked = [key for item in fixes.values() for key in item.asked_keys]
+    await refuse_repeat_queries(db, note, [edit.key for edit in edits] + [item["key"] for item in own] + asked)
+    return await _chosen_questions(db, note, edits) + fix_questions(written, own, fixes)
 
 
 async def _chosen_questions(db: AsyncSession, note: Note, edits: list[QuestionEdit]) -> list[dict[str, Any]]:

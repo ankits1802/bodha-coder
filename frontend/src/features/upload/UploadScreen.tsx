@@ -2,38 +2,29 @@
 
 import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
 import { useUsageTask } from "@/hooks/useUsageTask";
-import { setupSectionPath } from "@/lib/paths";
-import { canUse } from "@/lib/roles";
-import { useSession } from "@/lib/session/useSession";
 import { RecentUploads } from "./components/RecentUploads";
 import { UploadWorkspace } from "./components/UploadWorkspace";
 import { UPLOAD_TEXT } from "./strings";
 import { loadReferences } from "./uploadReferences";
+import { useNoProviders } from "./useNoProviders";
 
 function UploadContent() {
-  const { user } = useSession();
   const references = useRemote("upload:references", loadReferences);
   const [uploads, setUploads] = useState(0);
   const usage = useUsageTask("upload");
-  const canSetUp = canUse(user?.role, "setup");
-  const text = { loading: UPLOAD_TEXT.loading, empty: canSetUp ? UPLOAD_TEXT.noProviders : UPLOAD_TEXT.noProvidersAskAdmin, retry: UPLOAD_TEXT.retry };
-  const setupLink = canSetUp ? (
-    <ButtonLink href={setupSectionPath("providers")} size="sm">
-      {UPLOAD_TEXT.openSetup}
-    </ButtonLink>
-  ) : null;
+  const noProviders = useNoProviders();
+  const text = { loading: UPLOAD_TEXT.loading, empty: noProviders.empty, retry: UPLOAD_TEXT.retry };
   return (
     <>
       <RemoteView
         state={references.state}
         text={text}
         isEmpty={(data) => data.providers.length === 0}
-        emptyAction={setupLink}
+        emptyAction={noProviders.action}
         onRetry={references.reload}
       >
         {(data) => (

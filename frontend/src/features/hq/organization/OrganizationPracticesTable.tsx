@@ -48,7 +48,7 @@ function PracticeRow({ practice, editable, busy, onCombined, onRemove }: RowProp
         />
       </Td>
       <Td>
-        <StatusDot tone={PRACTICE_STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
+        <StatusDot size="cell" tone={PRACTICE_STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
       </Td>
       <Td className="w-10">
         {editable ? (

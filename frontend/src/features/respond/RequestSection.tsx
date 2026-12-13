@@ -5,7 +5,7 @@ import { useAction } from "@/hooks/useAction";
 import type { ProviderRequest } from "@/lib/api/types";
 import { openDocument } from "@/lib/openDocument";
 import { AddendumPreview } from "./AddendumPreview";
-import type { AnswerDraft, RequestDraft } from "./answers";
+import { addsNothing, type AnswerDraft, type RequestDraft } from "./answers";
 import { FixCard } from "./FixCard";
 import { NotePanel } from "./NotePanel";
 import type { NotePlacement } from "./providerNote";
@@ -49,6 +49,7 @@ export function RequestSection({ request, draft, session, note, onChange }: Requ
         preview={autosave.preview}
         wording={draft.wording}
         saveState={autosave.state}
+        addsNothing={addsNothing(request.questions, draft.answers)}
         onWording={(wording) => onChange({ ...draft, wording })}
       />
     </section>

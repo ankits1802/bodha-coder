@@ -32,7 +32,7 @@ export function PlacesTab({ places }: { places: HqPracticePlace[] }) {
                 <Td className="tabular-nums">{place.code}</Td>
                 <Td>{place.name}</Td>
                 <Td>
-                  <StatusDot tone={place.active ? "ok" : "neutral"}>{place.active ? words.active : words.inactive}</StatusDot>
+                  <StatusDot size="cell" tone={place.active ? "ok" : "neutral"}>{place.active ? words.active : words.inactive}</StatusDot>
                 </Td>
                 <Td className={NUMBER_CELL}>{formatCount(place.providers)}</Td>
                 <Td className={NUMBER_CELL}>{formatCount(place.notes)}</Td>

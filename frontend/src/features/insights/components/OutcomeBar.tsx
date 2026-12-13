@@ -34,7 +34,7 @@ export function OutcomeBar({ outcomes }: { outcomes: Outcomes }) {
   const shown = parts.filter((part) => part.value > 0);
   const summary = parts.map((part) => INSIGHTS_TEXT.outcomeShare(part.label, part.share)).join(", ");
   return (
-    <Panel className="flex flex-col gap-3.5 px-5.5 py-5">
+    <Panel inset="card" className="flex flex-col gap-3.5">
       <h2 className="m-0 font-sans text-headline font-semibold tracking-headline">{INSIGHTS_TEXT.outcomesTitle}</h2>
       {shown.length === 0 ? (
         <EmptyState title={INSIGHTS_TEXT.noOutcomes} />

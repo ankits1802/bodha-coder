@@ -1,42 +1,51 @@
-import type { QueryParams } from "@/hooks/useQueryParams";
-import type { FixGroup, FixItem } from "@/lib/api/types";
+import type { FixGroup, FixItem, NoteDetail } from "@/lib/api/types";
+import { MAX_WRITTEN } from "./askRequest";
 
-export const LEAVE_PARAM = "leave";
-const SEPARATOR = ",";
 export const FIX_GROUPS: readonly FixGroup[] = ["finding", "specificity", "necessity", "missing"];
 const MEAT_PREFIX = "meat:";
 
 export interface FixChoices {
-  leftOut: ReadonlySet<string>;
-  toggle: (key: string) => void;
+  savingKey: string | null;
+  error: string | null;
+  toggle: (item: FixItem) => void;
 }
 
-export function leftOutKeys(value: string | null): Set<string> {
-  return new Set((value ?? "").split(SEPARATOR).filter(Boolean).map(decodeURIComponent));
+export interface FixTally {
+  total: number;
+  included: number;
+  toSend: number;
 }
 
-export function leaveParam(keys: ReadonlySet<string>): string | null {
-  return keys.size > 0 ? [...keys].sort().map(encodeURIComponent).join(SEPARATOR) : null;
+export function noteFixes(detail: Partial<Pick<NoteDetail, "fixes">>): FixItem[] {
+  return detail.fixes ?? [];
 }
 
-export function toggledKey(keys: ReadonlySet<string>, key: string): Set<string> {
-  const next = new Set(keys);
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  return next;
-}
-
-export function fixChoices(query: QueryParams): FixChoices {
-  const leftOut = leftOutKeys(query.get(LEAVE_PARAM));
-  return { leftOut, toggle: (key) => query.update({ [LEAVE_PARAM]: leaveParam(toggledKey(leftOut, key)) }) };
+export function isLeftOut(item: FixItem): boolean {
+  return item.left_out === true && !item.asked;
 }
 
 export function openFixes(fixes: FixItem[]): FixItem[] {
   return fixes.filter((item) => !item.asked);
 }
 
-export function includedFixes(fixes: FixItem[], leftOut: ReadonlySet<string>): FixItem[] {
-  return openFixes(fixes).filter((item) => !leftOut.has(item.key));
+export function includedFixes(fixes: FixItem[]): FixItem[] {
+  return openFixes(fixes).filter((item) => !isLeftOut(item));
+}
+
+export function prefilledFixes(fixes: FixItem[]): FixItem[] {
+  return includedFixes(fixes).slice(0, MAX_WRITTEN);
+}
+
+export function askCount(questions: number, fixes: FixItem[]): number {
+  return questions + prefilledFixes(fixes).length;
+}
+
+export function fixTally(fixes: FixItem[], questions: { total: number; included: number; toSend: number }): FixTally {
+  return {
+    total: questions.total + fixes.length,
+    included: questions.included + fixes.filter((item) => !isLeftOut(item)).length,
+    toSend: askCount(questions.toSend, fixes),
+  };
 }
 
 export function fixesIn(fixes: FixItem[], group: FixGroup): FixItem[] {

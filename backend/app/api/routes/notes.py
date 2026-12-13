@@ -23,8 +23,17 @@ from app.api.bodies import (
     VisitTypeBody,
     VoidNotesBody,
 )
-from app.api.request_bodies import AskAgainBody, AskBody, CancelRequestBody, RemindBody, RemindNotesBody
+from app.api.request_bodies import (
+    AskAgainBody,
+    AskBody,
+    CancelRequestBody,
+    FixChoiceBody,
+    RemindBody,
+    RemindNotesBody,
+    WrittenBody,
+)
 from app.api.responses.base import DocumentLink, ExactRoute, file_download, inline_file, private_attachment
+from app.api.responses.document_words import DocumentWords
 from app.api.responses.note_actions import (
     ApprovedNotes,
     AssignedNotes,
@@ -41,7 +50,7 @@ from app.api.responses.note_actions import (
     RequestCreated,
     VoidedNotes,
 )
-from app.api.responses.notes import DocumentWords, NoteDetail
+from app.api.responses.notes import NoteDetail
 from app.api.wiring import Icd, Mail, Sealer, Store
 from app.core.deps import Actor, Db, require
 from app.core.roles import (
@@ -60,6 +69,7 @@ from app.services import (
     approval,
     assignment,
     claim_lines,
+    fix_choices,
     note_changes,
     note_view,
     note_voids,
@@ -67,6 +77,7 @@ from app.services import (
     review_actions,
     separate_visits,
 )
+from app.services.fix_choices import FixInput
 from app.services.note_files import DOCX_TYPE, PDF_TYPE
 from app.services.override_reasons import OverrideReason, checked_reason
 from app.services.records import NewDocument, replace_document
@@ -271,13 +282,39 @@ async def ask(
     note_id: str, body: AskBody, db: Db, mail: Mail, actor: Annotated[Actor, Depends(require(*QUERY_SENDERS))]
 ) -> dict[str, str]:
     edits = [addenda.QuestionEdit(question.key, question.text) for question in body.questions]
-    written = [
-        WrittenInput(item) if isinstance(item, str) else WrittenInput(item.text, item.quote) for item in body.written
-    ]
+    written = [_written(item) for item in body.written]
     request = await addenda.create_request(
-        db, mail, actor, note_id, edits=edits, written=written, channel=body.channel, hold=body.hold
+        db,
+        mail,
+        actor,
+        note_id,
+        edits=edits,
+        written=written,
+        left_out=body.left_out,
+        channel=body.channel,
+        hold=body.hold,
     )
     return {"request_id": request.id}
+
+
+def _written(item: str | WrittenBody) -> WrittenInput:
+    if isinstance(item, str):
+        return WrittenInput(item)
+    if item.fix_key:
+        return FixInput(item.text, item.quote, item.fix_key)
+    return WrittenInput(item.text, item.quote)
+
+
+@router.put("/{note_id}/fixes", response_model=NoteDetail)
+async def choose_fix(
+    note_id: str,
+    body: FixChoiceBody,
+    db: Db,
+    store: Store,
+    actor: Annotated[Actor, Depends(sighted(*QUERY_SENDERS))],
+) -> dict[str, Any]:
+    await fix_choices.choose_fixes(db, actor, note_id, {body.key: body.left_out})
+    return await note_view.note_detail(db, store, actor, note_id)
 
 
 @router.post("/{note_id}/ask-again", response_model=RequestCreated)

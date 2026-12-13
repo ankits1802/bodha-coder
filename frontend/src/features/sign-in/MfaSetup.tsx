@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { AuthTitle } from "@/components/shared/AuthFrame";
 import type { MfaEnrolment } from "@/lib/api/types";
 import { CodeForm } from "./CodeForm";
 import { SIGN_IN_TEXT } from "./strings";
@@ -23,7 +24,7 @@ export function MfaSetup({ enrolment, pending, error, onSubmit, onCancel }: MfaS
   return (
     <div className="flex flex-col gap-5.5">
       <div className="flex flex-col gap-1 text-center">
-        <h2 className="m-0 font-sans text-headline font-semibold tracking-snug">{SIGN_IN_TEXT.setupTitle}</h2>
+        <AuthTitle>{SIGN_IN_TEXT.setupTitle}</AuthTitle>
         <p className="m-0 text-body text-secondary">{SIGN_IN_TEXT.setupPrompt}</p>
       </div>
       <div className="flex flex-col items-center gap-3">

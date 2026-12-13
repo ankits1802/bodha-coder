@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
 import { useCopy } from "@/hooks/useCopy";
@@ -24,9 +25,8 @@ function EarlierAddresses({ intake }: { intake: EmailIntake }) {
   const shown = intake.previous.filter((item) => item.address !== null);
   if (shown.length === 0) return null;
   return (
-    <details className="text-subhead text-secondary">
-      <summary className="cursor-pointer">{words.previous}</summary>
-      <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
+    <Disclosure title={words.previous} aside={shown.length} heading="h4" size="sm">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-subhead text-secondary">
         {shown.map((item) => (
           <li key={`${item.address}-${item.since}`} className="flex flex-wrap justify-between gap-3">
             <span className="break-all">{item.address}</span>
@@ -37,7 +37,7 @@ function EarlierAddresses({ intake }: { intake: EmailIntake }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 

@@ -80,11 +80,11 @@ describe("PracticeCompletionScreen", () => {
     expect(completeIdentitySignup).not.toHaveBeenCalled();
   });
 
-  it("offers a new start when the sign-up has expired", async () => {
+  it("offers a new start when the sign-up link has expired", async () => {
     vi.mocked(getPendingIdentity).mockRejectedValue(new ApiError(401, "unauthorized", "start sign-up again"));
     render(<PracticeCompletionScreen />);
 
-    expect(await screen.findByText("This sign-up has expired.")).toBeInTheDocument();
+    expect(await screen.findByText("This link has expired.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start again" })).toHaveAttribute("href", "/sign-up");
     expect(screen.queryByRole("button", { name: "Create practice" })).not.toBeInTheDocument();
   });

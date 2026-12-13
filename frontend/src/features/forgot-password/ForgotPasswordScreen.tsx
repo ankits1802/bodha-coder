@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { AuthFrame } from "@/components/shared/AuthFrame";
+import { AuthFrame, AuthTitle } from "@/components/shared/AuthFrame";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Field } from "@/components/ui/Field";
@@ -46,9 +46,7 @@ export function ForgotPasswordScreen() {
         <Sent />
       ) : (
         <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-          <h2 className="m-0 text-center font-sans text-headline font-semibold tracking-snug">
-            {FORGOT_PASSWORD_TEXT.title}
-          </h2>
+          <AuthTitle>{FORGOT_PASSWORD_TEXT.title}</AuthTitle>
           <Field label={FORGOT_PASSWORD_TEXT.email} error={invalid ? FORGOT_PASSWORD_TEXT.invalidEmail : null}>
             {(control) => (
               <Input

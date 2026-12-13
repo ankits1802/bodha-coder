@@ -169,3 +169,12 @@ the visit finding's detail under these names, not `detail.tables`:
   section shows.
 - Tests: `frontend/src/features/note-review/__tests__/levelTables.test.tsx` (the real fields, and readings
   without them) and `VisitWhy.test.tsx`.
+
+## Amended by 0118, 2026-12-13
+
+[0118](0118-review-and-provider-fixes.md) changes four things above. An audit finding is worded "Please review and
+document, if it applies to this visit: <title>." and a missing element "Please document the <element> if it applies
+to this visit.", not as statements. What is left out is no longer kept in `?leave=`: Leave out is a decision
+stored on the server (`fix:<key>`, `skip` or `ask`) and lasts past a send. An item sent in edited words carries its
+key (`fix_key`) and is marked Asked, and the same item is never asked twice. The dialog prefills at most ten items
+and says how many wait, so it never opens blocked. A provider may answer a written item Doesn't apply.

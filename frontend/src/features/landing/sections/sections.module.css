@@ -53,8 +53,8 @@
   fill: none;
   stroke: var(--color-ok-text);
   stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
   transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

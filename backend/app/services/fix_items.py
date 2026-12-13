@@ -4,12 +4,15 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.core.security import digest
 from app.services.finding import Finding
 from app.services.written_questions import plain_for_provider, written_key
 
 __all__ = [
     "FINDING",
     "FIX_GROUPS",
+    "FIX_CHOICE_WORDS",
+    "FIX_PREFIX",
     "MEAT_PREFIX",
     "MISSING",
     "NECESSITY",
@@ -17,6 +20,8 @@ __all__ = [
     "REQUIRED_PREFIX",
     "SPECIFICITY",
     "FixItem",
+    "fix_identity",
+    "fix_subject",
     "fix_items",
 ]
 
@@ -25,6 +30,11 @@ SPECIFICITY = "specificity"
 NECESSITY = "necessity"
 MISSING = "missing"
 FIX_GROUPS = (FINDING, SPECIFICITY, NECESSITY, MISSING)
+FIX_PREFIX = "fix:"
+FIX_CHOICE_WORDS = {"skip": "Left out of the provider request", "ask": "Put back in the provider request"}
+NECESSITY_SUBJECT = "Medical necessity"
+IDENTITY_LENGTH = 80
+IDENTITY_DIGITS = 16
 NECESSITY_KEY = "necessity"
 MEAT_PREFIX = "meat:"
 REQUIRED_PREFIX = "required:"
@@ -32,10 +42,14 @@ MEDICAL_NECESSITY = "medical necessity"
 UNSUPPORTED = "unsupported"
 SUSPECTED_PREFIX = "hcc:"
 NECESSITY_TEXT = "Please document the reason for this visit and the clinical need for the care you provided."
+NECESSITY_TOPIC = "Reason for the visit"
 MEAT_TEXT = "Please document whether {name} was monitored, evaluated, assessed or treated at this visit, and how."
 GAP_TEXT = "Please document any further detail you can confirm about “{quote}”."
 GAP_PLAIN = "Please document any further detail you can confirm about the diagnoses in this note."
-REQUIRED_TEXT = "Not found in the note: {element}."
+GAP_TOPIC = "Diagnosis detail"
+FINDING_TEXT = "Please review and document, if it applies to this visit: {title}."
+REQUIRED_TEXT = "Please document the {element} if it applies to this visit."
+EARLIER_REQUIRED_TEXT = "Not found in the note: {element}."
 
 
 @dataclass(frozen=True)
@@ -44,10 +58,40 @@ class FixItem:
     group: str
     text: str
     finding_key: str | None
+    topic: str
+    earlier_text: str | None = None
 
     @property
     def written_key(self) -> str:
         return written_key(self.text)
+
+    @property
+    def identity(self) -> str:
+        return fix_identity(self.key)
+
+    @property
+    def asked_keys(self) -> tuple[str, ...]:
+        earlier = (written_key(self.earlier_text),) if self.earlier_text else ()
+        return (self.identity, self.written_key, *earlier)
+
+
+def fix_identity(key: str) -> str:
+    whole = f"{FIX_PREFIX}{key}"
+    if len(whole) <= IDENTITY_LENGTH:
+        return whole
+    return f"{whole[: IDENTITY_LENGTH - IDENTITY_DIGITS - 1]}~{digest(key)[:IDENTITY_DIGITS]}"
+
+
+def fix_subject(identity: str, titles: Mapping[str, str]) -> str | None:
+    if not identity.startswith(FIX_PREFIX):
+        return None
+    key = identity.removeprefix(FIX_PREFIX)
+    if key.startswith(REQUIRED_PREFIX):
+        return key.removeprefix(REQUIRED_PREFIX)
+    if key == NECESSITY_KEY:
+        return NECESSITY_SUBJECT
+    finding_key = key.removeprefix(MEAT_PREFIX)
+    return titles.get(finding_key, finding_key)
 
 
 def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> list[FixItem]:
@@ -62,34 +106,46 @@ def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> l
 
 
 def _titled(findings: Sequence[Finding], kind: str, group: str) -> list[FixItem]:
-    return [FixItem(item.key, group, " ".join(item.title.split()), item.key) for item in findings if item.kind == kind]
+    return [_finding_item(item, group) for item in findings if item.kind == kind]
+
+
+def _finding_item(finding: Finding, group: str) -> FixItem:
+    earlier = " ".join(finding.title.split())
+    title = earlier.rstrip(".")
+    return FixItem(finding.key, group, FINDING_TEXT.format(title=title), finding.key, title, earlier)
 
 
 def _gaps(findings: Sequence[Finding]) -> list[FixItem]:
-    return [FixItem(item.key, SPECIFICITY, _gap_text(item), item.key) for item in findings if item.kind == "cdi_gap"]
+    return [_gap_item(item) for item in findings if item.kind == "cdi_gap"]
 
 
-def _gap_text(gap: Finding) -> str:
-    quote = next((" ".join(quote.split()) for quote in gap.evidence if quote.strip()), "")
-    worded = GAP_TEXT.format(quote=quote.rstrip(".")) if quote else ""
-    return worded if plain_for_provider(worded) else GAP_PLAIN
+def _gap_item(gap: Finding) -> FixItem:
+    quote = next((" ".join(quote.split()).rstrip(".") for quote in gap.evidence if quote.strip()), "")
+    worded = GAP_TEXT.format(quote=quote) if quote else ""
+    if plain_for_provider(worded):
+        return FixItem(gap.key, SPECIFICITY, worded, gap.key, quote)
+    return FixItem(gap.key, SPECIFICITY, GAP_PLAIN, gap.key, GAP_TOPIC)
 
 
 def _necessity(findings: Sequence[Finding]) -> list[FixItem]:
     risk = next(
         (item for item in findings if item.kind == "audit_risk" and MEDICAL_NECESSITY in item.title.casefold()), None
     )
-    return [FixItem(NECESSITY_KEY, NECESSITY, NECESSITY_TEXT, risk.key)] if risk else []
+    return [FixItem(NECESSITY_KEY, NECESSITY, NECESSITY_TEXT, risk.key, NECESSITY_TOPIC)] if risk else []
 
 
 def _meat(findings: Sequence[Finding]) -> list[FixItem]:
-    return [
-        FixItem(f"{MEAT_PREFIX}{item.key}", NECESSITY, MEAT_TEXT.format(name=" ".join(item.title.split())), item.key)
-        for item in findings
-        if item.kind == "diagnosis"
-        and not item.key.startswith(SUSPECTED_PREFIX)
-        and item.detail.get("status") == UNSUPPORTED
-    ]
+    return [_meat_item(item) for item in findings if _unsupported_diagnosis(item)]
+
+
+def _unsupported_diagnosis(finding: Finding) -> bool:
+    billed = finding.kind == "diagnosis" and not finding.key.startswith(SUSPECTED_PREFIX)
+    return billed and finding.detail.get("status") == UNSUPPORTED
+
+
+def _meat_item(finding: Finding) -> FixItem:
+    name = " ".join(finding.title.split())
+    return FixItem(f"{MEAT_PREFIX}{finding.key}", NECESSITY, MEAT_TEXT.format(name=name), finding.key, name)
 
 
 def _required(audit: Mapping[str, Any] | None) -> list[FixItem]:
@@ -99,11 +155,20 @@ def _required(audit: Mapping[str, Any] | None) -> list[FixItem]:
         for row in rows
         if isinstance(row, Mapping) and not row.get("present")
     ]
-    return [
-        FixItem(f"{REQUIRED_PREFIX}{element}", MISSING, REQUIRED_TEXT.format(element=element), None)
-        for element in missing
-        if element
-    ]
+    return [_required_item(element) for element in missing if element]
+
+
+def _required_item(element: str) -> FixItem:
+    named = element.rstrip(".")
+    lowered = named[:1].lower() + named[1:] if named[1:2].islower() else named
+    return FixItem(
+        f"{REQUIRED_PREFIX}{element}",
+        MISSING,
+        REQUIRED_TEXT.format(element=lowered),
+        None,
+        named,
+        EARLIER_REQUIRED_TEXT.format(element=element),
+    )
 
 
 def _unique(items: Iterable[FixItem]) -> list[FixItem]:

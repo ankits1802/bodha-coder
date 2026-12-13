@@ -1,6 +1,8 @@
 import type { AddendumAnswer, AddendumQuestion, DraftBody, ProviderRequest, SignItemBody } from "@/lib/api/types";
 
 export const OTHER_ANSWER = "Other";
+export const NOT_APPLICABLE = "Doesn't apply";
+const OPEN_OPTIONS: readonly string[] = [OTHER_ANSWER, NOT_APPLICABLE];
 
 export interface AnswerDraft {
   choice: string | null;
@@ -23,11 +25,28 @@ export function draftFor(drafts: Drafts, key: string): AnswerDraft {
 }
 
 export function isOpenQuestion(question: AddendumQuestion): boolean {
-  return question.options.length === 1 && question.options[0] === OTHER_ANSWER;
+  return question.options.includes(OTHER_ANSWER) && question.options.every((option) => OPEN_OPTIONS.includes(option));
 }
 
-export function openAnswer(comment: string): AnswerDraft {
+export function offersNotApplicable(question: AddendumQuestion): boolean {
+  return question.options.includes(NOT_APPLICABLE);
+}
+
+export function isNotApplicable(draft: AnswerDraft): boolean {
+  return draft.choice === NOT_APPLICABLE;
+}
+
+export function openAnswer(comment: string, draft: AnswerDraft = EMPTY_DRAFT): AnswerDraft {
+  if (isNotApplicable(draft)) return { choice: NOT_APPLICABLE, comment };
   return { choice: comment.trim() ? OTHER_ANSWER : null, comment };
+}
+
+export function markedNotApplicable(draft: AnswerDraft, marked: boolean): AnswerDraft {
+  return marked ? { choice: NOT_APPLICABLE, comment: draft.comment } : openAnswer(draft.comment);
+}
+
+export function addsNothing(questions: AddendumQuestion[], drafts: Drafts): boolean {
+  return questions.length > 0 && questions.every((question) => isNotApplicable(draftFor(drafts, question.key)));
 }
 
 export function needsComment(draft: AnswerDraft): boolean {

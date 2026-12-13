@@ -68,10 +68,9 @@ export function GapRow({ gap }: { gap: Finding }) {
     <span className="flex flex-col gap-0.5">
       <span className="font-medium">{gap.title}</span>
       {gap.reasoning ? (
-        <>
-          {" "}
-          <span className="line-clamp-1 text-body text-secondary">{gap.reasoning}</span>
-        </>
+        <span aria-hidden="true" className="line-clamp-1 text-body text-secondary">
+          {gap.reasoning}
+        </span>
       ) : null}
     </span>
   );

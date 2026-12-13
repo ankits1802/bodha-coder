@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AuthFrame } from "@/components/shared/AuthFrame";
+import { AuthFrame, ExpiredLink } from "@/components/shared/AuthFrame";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAction } from "@/hooks/useAction";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
@@ -14,7 +13,7 @@ import { SET_PASSWORD_TEXT } from "./strings";
 
 function NewLink() {
   return (
-    <ButtonLink href={FORGOT_PASSWORD_PATH} variant="plain" size="sm" className="self-center">
+    <ButtonLink href={FORGOT_PASSWORD_PATH} size="sm" className="self-center">
       {SET_PASSWORD_TEXT.newLink}
     </ButtonLink>
   );
@@ -33,14 +32,7 @@ function Content({ token }: { token: string | null | undefined }) {
   }
 
   if (token === undefined) return <LoadingState label={SET_PASSWORD_TEXT.loading} />;
-  if (token === null) {
-    return (
-      <div className="flex flex-col">
-        <ErrorState message={SET_PASSWORD_TEXT.invalidLink} />
-        <NewLink />
-      </div>
-    );
-  }
+  if (token === null) return <ExpiredLink action={{ href: FORGOT_PASSWORD_PATH, label: SET_PASSWORD_TEXT.newLink }} />;
   if (entering) return <LoadingState label={SET_PASSWORD_TEXT.entering} />;
   return (
     <div className="flex flex-col gap-3">

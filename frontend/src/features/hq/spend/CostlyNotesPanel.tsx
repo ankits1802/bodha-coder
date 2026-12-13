@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyValue } from "@/components/ui/EmptyValue";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { CostlyNote, CostlyNotes } from "@/lib/api/types";
@@ -17,14 +18,14 @@ interface CostlyNotesPanelProps {
 function CostlyRow({ note, showPractice }: { note: CostlyNote; showPractice: boolean }) {
   return (
     <Tr>
-      {showPractice ? <Td className="font-medium">{note.practice_name}</Td> : null}
-      <Td>{note.provider_name}</Td>
+      {showPractice ? <Td className="font-medium whitespace-nowrap">{note.practice_name}</Td> : null}
+      <Td className="whitespace-nowrap">{note.provider_name}</Td>
       <Td className="tabular-nums text-secondary">{note.note_id.slice(0, NOTE_ID_LENGTH)}</Td>
       <Td className={NUMBER_CELL}>{formatCount(note.reads)}</Td>
       <Td className={NUMBER_CELL}>{formatCount(note.input_tokens)}</Td>
       <Td className={NUMBER_CELL}>{formatCount(note.output_tokens)}</Td>
       <Td className={`${NUMBER_CELL} font-medium`}>{formatMoney(note.cost_usd)}</Td>
-      <Td className="whitespace-nowrap tabular-nums text-secondary">{note.last_read_at ? formatDateTime(note.last_read_at) : null}</Td>
+      <Td className="whitespace-nowrap tabular-nums text-secondary">{note.last_read_at ? formatDateTime(note.last_read_at) : <EmptyValue />}</Td>
     </Tr>
   );
 }

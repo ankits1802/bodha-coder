@@ -15,9 +15,9 @@ import { DefensePacketButton } from "@/components/shared/defense/DefensePacketBu
 import { ClaimCell } from "./ClaimCell";
 
 function ReviewCell({ changed, held }: { changed: number; held: boolean }) {
-  if (held) return <StatusDot tone="warn">{BILLING_TEXT.heldForConfirmation}</StatusDot>;
-  if (changed > 0) return <StatusDot tone="low">{BILLING_TEXT.changed(formatCount(changed))}</StatusDot>;
-  return <StatusDot tone="ok">{BILLING_TEXT.asBilled}</StatusDot>;
+  if (held) return <StatusDot size="cell" tone="warn">{BILLING_TEXT.heldForConfirmation}</StatusDot>;
+  if (changed > 0) return <StatusDot size="cell" tone="low">{BILLING_TEXT.changed(formatCount(changed))}</StatusDot>;
+  return <StatusDot size="cell" tone="ok">{BILLING_TEXT.asBilled}</StatusDot>;
 }
 
 function ApprovedCell({ row, today }: { row: BillingRow; today: string }) {

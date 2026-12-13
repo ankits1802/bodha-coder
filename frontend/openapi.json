@@ -896,6 +896,10 @@
             ],
             "title": "Model"
           },
+          "outdated": {
+            "title": "Outdated",
+            "type": "boolean"
+          },
           "payer_changed": {
             "title": "Payer Changed",
             "type": "boolean"
@@ -938,7 +942,8 @@
           "cdi",
           "audit",
           "mips_scope",
-          "payer_changed"
+          "payer_changed",
+          "outdated"
         ],
         "title": "AnalysisView",
         "type": "object"
@@ -1245,6 +1250,16 @@
             "default": true,
             "title": "Hold",
             "type": "boolean"
+          },
+          "left_out": {
+            "items": {
+              "maxLength": 400,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Left Out",
+            "type": "array"
           },
           "questions": {
             "items": {
@@ -9329,6 +9344,27 @@
         "title": "FirstRun",
         "type": "object"
       },
+      "FixChoiceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "left_out": {
+            "title": "Left Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "left_out"
+        ],
+        "title": "FixChoiceBody",
+        "type": "object"
+      },
       "FixItem": {
         "additionalProperties": false,
         "properties": {
@@ -9361,6 +9397,10 @@
             "title": "Key",
             "type": "string"
           },
+          "left_out": {
+            "title": "Left Out",
+            "type": "boolean"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -9371,7 +9411,8 @@
           "group",
           "text",
           "finding_key",
-          "asked"
+          "asked",
+          "left_out"
         ],
         "title": "FixItem",
         "type": "object"
@@ -24477,6 +24518,19 @@
       "WrittenBody": {
         "additionalProperties": false,
         "properties": {
+          "fix_key": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix Key"
+          },
           "quote": {
             "anyOf": [
               {
@@ -38172,6 +38226,104 @@
           }
         },
         "summary": "Document Words",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/{note_id}/fixes": {
+      "put": {
+        "operationId": "choose_fix_api_notes__note_id__fixes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixChoiceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Choose Fix",
         "tags": [
           "notes"
         ]

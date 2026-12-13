@@ -1,13 +1,22 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
+export type PanelInset = "none" | "card" | "statement";
+
 interface PanelProps extends HTMLAttributes<HTMLElement> {
   as?: "section" | "div" | "article" | "nav" | "aside";
+  inset?: PanelInset;
   children: ReactNode;
 }
 
-export function Panel({ as: Tag = "section", className = "", children, ...rest }: PanelProps) {
+const INSETS: Record<PanelInset, string> = {
+  none: "",
+  card: "px-5 py-4.5",
+  statement: "px-7 py-9",
+};
+
+export function Panel({ as: Tag = "section", inset = "none", className = "", children, ...rest }: PanelProps) {
   return (
-    <Tag className={`overflow-hidden rounded-panel bg-surface shadow-panel ${className}`} {...rest}>
+    <Tag className={`overflow-hidden rounded-panel bg-surface shadow-panel ${INSETS[inset]} ${className}`} {...rest}>
       {children}
     </Tag>
   );

@@ -12,7 +12,7 @@ import { downloadWordOriginal, voidNotes } from "@/lib/api/notes";
 import type { NoteHeader } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
 import { VOID_REASON_MAX, VOID_REASON_MIN } from "@/lib/validation";
-import type { ReviewPermissions } from "../permissions";
+import type { ReadAgainReason, ReviewPermissions } from "../permissions";
 import { REVIEW_TEXT } from "../strings";
 import { AssigneeControl } from "./AssigneeControl";
 import { PayerSelect } from "./PayerSelect";
@@ -20,6 +20,7 @@ import { PayerSelect } from "./PayerSelect";
 interface NoteToolsProps {
   note: NoteHeader;
   permissions: ReviewPermissions;
+  readAgain: ReadAgainReason | null;
   readAgainPending: boolean;
   onVisitType: (visitType: string) => void;
   onReadAgain: () => void;
@@ -35,7 +36,7 @@ const VOID_TEXT = {
   invalid: words.voidTooShort,
 };
 
-export function NoteTools({ note, permissions, readAgainPending, onVisitType, onReadAgain, onChanged }: NoteToolsProps) {
+export function NoteTools({ note, permissions, readAgain, readAgainPending, onVisitType, onReadAgain, onChanged }: NoteToolsProps) {
   const router = useRouter();
   const [voiding, setVoiding] = useState(false);
   const visitTypes: readonly string[] = VISIT_TYPES.includes(note.visit_type as (typeof VISIT_TYPES)[number])
@@ -55,9 +56,9 @@ export function NoteTools({ note, permissions, readAgainPending, onVisitType, on
         />
       ) : null}
       {permissions.setPayer ? <PayerSelect noteId={note.id} payer={note.payer} onChanged={onChanged} /> : null}
-      {permissions.readAgain ? (
+      {permissions.readAgain && readAgain ? (
         <Button size="sm" onClick={onReadAgain} pending={readAgainPending}>
-          {words.readAgain}
+          {words.readAgain[readAgain]}
         </Button>
       ) : null}
       {note.word_original ? (

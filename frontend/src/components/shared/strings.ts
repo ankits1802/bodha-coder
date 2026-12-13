@@ -9,6 +9,7 @@ export const SHARED_TEXT = {
   expandSidebar: "Expand sidebar",
   brand: "Bodha Assure",
   tagline: "Clinical coding review",
+  expiredLink: "This link has expired.",
   platformAdministration: "Platform administration",
   practiceSwitcher: { label: (name: string) => `Practice: ${name}` },
   password: { show: "Show password", hide: "Hide password" },

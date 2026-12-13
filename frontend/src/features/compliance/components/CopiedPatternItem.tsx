@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { FoldChevron } from "@/components/ui/Chevron";
+import { FoldButton } from "@/components/ui/FoldButton";
 import type { CopiedPattern } from "@/lib/api/types";
 import { patternFacts } from "../copiedText";
 import { COMPLIANCE_TEXT } from "../strings";
@@ -19,19 +19,12 @@ export function CopiedPatternItem({ pattern, providerId }: CopiedPatternItemProp
   const detailId = useId();
   return (
     <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={detailId}
-        onClick={() => setOpen(!open)}
-        className="flex w-full flex-wrap items-center gap-x-4 gap-y-1.5 py-3 pr-4.5 pl-8 text-left hover:bg-row-hover"
-      >
+      <FoldButton open={open} controls={detailId} onToggle={() => setOpen(!open)} className="py-3 pr-4.5 pl-8">
         <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <span className="font-semibold">{words.sections[pattern.section]}</span>
           <span className="text-subhead text-secondary">{patternFacts(pattern).join(" · ")}</span>
         </span>
-        <FoldChevron open={open} />
-      </button>
+      </FoldButton>
       <div id={detailId} hidden={!open}>
         {open ? <CopiedPatternDetail clusterId={pattern.cluster_id} providerId={providerId} /> : null}
       </div>

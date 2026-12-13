@@ -9,7 +9,7 @@ interface LinkRowProps extends Omit<ComponentProps<typeof Link>, "className" | "
 
 export function LinkRow({ className = "px-4.5 py-3.5", children, ...rest }: LinkRowProps) {
   return (
-    <Link className={`flex items-center gap-4 hover:bg-row-hover ${className}`} {...rest}>
+    <Link className={`flex items-center gap-4 hover:bg-row-hover focus-visible:-outline-offset-2 ${className}`} {...rest}>
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">{children}</span>
       <Chevron />
     </Link>

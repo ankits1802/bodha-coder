@@ -75,4 +75,26 @@ describe("MEAT by element", () => {
     await user.click(toggle);
     expect(within(toggle.closest("li") as HTMLElement).getByText("Statin continued.")).toBeInTheDocument();
   });
+
+  it("reads each element line once, with its state said once", async () => {
+    const user = userEvent.setup();
+    renderList([DIABETES]);
+    await user.click(toggleOf("Type 2 diabetes"));
+    const row = screen.getByRole("button", { name: /^Type 2 diabetes / }).closest("li") as HTMLElement;
+    const lines = within(row).getAllByRole("listitem").filter((line) => /^(Monitor|Evaluate|Assess|Treat)/.test(line.textContent ?? ""));
+    expect(lines.map((line) => line.textContent)).toEqual([
+      "MonitorNot documented",
+      "Evaluate, met“A1c 8.4 on 11/02”",
+      "Assess, met“Type 2 diabetes with hyperglycemia”",
+      "TreatNot found in the note“increase metformin to 2000 mg”",
+    ]);
+  });
+
+  it("opens a condition with no sentence, marks or quotes to a short line instead of nothing", async () => {
+    const user = userEvent.setup();
+    const bare = finding({ key: "dx:I10", code_before: "I10", title: "Hypertension", evidence: [], detail: { status: "supported" } });
+    renderList([bare]);
+    await user.click(toggleOf("Hypertension"));
+    expect(screen.getByText("No further detail")).toBeInTheDocument();
+  });
 });

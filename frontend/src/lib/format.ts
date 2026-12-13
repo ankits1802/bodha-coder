@@ -52,6 +52,8 @@ const DAY_FORMATS: Record<DayStyle, Intl.DateTimeFormat> = {
 
 export const WEEK_STARTS_ON = 1;
 
+const SHORT_MONTH_LETTERS = 3;
+
 const REFERENCE_YEAR = 2000;
 const REFERENCE_SUNDAY = { year: 2023, monthIndex: 11, day: 31 } as const;
 
@@ -129,10 +131,18 @@ export function formatSeconds(seconds: number | null): string {
   return formatMinutes(seconds / 60);
 }
 
+function writtenDay(format: Intl.DateTimeFormat, moment: Date): string {
+  const short = format.resolvedOptions().month === "short";
+  return format
+    .formatToParts(moment)
+    .map((part) => (short && part.type === "month" ? part.value.slice(0, SHORT_MONTH_LETTERS) : part.value))
+    .join("");
+}
+
 export function formatCalendarDay(isoDate: string | null, style: DayStyle = "short"): string {
   if (isoDate === null) return FORMAT_WORDS.empty;
   const local = localDateFromIso(isoDate);
-  return local ? DAY_FORMATS[style].format(local).replace(",", "") : isoDate;
+  return local ? writtenDay(DAY_FORMATS[style], local).replace(",", "") : isoDate;
 }
 
 function monthFromName(word: string): number | null {
@@ -164,7 +174,7 @@ export function formatMonthYear(year: number, month: number): string {
 }
 
 export function formatDay(moment: Date, style: DayStyle = "short"): string {
-  return DAY_FORMATS[style].format(moment);
+  return writtenDay(DAY_FORMATS[style], moment);
 }
 
 export function formatTime(instant: string | Date): string {
@@ -172,12 +182,12 @@ export function formatTime(instant: string | Date): string {
 }
 
 export function formatInstantDay(instant: string): string {
-  return shortDay.format(new Date(instant));
+  return writtenDay(shortDay, new Date(instant));
 }
 
 export function formatDateTime(instant: string): string {
   const moment = new Date(instant);
-  return `${shortDay.format(moment)}, ${timeOfDay.format(moment)}`;
+  return `${writtenDay(shortDay, moment)}, ${timeOfDay.format(moment)}`;
 }
 
 export interface DueIn {
@@ -200,7 +210,7 @@ export function formatSince(instant: string, now: Date = new Date()): string {
   if (passed < HOUR) return `${Math.round(passed / MINUTE)} min ago`;
   if (passed < DAY && moment.getDate() === now.getDate()) return `${Math.round(passed / HOUR)} h ago`;
   if (passed < 2 * DAY) return FORMAT_WORDS.yesterday;
-  return shortDay.format(moment);
+  return writtenDay(shortDay, moment);
 }
 
 export function initialsOf(name: string): string {

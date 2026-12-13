@@ -2,11 +2,14 @@ import json
 import re
 
 from app.ai.audit import AuditChecklistOutput, AuditFinding, RequiredElement, RiskArea
+from tests.api.return_helpers import compliance_member
 from tests.api.review_helpers import note_detail, provider_requests, provider_session
 from tests.builders import marisol_report, reviewed_note
 
-UNADDRESSED = "A prescribed medication is not addressed in the plan"
-UNSIGNED = "Not found in the note: Provider signature."
+UNADDRESSED_TITLE = "A prescribed medication is not addressed in the plan"
+UNADDRESSED = f"Please review and document, if it applies to this visit: {UNADDRESSED_TITLE}."
+UNSIGNED = "Please document the provider signature if it applies to this visit."
+UNSIGNED_BEFORE_0118 = "Not found in the note: Provider signature."
 RISK_LABEL = "Exam cloned from the last visit"
 CODE = re.compile(r"\b(?:\d{4}[0-9FTU]|[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4})?)\b")
 
@@ -20,7 +23,7 @@ def _report():
         overallComplianceScore=70,
         auditSummary="Unsigned.",
         findings=[
-            AuditFinding(title=UNADDRESSED, detail="Metformin is listed and not addressed.", severity="High"),
+            AuditFinding(title=UNADDRESSED_TITLE, detail="Metformin is listed and not addressed.", severity="High"),
             AuditFinding(title="E11.65 is billed without a plan", detail="Coded."),
             AuditFinding(title="Documentation does not support a high-level visit", detail="Level."),
             AuditFinding(title="Upcoding pattern in the plan", detail="Pattern."),
@@ -65,3 +68,87 @@ async def test_the_provider_reads_each_item_sent_and_nothing_a_coder_keeps_to_th
     assert not CODE.search(shown)
     forbidden = (RISK_LABEL, "High", "Critical", "$", "Metformin is listed", "high-level", "Upcoding", "billed")
     assert not any(word in shown for word in forbidden)
+
+
+async def _send_fixes(harness, practice, note_id: str, fixes: list[tuple[str, str]], left_out: tuple[str, ...] = ()):
+    written = [{"text": text, "fix_key": key} for key, text in fixes]
+    body = {"questions": [], "written": written, "left_out": list(left_out), "channel": "email"}
+    return await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=body)
+
+
+async def _leave_out(harness, practice, note_id: str, key: str, left_out: bool):
+    body = {"key": key, "left_out": left_out}
+    return await harness.client.put(f"/api/notes/{note_id}/fixes", headers=practice.admin, json=body)
+
+
+async def test_an_item_sent_in_edited_words_is_asked_and_one_removed_from_the_dialog_is_left_out(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    finding, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    edited = "Please document how the metformin was addressed at this visit."
+
+    sent = await _send_fixes(harness, practice, note_id, [(finding["key"], edited)], (signature["key"],))
+
+    assert sent.status_code == 200, sent.text
+    after = (await note_detail(harness, practice, note_id))["fixes"]
+    assert [(item["asked"], item["left_out"]) for item in after] == [(True, False), (False, True)]
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+    [question] = request["questions"]
+    assert (question["text"], question["topic"]) == (edited, UNADDRESSED_TITLE)
+    assert question["options"] == ["Other", "Doesn't apply"]
+
+
+async def test_the_same_item_is_never_asked_twice_even_in_other_words(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    finding, _ = (await note_detail(harness, practice, note_id))["fixes"]
+    assert (await _send_fixes(harness, practice, note_id, [(finding["key"], finding["text"])])).status_code == 200
+
+    again = await _send_fixes(harness, practice, note_id, [(finding["key"], "Was the metformin dose reviewed?")])
+    unknown = await _send_fixes(harness, practice, note_id, [("required:Nothing here", "Please document it.")])
+
+    assert (again.status_code, again.json()["message"].startswith("These questions were already sent")) == (409, True)
+    assert unknown.status_code == 422
+    assert len((await note_detail(harness, practice, note_id))["requests"]) == 1
+
+
+async def test_leave_out_is_kept_on_the_server_and_can_be_undone_until_the_item_is_sent(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    finding, signature = (await note_detail(harness, practice, note_id))["fixes"]
+
+    left = await _leave_out(harness, practice, note_id, signature["key"], True)
+    assert left.status_code == 200, left.text
+    assert [item["left_out"] for item in left.json()["fixes"]] == [False, True]
+    back = await _leave_out(harness, practice, note_id, signature["key"], False)
+    assert [item["left_out"] for item in back.json()["fixes"]] == [False, False]
+    decisions = (await note_detail(harness, practice, note_id))["history"]["decisions"]
+    assert [(row["key"], row["choice"]) for row in decisions] == [
+        ("fix:required:Provider signature", "skip"),
+        ("fix:required:Provider signature", "ask"),
+    ]
+
+    assert (await _ask(harness, practice, note_id, [finding["text"]])).status_code == 200
+    refused = await _leave_out(harness, practice, note_id, finding["key"], True)
+    assert refused.status_code == 409
+    assert (await _leave_out(harness, practice, note_id, "required:Nothing here", True)).status_code == 422
+
+
+async def test_an_item_asked_in_its_wording_before_0118_still_counts_as_asked(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+
+    assert (await _ask(harness, practice, note_id, [UNSIGNED_BEFORE_0118])).status_code == 200
+
+    fixes = (await note_detail(harness, practice, note_id))["fixes"]
+    assert [(item["text"], item["asked"]) for item in fixes] == [(UNADDRESSED, False), (UNSIGNED, True)]
+
+
+async def test_only_those_who_may_ask_about_the_note_leave_an_item_out(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    _, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    compliance = await compliance_member(harness, practice)
+
+    refused = await harness.client.put(
+        f"/api/notes/{note_id}/fixes", headers=compliance, json={"key": signature["key"], "left_out": True}
+    )
+
+    assert refused.status_code == 403
+    assert [item["left_out"] for item in (await note_detail(harness, practice, note_id))["fixes"]] == [False, False]

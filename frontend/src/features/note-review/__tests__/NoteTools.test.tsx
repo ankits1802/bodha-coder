@@ -39,7 +39,7 @@ function header(wordOriginal: boolean): NoteHeader {
 }
 
 function renderTools(note: NoteHeader, permissions: ReviewPermissions = NOTHING) {
-  return render(<NoteTools note={note} permissions={permissions} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+  return render(<NoteTools note={note} permissions={permissions} readAgain={null} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
 }
 
 describe("NoteTools downloads", () => {
@@ -53,7 +53,7 @@ describe("NoteTools downloads", () => {
     const { rerender } = renderTools(header(false));
     expect(screen.queryByRole("button", { name: WORD })).not.toBeInTheDocument();
 
-    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} readAgainPending={false} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: WORD })).toBeInTheDocument();
   });
@@ -86,5 +86,19 @@ describe("NoteTools downloads", () => {
 
     await vi.waitFor(() => expect(saveFile).toHaveBeenCalledWith(DOCX, "bodha-audit-package.zip"));
     expect(downloadAuditPackage).toHaveBeenCalledWith("note-1");
+  });
+});
+
+describe("NoteTools read again", () => {
+  it("names the read again for what changed since the note was read", () => {
+    const onReadAgain = vi.fn();
+    const permissions = { ...NOTHING, readAgain: true };
+    const { rerender } = render(
+      <NoteTools note={header(false)} permissions={permissions} readAgain="prompt" readAgainPending={false} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
+    expect(onReadAgain).toHaveBeenCalledTimes(1);
+    rerender(<NoteTools note={header(false)} permissions={permissions} readAgain="payer" readAgainPending={false} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Read again with this payor" })).toBeInTheDocument();
   });
 });

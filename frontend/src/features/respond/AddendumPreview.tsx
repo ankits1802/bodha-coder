@@ -10,6 +10,7 @@ interface AddendumPreviewProps {
   preview: string | null;
   wording: string | null;
   saveState: SaveState;
+  addsNothing?: boolean;
   onWording: (wording: string | null) => void;
 }
 
@@ -20,9 +21,9 @@ const SAVE_WORDS: Record<SaveState, string | null> = {
   failed: RESPOND_TEXT.notSaved,
 };
 
-function Wording({ preview, wording, onWording }: Omit<AddendumPreviewProps, "saveState">) {
+function Wording({ preview, wording, addsNothing = false, onWording }: Omit<AddendumPreviewProps, "saveState">) {
   if (preview === null && wording === null) {
-    return <p className="m-0 text-body text-secondary">{RESPOND_TEXT.previewEmpty}</p>;
+    return <p className="m-0 text-body text-secondary">{addsNothing ? RESPOND_TEXT.nothingAdded : RESPOND_TEXT.previewEmpty}</p>;
   }
   if (wording === null) {
     return (
@@ -49,17 +50,17 @@ function Wording({ preview, wording, onWording }: Omit<AddendumPreviewProps, "sa
   );
 }
 
-export function AddendumPreview({ preview, wording, saveState, onWording }: AddendumPreviewProps) {
+export function AddendumPreview({ preview, wording, saveState, addsNothing, onWording }: AddendumPreviewProps) {
   const saveWord = SAVE_WORDS[saveState];
   return (
-    <Panel aria-label={RESPOND_TEXT.previewTitle} className="flex flex-col gap-3 px-5 py-4.5">
+    <Panel aria-label={RESPOND_TEXT.previewTitle} inset="card" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="m-0 font-sans text-caption font-semibold text-tertiary">{RESPOND_TEXT.previewTitle}</h3>
         <span role="status" className="text-footnote text-secondary">
           {saveWord}
         </span>
       </div>
-      <Wording preview={preview} wording={wording} onWording={onWording} />
+      <Wording preview={preview} wording={wording} addsNothing={addsNothing} onWording={onWording} />
     </Panel>
   );
 }

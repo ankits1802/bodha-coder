@@ -55,7 +55,7 @@ function ElementLine({ element }: { element: MeatElement }) {
       <StateMark state={MARKS[element.state]} />
       <span className={`min-h-6 pt-0.5 text-subhead font-semibold ${TEXTS[element.state]}`}>
         {WORDS.elements[element.name]}
-        {element.state === "not_found" ? null : <span className="sr-only">{`, ${WORDS.elementStates[element.state]}`}</span>}
+        {element.state === "met" && element.quote ? <span className="sr-only">{`, ${WORDS.elementStates.met}`}</span> : null}
       </span>
       <span className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
         <ElementText element={element} />

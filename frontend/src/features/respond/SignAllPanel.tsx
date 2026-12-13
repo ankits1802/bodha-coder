@@ -43,7 +43,7 @@ export function SignAllPanel({ requests, drafts, providerName, remembered, sessi
   }
 
   return (
-    <Panel aria-label={RESPOND_TEXT.signAll(requests.length)} className="flex flex-col gap-3.5 px-5 py-4.5">
+    <Panel aria-label={RESPOND_TEXT.signAll(requests.length)} inset="card" className="flex flex-col gap-3.5">
       <ProviderSignature signing={signing} disabled={sign.pending} />
       <label className="flex cursor-pointer items-center gap-3 text-body">
         <input

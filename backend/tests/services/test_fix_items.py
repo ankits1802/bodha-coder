@@ -1,6 +1,6 @@
 from app.services.finding import Finding
-from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_items
-from app.services.written_questions import written_question
+from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_identity, fix_items, fix_subject
+from app.services.written_questions import written_key, written_question
 
 AUDIT_FINDING = Finding(
     "audit_finding", "finding:0", "info", "A prescribed medication is not addressed in the plan", ""
@@ -29,13 +29,17 @@ GAP_WORDS = "Please document any further detail you can confirm about “Anxiety
 MEAT_WORDS = (
     "Please document whether Generalized pain was monitored, evaluated, assessed or treated at this visit, and how."
 )
+FINDING_WORDS = (
+    "Please review and document, if it applies to this visit: A prescribed medication is not addressed in the plan."
+)
+SIGNATURE_WORDS = "Please document the provider signature if it applies to this visit."
 
 
 def test_each_kind_of_item_becomes_one_line_in_its_group_in_order():
     items = fix_items([SUPPORTED, UNSUPPORTED, NECESSITY_RISK, GAP, AUDIT_FINDING, OTHER_RISK], AUDIT)
 
     assert [(item.key, item.group, item.text, item.finding_key) for item in items] == [
-        ("finding:0", FINDING, "A prescribed medication is not addressed in the plan", "finding:0"),
+        ("finding:0", FINDING, FINDING_WORDS, "finding:0"),
         ("gap-1", SPECIFICITY, GAP_WORDS, "gap-1"),
         (
             "necessity",
@@ -44,8 +48,47 @@ def test_each_kind_of_item_becomes_one_line_in_its_group_in_order():
             "risk-1",
         ),
         ("meat:dx:R52", NECESSITY, MEAT_WORDS, "dx:R52"),
-        ("required:Provider signature", MISSING, "Not found in the note: Provider signature.", None),
+        ("required:Provider signature", MISSING, SIGNATURE_WORDS, None),
     ]
+
+
+def test_every_item_asks_the_provider_and_labels_its_addendum_line_with_its_subject():
+    items = fix_items([UNSUPPORTED, NECESSITY_RISK, GAP, AUDIT_FINDING], AUDIT)
+
+    assert all(item.text.startswith("Please ") for item in items)
+    assert [item.topic for item in items] == [
+        "A prescribed medication is not addressed in the plan",
+        "Anxiety with increased agitation",
+        "Reason for the visit",
+        "Generalized pain",
+        "Provider signature",
+    ]
+
+
+def test_an_acronym_element_keeps_its_capitals():
+    audit = {"requiredElements": [{"element": "HPI", "present": False}]}
+
+    assert [item.text for item in fix_items([], audit)] == ["Please document the HPI if it applies to this visit."]
+
+
+def test_items_worded_before_0118_still_count_as_asked_under_their_earlier_wording():
+    [finding, required] = fix_items([AUDIT_FINDING], AUDIT)
+
+    assert finding.asked_keys == (
+        "fix:finding:0",
+        written_key(FINDING_WORDS),
+        written_key("A prescribed medication is not addressed in the plan"),
+    )
+    assert required.asked_keys[-1] == written_key("Not found in the note: Provider signature.")
+
+
+def test_a_long_item_key_is_cut_to_eighty_characters_and_stays_unique():
+    first, second = "required:" + "a" * 100, "required:" + "a" * 99 + "b"
+
+    assert fix_identity("necessity") == "fix:necessity"
+    assert len(fix_identity(first)) == len(fix_identity(second)) == 80
+    assert fix_identity(first) != fix_identity(second)
+    assert fix_identity(first).startswith("fix:required:aaa")
 
 
 def test_a_gap_asks_about_the_notes_own_words_and_never_offers_the_diagnosis_bodha_would_code():
@@ -82,3 +125,13 @@ def test_the_same_wording_twice_is_offered_once_and_keyed_as_the_written_questio
 
     assert item.key == "finding:0"
     assert item.written_key == written_question(item.text).key == written_question(item.text.upper()).key
+
+
+def test_a_left_out_item_is_named_by_its_subject_in_records():
+    titles = {"dx:R52": "Generalized pain", "finding:0": "A prescribed medication is not addressed in the plan"}
+
+    assert fix_subject("fix:required:Provider signature", titles) == "Provider signature"
+    assert fix_subject("fix:meat:dx:R52", titles) == "Generalized pain"
+    assert fix_subject("fix:necessity", titles) == "Medical necessity"
+    assert fix_subject("fix:finding:0", titles) == "A prescribed medication is not addressed in the plan"
+    assert fix_subject("dx:R52", titles) is None

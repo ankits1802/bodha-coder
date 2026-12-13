@@ -16,7 +16,6 @@ export const SIGN_UP_TEXT = {
   loading: "Loading",
   retry: "Try again",
   unavailable: "Self sign-up is not available.",
-  expired: "This sign-up has expired.",
   startAgain: "Start again",
   join: {
     title: (practice: string) => `Join ${practice}`,
@@ -26,7 +25,6 @@ export const SIGN_UP_TEXT = {
     startOwn: (practice: string) => `Start ${practice}`,
     requested: (practice: string) => `Request sent to ${practice}`,
     checkEmail: "Check your email",
-    expired: "This link has expired.",
     nameRequired: "Enter your name.",
   },
   errors: {

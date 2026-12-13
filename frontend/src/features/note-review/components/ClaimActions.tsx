@@ -23,7 +23,7 @@ export interface ClaimActionsProps {
 
 const WORDS = REVIEW_TEXT.actions;
 const WIDE_ONLY = "max-sm:hidden";
-const SNUG = "max-sm:px-3";
+const MAIN = "max-sm:h-auto max-sm:min-h-9 max-sm:w-full max-sm:px-3 max-sm:py-1.5 max-sm:whitespace-normal max-sm:leading-tight";
 
 function WideHint({ shortcut, onPrimary }: { shortcut: ShortcutId; onPrimary: boolean }) {
   return (
@@ -39,7 +39,7 @@ function askLabel(questionCount: number): string {
 
 function AskButton({ onAsk, questionCount, className = "" }: Pick<ClaimActionsProps, "onAsk" | "questionCount"> & { className?: string }) {
   return (
-    <Button variant="secondary" className={`${SNUG} ${className}`} onClick={onAsk}>
+    <Button variant="secondary" className={`${MAIN} ${className}`} onClick={onAsk}>
       {askLabel(questionCount)} <WideHint shortcut="askProvider" onPrimary={false} />
     </Button>
   );
@@ -55,11 +55,11 @@ function ComplianceButtons({ detail, permissions, actions, onKeep, onAsk, questi
   const supported = em?.code_after ?? null;
   return (
     <>
-      <Button variant="plain" className={`text-secondary ${SNUG}`} onClick={onKeep} disabled={actions.pending}>
+      <Button variant="plain" className={`text-secondary ${MAIN}`} onClick={onKeep} disabled={actions.pending}>
         {billed ? WORDS.keepBilled(billed) : WORDS.keepPlain}
       </Button>
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} className={WIDE_ONLY} /> : null}
-      <Button variant="primary" className={SNUG} onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
+      <Button variant="primary" className={MAIN} onClick={() => void actions.decideCompliance("confirm", null)} pending={actions.pending}>
         {supported ? WORDS.confirm(supported) : WORDS.confirmPlain}
       </Button>
     </>
@@ -72,7 +72,7 @@ function CoderButtons({ detail, permissions, actions, questionCount, onAsk }: Om
     <>
       {permissions.ask ? <AskButton onAsk={onAsk} questionCount={questionCount} /> : null}
       {permissions.approve ? (
-        <Button variant="primary" className={SNUG} data-target={APPROVE_TARGET} onClick={() => void actions.approve()} pending={actions.pending}>
+        <Button variant="primary" className={MAIN} data-target={APPROVE_TARGET} onClick={() => void actions.approve()} pending={actions.pending}>
           {code ? WORDS.approveCode(code) : WORDS.approve} <WideHint shortcut="approve" onPrimary />
         </Button>
       ) : null}
@@ -91,7 +91,7 @@ function heldByCompliance({ detail, permissions }: Pick<ClaimActionsProps, "deta
   return detail.note.status === "ready" && detail.note.lane === "compliance" && !permissions.compliance;
 }
 
-export function ClaimActions(props: ClaimActionsProps) {
+export function ClaimMinorActions(props: ClaimActionsProps) {
   const { permissions, onFlag } = props;
   const more = moreItems(props);
   return (
@@ -107,8 +107,12 @@ export function ClaimActions(props: ClaimActionsProps) {
           {WORDS.flag}
         </Button>
       ) : null}
-      {permissions.compliance ? <ComplianceButtons {...props} /> : null}
-      {!permissions.compliance && (permissions.approve || permissions.ask) ? <CoderButtons {...props} /> : null}
     </>
   );
+}
+
+export function ClaimMainActions(props: ClaimActionsProps) {
+  const { permissions } = props;
+  if (permissions.compliance) return <ComplianceButtons {...props} />;
+  return permissions.approve || permissions.ask ? <CoderButtons {...props} /> : null;
 }

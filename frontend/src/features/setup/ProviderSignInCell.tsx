@@ -54,7 +54,7 @@ export function ProviderSignInCell({ provider, onChanged }: ProviderSignInCellPr
 
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {provider.sign_in ? <StatusDot tone={TONES[provider.sign_in]}>{WORDS.states[provider.sign_in]}</StatusDot> : null}
+      {provider.sign_in ? <StatusDot size="cell" tone={TONES[provider.sign_in]}>{WORDS.states[provider.sign_in]}</StatusDot> : null}
       {step ? (
         <Button
           variant="plain"

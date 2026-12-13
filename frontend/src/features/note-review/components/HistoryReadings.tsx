@@ -1,7 +1,8 @@
 import { CodeList } from "@/components/shared/CodeList";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
-import type { AnalysisStatus, DecisionRecord, NoteDetail, OverrideReason } from "@/lib/api/types";
+import type { AnalysisStatus, Choice, DecisionRecord, NoteDetail, OverrideReason } from "@/lib/api/types";
 import { codeLabel } from "../findings";
+import { noteFixes } from "../fixChoices";
 import { REVIEW_TEXT } from "../strings";
 import { HistoryEntry, HistoryList, joinMeta } from "./HistoryEntry";
 
@@ -71,6 +72,15 @@ export function CodeRevisions({ detail }: { detail: NoteDetail }) {
   );
 }
 
+const FIX_KEY = "fix:";
+const FIX_CHOICES: Partial<Record<Choice, string>> = REVIEW_TEXT.fix.history;
+
+function choiceWords(decision: DecisionRecord): string | null {
+  if (decision.pointers) return null;
+  const fixWords = decision.key.startsWith(FIX_KEY) ? FIX_CHOICES[decision.choice] : undefined;
+  return fixWords ?? words.chose(REVIEW_TEXT.choices[decision.choice]);
+}
+
 function decisionTitle(decision: DecisionRecord, titles: Map<string, string>): string {
   const linked = decision.pointers;
   if (!linked) return titles.get(decision.key) || decision.key;
@@ -78,7 +88,10 @@ function decisionTitle(decision: DecisionRecord, titles: Map<string, string>): s
 }
 
 export function Decisions({ detail }: { detail: NoteDetail }) {
-  const titles = new Map(detail.findings.map((finding) => [finding.key, finding.title]));
+  const titles = new Map([
+    ...detail.findings.map((finding): [string, string] => [finding.key, finding.title]),
+    ...noteFixes(detail).map((item): [string, string] => [`${FIX_KEY}${item.key}`, item.text]),
+  ]);
   return (
     <HistoryList>
       {detail.history.decisions.map((decision, index) => (
@@ -87,7 +100,7 @@ export function Decisions({ detail }: { detail: NoteDetail }) {
           at={decision.at}
           title={<span className="font-medium">{decisionTitle(decision, titles)}</span>}
           meta={joinMeta([
-            decision.pointers ? null : words.chose(REVIEW_TEXT.choices[decision.choice]),
+            choiceWords(decision),
             byLabel(decision.by, decision.role),
             overrideLabel(decision.override_reason, decision.override_note),
           ])}

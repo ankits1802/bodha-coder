@@ -1,8 +1,6 @@
 "use client";
 
-import { AuthFrame } from "@/components/shared/AuthFrame";
-import { ButtonLink } from "@/components/ui/ButtonLink";
-import { ErrorState } from "@/components/ui/ErrorState";
+import { AuthFrame, ExpiredLink } from "@/components/shared/AuthFrame";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
 import { useRemote } from "@/hooks/useRemote";
@@ -12,14 +10,7 @@ import { JoinChoices } from "./JoinChoices";
 import { SIGN_UP_TEXT } from "./strings";
 
 function Expired() {
-  return (
-    <div className="flex flex-col">
-      <ErrorState message={SIGN_UP_TEXT.join.expired} />
-      <ButtonLink href={SIGN_UP_PATH} variant="plain" size="sm" className="self-center">
-        {SIGN_UP_TEXT.startAgain}
-      </ButtonLink>
-    </div>
-  );
+  return <ExpiredLink action={{ href: SIGN_UP_PATH, label: SIGN_UP_TEXT.startAgain }} />;
 }
 
 function Offer({ token }: { token: string }) {

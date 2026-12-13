@@ -10,7 +10,7 @@ import { askProvider } from "@/lib/api/notes";
 import type { AskBody, Channel, Finding, FixItem, NoteDetail } from "@/lib/api/types";
 import { usableChannel } from "@/lib/channels";
 import { formatCalendarDay } from "@/lib/format";
-import { MAX_WRITTEN, askBody, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
+import { MAX_WRITTEN, askBody, heldBack, initialDrafts, initialWritten, isAskValid, questionCount, quoteChoices, type QuestionDraft, type WrittenDraft } from "../askRequest";
 import { REVIEW_TEXT } from "../strings";
 import { AskOptions } from "./AskOptions";
 import { AskQuestionList } from "./AskQuestionList";
@@ -44,9 +44,10 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
   const nextId = useRef(0);
   const [tried, setTried] = useState(false);
   const send = useAction((body: AskBody) => askProvider(note.id, body));
-  const body = askBody(questions, drafts, written, { channel, hold });
+  const body = askBody(questions, drafts, written, { channel, hold, prefilled: fixes });
   const count = questionCount(body);
   const tooMany = written.length > MAX_WRITTEN;
+  const held = heldBack(fixes);
 
   function addWritten(): void {
     nextId.current += 1;
@@ -101,6 +102,7 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
           onChange={setWritten}
           onAdd={addWritten}
         />
+        {held > 0 ? <p className="m-0 ml-1 text-subhead text-secondary">{words.heldBack(held)}</p> : null}
         <AskOptions channel={channel} onChannel={setChannel} canSendTexts={canSendTexts} hold={hold} onHold={setHold} />
         {tooMany ? <InlineAlert tone="warn">{words.tooMany(MAX_WRITTEN)}</InlineAlert> : null}
         {send.error ? <InlineAlert tone="bad">{send.error}</InlineAlert> : null}

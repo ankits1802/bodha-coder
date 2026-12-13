@@ -31,3 +31,14 @@ or the subtitle line, fields 2 px taller than the button beside them, a link row
 
 - DESIGN.md lists the pieces under Shape and controls; CORE_API.md catalogues them.
 - A finding left alone is recorded in the review with its reason; nothing was removed to make a screen look tidier.
+
+## Amended 13 December, second pass
+
+The first pass said every fold and link row used the shared piece; some did not. The provider's own note and
+earlier intake addresses folded in a native `<details>` without the down chevron, the claim bar turned its own
+chevron, compliance's fold rows let the chevron wrap mid-row on a phone, HQ Spend put it after the practice's name,
+and HQ's Needs attention and the inbox drew their link rows by hand. The review also called rounded ticks "none
+found" while the step marks, the signed addendum and the landing pictures drew round-capped ticks. The second pass
+([0118](0118-review-and-provider-fixes.md)) moved each onto the shared piece (`Disclosure`, `FoldChevron`, the new
+`FoldButton` and `FoldIconButton`, `LinkRow`) and straightened the ticks; the review records each as found on a
+second look.

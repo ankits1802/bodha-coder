@@ -98,7 +98,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
         tabs={tabs}
         value={view.tab}
         onChange={(next) => onView(tabChanges(view, next))}
-        headerClassName="flex flex-none flex-wrap items-center justify-between gap-3 px-4 pt-3.5 pb-2 sm:px-7"
+        headerClassName="flex flex-none items-center justify-between gap-3 px-4 pt-3.5 pb-2 sm:px-7"
         panelClassName={PANEL}
         actions={history}
       >

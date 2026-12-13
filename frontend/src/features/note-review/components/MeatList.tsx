@@ -8,6 +8,7 @@ import { markTone } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 import { CdiHeading } from "./CdiHeading";
 import { MeatMarks, MeatQuotes } from "./MeatElements";
+import { NoDetail } from "./NoDetail";
 import { QuoteList } from "./QuoteButton";
 
 const WORDS = REVIEW_TEXT.cdi;
@@ -44,6 +45,7 @@ function Condition({ row }: { row: MeatRow }) {
         {row.meat ? <p className="m-0 text-body text-label-soft">{row.meat}</p> : null}
         {row.elements ? <MeatQuotes elements={row.elements} /> : null}
         <QuoteList quotes={row.finding.evidence} tone={markTone(row.finding)} />
+        {row.meat || row.elements || row.finding.evidence.length > 0 ? null : <NoDetail />}
       </Disclosure>
     </li>
   );

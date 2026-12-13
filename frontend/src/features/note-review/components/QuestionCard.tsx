@@ -1,14 +1,14 @@
 import { Disclosure } from "@/components/ui/Disclosure";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { Finding, NoteText } from "@/lib/api/types";
+import type { Choice, Finding, NoteText } from "@/lib/api/types";
 import { shownChoice } from "../decisionFlow";
-import { findingStatus, markTone, quoteCheck, quoteStatus, stringList, textValue } from "../findings";
+import { choiceLabel, findingStatus, markTone, quoteCheck, quoteStatus, stringList, textValue } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 import type { DecisionProps } from "./DecidableRow";
 import { DecisionOverride, OverrideStatus } from "./DecisionOverride";
 import { FindingThread } from "./FindingThread";
 import { CURRENT_ROW } from "./FindingRow";
-import { LeaveOut, LeftOutWord } from "./LeaveOut";
+import { IncludeOrLeave, LeaveOut, LeftOutWord } from "./LeaveOut";
 import { QuoteList } from "./QuoteButton";
 
 const WORDS = REVIEW_TEXT.asking;
@@ -52,20 +52,35 @@ function Choices({ options }: { options: string[] }) {
   );
 }
 
-export function QuestionCard({ finding, decision, texts }: { finding: Finding; decision: DecisionProps; texts: NoteText[] }) {
-  const { editable, savingKey, currentKey, onChoose, prompt } = decision;
-  const pending = prompt?.pending?.finding.key === finding.key ? prompt.pending : null;
-  const shown = pending ? { ...finding, choice: pending.choice, decide_again: false } : finding;
+function QuestionToggle({ finding, shown, decision }: { finding: Finding; shown: Finding; decision: DecisionProps }) {
+  const { editable, savingKey, onChoose, onPicked } = decision;
   const [include, leave] = finding.allowed;
   const choice = shownChoice(shown);
   const leftOut = choice !== null && choice !== include;
+  const keepLabel = leftOut && choice === "keep" && finding.code_before ? choiceLabel(finding, choice) : null;
+  const busy = savingKey === finding.key;
+  const pick = (next: Choice) => {
+    onChoose(finding, next);
+    onPicked(finding, next);
+  };
+  if (!editable || !include || !leave) return leftOut ? <LeftOutWord label={keepLabel ?? undefined} /> : null;
+  if (choice === null) return <IncludeOrLeave text={finding.title} busy={busy} onInclude={() => pick(include)} onLeave={() => pick(leave)} />;
+  return (
+    <span className="flex flex-none items-center gap-2">
+      {keepLabel ? <LeftOutWord label={keepLabel} /> : null}
+      <LeaveOut text={finding.title} leftOut={leftOut} busy={busy} onToggle={() => pick(leftOut ? include : leave)} />
+    </span>
+  );
+}
+
+export function QuestionCard({ finding, decision, texts }: { finding: Finding; decision: DecisionProps; texts: NoteText[] }) {
+  const { editable, currentKey, prompt } = decision;
+  const pending = prompt?.pending?.finding.key === finding.key ? prompt.pending : null;
+  const shown = pending ? { ...finding, choice: pending.choice, decide_again: false } : finding;
+  const choice = shownChoice(shown);
+  const leftOut = choice !== null && choice !== finding.allowed[0];
   const current = editable && currentKey === finding.key;
-  const toggle =
-    editable && include && leave ? (
-      <LeaveOut text={finding.title} leftOut={leftOut} busy={savingKey === finding.key} onToggle={() => onChoose(finding, leftOut ? include : leave)} />
-    ) : leftOut ? (
-      <LeftOutWord />
-    ) : null;
+  const toggle = <QuestionToggle finding={finding} shown={shown} decision={decision} />;
   return (
     <li data-finding-key={finding.key} aria-current={current || undefined} className={`scroll-mt-16 scroll-mb-32 transition-colors ${current ? CURRENT_ROW : ""}`}>
       <Disclosure title={<Title finding={finding} texts={texts} asking={!leftOut} />} actions={toggle} heading="h4">

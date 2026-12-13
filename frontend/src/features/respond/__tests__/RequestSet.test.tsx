@@ -109,7 +109,7 @@ describe("answering every open request in one sitting", () => {
     render(<RequestSet data={providerRequests([FIRST])} session={SESSION} />);
     const first = section("Visit 25 Nov 2026");
     expect(within(first).getByRole("button", { name: "Open PDF" })).toBeInTheDocument();
-    expect(within(first).getByText("Your note", { selector: "summary" })).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Your note" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows what was signed earlier and says when nothing is waiting", () => {

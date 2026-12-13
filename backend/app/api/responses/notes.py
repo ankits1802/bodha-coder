@@ -15,7 +15,6 @@ from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
 from app.models.review_rounds import SAMPLED_GROUPS
-from app.services.page_words import WORDS_STATES
 
 __all__ = [
     "NoteProject",
@@ -34,7 +33,6 @@ __all__ = [
     "CodeSetRevision",
     "CodingComplianceCheck",
     "DecisionRecord",
-    "DocumentWords",
     "EstimateLine",
     "Finding",
     "FindingAction",
@@ -53,8 +51,6 @@ __all__ = [
     "ReturnRecord",
     "ReturnView",
     "SameVisitNote",
-    "ScanPage",
-    "ScanWord",
     "TextRevision",
     "VisitLadder",
     "VoidInfo",
@@ -175,6 +171,7 @@ class AnalysisView(View):
     audit: AuditOverview
     mips_scope: MipsScope | None
     payer_changed: bool
+    outdated: bool
 
 
 class Finding(View):
@@ -344,6 +341,7 @@ class FixItem(View):
     text: str
     finding_key: str | None
     asked: bool
+    left_out: bool
 
 
 class SameVisitNote(View):
@@ -378,23 +376,3 @@ class NoteDetail(View):
     sample: NoteSample | None
     same_visits: list[SameVisitNote]
     fixes: list[FixItem]
-
-
-class ScanWord(View):
-    text: str
-    left: float
-    top: float
-    width: float
-    height: float
-
-
-class ScanPage(View):
-    page: int
-    lines: list[list[ScanWord]]
-
-
-class DocumentWords(View):
-    state: Literal[WORDS_STATES]
-    pages: list[ScanPage]
-    unread: int
-    unread_pages: list[int]

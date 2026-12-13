@@ -26,7 +26,7 @@ interface LevelSideProps {
 
 function Answered({ result }: { result: LevelChangeResult }) {
   return (
-    <Panel role="status" className="flex flex-col items-center gap-3 px-7 py-9 text-center">
+    <Panel role="status" inset="statement" className="flex flex-col items-center gap-3 text-center">
       <h3 className="m-0 font-sans text-title3 font-semibold tracking-headline">
         {RESPOND_TEXT.levelDone[result.answer]}
       </h3>

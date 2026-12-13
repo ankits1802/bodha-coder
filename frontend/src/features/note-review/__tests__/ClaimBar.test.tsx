@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ClaimBar } from "../components/ClaimBar";
 import { reviewPermissions, type ReviewPermissions } from "../permissions";
+import { APPROVE_TARGET } from "../useFindingFocus";
 import type { ReviewActions } from "../useReviewActions";
 import { finding, noteDetail } from "./fixtures";
 
@@ -16,7 +17,7 @@ function renderBar(permissions: ReviewPermissions, questionCount: number, detail
   const handlers = { onAsk: vi.fn(), onFlag: vi.fn(), onKeep: vi.fn() };
   const actions = { pending: false, error: null, approve: vi.fn(), decideCompliance: vi.fn() } as unknown as ReviewActions;
   render(<ClaimBar detail={detail} permissions={permissions} actions={actions} questionCount={questionCount} {...handlers} />);
-  return { ...handlers, user: userEvent.setup() };
+  return { ...handlers, actions, user: userEvent.setup() };
 }
 
 describe("the claim bar on a phone", () => {
@@ -26,10 +27,10 @@ describe("the claim bar on a phone", () => {
     const details = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(details).toHaveTextContent("No codes yet");
-    expect(details).toHaveClass("hidden");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(details).not.toHaveClass("hidden");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("keeps Flag for compliance in a More menu beside Approve and Ask for addendum", async () => {
@@ -41,10 +42,18 @@ describe("the claim bar on a phone", () => {
     expect(onFlag).toHaveBeenCalledOnce();
   });
 
-  it("makes Approve the primary action and Ask for addendum the secondary, even with items to send", () => {
-    renderBar(CODER, 2);
-    expect(screen.getByRole("button", { name: /^Approve 99213/ }).className).toContain("bg-primary");
-    expect(screen.getByRole("button", { name: /^Ask for addendum · 2/ }).className).not.toContain("bg-primary");
+  it("ends the bar with Approve, where focus lands after the last finding, and keeps Ask for addendum before it", async () => {
+    const { user, onAsk, actions } = renderBar(CODER, 2);
+    const approve = screen.getByRole("button", { name: /^Approve 99213/ });
+    const ask = screen.getByRole("button", { name: /^Ask for addendum · 2/ });
+    expect(ask.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(approve).toHaveAttribute("data-target", APPROVE_TARGET);
+    expect(ask).not.toHaveAttribute("data-target");
+    await user.click(ask);
+    expect(onAsk).toHaveBeenCalledOnce();
+    expect(actions.approve).not.toHaveBeenCalled();
+    await user.click(approve);
+    expect(actions.approve).toHaveBeenCalledOnce();
   });
 
   it("names the billed code on Approve once the coder keeps it", () => {
@@ -58,9 +67,14 @@ describe("the claim bar on a phone", () => {
   });
 
   it("keeps compliance's Keep and Confirm side by side and Ask for addendum in the More menu", async () => {
-    const { user, onAsk } = renderBar(COMPLIANCE, 0);
-    expect(screen.getByRole("button", { name: "Keep 99214" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm 99213" }).className).toContain("bg-primary");
+    const { user, onAsk, onKeep, actions } = renderBar(COMPLIANCE, 0);
+    const keep = screen.getByRole("button", { name: "Keep 99214" });
+    const confirm = screen.getByRole("button", { name: "Confirm 99213" });
+    expect(keep.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(keep);
+    expect(onKeep).toHaveBeenCalledOnce();
+    await user.click(confirm);
+    expect(actions.decideCompliance).toHaveBeenCalledWith("confirm", null);
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(screen.getByRole("menuitem", { name: "Ask for addendum" }));
     expect(onAsk).toHaveBeenCalledOnce();

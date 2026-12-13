@@ -12,13 +12,24 @@ export interface WrittenDraft {
   id: string;
   text: string;
   quote?: string | null;
+  fixKey?: string;
 }
 
 type WrittenItem = string | WrittenQuestionInput;
 
-export function initialWritten(questions: Finding[], fixes: FixItem[]): WrittenDraft[] {
-  if (fixes.length > 0) return fixes.map((item) => ({ id: `fix-${item.key}`, text: item.text }));
+export interface AskOptions {
+  channel: Channel;
+  hold: boolean;
+  prefilled?: readonly FixItem[];
+}
+
+export function initialWritten(questions: Finding[], fixes: readonly FixItem[]): WrittenDraft[] {
+  if (fixes.length > 0) return fixes.slice(0, MAX_WRITTEN).map((item) => ({ id: `fix-${item.key}`, text: item.text, fixKey: item.key }));
   return questions.length === 0 ? [{ id: "written-0", text: "" }] : [];
+}
+
+export function heldBack(fixes: readonly FixItem[]): number {
+  return Math.max(0, fixes.length - MAX_WRITTEN);
 }
 
 export function initialDrafts(questions: Finding[]): Record<string, QuestionDraft> {
@@ -30,16 +41,14 @@ export function initialDrafts(questions: Finding[]): Record<string, QuestionDraf
   );
 }
 
-export function askBody(
-  questions: Finding[],
-  drafts: Record<string, QuestionDraft>,
-  written: WrittenDraft[],
-  options: { channel: Channel; hold: boolean },
-): AskBody {
+export function askBody(questions: Finding[], drafts: Record<string, QuestionDraft>, written: WrittenDraft[], options: AskOptions): AskBody {
   const chosen = questions.filter((finding) => drafts[finding.key]?.include);
+  const kept = new Set(written.flatMap((draft) => (draft.fixKey ? [draft.fixKey] : [])));
+  const removed = (options.prefilled ?? []).slice(0, MAX_WRITTEN).filter((item) => !kept.has(item.key));
   return {
     questions: chosen.map((finding) => ({ key: finding.key, text: drafts[finding.key]?.text.trim() ?? "" })),
     written: written.map(writtenItem),
+    ...(removed.length > 0 ? { left_out: removed.map((item) => item.key) } : {}),
     channel: options.channel,
     hold: options.hold,
   };
@@ -48,7 +57,8 @@ export function askBody(
 function writtenItem(draft: WrittenDraft): WrittenItem {
   const text = draft.text.trim();
   const quote = draft.quote?.trim();
-  return quote ? { text, quote } : text;
+  if (!quote && !draft.fixKey) return text;
+  return { text, ...(quote ? { quote } : {}), ...(draft.fixKey ? { fix_key: draft.fixKey } : {}) };
 }
 
 function writtenText(item: WrittenItem): string {

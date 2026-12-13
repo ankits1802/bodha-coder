@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { AuthFrame } from "@/components/shared/AuthFrame";
+import { AuthFrame, AuthTitle } from "@/components/shared/AuthFrame";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { LoadingState } from "@/components/ui/LoadingState";
 import type { User } from "@/lib/api/types";
@@ -38,7 +38,7 @@ export function SignInScreen() {
 
   return (
     <AuthFrame>
-      <h2 className="sr-only">{SIGN_IN_TEXT.title}</h2>
+      {step.kind === "credentials" ? <AuthTitle>{SIGN_IN_TEXT.title}</AuthTitle> : null}
       {idle && step.kind === "credentials" ? <InlineAlert tone="warn">{SIGN_IN_TEXT.idle}</InlineAlert> : null}
       {flow.notice && step.kind === "credentials" ? <InlineAlert tone="bad">{flow.notice}</InlineAlert> : null}
       {step.kind === "credentials" ? (

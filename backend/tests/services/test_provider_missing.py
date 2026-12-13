@@ -152,3 +152,11 @@ def test_the_kinds_of_several_notes_add_up():
         MissingKind(DIAGNOSIS, 1, ()),
         MissingKind(OTHER, 2, ()),
     ]
+
+
+def test_an_item_to_fix_takes_its_kind_from_its_group_before_its_words():
+    gap = {"key": "written:a", "text": "Please document who was present.", "fix_group": "specificity"}
+    meat = {"key": "written:b", "text": "Please document who was present.", "fix_group": "necessity"}
+    finding = {"key": "written:c", "text": "Please document the status of the COPD.", "fix_group": "finding"}
+
+    assert [question_kind(item) for item in (gap, meat, finding)] == [DIAGNOSIS, MEDICAL_NECESSITY, DIAGNOSIS]

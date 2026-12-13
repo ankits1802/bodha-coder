@@ -373,10 +373,12 @@ The findings have four tabs, with **History** at the end of the row:
   upcoding or downcoding (it says billed higher or billed lower).
 - **To fix** lists everything the provider could fix, grouped: **Questions** (Bodha's own), **Findings in
   the note**, **Specificity**, **Medical necessity** and **Missing from the note**, each worded for the
-  provider with where it comes from under it. Everything is included until you press **Leave out** beside an
-  item; nothing here has to be decided. Open an item to see its reason and quotes. **Ask for addendum** sends
-  what is included, and the requests already sent follow under **Sent to the provider**. An item already sent
-  says **Asked**.
+  provider as a request ("Please document the provider signature if it applies to this visit.") with where it
+  comes from under it. Everything is included until you press **Leave out** beside an item; nothing here has
+  to be decided, and what you leave out stays left out when you come back or send other questions. A question
+  compliance sent back shows **Include** and **Leave out** until you choose. Open an item to see its reason and
+  quotes. **Ask for addendum** sends what is included, and the requests already sent follow under **Sent to the
+  provider**. An item already sent says **Asked**, and Bodha never asks it again.
 
 A tab with nothing in it is not shown, and links to the old findings filters open the nearest tab.
 
@@ -420,7 +422,8 @@ which check brought it down: the verified decision making, the verified total ti
    finding or the note, and naming a colleague tells them in their Inbox. **History** shows every reading,
    code revision, decision, question and export.
 4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
-   payor** (when the payor changed after the read), **Original Word file** (only for a note that arrived
+   payor** (when the payor changed after the read) or **Read again** (when Bodha's reading has improved since
+   this note was read), **Original Word file** (only for a note that arrived
    as `.docx`: the file as it was sent), **Defense packet** (a PDF of the evidence for an audit) and
    **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
    PDF** (for an amended note).
@@ -471,8 +474,10 @@ opens it.
 1. The claim bar always shows **Ask for addendum** (key `q`) beside **Approve**, counting what **To fix**
    includes. Leave out on **To fix** whatever should not go.
 2. In the dialog, edit each question's wording and untick any you do not want to send. The other items from
-   **To fix** are already written as questions of your own, in words for the provider without codes, levels
-   or money; edit or remove them. **Add a question** lets you write more, up to ten of your own (a note with
+   **To fix** are already written as questions, in words for the provider without codes, levels or money, at
+   most ten at a time (the dialog says how many more wait for the next request); edit or remove them. An item
+   you edit still counts as asked; one you remove is left out. **Add a question** lets you write more, up to ten
+   written questions in all (a note with
    nothing to send opens with one ready to write); the provider answers those in their own words. Under each one you may pick a **quote from the
    note** (a finding's evidence, or text you selected in the note before opening the dialog) so the
    provider sees what you are asking about. Questions stay neutral: Bodha refuses one that mentions
@@ -862,8 +867,11 @@ flowchart LR
    what the note does not yet show. It never names a code or money. Open **Your note** (or **Open PDF** for
    the original) and open **Questions** to read them; each quotes the part of the note it is about, and some
    say which section of the note the answer belongs in.
-3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. Answers
-   are saved as you go (**Saved**), so a dropped connection or an expired session loses nothing.
+3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. A question
+   in the practice's own words can be marked **Doesn't apply**, with a **Reason** if you like; it needs no
+   answer and adds nothing to the addendum. If nothing applies, you still sign, and nothing is added to the
+   note. Answers are saved as you go (**Saved**), so a dropped connection or an expired session loses
+   nothing.
 4. Each note shows its **Addendum preview**: "Late entry by" you, the day you sign and the visit, then one
    statement per question in your words. **Edit wording** lets you rewrite it; **Use my answers** goes
    back to the statements built from your answers.

@@ -27,6 +27,7 @@ describe("HelpScreen", () => {
     expect(headings()).toEqual([
       "Upload notes",
       "Review notes",
+      "A note's tabs",
       "Ask the provider",
       "Two-step verification and recovery codes",
       "Appearance",
@@ -46,5 +47,21 @@ describe("HelpScreen", () => {
     await openAll();
     expect(screen.getByText("Show keyboard shortcuts")).toBeInTheDocument();
     expect(screen.queryByText("Search notes")).not.toBeInTheDocument();
+  });
+  it("shows an admin Bulk audit and Visit levels, and how the provider answers Doesn't apply", async () => {
+    signIn("admin");
+    render(<HelpScreen />);
+    expect(headings()).toEqual(expect.arrayContaining(["A note's tabs", "Bulk audit", "Visit levels"]));
+    expect(headings().indexOf("Bulk audit")).toBeLessThan(headings().indexOf("Billing"));
+    await openAll();
+    expect(screen.getByText(/marks it Doesn't apply/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is sent to the provider or billed/)).toBeInTheDocument();
+  });
+
+  it("keeps Bulk audit and Visit levels from a coder", () => {
+    signIn("coder");
+    render(<HelpScreen />);
+    expect(headings()).not.toContain("Bulk audit");
+    expect(headings()).not.toContain("Visit levels");
   });
 });

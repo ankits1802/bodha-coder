@@ -24,6 +24,7 @@ from app.services.pattern_findings import kept_outside_ai, pattern_findings
 from app.services.payers import payer_changed
 from app.services.placement import current_decisions, current_findings, refresh_placement
 from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_key, read_pointer_key
+from app.services.reading_versions import is_outdated
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.routing import choices_for, claim
 from app.services.visit_types import follow_billed_codes
@@ -31,9 +32,11 @@ from app.services.visit_types import follow_billed_codes
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
 RETRY_LIMIT = 500
 PAYER_READ = "payer"
+PROMPT_READ = "prompt"
 OVERRIDE_ACTION = "override reason"
 BILLED_REASON = "billed_codes"
 VISIT_TYPE_READ = "visit_type"
+READ_AGAIN_ACTIONS = {PAYER_READ: "read again with payer", PROMPT_READ: "read again with the current prompt"}
 
 
 def allowed_choices(finding: Finding) -> tuple[str, ...]:
@@ -207,8 +210,8 @@ async def retry(db: AsyncSession, actor: Actor, note_id: str) -> Note:
     reason = await _read_again_reason(db, actor, note)
     note.status = "queued"
     await request_analysis(db, note, reason=reason)
-    if reason == PAYER_READ:
-        record_access(db, actor, "read again with payer", note_id=note.id)
+    if reason in READ_AGAIN_ACTIONS:
+        record_access(db, actor, READ_AGAIN_ACTIONS[reason], note_id=note.id)
     await db.commit()
     return note
 
@@ -219,9 +222,11 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
     if note.status != "ready":
         raise Conflict("only notes that could not be read can be retried")
     analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
-    if not payer_changed(actor.practice, note, analysis):
-        raise Conflict("the payor has not changed since this note was read")
-    return PAYER_READ
+    if payer_changed(actor.practice, note, analysis):
+        return PAYER_READ
+    if is_outdated(analysis):
+        return PROMPT_READ
+    raise Conflict("the payor has not changed since this note was read")
 
 
 async def reopen(db: AsyncSession, actor: Actor, note_id: str) -> Note:

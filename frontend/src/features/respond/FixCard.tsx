@@ -6,7 +6,7 @@ import { RESPOND_TEXT } from "./strings";
 
 const WORDS = RESPOND_TEXT.fixes;
 
-export function FixCard({ fixes }: { fixes: readonly ProviderFix[] }) {
+export function FixCard({ fixes = [] }: { fixes?: readonly ProviderFix[] }) {
   const headingId = useId();
   if (fixes.length === 0) return null;
   return (

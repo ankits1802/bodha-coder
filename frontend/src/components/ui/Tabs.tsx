@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export interface TabItem<V extends string> {
   value: V;
@@ -32,6 +32,14 @@ function targetIndex(key: string, index: number, count: number): number | null {
   return step === undefined ? null : (index + step + count) % count;
 }
 
+function revealTab(box: HTMLElement | null, tab: HTMLElement | null | undefined): void {
+  if (!box || !tab) return;
+  const shown = box.getBoundingClientRect();
+  const place = tab.getBoundingClientRect();
+  if (place.left < shown.left) box.scrollLeft -= shown.left - place.left;
+  else if (place.right > shown.right) box.scrollLeft += place.right - shown.right;
+}
+
 function TabLabel<V extends string>({ tab }: { tab: TabItem<V> }) {
   const counted = tab.count !== undefined && tab.count !== null;
   return (
@@ -57,6 +65,12 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
   const { label, tabs, value, onChange, activation = "automatic", headerClassName = "", panelClassName = "", actions, children } = props;
   const prefix = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const chosen = tabs.findIndex((tab) => tab.value === value);
+
+  useEffect(() => {
+    revealTab(scroller.current, refs.current[chosen]);
+  }, [chosen]);
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
     const next = targetIndex(event.key, index, tabs.length);
@@ -70,29 +84,31 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
   return (
     <>
       <div className={headerClassName}>
-        <div role="tablist" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-segment bg-control p-0.5">
-          {tabs.map((tab, index) => {
-            const on = tab.value === value;
-            return (
-              <button
-                key={tab.value}
-                ref={(node) => {
-                  refs.current[index] = node;
-                }}
-                id={`${prefix}-tab-${tab.value}`}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                aria-controls={`${prefix}-panel`}
-                tabIndex={on ? 0 : -1}
-                onClick={() => onChange(tab.value)}
-                onKeyDown={(event) => onKeyDown(event, index)}
-                className={`h-7 cursor-pointer rounded-nav px-3 text-subhead font-medium tracking-snug whitespace-nowrap text-label transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none ${on ? "bg-segment-on shadow-segment-on" : "bg-transparent hover:bg-fill-hover"}`}
-              >
-                <TabLabel tab={tab} />
-              </button>
-            );
-          })}
+        <div ref={scroller} className="scroll-quiet -m-1 max-w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto p-1">
+          <div role="tablist" aria-label={label} className="inline-flex rounded-segment bg-control p-0.5">
+            {tabs.map((tab, index) => {
+              const on = tab.value === value;
+              return (
+                <button
+                  key={tab.value}
+                  ref={(node) => {
+                    refs.current[index] = node;
+                  }}
+                  id={`${prefix}-tab-${tab.value}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={`${prefix}-panel`}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => onChange(tab.value)}
+                  onKeyDown={(event) => onKeyDown(event, index)}
+                  className={`h-7 cursor-pointer rounded-nav px-3 text-subhead font-medium tracking-snug whitespace-nowrap text-label transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none ${on ? "bg-segment-on shadow-segment-on" : "bg-transparent hover:bg-fill-hover"}`}
+                >
+                  <TabLabel tab={tab} />
+                </button>
+              );
+            })}
+          </div>
         </div>
         {actions}
       </div>

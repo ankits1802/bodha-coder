@@ -30,7 +30,7 @@ function HqMemberRow({ member, isSelf, onAction }: { member: HqTeamMember; isSel
         <MemberIdentity member={member} isSelf={isSelf} />
       </Td>
       <Td>
-        <StatusDot tone={STATUS_TONES[member.status]}>{words.statuses[member.status]}</StatusDot>
+        <StatusDot size="cell" tone={STATUS_TONES[member.status]}>{words.statuses[member.status]}</StatusDot>
       </Td>
       <Td>
         <MemberTwoStep member={member} />

@@ -11,7 +11,6 @@ export const PROJECT_UPLOAD_TEXT = {
   loading: "Loading providers",
   loadingProject: "Loading project",
   retry: "Try again",
-  noProviders: "Add a provider in Practice setup first.",
   closed: "This project is closed.",
   form: {
     label: "Project",
