@@ -3,11 +3,6 @@ import type { BillingStatus, PlanCatalog, PlanStanding, PlanStatus, ServiceTier,
 import { formatCalendarDay } from "@/lib/format";
 import { PLAN_CHOOSER_TEXT } from "./strings";
 
-export interface DateFact {
-  label: string;
-  value: string;
-}
-
 export type ChooserStatus = Pick<PlanStatus, "plan" | "subscription">;
 export type DatedStanding = Pick<PlanStatus, "renews_on" | "standing">;
 
@@ -29,14 +24,9 @@ export function standingView(standing: PlanStanding): { tone: StatusTone; label:
   return { tone: STANDING_TONES[standing], label: words.standings[standing] };
 }
 
-export function dateFact(status: DatedStanding): DateFact | null {
-  if (!status.renews_on) return null;
-  const value = formatCalendarDay(status.renews_on, "year");
-  if (status.standing === "trial") return { label: words.facts.trialEnds, value };
-  if (status.standing === "past_due") return { label: words.facts.accessUntil, value };
-  if (status.standing === "canceling" || status.standing === "canceled") return { label: words.facts.ends, value };
-  if (status.standing === "ended") return { label: words.facts.ended, value };
-  return { label: words.facts.renews, value };
+export function standingLine(status: DatedStanding, daysLeft?: string): string {
+  const dated = status.renews_on ? words.dated[status.standing](formatCalendarDay(status.renews_on, "year")) : words.standings[status.standing];
+  return daysLeft ? `${dated} · ${daysLeft}` : dated;
 }
 
 export function isSubscribed(status: ChooserStatus): boolean {

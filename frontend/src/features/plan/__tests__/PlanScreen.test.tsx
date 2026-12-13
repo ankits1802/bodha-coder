@@ -42,7 +42,7 @@ describe("PlanScreen", () => {
     serve();
     render(<PlanScreen />);
     const summary = await screen.findByRole("region", { name: "Current plan" });
-    expect(within(summary).getByText("3 days left")).toBeInTheDocument();
+    expect(within(summary).getByText(/^Trial · ends .+ · 3 days left$/)).toBeInTheDocument();
     expect(within(summary).getByText("1 of 2")).toBeInTheDocument();
     expect(within(summary).getByText("1 of 5")).toBeInTheDocument();
     expect(within(summary).getAllByText("Trial").length).toBeGreaterThan(0);

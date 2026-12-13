@@ -67,7 +67,8 @@ describe("PlanScreen after the plan has ended", () => {
     render(<PlanScreen />);
     expect(screen.getByText(ENDED_LINE)).toBeInTheDocument();
     const summary = await screen.findByRole("region", { name: "Current plan" });
-    expect(within(summary).getAllByText("Ended").length).toBeGreaterThan(0);
+    expect(within(summary).getByText("Ended 20 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText(ENDED_LINE).closest("[role=alert]")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(startCheckout).toHaveBeenCalledWith("complete");
     await waitFor(() => expect(leaveFor).toHaveBeenCalledWith(CHECKOUT_URL));

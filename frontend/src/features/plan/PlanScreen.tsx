@@ -29,7 +29,7 @@ export function PlanScreen() {
   return (
     <>
       <PageHeader title={PLAN_TEXT.title} />
-      {billingOnly ? <InlineAlert tone="warn">{PLAN_TEXT.ended}</InlineAlert> : null}
+      {billingOnly ? <InlineAlert tone="bad">{PLAN_TEXT.ended}</InlineAlert> : null}
       {checkout === "done" ? <InlineAlert tone="ok">{PLAN_TEXT.checkout.done}</InlineAlert> : null}
       {checkout === "cancelled" ? <InlineAlert tone="warn">{PLAN_TEXT.checkout.cancelled}</InlineAlert> : null}
       {paypal.error ? <InlineAlert tone="bad">{paypal.error}</InlineAlert> : null}
