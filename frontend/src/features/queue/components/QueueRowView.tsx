@@ -47,7 +47,7 @@ function StatusCell({ row, controls }: { row: QueueRow; controls: RowControls })
   const remindable = controls.canRemind && isAwaitingProvider(row);
   return (
     <span className="flex items-center gap-2.5">
-      <StatusDot tone={status.tone}>{status.label}</StatusDot>
+      <StatusDot size="cell" tone={status.tone}>{status.label}</StatusDot>
       {remindable ? (
         <TextButton
           className="text-subhead"

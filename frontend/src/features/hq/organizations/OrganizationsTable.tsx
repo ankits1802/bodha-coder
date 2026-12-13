@@ -34,7 +34,7 @@ function OrganizationRow({ organization }: { organization: HqOrganization }) {
         ) : null}
       </Td>
       <Td>
-        <StatusDot tone={status.tone}>{status.label}</StatusDot>
+        <StatusDot size="cell" tone={status.tone}>{status.label}</StatusDot>
       </Td>
     </Tr>
   );

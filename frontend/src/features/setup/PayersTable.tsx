@@ -33,7 +33,7 @@ export function PayersTable({ payers, onEdit, onRemove }: PayersTableProps) {
             <Td className="text-secondary tabular-nums">{payer.payer_id ?? FORMAT_WORDS.empty}</Td>
             <Td className="text-secondary">{PAYER_TEXT.planTypes[payer.plan_type]}</Td>
             <Td>
-              <StatusDot tone={payer.active ? "ok" : "neutral"}>{payer.active ? PAYER_TEXT.active : PAYER_TEXT.inactive}</StatusDot>
+              <StatusDot size="cell" tone={payer.active ? "ok" : "neutral"}>{payer.active ? PAYER_TEXT.active : PAYER_TEXT.inactive}</StatusDot>
             </Td>
             <Td className="text-right whitespace-nowrap">
               <Button variant="plain" size="sm" aria-label={PAYER_TEXT.editFor(payer.name)} onClick={() => onEdit(payer)}>

@@ -28,8 +28,8 @@ export function MemberLastSeen({ member }: { member: MemberFacts }) {
 export function MemberTwoStep({ member }: { member: MemberFacts }) {
   if (member.status !== "active") return <EmptyValue />;
   return member.mfa_enabled ? (
-    <StatusDot tone="ok">{SHARED_TEXT.member.twoStepOn}</StatusDot>
+    <StatusDot size="cell" tone="ok">{SHARED_TEXT.member.twoStepOn}</StatusDot>
   ) : (
-    <StatusDot tone="warn">{SHARED_TEXT.member.twoStepOff}</StatusDot>
+    <StatusDot size="cell" tone="warn">{SHARED_TEXT.member.twoStepOff}</StatusDot>
   );
 }

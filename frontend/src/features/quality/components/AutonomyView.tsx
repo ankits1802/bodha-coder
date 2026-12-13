@@ -37,7 +37,7 @@ function ProviderRow({ provider, canSwitch, pending, onSwitch }: ProviderRowProp
       <Td className="text-right tabular-nums">{percent(eligibility.em_low)}</Td>
       <Td className="text-right tabular-nums">{percent(eligibility.higher_share)}</Td>
       <Td>
-        <StatusDot tone={ELIGIBILITY_TONES[eligibility.reason]}>{QUALITY_TEXT.eligibility[eligibility.reason]}</StatusDot>
+        <StatusDot size="cell" tone={ELIGIBILITY_TONES[eligibility.reason]}>{QUALITY_TEXT.eligibility[eligibility.reason]}</StatusDot>
       </Td>
       <Td>
         <Toggle

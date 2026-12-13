@@ -39,7 +39,7 @@ export function AssignedTable({ samples }: { samples: AssignedSample[] }) {
                     {ASSIGNED_TEXT.code}
                   </ButtonLink>
                 ) : (
-                  <StatusDot tone="ok">{ASSIGNED_TEXT.finished}</StatusDot>
+                  <StatusDot size="cell" tone="ok">{ASSIGNED_TEXT.finished}</StatusDot>
                 )}
               </Td>
             </Tr>

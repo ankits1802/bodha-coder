@@ -31,7 +31,7 @@ export function ActivityTable({ entries, names }: ActivityTableProps) {
               <time dateTime={entry.at}>{formatDateTime(entry.at)}</time>
             </Td>
             <Td>
-              <StatusDot tone={actionTone(entry.action)}>{actionLabel(entry.action)}</StatusDot>
+              <StatusDot size="cell" tone={actionTone(entry.action)}>{actionLabel(entry.action)}</StatusDot>
             </Td>
             <Td className="whitespace-nowrap">{practiceLabel(entry.practice_id, names)}</Td>
             <Td className="text-secondary">

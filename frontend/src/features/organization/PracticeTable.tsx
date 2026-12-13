@@ -63,7 +63,7 @@ export function PracticeTable({ practices, busy, onCombined, onOpen, onGetAccess
             <Td>
               <div className="flex flex-col gap-1">
                 <span className="text-body font-medium text-label">{practice.name}</span>
-                <StatusDot tone={STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
+                <StatusDot size="cell" tone={STATUS_TONES[practice.status]}>{PRACTICE_STATUS_LABELS[practice.status]}</StatusDot>
               </div>
             </Td>
             <Td>

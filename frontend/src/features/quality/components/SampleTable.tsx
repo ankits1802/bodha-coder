@@ -38,7 +38,7 @@ export function SampleTable({ samples, onOpen }: SampleTableProps) {
             <Td className="text-right tabular-nums">{QUALITY_TEXT.progress(sample.done, sample.notes)}</Td>
             <Td className="tabular-nums">{formatRate(sample.em)}</Td>
             <Td>
-              <StatusDot tone={sample.status === "done" ? "ok" : "neutral"}>{QUALITY_TEXT[sample.status]}</StatusDot>
+              <StatusDot size="cell" tone={sample.status === "done" ? "ok" : "neutral"}>{QUALITY_TEXT[sample.status]}</StatusDot>
             </Td>
             <Td className="text-right">
               <Button size="sm" variant="plain" onClick={() => onOpen(sample.id)} aria-label={QUALITY_TEXT.openResults(scopeName(sample))}>

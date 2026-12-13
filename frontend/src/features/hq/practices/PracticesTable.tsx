@@ -114,7 +114,7 @@ function PracticeRow({ practice, ...actions }: { practice: HqPractice } & RowAct
       </Td>
       <Td className="text-right tabular-nums">{formatCount(practice.waiting)}</Td>
       <Td>
-        <StatusDot tone={status.tone}>{status.label}</StatusDot>
+        <StatusDot size="cell" tone={status.tone}>{status.label}</StatusDot>
       </Td>
       <Td className="w-10">
         <RowMenu practice={practice} items={menuFor(practice, actions)} />

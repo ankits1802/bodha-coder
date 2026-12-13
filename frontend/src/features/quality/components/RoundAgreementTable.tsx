@@ -28,7 +28,7 @@ export function RoundAgreementTable({ groups }: { groups: GroupAgreement[] }) {
         {groups.map((row) => (
           <Tr key={row.level_group}>
             <Td className="font-medium">
-              <StatusDot tone={LEVEL_GROUP_TONES[row.level_group]}>{LEVEL_GROUP_LABELS[row.level_group]}</StatusDot>
+              <StatusDot size="cell" tone={LEVEL_GROUP_TONES[row.level_group]}>{LEVEL_GROUP_LABELS[row.level_group]}</StatusDot>
             </Td>
             {COUNTS.map((key) => (
               <Td key={key} className="text-right tabular-nums">

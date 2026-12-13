@@ -34,8 +34,8 @@ function menuFor(member: TeamMember, isSelf: boolean, props: Omit<MemberActions,
 }
 
 function LastActive({ member }: { member: TeamMember }) {
-  if (member.status === "invited") return <StatusDot tone="neutral">{MEMBER_STATUS_LABELS.invited}</StatusDot>;
-  if (member.status === "blocked") return <StatusDot tone="bad">{MEMBER_STATUS_LABELS.blocked}</StatusDot>;
+  if (member.status === "invited") return <StatusDot size="cell" tone="neutral">{MEMBER_STATUS_LABELS.invited}</StatusDot>;
+  if (member.status === "blocked") return <StatusDot size="cell" tone="bad">{MEMBER_STATUS_LABELS.blocked}</StatusDot>;
   return <MemberLastSeen member={member} />;
 }
 

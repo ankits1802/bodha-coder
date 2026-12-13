@@ -40,7 +40,7 @@ function LineRow({ line, onDraft }: { line: RemittanceLine; onDraft: (lineId: st
         {REMITTANCE_TEXT.amounts(formatCents(line.billed_amount), formatCents(line.paid_amount))}
       </Td>
       <Td>
-        <StatusDot tone={STATUS_TONES[line.status]}>{REMITTANCE_TEXT.status[line.status]}</StatusDot>
+        <StatusDot size="cell" tone={STATUS_TONES[line.status]}>{REMITTANCE_TEXT.status[line.status]}</StatusDot>
       </Td>
       <Td className="text-secondary tabular-nums">{line.appeal_by ? formatCalendarDay(line.appeal_by, "year") : FORMAT_WORDS.empty}</Td>
       <Td className="text-right">

@@ -13,7 +13,7 @@ interface NoteAgreementTableProps {
 }
 
 function Verdict({ match }: { match: boolean }) {
-  return <StatusDot tone={match ? "ok" : "warn"}>{match ? QUALITY_TEXT.match : QUALITY_TEXT.differs}</StatusDot>;
+  return <StatusDot size="cell" tone={match ? "ok" : "warn"}>{match ? QUALITY_TEXT.match : QUALITY_TEXT.differs}</StatusDot>;
 }
 
 function Code({ code }: { code: string | null }) {
@@ -79,7 +79,7 @@ export function NoteAgreementTable({ items, side }: NoteAgreementTableProps) {
                 <ComparedCells comparison={item.agreement[side]} />
               ) : (
                 <Td colSpan={4}>
-                  <StatusDot tone="neutral">{QUALITY_TEXT.waiting}</StatusDot>
+                  <StatusDot size="cell" tone="neutral">{QUALITY_TEXT.waiting}</StatusDot>
                 </Td>
               )}
             </Tr>
