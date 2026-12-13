@@ -1,9 +1,10 @@
 import { CodeChange } from "@/components/ui/CodeChange";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { TrainingSuggestion } from "@/lib/api/types";
 import { TRAINING_TEXT } from "../strings";
 
 export function SuggestionList({ suggestions }: { suggestions: TrainingSuggestion[] }) {
-  if (suggestions.length === 0) return <p className="m-0 px-4 pb-4 text-secondary">{TRAINING_TEXT.noSuggestions}</p>;
+  if (suggestions.length === 0) return <EmptyState title={TRAINING_TEXT.noSuggestions} />;
   return (
     <ul className="m-0 flex list-none flex-col p-0">
       {suggestions.map((suggestion) => (

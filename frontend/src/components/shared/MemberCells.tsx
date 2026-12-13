@@ -12,7 +12,7 @@ export function MemberIdentity({ member, isSelf }: { member: MemberFacts; isSelf
   return (
     <span className="flex items-center gap-3">
       <Avatar name={member.name} size="md" muted={blocked} />
-      <span className={blocked ? "opacity-60" : ""}>
+      <span className={`whitespace-nowrap ${blocked ? "opacity-60" : ""}`}>
         <span className="font-medium">{member.name}</span>
         {isSelf ? <span className="ml-1.5 text-footnote text-tertiary">{SHARED_TEXT.member.you}</span> : null}
         <span className="block text-footnote text-secondary">{member.email}</span>

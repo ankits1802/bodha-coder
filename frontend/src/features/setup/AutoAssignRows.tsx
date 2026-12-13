@@ -1,6 +1,7 @@
 "use client";
 
 import { Disclosure } from "@/components/ui/Disclosure";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Toggle } from "@/components/ui/Toggle";
 import type { CoderOption } from "@/lib/api/types";
 import { chosenAfter, isChosen, isLastChosen } from "./coderChoice";
@@ -19,11 +20,16 @@ interface AutoAssignRowsProps extends CoderChoiceProps {
   onSwitch: (on: boolean) => void;
 }
 
+function coderSummary(chosen: readonly string[], coders: readonly CoderOption[]): string {
+  if (coders.length === 0) return WORDS.noCoders;
+  return chosen.length === 0 ? WORDS.allCoders : WORDS.someCoders(chosen.length, coders.length);
+}
+
 function CoderChoice({ chosen, coders, onChange }: CoderChoiceProps) {
-  const summary = chosen.length === 0 ? WORDS.allCoders : WORDS.someCoders(chosen.length, coders.length);
+  const summary = coderSummary(chosen, coders);
   return (
     <Disclosure title={WORDS.coders} aside={summary} className="px-3">
-      {coders.length === 0 ? <span className="px-1 text-subhead text-secondary">{WORDS.noCoders}</span> : null}
+      {coders.length === 0 ? <EmptyState title={WORDS.noCoders} size="sm" /> : null}
       {coders.map((coder) => (
         <div key={coder.id} className="flex min-h-10 items-center justify-between gap-3 px-1 text-body">
           <span>{coder.name}</span>

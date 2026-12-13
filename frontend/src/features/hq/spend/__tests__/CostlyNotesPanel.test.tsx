@@ -26,6 +26,13 @@ describe("Costly notes", () => {
     expect(screen.getByText("1 of 140")).toBeInTheDocument();
   });
 
+  it("shows a dash for a note with no reading time", () => {
+    render(<CostlyNotesPanel costly={{ threshold_usd: 0.2, total: 1, items: [{ ...COSTLY_HILLSIDE, last_read_at: null }] }} showPractice />);
+
+    const cells = within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole("cell");
+    expect(cells.at(-1)).toHaveTextContent("—");
+  });
+
   it("says when no note passed the line", () => {
     render(<CostlyNotesPanel costly={{ threshold_usd: 0.2, total: 0, items: [] }} showPractice />);
 

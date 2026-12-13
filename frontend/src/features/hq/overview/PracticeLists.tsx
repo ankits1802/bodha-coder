@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chevron } from "@/components/ui/Chevron";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { LinkRow } from "@/components/ui/LinkRow";
 import { Panel } from "@/components/ui/Panel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatusDot } from "@/components/ui/StatusDot";
@@ -20,11 +20,10 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
     <ul className="m-0 list-none p-0">
       {items.map((item, index) => (
         <li key={`${item.practice.id}:${item.reason}`} className={index === 0 ? "" : "border-t border-hairline"}>
-          <Link href={practiceHref(item.practice.id)} className="flex items-center gap-3.5 px-4.5 py-3.5 hover:bg-row-hover">
+          <LinkRow href={practiceHref(item.practice.id)}>
             <span className="min-w-0 flex-1 font-medium">{item.practice.name}</span>
             <StatusDot tone={item.tone}>{item.reason}</StatusDot>
-            <Chevron />
-          </Link>
+          </LinkRow>
         </li>
       ))}
     </ul>

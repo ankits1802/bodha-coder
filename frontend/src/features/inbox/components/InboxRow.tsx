@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Chevron } from "@/components/ui/Chevron";
+import { LinkRow } from "@/components/ui/LinkRow";
 import { ToneDot } from "@/components/ui/StatusDot";
 import type { InboxEntry } from "@/lib/api/types";
 import { formatSince } from "@/lib/format";
@@ -11,7 +10,8 @@ interface InboxRowProps {
   onOpen: (entry: InboxEntry) => void;
 }
 
-const ROW = "flex items-start gap-3 px-4.5 py-3.5";
+const BODY = "flex items-start gap-3";
+const ROW = `${BODY} px-4.5 py-3.5`;
 
 function RowBody({ entry }: { entry: InboxEntry }) {
   const unread = isUnread(entry);
@@ -36,12 +36,11 @@ export function InboxRow({ entry, onOpen }: InboxRowProps) {
   return (
     <li className="border-t border-hairline first:border-t-0">
       {target ? (
-        <Link href={target} onClick={() => onOpen(entry)} className={`${ROW} hover:bg-row-hover`}>
-          <RowBody entry={entry} />
-          <span className="flex-none self-center">
-            <Chevron />
+        <LinkRow href={target} onClick={() => onOpen(entry)}>
+          <span className={`${BODY} min-w-0 flex-1`}>
+            <RowBody entry={entry} />
           </span>
-        </Link>
+        </LinkRow>
       ) : (
         <div className={ROW}>
           <RowBody entry={entry} />

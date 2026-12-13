@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FoldChevron } from "@/components/ui/Chevron";
+import { FoldIconButton } from "@/components/ui/FoldButton";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { PracticeSpend, SpendFigures } from "@/lib/api/types";
 import { PLAN_LABELS } from "@/lib/labels";
@@ -36,40 +36,29 @@ function PlanCell({ practice }: { practice: PracticeSpend }) {
   );
 }
 
-function PracticeName({ practice, open, onToggle }: { practice: PracticeSpend; open: boolean; onToggle: () => void }) {
-  if (practice.providers.length === 0) return <span className="font-medium">{practice.name}</span>;
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onToggle}
-      className="inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-medium text-label"
-    >
-      {practice.name}
-      <FoldChevron open={open} />
-    </button>
-  );
-}
-
 function PracticeRows({ practice }: { practice: PracticeSpend }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Tr>
-        <Td>
-          <PracticeName practice={practice} open={open} onToggle={() => setOpen((shown) => !shown)} />
-        </Td>
+        <Td className="font-medium whitespace-nowrap">{practice.name}</Td>
         <PlanCell practice={practice} />
         <FigureCells figures={practice} />
+        <Td className="w-12 text-right">
+          {practice.providers.length > 0 ? (
+            <FoldIconButton open={open} label={words.providersOf(practice.name)} onToggle={() => setOpen((shown) => !shown)} />
+          ) : null}
+        </Td>
       </Tr>
       {open
         ? practice.providers.map((provider) => (
             <Tr key={provider.id}>
               <Td>
-                <span className="block pl-5 text-secondary">{provider.name}</span>
+                <span className="block pl-5 whitespace-nowrap text-secondary">{provider.name}</span>
               </Td>
               <Td />
               <FigureCells figures={provider} />
+              <Td />
             </Tr>
           ))
         : null}
@@ -92,6 +81,9 @@ export function SpendTable({ practices }: { practices: PracticeSpend[] }) {
           <Th className="text-right">{columns.cost}</Th>
           <Th className="text-right">{columns.perNote}</Th>
           <Th className="text-right">{columns.unpriced}</Th>
+          <Th>
+            <span className="sr-only">{columns.providers}</span>
+          </Th>
         </tr>
       </thead>
       <tbody>

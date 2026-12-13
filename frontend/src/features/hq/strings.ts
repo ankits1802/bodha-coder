@@ -488,7 +488,9 @@ export const HQ_TEXT = {
       cost: "Cost",
       perNote: "Per note",
       unpriced: "No price",
+      providers: "Providers",
     },
+    providersOf: (practice: string) => `Providers of ${practice}`,
     perChart: (price: string) => `${price} per chart`,
     costly: {
       title: "Costly notes",
