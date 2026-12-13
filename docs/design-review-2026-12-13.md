@@ -12,6 +12,10 @@ Findings were sorted four ways before any change:
 - **Kept**: the finding contradicts a rule DESIGN.md or the canvas sets, so the screen stays as specified.
 - **Artefact**: the picture shows something the app does not (see below).
 
+A second pass the same day ([0118](decisions/0118-review-and-provider-fixes.md)) fixed the not-done rows that change no behaviour, corrected two rows that said
+Done or Kept too early (rounded ticks, Spend's chevron), and added the findings the first list missed (Found on a
+second look).
+
 ## What the pictures show that the app does not
 
 | Seen | Why |
@@ -46,9 +50,9 @@ Findings were sorted four ways before any change:
 | table | Row actions mixed an underlined text button with plain buttons and `···` menus | Organization admins (Remove) | Plain small buttons for row actions (also a charge's Edit and Remove) | Done |
 | chevron | A link row's › fell onto a line of its own when the row's facts wrapped | Today's Up next (phone and 1,280 px), My notes, Compliance flagged and copied notes, provider days | `LinkRow`: the facts wrap inside, the › stays at the right edge | Done |
 | form | Segmented controls stretched their grey track across a form or page column with the segments at the left | Clearinghouse, Team's role filter | Segmented controls are as wide as their segments | Done |
-| card-style | Card insets of 16, 18, 20 and 24 px | Every screen | Not done: 18 px rows and 20 px stat cells follow DESIGN.md and the canvas; aligning every inset is a layout change for each screen, left for a separate pass | Not done |
+| card-style | Card insets of 16, 18, 20 and 24 px | Every screen | One scale in `Panel`: rows keep 18 px, headers and table edges 16 px, a card's body `inset="card"` (20 by 18 px), a centred statement `inset="statement"` (28 by 36 px); the 16, 22 and 24 px cards moved onto it (Insights charts, plan billed by organization, blind coding, pattern banner, new practice, the provider's panels, verify). Bars and strips keep their heights; the bulk audit form is the bulk audit builder's | Done |
 | purple | Purple outside the primary button | none found | | Kept |
-| other | ✓ glyphs or rounded ticks | none found: every tick is `CheckMark` | | Kept |
+| other | ✓ glyphs or rounded ticks | Setup's step marks, the provider's Addendum signed, the landing pictures (evidence, packet seal, trust, desks, phone toast, the approve toy, the story's seal, safeguards, the workflow's approve icon) | Corrected: the first pass found no ✓ glyph but missed round-capped, round-joined ticks. Each is a straight polyline with mitred joins, square caps, or butt caps where the tick draws in | Done |
 
 ## Note review
 
@@ -70,9 +74,9 @@ CDI on the provider note; coder on the coder and ready notes; compliance on the 
 | other | Header "Billed too high" with a dark dot, the level group "Billed higher" with a red one | Not done: the first is the coder lane (dark in every lane list), the second the visit-level group; renaming either changes words the queue, Today and tests use | Not done |
 | contrast | Key hint "Q" on the grey Ask for addendum pill | Kept: hints on grey fills use the soft label colour (DESIGN.md) | Kept |
 | other | Compliance's audit-readiness tab dot orange beside a red Critical risk dot | Not done: the tab dot marks an item that blocks approval (warn), not the risk's severity | Not done |
-| phone | Tab row wraps "To fix 3" onto a second line | Not done: the tabs scroll sideways only once the labels shrink; left for the phone pass | Not done |
+| phone | Tab row wraps "To fix 3" onto a second line | `Tabs` scrolls its row sideways in its own track and brings the chosen tab into view; History stays beside it | Done |
 | phone | The suggested code sits below the PDF on a phone | Not done: DESIGN.md stacks the note first below 1,024 px | Not done |
-| phone | Action bar wraps Approve under Ask for addendum | Not done: the bar follows DESIGN.md's phone rule; the long code label wraps at 390 px | Not done |
+| phone | Action bar wraps Approve under Ask for addendum | Two rows on a phone: Claim and More, then the two main actions side by side at half the width each, a long label wrapping inside its button | Done |
 | other | Blind audit and training sets use a plain text note viewer instead of the Text / PDF control | Not done: a training set may hold no PDF; reusing the viewer is a feature change | Not done |
 | button-height | Send code on the provider link fills the width | Kept: the provider page is built for a phone first and its one action spans the column | Kept |
 | duplicate-label | The claim bar's "Claim" label and "Claim $135.61" in its estimate line | Not done: the first labels the codes, the second the amount; the claim bar's words are in journeys | Not done |
@@ -110,7 +114,7 @@ Pictures: admin with data and empty, biller, CDI, coder, compliance, phone.
 | other | Saved views look like a segmented control with nothing chosen | Kept: nothing is chosen while the filters match no saved view | Kept |
 | phone | The table scrolls sideways inside its panel | Kept: tables scroll inside their panel (DESIGN.md) | Kept |
 | number-alignment | The impact "-$40.42" and "$0.00" sit left under the suggested code | Not done: the impact is the suggested code's second line in one cell; a column of its own changes the table | Not done |
-| table | Status words at 13 px sit low beside 14 to 15 px cells (also Ready to bill, Team, Quality) | Not done: `StatusDot` is drawn at subhead size in every list; moving it to body size is a decision against the canvas | Not done |
+| table | Status words at 13 px sit low beside 14 to 15 px cells (also Ready to bill, Team, Quality) | `StatusDot` `size="cell"` in table cells (queue, Ready to bill, Team, Quality, HQ, providers, payors, remittances); lists keep the subhead size and footnote lines stay small | Done |
 
 ## Upload notes, Bulk audit, New project
 
@@ -176,7 +180,7 @@ Pictures: every section, with data and empty.
 |---|---|---|---|---|
 | Shared | spacing | The progress bar floats alone at the right under "1 of 12 complete" | Under the count | Done |
 | Providers | wrap | "Elena / Varga MD" wraps | Names do not wrap; tighter inner padding | Done |
-| Providers | table | Edit and Remove scroll out of view at 1,280 px | Not done: the table needs about 800 px beside the setup list; it scrolls inside its panel as tables do (DESIGN.md); narrowing the setup list is a layout decision | Not done |
+| Providers | table | Edit and Remove scroll out of view at 1,280 px | The actions column is pinned at the right edge on the surface colour while the table scrolls, as Insights pins provider names at the left | Done |
 | Features | form | Three Save buttons ("Save features", "Save", "Save") | Not done: three panels each save their own settings; their names are in tests | Not done |
 | Clearinghouse | duplicate-label | Heading "Clearinghouse" over a field "Clearinghouse" | Not done: the field is the clearinghouse's name and its label is the accessible name tests use | Not done |
 | Clearinghouse, Intake, EHR | form | Free-text fields for yes/no, durations and lists; State as text | Not done: field types are behaviour | Not done |
@@ -198,7 +202,7 @@ Pictures: every section, with data and empty.
 | Account | empty-state | "No signature yet" in a 5:2 frame | Kept: the frame is the signature's shape (DESIGN.md) | Kept |
 | Account | other | Devices named "Unknown" | Not done: the server reads the device | Not done |
 | Account | card-style | Some panels draw a divider under their title (Appearance, Practices, Signed-in devices), others not (Signature, Email) | Not done: left for the account pass | Not done |
-| Quality | other | Date fields write "14 Sept 2026" while lists write "12 Dec" | Not done: the date field and the lists use different formatters; joining them changes typed-date parsing | Not done |
+| Quality | other | Date fields write "14 Sept 2026" while lists write "12 Dec" | Every short month is written in three letters by the shared formatters ("14 Sep 2026", "12 Dec"); typed dates are read as before, "Sept" included | Done |
 
 ## HQ and organizations
 
@@ -206,7 +210,7 @@ Pictures: every section, with data and empty.
 |---|---|---|---|---|
 | Practices | wrap | "1 / 10", emails, "Renews 12 Mar 2027" and practice names wrap | Do not wrap | Done |
 | Organizations | wording | "1 practices · 0 billed together" | Counted word | Done |
-| Spend | chevron | Practice rows open with a left chevron | `FoldChevron` after the name | Done |
+| Spend | chevron | Practice rows open with a left chevron | `FoldChevron`; the second pass moved it from after the name to its own last column (below) | Done |
 | Spend | wrap | "$0.50 per chart" wraps | Does not wrap | Done |
 | Spend | card-style | Six stats in a five-column grid leave one alone | Not done: needs a grid that balances its rows by count | Not done |
 | Activity | wrap | "By" and "Practice" names wrap | Do not wrap | Done |
@@ -225,49 +229,66 @@ Pictures: every section, with data and empty.
 |---|---|---|---|---|
 | Landing, Pricing | purple | Nav "Start free" and the hero's "Start free trial" both purple | Kept: one primary per region (DESIGN.md, Landing page) | Kept |
 | Sign-in and its siblings | card-style | Grouped email and password box against separate fields | Kept: the grouped box is the sign-in design | Kept |
-| Expired links | button-height | "Start again" and "Get a new link" as bare text | Not done: left for the public pass | Not done |
-| Verify | other | Its own frame and a full-width code field | Not done: the verify page is a public record page (DESIGN.md, Verify page) | Not done |
+| Expired links | button-height | "Start again" and "Get a new link" as bare text | `ExpiredLink`: one line, "This link has expired.", and the way forward as a secondary button | Done |
+| Verify | other | Its own frame and a full-width code field | The public frame at its record width, the brand at the same height as sign-in, the code field beside Verify | Done |
 | Legal (Subprocessors) | table | Names break one word per line in the text column | Not done: the tables follow the document's reading width | Not done |
 | Legal (BAA, Acceptable Use) | other | A contact address named twice, the old domain | Not done: legal content is the owner's | Not done |
 | Queue, Billing (phone) | phone | Tables scroll sideways | Kept: tables scroll inside their panel (DESIGN.md) | Kept |
 | Today (phone) | wrap | Stat labels overlap | Dot labels wrap | Done |
-| Sign-in, sign-up, set password, verify, expired links | card-style | Not one frame: a grouped field box against separate fields, a title on some, the brand at different heights, bare-text actions, three wordings for an expired link | Not done: left for the public pass | Not done |
+| Sign-in, sign-up, set password, verify, expired links | card-style | Not one frame: a grouped field box against separate fields, a title on some, the brand at different heights, bare-text actions, three wordings for an expired link | `AuthFrame` places the brand at one height near the top, every page has one `AuthTitle` (sign-in shows "Sign in"), and every expired link reads the same with a button. The grouped email and password box stays (Kept above) | Done |
 | Landing (reduced motion) | left-bar | The Queue picture's current row marked by a bar at its left edge | A ring all round the row | Done |
 | Landing (reduced motion) | chevron | Questions folded behind a round + | The down chevron | Done |
 | Landing | chevron | "See all plans ›" | Kept: it navigates to Pricing | Kept |
 
+## Found on a second look
+
+| Kind | Issue | Screens | Fix | Status |
+|---|---|---|---|---|
+| chevron | The chevron fell mid-row on a phone when the dots beside the name wrapped | Compliance (Flagged providers, Copied text and its patterns) | `FoldButton`: the facts wrap inside, the chevron stays at the right edge, centred | Done |
+| chevron | The chevron sat after the practice name in the first column | HQ Spend, a practice's Spend tab | A chevron button named "Providers of Lakeside" in the row's last column (`FoldIconButton`) | Done |
+| chevron | The claim bar's chevron turned on its own timing | Note review on a phone | The shared `FoldChevron` | Done |
+| chevron | Folds without the down chevron: the provider's own note, and earlier intake addresses in a native `<details>` | Provider link, Setup and organization email intake | The shared `Disclosure` | Done |
+| other | Link rows built by hand instead of `LinkRow` | HQ Overview (Needs attention), Inbox | `LinkRow` | Done |
+| other | `LinkRow`'s focus ring clipped by its panel | Today, My notes, Compliance, HQ, Inbox | The ring is drawn inside the row | Done |
+| empty-state | Bare text for an empty list: no coders to assign (its summary read "All coders"), no suggestions in training feedback | Setup Features, Training | `EmptyState`; the summary reads "No active coders" | Done |
+| empty-state | A blank Last read for a note not read yet | HQ Spend (Costly notes) | "—" | Done |
+| wrap | Member names and emails, and costly notes' practice and provider names, wrapped | Team, HQ Spend | Do not wrap | Done |
+
 ## Counts
 
-Every row above, by kind. The rows that record a clean check (no purple outside the primary button, no ✓
-glyphs) count as Kept; the capture artefacts are not counted. Done means the code changed; the next CI sweep's
+Every row above, by kind. The row that records a clean check (no purple outside the primary button) counts as
+Kept; the capture artefacts are not counted. Done means the code changed; the next CI sweep's
 pictures are the check that each fix looks as intended.
 
 | Kind | Found | Done | Not done | Kept |
 |---|---|---|---|---|
-| other | 29 | 6 | 16 | 7 |
+| other | 31 | 11 | 14 | 6 |
+| chevron | 14 | 10 | 0 | 4 |
+| wrap | 13 | 13 | 0 | 0 |
+| empty-state | 13 | 10 | 2 | 1 |
 | duplicate-label | 12 | 2 | 10 | 0 |
-| wrap | 12 | 12 | 0 | 0 |
-| card-style | 12 | 5 | 5 | 2 |
-| empty-state | 11 | 8 | 2 | 1 |
-| chevron | 10 | 6 | 0 | 4 |
+| card-style | 12 | 7 | 3 | 2 |
 | helper-sentence | 7 | 2 | 2 | 3 |
-| button-height | 7 | 2 | 2 | 3 |
+| button-height | 7 | 3 | 1 | 3 |
 | heading-scale | 6 | 3 | 1 | 2 |
-| table | 6 | 2 | 3 | 1 |
+| table | 6 | 4 | 1 | 1 |
 | number-alignment | 5 | 2 | 1 | 2 |
-| phone | 5 | 0 | 3 | 2 |
+| phone | 5 | 2 | 1 | 2 |
 | wording | 4 | 3 | 1 | 0 |
 | spacing | 3 | 3 | 0 | 0 |
 | form | 3 | 1 | 2 | 0 |
 | purple | 2 | 0 | 0 | 2 |
 | contrast | 1 | 0 | 0 | 1 |
 | left-bar | 1 | 1 | 0 | 0 |
-| all | 136 | 58 | 48 | 30 |
+| all | 145 | 77 | 39 | 29 |
 
-Of the 58 done, the 17 systemic rows were each fixed once in a shared piece (`components/ui`: `Chevron`'s
+Of the 77 done, 58 were done in the first pass. Its 17 systemic rows were each fixed once in a shared piece (`components/ui`: `Chevron`'s
 `FoldChevron`, `Field`, `StatGrid`, `EmptyState`, `RemoteView`, `Table`, `PageHeader`, `SectionHeader`, `LinkRow`,
 `SegmentedControl`, `SearchField`, the field styles; `components/shared`: `NoteLinkRow`, the day checks list,
 single sign-on and intake). The 41 per-screen rows are mostly those fixes as seen on one screen, plus fixes
 made on the screen itself: the plurals, the queue's subtitle, the setup progress bar, Today's layout and setup
 indent, the HQ demo requests panel, the Visit levels share line, the charge and organization admin row actions,
-and the landing page's questions and desk picture.
+and the landing page's questions and desk picture. The second pass's 19 were also made in shared pieces
+(`FoldButton` and `FoldIconButton`, `Panel`'s inset scale, `StatusDot`'s cell size, `Tabs`' sideways scroll,
+`AuthFrame` with `AuthTitle` and `ExpiredLink`, the shared day formatter, `LinkRow`'s inset focus ring), then
+used on each screen named above.
