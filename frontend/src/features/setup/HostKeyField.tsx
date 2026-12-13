@@ -30,7 +30,7 @@ export function HostKeyField({ draft, error, onChange }: HostKeyFieldProps) {
       </span>
       <div className="flex flex-wrap items-center gap-3">
         {draft.host_key_sha256 ? (
-          <code aria-labelledby={labelId} className="rounded-nav bg-control px-2 py-1 font-mono text-footnote break-all text-label select-all">
+          <code aria-labelledby={labelId} className="rounded-nav bg-control px-2 py-1 font-sans tabular-nums text-footnote break-all text-label select-all">
             {draft.host_key_sha256}
           </code>
         ) : (

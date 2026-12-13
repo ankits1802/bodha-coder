@@ -3,7 +3,7 @@ import { buttonClasses } from "@/components/ui/buttonStyles";
 import type { SsoConnection } from "@/lib/api/types";
 import { SSO_TEXT } from "./strings";
 
-const VALUE = "rounded-nav bg-control px-2 py-1 font-mono text-footnote break-all text-label select-all";
+const VALUE = "rounded-nav bg-control px-2 py-1 font-sans tabular-nums text-footnote break-all text-label select-all";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const labelId = useId();

@@ -22,7 +22,7 @@ export function CertificateList({ certificates, onRemove, now = new Date() }: Ce
             <li key={certificate.value} className="flex flex-wrap items-center justify-between gap-3 rounded-nav bg-control px-3 py-2">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-body break-all">{certificate.subject || certificate.sha256}</span>
-                <span className="font-mono text-caption break-all text-secondary">{certificate.sha256}</span>
+                <span className="text-caption break-all text-secondary tabular-nums">{certificate.sha256}</span>
                 <StatusDot tone={expired ? "bad" : "ok"}>{expired ? SSO_TEXT.expired(day) : SSO_TEXT.expires(day)}</StatusDot>
               </div>
               <Button

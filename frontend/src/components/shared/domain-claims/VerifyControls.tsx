@@ -42,7 +42,7 @@ export function VerifyControls({ scope, claim, onChanged }: VerifyControlsProps)
           <span id={recordId} className="text-subhead font-medium text-label">
             {words.txtRecord}
           </span>
-          <code aria-labelledby={recordId} className="rounded-nav bg-control px-2 py-1 font-mono text-footnote break-all text-label select-all">
+          <code aria-labelledby={recordId} className="rounded-nav bg-control px-2 py-1 font-sans tabular-nums text-footnote break-all text-label select-all">
             {claim.txt_record}
           </code>
           <Button size="sm" pending={check.pending} onClick={() => void runCheck()}>
