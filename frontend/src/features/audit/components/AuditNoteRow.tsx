@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { Td, Tr } from "@/components/ui/Table";
 import type { AuditNote } from "@/lib/api/types";
 import { FORMAT_WORDS, formatCalendarDay } from "@/lib/format";
@@ -46,7 +46,7 @@ export function AuditNoteRow({ note }: { note: AuditNote }) {
             onClick={() => setOpen(!open)}
             className="inline-flex size-8 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent text-tertiary hover:bg-row-hover"
           >
-            <Chevron direction="down" className={`flex-none transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
+            <FoldChevron open={open} />
           </button>
         </Td>
       </Tr>

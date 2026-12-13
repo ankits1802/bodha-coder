@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { ProviderMonthRow } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
@@ -33,7 +33,7 @@ export function FlaggedProviderItem({ row, month }: { row: ProviderMonthRow; mon
           <span className="text-subhead text-secondary">{facts.join(" · ")}</span>
         </span>
         <StatusDot tone="bad">{words.flagged(formatCount(row.flagged))}</StatusDot>
-        <Chevron direction={open ? "down" : "right"} />
+        <FoldChevron open={open} />
       </button>
       <div id={listId} hidden={!open}>
         {open ? <FlaggedNoteList providerId={row.provider_id} providerName={row.provider_name} month={month} /> : null}

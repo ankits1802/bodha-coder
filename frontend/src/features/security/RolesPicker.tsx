@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import type { PracticeRole } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
 import { PRACTICE_ROLES } from "@/lib/roles";
@@ -32,7 +32,7 @@ export function RolesPicker({ value, onToggle }: RolesPickerProps) {
         <span>{SECURITY_TEXT.twoStepFor}</span>
         <span className="inline-flex items-center gap-2 text-secondary">
           {summaryOf(value)}
-          <Chevron className={`flex-none text-chevron transition-transform ${open ? "rotate-90" : ""}`} />
+          <FoldChevron open={open} />
         </span>
       </button>
       {open ? (

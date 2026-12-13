@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
@@ -87,7 +87,7 @@ export function ProviderDialog({ provider, places, payers, onClose, onSaved }: P
         <ProviderFields {...handlers} places={places} payers={payers} onActive={(active) => setDraft((current) => ({ ...current, active }))} />
         <Button variant="plain" size="sm" className="-ml-3 self-start" aria-expanded={more} aria-controls={moreId} onClick={() => setMore((open) => !open)}>
           {words.more}
-          <Chevron direction={more ? "down" : "right"} className="ml-1 flex-none text-secondary" />
+          <FoldChevron open={more} className="ml-1" />
         </Button>
         <div id={moreId} hidden={!more} className="flex flex-col gap-4">
           <ProviderMoreFields {...handlers} canSendTexts={canSendTexts} />

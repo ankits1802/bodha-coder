@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 
 interface FlagCardProps {
@@ -11,8 +11,6 @@ interface FlagCardProps {
   facts: string;
   children: ReactNode | null;
 }
-
-const EASE = "duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
 
 function Summary({ title, tone, value, facts }: Omit<FlagCardProps, "children">) {
   return (
@@ -47,7 +45,7 @@ export function FlagCard({ children, ...summary }: FlagCardProps) {
           className="flex w-full cursor-pointer items-center gap-4 rounded-panel border-0 bg-transparent px-5 py-4.5 text-left text-label transition-colors hover:bg-row-hover focus-visible:outline-offset-[-2px]"
         >
           <Summary {...summary} />
-          <Chevron direction="down" className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-180" : ""}`} />
+          <FoldChevron open={open} />
         </button>
       </h3>
       <div id={panelId} inert={!open} hidden={!open} className="border-t border-separator px-5 pt-1 pb-3">

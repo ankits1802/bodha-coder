@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { Panel } from "@/components/ui/Panel";
 import type { AddendumQuestion } from "@/lib/api/types";
 import { draftFor, isAnswered, type AnswerDraft, type Drafts } from "./answers";
@@ -31,7 +31,7 @@ export function QuestionList({ questions, answers, onAnswer }: QuestionListProps
         <span>
           {RESPOND_TEXT.questions} <span className="font-normal text-secondary">· {RESPOND_TEXT.questionsLeft(left)}</span>
         </span>
-        <Chevron direction={open ? "down" : "right"} />
+        <FoldChevron open={open} />
       </button>
       <div id={listId} hidden={!open} role="region" aria-label={RESPOND_TEXT.questions} className="border-t border-hairline">
         {questions.map((question, index) => (

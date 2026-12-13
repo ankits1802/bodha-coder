@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { CopiedTextProvider } from "@/lib/api/types";
 import { outsideAiCount, patternCount, providerFacts } from "../copiedText";
@@ -52,7 +52,7 @@ export function CopiedTextProviderItem({ row }: { row: CopiedTextProvider }) {
         </span>
         {row.patterns.length > 0 ? <StatusDot tone="warn">{patternCount(row)}</StatusDot> : null}
         {row.outside_ai_notes.length > 0 ? <StatusDot tone="warn">{outsideAiCount(row)}</StatusDot> : null}
-        <Chevron direction={open ? "down" : "right"} />
+        <FoldChevron open={open} />
       </button>
       <div id={listId} hidden={!open}>
         {open ? <ProviderLists row={row} /> : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import type { CopiedPattern } from "@/lib/api/types";
 import { patternFacts } from "../copiedText";
 import { COMPLIANCE_TEXT } from "../strings";
@@ -30,7 +30,7 @@ export function CopiedPatternItem({ pattern, providerId }: CopiedPatternItemProp
           <span className="font-semibold">{words.sections[pattern.section]}</span>
           <span className="text-subhead text-secondary">{patternFacts(pattern).join(" · ")}</span>
         </span>
-        <Chevron direction={open ? "down" : "right"} />
+        <FoldChevron open={open} />
       </button>
       <div id={detailId} hidden={!open}>
         {open ? <CopiedPatternDetail clusterId={pattern.cluster_id} providerId={providerId} /> : null}

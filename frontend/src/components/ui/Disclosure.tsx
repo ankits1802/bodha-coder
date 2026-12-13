@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { Chevron } from "./Chevron";
+import { FoldChevron } from "./Chevron";
 
 export type DisclosureSize = "md" | "sm";
 
@@ -12,7 +12,7 @@ interface DisclosureProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  heading?: "h3" | "h4" | "h5";
+  heading?: "h2" | "h3" | "h4" | "h5";
   size?: DisclosureSize;
   className?: string;
   children: ReactNode;
@@ -56,7 +56,7 @@ export function Disclosure(props: DisclosureProps) {
           >
             <span className="min-w-0 flex-1">{title}</span>{" "}
             {aside ? <span className="min-w-0 max-w-[60%] truncate text-right text-subhead text-secondary">{aside}</span> : null}
-            <Chevron direction="down" className={`flex-none text-tertiary transition-transform ${EASE} ${open ? "rotate-180" : ""}`} />
+            <FoldChevron open={open} />
           </button>
         </Heading>
         {actions}

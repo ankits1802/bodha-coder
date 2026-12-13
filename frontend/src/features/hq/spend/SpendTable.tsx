@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Chevron } from "@/components/ui/Chevron";
+import { FoldChevron } from "@/components/ui/Chevron";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { PracticeSpend, SpendFigures } from "@/lib/api/types";
 import { PLAN_LABELS } from "@/lib/labels";
@@ -37,7 +37,7 @@ function PlanCell({ practice }: { practice: PracticeSpend }) {
 }
 
 function PracticeName({ practice, open, onToggle }: { practice: PracticeSpend; open: boolean; onToggle: () => void }) {
-  if (practice.providers.length === 0) return <span className="pl-5 font-medium">{practice.name}</span>;
+  if (practice.providers.length === 0) return <span className="font-medium">{practice.name}</span>;
   return (
     <button
       type="button"
@@ -45,8 +45,8 @@ function PracticeName({ practice, open, onToggle }: { practice: PracticeSpend; o
       onClick={onToggle}
       className="inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-medium text-label"
     >
-      <Chevron direction={open ? "down" : "right"} />
       {practice.name}
+      <FoldChevron open={open} />
     </button>
   );
 }
