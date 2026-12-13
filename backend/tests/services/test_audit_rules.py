@@ -46,7 +46,7 @@ def _group(level_group: str | None, billed: str | None, bodha: str | None, **res
         bodha=bodha,
         coder=rest.pop("coder", None),
         place_code="11",
-        year=rest.pop("year", DAY.year),
+        priced_on=rest.pop("priced_on", date(DAY.year, 1, 1)),
         visits=rest.pop("visits", 1),
     )
 
@@ -74,16 +74,26 @@ def test_the_figures_count_read_notes_by_outcome_and_compare_coder_levels_with_b
 
 
 def test_a_billed_higher_note_on_a_day_without_a_fee_schedule_is_counted_as_not_priced():
-    figures = audit_figures([_group("billed_higher", "99215", "99214", year=2019, visits=2)])
+    figures = audit_figures([_group("billed_higher", "99215", "99214", priced_on=date(2019, 1, 1), visits=2)])
 
     assert (figures.revert, figures.unpriced) == (Decimal(0), 2)
 
 
 def test_a_2025_note_billed_higher_is_priced_from_the_2025_schedule():
-    figures = audit_figures([_group("billed_higher", "99215", "99214", year=2025)])
+    figures = audit_figures([_group("billed_higher", "99215", "99214", priced_on=date(2025, 1, 1))])
 
     assert figures.revert == _medicare("99215", date(2025, 1, 1)) - _medicare("99214", date(2025, 1, 1))
     assert (figures.unpriced, _medicare("99214", date(2025, 6, 1))) == (0, Decimal("125.18"))
+
+
+def test_2024_notes_billed_higher_are_priced_with_the_conversion_factor_of_their_side_of_9_march():
+    early = _group("billed_higher", "99215", "99214", priced_on=date(2024, 1, 1))
+    late = _group("billed_higher", "99215", "99214", priced_on=date(2024, 3, 9))
+
+    figures = audit_figures([early, late])
+
+    assert (early.difference(), late.difference()) == (Decimal("-51.40"), Decimal("-52.26"))
+    assert (figures.revert, figures.unpriced) == (Decimal("103.66"), 0)
 
 
 def test_a_project_is_ready_only_once_every_note_is_read_and_none_failed():

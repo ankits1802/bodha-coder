@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, or_, select
@@ -13,7 +14,7 @@ from app.adapters.pdf_writer import render_pdf
 from app.codes.billing_codes import Code
 from app.codes.catalog_pfs import DATA_YEAR as PFS_CODE_YEAR
 from app.codes.catalog_pfs import MLN_EDITION
-from app.codes.icd import fiscal_year_for
+from app.codes.icd import fiscal_year_for, release_for, release_name
 from app.core.deps import Actor
 from app.models import (
     AccessLog,
@@ -194,7 +195,7 @@ def _decided(
 
 def _checks(note: Note, findings: list[Finding]) -> tuple[tuple[str, str], ...]:
     checks = [
-        ("ICD-10-CM", f"FY{fiscal_year_for(note.service_date)} release (CDC) for the date of service"),
+        ("ICD-10-CM", f"{_icd_release(note.service_date)} (CDC) for the date of service"),
         ("CPT and HCPCS", f"CMS physician fee schedule code list, {PFS_CODE_YEAR}"),
         ("E/M levels", f"AMA CPT E/M descriptors; CMS MLN006764, {MLN_EDITION}"),
     ]
@@ -209,6 +210,11 @@ def _checks(note: Note, findings: list[Finding]) -> tuple[tuple[str, str], ...]:
             )
         )
     return tuple(checks)
+
+
+def _icd_release(service_date: date) -> str:
+    release = release_for(service_date)
+    return release_name(release) if release is not None else f"FY{fiscal_year_for(service_date)} release"
 
 
 async def _requests(

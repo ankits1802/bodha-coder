@@ -286,3 +286,79 @@ and Ask again answer every sender the same 409 `AUDIT_NOTE_REFUSAL`; a note of a
 
 Files: `backend/app/services/addenda.py`. Tests: `backend/tests/api/test_audit_provider_guard.py` (compliance's ask
 refused with the audit refusal and nothing sent).
+
+## Amended 2026-12-13: dates of service from 1 Oct 2022
+
+A bulk audit of a provider's past charts reaches visits of 2022 to 2024. Uploads refused dates before 1 Oct 2024, and
+claims of 2023 and 2024 were not priced.
+
+- **ICD-10-CM FY 2023 and FY 2024.** Vendored with `tools/vendor_icd.py` and `tools/vendor_icd_conventions.py`
+  (sources, file names, SHA-256 and counts in [0002](0002-reuse-chartmate.md) and the manifests). FY 2023 is two
+  releases: `2023` serves 2022-10-01 to 2023-03-31 and `2023-04`, the April 1, 2023 update, serves 2023-04-01 to
+  2023-09-30. The update added 50 codes (Z59.10 to Z59.19, Z91.141, T74.A, Y07.01x among them), turned 7 billable
+  codes into headers (Z59.1, Z91.14, Z91.15, Y07.01 to Y07.04) and renamed Z59.87, so one file for the year would
+  either refuse Z59.1 on a November 2022 chart or take it on a May 2023 one. The CMS FY 2023 zip is the April version,
+  so the October release comes from CDC. An April update is its own release only when it adds codes or changes a
+  billable flag; FY 2024's (typographical corrections), FY 2025's and FY 2026's did not, their order files being the
+  same codes.
+- **Release keys.** A key of `icd.RELEASES` is a fiscal year (`2024`, from the 1 October before) or a mid-year update
+  (`2023-04`, from the 1st of that month to the end of the fiscal year). `release_starts`, `release_for` (the latest
+  release of the date's fiscal year that has started), `served_from`, `served_through` and `code_set_gap` read the
+  keys, so the earliest date of service has one source: the upload refusal, the preview and a failed read now say
+  "No code set for dates of service before 1 Oct 2022". `IcdCatalog` looks releases up through `release_for`, the
+  claim checks take the conventions of `release_for(date)` instead of the fiscal year, and the defense packet names
+  the release (`release_name`: "FY2023 April 1 update (CDC) for the date of service"). The frontend holds no date of
+  its own; it shows the server's reason.
+- **FY 2024 conventions** are the April 2024 tabular for the whole year. It drops 17 Excludes1 rows the October 2023
+  tabular printed (I49 excluding P29.1 and R00.1, J12 excluding J69, J84.9, O29, P23.0, P24 and P35.0, K66.0
+  excluding N73.6, O85 excluding O86.1 and O86.2, among them); those pairs are not flagged on visits of October 2023
+  to March 2024.
+- **Fee schedules 2023 and 2024** (sources in [0081](0081-medicare-2027-changes.md)). `CALENDAR_YEARS` is 2023 to
+  2027. 2024 changed its conversion factor on 9 March: `fee_schedule_for` returns `FeeSchedule.on(date)`, RVU24A's
+  32.7442 through 8 March and RVU24D's 33.2875 after. Claims to revert grouped notes by year and priced each group on
+  1 January, which would have priced every 2024 note at the January factor; `audit_rows.visit_groups` now groups by
+  fee period (`priced_on`: 1 January, or the day `fees.conversion_factor_changes()` names within the year) and prices
+  each group on that day. 2023 and 2024 claims to revert are priced; before 2023 they are not.
+- **Memory.** `tools/catalog_memory.py` loads every release and table the processes use, one at a time, and prints
+  the resident memory after each (Linux `/proc/self/status`, Windows working set). On 2026-12-13, Windows 11 and
+  Python 3.14.7: 27 MB before loading; each ICD-10-CM release 34 MB (the six 204 MB, the three new ones 102 MB); the
+  conventions 0.6 to 2.5 MB each (10 MB); each fee schedule 10 to 12 MB (57 MB, the new two 21 MB); the NCCI tables
+  55 MB; the HCC model 4 MB; 330 MB in all, 357 MB resident, peak 387 MB. The worker and reader have 2 GB and the API
+  1 GB; the API and every worker load the ICD-10-CM catalog at start and the rest on first use. No release costs near
+  150 MB, so all stay loaded at start; were the API to run short, a release could be loaded on first use instead.
+
+Not done:
+
+- **NCCI.** The tables serve 2025-10-01 to 2027-03-31. A note of 2022-10 to 2025-09 gets no PTP, add-on or MUE edits
+  (`ncci.covers` false, `edits` empty, as for 2025 before), and its diagnosis pointers use the add-on edits kept today.
+  Extending needs `tools/fetch_ncci.py --serves-from 2022-10-01` (to keep the PTP and add-on edits deleted since then)
+  and the twelve MUE quarters 2022 Q4 to 2025 Q3, which the CMS archive names otherwise than the tool builds (its URLs
+  answer 404), so it was left.
+- **HCC.** The model is CMS-HCC V28 for payment year 2027. A 2023 or 2024 note asks for payment year 2024 or 2025 and
+  its risk summary says not available, as a 2025 note's already did. Those years paid a blend of V24 and V28 (67/33 and
+  33/67), so they need the V24 software and the blend, not a run of `tools/vendor_hcc.py`.
+- **October to December 2022** is read and coded, but Claims to revert does not price it: no 2022 fee schedule.
+- **E/M before 2023-01-01.** Hospital, observation, nursing facility, home and domiciliary visits were levelled by
+  history, examination and decision making until the 2023 CPT changes. The prompts judge every visit by the 2021
+  office and 2023 other-setting decision making and time, and codes deleted on 2023-01-01 (99218 to 99220, 99318,
+  99324 to 99337, 99343 among them) are not E/M families Bodha levels. A 99310 audit reaching into the last quarter of
+  2022 reads those months under the later rules.
+- **U codes.** `is_icd_shaped` takes no U category, so a billed U07.1 (COVID-19, frequent in these years and valid in
+  every release) is listed as not a code. It applies to every year.
+- **RVU27A.** CMS has since replaced the zip at the 2027 manifest's URL (4,075,970 bytes, "RELEASED 12/08/2026",
+  17,425 codes). The vendored file still matches its manifest; re-vendoring 2027 is its own change.
+- **April 1, 2027.** CDC announced 2 new codes from 2027-04-01; vendor them as `2027-04` (and the October release with
+  `--serves-through 2027-03-31`) once the files are posted.
+
+Files: `tools/vendor_icd.py` (`--serves-through`, mid-year keys), `tools/vendor_pfs_rvu.py`, `tools/catalog_memory.py`,
+`backend/app/codes/data/icd10cm_2023.*`, `icd10cm_2023-04.*`, `icd10cm_2024.*`, `icd10cm_conventions_2023.*`,
+`icd10cm_conventions_2023-04.*`, `icd10cm_conventions_2024.*`, `pfs_rvu_2023.*`, `pfs_rvu_2024.*`, `codes/icd.py`,
+`codes/fees.py`, `services/audit_rows.py`, `claim_checks.py`, `defense_packet.py`.
+
+Tests: `backend/tests/codes/test_icd_releases.py` (the April 2023 split, a 2024 lookup, the gap wording, every release
+with its conventions, the older manifests and their integrity), `test_code_libraries.py` (refusal before 2022-10-01),
+`test_fees.py` (2023 and both sides of 9 March 2024 by hand from the RVUs, an estimate with G2211, the 2024 manifest),
+`tests/services/test_audit_rules.py` (2024 groups priced by period), `tests/api/test_audit_code_sets.py` (upload
+refusal at 2022-09-30 and 2022-10-01, Claims to revert for 2023 and 2024 notes read through the API),
+`test_audit_reports.py`; frontend fixtures `ProjectProgress.test.tsx`, `projectFolders.test.ts`,
+`uploadEdits.test.ts`.

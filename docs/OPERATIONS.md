@@ -552,9 +552,37 @@ again: every step is `IF NOT EXISTS`, `IF EXISTS` or `OR REPLACE`, and an index 
 and built again before anything relies on it. Until 0047 finishes, the old practice-wide file index still holds, so
 nothing is ever unguarded. Its downgrade stops with "bulk audit projects exist" once a project exists.
 
-A read of a note dated before 1 Oct 2024 (no vendored ICD-10-CM release) fails at once with "No code set for dates of
-service before 1 Oct 2024", before any model call and never retried; uploads refuse such dates. Vendor the earlier
-release with `tools/vendor_icd.py` to read them.
+A read of a note dated before 1 Oct 2022 (no vendored ICD-10-CM release) fails at once with "No code set for dates of
+service before 1 Oct 2022", before any model call and never retried; uploads and the preview refuse such dates. The
+date is not written anywhere: `icd.served_from()` takes it from the first release in `icd.RELEASES`.
+
+## Vendor an older code set
+
+A release is a key in `icd.RELEASES`: `2024` serves fiscal year 2024 from 1 Oct 2023, and `2023-04` is a mid-year
+update serving from 1 Apr 2023 to the end of the fiscal year, after which the `2023` release stops. Each key needs both
+files, the codes and the conventions, or the first claim check that needs them fails. From the repository root, with
+the zips downloaded to a folder of their own (`--sources`; leave it out to download):
+
+```
+python tools/vendor_icd.py --release 2023 --serves-through 2023-03-31 --url <order file zip> --page <page> --sources <folder>
+python tools/vendor_icd_conventions.py --release 2023 --url <tabular and index zip> --guidelines <guidelines pdf> --sources <folder>
+```
+
+Pass `--serves-through` only for an October release a mid-year update ends early. Compare the October and April order
+files first: vendor the update as its own release only if it adds codes or changes a billable flag
+([0113](decisions/0113-bulk-audit.md), amended 2026-12-13). A fee schedule year is a value in `fees.CALENDAR_YEARS`;
+for a year whose conversion factor changed mid-year, vendor the latest quarterly release and name the earlier one:
+
+```
+python tools/vendor_pfs_rvu.py --year 2024 --release RVU24D --title "<title>" --url <zip> --factor-from 2024-03-09 --earlier-release RVU24A --earlier-title "<title>" --earlier-url <zip>
+```
+
+The tool refuses if the earlier release prices any of its payable codes otherwise. Then check memory with
+`python tools/catalog_memory.py` (backend virtual environment, from the repository root): it prints the resident
+memory after each release. On 2026-12-13 each ICD-10-CM release cost about 34 MB, each fee schedule 10 to 12 MB and
+everything Bodha loads (six ICD-10-CM releases with their conventions, five fee schedules, the NCCI tables and the HCC
+model) 330 MB, about 360 MB resident, against 2 GB for the worker and reader and 1 GB for the API, which loads the ICD
+catalog at start and the rest on first use.
 
 ## Load the synthetic gold set and report its accuracy
 

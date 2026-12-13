@@ -5,12 +5,12 @@ import gzip
 import io
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from pathlib import Path
 from types import MappingProxyType
-from typing import Literal
+from typing import Any, Literal
 
 from app.codes.artefacts import read_manifest, verified_bytes
 from app.codes.billing_codes import Code
@@ -25,6 +25,7 @@ __all__ = [
     "PAYABLE_STATUSES",
     "PRICE_ADJUSTING_MODIFIERS",
     "ClaimEstimate",
+    "EarlierFactor",
     "FeeDataCorrupt",
     "FeeSchedule",
     "LineEstimate",
@@ -33,6 +34,7 @@ __all__ = [
     "SAME_DAY_REDUCTION",
     "SAME_DAY_REDUCTION_FROM",
     "ZERO_DAY_GLOBAL",
+    "conversion_factor_changes",
     "fee_schedule_for",
     "pays_more",
     "load_fee_schedule",
@@ -40,7 +42,7 @@ __all__ = [
 ]
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-CALENDAR_YEARS = ("2025", "2026", "2027")
+CALENDAR_YEARS = ("2023", "2024", "2025", "2026", "2027")
 UNDATED_YEAR = "2026"
 SAME_DAY_REDUCTION_FROM = 2027
 SAME_DAY_REDUCTION = Decimal("0.80")
@@ -87,6 +89,13 @@ class RelativeValues:
 
 
 @dataclass(frozen=True, slots=True)
+class EarlierFactor:
+    release: str
+    conversion_factor: Decimal
+    through: date
+
+
+@dataclass(frozen=True, slots=True)
 class LineEstimate:
     code: Code
     amount: Decimal | None
@@ -110,12 +119,25 @@ class ClaimEstimate:
 
 class FeeSchedule:
     def __init__(
-        self, release: str, conversion_factor: Decimal, values: Mapping[str, RelativeValues], *, calendar_year: int
+        self,
+        release: str,
+        conversion_factor: Decimal,
+        values: Mapping[str, RelativeValues],
+        *,
+        calendar_year: int,
+        earlier: EarlierFactor | None = None,
     ) -> None:
         self.release = release
         self.conversion_factor = conversion_factor
         self.calendar_year = calendar_year
+        self.earlier = earlier
         self._values = values
+
+    def on(self, service_date: date) -> FeeSchedule:
+        if self.earlier is None or service_date > self.earlier.through:
+            return self
+        earlier = self.earlier
+        return FeeSchedule(earlier.release, earlier.conversion_factor, self._values, calendar_year=self.calendar_year)
 
     def relative_values(self, code: str) -> RelativeValues | None:
         return self._values.get(code.strip().upper())
@@ -182,7 +204,13 @@ def rate_setting_for(place_code: str) -> RateSetting | None:
 
 def fee_schedule_for(service_date: date) -> FeeSchedule | None:
     year = str(service_date.year)
-    return _schedule(year) if year in CALENDAR_YEARS else None
+    return _schedule(year).on(service_date) if year in CALENDAR_YEARS else None
+
+
+@cache
+def conversion_factor_changes() -> tuple[date, ...]:
+    manifests = (read_manifest(DATA_DIR / f"pfs_rvu_{year}.meta.json") for year in CALENDAR_YEARS)
+    return tuple(date.fromisoformat(found) for manifest in manifests if (found := manifest.get("conversionFactorFrom")))
 
 
 @cache
@@ -207,7 +235,21 @@ def load_fee_schedule(year: str, *, data_dir: Path = DATA_DIR) -> FeeSchedule:
         Decimal(manifest["conversionFactor"]),
         MappingProxyType(values),
         calendar_year=int(manifest["calendarYear"]),
+        earlier=_earlier_factor(year, manifest),
     )
+
+
+def _earlier_factor(year: str, manifest: Mapping[str, Any]) -> EarlierFactor | None:
+    described = manifest.get("earlierConversionFactor")
+    starts = manifest.get("conversionFactorFrom")
+    if described is None and starts is None:
+        return None
+    if described is None or starts is None:
+        raise FeeDataCorrupt(f"pfs_rvu_{year} names conversionFactorFrom and earlierConversionFactor only together")
+    through = date.fromisoformat(described["servesThrough"])
+    if through + timedelta(days=1) != date.fromisoformat(starts):
+        raise FeeDataCorrupt(f"pfs_rvu_{year} earlier conversion factor ends {through}, not the day before {starts}")
+    return EarlierFactor(described["release"], Decimal(described["conversionFactor"]), through)
 
 
 def _relative_values(row: Mapping[str, str]) -> RelativeValues:

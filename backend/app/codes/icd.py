@@ -12,9 +12,10 @@ from pathlib import Path
 from app.codes.artefacts import read_manifest, verified_bytes
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-RELEASES = ("2025", "2026", "2027")
+RELEASES = ("2023", "2023-04", "2024", "2025", "2026", "2027")
 FISCAL_YEAR_START_MONTH = 10
 FISCAL_YEAR_END = (9, 30)
+UPDATE_SEPARATOR = "-"
 _UNDOTTED = re.compile(r"^[A-TV-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$")
 
 
@@ -48,16 +49,36 @@ def fiscal_year_for(service_date: date) -> str:
     return str(year)
 
 
+def release_starts(release: str) -> date:
+    year, _, month = release.partition(UPDATE_SEPARATOR)
+    if month:
+        return date(int(year), int(month), 1)
+    return date(int(year) - 1, FISCAL_YEAR_START_MONTH, 1)
+
+
+def release_for(service_date: date, releases: Collection[str] = RELEASES) -> str | None:
+    year = fiscal_year_for(service_date)
+    started = [item for item in releases if _fiscal_year_of(item) == year and release_starts(item) <= service_date]
+    return max(started, key=release_starts, default=None)
+
+
+def release_name(release: str) -> str:
+    year, _, month = release.partition(UPDATE_SEPARATOR)
+    if month:
+        return f"FY{year} {release_starts(release):%B} 1 update"
+    return f"FY{year} release"
+
+
 def served_from(releases: Collection[str] = RELEASES) -> date:
-    return date(int(min(releases)) - 1, FISCAL_YEAR_START_MONTH, 1)
+    return min(release_starts(release) for release in releases)
 
 
 def served_through(releases: Collection[str] = RELEASES) -> date:
-    return date(int(max(releases)), *FISCAL_YEAR_END)
+    return max(date(int(_fiscal_year_of(release)), *FISCAL_YEAR_END) for release in releases)
 
 
 def code_set_gap(service_date: date, releases: Collection[str] = RELEASES) -> str | None:
-    if fiscal_year_for(service_date) in releases:
+    if release_for(service_date, releases) is not None:
         return None
     first, last = served_from(releases), served_through(releases)
     if service_date < first:
@@ -69,6 +90,10 @@ def code_set_gap(service_date: date, releases: Collection[str] = RELEASES) -> st
 
 def _written(day: date) -> str:
     return f"{day.day} {day:%b %Y}"
+
+
+def _fiscal_year_of(release: str) -> str:
+    return release.partition(UPDATE_SEPARATOR)[0]
 
 
 class IcdRelease:
@@ -103,13 +128,13 @@ class IcdCatalog:
         self._releases = releases
 
     def covers(self, service_date: date) -> bool:
-        return fiscal_year_for(service_date) in self._releases
+        return release_for(service_date, self._releases) is not None
 
     def for_service_date(self, service_date: date) -> IcdRelease:
-        gap = code_set_gap(service_date, self._releases)
-        if gap is not None:
-            raise IcdReleaseUnavailable(gap)
-        return self._releases[fiscal_year_for(service_date)]
+        release = release_for(service_date, self._releases)
+        if release is None:
+            raise IcdReleaseUnavailable(code_set_gap(service_date, self._releases))
+        return self._releases[release]
 
     def describe(self, code: str, service_date: date) -> str | None:
         entry = self.for_service_date(service_date).get(code)

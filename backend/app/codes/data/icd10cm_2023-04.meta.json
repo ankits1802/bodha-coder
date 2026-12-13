@@ -1,0 +1,18 @@
+{
+  "release": "2023-04",
+  "sourcePage": "https://www.cms.gov/medicare/coding-billing/icd-10-codes",
+  "sourceUrl": "https://www.cms.gov/files/zip/2023-code-descriptions-tabular-order-updated-01/11/2023.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 2387419,
+  "sourceZipSha256": "cc7158228f6de01aa08650cc3afe446973a879dd78d44f1fec7150d45cfe1e06",
+  "orderFile": "icd10cm_order_2023.txt",
+  "orderFileSha256": "bbf03fe0c6af713f66d9e73d9f0af193c12736989459161c7217960993dd2bad",
+  "servesFrom": "2023-04-01",
+  "servesThrough": "2023-09-30",
+  "transform": "every row of the order file: the code with its dot after the third character, the undotted code, the billable flag, the short and long descriptions, the nearest listed ancestor code and the number of listed ancestors",
+  "totalCodes": 96795,
+  "billableCodes": 73674,
+  "artefact": "icd10cm_2023-04.tsv.gz",
+  "artefactSha256": "31941ebcb945a71becca60484646202639656e696fb15993cba2e9278e585124",
+  "contentSha256": "fab19251d9e6a4967f78f24daf1d8be2086bdb0d38c47ecee07c2071000cd89d"
+}

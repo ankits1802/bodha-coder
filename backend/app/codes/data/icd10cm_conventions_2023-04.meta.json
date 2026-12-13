@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "release": "2023-04",
+  "sourceUrl": "https://www.cms.gov/files/zip/2023-code-tables-tabular-and-index-updated-01/11/2023.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 22548628,
+  "sourceZipSha256": "ea2c13d265ef837e1bd58c8ce552901de6a9f4eeebf8c13a8b4774d43336d6fd",
+  "sourceFile": "icd10cm_tabular_2023.xml",
+  "sourceFileSha256": "dedada4f064bb793103be0ebc0e853d44e30fe3f37dc17c117b38a46c152349e",
+  "guidelines": "https://www.cms.gov/files/document/fy-2023-icd-10-cm-coding-guidelines-updated-01/11/2023.pdf",
+  "transform": "manifestation: every code whose title, or an ancestor code's title, reads 'in ... classified elsewhere' (guideline I.A.13); excludes1: each Excludes1 note of a chapter, section or code with the codes it names in parentheses, as undotted code prefixes or prefix ranges, owned by the code (and its children), the section or the chapter range; a parenthesis with words other than codes ('with fifth character 1') is left out",
+  "artefact": "icd10cm_conventions_2023-04.tsv.gz",
+  "artefactSha256": "c286328ff8aabb5bbd4dd0b88fc0bfda4b5e1d1fc4ea0a1bb5e7c56d0bcc50e2",
+  "manifestationCodes": 424,
+  "excludes1Rows": 5257
+}

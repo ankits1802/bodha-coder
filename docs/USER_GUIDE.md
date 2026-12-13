@@ -589,7 +589,7 @@ Review queue, Today, the morning email and Insights' figures.
 2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
-   billed outside the project's codes, or dated where Bodha has no code set (before 1 Oct 2024) are counted and
+   billed outside the project's codes, or dated where Bodha has no code set (before 1 Oct 2022) are counted and
    left out. A file already in the Review queue can still be read into a project,
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**. Every file goes under the project's provider.
@@ -597,7 +597,8 @@ Review queue, Today, the morning email and Insights' figures.
 
 The project page shows how many notes are read and about how long is left, **Level correct**, **Billed
 higher**, **Billed lower**, **Claims to revert** (the Medicare national estimate of the difference for the notes
-billed higher, from the 2025, 2026 and 2027 fee schedules; a note dated before 2025 is counted as not priced) and
+billed higher, from the 2023 to 2027 fee schedules, a 2024 note at the rate of its day (the rate rose on 9 March
+2024); a note dated before 2023 is counted as not priced) and
 **Coder agreement**. Notes Bodha could not read are counted under the progress bar; open the row for each reason
 and how many notes it holds. A project with such notes and none left to read shows **Not all read**, not
 **Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
@@ -916,7 +917,7 @@ upload**) to be taken there with the files.
    and use **Replace PDF** instead), **Left out** (Bodha cannot
    take the file, and the row says why, for example "Too large: 52 MB, limit 40 MB" or "locked.pdf is password
    protected; save it without a password"), **No code set** (the date of service read from the file is one Bodha
-   has no ICD-10-CM code set for, before 1 Oct 2024; the row says so and the file is left out unless you correct a
+   has no ICD-10-CM code set for, before 1 Oct 2022; the row says so and the file is left out unless you correct a
    misread date) or **Optional** (no billed codes). Changing one value clears **Check** for that value only.
    **Confirm all N** confirms every row
    to check at once. Each row shows the payor under the place and the visit type under the billed codes.

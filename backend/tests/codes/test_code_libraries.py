@@ -27,17 +27,17 @@ def test_fiscal_year_rolls_over_on_october_first():
 
 
 def test_release_for_a_date_outside_the_loaded_years_is_refused(icd):
-    with pytest.raises(IcdReleaseUnavailable, match="^No code set for dates of service before 1 Oct 2024$"):
-        icd.for_service_date(date(2024, 9, 30))
+    with pytest.raises(IcdReleaseUnavailable, match="^No code set for dates of service before 1 Oct 2022$"):
+        icd.for_service_date(date(2022, 9, 30))
     with pytest.raises(IcdReleaseUnavailable, match="^No code set for dates of service after 30 Sep 2027$"):
         icd.for_service_date(date(2027, 10, 1))
-    assert (icd.covers(date(2024, 10, 1)), icd.covers(date(2024, 9, 30))) == (True, False)
+    assert (icd.covers(date(2022, 10, 1)), icd.covers(date(2022, 9, 30))) == (True, False)
 
 
 def test_the_code_set_gap_names_the_first_and_last_days_the_vendored_releases_serve():
-    assert (served_from(), served_through()) == (date(2024, 10, 1), date(2027, 9, 30))
-    assert code_set_gap(date(2025, 6, 1)) is None
-    assert code_set_gap(date(2023, 2, 1)) == "No code set for dates of service before 1 Oct 2024"
+    assert (served_from(), served_through()) == (date(2022, 10, 1), date(2027, 9, 30))
+    assert code_set_gap(date(2023, 2, 1)) is None
+    assert code_set_gap(date(2022, 2, 1)) == "No code set for dates of service before 1 Oct 2022"
     assert code_set_gap(date(2026, 5, 1), ("2025", "2027")) == "No code set for dates of service in fiscal year 2026"
 
 

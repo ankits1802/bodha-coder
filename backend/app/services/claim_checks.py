@@ -12,7 +12,7 @@ from app.codes.billing_codes import Code
 from app.codes.claim_rules import claim_flags
 from app.codes.em import MDM_LEVELS
 from app.codes.fees import fee_schedule_for
-from app.codes.icd import fiscal_year_for
+from app.codes.icd import release_for
 from app.codes.icd_conventions import conventions_for, icd_flags
 from app.codes.ncci import NcciTables, ncci_tables
 from app.codes.nursing_stays import EarlierVisit, initial_nursing_visits, repeated_initial_visit
@@ -122,7 +122,8 @@ def visit_mdm(findings: Iterable[Finding]) -> str | None:
 
 
 def _diagnosis_flags(codes: tuple[Code, ...], note: Note) -> list[PayerFlag]:
-    conventions = conventions_for(fiscal_year_for(note.service_date))
+    release = release_for(note.service_date)
+    conventions = conventions_for(release) if release is not None else None
     return icd_flags(codes, conventions) if conventions is not None else []
 
 

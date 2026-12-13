@@ -1,0 +1,18 @@
+{
+  "release": "2023",
+  "sourcePage": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2023/",
+  "sourceUrl": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2023/icd10-Order-CodeFiles2023.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 2404202,
+  "sourceZipSha256": "a7bfd4511dc154bff96fe0ced5fcd633bd26f997ccd6ae386f5c24595e1789b5",
+  "orderFile": "icd10cm-order-2023.txt",
+  "orderFileSha256": "7db4a5e31b599b0bcf0a332d4553e30135ee87355dad443bdadbccfa99a73229",
+  "servesFrom": "2022-10-01",
+  "servesThrough": "2023-03-31",
+  "transform": "every row of the order file: the code with its dot after the third character, the undotted code, the billable flag, the short and long descriptions, the nearest listed ancestor code and the number of listed ancestors",
+  "totalCodes": 96745,
+  "billableCodes": 73639,
+  "artefact": "icd10cm_2023.tsv.gz",
+  "artefactSha256": "7106b98a7485fb287d987244065d9fa44009100f0ca9518af7c2f908e49f19a5",
+  "contentSha256": "a3364fc5d43101a53dde53c6345830d0180f7b1399389f3a4e7a44f8caa77bec"
+}

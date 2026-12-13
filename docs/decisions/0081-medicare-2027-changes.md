@@ -75,3 +75,34 @@ Source: CMS PFS Relative Value File RVU25D, "PFS Relative Value Files for Oct 20
 `--qualifying-factor` only for a year that has one and `--page` when the release page has another address; rebuilt
 with its arguments of 2026-11-27, the 2026 manifest is unchanged. NCCI tables still start on 2025-10-01: a 2025 visit
 before that gets no NCCI edits, as `NcciTables.covers` already answers, and HCC payment year 2026 is not vendored.
+
+Amended again by [0113](0113-bulk-audit.md) (2026-12-13, dates of service from 1 Oct 2022): `pfs_rvu_2023` and
+`pfs_rvu_2024` are vendored so 2023 and 2024 claims in a bulk audit are priced; `CALENDAR_YEARS` is 2023 to 2027.
+
+- 2023: RVU23D, the October 2023 release ([page](https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu23d),
+  [rvu23d.zip](https://www.cms.gov/files/zip/rvu23d.zip), 3,751,820 bytes, SHA-256
+  `8599ac299914cca501f3bbbcb4a33af34e5c8be8ccf99eaf1203bfee7cc7edb6`), file `PPRRVU23_OCT.csv` "RELEASED 08/01/2023"
+  (SHA-256 `6558dc4fa634f462f996db05a7e6af5cbe365e93e508b8e24d1cbfb1f610dcbd`): 16,006 codes, 7,267 payable, one
+  conversion factor 33.8872 all year (RVU23A, the January release, carries the same factor and the same 7,267 payable
+  codes). Artefact SHA-256 `3783481093d9cc1486d8cce003f6ad6337eefcb355a0e38961112ce98df3b9c4`.
+- 2024: RVU24D, the October 2024 release ([page](https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu24d),
+  [rvu24d.zip](https://www.cms.gov/files/zip/rvu24d.zip), 4,026,158 bytes, SHA-256
+  `6c807ee09ac424b707ac2eed130ae17b91c112e6bc1e971109d120534de17fff`), file `PPRRVU24_OCT.csv` "RELEASED 08/09/2024"
+  (SHA-256 `8ff8133723cdaa4d6d2b1680ff97286ffa7ab38dcd54b9108fc6020e633ef20b`): 16,502 codes, 7,322 payable,
+  conversion factor 33.2875 from 2024-03-09 (the Consolidated Appropriations Act, 2024). Before that day CMS paid with
+  RVU24A, "rates effective January 1, 2024, through March 8, 2024"
+  ([page](https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu24a),
+  [rvu24a-updated-04/01/2024.zip](https://www.cms.gov/files/zip/rvu24a-updated-04/01/2024.zip), 3,863,555 bytes,
+  SHA-256 `0d25be13406d04c85501204755e5c48599a8900cf41a82899a956020e0a64e68`, `PPRRVU24_JAN.csv` SHA-256
+  `034f3aa88a63e6f7ca3859c09b3945dce139171a6fc5a710300fc7b815e9b65b`), conversion factor 32.7442. RVU24D prices each
+  of RVU24A's 7,320 payable codes with the same values (its other changes: 20 statuses of codes payable in neither, 180
+  codes added later, 2 of them payable, G9037 and G9038, and 1 code dropped that was payable in neither), so the
+  manifest keeps one artefact (SHA-256 `ee0f374b4c5390df440e7bf713974a9aededcccbd125edbd2aee667ee3bd19b1`) and names
+  RVU24A's factor as `earlierConversionFactor` with `servesThrough` 2024-03-08; `FeeSchedule.on` prices a date up to
+  then with it and reports release RVU24A. RVU24AR (posted 2024-04-01) is the same values with the new factor and is
+  not used.
+
+`tools/vendor_pfs_rvu.py` now reads two-digit year file names (`PPRRVU23_OCT.csv`), skips the DOS end-of-file row
+(`\x1a`) of the 2023 and 2024 files, and takes `--factor-from` with `--earlier-release`, `--earlier-title` and
+`--earlier-url`, refusing when the earlier release prices any payable code otherwise. Rebuilt with their recorded
+arguments, the 2025 and 2026 manifests are unchanged. All retrieved 2026-12-13.

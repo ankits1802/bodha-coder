@@ -4,7 +4,7 @@ import type { AuditProjectDetail } from "@/lib/api/types";
 import { ProjectProgress } from "../components/ProjectFigures";
 import { PROJECT } from "./auditFixtures";
 
-const REASON = "No code set for dates of service before 1 Oct 2024";
+const REASON = "No code set for dates of service before 1 Oct 2022";
 
 function detail(failed: number): AuditProjectDetail {
   return {

@@ -1,0 +1,43 @@
+{
+  "release": "RVU24D",
+  "calendarYear": "2024",
+  "title": "Physician Fee Schedule - October 2024 release",
+  "releasedOn": "2024-08-09",
+  "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu24d",
+  "sourceUrl": "https://www.cms.gov/files/zip/rvu24d.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 4026158,
+  "sourceZipSha256": "6c807ee09ac424b707ac2eed130ae17b91c112e6bc1e971109d120534de17fff",
+  "sourceFile": "PPRRVU24_OCT.csv",
+  "sourceFileSha256": "8ff8133723cdaa4d6d2b1680ff97286ffa7ab38dcd54b9108fc6020e633ef20b",
+  "conversionFactor": "33.2875",
+  "conversionFactorScope": "every clinician: conversionFactor from conversionFactorFrom, the earlierConversionFactor before that day",
+  "conversionFactorFrom": "2024-03-09",
+  "earlierConversionFactor": {
+    "release": "RVU24A",
+    "title": "Physician Fee Schedule - January 2024 release, rates effective January 1, 2024, through March 8, 2024",
+    "releasedOn": "2023-12-14",
+    "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu24a",
+    "sourceUrl": "https://www.cms.gov/files/zip/rvu24a-updated-04/01/2024.zip",
+    "sourceZipBytes": 3863555,
+    "sourceZipSha256": "0d25be13406d04c85501204755e5c48599a8900cf41a82899a956020e0a64e68",
+    "sourceFile": "PPRRVU24_JAN.csv",
+    "sourceFileSha256": "034f3aa88a63e6f7ca3859c09b3945dce139171a6fc5a710300fc7b815e9b65b",
+    "conversionFactor": "32.7442",
+    "servesFrom": "2024-01-01",
+    "servesThrough": "2024-03-08",
+    "payableCodesPricedAlike": 7320,
+    "payableOnlyInLaterRelease": 2
+  },
+  "payableStatuses": [
+    "A",
+    "R",
+    "T"
+  ],
+  "transform": "HCPCS rows of the PPRRVU file with a blank modifier, values: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source), malpractice RVU and global days, sorted by code",
+  "artefact": "pfs_rvu_2024.tsv.gz",
+  "artefactSha256": "ee0f374b4c5390df440e7bf713974a9aededcccbd125edbd2aee667ee3bd19b1",
+  "contentSha256": "30ffd75b54a2d6c33f4631b38393e56280b8d69ef7075cd6c1e7a064c43d43e1",
+  "totalCodes": 16502,
+  "payableCodes": 7322
+}

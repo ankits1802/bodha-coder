@@ -55,10 +55,10 @@ describe("project folders", () => {
   });
 
   it("leaves out a file dated where no code set reaches and counts it in its folder", () => {
-    const gap = { serviceDate: "2024-03-14", reason: "No code set for dates of service before 1 Oct 2024" };
-    const old = entry("2024-03/a.pdf", { serviceDate: "2024-03-14", codeSetGap: gap });
+    const gap = { serviceDate: "2022-03-14", reason: "No code set for dates of service before 1 Oct 2022" };
+    const old = entry("2022-03/a.pdf", { serviceDate: "2022-03-14", codeSetGap: gap });
 
-    const summaries = folderSummaries([old, entry("2024-03/b.pdf")], null);
+    const summaries = folderSummaries([old, entry("2022-03/b.pdf")], null);
 
     expect(toCheck([old])).toEqual([]);
     expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });

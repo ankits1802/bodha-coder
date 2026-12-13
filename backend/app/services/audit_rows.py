@@ -4,13 +4,14 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, Integer, Select, and_, case, cast, column, func, select, true
+from sqlalchemy import ColumnElement, Date, Select, and_, case, cast, column, func, select, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.codes.billing_codes import Code
 from app.codes.em import EM_FAMILIES
+from app.codes.fees import conversion_factor_changes
 from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
 from app.models.quality import AuditCoderLevel
 from app.services.estimates import estimate_difference
@@ -67,11 +68,11 @@ class VisitGroup:
     bodha: str | None
     coder: str | None
     place_code: str
-    year: int
+    priced_on: date
     visits: int
 
     def difference(self) -> Decimal | None:
-        return level_difference(self.billed, self.bodha, self.place_code, date(self.year, 1, 1))
+        return level_difference(self.billed, self.bodha, self.place_code, self.priced_on)
 
 
 def level_difference(billed: str | None, bodha: str | None, place_code: str, day: date) -> Decimal | None:
@@ -116,8 +117,8 @@ async def audit_visits(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
 
 
 async def visit_groups(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[VisitGroup]:
-    rows = audit_rows(*conditions).subquery()
-    year = cast(func.extract("year", rows.c.service_date), Integer)
+    listed = audit_rows(*conditions).subquery()
+    rows = select(*listed.c, _priced_on(listed.c.service_date).label("priced_on")).subquery()
     keys = (
         rows.c.project_id,
         rows.c.status,
@@ -127,7 +128,7 @@ async def visit_groups(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
         rows.c.bodha,
         rows.c.coder,
         rows.c.place_code,
-        year,
+        rows.c.priced_on,
     )
     found = await db.execute(select(*keys, func.count()).group_by(*keys))
     return [VisitGroup(*row) for row in found.tuples()]
@@ -150,6 +151,14 @@ async def failure_reasons(db: AsyncSession, project_id: str) -> list[tuple[str, 
         .order_by(func.count().desc(), reasons.c.reason)
     )
     return [(reason, count) for reason, count in found.tuples()]
+
+
+def _priced_on(service_date: ColumnElement[date]) -> ColumnElement[date]:
+    year_start = cast(func.date_trunc("year", service_date), Date)
+    periods = [
+        (and_(service_date >= day, service_date < date(day.year + 1, 1, 1)), day) for day in conversion_factor_changes()
+    ]
+    return case(*periods, else_=year_start) if periods else year_start
 
 
 def _bodha_level() -> ColumnElement[str | None]:

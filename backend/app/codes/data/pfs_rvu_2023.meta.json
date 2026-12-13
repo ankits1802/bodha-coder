@@ -1,0 +1,26 @@
+{
+  "release": "RVU23D",
+  "calendarYear": "2023",
+  "title": "Physician Fee Schedule - October 2023 release",
+  "releasedOn": "2023-08-01",
+  "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu23d",
+  "sourceUrl": "https://www.cms.gov/files/zip/rvu23d.zip",
+  "retrievedOn": "2026-12-13",
+  "sourceZipBytes": 3751820,
+  "sourceZipSha256": "8599ac299914cca501f3bbbcb4a33af34e5c8be8ccf99eaf1203bfee7cc7edb6",
+  "sourceFile": "PPRRVU23_OCT.csv",
+  "sourceFileSha256": "6558dc4fa634f462f996db05a7e6af5cbe365e93e508b8e24d1cbfb1f610dcbd",
+  "conversionFactor": "33.8872",
+  "conversionFactorScope": "every clinician (one conversion factor for the year)",
+  "payableStatuses": [
+    "A",
+    "R",
+    "T"
+  ],
+  "transform": "HCPCS rows of the PPRRVU file with a blank modifier, values: status, work RVU, non-facility and facility practice expense RVUs (NA settings carry the other setting's value, as in the source), malpractice RVU and global days, sorted by code",
+  "artefact": "pfs_rvu_2023.tsv.gz",
+  "artefactSha256": "3783481093d9cc1486d8cce003f6ad6337eefcb355a0e38961112ce98df3b9c4",
+  "contentSha256": "4f7d4951ddc5426acb0176482524e98399a25c9154ae08f540659c40f3657d89",
+  "totalCodes": 16006,
+  "payableCodes": 7267
+}

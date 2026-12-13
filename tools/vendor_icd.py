@@ -23,6 +23,7 @@ CODE = re.compile(r"^[A-Z](?:[0-9][0-9A-Z]|[A-Z][0-9])[0-9A-Z]{0,4}$")
 BILLABLE = ("0", "1")
 CATEGORY_LENGTH = 3
 FISCAL_YEAR_START_MONTH = 10
+UPDATE_SEPARATOR = "-"
 TRANSFORM = (
     "every row of the order file: the code with its dot after the third character, the undotted code, the billable "
     "flag, the short and long descriptions, the nearest listed ancestor code and the number of listed ancestors"
@@ -91,10 +92,13 @@ def artefact_body(rows: list[tuple[str, str, str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def served(release: str) -> tuple[str, str]:
-    year = int(release)
-    last = date(year, FISCAL_YEAR_START_MONTH, 1) - timedelta(days=1)
-    return date(year - 1, FISCAL_YEAR_START_MONTH, 1).isoformat(), last.isoformat()
+def served(release: str, through: str | None) -> tuple[str, str]:
+    year, _, month = release.partition(UPDATE_SEPARATOR)
+    first = date(int(year), int(month), 1) if month else date(int(year) - 1, FISCAL_YEAR_START_MONTH, 1)
+    last = date(int(year), FISCAL_YEAR_START_MONTH, 1) - timedelta(days=1)
+    if through is not None and not first <= date.fromisoformat(through) <= last:
+        raise SourceProblem(f"release {release} cannot serve through {through}")
+    return first.isoformat(), through or last.isoformat()
 
 
 def build(args: argparse.Namespace) -> dict[str, object]:
@@ -106,7 +110,7 @@ def build(args: argparse.Namespace) -> dict[str, object]:
     body = artefact_body(rows).encode("utf-8")
     artefact = gzip.compress(body, compresslevel=9, mtime=0)
     name = f"icd10cm_{args.release}.tsv.gz"
-    serves_from, serves_through = served(args.release)
+    serves_from, serves_through = served(args.release, args.serves_through)
     manifest = {
         "release": args.release,
         "sourcePage": args.page,
@@ -136,6 +140,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--release", required=True)
     parser.add_argument("--url", required=True)
     parser.add_argument("--page", required=True)
+    parser.add_argument("--serves-through")
     parser.add_argument("--retrieved-on", default=date.today().isoformat())
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--out", type=Path, default=DATA_DIR)

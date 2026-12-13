@@ -79,9 +79,10 @@ async def read_audit_note(
     *,
     report: ReviewReport | None = None,
     billed: str = BILLED,
+    day: str = SERVICE_DAY,
 ) -> str:
-    name = file_for(index, billed)
-    uploaded = await upload_into(harness, practice, project, {name: billed})
+    name = file_for(index, billed, day)
+    uploaded = await upload_into(harness, practice, project, {name: billed}, day=day)
     assert uploaded.status_code == 200, uploaded.text
     await read_next_note(harness, icd_catalog, read_as(report or marisol_report(), patient_named(index)))
     listing = await harness.client.get(f"/api/audits/{project}/notes", headers=practice.admin)

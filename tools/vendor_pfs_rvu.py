@@ -10,8 +10,9 @@ import re
 import sys
 import urllib.request
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "backend" / "app" / "codes" / "data"
@@ -20,16 +21,20 @@ USER_AGENT = "Mozilla/5.0 (compatible; data-fetch)"
 DOWNLOAD_SECONDS = 300
 HEADER = ("code", "status", "work_rvu", "pe_rvu_nonfacility", "pe_rvu_facility", "mp_rvu", "global_days")
 PAYABLE_STATUSES = ("A", "R", "T")
-SOURCE_FILE = re.compile(r"^PPRRVU\d{4}_[A-Za-z]{3}(_nonQPP)?\.csv$")
+SOURCE_FILE = re.compile(r"^PPRRVU(\d{2}|\d{4})_[A-Za-z]{3}(_nonQPP)?\.csv$")
 RELEASED = re.compile(r"RELEASED (\d{2})/(\d{2})/(\d{4})")
 CODE = re.compile(r"^[0-9A-Z]{5}$")
 RVU = re.compile(r"^\d+\.\d{2}$")
 GLOBAL_DAYS = re.compile(r"^(000|010|090|MMM|XXX|YYY|ZZZ)$")
 FACTOR = re.compile(r"^\d+\.\d{4}$")
 CONVERSION_FACTOR = "CONV FACTOR"
-HEADER_LINES = 5
+END_OF_FILE = "\x1a"
 NON_QPP_SCOPE = "clinicians who are not Qualifying APM Participants (the nonQPP conversion factor)"
 ONE_FACTOR_SCOPE = "every clinician (one conversion factor for the year)"
+CHANGED_FACTOR_SCOPE = (
+    "every clinician: conversionFactor from conversionFactorFrom, the earlierConversionFactor before that day"
+)
+EARLIER_OPTIONS = ("factor_from", "earlier_release", "earlier_title", "earlier_url")
 TRANSFORM = (
     "HCPCS rows of the PPRRVU file with a blank modifier, {values}: status, work RVU, non-facility and "
     "facility practice expense RVUs (NA settings carry the other setting's value, as in the source), "
@@ -39,6 +44,13 @@ TRANSFORM = (
 
 class SourceProblem(ValueError):
     pass
+
+
+class ReleaseFile(NamedTuple):
+    facts: dict[str, object]
+    rows: list[tuple[str, ...]]
+    factor: str
+    released: str
 
 
 def sha256(data: bytes) -> str:
@@ -98,7 +110,7 @@ def relative_values(text: str) -> tuple[list[tuple[str, ...]], str, str]:
     }
     kept, factors = [], set()
     for row in rows[start + 1 :]:
-        if not row or not row[0].strip() or row[at["modifier"]].strip():
+        if not row or not row[0].strip() or row[at["modifier"]].strip() or is_end_of_file(row):
             continue
         kept.append(row_values(row, at))
         factors.add(row[at["factor"]].strip())
@@ -106,6 +118,10 @@ def relative_values(text: str) -> tuple[list[tuple[str, ...]], str, str]:
         raise SourceProblem(f"the PPRRVU file carries conversion factors {sorted(factors)}, expected one")
     day = date(int(released[3]), int(released[1]), int(released[2]))
     return sorted(kept), next(iter(factors)), day.isoformat()
+
+
+def is_end_of_file(row: list[str]) -> bool:
+    return row[0] == END_OF_FILE and not any(cell.strip() for cell in row[1:])
 
 
 def row_values(row: list[str], at: dict[str, int]) -> tuple[str, ...]:
@@ -116,49 +132,94 @@ def row_values(row: list[str], at: dict[str, int]) -> tuple[str, ...]:
     return values
 
 
+def is_payable(row: tuple[str, ...]) -> bool:
+    return row[1] in PAYABLE_STATUSES and any(float(value) > 0 for value in row[2:6])
+
+
 def payable(rows: list[tuple[str, ...]]) -> int:
-    return sum(1 for row in rows if row[1] in PAYABLE_STATUSES and any(float(value) > 0 for value in row[2:6]))
+    return sum(1 for row in rows if is_payable(row))
 
 
-def factor_facts(factor: str, qualifying: str | None) -> dict[str, str]:
-    if qualifying is None:
-        return {"conversionFactor": factor, "conversionFactorScope": ONE_FACTOR_SCOPE}
-    return {
-        "conversionFactor": factor,
-        "conversionFactorScope": NON_QPP_SCOPE,
-        "qualifyingApmConversionFactor": qualifying,
-    }
-
-
-def build(args: argparse.Namespace) -> dict[str, object]:
-    raw = download(args.url, args.sources)
+def read_release(url: str, sources: Path | None) -> ReleaseFile:
+    raw = download(url, sources)
     archive = zipfile.ZipFile(io.BytesIO(raw))
     member = source_member(archive)
     text = archive.read(member).decode("latin-1")
     rows, factor, released = relative_values(text)
-    body = "\t".join(HEADER) + "\n" + "".join("\t".join(row) + "\n" for row in rows)
+    facts: dict[str, object] = {
+        "sourceZipBytes": len(raw),
+        "sourceZipSha256": sha256(raw),
+        "sourceFile": member,
+        "sourceFileSha256": sha256(text.encode("latin-1")),
+    }
+    return ReleaseFile(facts, rows, factor, released)
+
+
+def factor_facts(factor: str, args: argparse.Namespace) -> dict[str, str]:
+    if args.qualifying_factor is not None:
+        return {
+            "conversionFactor": factor,
+            "conversionFactorScope": NON_QPP_SCOPE,
+            "qualifyingApmConversionFactor": args.qualifying_factor,
+        }
+    if args.factor_from is not None:
+        return {
+            "conversionFactor": factor,
+            "conversionFactorScope": CHANGED_FACTOR_SCOPE,
+            "conversionFactorFrom": args.factor_from,
+        }
+    return {"conversionFactor": factor, "conversionFactorScope": ONE_FACTOR_SCOPE}
+
+
+def earlier_facts(args: argparse.Namespace, later: list[tuple[str, ...]]) -> dict[str, object]:
+    if args.earlier_url is None:
+        return {}
+    earlier = read_release(args.earlier_url, args.sources)
+    by_code = {row[0]: row for row in later}
+    differing = [row[0] for row in earlier.rows if is_payable(row) and by_code.get(row[0]) != row]
+    if differing:
+        raise SourceProblem(f"{args.earlier_release} prices {len(differing)} codes otherwise: {differing[:5]}")
+    priced = {row[0] for row in earlier.rows if is_payable(row)}
+    starts = date.fromisoformat(args.factor_from)
+    described = {
+        "release": args.earlier_release,
+        "title": args.earlier_title,
+        "releasedOn": earlier.released,
+        "sourcePage": PAGES + args.earlier_release.lower(),
+        "sourceUrl": args.earlier_url,
+        **earlier.facts,
+        "conversionFactor": earlier.factor,
+        "servesFrom": date(starts.year, 1, 1).isoformat(),
+        "servesThrough": (starts - timedelta(days=1)).isoformat(),
+        "payableCodesPricedAlike": len(priced),
+        "payableOnlyInLaterRelease": sum(1 for row in later if is_payable(row) and row[0] not in priced),
+    }
+    return {"earlierConversionFactor": described}
+
+
+def build(args: argparse.Namespace) -> dict[str, object]:
+    source = read_release(args.url, args.sources)
+    body = "\t".join(HEADER) + "\n" + "".join("\t".join(row) + "\n" for row in source.rows)
     artefact = gzip.compress(body.encode("ascii"), compresslevel=9, mtime=0)
     name = f"pfs_rvu_{args.year}.tsv.gz"
     manifest = {
         "release": args.release,
         "calendarYear": args.year,
         "title": args.title,
-        "releasedOn": released,
+        "releasedOn": source.released,
         "sourcePage": args.page or PAGES + args.release.lower(),
         "sourceUrl": args.url,
         "retrievedOn": args.retrieved_on,
-        "sourceZipBytes": len(raw),
-        "sourceZipSha256": sha256(raw),
-        "sourceFile": member,
-        "sourceFileSha256": sha256(text.encode("latin-1")),
-        **factor_facts(factor, args.qualifying_factor),
+        **source.facts,
+        **factor_facts(source.factor, args),
+        **earlier_facts(args, source.rows),
         "payableStatuses": list(PAYABLE_STATUSES),
         "transform": TRANSFORM.format(values="nonQPP values" if args.qualifying_factor else "values"),
         "artefact": name,
         "artefactSha256": sha256(artefact),
         "contentSha256": sha256(body.encode("ascii")),
-        "totalCodes": len(rows),
-        "payableCodes": payable(rows),
+        "totalCodes": len(source.rows),
+        "payableCodes": payable(source.rows),
     }
     (args.out / name).write_bytes(artefact)
     path = args.out / f"pfs_rvu_{args.year}.meta.json"
@@ -173,11 +234,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--title", required=True)
     parser.add_argument("--url", required=True)
     parser.add_argument("--qualifying-factor")
+    parser.add_argument("--factor-from")
+    parser.add_argument("--earlier-release")
+    parser.add_argument("--earlier-title")
+    parser.add_argument("--earlier-url")
     parser.add_argument("--page")
     parser.add_argument("--retrieved-on", default=date.today().isoformat())
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--out", type=Path, default=DATA_DIR)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    given = [getattr(args, name) is not None for name in EARLIER_OPTIONS]
+    if any(given) and not all(given):
+        parser.error("--factor-from, --earlier-release, --earlier-title and --earlier-url go together")
+    return args
 
 
 def main(argv: list[str]) -> int:

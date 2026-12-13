@@ -69,12 +69,12 @@ describe("applyPreview", () => {
   });
 
   it("leaves out a file whose date no code set reaches until its date is changed", () => {
-    const reason = "No code set for dates of service before 1 Oct 2024";
-    const old = readOne(entry("1"), { provider_id: "prov-1", service_date: "2024-03-14", place_code: "11", place_read: true, cpt: "99214", code_set_gap: reason });
-    expect(old.codeSetGap).toEqual({ serviceDate: "2024-03-14", reason });
+    const reason = "No code set for dates of service before 1 Oct 2022";
+    const old = readOne(entry("1"), { provider_id: "prov-1", service_date: "2022-03-14", place_code: "11", place_read: true, cpt: "99214", code_set_gap: reason });
+    expect(old.codeSetGap).toEqual({ serviceDate: "2022-03-14", reason });
     expect(entryStatus(old)).toBe("noCodeSet");
     expect(includedEntries([old])).toEqual([]);
-    expect(entryStatus(placed(old, { serviceDate: "2024-10-14" }, REFERENCES))).toBe("ready");
+    expect(entryStatus(placed(old, { serviceDate: "2022-10-14" }, REFERENCES))).toBe("ready");
   });
 
   it("takes no place from page one unless the page names it", () => {

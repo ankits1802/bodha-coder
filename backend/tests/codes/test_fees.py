@@ -71,7 +71,8 @@ def test_the_place_of_service_picks_the_facility_or_non_facility_rate(place, set
 def test_only_the_vendored_calendar_years_have_a_schedule():
     assert fee_schedule_for(SERVICE_DATE) is not None
     assert fee_schedule_for(date(2025, 1, 1)).release == "RVU25D"
-    assert fee_schedule_for(date(2024, 12, 31)) is None
+    assert fee_schedule_for(date(2023, 1, 1)).release == "RVU23D"
+    assert fee_schedule_for(date(2022, 12, 31)) is None
     assert fee_schedule_for(date(2027, 1, 1)).release == "RVU27A"
     assert fee_schedule_for(date(2028, 1, 1)) is None
 
@@ -86,6 +87,77 @@ def test_2025_visits_are_priced_from_the_october_2025_release_and_its_single_con
 
     assert (schedule.release, schedule.conversion_factor) == ("RVU25D", Decimal("32.3465"))
     assert schedule.unit_amount(code, setting) == amount
+
+
+@pytest.mark.parametrize(
+    ("code", "setting", "amount"),
+    [("99214", "non_facility", Decimal("128.43")), ("99214", "facility", Decimal("97.60"))]
+    + [("99310", "facility", Decimal("153.51")), ("99309", "facility", Decimal("106.74"))],
+)
+def test_2023_visits_are_priced_from_the_october_2023_release_and_its_single_conversion_factor(code, setting, amount):
+    schedule = fee_schedule_for(date(2023, 6, 14))
+
+    assert (schedule.release, schedule.conversion_factor) == ("RVU23D", Decimal("33.8872"))
+    assert schedule.unit_amount(code, setting) == amount
+
+
+@pytest.mark.parametrize(
+    ("day", "release", "factor", "office", "nursing"),
+    [
+        (date(2024, 1, 1), "RVU24A", "32.7442", "126.07", "149.97"),
+        (date(2024, 3, 8), "RVU24A", "32.7442", "126.07", "149.97"),
+        (date(2024, 3, 9), "RVU24D", "33.2875", "128.16", "152.46"),
+        (date(2024, 12, 31), "RVU24D", "33.2875", "128.16", "152.46"),
+    ],
+)
+def test_2024_visits_take_the_conversion_factor_of_their_day_which_rose_on_9_march(
+    day, release, factor, office, nursing
+):
+    schedule = fee_schedule_for(day)
+
+    assert (schedule.release, schedule.conversion_factor, schedule.calendar_year) == (release, Decimal(factor), 2024)
+    assert schedule.unit_amount("99214", "non_facility") == Decimal(office)
+    assert schedule.unit_amount("99310", "facility") == Decimal(nursing)
+
+
+def test_a_claim_estimate_for_2023_and_2024_notes_prices_g2211_only_once_medicare_paid_it():
+    codes = parse_code_list("99214-25, G2211, I10").codes
+
+    in_2023 = fee_schedule_for(date(2023, 11, 2)).estimate(codes, "non_facility")
+    in_2024 = fee_schedule_for(date(2024, 5, 1)).estimate(codes, "non_facility")
+
+    assert ([line.amount for line in in_2023.lines], in_2023.unpriced) == ([Decimal("128.43"), None], ("G2211",))
+    assert [line.amount for line in in_2024.lines] == [Decimal("128.16"), Decimal("16.31")]
+    assert (in_2024.release, in_2024.total) == ("RVU24D", Decimal("144.47"))
+
+
+def test_the_2024_manifest_names_the_january_release_and_the_day_its_factor_ended():
+    manifest = json.loads((DATA_DIR / "pfs_rvu_2024.meta.json").read_text(encoding="utf-8"))
+    earlier = manifest["earlierConversionFactor"]
+
+    assert (manifest["release"], manifest["conversionFactor"], manifest["conversionFactorFrom"]) == (
+        "RVU24D",
+        "33.2875",
+        "2024-03-09",
+    )
+    assert (earlier["release"], earlier["conversionFactor"], earlier["servesThrough"]) == (
+        "RVU24A",
+        "32.7442",
+        "2024-03-08",
+    )
+    assert len(earlier["sourceZipSha256"]) == 64 and len(earlier["sourceFileSha256"]) == 64
+
+
+def test_an_earlier_factor_that_does_not_end_the_day_before_the_later_one_is_refused(tmp_path):
+    for path in DATA_DIR.glob("pfs_rvu_2024*"):
+        shutil.copy(path, tmp_path / path.name)
+    manifest_path = tmp_path / "pfs_rvu_2024.meta.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    shifted = {**manifest["earlierConversionFactor"], "servesThrough": "2024-03-09"}
+    manifest_path.write_text(json.dumps({**manifest, "earlierConversionFactor": shifted}), encoding="utf-8")
+
+    with pytest.raises(FeeDataCorrupt, match="not the day before 2024-03-09"):
+        load_fee_schedule("2024", data_dir=tmp_path)
 
 
 @pytest.fixture(scope="module")
