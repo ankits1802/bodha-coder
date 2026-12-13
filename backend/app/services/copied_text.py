@@ -8,6 +8,7 @@ from itertools import takewhile
 from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.calendar import calendar_day
 from app.core.db import hold_transaction_lock
 from app.core.passages import ASSESSMENT_PLAN, EXAM, HPI, ROS, TIME
 from app.models import Note, NoteText, Passage, PassageCluster, PassageNote, Provider
@@ -327,7 +328,7 @@ def _finding(signal: Signal, provider: str, text: str, reviewed: Reviewed) -> Fi
 
 def _title(signal: Signal, provider: str) -> str:
     section = SECTION_WORDS[signal.passage.section]
-    day = f"{signal.since.day} {signal.since:%b %Y}"
+    day = calendar_day(signal.since)
     if signal.kind == CARRIED_FORWARD:
         earlier = signal.notes - 1
         return f"This {section} is carried forward unchanged from the patient's {earlier} previous visits since {day}"

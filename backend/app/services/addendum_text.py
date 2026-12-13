@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
+from app.core.calendar import calendar_day
 from app.services.query_options import NOT_APPLICABLE, OTHER_ANSWER
 
 __all__ = [
@@ -13,7 +14,6 @@ __all__ = [
     "Answer",
     "addendum_body",
     "asked_sentence",
-    "calendar_day",
     "late_entry_header",
     "signed_text",
     "statement",
@@ -37,10 +37,6 @@ class Answer:
     key: str
     choice: str
     comment: str | None
-
-
-def calendar_day(day: date) -> str:
-    return f"{day.day} {day:%b %Y}"
 
 
 def asked_sentence(text: str) -> str:

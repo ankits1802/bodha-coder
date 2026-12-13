@@ -15,6 +15,7 @@ from app.adapters.saml_response import ResponseRules, SamlIdentity, SamlRefused,
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Client, PlanEnded, plan_ended_on
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.realms import Site
+from app.core.roles import ROLE_TITLES
 from app.core.security import TokenError, digest, issue_token, random_token, read_token
 from app.models import PRACTICE_REALM, DomainClaim, Practice, SsoAssertion, SsoConnection, SsoVersion, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
@@ -268,7 +269,9 @@ async def _new_person(db: AsyncSession, version: SsoVersion, claim: DomainClaim,
     db.add(person)
     await db.flush()
     await enrol(db, person, practice.id, role, invited_by=None)
-    record_system_access(db, SSO_SYSTEM, practice.id, JOINED_ACTION, detail=f"{person.name} as {role}")
+    record_system_access(
+        db, SSO_SYSTEM, practice.id, JOINED_ACTION, detail=f"{person.name} as {ROLE_TITLES.get(role, role)}"
+    )
     return person
 
 

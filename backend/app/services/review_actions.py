@@ -10,6 +10,7 @@ from app.codes.billing_codes import Code, InvalidPointers, format_code_list, par
 from app.codes.icd import IcdCatalog, format_icd
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.plurals import counted
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
 from app.models.tables import AUDITED
 from app.services.analysis import latest_codes, next_revision, request_analysis
@@ -282,7 +283,7 @@ async def retry_failed(
         note.status = "queued"
         await request_analysis(db, note, reason="retry")
     if notes:
-        record_access(db, actor, "asked to read again", detail=f"{len(notes)} notes")
+        record_access(db, actor, "asked to read again", detail=counted(len(notes), "note"))
     await db.commit()
     return [note.id for note in notes]
 

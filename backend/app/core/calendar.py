@@ -59,6 +59,10 @@ def day_range(
     return first, last
 
 
+def calendar_day(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"
+
+
 def month_of(day: date) -> str:
     return f"{day.year:04d}-{day.month:02d}"
 

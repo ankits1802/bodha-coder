@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
+from app.core.plurals import listed_range
 from app.models import ClaimAck, ClaimDelivery, ClaimSubmission
 from app.services.audit_log import record_access
 from app.services.claim_status import SENDING, latest_deliveries
@@ -27,7 +28,7 @@ async def submission_page(db: AsyncSession, actor: Actor, offset: int) -> dict[s
     deliveries = await latest_deliveries(db, ids) if ids else {}
     claim_counts, file_outcomes = await _ack_summary(db, ids)
     items = [_view(row, deliveries.get(row.id), claim_counts, file_outcomes.get(row.id)) for row in rows]
-    record_access(db, actor, LISTED, detail=f"{len(items)} rows from {offset}")
+    record_access(db, actor, LISTED, detail=listed_range(len(items), offset, "row"))
     await db.commit()
     return {"items": items, "total": await count_of(db, query), "offset": offset, "page_size": SUBMISSION_PAGE}
 

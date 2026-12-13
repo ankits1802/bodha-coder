@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor, Client
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.realms import realm_url
-from app.core.roles import INVITABLE_ROLES, STAFF_ROLES
+from app.core.roles import INVITABLE_ROLES, ROLE_TITLES, STAFF_ROLES
 from app.models import PRACTICE_REALM, Practice, PracticeMembership, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_access, record_activity, record_practice_access
@@ -106,7 +106,7 @@ async def invite(db: AsyncSession, messenger: Messenger, actor: Actor, *, name: 
         raise Forbidden("that role cannot be invited")
     arrival = await bring_in(db, messenger, actor.own_practice, Newcomer(name, email, role), by=actor.user)
     action = MEMBER_INVITED if arrival.invited else MEMBER_ADDED
-    record_access(db, actor, action, detail=f"{arrival.person.name} as {role}")
+    record_access(db, actor, action, detail=f"{arrival.person.name} as {ROLE_TITLES.get(role, role)}")
     await db.commit()
     return arrival.person
 

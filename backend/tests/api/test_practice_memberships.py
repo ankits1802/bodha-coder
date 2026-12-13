@@ -123,7 +123,7 @@ async def test_inviting_an_existing_account_adds_a_membership_and_logs_it(harnes
     both = await two_practices(harness)
     riverbend_admin = await sign_in(harness.client, RIVERBEND_ADMIN, secret_box=both.riverbend.secrets)
     entries = [(row["action"], row["detail"]) for row in await access_log(harness, riverbend_admin)]
-    assert ("member added", "Sam Patel as coder") in entries
+    assert ("member added", "Sam Patel as Coder") in entries
     membership = await membership_of(both.sam_id, both.riverbend.id)
     assert (membership.status, membership.ended_at) == ("active", None)
     again = await harness.client.post(

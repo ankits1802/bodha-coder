@@ -16,6 +16,7 @@ from app.codes.billing_codes import Code
 from app.codes.icd import IcdCatalog
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
+from app.core.plurals import counted
 from app.core.roles import NOTE_READERS
 from app.models import Analysis, AuditRun, AuditSample, Note, PracticeMembership, Provider, User
 from app.services.agreement import elements_of, summarize, visit_agreement
@@ -197,7 +198,7 @@ async def sample_results(db: AsyncSession, actor: Actor, run_id: str) -> dict[st
     names = await practice_names(db, actor.practice_id)
     notes = {note.id: note for note in await db.scalars(select(Note).where(Note.id.in_([i.note_id for i in items])))}
     done = [item for item in items if item.status == "done"]
-    record_access(db, actor, "opened audit results", detail=f"{len(items)} notes")
+    record_access(db, actor, "opened audit results", detail=counted(len(items), "note"))
     await db.commit()
     return {
         "sample": sample_overview(run, items, names),

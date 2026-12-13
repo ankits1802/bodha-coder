@@ -15,6 +15,7 @@ from app.adapters.object_store import ObjectStore, claim_export_key
 from app.codes.ncci import NcciTables, ncci_tables
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.plurals import listed_range
 from app.models import ApprovedClaim, ClaimExport, ClaimExportItem, Note, Provider, new_id, utcnow
 from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
@@ -110,7 +111,7 @@ async def export_page(db: AsyncSession, actor: Actor, offset: int) -> dict[str, 
     query = select(ClaimExport).where(ClaimExport.practice_id == actor.practice_id)
     rows = await db.scalars(query.order_by(ClaimExport.created_at.desc()).offset(offset).limit(EXPORT_PAGE))
     items = [export_view(row) for row in rows]
-    record_access(db, actor, "listed exports", detail=f"{len(items)} rows from {offset}")
+    record_access(db, actor, "listed exports", detail=listed_range(len(items), offset, "row"))
     await db.commit()
     return {"items": items, "total": await count_of(db, query), "offset": offset, "page_size": EXPORT_PAGE}
 

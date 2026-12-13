@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
+from app.core.plurals import counted
 from app.models import Note
 from app.models.quality import AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
@@ -93,7 +94,7 @@ async def report_csv(db: AsyncSession, actor: Actor, project_id: str) -> str:
         chunk = visits[start : start + WHY_CHUNK]
         whys = await visit_whys(db, [visit.analysis_id for visit in chunk if visit.analysis_id])
         writer.writerows([[report_cell(value) for value in report_row(visit, whys)] for visit in chunk])
-    record_access(db, actor, EXPORTED, detail=f"project {project.id}: {len(visits)} notes")
+    record_access(db, actor, EXPORTED, detail=f"project {project.id}: {counted(len(visits), 'note')}")
     await db.commit()
     return buffer.getvalue()
 

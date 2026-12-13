@@ -53,7 +53,7 @@ async def test_a_provider_s_flagged_notes_keep_the_recorded_reason_after_complia
         "Practice Admin",
     )
     assert (item["status"], item["lane"], item["lane_reason"]) == ("ready", "provider", "waiting_on_provider")
-    assert await _listed(practice.id) == [("listed flagged notes", "1 rows in 2026-11")]
+    assert await _listed(practice.id) == [("listed flagged notes", "1 row in 2026-11")]
 
 
 async def test_only_notes_seen_in_the_chosen_month_are_listed(harness, icd_catalog):

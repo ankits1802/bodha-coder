@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.calendar import day_bounds, today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid
+from app.core.plurals import counted
 from app.models import AccessLog, Note
 from app.services.audit_log import record_access
 from app.services.billing import safe_cell
@@ -86,7 +87,7 @@ async def access_log_csv(db: AsyncSession, actor: Actor, chosen: AccessLogFilter
         raise Invalid(f"{total} entries match; narrow the dates or filters to at most {EXPORT_LIMIT}")
     rows = await db.scalars(query.order_by(AccessLog.created_at, AccessLog.chain_seq))
     content = write_csv(rows)
-    record_access(db, actor, EXPORTED, detail=f"{total} entries; {filter_summary(actor, chosen)}")
+    record_access(db, actor, EXPORTED, detail=f"{counted(total, 'entry', 'entries')}; {filter_summary(actor, chosen)}")
     await db.commit()
     return content
 

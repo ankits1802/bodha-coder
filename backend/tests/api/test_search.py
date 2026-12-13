@@ -37,7 +37,7 @@ async def test_search_stays_in_the_practice_and_logs_only_the_count(harness, icd
 
     log = (await harness.client.get("/api/access-log", headers=practice.admin)).json()["items"]
     searched = [entry["detail"] for entry in log if entry["action"] == "searched"]
-    assert searched == ["1 results"]
+    assert searched == ["1 result"]
 
 
 async def test_search_needs_two_characters_and_a_note_reading_role(harness, icd_catalog):

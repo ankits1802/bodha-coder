@@ -156,7 +156,7 @@ async def test_new_people_are_created_on_first_sign_in_only_when_allowed(harness
     membership = await membership_of(created.id, practice.id)
     assert (membership.role, membership.status) == ("coder", "active")
     entries = [(entry["action"], entry["detail"]) for entry in await access_log(harness, practice.admin)]
-    assert ("joined by single sign-on", "Ben Ortiz as coder") in entries
+    assert ("joined by single sign-on", "Ben Ortiz as Coder") in entries
 
 
 async def test_an_invited_person_who_signs_in_through_the_identity_provider_joins(harness, idp):

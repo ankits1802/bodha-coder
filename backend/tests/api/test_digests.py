@@ -146,7 +146,7 @@ async def test_notes_waiting_on_a_provider_two_days_reach_admins_once_and_are_ma
         request = await db.scalar(select(AddendumRequest).where(AddendumRequest.note_id == note_id))
         assert request.escalated_at == HALF_PAST_SEVEN_IN_CHICAGO
         recorded = await db.scalars(select(Activity.detail).where(Activity.action == "provider requests escalated"))
-        assert list(recorded) == ["1 requests"]
+        assert list(recorded) == ["1 request"]
 
 
 async def test_the_two_days_run_from_when_the_provider_was_first_emailed_not_from_when_the_question_was_written(

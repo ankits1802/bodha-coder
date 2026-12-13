@@ -14,6 +14,7 @@ from app.api.wiring import Store
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
+from app.core.plurals import listed_range
 from app.core.roles import BILLERS, INSIGHT_READERS
 from app.services import billing, claim_exports, claim_ready, insights, provider_month
 from app.services.audit_log import record_access
@@ -34,7 +35,7 @@ async def billing_list(
     wanted = billing.billing_filter(show, actor.zone)
     rows = await billing.billing_rows(db, actor.practice_id, wanted, offset=offset, limit=billing.PAGE_SIZE)
     claims = await claim_ready.claim_columns(db, actor.own_practice, [row["id"] for row in rows])
-    record_access(db, actor, "listed billing", detail=f"{len(rows)} rows from {offset}")
+    record_access(db, actor, "listed billing", detail=listed_range(len(rows), offset, "row"))
     await db.commit()
     return {
         "items": [{**row, "claim": claims.get(row["id"])} for row in rows],

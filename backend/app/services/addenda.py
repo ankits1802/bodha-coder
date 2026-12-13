@@ -12,6 +12,7 @@ from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.plurals import counted
 from app.models import QUESTIONS_PURPOSE, AddendumRequest, Note, Practice, Provider, utcnow
 from app.services.addendum_text import topic_of
 from app.services.answer_options import answer_options
@@ -92,7 +93,9 @@ async def create_request(
     questions = await _request_questions(db, note, edits, written)
     await leave_out(db, actor, note, left_out)
     request = await send_request(db, messenger, actor, note, Outgoing(questions, channel, hold))
-    record_access(db, actor, "asked provider", note_id=note.id, detail=f"{len(questions)} questions by {channel}")
+    record_access(
+        db, actor, "asked provider", note_id=note.id, detail=f"{counted(len(questions), 'question')} by {channel}"
+    )
     await db.commit()
     return request
 

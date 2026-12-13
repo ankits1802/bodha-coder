@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, Select, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
+from app.core.plurals import counted
 from app.models import Note, Suggestion
 from app.models.quality import AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
@@ -64,7 +65,7 @@ async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice:
     )
     page = [AuditVisit(*row) for row in found.tuples()]
     whys = await visit_whys(db, [visit.analysis_id for visit in page if visit.analysis_id])
-    record_access(db, actor, LISTED, detail=f"project {project.id}: {len(page)} notes")
+    record_access(db, actor, LISTED, detail=f"project {project.id}: {counted(len(page), 'note')}")
     await db.commit()
     return {
         "items": [_row(visit, whys.get(visit.analysis_id or "")) for visit in page],

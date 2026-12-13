@@ -11,6 +11,7 @@ from app.codes.billing_codes import Code
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
+from app.core.plurals import counted
 from app.models import EvalCase, EvalRun, Note, Provider
 from app.services.agreement import elements_of, em_level
 from app.services.analysis import latest_codes
@@ -145,7 +146,7 @@ async def queue_run(db: AsyncSession, actor: Actor) -> dict[str, Any]:
         requested_by=actor.user.id,
     )
     db.add(run)
-    record_activity(db, actor, "requested evaluation", practice_id=actor.practice_id, detail=f"{cases} cases")
+    record_activity(db, actor, "requested evaluation", practice_id=actor.practice_id, detail=counted(cases, "case"))
     await db.commit()
     return _run_view(run, None)
 

@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.plurals import counted
 from app.core.roles import STAFF_ROLES
 from app.models import AddendumRequest, EhrPullRun, InboxItem, IntakeMessage, Note, PracticeMembership, UserToken
 from app.models.review_rounds import BILLED_LOWER, LEVEL_CORRECT
@@ -139,7 +140,7 @@ async def mark_escalated(db: AsyncSession, practice_id: str, *, now: datetime) -
     )
     count = len(marked.all())
     if count:
-        record_activity(db, None, ESCALATED, practice_id=practice_id, detail=f"{count} requests")
+        record_activity(db, None, ESCALATED, practice_id=practice_id, detail=counted(count, "request"))
     return count
 
 

@@ -28,7 +28,7 @@ from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_activity
 from app.services.memberships import active_members
 from app.services.today_figures import LevelShare, level_share
-from app.services.worklists import QUEUE_STATUSES, lane_counts
+from app.services.worklists import LANE_NAMES, QUEUE_STATUSES, lane_counts
 
 logger = logging.getLogger("bodha.digests")
 DIGEST_TIME = time(7)
@@ -37,12 +37,6 @@ PREFERENCE_CHANGED = "digest preference"
 HELP_HEADING = "Needs your help"
 LEVEL_SHARE_LABEL = "Level correct in the last 7 days"
 SHARE_DAYS = timedelta(days=7)
-LANE_NAMES = {
-    "approve": "Ready to approve",
-    "coder": "Needs a coder",
-    "provider": "Waiting on provider",
-    "compliance": "Compliance",
-}
 
 
 @dataclass(frozen=True)

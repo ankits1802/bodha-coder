@@ -10,6 +10,7 @@ from app.adapters.messenger import Messenger
 from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.core.errors import Conflict, Unauthorized
+from app.core.roles import ROLE_TITLES
 from app.core.security import TokenError, issue_token, read_token
 from app.models import DomainClaim, DomainJoinRequest, Practice, PracticeMembership, User
 from app.services.audit_log import SystemActor, record_system_access
@@ -116,7 +117,7 @@ async def admit_by_domain(db: AsyncSession, offer: JoinOffer, person: User) -> P
             user_id=person.id,
         )
     )
-    detail = f"{person.name} as {offer.role}, {offer.domain}"
+    detail = f"{person.name} as {ROLE_TITLES.get(offer.role, offer.role)}, {offer.domain}"
     record_system_access(db, DOMAIN_JOIN, offer.practice_id, JOINED_BY_DOMAIN, detail=detail)
     return membership
 

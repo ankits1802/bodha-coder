@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.messenger import Messenger
 from app.core.deps import Actor
 from app.core.errors import Forbidden, NotFound
-from app.core.roles import INVITABLE_ROLES
+from app.core.roles import INVITABLE_ROLES, ROLE_TITLES
 from app.models import DomainClaim, DomainJoinRequest, InboxItem, utcnow
 from app.services.audit_log import record_access
 from app.services.team import Newcomer, bring_in
@@ -49,7 +49,7 @@ async def approve_request(db: AsyncSession, messenger: Messenger, actor: Actor, 
     arrival = await bring_in(db, messenger, actor.own_practice, newcomer, by=actor.user)
     request.status, request.role, request.user_id = APPROVED, role, arrival.person.id
     request.decided_by, request.decided_at = actor.user.id, utcnow()
-    record_access(db, actor, JOIN_APPROVED, detail=f"{request.name} as {role}")
+    record_access(db, actor, JOIN_APPROVED, detail=f"{request.name} as {ROLE_TITLES.get(role, role)}")
     await _settle_notices(db, actor, request.id)
     await db.commit()
     return arrival.person.id

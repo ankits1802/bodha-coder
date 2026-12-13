@@ -96,4 +96,4 @@ async def test_listing_the_inbox_is_written_to_the_access_log(harness):
     await inbox_of(harness, practice.admin)
 
     listed = [row for row in await access_rows(harness, practice) if row["action"] == "listed inbox"]
-    assert [row["detail"] for row in listed] == ["1 items from 0"]
+    assert [row["detail"] for row in listed] == ["item 1"]

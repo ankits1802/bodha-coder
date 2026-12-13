@@ -8,7 +8,7 @@ from app.adapters.messenger import Messenger
 from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
 from app.core.errors import Conflict, Forbidden, Invalid
-from app.core.roles import ADMINS, INVITABLE_ROLES
+from app.core.roles import ADMINS, INVITABLE_ROLES, ROLE_TITLES
 from app.models import PRACTICE_REALM, Organization, Practice, PracticeMembership, User
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity, record_practice_access
@@ -56,7 +56,7 @@ async def add_person(
     for practice, placement in zip(practices, placements, strict=True):
         await enrol(db, person, practice.id, placement.role, invited_by=actor.user.id)
         action = MEMBER_INVITED if person.status == INVITED else MEMBER_ADDED
-        detail = f"{person.name} as {placement.role}, from {organization.name}"
+        detail = f"{person.name} as {ROLE_TITLES.get(placement.role, placement.role)}, from {organization.name}"
         record_practice_access(db, practice.id, actor.user, action, detail=detail, client=actor.client)
     if person.status == INVITED:
         await send_invite(db, messenger, person, team_name=organization.name)
@@ -117,7 +117,7 @@ async def grant_own_access(
     await _refuse_member(db, actor.user, practice, ALREADY_YOURS)
     await ensure_user_room(db, practice)
     membership = await enrol(db, actor.user, practice.id, role, invited_by=actor.user.id)
-    detail = f"{actor.user.name} as {role}, {organization.name}: {reason}"
+    detail = f"{actor.user.name} as {ROLE_TITLES.get(role, role)}, {organization.name}: {reason}"
     record_practice_access(db, practice.id, actor.user, ACCESS_GRANTED, detail=detail, client=actor.client)
     record_activity(db, actor, ACCESS_GRANTED, practice_id=practice.id, detail=detail)
     await db.flush()

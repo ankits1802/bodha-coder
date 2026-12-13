@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import CPT_PATTERN
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
+from app.core.plurals import counted
 from app.models import Practice
 from app.services.audit_log import record_activity
 
@@ -69,7 +70,7 @@ async def import_charges(db: AsyncSession, actor: Actor, csv_text: str) -> dict[
     imported = parsed_charges(csv_text)
     practice = await _locked_practice(db, actor)
     _store(practice, {**charge_schedule(practice), **imported})
-    record_activity(db, actor, "charges imported", practice_id=practice.id, detail=f"{len(imported)} codes")
+    record_activity(db, actor, "charges imported", practice_id=practice.id, detail=counted(len(imported), "code"))
     await db.commit()
     return charge_list(practice)
 

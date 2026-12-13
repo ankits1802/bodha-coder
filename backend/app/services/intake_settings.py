@@ -13,6 +13,7 @@ from app.codes.em import ESTABLISHED_PATIENT
 from app.codes.places import setting_for
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
+from app.core.plurals import counted
 from app.models import PlaceOfService, Practice, Provider
 from app.services.audit_log import record_activity
 
@@ -91,7 +92,11 @@ async def save_intake(db: AsyncSession, actor: Actor, values: Mapping[str, Any])
     practice.intake = config.as_json()
     state = "on" if config.enabled else "off"
     record_activity(
-        db, actor, "intake saved", practice_id=practice.id, detail=f"{state}, {len(config.provider_by_folder)} folders"
+        db,
+        actor,
+        "intake saved",
+        practice_id=practice.id,
+        detail=f"{state}, {counted(len(config.provider_by_folder), 'folder')}",
     )
     await db.commit()
     return intake_view(practice)

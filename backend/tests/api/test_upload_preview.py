@@ -74,7 +74,7 @@ async def test_previewing_reads_no_model_and_is_written_to_the_access_log(harnes
     await preview(harness, practice, [pdf_part("visit-001.pdf", text_pdf(VARGA_PAGE))])
 
     previewed = [row for row in await access_rows(harness, practice) if row["action"] == "previewed uploads"]
-    assert [row["detail"] for row in previewed] == ["1 files"]
+    assert [row["detail"] for row in previewed] == ["1 file"]
 
 
 async def test_a_preview_refuses_a_file_that_is_not_a_pdf(harness):

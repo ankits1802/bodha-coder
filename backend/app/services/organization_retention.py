@@ -10,6 +10,7 @@ from app.adapters.object_store import ObjectStore, person_prefix
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.plurals import counted
 from app.models import Organization, OrganizationMembership, Practice, User, utcnow
 from app.services.audit_log import record_activity
 from app.services.hq_organizations import release_organization_claims
@@ -65,7 +66,9 @@ async def purge_organization(
         )
     )
     removed = await db.scalar(PURGE_ORGANIZATION, {"organization": organization.id, "days": days}) or 0
-    record_activity(db, actor, ORGANIZATION_PURGED, practice_id=None, detail=f"{organization.name}: {removed} rows")
+    record_activity(
+        db, actor, ORGANIZATION_PURGED, practice_id=None, detail=f"{organization.name}: {counted(removed, 'row')}"
+    )
     await db.commit()
     remaining = set(await db.scalars(select(User.id).where(User.id.in_(members))))
     for user_id in sorted(members - remaining):

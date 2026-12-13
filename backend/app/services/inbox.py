@@ -8,6 +8,7 @@ from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
+from app.core.plurals import listed_range
 from app.core.roles import ADMINS, PROVIDERS, STAFF_ROLES
 from app.models import INBOX_KINDS, InboxItem, Note, User, utcnow
 from app.services.audit_log import record_access
@@ -112,7 +113,7 @@ async def inbox_page(db: AsyncSession, actor: Actor, *, offset: int) -> dict[str
         .limit(INBOX_PAGE)
     )
     items = [_item_view(item, patient, day) for item, patient, day in rows.tuples()]
-    record_access(db, actor, LISTED_INBOX, detail=f"{len(items)} items from {offset}")
+    record_access(db, actor, LISTED_INBOX, detail=listed_range(len(items), offset, "item"))
     await db.commit()
     total = await db.scalar(select(func.count()).select_from(InboxItem).where(*_mine(actor))) or 0
     return {

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.calendar import month_bounds, month_of, quarter_bounds, quarter_of, today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid
+from app.core.plurals import counted
 from app.models import Note, Provider
 from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
@@ -25,7 +26,16 @@ from app.services.visit_patterns import (
     share_view,
 )
 
-__all__ = ["MONTH", "PERIOD_KINDS", "QUARTER", "Period", "period_for", "provider_names", "visit_level_shares"]
+__all__ = [
+    "MONTH",
+    "PERIOD_KINDS",
+    "QUARTER",
+    "Period",
+    "period_for",
+    "period_words",
+    "provider_names",
+    "visit_level_shares",
+]
 
 MONTH, QUARTER = "month", "quarter"
 PERIOD_KINDS = (MONTH, QUARTER)
@@ -50,6 +60,13 @@ def period_for(kind: str, value: str | None, today: date) -> Period:
     raise Invalid(f"{kind} is not a period; choose month or quarter")
 
 
+def period_words(period: Period) -> str:
+    if period.kind == QUARTER:
+        year, quarter = period.value.split("-")
+        return f"{quarter} {year}"
+    return period.first.strftime("%B %Y")
+
+
 async def provider_names(db: AsyncSession, practice_id: str) -> dict[str, str]:
     rows = await db.execute(select(Provider.id, Provider.name).where(Provider.practice_id == practice_id))
     return dict(rows.tuples().all())
@@ -66,7 +83,8 @@ async def visit_level_shares(db: AsyncSession, actor: Actor, kind: str, value: s
     counts = await share_counts(db, *regular)
     seen = patients_seen_often(await patient_visits(db, *regular))
     names = await provider_names(db, actor.practice_id)
-    record_access(db, actor, LISTED, detail=f"{period.value}: {len(seen)} patients seen often")
+    seen_words = counted(len(seen), "patient seen often", "patients seen often")
+    record_access(db, actor, LISTED, detail=f"{period_words(period)}: {seen_words}")
     await db.commit()
     return {
         "period": period.kind,

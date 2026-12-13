@@ -12,6 +12,7 @@ from app.codes.em_benchmarks import default_em_benchmarks
 from app.core.calendar import day_range, today_in
 from app.core.deps import Actor
 from app.core.errors import NotFound
+from app.core.plurals import counted
 from app.models import VOIDED, Analysis, Note, Provider
 from app.services.audit_guard import in_scope, outside_audits
 from app.services.audit_log import record_access
@@ -116,7 +117,7 @@ async def provider_day(
 async def note_day(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, Any]:
     note = await note_for(db, actor, note_id)
     day = await provider_day(db, actor.practice_id, note.provider_id, note.service_date, project_id=note.project_id)
-    record_access(db, actor, "opened provider day", note_id=note.id, detail=f"{len(day['notes'])} notes")
+    record_access(db, actor, "opened provider day", note_id=note.id, detail=counted(len(day["notes"]), "note"))
     await db.commit()
     return {"note_id": note.id, **day}
 

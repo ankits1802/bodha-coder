@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
+from app.core.plurals import counted
 from app.models import Practice, Remittance, RemittanceLine, new_id
 from app.services.audit_log import record_access
 from app.services.payers import payer_list
@@ -70,7 +71,7 @@ async def upload_remittance(
         await db.flush()
         counts.update(await _add_lines(db, practice, remittance, advice))
         ids.append(remittance.id)
-    record_access(db, actor, "uploaded remittance", detail=f"{counts.total()} lines, remittance {first_id}")
+    record_access(db, actor, "uploaded remittance", detail=f"{counted(counts.total(), 'line')}, remittance {first_id}")
     await db.commit()
     return UploadedRemittance(ids, dict(counts))
 

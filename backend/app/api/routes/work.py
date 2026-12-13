@@ -21,14 +21,16 @@ from app.api.responses.work import (
 )
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
+from app.core.plurals import counted
 from app.core.roles import APPROVERS, COMPLIANCE, NOTE_READERS, STAFF_ROLES
 from app.models import utcnow
 from app.services import audit_projects, provider_month, queue_views, today_figures, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
-from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QueueFilter
+from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, LANE_NAMES, QueueFilter
 
 router = APIRouter(tags=["work"], route_class=ExactRoute)
+ALL_LANES = "All lanes"
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 
 
@@ -80,7 +82,9 @@ async def queue(
     query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
     scope = f" in project {project_id}" if project_id else ""
-    record_access(db, actor, "listed notes", detail=f"lane {lane or 'all'}{scope}, {len(rows)} rows")
+    record_access(
+        db, actor, "listed notes", detail=f"{LANE_NAMES.get(lane or '', ALL_LANES)}{scope}, {counted(len(rows), 'row')}"
+    )
     await db.commit()
     total = await worklists.count_of(db, query)
     counts = await worklists.queue_counts(db, actor.practice_id, project_id=project_id)
@@ -115,7 +119,7 @@ async def compliance(db: Db, actor: Annotated[Actor, Depends(require(*COMPLIANCE
     names = await worklists.user_names(db, {row["flagged_by"] for row in rows if row["flagged_by"]})
     for row in rows:
         row["flagged_by_name"] = names.get(row["flagged_by"] or "")
-    record_access(db, actor, "listed compliance notes", detail=f"{len(rows)} rows")
+    record_access(db, actor, "listed compliance notes", detail=counted(len(rows), "row"))
     await db.commit()
     return {"items": rows, "patterns": await worklists.compliance_patterns(db, actor.practice_id)}
 
@@ -126,6 +130,6 @@ async def flagged_notes(
 ) -> dict[str, Any]:
     chosen = month or month_of(today_in(actor.zone))
     found = await provider_month.flagged_notes(db, actor.practice_id, provider_id, chosen)
-    record_access(db, actor, "listed flagged notes", detail=f"{len(found['items'])} rows in {chosen}")
+    record_access(db, actor, "listed flagged notes", detail=f"{counted(len(found['items']), 'row')} in {chosen}")
     await db.commit()
     return found

@@ -12,6 +12,7 @@ from app.adapters.object_store import ObjectStore
 from app.core.calendar import today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
+from app.core.plurals import counted
 from app.models import Note, Practice, Provider, Remittance, RemittanceLine, User
 from app.services.appeal_letters import AppealFacts, appeal_letter
 from app.services.audit_log import record_access, record_activity
@@ -114,7 +115,7 @@ async def remittance_detail(
     ).all()
     days = await stored_appeal_days(db, actor)
     counts, _ = await _line_summaries(db, [remittance], days)
-    record_access(db, actor, "viewed remittance", detail=f"remittance {remittance.id}, {len(lines)} lines")
+    record_access(db, actor, "viewed remittance", detail=f"remittance {remittance.id}, {counted(len(lines), 'line')}")
     await db.commit()
     return {
         "remittance": {**_remittance_view(remittance, uploader or ""), "counts": counts.get(remittance.id, {})},

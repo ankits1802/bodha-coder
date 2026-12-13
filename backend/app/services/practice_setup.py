@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.npi import is_valid_npi
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
+from app.core.plurals import counted
 from app.core.roles import PRACTICE_ROLES
 from app.models import (
     ACCESS_LOG_MAX_YEARS,
@@ -286,6 +287,8 @@ async def import_providers(db: AsyncSession, actor: Actor, csv_text: str) -> int
     await ensure_provider_room(db, actor.own_practice, len(cleaned))
     for values in cleaned:
         db.add(Provider(practice_id=actor.practice_id, **values))
-    record_activity(db, actor, "providers imported", practice_id=actor.practice_id, detail=f"{len(cleaned)} providers")
+    record_activity(
+        db, actor, "providers imported", practice_id=actor.practice_id, detail=counted(len(cleaned), "provider")
+    )
     await db.commit()
     return len(cleaned)

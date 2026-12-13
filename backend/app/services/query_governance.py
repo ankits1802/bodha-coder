@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.calendar import zone_named
+from app.core.calendar import calendar_day, zone_named
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.models import AddendumRequest, Note, NoteText, Practice, Provider
@@ -57,7 +57,7 @@ async def refuse_repeat_queries(db: AsyncSession, note: Note, question_keys: Seq
         return
     practice = await db.get_one(Practice, note.practice_id)
     day = max(sent).astimezone(zone_named(practice.time_zone)).date()
-    raise Conflict(REPEAT_REFUSAL.format(day=f"{day.day} {day:%b %Y}"))
+    raise Conflict(REPEAT_REFUSAL.format(day=calendar_day(day)))
 
 
 async def _blocking_requests(db: AsyncSession, note: Note) -> list[tuple[AddendumRequest, set[str]]]:

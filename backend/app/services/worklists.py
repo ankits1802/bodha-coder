@@ -46,6 +46,13 @@ SORT_ORDERS: dict[str, tuple[Any, ...]] = {
     IMPACT_SORT: (func.abs(Note.impact_cents).desc().nulls_last(), Note.due_at, Note.created_at, Note.id),
 }
 
+LANE_NAMES = {
+    "approve": "Ready to approve",
+    "coder": "Needs a coder",
+    "provider": "Waiting on provider",
+    "compliance": "Compliance",
+}
+
 
 @dataclass(frozen=True)
 class QueueFilter:

@@ -15,6 +15,7 @@ from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
 from app.core.deps import Actor
 from app.core.errors import Invalid
+from app.core.plurals import counted
 from app.core.roles import NOTE_READERS
 from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
@@ -81,7 +82,7 @@ async def preview_files(
         | _payer_view(payer_in(page.text, directory.payers))
         for page, found in zip(pages, seen, strict=True)
     ]
-    record_access(db, actor, PREVIEWED, detail=f"{len(files)} files")
+    record_access(db, actor, PREVIEWED, detail=counted(len(files), "file"))
     await db.commit()
     return previews
 

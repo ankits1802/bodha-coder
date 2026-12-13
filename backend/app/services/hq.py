@@ -9,9 +9,10 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
-from app.core.calendar import today_in, zone_named
+from app.core.calendar import calendar_day, today_in, zone_named
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor, plan_ended_on
 from app.core.errors import Conflict, Invalid, NotFound
+from app.core.plurals import counted
 from app.core.roles import ADMIN_ROLE
 from app.models import (
     CLOSED_STATUSES,
@@ -36,7 +37,7 @@ from app.services.hq_organizations import organization_count
 from app.services.memberships import ACTIVE_MEMBER, BLOCKED, LIVE, SEAT_HOLDING
 from app.services.password_reset import send_reset_email
 from app.services.plan_limits import subscription_for
-from app.services.plans import PLAN_KEYS
+from app.services.plans import PLAN_KEYS, plan_terms
 from app.services.practice_accounts import (
     AdminDraft,
     NewPractice,
@@ -232,7 +233,11 @@ async def create_practice(
     else:
         await send_added(messenger, created.admin, practice_name=practice.name)
     record_activity(
-        db, actor, "practice added", practice_id=practice.id, detail=f"{practice.name}, {plan}, {seats} seats"
+        db,
+        actor,
+        "practice added",
+        practice_id=practice.id,
+        detail=f"{practice.name}, {plan_terms(plan).name}, {counted(seats, 'seat')}",
     )
     await db.commit()
     return practice
@@ -294,7 +299,7 @@ async def update_practice(db: AsyncSession, actor: Actor, practice_id: str, chan
         actor,
         "practice updated",
         practice_id=practice.id,
-        detail=f"{practice.status}, {practice.plan}, {practice.seats} seats",
+        detail=f"{practice.status.capitalize()}, {plan_terms(practice.plan).name}, {counted(practice.seats, 'seat')}",
         changes=[
             {"field": key, "before": before[key], "after": after[key]} for key in after if after[key] != before[key]
         ],
@@ -382,7 +387,8 @@ async def renew_practice(
     previous, previous_plan = practice.renews_on, practice.plan
     practice.renews_on, practice.plan = until, plan or practice.plan
     practice.status = status_for_plan(practice.status, practice.plan)
-    detail = f"{practice.plan}, renews {until.isoformat()}" if until else f"{practice.plan}, {NO_END_DATE}"
+    ends = f"renews {calendar_day(until)}" if until else NO_END_DATE
+    detail = f"{plan_terms(practice.plan).name}, {ends}"
     changed = [{"field": "renews_on", "before": _day(previous), "after": _day(until)}]
     if practice.plan != previous_plan:
         changed.append({"field": "plan", "before": previous_plan, "after": practice.plan})
