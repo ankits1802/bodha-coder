@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.adapters.demo_answers import DemoCodeBook
-from app.adapters.demo_model import DEMO_MODEL, DemoModelClient, demo_outcome
+from app.adapters.demo_model import DEMO_MODEL, DemoModelClient, demo_outcome, demo_tokens
 from app.adapters.gemini import GeminiClient
 from app.ai.contracts import BilledCode, ReviewInputs, ReviewReport
 from app.ai.errors import ModelRequestRejected
@@ -60,6 +60,10 @@ async def reviewed(client: DemoModelClient, review: ReviewInputs) -> ReviewRepor
     assert outcome.failed_sections == frozenset()
     assert [reply.model for reply in outcome.replies] == [DEMO_MODEL]
     return outcome.report
+
+
+def test_a_demo_reading_counts_a_token_for_every_four_characters_so_spend_lists_it():
+    assert (demo_tokens(""), demo_tokens("abc"), demo_tokens("a" * 4_001)) == (1, 1, 1_000)
 
 
 def test_the_outcome_is_the_first_sha256_byte_modulo_five():

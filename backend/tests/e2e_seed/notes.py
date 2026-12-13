@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -40,6 +40,9 @@ class SyntheticNote:
     last: str
     outcome: DemoOutcome
     provider: Provider
+    day: date = field(default=SERVICE_DAY, kw_only=True)
+    billed: str = field(default=BILLED, kw_only=True)
+    place: str = field(default=PLACE, kw_only=True)
 
     @property
     def patient(self) -> str:
@@ -47,13 +50,16 @@ class SyntheticNote:
 
     @property
     def file_name(self) -> str:
-        billed = BILLED.split(",")[0]
-        return f"{SERVICE_DAY.isoformat()} - {self.first.upper()} {self.last.upper()} - {billed} - Progress.pdf"
+        visit = self.billed.split(",")[0]
+        return f"{self.day.isoformat()} - {self.first.upper()} {self.last.upper()} - {visit} - Progress.pdf"
+
+    def detail(self) -> dict[str, str]:
+        return {"billed": self.billed, "service_date": self.day.isoformat(), "place_code": self.place}
 
     def text(self, weeks: int) -> str:
         return (
             f"Patient: {self.patient}   DOB: 03/14/1959   Sex: Female   "
-            f"Date of service: {SERVICE_DAY.strftime('%m/%d/%Y')}   Place of service: {PLACE}   "
+            f"Date of service: {self.day.strftime('%m/%d/%Y')}   Place of service: {self.place}   "
             f"Provider: {self.provider.name}, MD   NPI: {self.provider.npi}   "
             "Synthetic test note. 67-year-old woman seen for follow-up of type 2 diabetes and hypertension. "
             "A1c 8.4. Assessment and plan: type 2 diabetes with hyperglycemia, increase metformin. "
@@ -80,7 +86,9 @@ def write_pdfs(folder: Path, notes: list[SyntheticNote]) -> list[str]:
     return paths
 
 
-async def upload_notes(api: Api, caller: Caller, notes: list[SyntheticNote]) -> dict[str, str]:
+async def upload_notes(
+    api: Api, caller: Caller, notes: list[SyntheticNote], *, project_id: str | None = None
+) -> dict[str, str]:
     providers = {note.provider.id for note in notes}
     if len(providers) != 1:
         raise SeedFailed("upload the notes of one provider at a time")
@@ -90,28 +98,32 @@ async def upload_notes(api: Api, caller: Caller, notes: list[SyntheticNote]) -> 
         "service_date": SERVICE_DAY.isoformat(),
         "place_code": PLACE,
         "visit_type": VISIT_TYPE,
-        "details": json.dumps([{"billed": BILLED} for _ in notes]),
+        "details": json.dumps([note.detail() for note in notes]),
+        **({"project_id": project_id} if project_id else {}),
     }
     result = await api.send(caller, "POST", "/api/uploads", data=data, files=files)
-    rows = await _read(api, caller, result["batch_ids"], len(notes))
+    rows = await _read(api, caller, result["batch_ids"], len(notes), project_id)
     by_file = {row["file_name"]: row for row in rows}
     for note in notes:
         _check_lane(note, by_file.get(note.file_name))
     return {note.patient: by_file[note.file_name]["id"] for note in notes}
 
 
-async def _read(api: Api, caller: Caller, batch_ids: list[str], expected: int) -> list[dict[str, Any]]:
+async def _read(
+    api: Api, caller: Caller, batch_ids: list[str], expected: int, project_id: str | None
+) -> list[dict[str, Any]]:
     deadline = time.monotonic() + READ_SECONDS
     while time.monotonic() < deadline:
-        rows = [row for batch in batch_ids for row in await _batch_rows(api, caller, batch)]
+        rows = [row for batch in batch_ids for row in await _batch_rows(api, caller, batch, project_id)]
         if len(rows) == expected and all(row["status"] in FINISHED for row in rows):
             return rows
         await asyncio.sleep(POLL_SECONDS)
     raise SeedFailed(f"the worker did not read {expected} synthetic notes within {READ_SECONDS:.0f} seconds")
 
 
-async def _batch_rows(api: Api, caller: Caller, batch_id: str) -> list[dict[str, Any]]:
-    page = await api.send(caller, "GET", "/api/notes", params={"batch_id": batch_id})
+async def _batch_rows(api: Api, caller: Caller, batch_id: str, project_id: str | None) -> list[dict[str, Any]]:
+    scope = {"project_id": project_id} if project_id else {}
+    page = await api.send(caller, "GET", "/api/notes", params={"batch_id": batch_id, **scope})
     return page["items"]
 
 

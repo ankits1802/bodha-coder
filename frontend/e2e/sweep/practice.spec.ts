@@ -1,11 +1,16 @@
+import type { Locator, Page } from "@playwright/test";
+import { HELP_TEXT } from "../../src/features/help/strings";
+import { REVIEW_TEXT } from "../../src/features/note-review/strings";
+import type { ReviewTab } from "../../src/features/note-review/reviewView";
 import { NAV_ORDER } from "../../src/features/setup/setupModel";
 import { PLAN_PATH } from "../../src/lib/roles";
 import { noteHistoryPath, notePath, organizationPath, setupSectionPath, type OrganizationTab } from "../../src/lib/paths";
 import { expectAccessible } from "../support/accessibility";
 import { SITE_ORIGIN } from "../support/app";
-import { test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { PRACTICE_ROUTES, rolesFor } from "./routes";
-import { open, sweep } from "./visit";
+import { keepShot } from "./shots";
+import { expectPrimaryByKeyboard, open, settle, sweep } from "./visit";
 import { sweepWorld, type NoteKey, type Who } from "./world";
 
 const NOTE_VISITS: readonly [Who, NoteKey][] = [
@@ -21,6 +26,21 @@ const NOTE_VISITS: readonly [Who, NoteKey][] = [
   ["compliance", "compliance"],
   ["biller", "approved"],
 ];
+
+type ShownTab = Exclude<ReviewTab, "overview">;
+
+const TAB_VISITS: readonly [Who, NoteKey, ShownTab][] = [
+  ["coder", "coder", "cdi"],
+  ["cdi", "provider", "fix"],
+  ["compliance", "compliance", "audit"],
+];
+const TAB_TITLES: Record<ShownTab, string> = { cdi: "CDI", audit: "Audit readiness", fix: "To fix" };
+const TAB_CONTENT: Record<ShownTab, (panel: Locator) => Locator> = {
+  cdi: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.cdi.necessity, exact: true }),
+  audit: (panel) => panel.getByText(REVIEW_TEXT.readiness.requiredTitle, { exact: true }).first(),
+  fix: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.fix.title, exact: true }),
+};
+const HELP_READERS: readonly Who[] = ["admin", "coder"];
 const ORGANIZATION_TABS: readonly (OrganizationTab | undefined)[] = [undefined, "insights", "plan", "domains", "sign-in"];
 const EMPTY_SETUP_SECTIONS = ["providers", "payers", "intake"] as const;
 
@@ -60,6 +80,36 @@ for (const [who, key] of NOTE_VISITS) {
       path: notePath(note.id),
       ready: (shown) => shown.getByRole("heading", { level: 1, name: note.patient }),
     });
+  });
+}
+
+for (const [who, key, tab] of TAB_VISITS) {
+  test(`${who} reviews the ${key} note on the ${TAB_TITLES[tab]} tab`, async ({ page, signIn }) => {
+    const note = (await sweepWorld()).notes[key];
+    await signIn(who);
+    await sweep(page, SITE_ORIGIN, {
+      path: `${notePath(note.id)}?${new URLSearchParams({ tab }).toString()}`,
+      ready: (shown) => TAB_CONTENT[tab](shown.getByRole("tabpanel")),
+    });
+  });
+}
+
+async function openEveryTopic(page: Page): Promise<void> {
+  const folded = page.getByRole("region", { name: HELP_TEXT.title, exact: true }).getByRole("button", { expanded: false });
+  const topics = await folded.count();
+  for (let opened = 0; opened < topics; opened += 1) await folded.first().click();
+  await expect(folded).toHaveCount(0);
+  await settle(page);
+}
+
+for (const who of HELP_READERS) {
+  test(`${who} on help with every topic open`, async ({ page, signIn }) => {
+    await signIn(who);
+    await open(page, SITE_ORIGIN, { path: "/help" });
+    await expectPrimaryByKeyboard(page);
+    await openEveryTopic(page);
+    await expectAccessible(page);
+    await keepShot(page);
   });
 }
 

@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { LEGAL_SLUGS, legalPath } from "../../src/components/shared/legal/legalLinks";
 import { RESPOND_TEXT } from "../../src/features/respond/strings";
 import { VERIFY_TEXT } from "../../src/features/verify/strings";
@@ -5,7 +6,9 @@ import { expectAccessible } from "../support/accessibility";
 import { ADMIN_ORIGIN, SITE_ORIGIN } from "../support/app";
 import { exclusively } from "../support/exclusive";
 import { asksProvider, linkIn, messageCount, nextMessage, type Message } from "../support/mailbox";
-import { test } from "./fixtures";
+import { startingWith } from "./dialogs";
+import { expect, test } from "./fixtures";
+import { keepShot } from "./shots";
 import { expectPrimaryByKeyboard, settle, sweep } from "./visit";
 import { sweepWorld } from "./world";
 
@@ -27,6 +30,14 @@ const CODE = new RegExp("\\b(\\d{6})\\b");
 
 function isCode(message: Message): boolean {
   return message.subject === "Your verification code";
+}
+
+async function markOneNotApplicable(page: Page): Promise<void> {
+  const questions = page.getByRole("button", { name: startingWith(`${RESPOND_TEXT.questions} · `) }).first();
+  if ((await questions.getAttribute("aria-expanded")) !== "true") await questions.click();
+  await page.getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).first().check();
+  await expect(page.getByRole("textbox", { name: startingWith(RESPOND_TEXT.reason) }).first()).toBeVisible();
+  await settle(page, questions);
 }
 
 for (const path of PUBLIC_PATHS) {
@@ -75,4 +86,8 @@ test("provider respond link, before and after the code", async ({ page }) => {
   });
   await expectAccessible(page);
   await expectPrimaryByKeyboard(page);
+  await keepShot(page, "after the code");
+  await markOneNotApplicable(page);
+  await expectAccessible(page);
+  await keepShot(page, "doesnt apply");
 });

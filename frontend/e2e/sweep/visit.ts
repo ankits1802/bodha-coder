@@ -1,14 +1,13 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { SHARED_TEXT } from "../../src/components/shared/strings";
 import { expectAccessible } from "../support/accessibility";
 import { expectReachedByTab } from "../support/keyboard";
+import { keepShot } from "./shots";
 
 const BUSY = "[aria-busy='true'], .animate-spin, .animate-pulse";
 const PRIMARY = "button.bg-primary:not([disabled]), a.bg-primary";
 const FIRST_SERVER_ERROR = 500;
 const ENTRANCE_MS = 8_000;
-const SHOTS_PROJECT = "sweep";
-const UNSAFE = /[^a-z0-9]+/g;
 
 export interface Screen {
   path: string;
@@ -57,14 +56,6 @@ export async function open(page: Page, origin: string, screen: Screen): Promise<
   );
   await expect(page.getByText(SHARED_TEXT.notAllowed)).toHaveCount(0);
   expect(failures, "no request failed on the server").toEqual([]);
-}
-
-async function keepShot(page: Page): Promise<void> {
-  const folder = process.env.SWEEP_SHOTS_DIR;
-  const info = test.info();
-  if (!folder || info.project.name !== SHOTS_PROJECT) return;
-  const name = info.title.toLowerCase().replace(UNSAFE, "-").replace(/^-|-$/g, "");
-  await page.screenshot({ path: `${folder}/${name}.png`, fullPage: true });
 }
 
 export async function sweep(page: Page, origin: string, screen: Screen): Promise<void> {

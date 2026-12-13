@@ -33,6 +33,10 @@ export interface SeededNote {
   patient: string;
 }
 
+export interface SeededProject extends Named {
+  note: SeededNote;
+}
+
 export interface SweepWorld {
   practice: Named;
   organization: Named;
@@ -41,6 +45,8 @@ export interface SweepWorld {
   people: Record<Who, Person>;
   provider: { id: string; name: string; email: string; npi: string };
   notes: Record<NoteKey, SeededNote>;
+  project: SeededProject;
+  visit_levels: { quarter: string; month: string };
   samples: { audit: string; training: string };
   verification_code: string;
   invitee: string;

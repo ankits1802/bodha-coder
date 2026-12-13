@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
+from app.core.calendar import month_of, quarter_of
 from tests.e2e_seed.accounts import Account, practice_caller
 from tests.e2e_seed.api import Caller, practice_host
 from tests.e2e_seed.notes import SERVICE_DAY, SyntheticNote, upload_notes
@@ -29,6 +31,17 @@ NOTES = {
     "asked": ("Owen", "Halvorsen", "cdi_query"),
     "compliance": ("Lena", "Castellano", "audit_risk"),
 }
+PROJECT = "Synthetic chart review"
+PROJECT_NOTES = (("Mara", "Lindqvist", "billed_too_high"), ("Tomas", "Ekberg", "matches"))
+PROJECT_START = date(2026, 11, 1)
+NURSING_PLACE = "32"
+NURSING_BILLED = "99309, E11.65, I10"
+HIGHEST_BILLED = "99310, E11.65, I10"
+SEEN_OFTEN = ("Rosa", "Lindgren")
+SEEN_OFTEN_FIRST = date(2026, 11, 2)
+SEEN_OFTEN_VISITS = 6
+SEEN_OFTEN_GAP = timedelta(days=3)
+HIGHEST = ("Pavel", "Ahlgren")
 INVITEE = "Pat Pending"
 DEMO = {"name": "Jamie Prospect", "organization": "Synthetic Valley Clinic", "message": "Synthetic demo request"}
 
@@ -69,6 +82,37 @@ async def review_work(run: SeedRun, admin: Caller, people: dict[str, Account], n
     return {"samples": samples, "verification_code": await verification_code(run.api, admin, notes["approved"]["id"])}
 
 
+async def audit_project(run: SeedRun, admin: Caller, provider: Provider) -> dict[str, Any]:
+    body = {
+        "name": PROJECT,
+        "provider_id": provider.id,
+        "starts_on": PROJECT_START.isoformat(),
+        "ends_on": SERVICE_DAY.isoformat(),
+        "billed_codes": None,
+    }
+    project = await run.api.send(admin, "POST", "/api/audits", json=body)
+    notes = [SyntheticNote(first, last, outcome, provider) for first, last, outcome in PROJECT_NOTES]
+    ids = await upload_notes(run.api, admin, notes, project_id=project["id"])
+    higher = notes[0].patient
+    return {"id": project["id"], "name": project["name"], "note": {"id": ids[higher], "patient": higher}}
+
+
+def nursing_notes(provider: Provider) -> list[SyntheticNote]:
+    first, last = SEEN_OFTEN
+    days = [SEEN_OFTEN_FIRST + SEEN_OFTEN_GAP * visit for visit in range(SEEN_OFTEN_VISITS)]
+    often = [
+        SyntheticNote(first, last, "matches", provider, day=day, billed=NURSING_BILLED, place=NURSING_PLACE)
+        for day in days
+    ]
+    highest = SyntheticNote(*HIGHEST, "billed_too_high", provider, billed=HIGHEST_BILLED, place=NURSING_PLACE)
+    return [*often, highest]
+
+
+async def nursing_visits(run: SeedRun, admin: Caller, provider: Provider) -> dict[str, str]:
+    await upload_notes(run.api, admin, nursing_notes(provider))
+    return {"quarter": quarter_of(SEEN_OFTEN_FIRST), "month": month_of(SEEN_OFTEN_FIRST)}
+
+
 async def connect_settings(run: SeedRun, admin: Caller, organization_id: str) -> None:
     await run.api.send(admin, "POST", "/api/practice/sso")
     await run.api.send(admin, "POST", f"/api/organizations/{organization_id}/sso")
@@ -83,6 +127,8 @@ async def busy_practice(run: SeedRun) -> dict[str, Any]:
     admin = await practice_caller(practice.admin, practice.id)
     notes = await read_notes(run, admin, provider)
     work = await review_work(run, admin, people, notes)
+    project = await audit_project(run, admin, provider)
+    visit_levels = await nursing_visits(run, admin, provider)
     organization = await create_organization(
         run.api, await run.hq(), name=run.named("Sweep Health"), practices=[practice], admin=practice.admin
     )
@@ -93,6 +139,8 @@ async def busy_practice(run: SeedRun) -> dict[str, Any]:
         "people": {key: person(account, practice.id) for key, account in people.items()},
         "provider": provider.view(),
         "notes": notes,
+        "project": project,
+        "visit_levels": visit_levels,
         **work,
     }
 

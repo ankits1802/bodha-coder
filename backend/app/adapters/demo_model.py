@@ -11,9 +11,18 @@ from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRequestRejected
 from app.ai.prompts.context import ADDENDUM_HEADING_PATTERN, CONTEXT_HEADING
 
-__all__ = ["DEMO_MODEL", "DEMO_SIGNATURE_ANSWER", "DemoImageModel", "DemoModelClient", "demo_outcome", "read_request"]
+__all__ = [
+    "DEMO_MODEL",
+    "DEMO_SIGNATURE_ANSWER",
+    "DemoImageModel",
+    "DemoModelClient",
+    "demo_outcome",
+    "demo_tokens",
+    "read_request",
+]
 
 DEMO_MODEL = "bodha-demo"
+CHARACTERS_PER_TOKEN = 4
 DEMO_SIGNATURE_ANSWER = {
     "is_signature": True,
     "contains_other_text": False,
@@ -38,8 +47,10 @@ class DemoModelClient:
         if schema is None:
             raise ModelRequestRejected("The demo model answers schema-bound review calls only.")
         parts = tuple(schema.get("properties", {}))
-        bundle = demo_bundle(parts, read_request(prompt, pdf), self._codes)
-        return ModelReply(text=json.dumps(bundle), model=DEMO_MODEL, input_tokens=0, output_tokens=0)
+        answer = json.dumps(demo_bundle(parts, read_request(prompt, pdf), self._codes))
+        return ModelReply(
+            text=answer, model=DEMO_MODEL, input_tokens=demo_tokens(prompt), output_tokens=demo_tokens(answer)
+        )
 
 
 class DemoImageModel:
@@ -48,6 +59,10 @@ class DemoImageModel:
 
     async def aclose(self) -> None:
         return None
+
+
+def demo_tokens(text: str) -> int:
+    return max(1, len(text) // CHARACTERS_PER_TOKEN)
 
 
 def demo_outcome(document: bytes) -> DemoOutcome:

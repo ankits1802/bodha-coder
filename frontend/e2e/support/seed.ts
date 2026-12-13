@@ -26,12 +26,12 @@ export interface OpenedSessions {
   tokens: string[];
 }
 
-async function backendJson<T>(module: string, argumentsList: readonly string[], what: string): Promise<T> {
+async function backendJson<T>(module: string, argumentsList: readonly string[], what: string, timeout = SEED_TIMEOUT_MS): Promise<T> {
   const python = process.env.E2E_PYTHON ?? "python";
   try {
     const { stdout } = await run(python, ["-m", module, ...argumentsList], {
       cwd: BACKEND,
-      timeout: SEED_TIMEOUT_MS,
+      timeout,
       maxBuffer: 1 << 20,
     });
     const lines = stdout.trim().split("\n");
@@ -42,8 +42,8 @@ async function backendJson<T>(module: string, argumentsList: readonly string[], 
   }
 }
 
-export function seed<T>(scenario: string): Promise<T> {
-  return backendJson<T>("tests.e2e_seed", [scenario, "--tour-version", String(TOUR_VERSION)], `seeding ${scenario}`);
+export function seed<T>(scenario: string, timeout = SEED_TIMEOUT_MS): Promise<T> {
+  return backendJson<T>("tests.e2e_seed", [scenario, "--tour-version", String(TOUR_VERSION)], `seeding ${scenario}`, timeout);
 }
 
 export function openSessions(holders: readonly SessionHolder[]): Promise<OpenedSessions> {

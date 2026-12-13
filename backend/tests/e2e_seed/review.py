@@ -51,6 +51,8 @@ async def ask_provider(api: Api, caller: Caller, note_id: str) -> str:
         raise SeedFailed(f"note {note_id} has no open question to ask its provider")
     fixes = (await api.send(caller, "GET", f"/api/notes/{note_id}"))["fixes"]
     written = [{"text": item["text"], "fix_key": item["key"]} for item in fixes if not item["asked"]][:MAX_WRITTEN]
+    if not written:
+        raise SeedFailed(f"note {note_id} has nothing for its provider to fix")
     body = {
         "questions": [{"key": key, "text": ""} for key in keys],
         "written": written,
