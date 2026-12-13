@@ -17,8 +17,7 @@ import { ProjectUploadWorkspace } from "./components/ProjectUploadWorkspace";
 import { chosenCodes, draftProblems, emptyDraft, projectBody, type ProjectDraft } from "./projectDraft";
 import { PROJECT_UPLOAD_TEXT } from "./projectStrings";
 import { loadReferences, withOneProvider, type UploadReferences } from "./uploadReferences";
-
-const REMOTE_TEXT = { loading: PROJECT_UPLOAD_TEXT.loading, empty: PROJECT_UPLOAD_TEXT.noProviders, retry: PROJECT_UPLOAD_TEXT.retry };
+import { useNoProviders } from "./useNoProviders";
 
 function NewProject({ references }: { references: UploadReferences }) {
   const router = useRouter();
@@ -66,6 +65,8 @@ function NewProject({ references }: { references: UploadReferences }) {
 
 export function NewProjectScreen() {
   const references = useRemote("upload:references", loadReferences);
+  const noProviders = useNoProviders();
+  const text = { loading: PROJECT_UPLOAD_TEXT.loading, empty: noProviders.empty, retry: PROJECT_UPLOAD_TEXT.retry };
   const back = (
     <ButtonLink href={AUDIT_PATH} variant="plain" size="sm">
       {PROJECT_UPLOAD_TEXT.back}
@@ -75,7 +76,14 @@ export function NewProjectScreen() {
     <>
       <PageHeader title={PROJECT_UPLOAD_TEXT.newTitle} actions={back} />
       <AreaGuard area="audit">
-        <RemoteView panel state={references.state} text={REMOTE_TEXT} isEmpty={(data) => data.providers.length === 0} onRetry={references.reload}>
+        <RemoteView
+          panel
+          state={references.state}
+          text={text}
+          isEmpty={(data) => data.providers.length === 0}
+          emptyAction={noProviders.action}
+          onRetry={references.reload}
+        >
           {(data) => <NewProject references={data} />}
         </RemoteView>
       </AreaGuard>

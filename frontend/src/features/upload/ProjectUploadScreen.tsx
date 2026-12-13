@@ -13,13 +13,13 @@ import { auditPath } from "@/lib/paths";
 import { ProjectUploadWorkspace } from "./components/ProjectUploadWorkspace";
 import { PROJECT_UPLOAD_TEXT } from "./projectStrings";
 import { loadReferences, withOneProvider, type UploadReferences } from "./uploadReferences";
+import { useNoProviders } from "./useNoProviders";
 
 interface ProjectUploadData {
   project: AuditProjectDetail;
   references: UploadReferences;
 }
 
-const REMOTE_TEXT = { loading: PROJECT_UPLOAD_TEXT.loadingProject, empty: PROJECT_UPLOAD_TEXT.noProviders, retry: PROJECT_UPLOAD_TEXT.retry };
 
 async function loadProject(projectId: string): Promise<ProjectUploadData> {
   const [project, references] = await Promise.all([getAuditProject(projectId), loadReferences()]);
@@ -45,6 +45,8 @@ function ProjectUpload({ data }: { data: ProjectUploadData }) {
 export function ProjectUploadScreen({ projectId }: { projectId: string }) {
   const loaded = useRemote(`audit-upload:${projectId}`, () => loadProject(projectId));
   const name = loaded.state.status === "success" ? loaded.state.data.project.name : undefined;
+  const noProviders = useNoProviders();
+  const text = { loading: PROJECT_UPLOAD_TEXT.loadingProject, empty: noProviders.empty, retry: PROJECT_UPLOAD_TEXT.retry };
   const back = (
     <ButtonLink href={auditPath(projectId)} variant="plain" size="sm">
       {name ?? PROJECT_UPLOAD_TEXT.back}
@@ -54,7 +56,14 @@ export function ProjectUploadScreen({ projectId }: { projectId: string }) {
     <>
       <PageHeader title={PROJECT_UPLOAD_TEXT.moreTitle} subtitle={name} actions={back} />
       <AreaGuard area="audit">
-        <RemoteView panel state={loaded.state} text={REMOTE_TEXT} isEmpty={(data) => data.references.providers.length === 0} onRetry={loaded.reload}>
+        <RemoteView
+          panel
+          state={loaded.state}
+          text={text}
+          isEmpty={(data) => data.references.providers.length === 0}
+          emptyAction={noProviders.action}
+          onRetry={loaded.reload}
+        >
           {(data) => <ProjectUpload data={data} />}
         </RemoteView>
       </AreaGuard>

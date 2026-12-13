@@ -1,4 +1,15 @@
-export type HelpSectionKey = "upload" | "review" | "ask" | "compliance" | "billing" | "security" | "appearance" | "shortcuts";
+export type HelpSectionKey =
+  | "upload"
+  | "review"
+  | "tabs"
+  | "ask"
+  | "compliance"
+  | "audit"
+  | "visitLevels"
+  | "billing"
+  | "security"
+  | "appearance"
+  | "shortcuts";
 
 export const HELP_TEXT = {
   pageTitle: "Help",
@@ -24,6 +35,16 @@ export const HELP_TEXT = {
         "Search finds any note, including approved and exported ones, by patient, provider, file name or billed or final code.",
       ],
     },
+    tabs: {
+      title: "A note's tabs",
+      paragraphs: [
+        "Overview shows the suggested visit code beside the billed one. Why says how the level was reached: open each table of the decision-making grid to see every item counted with its quote, and what the next level needs.",
+        "CDI holds medical necessity, MEAT for each condition (Monitor, Evaluate, Assess, Treat) and the specificity gaps, with the other details folded below.",
+        "Audit readiness shows the compliance score, the required elements, the findings and risk areas, and the coding checks.",
+        "To fix gathers what the provider could fix, worded for the provider. Everything is included until you choose Leave out, and that choice is kept. Ask for addendum sends what is included, at most ten written items at a time.",
+        "History, at the end of the tab row, lists every reading, decision, request and change.",
+      ],
+    },
     ask: {
       title: "Ask the provider",
       paragraphs: [
@@ -31,6 +52,7 @@ export const HELP_TEXT = {
         "The provider gets one email from your practice each morning listing every note waiting on them; a request that holds the claim goes at once. They confirm a one-time code, which a remembered device skips, answer every note in one sitting and sign once. Each note gets its own signed addendum in the provider's words and Bodha reads it again.",
         "While a request is open the provider is reminded each morning. Remind sends one at most once a day and can extend the deadline by two days, once. A request expires after three days, and Ask again sends the same questions.",
         "The request shows its deadline, the reminders sent and whether the link was opened and verified. You are emailed when the provider answers or the request expires, unless you turn that off on your Account page.",
+        "The provider answers each written item in their own words or marks it Doesn't apply, with a reason if they like. An item that doesn't apply adds nothing to the addendum.",
       ],
     },
     compliance: {
@@ -38,6 +60,22 @@ export const HELP_TEXT = {
       paragraphs: [
         "A note goes to Compliance when someone flags it, when the billed visit is two or more levels too high, or when it carries a critical audit risk.",
         "Confirm the suggested code, ask the provider for an addendum, or keep the billed level with a reason. The person who flagged a note cannot clear it.",
+      ],
+    },
+    audit: {
+      title: "Bulk audit",
+      paragraphs: [
+        "Bulk audit reads a provider's past charts and reports on them. Nothing is sent to the provider or billed.",
+        "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files. A folder of month folders is listed month by month; notes already uploaded or outside the codes are left out.",
+        "The project shows how many notes are read, the share at the right level, the notes billed higher and lower, the claims to revert as a Medicare national estimate, and coder agreement once you import coder levels.",
+        "Open a note from the project's Notes to see it in note review. Decisions can be recorded, but an audit note is never approved, flagged or asked about. Download report gives the project as a CSV file, and Close project ends it.",
+      ],
+    },
+    visitLevels: {
+      title: "Visit levels",
+      paragraphs: [
+        "Insights, Visit levels compares each provider's share of the highest nursing facility visit level (99310) with the practice's, by quarter or month.",
+        "Open a provider to see the months behind the share. Patients seen often lists patients with six or more visits by one provider in a month; open one to see the visits, each a link to its note.",
       ],
     },
     billing: {

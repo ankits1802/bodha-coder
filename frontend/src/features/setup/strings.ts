@@ -7,7 +7,7 @@ export const SETUP_TEXT = {
   loading: "Loading setup",
   empty: "No setup sections",
   retry: "Try again",
-  progress: (complete: number, total: number) => `${complete} of ${total} complete`,
+  progress: (done: number, total: number) => `${done} of ${total} done`,
   progressLabel: "Setup progress",
   sectionsLabel: "Sections",
   marker: { complete: "Complete", incomplete: "Not complete", attention: "Needs attention" },
