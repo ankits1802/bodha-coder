@@ -36,6 +36,9 @@ Production checks on 13 and 14 December found two faults in reading:
   `asyncio.timeout` raises) apart from the other retries: a second timeout ends the call, a timeout followed by a
   503 still gets its third try. A Gemini-side `DeadlineExceeded` or HTTP 504 is a transient error like any other 5xx
   and keeps three tries: it comes back from Gemini, not from our clock.
+- The SDK sets no HTTP timeout and no retries of its own by default (`google-genai` 3.6.1, `HttpOptions.timeout`
+  and `retry_options` unset), so the adapter's 180 s bound and its tries are the only ones on a call. Evaluation
+  runs have no read limit of their own; their calls take the same per-call bound and tries.
 - **The budget.** A read makes the bundled call and at most one top-up. A call that times out twice takes
   2 × 180 s plus at most 1 s of backoff = 361 s, so both calls take at most 722 s, inside the 1200 s read limit with
   478 s for the PDF, the note text and the database. A test holds the defaults to this
@@ -88,7 +91,7 @@ Production checks on 13 and 14 December found two faults in reading:
 
 ### 3. Bulk audit pages: each per-note lookup once, and one statement a page
 
-- **Cause.** `audit_rows` (decisions [0113](0113-bulk-audit.md), [0116](0116-project-notes-through-review.md))
+- **Likely cause, read from the query, not from a plan.** `audit_rows` (decisions [0113](0113-bulk-audit.md), [0116](0116-project-notes-through-review.md))
   selects each note's levels with correlated sub-selects (the latest verdict, the first E/M code of the latest
   uploaded billed codes, the latest coder level, whether a modifier is added) in a subquery, and computes the
   outcome over it. Postgres pulls such a subquery up into the outer query and puts the expression in place of
@@ -108,7 +111,8 @@ Production checks on 13 and 14 December found two faults in reading:
 - **Tests** (`tests/api/test_audit_queries.py`, Postgres on CI): a page runs one statement over the notes' levels
   and returns its total; a page past the end is empty with the full total; and the plan of the outcome looks up
   `audit_verdicts` in one place.
-- No production plan was read for this change: the cause is read from the query and the planner's rules. If a
+- No production plan was read for this change, and the plan test passes whether or not the planner repeated the
+  lookups before, so it guards the fix without proving the cause. If a
   page is still slow after release, `EXPLAIN (ANALYZE, BUFFERS)` of the page's statement (as
   `tests/api/test_audit_queries.py` compiles it) through the break-glass `psql` task (OPERATIONS, Where to look) is
   the next step.
