@@ -106,8 +106,10 @@ async def test_compliance_exports_the_access_log_and_the_export_is_logged(harnes
     assert rows[0] == HEADER
     assert {(row[3], row[4]) for row in rows[1:]} >= {("opened note", note_id)}
     logged = await harness.client.get("/api/access-log", headers=compliance, params={"action": "exported access log"})
+    entries = len(rows) - 1
+    counted = "1 entry" if entries == 1 else f"{entries} entries"
     assert [row["detail"] for row in logged.json()["items"]] == [
-        f"{len(rows) - 1} entries; {_today().isoformat()} to {_today().isoformat()}; by note"
+        f"{counted}; {_today().isoformat()} to {_today().isoformat()}; by note"
     ]
 
 

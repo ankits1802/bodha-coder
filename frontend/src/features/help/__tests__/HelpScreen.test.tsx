@@ -61,10 +61,10 @@ describe("HelpScreen", () => {
     expect(screen.getByText(/Nothing is sent to the provider or billed/)).toBeInTheDocument();
   });
 
-  it("keeps Bulk audit and Visit levels from a coder", () => {
+  it("gives a coder the Bulk audit topic and keeps Visit levels from them", () => {
     signIn("coder");
     render(<HelpScreen />);
-    expect(headings()).not.toContain("Bulk audit");
+    expect(headings()).toContain("Bulk audit");
     expect(headings()).not.toContain("Visit levels");
   });
 });
