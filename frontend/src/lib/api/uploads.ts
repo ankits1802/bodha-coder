@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { BatchPage, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+import type { BatchPage, BatchRef, BatchVoidReason, FileDetail, FilePreview, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
 
 export function getUploadLimits(): Promise<UploadLimits> {
   return request<UploadLimits>("/api/uploads/limits");
@@ -32,6 +32,10 @@ export function getUploadHistory(offset: number): Promise<BatchPage> {
 
 export function voidBatch(batchId: string, reason: BatchVoidReason): Promise<VoidedBatch> {
   return request<VoidedBatch>(`/api/batches/${encodeURIComponent(batchId)}/void`, { body: { reason } });
+}
+
+export function renameBatch(batchId: string, name: string): Promise<BatchRef> {
+  return request<BatchRef>(`/api/batches/${encodeURIComponent(batchId)}`, { method: "PATCH", body: { name } });
 }
 
 export function getProviders(): Promise<Provider[]> {

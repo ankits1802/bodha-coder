@@ -11,6 +11,7 @@ import { formatDueIn, formatMoneyChange } from "@/lib/format";
 import { NOTE_ROW_ATTRIBUTE, canOpen, isAwaitingProvider, isSelectable, noteHref, patientName, type Member } from "../queueRules";
 import { QUEUE_TEXT } from "../strings";
 import { AssigneeChip } from "./AssigneeChip";
+import { SuggestedCodes } from "./SuggestedCodes";
 
 export interface RowControls {
   lane: Lane | undefined;
@@ -20,8 +21,11 @@ export interface RowControls {
   selectable: boolean;
   canRemind: boolean;
   remindingId: string | null;
+  canRetry: boolean;
+  retryingId: string | null;
   onToggle: (noteId: string) => void;
   onRemind: (noteId: string) => void;
+  onRetry: (noteId: string) => void;
 }
 
 function SelectCell({ row, selected, controls }: { row: QueueRow; selected: boolean; controls: RowControls }) {
@@ -43,22 +47,45 @@ function SelectCell({ row, selected, controls }: { row: QueueRow; selected: bool
   return null;
 }
 
+interface RowActionProps {
+  label: string;
+  busy: boolean;
+  onClick: () => void;
+  children: string;
+}
+
+function RowAction({ label, busy, onClick, children }: RowActionProps) {
+  return (
+    <TextButton className="text-subhead" aria-label={label} disabled={busy} aria-busy={busy || undefined} onClick={onClick}>
+      {children}
+    </TextButton>
+  );
+}
+
 function StatusCell({ row, controls }: { row: QueueRow; controls: RowControls }) {
+  const name = patientName(row);
+  if (row.status === "failed") {
+    return (
+      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <StatusDot size="cell" tone="bad">
+          {QUEUE_TEXT.couldNotRead(row.failure)}
+        </StatusDot>
+        {controls.canRetry ? (
+          <RowAction label={QUEUE_TEXT.readOneAgainLabel(name)} busy={controls.retryingId === row.id} onClick={() => controls.onRetry(row.id)}>
+            {QUEUE_TEXT.readOneAgain}
+          </RowAction>
+        ) : null}
+      </span>
+    );
+  }
   const status = noteStatus(row);
-  const remindable = controls.canRemind && isAwaitingProvider(row);
   return (
     <span className="flex items-center gap-2.5">
       <StatusDot size="cell" tone={status.tone}>{status.label}</StatusDot>
-      {remindable ? (
-        <TextButton
-          className="text-subhead"
-          aria-label={QUEUE_TEXT.remindLabel(patientName(row))}
-          disabled={controls.remindingId === row.id}
-          aria-busy={controls.remindingId === row.id || undefined}
-          onClick={() => controls.onRemind(row.id)}
-        >
+      {controls.canRemind && isAwaitingProvider(row) ? (
+        <RowAction label={QUEUE_TEXT.remindLabel(name)} busy={controls.remindingId === row.id} onClick={() => controls.onRemind(row.id)}>
           {QUEUE_TEXT.remind}
-        </TextButton>
+        </RowAction>
       ) : null}
     </span>
   );
@@ -97,7 +124,7 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
         <CodeList codes={row.billed} max={3} />
       </Td>
       <Td>
-        <CodeList codes={row.suggested} max={2} />
+        <SuggestedCodes row={row} />
         <ImpactLine cents={row.impact_cents} />
       </Td>
       <Td>

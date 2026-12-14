@@ -102,28 +102,26 @@ async def upload_notes(
         **({"project_id": project_id} if project_id else {}),
     }
     result = await api.send(caller, "POST", "/api/uploads", data=data, files=files)
-    rows = await _read(api, caller, result["batch_ids"], len(notes), project_id)
+    rows = await _read(api, caller, result["run_id"], len(notes), project_id)
     by_file = {row["file_name"]: row for row in rows}
     for note in notes:
         _check_lane(note, by_file.get(note.file_name))
     return {note.patient: by_file[note.file_name]["id"] for note in notes}
 
 
-async def _read(
-    api: Api, caller: Caller, batch_ids: list[str], expected: int, project_id: str | None
-) -> list[dict[str, Any]]:
+async def _read(api: Api, caller: Caller, batch: str, expected: int, project_id: str | None) -> list[dict[str, Any]]:
     deadline = time.monotonic() + READ_SECONDS
     while time.monotonic() < deadline:
-        rows = [row for batch in batch_ids for row in await _batch_rows(api, caller, batch, project_id)]
+        rows = await _batch_rows(api, caller, batch, project_id)
         if len(rows) == expected and all(row["status"] in FINISHED for row in rows):
             return rows
         await asyncio.sleep(POLL_SECONDS)
     raise SeedFailed(f"the worker did not read {expected} synthetic notes within {READ_SECONDS:.0f} seconds")
 
 
-async def _batch_rows(api: Api, caller: Caller, batch_id: str, project_id: str | None) -> list[dict[str, Any]]:
+async def _batch_rows(api: Api, caller: Caller, batch: str, project_id: str | None) -> list[dict[str, Any]]:
     scope = {"project_id": project_id} if project_id else {}
-    page = await api.send(caller, "GET", "/api/notes", params={"batch_id": batch_id, **scope})
+    page = await api.send(caller, "GET", "/api/notes", params={"batch": batch, **scope})
     return page["items"]
 
 

@@ -4,7 +4,15 @@ from app.services.queue_views import MAX_SAVED_VIEWS
 from tests.builders import invite_member, practice_with_provider, sign_in
 
 PATH = "/api/queue-views"
-DEFAULT_FILTERS = {"lane": None, "reason": None, "assigned": None, "provider_id": None, "overdue": False, "sort": "due"}
+DEFAULT_FILTERS = {
+    "lane": None,
+    "reason": None,
+    "assigned": None,
+    "provider_id": None,
+    "batch": None,
+    "overdue": False,
+    "sort": "due",
+}
 
 
 @pytest.mark.parametrize(

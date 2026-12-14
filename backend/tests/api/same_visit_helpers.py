@@ -23,7 +23,7 @@ async def rescan(
     sent = await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} Scanned again as {name}.")
     assert (sent.status_code, sent.json()["accepted"]) == (200, [name])
     await read_next_note(harness, icd_catalog, read_as(report or matching_report(), patient))
-    listing = await harness.client.get(f"/api/notes?batch_id={sent.json()['batch_id']}", headers=practice.admin)
+    listing = await harness.client.get(f"/api/notes?batch={sent.json()['run_id']}", headers=practice.admin)
     return listing.json()["items"][0]["id"]
 
 

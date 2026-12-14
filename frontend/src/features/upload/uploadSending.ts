@@ -15,7 +15,7 @@ export interface ChunkSender {
   wait?: Wait;
 }
 
-export const NOTHING_SENT: UploadResult = { batch_id: null, batch_ids: [], accepted: [], duplicates: [], same_visits: [], outside_codes: [] };
+export const NOTHING_SENT: UploadResult = { batch_id: null, batch_ids: [], run_id: null, accepted: [], duplicates: [], same_visits: [], outside_codes: [] };
 
 export function mergedResult(earlier: UploadResult | null, next: UploadResult): UploadResult {
   if (!earlier) return next;
@@ -23,6 +23,7 @@ export function mergedResult(earlier: UploadResult | null, next: UploadResult): 
   return {
     batch_id: batchIds[0] ?? null,
     batch_ids: batchIds,
+    run_id: next.run_id ?? earlier.run_id,
     accepted: [...earlier.accepted, ...next.accepted],
     duplicates: [...earlier.duplicates, ...next.duplicates],
     same_visits: [...earlier.same_visits, ...next.same_visits],

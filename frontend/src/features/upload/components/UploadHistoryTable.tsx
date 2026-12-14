@@ -33,7 +33,7 @@ function HistoryRow({ batch, placeNames, linked, onVoid }: HistoryRowProps) {
       <Td>
         {linked ? (
           <Link
-            href={batchQueueHref(batch.id)}
+            href={batchQueueHref(batch.run_id)}
             aria-label={words.openBatch(batch.provider_name, day)}
             className="font-medium underline-offset-2 hover:underline"
           >

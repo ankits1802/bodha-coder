@@ -26,7 +26,10 @@ function row(id: string, laneReason: LaneReason | null, headline: string): Compl
     billed: ["99310"],
     suggested: ["99308"],
     em_action: "lower",
+    visit_code: "99308",
     impact_cents: null,
+    batch_id: "run-1",
+    failure: null,
   };
 }
 

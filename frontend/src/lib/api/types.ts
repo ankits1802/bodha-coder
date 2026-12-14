@@ -69,6 +69,8 @@ export type LaneCounts = Schemas["LaneCounts"];
 export type QueueRow = Schemas["QueueRow"];
 export type EmAction = NonNullable<QueueRow["em_action"]>;
 export type BatchProgress = Schemas["BatchProgress"];
+export type BatchRef = Schemas["BatchRef"];
+export type QueueBatch = Schemas["QueueBatch"];
 export type MoreBatches = Schemas["MoreBatches"];
 export type TodaySummary = Schemas["TodaySummary"];
 export type TodayFigures = Schemas["TodayFigures"];
@@ -547,7 +549,7 @@ export interface QueueQuery {
   group?: LevelGroup;
   search?: string;
   provider_id?: string;
-  batch_id?: string;
+  batch?: string;
   assigned?: string;
   overdue?: boolean;
   long_wait?: boolean;

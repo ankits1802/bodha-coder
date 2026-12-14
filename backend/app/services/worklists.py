@@ -6,20 +6,17 @@ from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.codes.billing_codes import Code
 from app.core.calendar import day_bounds, today_in
 from app.models import (
     LANES,
     AddendumRequest,
-    CodeSet,
     Note,
     Provider,
     ProviderMessage,
     ProviderMessageRequest,
-    Suggestion,
     User,
     utcnow,
 )
@@ -27,8 +24,9 @@ from app.models.review_rounds import LEVEL_GROUPS
 from app.models.tables import QUEUE_STATUSES
 from app.services.audit_guard import in_scope, outside_audits
 from app.services.batch_progress import recent_batches
-from app.services.finding import VISIT_KIND
+from app.services.queue_facts import page_facts
 from app.services.request_activity import ASKED
+from app.services.upload_runs import in_batch
 
 PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
@@ -61,7 +59,7 @@ class QueueFilter:
     search: str | None = None
     provider_id: str | None = None
     group: str | None = None
-    batch_id: str | None = None
+    batch: str | None = None
     assigned: str | None = None
     overdue: bool = False
     long_wait: bool = False
@@ -113,14 +111,20 @@ def queue_query(practice_id: str, wanted: QueueFilter, *, now: datetime | None =
     query = (
         select(Note, Provider.name)
         .join(Provider, Provider.id == Note.provider_id)
-        .where(
-            Note.practice_id == practice_id,
-            Note.status.in_(QUEUE_STATUSES),
-            in_scope(wanted.project_id),
-            *_conditions(wanted, now or utcnow()),
-        )
+        .where(*queue_conditions(practice_id, wanted, now=now))
     )
     return query.order_by(*SORT_ORDERS[wanted.sort])
+
+
+def queue_conditions(
+    practice_id: str, wanted: QueueFilter, *, now: datetime | None = None
+) -> list[ColumnElement[bool]]:
+    return [
+        Note.practice_id == practice_id,
+        Note.status.in_(QUEUE_STATUSES),
+        in_scope(wanted.project_id),
+        *_conditions(wanted, now or utcnow()),
+    ]
 
 
 def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]:
@@ -135,8 +139,8 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
         found.append(Note.provider_id == wanted.provider_id)
     if wanted.group:
         found.extend((Note.status == "ready", Note.level_group == wanted.group))
-    if wanted.batch_id:
-        found.append(Note.batch_id == wanted.batch_id)
+    if wanted.batch:
+        found.append(in_batch(wanted.batch))
     if wanted.overdue:
         found.append(Note.due_at < now)
     if wanted.long_wait:
@@ -198,20 +202,10 @@ async def queue_rows(
 ) -> list[dict[str, Any]]:
     rows = (await db.execute(query.offset(offset).limit(limit))).all()
     notes = [note for note, _ in rows]
-    billed = await _billed_by_note(db, [note.id for note in notes])
-    analysis_ids = [note.current_analysis_id for note in notes if note.current_analysis_id]
-    changes = await _changes_by_analysis(db, analysis_ids)
-    em_actions = await _em_actions(db, analysis_ids)
+    facts = await page_facts(db, notes)
     assignees = await user_names(db, {note.assigned_to for note in notes if note.assigned_to})
     return [
-        {
-            **summary(note, provider_name),
-            "assignee_name": assignees.get(note.assigned_to or ""),
-            "billed": billed.get(note.id, []),
-            "suggested": changes.get(note.current_analysis_id or "", []),
-            "em_action": em_actions.get(note.current_analysis_id or ""),
-            "impact_cents": note.impact_cents,
-        }
+        {**summary(note, provider_name), "assignee_name": assignees.get(note.assigned_to or ""), **facts.of(note)}
         for note, provider_name in rows
     ]
 
@@ -236,52 +230,6 @@ def summary(note: Note, provider_name: str) -> dict[str, Any]:
         "assigned_to": note.assigned_to,
         "payer": note.payer,
     }
-
-
-async def _billed_by_note(db: AsyncSession, note_ids: list[str]) -> dict[str, list[str]]:
-    if not note_ids:
-        return {}
-    latest = (
-        select(CodeSet.note_id, func.max(CodeSet.revision).label("revision"))
-        .where(CodeSet.note_id.in_(note_ids), CodeSet.kind == "billed")
-        .group_by(CodeSet.note_id)
-        .subquery()
-    )
-    rows = await db.execute(
-        select(CodeSet.note_id, CodeSet.codes)
-        .join(latest, and_(CodeSet.note_id == latest.c.note_id, CodeSet.revision == latest.c.revision))
-        .where(CodeSet.kind == "billed")
-    )
-    return {note_id: [Code.from_json(item).label() for item in codes] for note_id, codes in rows}
-
-
-async def _changes_by_analysis(db: AsyncSession, analysis_ids: list[str]) -> dict[str, list[str]]:
-    if not analysis_ids:
-        return {}
-    rows = await db.execute(
-        select(Suggestion.analysis_id, Suggestion.code_after)
-        .where(
-            Suggestion.analysis_id.in_(analysis_ids),
-            Suggestion.code_after.is_not(None),
-            Suggestion.action.in_(("lower", "raise", "replace", "add")),
-        )
-        .order_by(Suggestion.kind)
-    )
-    found: dict[str, list[str]] = {}
-    for analysis_id, code in rows:
-        found.setdefault(analysis_id, []).append(code)
-    return found
-
-
-async def _em_actions(db: AsyncSession, analysis_ids: list[str]) -> dict[str, str]:
-    if not analysis_ids:
-        return {}
-    rows = await db.execute(
-        select(Suggestion.analysis_id, Suggestion.action).where(
-            Suggestion.analysis_id.in_(analysis_ids), Suggestion.kind == VISIT_KIND
-        )
-    )
-    return {analysis_id: action for analysis_id, action in rows.all()}
 
 
 async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str, Any]:

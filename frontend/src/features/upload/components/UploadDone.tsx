@@ -41,12 +41,12 @@ function RefusedFiles({ files }: { files: readonly RefusedFile[] }) {
 function NextSteps({ result, onMore }: { result: UploadResult; onMore?: () => void }) {
   const words = UPLOAD_TEXT.done;
   const accepted = result.accepted.length;
-  const [only] = accepted > 0 && result.batch_ids.length === 1 ? result.batch_ids : [];
+  const batch = accepted > 0 ? result.run_id : null;
   return (
     <>
       {accepted > 0 ? (
-        <ButtonLink href={only ? batchQueueHref(only) : "/today"} variant="primary">
-          {only ? words.queue : words.today}
+        <ButtonLink href={batch ? batchQueueHref(batch) : "/today"} variant="primary">
+          {batch ? words.queue : words.today}
         </ButtonLink>
       ) : null}
       <Button variant={accepted > 0 ? "secondary" : "primary"} onClick={onMore}>

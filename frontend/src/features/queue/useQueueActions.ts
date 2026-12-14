@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSignatureGate, type SignatureGate } from "@/components/shared/signature/useSignatureGate";
 import { useAction } from "@/hooks/useAction";
 import { showToast } from "@/components/shared/toast/toastStore";
-import { approveNotes, assignNotes, remindNotes, remindProvider, reopenNotes, retryFailedNotes, voidNotes } from "@/lib/api/notes";
+import { approveNotes, assignNotes, remindNotes, remindProvider, reopenNotes, retryFailedNotes, retryNote, voidNotes } from "@/lib/api/notes";
 import { formatCount } from "@/lib/format";
 import { QUEUE_TEXT } from "./strings";
 
@@ -22,6 +22,8 @@ export interface QueueActions {
   remindingAll: boolean;
   retryFailed: () => Promise<void>;
   retrying: boolean;
+  retryOne: (noteId: string) => Promise<void>;
+  retryingId: string | null;
   notice: string | null;
   error: string | null;
   signatureGate: SignatureGate;
@@ -34,8 +36,10 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
   const remind = useAction(remindProvider);
   const remindAll = useAction(remindNotes);
   const retry = useAction(retryFailedNotes);
+  const retryOneNote = useAction(retryNote);
   const reopen = useAction(reopenNotes);
   const [remindingId, setRemindingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function approveSelected(noteIds: string[]): Promise<void> {
@@ -97,6 +101,16 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
     onChanged();
   }
 
+  async function retryOne(noteId: string): Promise<void> {
+    setNotice(null);
+    setRetryingId(noteId);
+    const outcome = await retryOneNote.run(noteId);
+    setRetryingId(null);
+    if (!outcome.ok) return;
+    setNotice(QUEUE_TEXT.readingAgain(formatCount(1)));
+    onChanged();
+  }
+
   return {
     signatureGate,
     approveSelected,
@@ -112,7 +126,9 @@ export function useQueueActions(onChanged: () => void, projectId = ""): QueueAct
     remindingAll: remindAll.pending,
     retryFailed,
     retrying: retry.pending,
+    retryOne,
+    retryingId,
     notice,
-    error: approve.error ?? remind.error ?? remindAll.error ?? retry.error ?? reopen.error,
+    error: approve.error ?? remind.error ?? remindAll.error ?? retry.error ?? retryOneNote.error ?? reopen.error,
   };
 }

@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
+from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.held_files import held_digests, unless_held
@@ -27,6 +28,7 @@ from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
 from app.services.upload_preview import active_providers
 from app.services.upload_results import UploadResult, combined_results
+from app.services.upload_runs import RunOwner, system_run, upload_run
 from app.services.visit_types import upload_visit_type, visit_type_records
 
 UPLOADED_NOTES = "uploaded notes"
@@ -36,6 +38,7 @@ FHIR_SOURCE = "fhir"
 INTAKE_ACTOR = SystemActor("bodha-intake", "Bodha intake")
 FHIR_ACTOR = SystemActor("bodha-ehr", "Bodha EHR connection")
 SYSTEM_ACTORS = {INTAKE_SOURCE: INTAKE_ACTOR, FHIR_SOURCE: FHIR_ACTOR}
+SOURCE_CHANNELS = {INTAKE_SOURCE: EMAIL_CHANNEL, FHIR_SOURCE: EHR_CHANNEL}
 NO_PAYER = ""
 ACCEPTED, HELD, SAME_VISIT = "accepted", "held", "same_visit"
 
@@ -129,18 +132,19 @@ async def create_upload(
     run: str | None = None,
     project_id: str | None = None,
 ) -> UploadResult:
-    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run, project_id=project_id)
+    run_id = await upload_run(db, RunOwner(actor.practice_id, actor.user.id, project_id), run)
+    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
     result = await _store_batches(db, store, uploader, received, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
-    return result
+    return replace(result, run_id=run_id)
 
 
 async def create_intake_upload(
     db: AsyncSession, store: ObjectStore, practice: Practice, plan: UploadPlan, files: list[UploadFile]
 ) -> UploadResult:
-    result = await stage_intake_upload(db, store, practice, [(plan, files)])
+    result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL)
     await db.commit()
     return result
 
@@ -152,12 +156,14 @@ async def stage_intake_upload(
     batches: list[PlannedBatch],
     *,
     source: str = INTAKE_SOURCE,
+    channel: str | None = None,
     opened: OpenBatches | None = None,
 ) -> UploadResult:
-    uploader = Uploader(practice.id, zone_named(practice.time_zone), None, source)
+    run_id = await system_run(db, practice, channel or SOURCE_CHANNELS[source])
+    uploader = Uploader(practice.id, zone_named(practice.time_zone), None, source, run_id)
     result = await _store_batches(db, store, uploader, batches, {} if opened is None else opened)
     record_system_access(db, SYSTEM_ACTORS[source], practice.id, UPLOADED_NOTES, detail=result.detail())
-    return result
+    return replace(result, run_id=run_id)
 
 
 async def _store_batches(
@@ -188,7 +194,7 @@ def _plan_of(batch: Batch) -> UploadPlan:
 async def _run_so_far(
     db: AsyncSession, uploader: Uploader, batches: list[PlannedBatch], opened: OpenBatches
 ) -> RunSoFar:
-    if uploader.run is None:
+    if uploader.run is None or uploader.source != UPLOAD_SOURCE:
         return RunSoFar(opened)
     rows = (
         await db.scalars(

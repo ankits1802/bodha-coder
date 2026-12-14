@@ -28,6 +28,7 @@ vi.mock("@/lib/api/uploads", () => ({ getUploadHistory: vi.fn(), getPlaces: vi.f
 
 const BATCH: UploadedBatch = {
   id: "batch-1",
+  run_id: "run-1",
   provider_name: "Elena Varga",
   service_date: "2026-11-25",
   place_code: "11",
@@ -65,7 +66,7 @@ describe("RecentUploads", () => {
     render(<RecentUploads refresh={0} />);
 
     const link = await screen.findByRole("link", { name: "Open Elena Varga, 25 Nov in the review queue" });
-    expect(link).toHaveAttribute("href", "/queue?batch=batch-1");
+    expect(link).toHaveAttribute("href", "/queue?batch=run-1");
     expect(screen.getByText("Priya Raman")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("2 could not be read")).toBeInTheDocument();

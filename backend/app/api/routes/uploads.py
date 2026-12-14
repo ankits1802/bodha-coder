@@ -8,9 +8,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from app.api.bodies import VoidBatchBody
+from app.api.bodies import RenameBatchBody, VoidBatchBody
 from app.api.responses.base import ExactRoute
 from app.api.responses.uploads import BatchPage, FilePreview, UploadLimits, UploadResult, VoidedBatch
+from app.api.responses.work import BatchRef
 from app.api.wiring import Store
 from app.codes.em import VISIT_RULES_FROM
 from app.codes.icd import served_through
@@ -26,6 +27,7 @@ from app.services import (
     batch_voids,
     upload_preview,
     upload_results,
+    upload_runs,
     uploads,
 )
 
@@ -121,6 +123,7 @@ def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) 
     return {
         "batch_id": result.batch_id,
         "batch_ids": result.batch_ids,
+        "run_id": result.run_id,
         "accepted": result.sent,
         "duplicates": result.duplicates,
         "same_visits": result.same_visits,
@@ -156,6 +159,12 @@ async def _chosen_files(
 @router.get("/batches", response_model=BatchPage)
 async def batches(db: Db, actor: Uploader, offset: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
     return await batch_progress.batch_history(db, actor.practice_id, offset=offset)
+
+
+@router.patch("/batches/{batch_id}", response_model=BatchRef)
+async def rename_batch(batch_id: str, body: RenameBatchBody, db: Db, actor: Uploader) -> dict[str, str]:
+    run = await upload_runs.rename_run(db, actor, batch_id, body.name)
+    return {"id": run.id, "name": upload_runs.batch_name(run, None, actor.zone)}
 
 
 @router.post("/batches/{batch_id}/void", response_model=VoidedBatch)

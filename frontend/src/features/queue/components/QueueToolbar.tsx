@@ -3,7 +3,7 @@
 import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import { SegmentedControl, type Segment } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
-import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueSort } from "@/lib/api/types";
+import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueBatch, QueueSort } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS } from "@/lib/labels";
 import { laneChanges, laneChoice, type LaneChoice } from "../queueViews";
@@ -21,6 +21,7 @@ export interface QueueCounts {
 interface QueueToolbarProps {
   filters: QueueFilters;
   counts: QueueCounts | null;
+  batches: QueueBatch[];
   providers: Provider[];
 }
 
@@ -39,8 +40,9 @@ function laneSegments(counts: QueueCounts | null): Segment<LaneChoice>[] {
   ];
 }
 
-export function QueueToolbar({ filters, counts, providers }: QueueToolbarProps) {
+export function QueueToolbar({ filters, counts, batches, providers }: QueueToolbarProps) {
   const update = filters.update;
+  const chosenBatch = batches.some((batch) => batch.id === filters.batchId) ? filters.batchId : "";
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
       <SegmentedControl<LaneChoice>
@@ -91,6 +93,13 @@ export function QueueToolbar({ filters, counts, providers }: QueueToolbarProps) 
             { value: "none", label: QUEUE_TEXT.unassigned },
           ]}
           onChange={(assigned) => update({ assigned, offset: null })}
+        />
+        <Select
+          variant="filter"
+          label={QUEUE_TEXT.batches.filter}
+          value={chosenBatch}
+          options={[{ value: "", label: QUEUE_TEXT.batches.every }, ...batches.map((batch) => ({ value: batch.id, label: batch.name }))]}
+          onChange={(batch) => update({ batch: batch || null, offset: null })}
         />
         <Select<QueueSort>
           variant="filter"

@@ -2564,6 +2564,17 @@
             "title": "Provider Name",
             "type": "string"
           },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
           "service_date": {
             "title": "Service Date",
             "type": "string"
@@ -2571,12 +2582,32 @@
         },
         "required": [
           "id",
+          "run_id",
           "provider_name",
           "service_date",
           "place_code",
           "counts"
         ],
         "title": "BatchProgress",
+        "type": "object"
+      },
+      "BatchRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "BatchRef",
         "type": "object"
       },
       "BilledBody": {
@@ -5500,6 +5531,17 @@
             ],
             "title": "Assignee Name"
           },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
           "billed": {
             "items": {
               "type": "string"
@@ -5530,6 +5572,17 @@
               }
             ],
             "title": "Em Action"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure"
           },
           "file_name": {
             "title": "File Name",
@@ -5704,6 +5757,17 @@
             "title": "Suggested",
             "type": "array"
           },
+          "visit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Code"
+          },
           "visit_type": {
             "title": "Visit Type",
             "type": "string"
@@ -5731,7 +5795,10 @@
           "billed",
           "suggested",
           "em_action",
+          "visit_code",
           "impact_cents",
+          "batch_id",
+          "failure",
           "flagged_by_name"
         ],
         "title": "ComplianceRow",
@@ -13804,6 +13871,16 @@
               }
             ]
           },
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "claim": {
             "items": {
               "type": "string"
@@ -13906,6 +13983,7 @@
         },
         "required": [
           "note",
+          "batch",
           "failure",
           "texts",
           "analysis",
@@ -19111,6 +19189,106 @@
         "title": "QuestionBody",
         "type": "object"
       },
+      "QueueBatch": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "queued",
+                "reading",
+                "ready",
+                "failed",
+                "approved",
+                "exported",
+                "voided",
+                "audited"
+              ]
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_note_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Note Id"
+          },
+          "reading": {
+            "title": "Reading",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "renamable": {
+            "title": "Renamable",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "uploaded_by_name",
+          "uploaded_at",
+          "total",
+          "ready",
+          "reading",
+          "failed",
+          "next_note_id",
+          "renamable",
+          "counts"
+        ],
+        "title": "QueueBatch",
+        "type": "object"
+      },
       "QueuePage": {
         "additionalProperties": false,
         "properties": {
@@ -19196,6 +19374,17 @@
             ],
             "title": "Assignee Name"
           },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
           "billed": {
             "items": {
               "type": "string"
@@ -19226,6 +19415,17 @@
               }
             ],
             "title": "Em Action"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure"
           },
           "file_name": {
             "title": "File Name",
@@ -19389,6 +19589,17 @@
             "title": "Suggested",
             "type": "array"
           },
+          "visit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visit Code"
+          },
           "visit_type": {
             "title": "Visit Type",
             "type": "string"
@@ -19416,7 +19627,10 @@
           "billed",
           "suggested",
           "em_action",
-          "impact_cents"
+          "visit_code",
+          "impact_cents",
+          "batch_id",
+          "failure"
         ],
         "title": "QueueRow",
         "type": "object"
@@ -19454,6 +19668,17 @@
               }
             ],
             "title": "Assigned"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch"
           },
           "lane": {
             "anyOf": [
@@ -19523,6 +19748,7 @@
           "reason",
           "assigned",
           "provider_id",
+          "batch",
           "overdue",
           "sort"
         ],
@@ -19543,6 +19769,18 @@
               }
             ],
             "title": "Assigned"
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch"
           },
           "lane": {
             "anyOf": [
@@ -20371,6 +20609,21 @@
           "counts"
         ],
         "title": "RemittanceUpload",
+        "type": "object"
+      },
+      "RenameBatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RenameBatchBody",
         "type": "object"
       },
       "RenewBody": {
@@ -24078,6 +24331,17 @@
             "title": "Outside Codes",
             "type": "array"
           },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
           "same_visits": {
             "items": {
               "type": "string"
@@ -24089,6 +24353,7 @@
         "required": [
           "batch_id",
           "batch_ids",
+          "run_id",
           "accepted",
           "duplicates",
           "same_visits",
@@ -24135,6 +24400,17 @@
             "title": "Provider Name",
             "type": "string"
           },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
           "service_date": {
             "title": "Service Date",
             "type": "string"
@@ -24150,6 +24426,7 @@
         },
         "required": [
           "id",
+          "run_id",
           "provider_name",
           "service_date",
           "place_code",
@@ -28289,6 +28566,104 @@
           }
         },
         "summary": "Batches",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/api/batches/{batch_id}": {
+      "patch": {
+        "operationId": "rename_batch_api_batches__batch_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameBatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Rename Batch",
         "tags": [
           "uploads"
         ]
@@ -36101,6 +36476,34 @@
         "parameters": [
           {
             "in": "query",
+            "name": "batch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "lane",
             "required": false,
             "schema": {
@@ -36204,22 +36607,6 @@
           },
           {
             "in": "query",
-            "name": "batch_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Batch Id"
-            }
-          },
-          {
-            "in": "query",
             "name": "assigned",
             "required": false,
             "schema": {
@@ -36284,17 +36671,6 @@
                 }
               ],
               "title": "Project Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
             }
           },
           {
@@ -36547,6 +36923,260 @@
         "summary": "Assign",
         "tags": [
           "notes"
+        ]
+      }
+    },
+    "/api/notes/batches": {
+      "get": {
+        "operationId": "batches_api_notes_batches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lane",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "approve",
+                    "coder",
+                    "provider",
+                    "compliance"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lane"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "flagged",
+                    "levels_too_high",
+                    "audit_risk",
+                    "waiting_on_provider",
+                    "code_changes",
+                    "questions",
+                    "matches",
+                    "returned",
+                    "same_visit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "level_correct",
+                    "billed_lower",
+                    "billed_higher"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assigned",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(me|none|[0-9a-f-]{36})$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Assigned"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overdue",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "long_wait",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Long Wait",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "due",
+              "enum": [
+                "due",
+                "impact"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QueueBatch"
+                  },
+                  "title": "Response Batches Api Notes Batches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in is missing or has ended"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any other error"
+          }
+        },
+        "summary": "Batches",
+        "tags": [
+          "work"
         ]
       }
     },

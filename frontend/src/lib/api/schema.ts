@@ -591,6 +591,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["rename_batch_api_batches__batch_id__patch"];
+        trace?: never;
+    };
     "/api/batches/{batch_id}/void": {
         parameters: {
             query?: never;
@@ -1961,6 +1977,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["assign_api_notes_assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["batches_api_notes_batches_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4976,7 +5008,12 @@ export interface components {
             id: string;
             place_code: string;
             provider_name: string;
+            run_id: string | null;
             service_date: string;
+        };
+        BatchRef: {
+            id: string;
+            name: string;
         };
         BilledBody: {
             codes: string;
@@ -5408,9 +5445,11 @@ export interface components {
         ComplianceRow: {
             assigned_to: string | null;
             assignee_name: string | null;
+            batch_id: string | null;
             billed: string[];
             due_at: string;
             em_action: ("keep" | "lower" | "raise" | "replace" | "add" | "not_applicable" | "review") | null;
+            failure: string | null;
             file_name: string;
             flag_reason: string | null;
             flagged_by: string | null;
@@ -5428,6 +5467,7 @@ export interface components {
             service_date: string;
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             suggested: string[];
+            visit_code: string | null;
             visit_type: string;
         };
         ConfirmPracticeBody: {
@@ -6680,6 +6720,7 @@ export interface components {
         };
         NoteDetail: {
             analysis: components["schemas"]["AnalysisView"] | null;
+            batch: components["schemas"]["BatchRef"] | null;
             claim: string[];
             documentation: components["schemas"]["NoteDocumentation"] | null;
             estimate: components["schemas"]["ClaimEstimates"] | null;
@@ -7426,6 +7467,21 @@ export interface components {
             key: string;
             text: string;
         };
+        QueueBatch: {
+            counts: {
+                [key: string]: number;
+            };
+            failed: number;
+            id: string;
+            name: string;
+            next_note_id: string | null;
+            reading: number;
+            ready: number;
+            renamable: boolean;
+            total: number;
+            uploaded_at: string | null;
+            uploaded_by_name: string | null;
+        };
         QueuePage: {
             all_total: number;
             failed: number;
@@ -7440,9 +7496,11 @@ export interface components {
         QueueRow: {
             assigned_to: string | null;
             assignee_name: string | null;
+            batch_id: string | null;
             billed: string[];
             due_at: string;
             em_action: ("keep" | "lower" | "raise" | "replace" | "add" | "not_applicable" | "review") | null;
+            failure: string | null;
             file_name: string;
             flag_reason: string | null;
             flagged_by: string | null;
@@ -7459,6 +7517,7 @@ export interface components {
             service_date: string;
             status: "queued" | "reading" | "ready" | "failed" | "approved" | "exported" | "voided" | "audited";
             suggested: string[];
+            visit_code: string | null;
             visit_type: string;
         };
         QueueViewBody: {
@@ -7467,6 +7526,7 @@ export interface components {
         };
         QueueViewFilters: {
             assigned: string | null;
+            batch: string | null;
             lane: ("approve" | "coder" | "provider" | "compliance") | null;
             overdue: boolean;
             provider_id: string | null;
@@ -7475,6 +7535,7 @@ export interface components {
         };
         QueueViewFiltersBody: {
             assigned?: string | null;
+            batch?: string | null;
             lane?: ("approve" | "coder" | "provider" | "compliance") | null;
             overdue?: boolean;
             provider_id?: string | null;
@@ -7598,6 +7659,9 @@ export interface components {
                 [key: string]: number;
             };
             ids: string[];
+        };
+        RenameBatchBody: {
+            name: string;
         };
         RenewBody: {
             plan?: string | null;
@@ -8179,6 +8243,7 @@ export interface components {
             batch_ids: string[];
             duplicates: string[];
             outside_codes: string[];
+            run_id: string | null;
             same_visits: string[];
         };
         UploadedBatch: {
@@ -8189,6 +8254,7 @@ export interface components {
             id: string;
             place_code: string;
             provider_name: string;
+            run_id: string | null;
             service_date: string;
             uploaded_by: string;
             visit_type: string;
@@ -10131,6 +10197,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchPage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_batch_api_batches__batch_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameBatchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchRef"];
                 };
             };
             401: {
@@ -14984,12 +15109,12 @@ export interface operations {
                 search?: string | null;
                 provider_id?: string | null;
                 group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
-                batch_id?: string | null;
                 assigned?: string | null;
                 overdue?: boolean;
                 long_wait?: boolean;
                 sort?: "due" | "impact";
                 project_id?: string | null;
+                batch?: string | null;
                 offset?: number;
             };
             header?: {
@@ -15120,6 +15245,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssignedNotes"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    batches_api_notes_batches_get: {
+        parameters: {
+            query?: {
+                lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+                reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+                search?: string | null;
+                provider_id?: string | null;
+                group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+                assigned?: string | null;
+                overdue?: boolean;
+                long_wait?: boolean;
+                sort?: "due" | "impact";
+                project_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueBatch"][];
                 };
             };
             401: {

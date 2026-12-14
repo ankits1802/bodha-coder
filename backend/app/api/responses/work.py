@@ -9,6 +9,7 @@ from app.services.worklists import QUEUE_SORTS
 
 __all__ = [
     "BatchProgress",
+    "BatchRef",
     "ComplianceList",
     "CompliancePattern",
     "ComplianceRow",
@@ -26,6 +27,7 @@ __all__ = [
     "NoteSummary",
     "ProjectRef",
     "ProviderReasonCounts",
+    "QueueBatch",
     "QueuePage",
     "QueueRow",
     "QueueSort",
@@ -69,7 +71,10 @@ class QueueRow(NoteSummary):
     billed: list[str]
     suggested: list[str]
     em_action: EmAction | None
+    visit_code: str | None
     impact_cents: int | None
+    batch_id: str | None
+    failure: str | None
 
 
 class LaneCount(View):
@@ -97,6 +102,7 @@ class ProviderReasonCounts(View):
 
 class BatchProgress(View):
     id: str
+    run_id: str | None
     provider_name: str
     service_date: str
     place_code: str
@@ -138,6 +144,23 @@ class TodayFigures(View):
 class ProjectRef(View):
     id: str
     name: str
+
+
+class BatchRef(View):
+    id: str
+    name: str
+
+
+class QueueBatch(BatchRef):
+    uploaded_by_name: str | None
+    uploaded_at: str | None
+    total: int
+    ready: int
+    reading: int
+    failed: int
+    next_note_id: str | None
+    renamable: bool
+    counts: dict[NoteStatus, int]
 
 
 class QueuePage(View):
@@ -196,6 +219,7 @@ class QueueViewFilters(View):
     reason: LaneReason | None
     assigned: str | None
     provider_id: str | None
+    batch: str | None
     overdue: bool
     sort: QueueSort
 

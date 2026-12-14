@@ -21,6 +21,7 @@ vi.mock("@/lib/api/uploads", () => ({ getUploadHistory: vi.fn(), getPlaces: vi.f
 const ADMIN = { ...CODER, role: "admin" as const };
 const BATCH: UploadedBatch = {
   id: "batch-2",
+  run_id: "run-2",
   provider_name: "Elena Varga",
   service_date: "2026-11-25",
   place_code: "11",
@@ -134,7 +135,7 @@ describe("voiding a batch from Recent uploads", () => {
     render(<RecentUploads refresh={0} />);
     await user.click(await screen.findByRole("button", { name: "Actions for Elena Varga, 25 Nov" }));
     await user.click(screen.getByRole("menuitem", { name: "Open in the review queue" }));
-    expect(navigation.push).toHaveBeenCalledWith("/queue?batch=batch-2");
+    expect(navigation.push).toHaveBeenCalledWith("/queue?batch=run-2");
   });
 
   it("offers no batch actions to anyone but an admin", async () => {

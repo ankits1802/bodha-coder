@@ -178,7 +178,5 @@ async def read_note_for(harness: Harness, icd_catalog, practice: Practice, file_
     upload = await upload_note(harness, practice, file_name=file_name, body=f"{NOTE_TEXT} {file_name}")
     assert upload.status_code == 200, upload.text
     await read_next_note(harness, icd_catalog)
-    listing = await harness.client.get(
-        "/api/notes", headers=practice.admin, params={"batch_id": upload.json()["batch_id"]}
-    )
+    listing = await harness.client.get("/api/notes", headers=practice.admin, params={"batch": upload.json()["run_id"]})
     return listing.json()["items"][0]["id"]

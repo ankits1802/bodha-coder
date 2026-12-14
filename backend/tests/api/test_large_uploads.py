@@ -110,6 +110,7 @@ async def test_a_retry_of_a_stored_request_answers_as_the_first_did_and_the_next
     expected = {
         "batch_id": opened,
         "batch_ids": [opened],
+        "run_id": RUN,
         "accepted": ["a.pdf", "b.pdf"],
         "duplicates": [],
         "same_visits": [],
@@ -133,6 +134,7 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
     expected = {
         "batch_id": opened,
         "batch_ids": [opened],
+        "run_id": RUN,
         "accepted": ["b.pdf"],
         "duplicates": ["a.pdf"],
         "same_visits": [],
@@ -143,6 +145,7 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
     assert alone.json() == {
         "batch_id": None,
         "batch_ids": [],
+        "run_id": RUN,
         "accepted": [],
         "duplicates": ["a.pdf"],
         "same_visits": [],

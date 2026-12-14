@@ -48,7 +48,7 @@ async def upload_on(harness: Harness, practice: Practice, *, name: str, day: str
     )
     assert response.status_code == 200, response.text
     listing = await harness.client.get(
-        "/api/notes", headers=practice.admin, params={"batch_id": response.json()["batch_id"]}
+        "/api/notes", headers=practice.admin, params={"batch": response.json()["run_id"]}
     )
     return listing.json()["items"][0]["id"]
 

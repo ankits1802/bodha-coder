@@ -27,7 +27,7 @@ export function filePreview(change: Partial<FilePreview> = {}): FilePreview {
 
 export function acceptedAll(form: FormData): UploadResult {
   const names = (form.getAll("files") as File[]).map((file) => file.name);
-  return { batch_id: "batch-1", batch_ids: ["batch-1"], accepted: names, duplicates: [], same_visits: [], outside_codes: [] };
+  return { batch_id: "batch-1", batch_ids: ["batch-1"], run_id: "run-1", accepted: names, duplicates: [], same_visits: [], outside_codes: [] };
 }
 
 export function held(): { wait: Promise<void>; release: () => void } {

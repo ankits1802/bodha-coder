@@ -42,6 +42,7 @@ __all__ = [
     "VisitGroup",
     "audit_rows",
     "audit_visits",
+    "bodha_level",
     "failure_reasons",
     "level_difference",
     "visit_groups",
@@ -153,7 +154,7 @@ def _base_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
             Note.place_code,
             Note.current_analysis_id.label("analysis_id"),
             func.coalesce(Suggestion.code_before, _uploaded_level()).label("billed"),
-            _bodha_level().label("bodha"),
+            bodha_level().label("bodha"),
             _coder_level().label("coder"),
             and_(Note.status.in_(READ_STATUSES), Note.current_analysis_id.is_not(None)).label("read"),
             audited_level().label("audited"),
@@ -222,7 +223,7 @@ def _priced_on(service_date: ColumnElement[date]) -> ColumnElement[date]:
     return case(*periods, else_=year_start) if periods else year_start
 
 
-def _bodha_level() -> ColumnElement[str | None]:
+def bodha_level() -> ColumnElement[str | None]:
     return case(
         (Suggestion.action == KEEP, func.coalesce(Suggestion.code_after, Suggestion.code_before)),
         (Suggestion.action.in_(SUPPORTED_ACTIONS), Suggestion.code_after),

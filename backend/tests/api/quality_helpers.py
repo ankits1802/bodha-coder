@@ -83,7 +83,7 @@ async def read_note(
     )
     assert upload.status_code == 200, upload.text
     await read_next_note(harness, icd_catalog, read_as(report or marisol_report(), patient_named(index)))
-    listing = await harness.client.get(f"/api/notes?batch_id={upload.json()['batch_id']}", headers=practice.admin)
+    listing = await harness.client.get(f"/api/notes?batch={upload.json()['run_id']}", headers=practice.admin)
     return listing.json()["items"][0]["id"]
 
 

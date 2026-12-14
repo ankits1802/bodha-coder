@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { BatchVoidOutcome } from "@/components/shared/batch-void/BatchVoidOutcome";
+import { VoidBatchDialog } from "@/components/shared/batch-void/VoidBatchDialog";
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Pager, offsetFrom } from "@/components/ui/Pager";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
@@ -13,9 +15,8 @@ import { getUploadHistory } from "@/lib/api/uploads";
 import { canDo, canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { UPLOAD_TEXT } from "../strings";
-import { BatchVoidOutcome } from "./BatchVoidOutcome";
+import { voidableUpload } from "../uploadHistory";
 import { UploadHistoryTable } from "./UploadHistoryTable";
-import { VoidBatchDialog } from "./VoidBatchDialog";
 
 const words = UPLOAD_TEXT.history;
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: words.retry };
@@ -65,7 +66,7 @@ export function RecentUploads({ refresh }: { refresh: number }) {
           />
         )}
       </RemoteView>
-      {voiding ? <VoidBatchDialog batch={voiding} onClose={() => setVoiding(null)} onVoided={voided} /> : null}
+      {voiding ? <VoidBatchDialog batch={voidableUpload(voiding)} onClose={() => setVoiding(null)} onVoided={voided} /> : null}
     </Panel>
   );
 }

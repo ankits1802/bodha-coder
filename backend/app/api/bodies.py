@@ -29,6 +29,8 @@ from app.services.note_voids import REASON_LENGTH
 from app.services.signature_images import MAX_IMAGE_DATA_CHARS
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
 
+RENAME_INPUT_LENGTH = 200
+
 
 class Body(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -130,6 +132,10 @@ class SeparateVisitsBody(Body):
 
 class VoidBatchBody(Body):
     reason: Literal[tuple(BATCH_VOID_REASONS)]
+
+
+class RenameBatchBody(Body):
+    name: str = Field(max_length=RENAME_INPUT_LENGTH)
 
 
 class AssignBody(Body):
@@ -342,6 +348,7 @@ class QueueViewFiltersBody(Body):
     reason: Literal[LANE_REASONS] | None = None
     assigned: str | None = Field(default=None, pattern=ASSIGNED_PATTERN)
     provider_id: str | None = Field(default=None, max_length=36)
+    batch: str | None = Field(default=None, max_length=36)
     overdue: bool = False
     sort: Literal[QUEUE_SORTS] = DUE_SORT
 

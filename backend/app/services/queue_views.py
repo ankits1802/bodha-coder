@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import Provider, QueueView
+from app.models.upload_runs import UploadRun
+from app.services.upload_runs import EARLIER
 from app.services.worklists import DUE_SORT
 
 __all__ = [
@@ -45,6 +47,7 @@ def view_filters(stored: Mapping[str, Any]) -> dict[str, Any]:
         "reason": stored.get("reason"),
         "assigned": stored.get("assigned"),
         "provider_id": stored.get("provider_id"),
+        "batch": stored.get("batch"),
         "overdue": bool(stored.get("overdue", False)),
         "sort": stored.get("sort") or DUE_SORT,
     }
@@ -61,6 +64,7 @@ async def queue_views(db: AsyncSession, actor: Actor) -> dict[str, Any]:
 
 async def save_view(db: AsyncSession, actor: Actor, name: str, filters: Mapping[str, Any]) -> dict[str, Any]:
     await _check_provider(db, actor, filters.get("provider_id"))
+    await _check_batch(db, actor, filters.get("batch"))
     held = await db.scalar(select(func.count()).select_from(QueueView).where(*_mine(actor))) or 0
     if held >= MAX_SAVED_VIEWS:
         raise Conflict(f"keep at most {MAX_SAVED_VIEWS} saved views")
@@ -87,6 +91,14 @@ async def _check_provider(db: AsyncSession, actor: Actor, provider_id: str | Non
     provider = await db.get(Provider, provider_id)
     if provider is None or provider.practice_id != actor.practice_id:
         raise Invalid("choose a provider of this practice")
+
+
+async def _check_batch(db: AsyncSession, actor: Actor, batch: str | None) -> None:
+    if batch is None or batch == EARLIER:
+        return
+    run = await db.get(UploadRun, batch)
+    if run is None or run.practice_id != actor.practice_id:
+        raise Invalid("choose a batch of this practice")
 
 
 def _mine(actor: Actor) -> tuple[Any, ...]:

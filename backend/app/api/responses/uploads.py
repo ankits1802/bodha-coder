@@ -61,6 +61,7 @@ class UploadLimits(View):
 class UploadResult(View):
     batch_id: str | None
     batch_ids: list[str]
+    run_id: str | None
     accepted: list[str]
     duplicates: list[str]
     same_visits: list[str]
@@ -69,6 +70,7 @@ class UploadResult(View):
 
 class UploadedBatch(View):
     id: str
+    run_id: str | None
     provider_name: str
     service_date: str
     place_code: str

@@ -13,6 +13,7 @@ class UploadResult:
     duplicates: list[str]
     sent_before: list[str] = field(default_factory=list)
     same_visits: list[str] = field(default_factory=list)
+    run_id: str | None = None
 
     @property
     def batch_id(self) -> str | None:

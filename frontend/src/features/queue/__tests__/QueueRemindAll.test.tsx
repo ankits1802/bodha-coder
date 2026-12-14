@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { remindNotes } from "@/lib/api/notes";
 import type { QueueRow } from "@/lib/api/types";
 import { getProviders } from "@/lib/api/uploads";
-import { getQueue, getQueueViews } from "@/lib/api/work";
+import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
 import { QUEUE_TEXT } from "../strings";
-import { CODER, page, ROW } from "./fixtures";
+import { BATCH, CODER, ROW, page } from "./fixtures";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const search = vi.hoisted(() => ({ value: "" }));
@@ -27,8 +27,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
-vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
   assignNotes: vi.fn(),
@@ -36,6 +36,7 @@ vi.mock("@/lib/api/notes", () => ({
   remindProvider: vi.fn(),
   reopenNotes: vi.fn(),
   retryFailedNotes: vi.fn(),
+  retryNote: vi.fn(),
   voidNotes: vi.fn(),
 }));
 
@@ -48,6 +49,7 @@ describe("waiting on the provider", () => {
     setSession({ access_token: "token", user: CODER });
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
+    vi.mocked(getQueueBatches).mockResolvedValue([BATCH]);
     vi.mocked(getQueue).mockResolvedValue(page([MARISOL, JONAH]));
   });
 

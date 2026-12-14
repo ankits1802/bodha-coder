@@ -11,7 +11,7 @@ from app.api.responses.review_records import (
     SnapshotRecord,
 )
 from app.api.responses.rounds import SampleResult
-from app.api.responses.work import NoteSummary
+from app.api.responses.work import BatchRef, NoteSummary
 from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
@@ -381,6 +381,7 @@ class NoteDocumentation(View):
 
 class NoteDetail(View):
     note: NoteHeader
+    batch: BatchRef | None
     failure: str | None
     texts: list[NoteText]
     analysis: AnalysisView | None
