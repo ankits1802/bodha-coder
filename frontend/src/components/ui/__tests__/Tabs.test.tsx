@@ -97,8 +97,8 @@ describe("Tabs", () => {
       <Tabs
         label="Findings"
         tabs={[
-          { value: "overview", label: "Overview" },
-          { value: "audit", label: "Audit readiness", short: "Audit", count: 58, attention: "1 needs a decision", attentionTone: "bad" },
+          { value: "overview", label: "Overview", attention: "1 needs a decision", attentionTone: "bad" },
+          { value: "levels", label: "Visit levels", short: "Visit", count: 58 },
         ]}
         value="overview"
         onChange={vi.fn()}
@@ -106,9 +106,11 @@ describe("Tabs", () => {
         <p>Overview panel</p>
       </Tabs>,
     );
-    const audit = screen.getByRole("tab", { name: "Audit readiness 58, 1 needs a decision" });
-    expect(screen.getByText("readiness")).toHaveClass("max-sm:hidden");
-    expect(audit.querySelector(".bg-bad")).not.toBeNull();
-    expect(screen.getByRole("tab", { name: "Overview" }).querySelector(".max-sm\\:hidden")).toBeNull();
+    const levels = screen.getByRole("tab", { name: "Visit levels 58" });
+    expect(levels).toHaveTextContent("Visit levels 58");
+    expect(screen.getByText("levels")).toHaveClass("max-sm:hidden");
+    const overview = screen.getByRole("tab", { name: "Overview, 1 needs a decision" });
+    expect(overview.querySelector(".bg-bad")).not.toBeNull();
+    expect(overview.querySelector(".max-sm\\:hidden")).toBeNull();
   });
 });
