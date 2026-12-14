@@ -29,7 +29,7 @@ async def _member(harness, practice, email: str, role: str) -> dict[str, str]:
     return await sign_in(harness.client, email, secret_box=practice.secrets)
 
 
-async def test_admins_and_compliance_start_projects_and_coders_only_list_and_review_them(harness):
+async def test_admins_coders_and_compliance_run_projects_and_other_roles_are_refused(harness):
     practice = await practice_with_provider(harness)
     compliance = await _member(harness, practice, COMPLIANCE_EMAIL, "compliance")
     coder = await _member(harness, practice, CODER_EMAIL, "coder")
@@ -37,7 +37,8 @@ async def test_admins_and_compliance_start_projects_and_coders_only_list_and_rev
 
     made = await new_project(harness, practice, codes=["99310"])
     by_compliance = await new_project(harness, practice, headers=compliance)
-    refused = await new_project(harness, practice, headers=coder)
+    by_coder = await new_project(harness, practice, headers=coder)
+    refused = await new_project(harness, practice, headers=biller)
 
     assert made.status_code == 200, made.text
     project = made.json()
@@ -47,16 +48,17 @@ async def test_admins_and_compliance_start_projects_and_coders_only_list_and_rev
         ["99310"],
     )
     assert (project["status"], project["state"], project["figures"]["total"]) == ("open", "empty", 0)
-    assert by_compliance.status_code == 200
+    assert (by_compliance.status_code, by_coder.status_code) == (200, 200)
     assert refused.status_code == 403
     assert (await harness.client.get("/api/audits", headers=biller)).status_code == 403
     listed = (await harness.client.get("/api/audits", headers=compliance)).json()
-    assert (listed["totals"]["projects"], len(listed["projects"])) == (2, 2)
-    assert len((await harness.client.get("/api/audits", headers=coder)).json()["projects"]) == 2
+    assert (listed["totals"]["projects"], len(listed["projects"])) == (3, 3)
+    assert len((await harness.client.get("/api/audits", headers=coder)).json()["projects"]) == 3
     review = await harness.client.get(f"/api/audits/{project['id']}/review", headers=coder)
     assert (review.status_code, review.json()["name"], review.json()["audited"]) == (200, PROJECT_NAME, 0)
     for path in ("", "/notes", "/report"):
-        assert (await harness.client.get(f"/api/audits/{project['id']}{path}", headers=coder)).status_code == 403
+        assert (await harness.client.get(f"/api/audits/{project['id']}{path}", headers=coder)).status_code == 200
+        assert (await harness.client.get(f"/api/audits/{project['id']}{path}", headers=biller)).status_code == 403
     assert (await harness.client.get(f"/api/audits/{project['id']}/review", headers=biller)).status_code == 403
 
 
@@ -96,9 +98,9 @@ async def test_files_outside_the_billed_codes_are_left_out_and_counted_and_the_r
     assert notes == [(kept, project, practice.provider_id)]
 
 
-async def test_a_project_takes_only_its_own_provider_and_only_from_an_auditor(harness):
+async def test_a_project_takes_only_its_own_provider_and_only_from_someone_who_runs_audits(harness):
     practice = await practice_with_provider(harness)
-    coder = await _member(harness, practice, CODER_EMAIL, "coder")
+    biller = await _member(harness, practice, "biller@lakeside.example.com", "biller")
     other = await harness.client.post(
         "/api/providers",
         headers=practice.admin,
@@ -114,7 +116,7 @@ async def test_a_project_takes_only_its_own_provider_and_only_from_an_auditor(ha
     project = await project_id(harness, practice)
     name = file_for(1)
 
-    from_coder = await upload_into(harness, practice, project, {name: "99213"}, headers=coder)
+    from_biller = await upload_into(harness, practice, project, {name: "99213"}, headers=biller)
     detail = {"provider_id": other.json()["id"], "billed": "99213"}
     elsewhere = await harness.client.post(
         "/api/uploads",
@@ -129,7 +131,7 @@ async def test_a_project_takes_only_its_own_provider_and_only_from_an_auditor(ha
         files=[("files", (name, text_pdf(NOTE_TEXT), "application/pdf"))],
     )
 
-    assert from_coder.status_code == 403
+    assert from_biller.status_code == 403
     assert (elsewhere.status_code, OTHER_PROVIDER in elsewhere.json()["message"]) == (422, True)
     async with SessionFactory() as db:
         assert await db.scalar(select(func.count(Note.id))) == 0

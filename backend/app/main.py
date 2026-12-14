@@ -19,6 +19,7 @@ from app.adapters.oidc import build_identity_providers
 from app.adapters.record_signers import build_record_signer
 from app.adapters.saml_fetch import HttpsMetadataSource
 from app.adapters.sftp import ParamikoLink
+from app.adapters.text_models import build_text_model
 from app.api.routes import (
     account,
     auth,
@@ -42,6 +43,7 @@ from app.api.routes import (
     verify,
     work,
 )
+from app.api.routes.audit_rules import router as audit_rules_router
 from app.api.routes.audits import router as audits_router
 from app.api.routes.blind_review import router as blind_review_router
 from app.api.routes.claims import router as claims_router
@@ -85,12 +87,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.billing_providers = build_billing_providers(settings)
     app.state.icd = await asyncio.to_thread(load_catalog)
     app.state.image_model = build_image_model(settings)
+    app.state.text_model = build_text_model(settings)
     app.state.txt_resolver = DnsTxtResolver()
     app.state.metadata_source = HttpsMetadataSource()
     app.state.file_link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     app.state.outbound = OutboundHttp()
     yield
     await app.state.image_model.aclose()
+    await app.state.text_model.aclose()
 
 
 app = FastAPI(
@@ -142,6 +146,7 @@ app.include_router(saml_router, prefix="/api")
 app.include_router(sso_router, prefix="/api")
 app.include_router(repeat_visits_router, prefix="/api")
 app.include_router(audits_router, prefix="/api")
+app.include_router(audit_rules_router, prefix="/api")
 
 
 @app.exception_handler(AppError)

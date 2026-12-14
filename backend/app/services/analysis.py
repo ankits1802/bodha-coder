@@ -36,6 +36,7 @@ from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pa
 from app.services.payers import review_payer
 from app.services.placement import place_read
 from app.services.practice_rules import practice_rules, rules_record
+from app.services.project_rules import evaluate_read_note, note_facts
 from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.same_visits import lock_visit
@@ -205,6 +206,8 @@ async def _keep_read(
     patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
+    text = source.text or outcome.report.extracted_text
+    await evaluate_read_note(db, note, note_facts(text, read.billed, (analysis.report or {}).get("audit")))
     await lock_visit(db, note)
     await place_read(db, note)
     await refresh_later_visits(db, note)

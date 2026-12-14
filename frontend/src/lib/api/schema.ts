@@ -7186,6 +7186,19 @@ export interface components {
             id: string;
             name: string;
         };
+        ProjectRule: {
+            hits: number;
+            id: string;
+            kind: "ros_minimal" | "exam_systems_below" | "exam_vitals_only" | "billed_code_in" | "required_element_absent" | "all_of";
+            params: components["schemas"]["RuleParams"];
+            source: string;
+            status: "proposed" | "approved" | "removed";
+        };
+        ProjectRules: {
+            approved: number;
+            proposed: number;
+            rules: components["schemas"]["ProjectRule"][];
+        };
         ProjectShare: {
             code: string;
             months: components["schemas"]["MonthShare"][];
@@ -7739,6 +7752,27 @@ export interface components {
             status: ("checking" | "approvable" | "approved" | "ended") | null;
             waiting: number;
         };
+        RuleDraft: {
+            rules: components["schemas"]["ProjectRule"][];
+            unmapped: components["schemas"]["UnmappedPart"][];
+        };
+        RuleDraftBody: {
+            text: string;
+        };
+        RuleParams: {
+            codes?: string[] | null;
+            count?: number | null;
+            element?: ("chief_complaint" | "history_of_present_illness" | "interval_history" | "review_of_systems" | "vital_signs" | "physical_examination" | "assessment" | "plan" | "medications" | "allergies" | "follow_up" | "signature") | null;
+            rule_ids?: string[] | null;
+            systems?: ("constitutional" | "eyes" | "ears_nose_mouth_throat" | "cardiovascular" | "respiratory" | "gastrointestinal" | "genitourinary" | "musculoskeletal" | "skin" | "neurological" | "psychiatric" | "hematologic_lymphatic_immunologic")[] | null;
+        };
+        RuleParamsBody: {
+            codes?: string[] | null;
+            count?: number | null;
+            element?: string | null;
+            rule_ids?: string[] | null;
+            systems?: string[] | null;
+        };
         SameVisitNote: {
             file_name: string;
             note_id: string;
@@ -8170,6 +8204,10 @@ export interface components {
                 [key: string]: number;
             };
             scored: boolean;
+        };
+        UnmappedPart: {
+            reason: "not_recorded" | "outside_records";
+            text: string;
         };
         UploadLimits: {
             code_sets_from: string;

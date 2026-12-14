@@ -25,7 +25,7 @@ const VISIBLE: Record<HelpSectionKey, (role: Role) => boolean> = {
   compliance: (role) => canUse(role, "compliance"),
   audit: (role) => canUse(role, "audit"),
   auditReview: (role) => canUse(role, "auditReview") && !canUse(role, "audit"),
-  visitLevels: (role) => canUse(role, "audit"),
+  visitLevels: (role) => canUse(role, "visitLevels"),
   billing: (role) => canUse(role, "billing"),
   security: () => true,
   appearance: () => true,

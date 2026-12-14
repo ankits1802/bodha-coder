@@ -14,6 +14,7 @@ from app.adapters.oidc import IdentityProvider
 from app.adapters.saml_fetch import MetadataSource
 from app.adapters.seal_keys import RecordSigner
 from app.adapters.sftp import FileLink
+from app.adapters.text_models import TextModel
 from app.codes.icd import IcdCatalog
 from app.core.config import get_settings
 from app.core.deps import Client, PracticeAccess, billing_only_since
@@ -48,6 +49,10 @@ def messenger(request: Request) -> Messenger:
 
 def icd(request: Request) -> IcdCatalog:
     return request.app.state.icd
+
+
+def text_model(request: Request) -> TextModel:
+    return request.app.state.text_model
 
 
 def identity_providers(request: Request) -> dict[str, IdentityProvider]:
@@ -96,6 +101,7 @@ def client_of(request: Request) -> Client:
 Store = Annotated[ObjectStore, Depends(store)]
 Mail = Annotated[Messenger, Depends(messenger)]
 Icd = Annotated[IcdCatalog, Depends(icd)]
+TextModels = Annotated[TextModel, Depends(text_model)]
 IdentityProviders = Annotated[dict[str, IdentityProvider], Depends(identity_providers)]
 ChosenProvider = Annotated[IdentityProvider, Depends(identity_provider)]
 BillingProviders = Annotated[dict[str, BillingProvider], Depends(billing_providers)]

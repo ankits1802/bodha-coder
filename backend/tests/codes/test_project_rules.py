@@ -1,0 +1,117 @@
+from dataclasses import dataclass
+
+import pytest
+
+from app.codes.project_rules import (
+    ALL_OF,
+    BILLED_CODE_IN,
+    EXAM_SYSTEMS_BELOW,
+    EXAM_VITALS_ONLY,
+    REQUIRED_ELEMENT_ABSENT,
+    ROS_MINIMAL,
+    NoteFacts,
+    RuleSpec,
+    absent_elements,
+    checked_params,
+    hit_rule_ids,
+)
+
+
+@dataclass(frozen=True)
+class Measured:
+    ros_minimal: bool
+    exam_count: int
+    vitals_only_systems: tuple[str, ...]
+
+
+PHONE_LIKE = Measured(ros_minimal=True, exam_count=1, vitals_only_systems=("Cardiovascular",))
+THOROUGH = Measured(ros_minimal=False, exam_count=6, vitals_only_systems=())
+ROS = RuleSpec("ros", ROS_MINIMAL, {})
+FEW_SYSTEMS = RuleSpec("few", EXAM_SYSTEMS_BELOW, {"count": 3})
+HEART_VITALS = RuleSpec("heart", EXAM_VITALS_ONLY, {"systems": ["cardiovascular"]})
+HIGH_LEVELS = RuleSpec("high", BILLED_CODE_IN, {"codes": ["99309", "99310"]})
+NO_SIGNATURE = RuleSpec("signature", REQUIRED_ELEMENT_ABSENT, {"element": "signature"})
+PHONE_VISIT = RuleSpec("phone", ALL_OF, {"rule_ids": ["ros", "few", "high"]})
+EVERY = {rule.id: rule for rule in (ROS, FEW_SYSTEMS, HEART_VITALS, HIGH_LEVELS, NO_SIGNATURE, PHONE_VISIT)}
+
+
+def facts(documentation, billed=("99310", "I10"), absent=()) -> NoteFacts:
+    return NoteFacts(documentation, frozenset(billed), tuple(absent))
+
+
+def test_a_short_ros_and_a_one_system_exam_billed_99310_hits_every_rule_of_the_phone_visit():
+    hits = hit_rule_ids(list(EVERY.values()), facts(PHONE_LIKE, absent=("provider signature",)), EVERY)
+
+    assert hits == ["ros", "few", "heart", "high", "signature", "phone"]
+
+
+def test_a_thorough_note_billed_99213_hits_nothing():
+    assert hit_rule_ids(list(EVERY.values()), facts(THOROUGH, billed=("99213",)), EVERY) == []
+
+
+def test_a_combined_rule_needs_every_part_and_a_part_that_is_gone_fails_closed():
+    billed_lower = facts(PHONE_LIKE, billed=("99308",))
+    without_high = {key: rule for key, rule in EVERY.items() if key != "high"}
+
+    assert hit_rule_ids([PHONE_VISIT], billed_lower, EVERY) == []
+    assert hit_rule_ids([PHONE_VISIT], facts(PHONE_LIKE), without_high) == []
+
+
+def test_a_note_without_readable_text_is_judged_only_on_its_codes_and_elements():
+    unread = facts(None, absent=("provider signature",))
+
+    assert hit_rule_ids(list(EVERY.values()), unread, EVERY) == ["high", "signature"]
+
+
+def test_three_systems_are_not_below_three():
+    three = Measured(ros_minimal=False, exam_count=3, vitals_only_systems=())
+
+    assert hit_rule_ids([FEW_SYSTEMS], facts(three), EVERY) == []
+
+
+def test_absent_elements_are_the_audit_rows_marked_not_present_in_lower_case():
+    rows = [
+        {"element": "Provider  Signature", "present": False},
+        {"element": "Chief complaint", "present": True},
+        {"element": "Vital signs"},
+        "not a row",
+    ]
+
+    assert absent_elements(rows) == ("provider signature",)
+
+
+@pytest.mark.parametrize(
+    ("kind", "params", "expected"),
+    [
+        (ROS_MINIMAL, {}, {}),
+        (EXAM_SYSTEMS_BELOW, {"count": 3}, {"count": 3}),
+        (
+            EXAM_VITALS_ONLY,
+            {"systems": ["respiratory", "cardiovascular", "respiratory"]},
+            {"systems": ["cardiovascular", "respiratory"]},
+        ),
+        (BILLED_CODE_IN, {"codes": ["99310", "99309"]}, {"codes": ["99309", "99310"]}),
+        (REQUIRED_ELEMENT_ABSENT, {"element": "vital_signs"}, {"element": "vital_signs"}),
+        (ALL_OF, {"rule_ids": ["a", "b", "a"]}, {"rule_ids": ["a", "b"]}),
+    ],
+)
+def test_each_kind_takes_its_own_settings_in_a_fixed_order(kind, params, expected):
+    assert checked_params(kind, params) == expected
+
+
+@pytest.mark.parametrize(
+    ("kind", "params", "message"),
+    [
+        ("call_length", {}, "is not a kind of project rule"),
+        (ROS_MINIMAL, {"count": 2}, "takes no settings"),
+        (EXAM_SYSTEMS_BELOW, {"count": 0}, "1 to 12"),
+        (EXAM_SYSTEMS_BELOW, {"count": True}, "1 to 12"),
+        (EXAM_VITALS_ONLY, {"systems": ["heart"]}, "not exam systems Bodha knows: heart"),
+        (BILLED_CODE_IN, {"codes": ["I10"]}, "not billed CPT or HCPCS codes"),
+        (REQUIRED_ELEMENT_ABSENT, {"element": "call length"}, "is not a required element"),
+        (ALL_OF, {"rule_ids": ["a"]}, "choose 2 to 5"),
+    ],
+)
+def test_settings_outside_the_catalogue_are_refused(kind, params, message):
+    with pytest.raises(ValueError, match=message):
+        checked_params(kind, params)
