@@ -135,6 +135,66 @@ the queue-stuck alarm may fire while every read is paused.
    retried from each practice's queue (the Failed filter, then Retry), which records who retried
    them. Tell affected practices through HQ.
 
+## Reads time out
+
+Symptoms: notes land in Failed with "Gemini generate_content failed after retries (TimeoutError)."; the
+worker and reader logs show `model call generate_content attempt 1 of 3 failed (TimeoutError); retrying` (logger
+`app.adapters.gemini_failures`), and `analysis_failures` gains rows with that error.
+
+The limits ([0124](decisions/0124-reading-reliability.md)):
+
+- One Gemini call may take `GEMINI_TIMEOUT_SECONDS` (180 s). A call that times out is tried once more and a
+  second timeout ends it; other transient errors (429, 5xx, connection errors) are tried up to twice more, 0.5 to
+  1 s and then 1 to 2 s later.
+- One read may take `AI_JOB_TIMEOUT_SECONDS` (1200 s). A read makes the bundled call and at most one top-up, so its
+  calls take at most 2 × (2 × 180 + 1) = 722 s, leaving 478 s for the PDF, the note text and the database.
+- A read that ends in timeouts, or is cut at the read limit, is read again 30 seconds and then 2 minutes later,
+  and fails after `AI_MAX_ATTEMPTS` (3). A note whose every call times out fails after about
+  3 × 361 + 30 + 120 = 1,233 s, about 21 minutes.
+
+1. Look at the note. A scanned PDF without a text layer (no stored note text) makes Gemini transcribe every page
+   in the same call as the review, the slowest kind of read; so do notes with many pages.
+2. Read again (the note's Read again, or the Failed filter and Retry) adds a new analysis with every attempt and
+   the current limits; nothing carries over from the failed read.
+3. If one kind of note keeps timing out, raise both limits together and keep `AI_JOB_TIMEOUT_SECONDS` at least
+   four times `GEMINI_TIMEOUT_SECONDS` plus room for the PDF. The task definitions set neither today (the defaults
+   in `backend/app/core/config.py` apply): add both to `reading_environment` in
+   `infra/tofu/modules/app/tasks.tf` and apply.
+
+## Gemini refuses the answer format
+
+Symptoms: the worker and reader logs show, on every read or on some,
+`Gemini schema-constrained call failed (HTTP 400 INVALID_ARGUMENT: <Gemini's message>); retrying once without the
+schema` (logger `app.adapters.gemini`, warning). The line carries the HTTP code, Gemini's status and Gemini's
+message on one line (at most 1,000 characters), never the prompt or the note. Reads still finish: the call is sent
+once more without the response schema, and that call's entry in `analyses.generation` has `schema_applied`
+false. The refused call costs time, not tokens.
+
+1. Count the reads that ran without the schema, by day:
+
+   ```
+   select date_trunc('day', finished_at) as day,
+          count(*) filter (where generation->'calls'->0->>'schema_applied' = 'false') as unconstrained,
+          count(*) as reads
+   from analyses
+   where finished_at > now() - interval '7 days' and generation is not null
+   group by 1 order by 1;
+   ```
+
+2. Read Gemini's message in the worker and reader log groups:
+
+   ```
+   filter logger = "app.adapters.gemini" and message like /schema-constrained call failed/
+   | fields @timestamp, message
+   | sort @timestamp desc
+   ```
+
+   A message naming a schema path (`response_schema.properties[...].enum[0]: cannot be
+   empty`) is a rule of Google's structured output that `ai/bundle.bundle_schema` breaks: fix the schema, add the
+   rule to `tests/ai/test_answer_format_limits.py`, release. A message about the schema's size or states is its
+   complexity: fewer enum values, optional properties or nesting levels in the parts it names.
+3. On HTTP 500 the line reads the same with the server's status; when it persists, follow the Gemini status page.
+
 ## Demo model backend
 
 `GEMINI_BACKEND=demo` makes the worker answer every review with canned findings instead of calling
@@ -201,19 +261,19 @@ queued for more than a few minutes.
 
 ## Notes stuck reading
 
-Symptoms: notes show "reading" for longer than `AI_JOB_TIMEOUT_SECONDS` (10 minutes by default).
+Symptoms: notes show "reading" for longer than `AI_JOB_TIMEOUT_SECONDS` (20 minutes by default).
 
 1. A read is cut off after `AI_JOB_TIMEOUT_SECONDS` and retried. A worker or reader that is stopped normally
    (SIGTERM, a deploy) hands its reads back to the queue immediately. A read whose task died, or whose
    failure could not be recorded (`a read could not be finished or recorded` in its log), is found by the
    recovery loop once it has run for twice the timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`).
-   Waiting 20 minutes usually resolves it.
+   Waiting 40 minutes usually resolves it.
 2. If it does not, the recovery loop is not running: it runs in the worker only, not the reader, so check
    that the worker task is up and logging.
 
    ```
    select id, note_id, attempts, started_at from analyses
-   where status = 'running' and started_at < now() - interval '20 minutes';
+   where status = 'running' and started_at < now() - interval '40 minutes';
    ```
 
 3. A note marked reading with no queued or running analysis is an inconsistency: set it to failed

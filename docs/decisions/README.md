@@ -85,7 +85,7 @@ line; their date is the commit that added them.
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
-| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md), [0117](0117-engine-fixes-after-review.md) |
+| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md), [0117](0117-engine-fixes-after-review.md), [0124](0124-reading-reliability.md) |
 | [0079](0079-visit-level-card-and-why.md) | A visit-level card, gap questions, and a Why for every suggested code | 2026-12-04 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md) |
 | [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | amended by [0113](0113-bulk-audit.md) |
@@ -120,7 +120,7 @@ line; their date is the commit that added them.
 | [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md), [0121](0121-billed-code-from-the-note-and-documentation-measures.md) |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md) |
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md), [0120](0120-note-review-14-dec.md) |
-| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md) |
+| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0124](0124-reading-reliability.md) |
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | amended by [0116](0116-project-notes-through-review.md) |
 | [0115](0115-one-build-for-each-repeated-piece.md) | One build for each repeated piece of a screen | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md) |
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
@@ -129,6 +129,7 @@ line; their date is the commit that added them.
 | [0119](0119-screenshot-review-fixes.md) | Screenshot review fixes: plan standing from the server, edges that scroll, one panel inset and plain words in the logs | 2026-12-14 | current |
 | [0120](0120-note-review-14-dec.md) | Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers | 2026-12-14 | current |
 | [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | current |
+| [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

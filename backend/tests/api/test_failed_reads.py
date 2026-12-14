@@ -1,5 +1,9 @@
+from sqlalchemy import select
+
 from app.ai.errors import ModelRequestRejected
 from app.core.config import get_settings
+from app.core.db import SessionFactory
+from app.models import Analysis
 from app.worker import process_one
 from tests.builders import analysis_deps, practice_with_provider, sign_in, upload_note
 from tests.fakes import FailingReviewer
@@ -39,3 +43,19 @@ async def test_hq_sees_which_practice_could_not_be_read_and_why(harness, icd_cat
 
     row = (await harness.client.get("/api/hq/practices", headers=hq)).json()[0]
     assert (row["failed_24h"], row["last_failure"]) == (1, REASON)
+
+
+async def test_reading_a_failed_note_again_starts_a_new_read_with_every_attempt_left(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    await _fail_next_read(harness, icd_catalog)
+    note_id = (await harness.client.get("/api/notes", headers=practice.admin)).json()["items"][0]["id"]
+
+    again = await harness.client.post(f"/api/notes/{note_id}/retry", headers=practice.admin)
+
+    assert again.status_code == 200, again.text
+    async with SessionFactory() as db:
+        reads = (
+            await db.scalars(select(Analysis).where(Analysis.note_id == note_id).order_by(Analysis.revision))
+        ).all()
+    assert [(read.revision, read.status, read.attempts) for read in reads] == [(1, "failed", 1), (2, "queued", 0)]

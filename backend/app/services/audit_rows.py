@@ -53,6 +53,7 @@ ADD = "add"
 SUPPORTED_ACTIONS = ("lower", "raise", "replace", "add")
 BILLED = "billed"
 FAILED = "failed"
+MATERIALIZED = "MATERIALIZED"
 EM_CODES = tuple(sorted(level.code for family in EM_FAMILIES for level in family.levels))
 VISIT = and_(Suggestion.analysis_id == Note.current_analysis_id, Suggestion.kind == VISIT_KIND)
 EM_PLACES = {level.code: (family.id, index) for family in EM_FAMILIES for index, level in enumerate(family.levels)}
@@ -113,7 +114,7 @@ def level_difference(billed: str | None, bodha: str | None, place_code: str, day
 
 
 def audit_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
-    base = _base_rows(*conditions).subquery()
+    base = _base_rows(*conditions).cte().prefix_with(MATERIALIZED)
     outcome = _outcome_of(base.c.level_group, base.c.billed, base.c.bodha, base.c.audited)
     return select(*base.c, outcome.label("outcome"))
 

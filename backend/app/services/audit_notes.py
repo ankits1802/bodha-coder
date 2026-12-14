@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, and_, func, select
+from sqlalchemy import ColumnElement, Select, Subquery, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
@@ -55,15 +55,7 @@ class NoteChoice:
 
 async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice: NoteChoice) -> dict[str, Any]:
     project = await project_for(db, actor, project_id)
-    chosen = _chosen(project, choice).subquery()
-    total = await db.scalar(select(func.count()).select_from(chosen)) or 0
-    found = await db.execute(
-        select(*(chosen.c[name] for name in AuditVisit.__dataclass_fields__))
-        .order_by(chosen.c.service_date, chosen.c.patient_name, chosen.c.note_id)
-        .offset(choice.offset)
-        .limit(NOTES_PAGE)
-    )
-    page = [AuditVisit(*row) for row in found.tuples()]
+    page, total = await _page(db, _chosen(project, choice).subquery(), choice.offset)
     whys = await visit_whys(db, [visit.analysis_id for visit in page if visit.analysis_id])
     record_access(db, actor, LISTED, detail=f"project {project.id}: {counted(len(page), 'note')}")
     await db.commit()
@@ -105,6 +97,21 @@ async def visit_whys(db: AsyncSession, analysis_ids: Sequence[str]) -> dict[str,
         )
     )
     return {analysis_id: why_view(reasoning, dict(detail)) for analysis_id, reasoning, detail in rows.tuples()}
+
+
+async def _page(db: AsyncSession, chosen: Subquery, offset: int) -> tuple[list[AuditVisit], int]:
+    found = await db.execute(
+        select(*(chosen.c[name] for name in AuditVisit.__dataclass_fields__), func.count().over())
+        .order_by(chosen.c.service_date, chosen.c.patient_name, chosen.c.note_id)
+        .offset(offset)
+        .limit(NOTES_PAGE)
+    )
+    rows = [tuple(row) for row in found.tuples()]
+    if rows:
+        return [AuditVisit(*row[:-1]) for row in rows], rows[0][-1]
+    if offset == 0:
+        return [], 0
+    return [], await db.scalar(select(func.count()).select_from(chosen)) or 0
 
 
 def _chosen(project: AuditProject, choice: NoteChoice) -> Select[tuple[object, ...]]:

@@ -103,6 +103,14 @@ def _choice_of(options: tuple[str, ...]) -> Any:
     return Annotated[str, WithJsonSchema({"type": "string", "enum": list(options)})]
 
 
+def _choice_or_null(options: tuple[str, ...]) -> Any:
+    return Annotated[str, WithJsonSchema({"anyOf": [{"type": "string", "enum": list(options)}, {"type": "null"}]})]
+
+
+def _without_default(schema: dict[str, Any]) -> None:
+    schema.pop("default")
+
+
 class ProblemEvidence(BaseModel):
     name: str = ""
     category: _choice_of(PROBLEM_CATEGORIES)
@@ -134,7 +142,7 @@ class DataEvidence(BaseModel):
 class RiskEvidence(BaseModel):
     kind: _choice_of(RISK_KINDS)
     drug: str = ""
-    decision: _choice_of(("", *DRUG_DECISIONS)) = ""
+    decision: _choice_or_null(DRUG_DECISIONS) = Field("", json_schema_extra=_without_default)
     effect_quote: str = ""
     quote: str = ""
 
