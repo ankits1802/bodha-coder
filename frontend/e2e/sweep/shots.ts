@@ -11,6 +11,7 @@ const DARK_SHOTS: ReadonlySet<string> = new Set([
   "coder-on-queue-with-data",
   "coder-reviews-the-coder-note",
   "coder-reviews-the-coder-note-on-the-cdi-tab",
+  "cdi-reviews-the-provider-note-on-the-to-fix-tab",
   "admin-on-insights-with-data",
   "admin-on-the-bulk-audit-project-with-notes",
   "admin-on-help-with-every-topic-open",

@@ -31,8 +31,12 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(heading(page, day.note.patient)).toBeVisible();
-  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.specificity, exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: REVIEW_TEXT.fix.groups.finding, exact: true })).toBeVisible();
+  const specificity = page.getByRole("region", { name: REVIEW_TEXT.fix.groups.specificity, exact: true });
+  const findings = page.getByRole("region", { name: REVIEW_TEXT.fix.groups.finding, exact: true });
+  await expect(specificity).toBeVisible();
+  await findings.scrollIntoViewIfNeeded();
+  await expect(findings.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.groups.finding}`) })).toHaveAttribute("aria-expanded", "true");
+  await expect(findings).toBeVisible();
   const leaveGap = page.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.leaveOutLabel(GAP_WORDS)}`) });
   await leaveGap.click();
   await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
@@ -49,8 +53,8 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await page.keyboard.press("q");
   const ask = page.getByRole("dialog", { name: REVIEW_TEXT.askDialog.title(day.provider.name) });
   await expect(ask).toBeVisible();
-  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(2) })).toHaveValue(new RegExp(`^${FINDING_WORDS}`));
-  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(3) })).toHaveValue(new RegExp(`^${GAP_WORDS}`));
+  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(2) })).toHaveValue(new RegExp(`^${GAP_WORDS}`));
+  await expect(ask.getByRole("textbox", { name: REVIEW_TEXT.askDialog.wording(3) })).toHaveValue(new RegExp(`^${FINDING_WORDS}`));
   const send = ask.getByRole("button", { name: REVIEW_TEXT.askDialog.send(3) });
   await expect(send).toBeInViewport();
   if (screen) await page.setViewportSize(screen);
@@ -82,7 +86,10 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
-  await expect(visit.getByRole("region", { name: RESPOND_TEXT.fixes.title }).getByRole("listitem")).toHaveCount(3);
+  const whatToFix = visit.getByRole("region", { name: RESPOND_TEXT.fixes.title }).getByRole("listitem");
+  await expect(whatToFix).toHaveCount(3);
+  await expect(whatToFix.nth(0)).toContainText(GAP_WORDS);
+  await expect(whatToFix.nth(1)).toContainText(FINDING_WORDS);
   await expectAccessible(provider);
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
