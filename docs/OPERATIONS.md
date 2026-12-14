@@ -609,6 +609,23 @@ Audited notes are never billed: `audited` is not a status any billing, export or
 trigger of 0047 still refuses a claim, an export line or a request for a project note. To see a project's verdicts:
 `SELECT reason, count(*) FROM audit_verdicts WHERE project_id = :id GROUP BY reason`.
 
+## Migration 0049: Critical audit risk headlines
+
+A note compliance holds for a critical audit risk is now headed "Critical audit risk", as its score and risk list
+say ([0119](decisions/0119-screenshot-review-fixes.md)). 0049 renames the stored headline of the notes placed before
+it, inside the release's migration transaction under a 30-second lock timeout (`SET LOCAL`):
+
+```
+UPDATE notes SET headline = 'Critical audit risk' WHERE lane_reason = 'audit_risk' AND headline = 'High audit risk'
+```
+
+It changes no other column and no other headline; no trigger guards `notes` against an update, and it writes nothing
+to the access log or activity. It reads the whole notes table but locks only the rows it renames, so it is quick; if
+the lock timeout stops it, the transaction rolls back and the release is simply run again (a run after a success
+finds nothing left to rename). Its downgrade renames every `audit_risk` headline "Critical audit risk" back to "High
+audit risk", including those of notes placed after 0049. To count the notes held for a critical audit risk:
+`SELECT count(*) FROM notes WHERE lane_reason = 'audit_risk' AND headline = 'Critical audit risk'`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

@@ -156,3 +156,7 @@ offered only after a payer change, so a note read before a prompt change could n
   line up with the request's heading. Left for a later pass: Bulk audit's notes table could use `FoldIconButton`.
   After a request answered only Doesn't apply the signed list's heading still reads "Addendum signed"; its panel
   says nothing was added.
+
+Amended by [0119](0119-screenshot-review-fixes.md): the panel inset scale's sides are one 16 px token,
+`--spacing-inset`, for a card, a panel header, a stat cell, a table's outer cells and list and folded rows, so a card
+is 16 by 18 px; What to fix's rows keep the card's sides, now 16 px.
