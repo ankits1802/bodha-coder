@@ -25,6 +25,7 @@ _NOT_A_VISIT_CODE = re.compile(
     r"(?:\bWA|(?i:\bwashington|\bzip(?:\s*code)?|\bpostal\s*code|\bmrn|\bid|\baccount(?:\s*(?:no|number))?"
     r"|\bacct|\broom|\bphone|\bfax|#))\W*$"
 )
+_SIGNED_BY = re.compile(r"(?:\b(?:md|do|np|pa(?:-c)?|aprn|arnp|fnp|dnp)|\bsigned(?:\s+by)?)\W*$", re.IGNORECASE)
 _EDGE = " \t-*•.,;:()[]"
 
 
@@ -90,7 +91,9 @@ def _stands_alone(line: str, match: re.Match[str], *, closing: bool, follows_lab
     before, after = line[: match.start()].strip(_EDGE), line[match.end() :].strip(_EDGE)
     if follows_label and not before and not after:
         return True
-    return closing and (not before or not after)
+    if not closing:
+        return False
+    return not before or _SIGNED_BY.search(before) is not None
 
 
 def _modifiers(text: str) -> tuple[str, ...]:

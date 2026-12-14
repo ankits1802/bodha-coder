@@ -75,7 +75,7 @@ async def billed_source(db: AsyncSession, note_id: str) -> BilledSource:
 
 
 async def code_waiting_in_note(db: AsyncSession, note_id: str) -> bool:
-    if await billed_source(db, note_id) != "none":
+    if await billed_source(db, note_id) != "none" or await codes_edited(db, note_id, BILLED):
         return False
     text = await document_text(db, note_id)
     return text is not None and visit_code_in_note(text.text) is not None

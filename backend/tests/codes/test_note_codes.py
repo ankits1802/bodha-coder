@@ -87,6 +87,14 @@ def test_dates_phone_numbers_record_numbers_and_addresses_are_not_visit_codes():
     assert visit_code_in_note(f"{noise}\n{BODY}\nCPT: 99309") == Code("99309", "CPT")
 
 
+def test_an_unlabelled_number_closing_a_line_that_is_not_a_signature_is_not_a_visit_code():
+    assert visit_code_in_note(f"{BODY}\nNorthside Clinic, Spokane 99205") is None
+    assert visit_code_in_note(f"{BODY}\nEncounter: 99214") is None
+    assert visit_code_in_note(f"{BODY}\nElectronically signed: 99309") == Code("99309", "CPT")
+    assert visit_code_in_note(f"{BODY}\nSigned by Jane Roe 99309") is None
+    assert visit_code_in_note(f"{BODY}\nJane Roe, NP 99308") == Code("99308", "CPT")
+
+
 def test_only_visit_modifiers_written_with_the_code_are_kept():
     assert visit_code_in_note(f"{BODY}\nBilling: 99306-25-59") == Code("99306", "CPT", ("25",))
     assert visit_code_in_note(f"{BODY}\nCPT: 99306-AI") == Code("99306", "CPT", ("AI",))

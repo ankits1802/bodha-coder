@@ -83,6 +83,7 @@ async def test_a_coders_billed_codes_count_as_uploaded_and_a_removed_code_is_not
     removed = await harness.client.put(url, headers=practice.admin, json={"codes": "I10", "reason": DOCUMENTED})
     assert removed.status_code == 200, removed.text
     assert removed.json()["note"]["billed_source"] == "none"
+    assert removed.json()["analysis"]["code_in_note"] is False
     assert await _edited(note_id) is True
 
     chosen = await harness.client.put(
