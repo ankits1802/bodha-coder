@@ -1,0 +1,153 @@
+# 0121 The billed visit code from the note, an explicit visit type that keeps its family, and ROS and exam measures
+
+Date: 2026-12-14
+
+## Context
+
+A physician uploaded nursing facility notes whose text states the billed visit code, and every one showed "Visit
+code missing" (an E/M finding with action `add`). Read-only queries on that practice (11 notes in 3 days,
+aggregated, no patient data here) found:
+
+- **Billed codes were empty at upload on all 11.** Billed codes are filled from the upload form, else from the file
+  name (`uploads.billed_codes_for`; the upload preview pre-fills them from the file name only,
+  `upload_preview._view`). Email intake, the watched folder and the EHR pull send no billed codes, so they too have
+  only the file name, and the EHR arrival name never carries a code.
+- **Nine file names were `<name> - <n> - <code>.docx.pdf`.** `parse_note_filename` stripped only the last
+  extension, so `99214.docx` failed the code pattern. Two names carried no code.
+- **The code is in every stored text**: 19 mentions in 10 notes, one distinct code per note, top ("CPT coded") and
+  bottom ("CPT codes code"). The reading never looked: `analysis._read_inputs` read the stored billed set only, and
+  the one text scan (`stated_codes`, [0110](0110-visit-level-fixes-of-12-december.md)) stopped when nothing was
+  billed.
+- **An initial visit read as subsequent.** One note, an initial nursing facility visit with Initial chosen at
+  upload, was given 99309 (subsequent, Moderate); read again it gave 99305 (initial, Moderate). The model is told a
+  visit type a person or the upload setting gives is ground truth, but nothing enforced it: the supported level
+  takes its family from the model's code (`visit_level.supported_level`).
+
+The physician also asked for two documentation measures in note review: "ROS minimal" and "physical exam N systems".
+
+## Choice
+
+### 1. File names
+
+`parse_note_filename` strips any run of `.pdf`, `.docx` and `.doc` that ends in `.pdf` or `.docx`, so
+`x - 1 - 99214.docx.pdf` gives 99214. A bare `.doc` name still gives no code: Bodha never reads a `.doc` file
+([0068](0068-word-notes.md)).
+
+### 2. One scanner of the visit codes a note states
+
+`codes/note_codes.py` is the one home; `stated_codes` (the "Note documents 99310; claim bills 99309" item) now
+uses it instead of its own pattern.
+
+- A visit code is exactly five digits, 9xxxx, an E/M family level (`codes.em.is_em_code`), on word boundaries, not
+  inside a longer digit run, a decimal, a date with slashes or a ZIP+4. A code right after `WA`, `Washington`,
+  `ZIP` or `postal code`, `MRN`, `ID`, `account`, `acct`, `room`, `phone`, `fax` or `#` is not a visit code
+  (Washington ZIP codes 990xx to 994xx overlap the E/M codes).
+- It is stated when (a) a label (`CPT`, `code`, `codes`, `coded`, `E/M`, `level`, `bill`, `billed`, `billing`,
+  `charge`, `charges`, `charged`, `visit`, `service`) stands before it on the same line, within 30 characters and no
+  full stop between, or a stated code on that line does (so `CPT: 99309, 99310` is two codes); (b) it is alone on
+  its line under a line that ends with a label (`CPT coded` then `99214`); or (c) it starts or ends one of the last
+  12 non-empty lines (a signature or billing block). "CPT coded", "CPT codes code", "CPT code - 99306",
+  "E/M 99306", "Billing: 99306-25" and "Level of service: 99306" all read.
+- `visit_code_in_note(text)` gives the billed visit code only when every visit code written anywhere in the text,
+  stated or not, is one and the same code and at least one mention is stated. Two different codes, or a range
+  (`99304-99306`), give none: Bodha never guesses between them. The same code at the top and the bottom is one.
+- Modifiers written with the code (`99306-25`) are kept when they are visit modifiers
+  (`codes.modifiers.VISIT_MODIFIERS`) and every mention that carries modifiers carries the same ones; otherwise
+  the code is taken without them.
+
+### 3. The billed visit code from the note (no migration)
+
+- When a note is read and its latest billed set has no E/M code, and no person has edited its billed codes,
+  `services/billed_from_note.billed_with_note_code` scans the document text (the extracted text of the note, never
+  an addendum). One code becomes a new billed revision: the earlier codes with the visit code first, reason
+  `note`, no actor. The visit type then follows it exactly as a billed-code edit does
+  (`visit_types.follow_billed_codes`: unless a person ever set the visit type, recorded as "from billed code
+  99306" by Bodha), so 99306 makes the visit a nursing facility initial visit and the model is told the code and
+  where the visit type came from.
+- This runs in `analysis._read_inputs`, before the model call and the level comparison, for every channel
+  (upload, watched folder, email intake, EHR pull) and every read, including a read again. A scan with no text
+  layer has its text only after the model reads it: the scan then runs on that text before the findings are
+  built, and when it moves the visit type the note is not placed but queued and read again (reason
+  `visit_type`), as after a billed-code edit, because the visit type steers the reading.
+- A person's removal wins: once a person edited the billed codes the note's code is never filled again.
+- `codes_edited` now means a person edited the billed codes (a revision after the first with an actor), so a
+  revision Bodha took from the note neither stops automatic approval nor keeps the note from sampling.
+- Evaluation runs read the claim as uploaded with the same fill (`with_note_visit_code`), so a repeated review
+  sees what the reading saw. Blind audits still read the claim exactly as uploaded
+  ([0053](0053-blind-audits-read-the-claim-as-uploaded.md)).
+- `NoteDetail.note.billed_source` is derived, not stored: `none` when the latest billed set has no E/M code,
+  `note` when that set's reason is `note`, else `upload` (the upload form, a file name, intake, the EHR, or a
+  coder's edit in the billed codes editor). With `none` the E/M finding still shows the suggested level, and the
+  comparison happens once the coder adds the code. The billed revision is a `CodeSet` row with reason `note`, so
+  the history shows where the code came from. Considered and refused: a column (a migration for a fact the code
+  sets already hold) and the analysis JSON (the claim, estimates, placement and worklists read the billed code
+  sets, and would disagree with the finding).
+
+### 4. A visit type a person chose keeps its family
+
+`services/chosen_visit_types.visit_type_visit`, after the telehealth recoding: when the visit type binds, an
+answer in the sibling family is recoded in the family of the visit type at the same MDM level (or the same time
+when the level was read by time), with the reason first in the finding (`codes.em.visit_type_family_code`, the
+pairs in `SIBLING_FAMILIES`: office and home new and established, nursing facility and hospital initial and
+subsequent). 99309 under Initial gives 99305, 99307 gives 99304, 99213 under New patient gives 99203.
+
+- It binds when a person chose the visit type (`person`: a per-file choice at upload or a change on the note), or
+  when the upload or intake setting names it and the billed visit code's visit type is the same (`setting`
+  agreeing with the claim). The batch select at upload is a setting: it defaults to Established patient and is
+  sent for every file, so alone it cannot tell an initial nursing facility visit from a subsequent one and binds
+  nothing. A visit type taken from the billed code (`billed_code`) binds nothing either, as the prompt lets the
+  reading code the family the note shows ([0117](0117-engine-fixes-after-review.md)).
+- Discharge, same-day stay, consultation (Medicare codes consultations in the other families), emergency and
+  critical care have no sibling and are left as read. The gold set uploads with a per-file visit type, so its
+  readings now always keep their case's family; nothing about the expected codes changes.
+
+### 5. Documentation measures
+
+`codes/documentation.measure_documentation(text) -> DocumentationMeasures` (`ros_sentences`, `exam_systems`,
+`vitals_only_systems`, then `ros_words`; `ros_minimal`, `exam_count`).
+
+- **Sections.** A header starts a line (after a bullet) and is followed by a colon, a dash or the end of the line:
+  "Review of systems", "ROS"; "Physical exam(ination)", "Exam(ination)", "PE", "Objective". A section ends at the
+  next known header (Assessment, Plan, A/P, Impression, Data, Labs, Results, Imaging, Medications, Allergies, HPI,
+  History, Chief complaint, Subjective, Diagnoses, Orders, Procedures, Follow up and the like, or another ROS or
+  exam header). "Vitals" ends a ROS but stays inside an exam. All exam sections of a note count together, so an
+  Objective followed by a Physical exam is one exam. "Exam was limited" or "had a PE" in prose open nothing.
+- **ROS.** Sentences end at `.`, `!` or `?` followed by a space, or at a line break; "98.6" is not a break. ROS is
+  minimal when it has at most one sentence (`MINIMAL_ROS_SENTENCES`) or at most eight words
+  (`MINIMAL_ROS_WORDS`). None when the note has no ROS.
+- **Exam systems.** A system is named at the start of a line or of a sentence: its label then a colon or a dash,
+  or, except for the ambiguous labels (general, appearance, head, back, chest, allergic, ext), a space and its
+  findings ("Lungs clear"). "No skin breakdown" under Extremities is not skin. The catalogue (`SYSTEM_LABELS`) is
+  the organ systems of the 1995 and 1997 CMS Documentation Guidelines for Evaluation and Management Services
+  (constitutional; eyes; ears, nose, mouth and throat; cardiovascular; respiratory; gastrointestinal;
+  genitourinary; musculoskeletal; skin; neurological; psychiatric; hematologic, lymphatic and immunologic, which the
+  review of systems splits into hematologic/lymphatic and allergic/immunologic, with endocrine) and the 1995 body
+  area neck. HEENT, head, ears, nose, mouth and throat count as one system, `ent`; eyes count on their own; chest
+  is respiratory, abdomen gastrointestinal, extremities, back and spine musculoskeletal. Names are lower case, in
+  note order, each once; a label with nothing after it is not counted. `exam_count` counts every system named,
+  vitals-only ones included. None when the note has no exam.
+- **Vitals only.** A system whose every line holds only vital signs with numbers (BP, HR, pulse, RR, SpO2,
+  temperature, weight) and nothing else ("Cardiovascular: BP 130/80, HR 72") is in `vitals_only_systems`.
+- **Exposed** as `NoteDetail.documentation: {ros: {sentences, minimal} | null, exam: {systems, count, vitals_only} |
+  null} | null`, computed on each note detail from the latest document text: the extracted text the reader used,
+  OCR text included for scans, never an addendum (these measures describe the note as written at the visit). Null
+  when the note has no text yet. Computed, not stored: the rule is cheap and pure, it works for notes read before
+  this change, and a rule change needs no stored-format version or migration.
+
+## Follows
+
+- Amends [0110](0110-visit-level-fixes-of-12-december.md) (the note-code check reads with the shared scanner; the
+  visit type also follows a code taken from the note; `codes_edited` counts a person's edits only).
+- Notes already read keep "Visit code missing" until they are read again: every read (a changed visit type, a
+  payer change, a new prompt, a failed read retried) now scans the text. A coder can also type the code in the
+  billed codes editor, which compares at once.
+- No migration, no prompt change, `PROMPT_VERSION` unchanged. The API gains `NoteHeader.billed_source` and
+  `NoteDetail.documentation` (`frontend/openapi.json` and `src/lib/api/schema.ts` regenerate with them), and a
+  billed code-set revision can carry reason `note`.
+- Files: `backend/app/codes/note_codes.py`, `documentation.py`, `em.py`, `billing_codes.py`;
+  `backend/app/services/billed_from_note.py`, `chosen_visit_types.py`, `stated_codes.py`, `analysis.py`,
+  `code_sets.py`, `visit_types.py`, `review_actions.py`, `evaluation_runs.py`, `finding.py`,
+  `coding_conventions.py`, `findings.py`, `note_view.py`; `backend/app/api/responses/notes.py`.
+- Tests: `backend/tests/codes/test_note_codes.py`, `test_documentation.py`, `test_visit_type_families.py`,
+  `test_code_libraries.py`; `tests/services/test_chosen_visit_types.py`; `tests/api/test_billed_from_note.py`,
+  `test_note_documentation.py`.

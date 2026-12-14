@@ -239,3 +239,7 @@ Why. `VisitLevelNotes.tsx` is removed.
 ## Amended 2026-12-13 by [0117](0117-engine-fixes-after-review.md)
 
 Multiple morbidities count in the Problems table only, for three different conditions each with its own active change, on nursing facility and hospital visits; the risk kind is gone. Medication review, IV fluids, referral and the wound row sit behind the renamed setting `practice_coder_conventions`. Drug names read in order and never as a condition or a drug class. The wound row needs four counted chronic wounds, bone and a sharp debridement, never a refused one. The visit type from the billed code is confirmed from the note. Listed and managed-elsewhere problems never count. The audit drops level numbers, complexity and above-the-documentation claims, and stored audit rows are aligned when read.
+
+## Amended 2026-12-14 by [0121](0121-billed-code-from-the-note-and-documentation-measures.md)
+
+The visit code written in the note is read by one scanner (`codes/note_codes.py`) that the note-code check shares; when nothing billed holds a visit code, one code the note states becomes the billed code (reason `note`) and the visit type follows it as after a billed-code edit. A visit type a person chose, or the upload setting the billed code agrees with, keeps the level in its family. `codes_edited` counts a person's edits only.
