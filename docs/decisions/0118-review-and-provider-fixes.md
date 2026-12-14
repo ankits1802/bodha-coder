@@ -156,3 +156,9 @@ offered only after a payer change, so a note read before a prompt change could n
   line up with the request's heading. Left for a later pass: Bulk audit's notes table could use `FoldIconButton`.
   After a request answered only Doesn't apply the signed list's heading still reads "Addendum signed"; its panel
   says nothing was added.
+
+## Amended by 0120, 2026-12-14
+
+[0120](0120-note-review-14-dec.md) sorts the items to fix in the order To fix shows them (missing from the
+note first), so the dialog prefills them in that order, and the provider's page lists What to fix and its
+questions in it too.

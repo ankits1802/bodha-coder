@@ -178,3 +178,11 @@ to this visit.", not as statements. What is left out is no longer kept in `?leav
 stored on the server (`fix:<key>`, `skip` or `ask`) and lasts past a send. An item sent in edited words carries its
 key (`fix_key`) and is marked Asked, and the same item is never asked twice. The dialog prefills at most ten items
 and says how many wait, so it never opens blocked. A provider may answer a written item Doesn't apply.
+
+## Amended by 0120, 2026-12-14
+
+[0120](0120-note-review-14-dec.md) moves Audit readiness into the Overview, open after Comment (the summary
+and its Open are gone, and the tab with them), opens all three decision-making tables, moves every code change
+but the visit level's to CDI as Documented, not billed, opens CDI's sections and rows, moves Notes for provider
+education and the suggested assessment and plan to To fix, and orders To fix missing from the note, medical
+necessity, specificity, findings, notes for the provider, questions.

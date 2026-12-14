@@ -135,7 +135,8 @@ owner asks.
 - Secret values are never printed, logged, committed or put in fixtures.
 - Tests run on GitHub only.
 - Design: Apple system font only (Inter where SF is unavailable); dark purple only on the
-  primary action button; no explanatory helper copy.
+  primary action button and, since 14 December, as the heading accent of note review's major
+  section headers (`docs/decisions/0120-note-review-14-dec.md`); no explanatory helper copy.
 
 ## Domain rules that outrank convenience
 
