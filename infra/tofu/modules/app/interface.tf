@@ -133,6 +133,10 @@ variable "yahoo_client_id" {
   type = string
 }
 
+variable "google_picker_app_id" {
+  type = string
+}
+
 variable "email_intake_domain" {
   type = string
 }

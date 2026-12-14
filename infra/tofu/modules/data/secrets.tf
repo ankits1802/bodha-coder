@@ -54,6 +54,11 @@ resource "aws_secretsmanager_secret" "error_reports" {
   recovery_window_in_days = 7
 }
 
+data "aws_secretsmanager_secret" "google_picker" {
+  count = var.google_picker ? 1 : 0
+  name  = "${var.secret_prefix}/google-picker-api-key"
+}
+
 resource "aws_secretsmanager_secret_version" "error_reports" {
   for_each                 = aws_secretsmanager_secret.error_reports
   secret_id                = each.value.id

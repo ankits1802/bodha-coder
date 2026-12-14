@@ -1,0 +1,135 @@
+import { vi } from "vitest";
+import type { PickerResponse, TokenClientConfig, TokenResponse } from "@/lib/googleDrive/googleScripts";
+
+export const TOKEN = "synthetic-drive-token";
+export const PICKER = { client_id: "1234-synthetic.apps.googleusercontent.com", api_key: "synthetic-picker-key", app_id: "123456789012" };
+export const PDF = "application/pdf";
+export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const FOLDER = "application/vnd.google-apps.folder";
+
+export type TokenAnswer = { response: TokenResponse } | { error: string };
+
+export interface FakeView {
+  calls: Record<string, unknown>;
+}
+
+export interface FakeBuilder {
+  calls: Record<string, unknown>;
+  features: string[];
+  views: FakeView[];
+}
+
+export interface FakeGoogle {
+  tokenConfigs: TokenClientConfig[];
+  builders: FakeBuilder[];
+  pickerLoads: number;
+}
+
+interface GoogleOptions {
+  token?: TokenAnswer;
+  picked: PickerResponse;
+}
+
+function fakePicker(google: FakeGoogle, answer: PickerResponse) {
+  class DocsView implements FakeView {
+    calls: Record<string, unknown> = {};
+    constructor(viewId: string) {
+      this.calls.viewId = viewId;
+    }
+    setIncludeFolders = (value: boolean) => this.record("includeFolders", value);
+    setSelectFolderEnabled = (value: boolean) => this.record("selectFolder", value);
+    setMimeTypes = (value: string) => this.record("mimeTypes", value);
+    setEnableDrives = (value: boolean) => this.record("enableDrives", value);
+    setMode = (value: string) => this.record("mode", value);
+    private record(name: string, value: unknown): this {
+      this.calls[name] = value;
+      return this;
+    }
+  }
+  class PickerBuilder implements FakeBuilder {
+    calls: Record<string, unknown> = {};
+    features: string[] = [];
+    views: FakeView[] = [];
+    private callback: ((response: PickerResponse) => void) | null = null;
+    constructor() {
+      google.builders.push(this);
+    }
+    addView = (view: FakeView) => this.chain(() => this.views.push(view));
+    enableFeature = (feature: string) => this.chain(() => this.features.push(feature));
+    setAppId = (value: string) => this.chain(() => (this.calls.appId = value));
+    setDeveloperKey = (value: string) => this.chain(() => (this.calls.developerKey = value));
+    setOAuthToken = (value: string) => this.chain(() => (this.calls.token = value));
+    setOrigin = (value: string) => this.chain(() => (this.calls.origin = value));
+    setCallback = (callback: (response: PickerResponse) => void) => this.chain(() => (this.callback = callback));
+    build = () => ({
+      setVisible: () => {
+        queueMicrotask(() => {
+          this.callback?.({ action: "loaded" });
+          this.callback?.(answer);
+        });
+      },
+    });
+    private chain(step: () => unknown): this {
+      step();
+      return this;
+    }
+  }
+  return {
+    Action: { PICKED: "picked", CANCEL: "cancel", ERROR: "error" },
+    Response: { ACTION: "action", DOCUMENTS: "docs" },
+    Document: { ID: "id", NAME: "name", MIME_TYPE: "mimeType" },
+    Feature: { MULTISELECT_ENABLED: "multiselectEnabled" },
+    ViewId: { DOCS: "all" },
+    DocsViewMode: { LIST: "list" },
+    DocsView,
+    PickerBuilder,
+  };
+}
+
+function answerToken(config: TokenClientConfig, answer: TokenAnswer): void {
+  queueMicrotask(() => ("error" in answer ? config.error_callback({ type: answer.error }) : config.callback(answer.response)));
+}
+
+export function installGoogle({ token = { response: { access_token: TOKEN } }, picked }: GoogleOptions): FakeGoogle {
+  const google: FakeGoogle = { tokenConfigs: [], builders: [], pickerLoads: 0 };
+  const namespace: Record<string, unknown> = {
+    accounts: {
+      oauth2: {
+        initTokenClient: (config: TokenClientConfig) => {
+          google.tokenConfigs.push(config);
+          return { requestAccessToken: () => answerToken(config, token) };
+        },
+        hasGrantedAllScopes: (response: TokenResponse) => Boolean(response.access_token),
+      },
+    },
+  };
+  const target = window as unknown as Record<string, unknown>;
+  target.google = namespace;
+  target.gapi = {
+    load: vi.fn((library: string, config: { callback: () => void }) => {
+      google.pickerLoads += 1;
+      namespace.picker = fakePicker(google, picked);
+      config.callback();
+    }),
+  };
+  return google;
+}
+
+export function removeGoogle(): void {
+  const target = window as unknown as Record<string, unknown>;
+  delete target.google;
+  delete target.gapi;
+  document.head.querySelectorAll("script").forEach((script) => script.remove());
+}
+
+export function pickedDocs(...docs: { id: string; name: string; mimeType: string }[]): PickerResponse {
+  return { action: "picked", docs };
+}
+
+export function bytes(text: string): Response {
+  return new Response(new TextEncoder().encode(text), { status: 200 });
+}
+
+export function listing(files: { id: string; name: string; mimeType: string }[]): Response {
+  return new Response(JSON.stringify({ files }), { status: 200, headers: { "Content-Type": "application/json" } });
+}

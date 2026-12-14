@@ -4,11 +4,14 @@ import { useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { Button } from "@/components/ui/Button";
+import type { PickerConfig } from "@/lib/api/types";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
 import type { References, UploadEntry } from "../uploadEntries";
+import { useGoogleDrive } from "../useGoogleDrive";
 import { useProjectUpload, type ProjectUploadDone } from "../useProjectUpload";
 import type { ProjectScope } from "../useUploadEntries";
 import { FileTable, filePageOf } from "./FileTable";
+import { DriveStatus } from "./GoogleDrive";
 import { ProjectFiles } from "./ProjectFiles";
 import { SkippedFiles } from "./SkippedFiles";
 import { UploadBar } from "./UploadBar";
@@ -18,6 +21,7 @@ import { UploadProgress } from "./UploadProgress";
 interface ProjectUploadWorkspaceProps {
   references: References;
   maxFileMb: number;
+  picker?: PickerConfig | null;
   scope: ProjectScope;
   codes: readonly string[] | null;
   startLabel: (count: number) => string;
@@ -36,7 +40,7 @@ function ProjectDone({ done, onOpen }: { done: ProjectUploadDone; onOpen: (proje
   return <UploadDone result={done.result} refused={done.refused} actions={open} />;
 }
 
-export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, startLabel, ready = true, prepare, onDone, children }: ProjectUploadWorkspaceProps) {
+export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, codes, startLabel, ready = true, prepare, onDone, children }: ProjectUploadWorkspaceProps) {
   const [page, setPage] = useState(0);
   const upload = useProjectUpload(references, maxFileMb, scope, codes);
   const { files, sending, attention } = upload;
@@ -46,6 +50,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
   }
 
   useDroppedFiles(addFiles);
+  const drive = useGoogleDrive(picker, addFiles);
 
   async function projectOf(): Promise<string | null> {
     return scope.id ?? (await prepare?.()) ?? null;
@@ -65,8 +70,9 @@ export function ProjectUploadWorkspace({ references, maxFileMb, scope, codes, st
   return (
     <>
       {children}
-      <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} />
+      <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} drive={drive} />
       <SkippedFiles names={files.skipped} />
+      <DriveStatus run={drive.run} />
       {attention.length > 0 ? (
         <section aria-label={PROJECT_UPLOAD_TEXT.files.toCheck} className="flex flex-col gap-3">
           <h2 className="m-0 text-headline font-semibold">{PROJECT_UPLOAD_TEXT.files.toCheck}</h2>

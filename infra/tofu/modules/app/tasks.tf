@@ -56,6 +56,9 @@ locals {
   }
   identity_environment = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_ID", value = provider.id } if provider.id != ""]
   identity_secrets     = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_SECRET", valueFrom = var.secret_arns[provider.secret] } if provider.id != ""]
+  picker_on            = var.google_picker_app_id != ""
+  picker_environment   = local.picker_on ? [{ name = "GOOGLE_PICKER_APP_ID", value = var.google_picker_app_id }] : []
+  picker_secrets       = local.picker_on ? [{ name = "GOOGLE_PICKER_API_KEY", valueFrom = var.secret_arns["google-picker-api-key"] }] : []
   base_secrets = concat([
     { name = "SECRET_KEY", valueFrom = var.secret_arns["secret-key"] },
   ], var.gemini_backend == "developer" ? [{ name = "GEMINI_API_KEY", valueFrom = var.secret_arns["gemini-api-key"] }] : [], local.billing_secrets)
@@ -89,11 +92,11 @@ locals {
       role    = aws_iam_role.app.arn
       port    = 8000
       stop    = 30
-      environment = concat(local.shared_environment, local.identity_environment, [
+      environment = concat(local.shared_environment, local.identity_environment, local.picker_environment, [
         { name = "FORWARDED_ALLOW_IPS", value = var.vpc_cidr },
         { name = "WEB_CONCURRENCY", value = "1" },
       ])
-      secrets = concat(local.shared_secrets, local.identity_secrets, local.clearinghouse_secrets, local.ehr_secrets, [
+      secrets = concat(local.shared_secrets, local.identity_secrets, local.picker_secrets, local.clearinghouse_secrets, local.ehr_secrets, [
         { name = "MFA_ENCRYPTION_KEY", valueFrom = var.secret_arns["mfa-encryption-key"] },
       ])
     }

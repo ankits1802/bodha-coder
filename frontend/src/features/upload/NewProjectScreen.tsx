@@ -32,6 +32,7 @@ function NewProject({ references }: { references: UploadReferences }) {
     <ProjectUploadWorkspace
       references={withOneProvider(references, draft.providerId)}
       maxFileMb={references.maxFileMb}
+      picker={references.picker}
       scope={{ id: null, providerId: draft.providerId }}
       codes={chosenCodes(draft)}
       startLabel={PROJECT_UPLOAD_TEXT.start.create}

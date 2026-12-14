@@ -164,6 +164,7 @@ export type PreviewSameVisit = Schemas["PreviewSameVisit"];
 export type MatchConfidence = Schemas["MatchConfidence"];
 export type UploadResult = Schemas["UploadResult"];
 export type UploadLimits = Schemas["UploadLimits"];
+export type PickerConfig = Schemas["PickerConfig"];
 export type UploadedBatch = Schemas["UploadedBatch"];
 export type BatchPage = Schemas["BatchPage"];
 export type BatchVoidReason = Schemas["VoidBatchBody"]["reason"];

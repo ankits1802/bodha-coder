@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { NOTE_FILE_ACCEPT } from "@/lib/noteFiles";
 import { UPLOAD_TEXT } from "../strings";
+import type { GoogleDrive } from "../useGoogleDrive";
+import { DriveButton } from "./GoogleDrive";
 
 export type PickerKind = "files" | "folder";
 
@@ -58,11 +60,12 @@ function UploadGlyph({ size }: { size: number }) {
 interface DropZoneProps {
   onFiles: (files: File[]) => void;
   compact?: boolean;
+  drive?: GoogleDrive;
 }
 
 const OUTLINE = "rounded-field border-[1.5px] border-dashed border-field-border transition-colors hover:border-outline";
 
-export function DropZone({ onFiles, compact = false }: DropZoneProps) {
+export function DropZone({ onFiles, compact = false, drive }: DropZoneProps) {
   const words = UPLOAD_TEXT.files;
   if (compact) {
     return (
@@ -71,7 +74,10 @@ export function DropZone({ onFiles, compact = false }: DropZoneProps) {
           <UploadGlyph size={18} />
           <span className="text-body font-medium text-label pointer-coarse:hidden">{words.dropMore}</span>
         </span>
-        <FilePicker onFiles={onFiles} label={words.add} />
+        <span className="flex flex-wrap items-center gap-2">
+          {drive ? <DriveButton drive={drive} /> : null}
+          <FilePicker onFiles={onFiles} label={words.add} />
+        </span>
       </section>
     );
   }
@@ -85,7 +91,10 @@ export function DropZone({ onFiles, compact = false }: DropZoneProps) {
           <span className="text-title3 font-semibold text-label pointer-coarse:hidden">{words.drop}</span>
           <span className="text-body text-secondary">{words.formats}</span>
         </span>
-        <FilePicker onFiles={onFiles} label={words.choose} variant="primary" />
+        <span className="flex flex-wrap items-center justify-center gap-2.5">
+          {drive ? <DriveButton drive={drive} /> : null}
+          <FilePicker onFiles={onFiles} label={words.choose} variant="primary" />
+        </span>
       </div>
     </section>
   );

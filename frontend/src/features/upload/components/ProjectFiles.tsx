@@ -3,7 +3,9 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { FOLDER_TONES, areMonths, folderState, folderSummaries, leftOutTotals, type FolderState, type FolderSummary } from "../projectFolders";
 import { PROJECT_UPLOAD_TEXT } from "../projectStrings";
 import type { UploadEntry } from "../uploadEntries";
+import type { GoogleDrive } from "../useGoogleDrive";
 import { FilePicker } from "./FilePicker";
+import { DriveButton } from "./GoogleDrive";
 
 const words = PROJECT_UPLOAD_TEXT.files;
 
@@ -11,6 +13,7 @@ interface ProjectFilesProps {
   entries: UploadEntry[];
   codes: readonly string[] | null;
   onFiles: (files: File[]) => void;
+  drive?: GoogleDrive;
 }
 
 function stateLabel(state: FolderState): string {
@@ -53,10 +56,11 @@ function Totals({ summaries }: { summaries: FolderSummary[] }) {
   );
 }
 
-export function ProjectFiles({ entries, codes, onFiles }: ProjectFilesProps) {
+export function ProjectFiles({ entries, codes, onFiles, drive }: ProjectFilesProps) {
   const summaries = folderSummaries(entries, codes);
   const pickers = (
     <>
+      {drive ? <DriveButton drive={drive} /> : null}
       <FilePicker kind="folder" label={words.folder} onFiles={onFiles} />
       <FilePicker label={words.files} onFiles={onFiles} />
     </>

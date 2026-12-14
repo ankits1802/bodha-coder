@@ -189,4 +189,27 @@ export const UPLOAD_TEXT = {
     queue: "Open in the review queue",
     more: "Upload more",
   },
+  drive: {
+    button: "Google Drive",
+    picked: "Google Drive",
+    folder: (name: string) => `Google Drive · ${name}`,
+    progressLabel: "Notes fetched from Google Drive",
+    progress: (done: number, total: number) => `Fetching ${formatCount(done)} of ${formatCount(total)} from Google Drive`,
+    line: (name: string, reason: string) => `${name} · ${reason}`,
+    skip: {
+      googleFile: "Google Docs file, not PDF or Word",
+      notNote: "Not PDF or Word",
+      folder: "Folder inside the folder",
+    },
+    skippedCount: (count: number) => (count === 1 ? "1 file from Google Drive was skipped, not PDF or Word." : `${files(count)} from Google Drive were skipped, not PDF or Word.`),
+    fail: {
+      refused: "Google Drive refused access",
+      missing: "Not found in Google Drive",
+      failed: "Could not be fetched from Google Drive",
+    },
+    failedCount: (count: number) => (count === 1 ? "1 file could not be fetched from Google Drive." : `${files(count)} could not be fetched from Google Drive.`),
+    closedFolder: (names: string) => `Open the folder and select its files: ${names}`,
+    popup: "The Google window could not open. Allow pop-ups for this site and try again.",
+    unavailable: "Google Drive could not be opened. Try again.",
+  },
 } as const;

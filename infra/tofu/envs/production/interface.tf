@@ -131,6 +131,16 @@ variable "yahoo_client_id" {
   default = ""
 }
 
+variable "google_picker_app_id" {
+  type    = string
+  default = ""
+
+  validation {
+    condition     = can(regex("^[0-9]*$", var.google_picker_app_id))
+    error_message = "google_picker_app_id is the Google Cloud project number, digits only."
+  }
+}
+
 variable "email_intake_subdomain" {
   type    = string
   default = ""

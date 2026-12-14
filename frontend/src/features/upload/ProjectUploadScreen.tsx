@@ -34,6 +34,7 @@ function ProjectUpload({ data }: { data: ProjectUploadData }) {
     <ProjectUploadWorkspace
       references={references}
       maxFileMb={references.maxFileMb}
+      picker={references.picker}
       scope={{ id: project.id, providerId: project.provider_id }}
       codes={project.billed_codes ?? null}
       startLabel={PROJECT_UPLOAD_TEXT.start.read}
