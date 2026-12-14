@@ -24,6 +24,7 @@ _NAMED_PROCEDURE = re.compile(r"\b(\d{4}[0-9A-Z]|[A-Z]\d{4})\b")
 _UNITS_SUFFIX = re.compile(r"^(?P<body>.+?)\s*[X×]\s*(?P<units>\d+)$")
 _PARTS = re.compile(r"[-\s]+")
 _FILENAME_PART_SEPARATOR = re.compile(r"\s+-\s+")
+_NOTE_EXTENSIONS = re.compile(r"(?:\.(?:pdf|docx?))*\.(?:pdf|docx)$", re.IGNORECASE)
 _DATE_FORMATS = (
     re.compile(r"^(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})$"),
     re.compile(r"^(?P<m>\d{2})-(?P<d>\d{2})-(?P<y>\d{4})$"),
@@ -188,7 +189,7 @@ def claim_changes(final: Iterable[Code], billed: Iterable[Code]) -> int:
 
 
 def parse_note_filename(file_name: str) -> FilenameFacts:
-    stem = re.sub(r"\.(?:pdf|docx)$", "", file_name.strip(), flags=re.IGNORECASE)
+    stem = _NOTE_EXTENSIONS.sub("", file_name.strip())
     parts = [part.strip() for part in _FILENAME_PART_SEPARATOR.split(stem)]
     service_date = next((found for part in parts if (found := _date_from(part)) is not None), None)
     cpt = next((part.upper() for part in parts if CPT_PATTERN.match(part.upper())), None)
