@@ -95,7 +95,11 @@ five-column grid, and the sweep never reached several screens.
 - **Left as they are.** Some feature rows still bring their own 18 px: Security's rows, Today's checklist and Being
   read, HQ's plan tabs and the visit-level mix. Rows that set `px-4` sit at the same 16 px without naming the token.
   Note review's Visit note panel, the sample bar and the PDF toolbar keep their own insets, as bars and strips do.
-  Moving those onto the token is a follow-up.
+  So does the provider's Your note, whose header stays on the 20 px of the PDF toolbar under it. Moving those onto
+  the token is a follow-up.
+- **The specs check class names.** `panelInset.test` and the `StatGrid` spec assert the `px-inset` and column
+  classes, which 0118 had replaced with behaviour checks. They are back because jsdom lays nothing out, so a class
+  is the only thing a unit test can see of an inset or a column count. The sweep's screenshots show the result.
 
 ### A grid of six
 

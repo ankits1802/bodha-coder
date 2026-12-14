@@ -60,7 +60,7 @@ function scrollToFocused(body: HTMLElement | null): void {
 function Alerts({ failed, openError }: { failed: boolean; openError: string | null }) {
   if (!failed && !openError) return null;
   return (
-    <div className="flex flex-col gap-2 px-inset pt-3.5">
+    <div className="flex flex-col gap-2 px-5 pt-3.5">
       {failed ? <InlineAlert tone="bad">{NOTE_PDF_TEXT.pdf.failed}</InlineAlert> : null}
       {openError ? <InlineAlert tone="bad">{openError}</InlineAlert> : null}
     </div>
@@ -92,7 +92,7 @@ export function NoteBeside({ noteId, requests, session }: NoteBesideProps) {
 
   return (
     <Panel aria-label={RESPOND_TEXT.yourNote} className="min-w-0 flex-[1_1_31rem]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-inset py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">
         <h2 className="m-0 font-sans text-body-lg font-semibold">{RESPOND_TEXT.yourNote}</h2>
         <SegmentedControl size="sm" label={NOTE_PDF_TEXT.noteView.label} value={choice.view} segments={VIEWS} onChange={choose} />
       </div>

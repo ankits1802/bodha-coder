@@ -622,9 +622,17 @@ UPDATE notes SET headline = 'Critical audit risk' WHERE lane_reason = 'audit_ris
 It changes no other column and no other headline; no trigger guards `notes` against an update, and it writes nothing
 to the access log or activity. It reads the whole notes table but locks only the rows it renames, so it is quick; if
 the lock timeout stops it, the transaction rolls back and the release is simply run again (a run after a success
-finds nothing left to rename). Its downgrade renames every `audit_risk` headline "Critical audit risk" back to "High
-audit risk", including those of notes placed after 0049. To count the notes held for a critical audit risk:
-`SELECT count(*) FROM notes WHERE lane_reason = 'audit_risk' AND headline = 'Critical audit risk'`.
+finds nothing left to rename). The migrate task runs before the new services start, and the old API and worker
+keep placing notes until they are replaced, so a note placed in that window can still read "High audit risk". Once
+the release has finished, count them:
+
+```
+SELECT count(*) FROM notes WHERE lane_reason = 'audit_risk' AND headline = 'High audit risk'
+```
+
+A note placed again takes the new headline. Running 0049's `UPDATE` again, as the schema owner and noted in the
+change record, renames the rest at once. Its downgrade renames every `audit_risk` headline "Critical audit risk" back to
+"High audit risk", including those of notes placed after 0049.
 
 ## Load the synthetic gold set and report its accuracy
 
