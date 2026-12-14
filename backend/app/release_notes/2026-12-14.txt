@@ -1,0 +1,24 @@
+Bodha Assure: note review after the 14 December call, batches, Google Drive and steadier reading
+Hello from Bodha Assure. This release builds what the 14 December call asked for, and fixes what held up some notes that day.
+
+Note review
+Audit readiness now sits at the end of the Overview, open, so a coder sees everything on the first page; the separate tab is gone and old links land on the section. The three decision-making tables under Why are open, with "What the billed level needs" and the rules folded. Diagnoses documented but not billed are decided on CDI. Major section headers are dark purple and bold. Audit readiness flags a one-line review of systems as "ROS minimal" and counts the exam's systems, naming any system that holds only vital signs.
+
+To fix
+Items for the provider follow one order on the coder's tab, the provider's page and the request: missing from the note, medical necessity, specificity, findings, notes for the provider (with Bodha's suggested assessment and plan), then questions. Sections open as they scroll into view. At the right sits the provider's code, the suggested code and the estimated difference, with where the billed code came from.
+
+Billed codes
+When the upload leaves Billed codes empty, Bodha reads the visit code the note states, at its top or bottom, and marks it "Read from the note". File names such as "Name - 1 - 99214.docx.pdf" now give their code. A note read before this release whose text states its code offers "Read again for the code in the note". A visit type chosen at upload keeps the code in its family.
+
+Review queue
+Notes are grouped by batch, one per upload, named after the uploader and the day ("Ankit's batch · 14 Dec"), and a batch can be renamed. The batch you work in stays open and the others fold; back from a note returns to its batch. The suggested visit code leads each row, a note that could not be read says why and offers Read again, and a batch can be voided at once.
+
+Bulk audit
+Coders can run bulk audits. Notes can come from Google Drive once its Google key is set: pick the files in a Drive folder and they upload like files from the computer, without Bodha holding any Google access. Each project can have rules, typed or dictated, that Bodha turns into checks from a fixed list for the coder to approve, such as an exam that covers fewer than three systems; the project shows the notes each rule flags. Bulk audit pages load faster.
+
+Reading
+Long or scanned notes get more time from the model, a timed-out call is tried once more instead of three times, and the model's answer format is accepted again.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
