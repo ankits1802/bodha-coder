@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, word_original_key
+from app.codes.documentation import DocumentationMeasures, measure_documentation
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import NotFound, Unavailable
@@ -18,6 +19,7 @@ from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
 from app.services.audit_verdicts import current_verdict, verdict_view
 from app.services.audit_wording import aligned_audit
+from app.services.billed_from_note import billed_source
 from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
@@ -31,6 +33,7 @@ from app.services.note_returns import open_return, return_records, undecided_ite
 from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
 from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_words
+from app.services.passage_index import document_text
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
@@ -86,6 +89,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "sample": await _sample(db, note.id),
         "same_visits": await _same_visits(db, note),
         "fixes": await _fixes(db, note, findings, audit),
+        "documentation": await _documentation(db, note.id),
     }
 
 
@@ -103,6 +107,26 @@ async def _fixes(
         }
         for state in await fix_states(db, note, fix_items(findings, audit))
     ]
+
+
+async def _documentation(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
+    text = await document_text(db, note_id)
+    if text is None or not text.text.strip():
+        return None
+    return _documentation_view(measure_documentation(text.text))
+
+
+def _documentation_view(measures: DocumentationMeasures) -> dict[str, Any]:
+    ros = {"sentences": measures.ros_sentences, "minimal": measures.ros_minimal}
+    exam = {
+        "systems": list(measures.exam_systems or ()),
+        "count": measures.exam_count,
+        "vitals_only": list(measures.vitals_only_systems),
+    }
+    return {
+        "ros": ros if measures.ros_sentences is not None else None,
+        "exam": exam if measures.exam_systems is not None else None,
+    }
 
 
 async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:
@@ -131,6 +155,7 @@ async def _header(db: AsyncSession, note: Note, provider: Provider) -> dict[str,
     return {
         **summary(note, provider.name),
         "assignee_name": await assignee_name(db, note),
+        "billed_source": await billed_source(db, note.id),
         "patient_age": note.patient_age,
         "patient_sex": note.patient_sex,
         "provider": {

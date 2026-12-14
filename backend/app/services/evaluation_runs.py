@@ -21,6 +21,7 @@ from app.codes.places import setting_for
 from app.models import Analysis, EvalCase, EvalRun, Note, NoteText, Practice, utcnow
 from app.services.agreement import compare_elements, elements_from_json, elements_of
 from app.services.analysis import AnalysisDeps
+from app.services.billed_from_note import with_note_visit_code
 from app.services.code_sets import original_codes
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
@@ -161,8 +162,9 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
     sections = (analysis.context or {}).get("sections") if analysis else None
     if analysis is None or not sections:
         raise CaseUnavailable("this note has no review to repeat")
-    billed = await original_codes(db, note.id, "billed")
-    text = _note_text(current_texts(await note_texts(db, note.id)))
+    texts = current_texts(await note_texts(db, note.id))
+    text = _note_text(texts)
+    billed = with_note_visit_code(await original_codes(db, note.id, "billed"), _document(texts))
     inputs = ReviewInputs(
         sections=frozenset(sections),
         setting=setting_for(note.place_code),
@@ -187,6 +189,10 @@ async def _approved_payer(db: AsyncSession, note: Note) -> Payer | None:
 async def _repeated_scope(db: AsyncSession, context: dict[str, Any]) -> MipsScope | None:
     defined = await definitions_by_version(db, context.get("practice_measures") or [])
     return practice_scope(context.get("mips_measures"), defined)
+
+
+def _document(texts: list[NoteText]) -> str | None:
+    return texts[0].text if texts and texts[0].source == "document" else None
 
 
 def _note_text(texts: list[NoteText]) -> str | None:

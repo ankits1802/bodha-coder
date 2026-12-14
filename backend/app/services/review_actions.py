@@ -29,7 +29,7 @@ from app.services.pointer_decisions import POINTER_CHOICE, POINTER_KEY, pointer_
 from app.services.reading_versions import is_outdated
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.routing import choices_for, claim
-from app.services.visit_types import follow_billed_codes
+from app.services.visit_types import VISIT_TYPE_READ, follow_billed_codes
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
 REOPENABLE = ("approved", AUDITED)
@@ -38,7 +38,6 @@ PAYER_READ = "payer"
 PROMPT_READ = "prompt"
 OVERRIDE_ACTION = "override reason"
 BILLED_REASON = "billed_codes"
-VISIT_TYPE_READ = "visit_type"
 READ_AGAIN_ACTIONS = {PAYER_READ: "read again with payer", PROMPT_READ: "read again with the current prompt"}
 
 
