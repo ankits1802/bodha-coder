@@ -11,7 +11,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
 import { closeAuditProject, downloadAuditReport } from "@/lib/api/audits";
 import type { AuditProjectDetail, CoderImport as CoderImportResult } from "@/lib/api/types";
-import { AUDIT_PATH, auditUploadPath } from "@/lib/paths";
+import { AUDIT_PATH, auditRulesPath, auditUploadPath } from "@/lib/paths";
 import { projectCodes, projectDates } from "../auditFacts";
 import { AUDIT_TEXT } from "../strings";
 import { CoderImport } from "./CoderImport";
@@ -63,6 +63,7 @@ export function ProjectHeader({ project, onChanged, onImported }: ProjectHeaderP
       </ButtonLink>
       {open ? <CloseProject projectId={project.id} onClosed={onChanged} /> : null}
       {open ? <ButtonLink href={auditUploadPath(project.id)}>{words.uploadMore}</ButtonLink> : null}
+      <ButtonLink href={auditRulesPath(project.id)}>{words.rules}</ButtonLink>
       <CoderImport projectId={project.id} onImported={onImported} />
       <DownloadButton variant="primary" label={words.download} fileName="bodha-audit.csv" download={() => downloadAuditReport(project.id)} />
     </>

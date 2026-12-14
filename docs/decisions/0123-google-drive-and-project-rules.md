@@ -108,3 +108,53 @@ these are left out until a live test shows a blocked request.
 - Downloaded notes are held in the browser's memory until they are sent, where a chosen folder's files stay on disk;
   a pick of thousands of notes is better made as several picks, or from a Drive folder synced to the computer with
   Choose folder.
+
+## Choice: project rules
+
+### Who runs a bulk audit
+
+Coders now create, fill, close and report on bulk audits, as Dr A K asked: `AUDITORS` is the approvers (admin, coder,
+compliance), so every project route, Upload more and the rules accept a coder, and the web's `audit` area follows.
+Insights' Visit levels stays with admins and compliance under its own name, `VISIT_LEVEL_READERS` and the `visitLevels`
+area, because it reads the practice's regular work. This replaces [0113](0113-bulk-audit.md)'s "admins and compliance
+manage projects".
+
+### A fixed catalogue, judged without the model
+
+- **Kinds.** `ros_minimal`; `exam_systems_below {count}`; `exam_vitals_only {systems}`; `billed_code_in {codes}`;
+  `required_element_absent {element}`; `all_of {rule_ids}` (two to five rules of the project that are not combined
+  themselves). `codes.project_rules` holds the kinds, each kind's settings (`checked_params`, which refuses anything
+  else), the twelve organ systems of the 1997 exam guidelines and the required elements Bodha can name.
+- **Judged by code.** A rule holds on a note by `codes.documentation.measure_documentation(text)` (another change of
+  14 December; this one reads only its `ros_minimal`, `exam_count` and `vitals_only_systems`), the note's billed
+  codes and the required elements its audit marked absent. A note without readable text is judged on codes and
+  elements only; a combined rule whose part is gone does not hold. Nothing here asks the model.
+- **When.** When a project note is read (`analysis._keep_read`), against the approved rules; and across every read
+  note of the project when a rule is approved, edited or removed. Hits are stored (`audit_rule_hits`) so the project
+  counts them per rule and filters its notes by one (`?rule=`).
+- **Records.** A rule is proposed, approved or removed, never deleted; editing returns it to proposed. Who approved,
+  edited and removed it and when are kept, and the access log records each change.
+
+### Turning words into rules
+
+`POST /api/audits/{id}/rules/draft {text}` cuts the coder's words into numbered sentences and sends them to the model
+inside a fenced JSON block marked as untrusted data, under a system instruction that says so. The answer may hold only
+part numbers, the kinds, the systems, the elements and the codes written in the request or chosen for the project (all
+enums), and, for a part no kind covers, a reason from two (`not_recorded`, `outside_records`). Bodha shows the
+coder's own sentence beside each rule and each unmapped part, so nothing the model writes is shown as text, and every
+item outside these lists is dropped. The call goes through the API's own text model (`adapters.text_models`: Gemini,
+or a refusal on the demo backend), and its tokens and cost are kept on the draft (`audit_rule_drafts`, append only)
+priced by the same `PriceBook` as an analysis. Rejected: letting the model write rule text or patterns (an injection
+path, and nothing a coder can approve with certainty).
+
+### What follows for rules
+
+- Migration 0051 ([OPERATIONS](../OPERATIONS.md#migration-0051-project-rules)); its `down_revision` is 0050.
+- The exam system names must match the names `measure_documentation` gives (compared in lower case, with spaces and
+  punctuation as underscores).
+- HQ Spend and Costly notes do not count draft costs yet; they are in `audit_rule_drafts`.
+- Judging a whole project again runs in the request; on a project of thousands of notes Approve is slow until it
+  moves to the worker.
+- `Permissions-Policy` allows the microphone to this site only (`microphone=(self)`) for Dictate, which uses the
+  browser's Web Speech API and is shown only where the browser has it. Chrome sends dictated audio to its own speech
+  service; the words come back into the box like typed text.

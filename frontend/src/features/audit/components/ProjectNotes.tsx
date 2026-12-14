@@ -7,13 +7,16 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Table, Th } from "@/components/ui/Table";
-import type { AuditNotePage } from "@/lib/api/types";
+import { RULE_TEXT } from "@/components/shared/project-rules/strings";
+import { ruleTitle } from "@/components/shared/project-rules/ruleWords";
+import type { AuditNotePage, ProjectRule } from "@/lib/api/types";
 import { AUDIT_TEXT } from "../strings";
 import { OUTCOMES, useAuditNotes } from "../useAuditNotes";
 import { AuditNoteRow } from "./AuditNoteRow";
 
 const words = AUDIT_TEXT.notes;
 const ANY_CODE = "any";
+const ANY_RULE = "any";
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: AUDIT_TEXT.retry };
 const SEGMENTS = OUTCOMES.map((outcome) => ({ value: outcome, label: words.outcomes[outcome] }));
 
@@ -49,11 +52,14 @@ interface ProjectNotesProps {
   projectId: string;
   codes: string[];
   version: number;
+  rules?: readonly ProjectRule[];
 }
 
-export function ProjectNotes({ projectId, codes, version }: ProjectNotesProps) {
+export function ProjectNotes({ projectId, codes, version, rules = [] }: ProjectNotesProps) {
   const { query, notes, choose } = useAuditNotes(projectId, version);
   const codeOptions = [{ value: ANY_CODE, label: words.anyCode }, ...codes.map((code) => ({ value: code, label: code }))];
+  const approved = rules.filter((rule) => rule.status === "approved");
+  const ruleOptions = [{ value: ANY_RULE, label: RULE_TEXT.anyRule }, ...approved.map((rule) => ({ value: rule.id, label: ruleTitle(rule) }))];
   const filters = (
     <div className="flex flex-wrap items-center gap-2.5">
       <SegmentedControl label={words.show} value={query.outcome} segments={SEGMENTS} onChange={(outcome) => choose({ outcome })} />
@@ -64,6 +70,15 @@ export function ProjectNotes({ projectId, codes, version }: ProjectNotesProps) {
         options={codeOptions}
         onChange={(value) => choose({ code: value === ANY_CODE ? null : value })}
       />
+      {approved.length > 0 || query.rule ? (
+        <Select
+          variant="filter"
+          label={RULE_TEXT.ruleFilter}
+          value={query.rule ?? ANY_RULE}
+          options={ruleOptions}
+          onChange={(value) => choose({ rule: value === ANY_RULE ? null : value })}
+        />
+      ) : null}
     </div>
   );
   return (

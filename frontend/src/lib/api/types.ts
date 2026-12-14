@@ -618,6 +618,14 @@ export interface SpendRange {
 export type AuditProject = Schemas["AuditProject"];
 export type AuditProjects = Schemas["AuditProjects"];
 export type AuditProjectDetail = Schemas["AuditProjectDetail"];
+export type ProjectRule = Schemas["ProjectRule"];
+export type ProjectRules = Schemas["ProjectRules"];
+export type RuleDraft = Schemas["RuleDraft"];
+export type RuleParams = Schemas["RuleParams"];
+export type RuleKind = ProjectRule["kind"];
+export type UnmappedPart = Schemas["UnmappedPart"];
+export type ExamSystem = NonNullable<RuleParams["systems"]>[number];
+export type RequiredElementKey = NonNullable<RuleParams["element"]>;
 export type AuditFigures = Schemas["AuditFigures"];
 export type AuditState = AuditProject["state"];
 export type ReadFailure = Schemas["ReadFailure"];

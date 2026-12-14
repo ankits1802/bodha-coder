@@ -1,8 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
+import { RulesEditor } from "@/components/shared/project-rules/RulesEditor";
+import { RulesRow } from "@/components/shared/project-rules/RulesRow";
+import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
@@ -17,15 +22,50 @@ import { loadReferences, withOneProvider, type UploadReferences } from "./upload
 import { useNewProject } from "./useNewProject";
 import { useNoProviders } from "./useNoProviders";
 
+function useRulesDrawer(prepare: () => Promise<string | null>) {
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [approved, setApproved] = useState(0);
+
+  async function show(): Promise<void> {
+    const id = projectId ?? (await prepare());
+    if (!id) return;
+    setProjectId(id);
+    setOpen(true);
+  }
+
+  const row = <RulesRow approved={approved} onOpen={() => void show()} />;
+  const drawer = (
+    <Drawer open={open} onClose={() => setOpen(false)} title={RULE_TEXT.title} closeLabel={RULE_TEXT.close}>
+      {projectId ? (
+        <div className="flex flex-col gap-4 p-5">
+          <RulesEditor projectId={projectId} onChange={(rules) => setApproved(rules.approved)} />
+        </div>
+      ) : null}
+    </Drawer>
+  );
+  return { row, drawer };
+}
+
 function NewProject({ references }: { references: UploadReferences }) {
   const router = useRouter();
   const today = usePracticeToday();
   const project = useNewProject(emptyDraft(references.providers[0]?.id ?? ""));
+  const rules = useRulesDrawer(project.prepare);
   const { draft, error } = project;
   const form = (
     <>
       {error ? <InlineAlert tone="bad">{error}</InlineAlert> : null}
-      <ProjectForm draft={draft} providers={references.providers} problems={project.problems} today={today} locked={project.locked} onChange={project.edit} />
+      <ProjectForm
+        draft={draft}
+        providers={references.providers}
+        problems={project.problems}
+        today={today}
+        locked={project.locked}
+        onChange={project.edit}
+        rules={rules.row}
+      />
+      {rules.drawer}
     </>
   );
   return (

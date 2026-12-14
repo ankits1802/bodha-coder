@@ -35,6 +35,7 @@ export const AUDIT_TEXT = {
     facts: (provider: string, dates: string, codes: string) => `${provider} · ${dates} · ${codes}`,
     back: "Bulk audit",
     uploadMore: "Upload more",
+    rules: "Rules",
     download: "Download report",
     close: "Close project",
     closeTitle: "Close this project?",

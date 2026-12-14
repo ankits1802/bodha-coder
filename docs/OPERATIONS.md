@@ -650,6 +650,22 @@ Audited notes are never billed: `audited` is not a status any billing, export or
 trigger of 0047 still refuses a claim, an export line or a request for a project note. To see a project's verdicts:
 `SELECT reason, count(*) FROM audit_verdicts WHERE project_id = :id GROUP BY reason`.
 
+## Migration 0051: project rules
+
+0051 creates `audit_rule_drafts` (append only), `audit_project_rules` (never deleted; the kind, the coder's sentence,
+the draft and who made it written once) and `audit_rule_hits`, with triggers that refuse a row whose project is not of
+its practice and a hit whose note or rule is not of its project, grants the runtime role `SELECT, INSERT` on the first
+two, `UPDATE` on a rule's settings, status and who and when, and `SELECT, INSERT, DELETE` on the hits, and adds the
+three to the practice purge before the notes ([0123](decisions/0123-google-drive-and-project-rules.md)). It runs in one
+transaction under a 30-second lock timeout and scans nothing, so a failure rolls it back whole and the release is run
+again. It follows 0050. Its downgrade stops with "project rules or their drafts exist" once a draft or rule exists.
+
+Drafting rules needs the API task to reach the model: with `GEMINI_BACKEND=developer` it reads `GEMINI_API_KEY`, which
+every task already has; on the demo backend Turn into rules answers "Bodha could not turn this into rules just now".
+To see a project's rules and their hits: `SELECT r.kind, r.status, count(h.id) FROM audit_project_rules r LEFT JOIN
+audit_rule_hits h ON h.rule_id = r.id WHERE r.project_id = :id GROUP BY r.id`; draft costs:
+`SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice
