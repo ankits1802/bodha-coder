@@ -15104,6 +15104,8 @@ export interface operations {
     queue_api_notes_get: {
         parameters: {
             query?: {
+                batch?: string | null;
+                offset?: number;
                 lane?: ("approve" | "coder" | "provider" | "compliance") | null;
                 reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
                 search?: string | null;
@@ -15114,8 +15116,6 @@ export interface operations {
                 long_wait?: boolean;
                 sort?: "due" | "impact";
                 project_id?: string | null;
-                batch?: string | null;
-                offset?: number;
             };
             header?: {
                 authorization?: string | null;
