@@ -1,4 +1,4 @@
-# 0124 Reading reliability: longer Gemini calls tried once more on a timeout, and an answer format Gemini accepts
+# 0124 Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages
 
 Date: 2026-12-14
 
@@ -17,6 +17,8 @@ Production checks on 13 and 14 December found two faults in reading:
   call of every read with HTTP 400 (453 times on 13 December). The adapter then sent the call again without the
   response schema and the read went on unconstrained. Gemini's message was not logged. Reads on 28 November were
   fine.
+- **Slow bulk audit pages.** `GET /api/audits/{id}/notes` took 3 to 24 s and `GET /api/audits/{id}` up to 7.8 s,
+  slowing cheap routes beside them (`/api/notes` 2.6 s). The notes query ran twice for each page.
 
 ## Choice
 
@@ -84,9 +86,37 @@ Production checks on 13 and 14 December found two faults in reading:
 - **What follows.** Reads since about 5 December ran without structured output; with this release they run with
   it again. Compare gold-set runs across the release with that in mind.
 
+### 3. Bulk audit pages: each per-note lookup once, and one statement a page
+
+- **Cause.** `audit_rows` (decisions [0113](0113-bulk-audit.md), [0116](0116-project-notes-through-review.md))
+  selects each note's levels with correlated sub-selects (the latest verdict, the first E/M code of the latest
+  uploaded billed codes, the latest coder level, whether a modifier is added) in a subquery, and computes the
+  outcome over it. Postgres pulls such a subquery up into the outer query and puts the expression in place of
+  every reference to its column, so each mention of `audited` or `billed` in the outcome ran its sub-select again:
+  the outcome compares the two by E/M family and rank, each a `CASE` over every E/M code, so a note with a verdict
+  could run the verdict and billed-code lookups hundreds of times. The cost grows with the notes audited, which
+  fits pages getting slower as a project is worked. Every lookup already has its index
+  (`ix_audit_verdicts_note`, `ix_audit_coder_levels_project`, the unique keys of `code_sets` and `suggestions`,
+  `ix_notes_project`), so no index and no migration are added.
+- **Fix.** The per-note select is a `MATERIALIZED` common table expression (`WITH … AS MATERIALIZED`), which
+  Postgres computes once and never pulls up, so each lookup runs once per note and the outcome reads plain
+  columns. Every caller gains: the notes page, `visit_groups` (the project list and a project's figures), the CSV
+  and coder-level matching. `audit_rows` keeps its signature and columns.
+- **One statement a page.** `audit_notes.project_notes` reads the page and its total together
+  (`count(*) OVER ()` beside the rows); only a page past the end, which has no rows to carry the total, counts on
+  its own. Its signature and answer are unchanged.
+- **Tests** (`tests/api/test_audit_queries.py`, Postgres on CI): a page runs one statement over the notes' levels
+  and returns its total; a page past the end is empty with the full total; and the plan of the outcome looks up
+  `audit_verdicts` in one place.
+- No production plan was read for this change: the cause is read from the query and the planner's rules. If a
+  page is still slow after release, `EXPLAIN (ANALYZE, BUFFERS)` of the page's statement (as
+  `tests/api/test_audit_queries.py` compiles it) through the break-glass `psql` task (OPERATIONS, Where to look) is
+  the next step.
+
 ## Code
 
 `backend/app/adapters/gemini_failures.py` (new: retries, failure classification and the refusal text, moved out
-of `gemini.py`), `backend/app/adapters/gemini.py`, `backend/app/ai/contracts.py`, `backend/app/core/config.py`;
-tests in `tests/ai/test_gemini_failures.py`, `tests/ai/test_answer_format_limits.py`,
-`tests/ai/test_gemini_adapter.py`, `tests/api/test_failed_reads.py`.
+of `gemini.py`), `backend/app/adapters/gemini.py`, `backend/app/ai/contracts.py`, `backend/app/core/config.py`,
+`backend/app/services/audit_rows.py`, `backend/app/services/audit_notes.py`; tests in
+`tests/ai/test_gemini_failures.py`, `tests/ai/test_answer_format_limits.py`, `tests/ai/test_gemini_adapter.py`,
+`tests/api/test_failed_reads.py`, `tests/api/test_audit_queries.py`.
