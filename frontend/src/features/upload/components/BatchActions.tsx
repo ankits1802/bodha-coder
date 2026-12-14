@@ -17,7 +17,7 @@ interface BatchActionsProps {
 export function BatchActions({ batch, onVoid }: BatchActionsProps) {
   const router = useRouter();
   const items: MenuItem[] = [
-    { key: "open", label: words.openInQueue, onSelect: () => router.push(batchQueueHref(batch.id)) },
+    { key: "open", label: words.openInQueue, onSelect: () => router.push(batchQueueHref(batch.run_id)) },
     { key: "void", label: words.voidBatch, tone: "danger", onSelect: () => onVoid(batch) },
   ];
   return <MenuButton label={words.actionsFor(batch.provider_name, formatCalendarDay(batch.service_date))} items={items} />;

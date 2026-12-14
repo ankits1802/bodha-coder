@@ -9,6 +9,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { placeName, type PlaceNames } from "@/hooks/usePlaceNames";
 import type { BatchProgress, MoreBatches } from "@/lib/api/types";
 import { formatCalendarDay, formatCount } from "@/lib/format";
+import { queueBatchPath } from "@/lib/paths";
 import { TODAY_TEXT } from "../strings";
 
 const LINK = "text-subhead font-medium text-label underline";
@@ -54,7 +55,7 @@ function BatchRow({ batch, placeNames, canOpenQueue }: { batch: BatchProgress; p
   const counts = batchCounts(batch);
   const place = placeName(placeNames, batch.place_code) ?? batch.place_code;
   const link = canOpenQueue ? (
-    <Link href={`/queue?batch=${encodeURIComponent(batch.id)}`} className={LINK}>
+    <Link href={queueBatchPath(batch.run_id)} className={LINK}>
       {TODAY_TEXT.openQueue}
     </Link>
   ) : null;

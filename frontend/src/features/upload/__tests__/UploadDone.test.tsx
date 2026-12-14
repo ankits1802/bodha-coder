@@ -4,8 +4,9 @@ import type { UploadResult } from "@/lib/api/types";
 import { UploadDone } from "../components/UploadDone";
 import { UploadProgress } from "../components/UploadProgress";
 
-const ONE_BATCH: UploadResult = { accepted: ["a.pdf", "b.pdf"], batch_id: "batch-1", batch_ids: ["batch-1"], duplicates: [], same_visits: [], outside_codes: [] };
-const ALL_UPLOADED: UploadResult = { accepted: [], batch_id: null, batch_ids: [], duplicates: ["a.pdf"], same_visits: [], outside_codes: [] };
+const ONE_BATCH: UploadResult = { accepted: ["a.pdf", "b.pdf"], batch_id: "batch-1", batch_ids: ["batch-1"], run_id: "run-1", duplicates: [], same_visits: [], outside_codes: [] };
+const TWO_GROUPS: UploadResult = { ...ONE_BATCH, batch_ids: ["batch-1", "batch-2"] };
+const ALL_UPLOADED: UploadResult = { accepted: [], batch_id: null, batch_ids: [], run_id: "run-1", duplicates: ["a.pdf"], same_visits: [], outside_codes: [] };
 
 describe("UploadDone", () => {
   it("takes the focus to its heading when it replaces the Sending notes panel", () => {
@@ -16,7 +17,14 @@ describe("UploadDone", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Upload complete" })).toHaveFocus();
     expect(screen.getByText("2 notes are being read.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open in the review queue" })).toHaveAttribute("href", "/queue?batch=batch-1");
+    expect(screen.getByRole("link", { name: "Open in the review queue" })).toHaveAttribute("href", "/queue?batch=run-1");
+  });
+
+  it("opens the whole upload as one batch in the queue even when its notes span several providers or days", () => {
+    render(<UploadDone result={TWO_GROUPS} onMore={vi.fn()} />);
+
+    expect(screen.getByRole("link", { name: "Open in the review queue" })).toHaveAttribute("href", "/queue?batch=run-1");
+    expect(screen.queryByRole("link", { name: "Go to Today" })).not.toBeInTheDocument();
   });
 
   it("lists each file left out with the reason it was refused", () => {

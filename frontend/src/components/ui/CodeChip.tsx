@@ -1,9 +1,10 @@
-export type CodeChipVariant = "default" | "old" | "new";
+export type CodeChipVariant = "default" | "old" | "new" | "inverse";
 
 const VARIANTS: Record<CodeChipVariant, string> = {
   default: "bg-chip text-label font-semibold",
   old: "bg-transparent text-tertiary font-medium line-through",
   new: "bg-surface text-label font-semibold shadow-code-new",
+  inverse: "bg-inverse text-on-inverse font-semibold",
 };
 
 interface CodeChipProps {

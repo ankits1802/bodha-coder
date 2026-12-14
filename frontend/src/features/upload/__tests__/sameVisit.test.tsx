@@ -96,7 +96,7 @@ describe("the same visit in the file table", () => {
   });
 
   it("reports the files the upload left out as the same visit", () => {
-    const result = { accepted: ["a.pdf"], batch_id: "b1", batch_ids: ["b1"], duplicates: [], same_visits: ["rescan.pdf"], outside_codes: [] };
+    const result = { accepted: ["a.pdf"], batch_id: "b1", batch_ids: ["b1"], run_id: "run-1", duplicates: [], same_visits: ["rescan.pdf"], outside_codes: [] };
     render(<UploadDone result={result} onMore={vi.fn()} />);
     expect(screen.getByText("Same visit, left out: rescan.pdf")).toBeInTheDocument();
   });

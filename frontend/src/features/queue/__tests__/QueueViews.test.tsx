@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { QueueViews } from "@/lib/api/types";
 import { getProviders } from "@/lib/api/uploads";
-import { deleteQueueView, getQueue, getQueueViews, saveQueueView } from "@/lib/api/work";
+import { deleteQueueView, getQueue, getQueueBatches, getQueueViews, saveQueueView } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
-import { CODER, page, ROW } from "./fixtures";
+import { BATCH, CODER, ROW, page } from "./fixtures";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const search = vi.hoisted(() => ({ value: "" }));
@@ -24,8 +24,8 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
-vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
   assignNotes: vi.fn(),
@@ -34,9 +34,10 @@ vi.mock("@/lib/api/notes", () => ({
   remindProvider: vi.fn(),
   reopenNotes: vi.fn(),
   retryFailedNotes: vi.fn(),
+  retryNote: vi.fn(),
 }));
 
-const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, overdue: false, sort: "due" } as const;
+const PLAIN = { lane: null, reason: null, assigned: null, provider_id: null, batch: null, overdue: false, sort: "due" } as const;
 const VIEWS: QueueViews = {
   builtin: [{ key: "my_work", filters: { ...PLAIN, assigned: "me" } }],
   saved: [{ id: "view-1", name: "Big changes", filters: { ...PLAIN, lane: "coder", sort: "impact" } }],
@@ -48,6 +49,7 @@ beforeEach(() => {
   vi.mocked(getProviders).mockResolvedValue([]);
   vi.mocked(getQueue).mockResolvedValue(page([ROW]));
   vi.mocked(getQueueViews).mockResolvedValue(VIEWS);
+  vi.mocked(getQueueBatches).mockResolvedValue([BATCH]);
 });
 
 afterEach(() => {
@@ -83,6 +85,20 @@ describe("queue views", () => {
     await waitFor(() => expect(saveQueueView).toHaveBeenLastCalledWith({ name: "Late", filters: { ...PLAIN, assigned: "me", overdue: true } }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Save this view" })).not.toBeInTheDocument());
     expect(getQueueViews).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the chosen batch in a saved view and opens it again with the view", async () => {
+    search.value = "batch=run-1";
+    vi.mocked(saveQueueView).mockResolvedValue({ id: "view-3", name: "Priya's day", filters: { ...PLAIN, batch: "run-1" } });
+    vi.mocked(getQueueViews).mockResolvedValue({ ...VIEWS, saved: [{ id: "view-4", name: "Adam's day", filters: { ...PLAIN, batch: "run-3" } }] });
+    render(<QueueScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save view" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Priya's day" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveQueueView).toHaveBeenLastCalledWith({ name: "Priya's day", filters: { ...PLAIN, batch: "run-1" } }));
+
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Views" })).getByRole("radio", { name: "Adam's day" }));
+    expect(router.replace).toHaveBeenLastCalledWith("/queue?batch=run-3", { scroll: false });
   });
 
   it("deletes a saved view", async () => {

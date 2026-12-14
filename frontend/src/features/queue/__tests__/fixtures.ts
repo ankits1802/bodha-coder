@@ -1,4 +1,4 @@
-import type { QueuePage, QueueRow, User } from "@/lib/api/types";
+import type { QueueBatch, QueuePage, QueueRow, User } from "@/lib/api/types";
 import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 export const CODER: User = {
@@ -55,8 +55,45 @@ export const ROW: QueueRow = {
   billed: ["99215", "I10"],
   suggested: ["99214"],
   em_action: "lower",
+  visit_code: "99214",
   impact_cents: -4_211,
+  batch_id: "run-1",
+  failure: null,
 };
+
+export const BATCH: QueueBatch = {
+  id: "run-1",
+  name: "Priya's batch · 25 Nov",
+  uploaded_by_name: "Priya Nair",
+  uploaded_at: "2026-11-25T15:00:00Z",
+  total: 10,
+  ready: 8,
+  reading: 1,
+  failed: 1,
+  next_note_id: "note-1",
+  renamable: true,
+  counts: { ready: 8, queued: 1, failed: 1 },
+};
+
+export const READING_BATCH: QueueBatch = {
+  ...BATCH,
+  id: "run-3",
+  name: "Adam's batch · 26 Nov",
+  uploaded_by_name: "Adam Ortiz",
+  total: 2,
+  ready: 0,
+  reading: 2,
+  failed: 0,
+  next_note_id: null,
+  renamable: false,
+  counts: { queued: 2 },
+};
+
+export const EARLIER_NOTES: QueueBatch = { ...BATCH, id: "earlier", name: "Earlier notes", uploaded_by_name: null, uploaded_at: null, renamable: false, counts: {} };
+
+export function batchToggleName(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+}
 
 export const GROUPS = { level_correct: { total: 0, due_soon: 0 }, billed_lower: { total: 0, due_soon: 0 }, billed_higher: { total: 1, due_soon: 0 } };
 

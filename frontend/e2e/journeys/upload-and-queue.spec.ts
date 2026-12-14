@@ -16,6 +16,24 @@ interface UploadDay {
   patients: [string, string];
 }
 
+const RENAMED = "Synthetic rounds";
+
+function batchToggle(page: Page, name: string) {
+  return page.getByRole("button", { name: new RegExp(`^${name}`) });
+}
+
+async function renameTheBatch(page: Page, coderFirstName: string): Promise<void> {
+  const words = QUEUE_TEXT.batches;
+  await expect(batchToggle(page, `${coderFirstName}'s batch · `)).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: new RegExp(`^Batch actions for ${coderFirstName}'s batch`) }).click();
+  await page.getByRole("menuitem", { name: words.rename }).click();
+  const dialog = page.getByRole("dialog", { name: words.renameTitle });
+  await dialog.getByLabel(words.name, { exact: true }).fill(RENAMED);
+  await dialog.getByRole("button", { name: words.save, exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(batchToggle(page, RENAMED)).toHaveAttribute("aria-expanded", "true");
+}
+
 function lane(page: Page, label: string) {
   return page.getByRole("radiogroup", { name: QUEUE_TEXT.laneFilter }).getByRole("radio", { name: new RegExp(`^${label}`) });
 }
@@ -29,7 +47,7 @@ async function waitUntilRead(page: Page, patients: readonly string[]): Promise<v
   });
 }
 
-test("a coder drops the day's notes, page one matches them, and the queue opens one", async ({ page }) => {
+test("a coder drops the day's notes, page one matches them, the queue groups them as the coder's batch, and a note leads back to it", async ({ page }) => {
   const day = await seed<UploadDay>("upload-day");
   const [changed, matching] = day.patients;
 
@@ -56,6 +74,8 @@ test("a coder drops the day's notes, page one matches them, and the queue opens 
   await page.goto("/queue");
   await expect(heading(page, QUEUE_TEXT.title)).toBeVisible();
   await waitUntilRead(page, day.patients);
+  await expectAccessible(page);
+  await renameTheBatch(page, day.coder.name.split(" ")[0] ?? "");
   await expectAccessible(page);
 
   const table = page.getByRole("table", { name: QUEUE_TEXT.tableLabel });
@@ -85,4 +105,9 @@ test("a coder drops the day's notes, page one matches them, and the queue opens 
   await expect(page).toHaveURL(new RegExp("/notes/"));
   await expect(heading(page, changed)).toBeVisible();
   await expectAccessible(page);
+
+  await page.getByRole("link", { name: RENAMED, exact: true }).click();
+  await expect(page).toHaveURL(/\/queue\?.*batch=/);
+  await expect(batchToggle(page, RENAMED)).toHaveAttribute("aria-expanded", "true");
+  await expect(table.getByRole("link", { name: changed, exact: true })).toBeVisible();
 });

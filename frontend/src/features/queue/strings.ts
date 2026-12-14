@@ -1,16 +1,45 @@
-import type { BuiltinViewKey, GroupRound, QueueSort, RoundApproved } from "@/lib/api/types";
+import type { BuiltinViewKey, GroupRound, QueueBatch, QueueSort, RoundApproved } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 
 function notes(count: number): string {
   return count === 1 ? "1 note" : `${formatCount(count)} notes`;
 }
 
+function batchCounts(batch: Pick<QueueBatch, "total" | "ready" | "reading" | "failed">): string {
+  const parts = [
+    notes(batch.total),
+    batch.ready > 0 ? `${formatCount(batch.ready)} ready` : null,
+    batch.reading > 0 ? `${formatCount(batch.reading)} reading` : null,
+    batch.failed > 0 ? `${formatCount(batch.failed)} couldn't read` : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
 export const QUEUE_TEXT = {
   title: "Review queue",
-  subtitle: (count: string, total: number) => (total === 1 ? "1 note" : `${count} notes`),
+  subtitle: (total: number, batches: number) => (batches > 1 ? `${notes(total)} in ${formatCount(batches)} batches` : notes(total)),
   reviewNext: "Review next",
-  oneBatch: "One batch",
-  allBatches: "Show all notes",
+  batches: {
+    filter: "Batch",
+    every: "Every batch",
+    counts: batchCounts,
+    review: "Review this batch",
+    reviewLabel: (name: string) => `Review this batch, ${name}`,
+    actions: (name: string) => `Batch actions for ${name}`,
+    rename: "Rename batch",
+    voidAll: (count: number) => (count === 1 ? "Void 1 note…" : `Void all ${notes(count)}…`),
+    renameTitle: "Rename batch",
+    name: "Name",
+    save: "Save",
+    nameEmpty: "Give the batch a name",
+    voidTitle: (name: string) => `Void ${name}?`,
+    voidFacts: (count: number, day: string, by: string | null) =>
+      by ? `${notes(count)} · uploaded ${day} by ${by}` : `${notes(count)} · uploaded ${day}`,
+    loading: "Loading the batch",
+  },
+  couldNotRead: (reason: string | null) => (reason ? `Couldn't read · ${reason}` : "Couldn't read"),
+  readOneAgain: "Read again",
+  readOneAgainLabel: (name: string) => `Read again, ${name}`,
   readAgain: (count: string) => `Read ${count} again`,
   readingAgain: (count: string) => `${count} sent to be read again`,
   laneFilter: "Show notes",

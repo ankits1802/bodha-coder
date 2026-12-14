@@ -7,13 +7,19 @@ import { Dialog } from "@/components/ui/Dialog";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { RadioOption } from "@/components/ui/RadioOption";
 import { useAction } from "@/hooks/useAction";
-import type { BatchVoidReason, UploadedBatch, VoidedBatch } from "@/lib/api/types";
+import type { BatchProgress, BatchVoidReason, VoidedBatch } from "@/lib/api/types";
 import { voidBatch } from "@/lib/api/uploads";
-import { formatCalendarDay, formatInstantDay } from "@/lib/format";
-import { UPLOAD_TEXT } from "../strings";
+import { BATCH_VOID_TEXT } from "./strings";
 
-const words = UPLOAD_TEXT.voidBatch;
+const words = BATCH_VOID_TEXT;
 const REASONS: readonly BatchVoidReason[] = ["uploaded_by_mistake", "wrong_provider_or_date", "uploaded_twice"];
+
+export interface VoidableBatch {
+  id: string;
+  title: string;
+  facts: string;
+  counts: BatchProgress["counts"];
+}
 
 function SettledNotes({ approved, exported }: { approved: number; exported: number }) {
   if (approved === 0 && exported === 0) return null;
@@ -26,7 +32,7 @@ function SettledNotes({ approved, exported }: { approved: number; exported: numb
 }
 
 interface VoidBatchDialogProps {
-  batch: UploadedBatch;
+  batch: VoidableBatch;
   onClose: () => void;
   onVoided: (outcome: VoidedBatch) => void;
 }
@@ -35,11 +41,8 @@ export function VoidBatchDialog({ batch, onClose, onVoided }: VoidBatchDialogPro
   const name = useId();
   const [reason, setReason] = useState<BatchVoidReason>("uploaded_by_mistake");
   const action = useAction(voidBatch);
-  const count = batchCounts(batch).total;
-  const approved = batch.counts.approved ?? 0;
   const exported = batch.counts.exported ?? 0;
-  const voidable = count - exported;
-  const facts = words.facts(batch.provider_name, count, formatInstantDay(batch.created_at), batch.uploaded_by);
+  const voidable = batchCounts(batch).total - exported;
 
   async function submit(): Promise<void> {
     const outcome = await action.run(batch.id, reason);
@@ -56,8 +59,8 @@ export function VoidBatchDialog({ batch, onClose, onVoided }: VoidBatchDialogPro
   );
 
   return (
-    <Dialog open onClose={onClose} title={words.title(formatCalendarDay(batch.service_date))} description={facts} footer={footer}>
-      <SettledNotes approved={approved} exported={exported} />
+    <Dialog open onClose={onClose} title={batch.title} description={batch.facts} footer={footer}>
+      <SettledNotes approved={batch.counts.approved ?? 0} exported={exported} />
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-2 p-0 text-subhead font-medium text-secondary">{words.reason}</legend>
         {REASONS.map((value) => (
