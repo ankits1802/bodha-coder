@@ -126,6 +126,7 @@ line; their date is the commit that added them.
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
 | [0117](0117-engine-fixes-after-review.md) | Engine fixes after review: no level raised without evidence, the coders' rows behind one setting, and paid model output kept | 2026-12-13 | current |
 | [0118](0118-review-and-provider-fixes.md) | Review and provider fixes: Doesn't apply, Leave out kept on the server, Read again after a prompt change, and the second design pass | 2026-12-13 | current |
+| [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

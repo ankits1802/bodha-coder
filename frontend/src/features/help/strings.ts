@@ -20,6 +20,7 @@ export const HELP_TEXT = {
       title: "Upload notes",
       paragraphs: [
         "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payor.",
+        "When Google Drive is set up, choose Google Drive, sign in to Google and select the notes; Bodha fetches them in your browser. If you pick a folder and Bodha asks you to, open the folder and select its files.",
         "Check each file's details and billed codes, change anything that is wrong, choose a payor when you know it, then start reading. Bodha reads every note and places it in a list.",
         "A file named date - patient - billed CPT, such as 2026-11-25 - REYES MARISOL - 99215.pdf, also fills in the patient and the billed code.",
         "Notes can also arrive by email, from a watched folder or from your EHR once an admin sets these up in Practice setup.",
@@ -67,7 +68,7 @@ export const HELP_TEXT = {
       title: "Bulk audit",
       paragraphs: [
         "Bulk audit reads a provider's past charts and reports on them. Nothing is sent to the provider or billed.",
-        "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files. A folder of month folders is listed month by month; notes already uploaded or outside the codes are left out.",
+        "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files, or select them in Google Drive. A folder of month folders is listed month by month; notes already uploaded or outside the codes are left out.",
         "The project shows how many notes are read, the share at the right level, the notes billed higher and lower, the claims to revert as a Medicare national estimate, and coder agreement once you import coder levels.",
         "Open a note from the project's Notes or its Review panel to see it in note review. Decide the codes as for any note, then Confirm audit level records the audited level; the provider is never asked and no claim is made. Download report gives the project as a CSV file, and Close project ends it.",
       ],

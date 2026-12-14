@@ -433,6 +433,47 @@ A broken identity provider (expired certificate, deleted application, wrong enti
    off, written as Bodha support in the access log and in HQ activity, and changes nothing else; the
    customer's admin then fixes the configuration.
 
+## Google Drive: set up the Picker
+
+The Google Drive button on Upload notes and a bulk audit's Notes panel needs three values; while any is missing
+`GET /api/config/picker` answers `null` and the button is not drawn ([0123](decisions/0123-google-drive-and-project-rules.md)).
+No Google token reaches the API: the browser downloads the picked files itself.
+
+| Setting | Holds | Where |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | the OAuth client Continue with Google already uses | tfvars `google_client_id` (unchanged) |
+| `GOOGLE_PICKER_API_KEY` | a browser API key restricted to the Picker API | Secrets Manager `bodha/staging/google-picker-api-key`, a plain string, created by hand; tofu reads it and hands it to the api task |
+| `GOOGLE_PICKER_APP_ID` | the Cloud project number, digits only | tfvars `google_picker_app_id`; empty leaves Drive off |
+
+In the Google Cloud console, in the project that owns the sign-in OAuth client:
+
+1. APIs & Services → Library: enable **Google Picker API** and **Google Drive API**.
+2. APIs & Services → Credentials → Create credentials → API key. Edit it: Application restrictions **Websites**
+   with `https://www.bodhaai.co/*` and `https://docs.google.com/*` (the Picker runs in a frame on docs.google.com
+   and says "API developer key is invalid" without it); API restrictions **Restrict key** to **Google Picker API**
+   only. Save, and copy the key.
+3. Credentials → the OAuth 2.0 client of Continue with Google → **Authorized JavaScript origins**: add
+   `https://www.bodhaai.co` (scheme and host only). Keep its redirect URIs as they are.
+4. Google Auth Platform → Data access (the OAuth consent screen's scopes) → Add or remove scopes: add
+   `https://www.googleapis.com/auth/drive.file` (non-sensitive) and save.
+5. Cloud overview → Dashboard → Project info: the **Project number** (digits, not the project ID) is the app ID.
+
+Then, with `--profile bodha`:
+
+```
+aws secretsmanager create-secret --name bodha/staging/google-picker-api-key --secret-string file://picker-key.txt
+```
+
+(`put-secret-value --secret-id bodha/staging/google-picker-api-key` to change it later; delete `picker-key.txt`
+afterwards). Set `google_picker_app_id = "<project number>"` in `production.auto.tfvars` and apply: the plan
+fails if the secret does not exist yet, so create it first. The api task gains `GOOGLE_PICKER_APP_ID` and
+`GOOGLE_PICKER_API_KEY`; force a new deployment of the api service if it does not roll by itself. To turn Drive off,
+set `google_picker_app_id = ""` and apply.
+
+Check on the first pick from `https://www.bodhaai.co/upload`: the Google window opens and closes, the Picker lists
+PDF and Word files, and the browser console shows no Content Security Policy refusal. A folder that lists nothing
+asks for its files ("Open the folder and select its files"): open it in the Picker and select the files.
+
 ## Restore from backup
 
 Decide first what was lost: a mistaken change in the database, deleted documents, or the whole
