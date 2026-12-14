@@ -6,12 +6,14 @@ import { findingWhy } from "../findingWhy";
 import { REVIEW_TEXT } from "../strings";
 import { isConfirmed, visitLevel, type VisitLevel } from "../visitLevel";
 import { tablesShown, whySummary, whyTables } from "../whyView";
+import { MAJOR_HEADING } from "./MajorHeading";
 import { WhyBody } from "./WhyPanel";
 import { WhyNeedsRow } from "./WhyNeedsRow";
 import { WhyTableRow } from "./WhyTableRow";
 
 const WORDS = REVIEW_TEXT.visitWhy;
 const LEVEL = REVIEW_TEXT.level;
+const TIME = "time";
 
 function factLines(em: Finding, level: VisitLevel | null): string[] {
   const alternative = emDetail(em).alternativeCode;
@@ -32,7 +34,7 @@ export function VisitWhy({ em }: { em: Finding }) {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <h2 id={headingId} className="m-0 font-sans text-title3 font-bold tracking-snug">
+        <h2 id={headingId} className={MAJOR_HEADING}>
           {WORDS.title(isConfirmed(em) ? em.code_after : null)}
         </h2>
         {em.reasoning ? <p className="m-0 text-body-lg text-label-soft">{shown ? whySummary(em.reasoning, tables) : em.reasoning}</p> : null}
@@ -43,7 +45,7 @@ export function VisitWhy({ em }: { em: Finding }) {
         ))}
       </div>
       <div className="border-b border-hairline">
-        {shown ? tables.map((table, index) => <WhyTableRow key={table.element} table={table} billed={em.code_before} defaultOpen={index === 0} />) : null}
+        {shown ? tables.map((table) => <WhyTableRow key={table.element} table={table} billed={em.code_before} defaultOpen={table.element !== TIME} />) : null}
         <WhyNeedsRow em={em} level={level} />
         {why ? (
           <Disclosure title={<span className="font-semibold">{WORDS.rules}</span>} heading="h4">

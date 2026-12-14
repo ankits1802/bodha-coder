@@ -4,12 +4,14 @@ from app.api.responses.base import RequestStatus, View
 from app.api.responses.notes import AddendumAnswer, AddendumQuestion, TextRevision
 from app.api.responses.review_records import RequestPurpose
 from app.api.responses.signatures import SignatureView
+from app.services.fix_items import FIX_ORDER
 
 __all__ = [
     "ClosedRequest",
     "CodeSent",
     "DraftSaved",
     "DraftView",
+    "FixSection",
     "LevelChangeView",
     "MissingKind",
     "MyNoteRow",
@@ -69,10 +71,14 @@ class MissingKind(View):
     elements: list[Literal["problems", "data", "risk"]]
 
 
+FixSection = Literal[FIX_ORDER]
+
+
 class ProviderFix(View):
     kind: Literal["visit_level", "medical_necessity", "diagnosis", "other"]
     text: str | None
     element: Literal["problems", "data", "risk"] | None
+    section: FixSection
 
 
 class DraftView(View):

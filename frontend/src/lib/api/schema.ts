@@ -6635,6 +6635,10 @@ export interface components {
             practice_name: string;
             time_zone: string;
         };
+        NoteBatch: {
+            id: string;
+            name: string;
+        };
         NoteChangeRecord: {
             at: string;
             by: string | null;
@@ -6674,7 +6678,9 @@ export interface components {
         };
         NoteDetail: {
             analysis: components["schemas"]["AnalysisView"] | null;
+            batch: components["schemas"]["NoteBatch"] | null;
             claim: string[];
+            documentation: components["schemas"]["NoteDocumentation"] | null;
             estimate: components["schemas"]["ClaimEstimates"] | null;
             failure: string | null;
             findings: components["schemas"]["Finding"][];
@@ -6686,6 +6692,17 @@ export interface components {
             sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
             visit_ladder: components["schemas"]["VisitLadder"] | null;
+        };
+        NoteDocumentation: {
+            exam: {
+                count: number;
+                systems: string[];
+                vitals_only: string[];
+            } | null;
+            ros: {
+                minimal: boolean;
+                sentences: number;
+            } | null;
         };
         NoteExportRecord: {
             again: boolean;
@@ -6703,6 +6720,7 @@ export interface components {
         NoteHeader: {
             assigned_to: string | null;
             assignee_name: string | null;
+            billed_source: "upload" | "note" | "none";
             due_at: string;
             file_name: string;
             flag_reason: string | null;
@@ -7260,6 +7278,7 @@ export interface components {
         ProviderFix: {
             element: ("problems" | "data" | "risk") | null;
             kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+            section: "missing" | "necessity" | "specificity" | "finding" | "notes" | "questions";
             text: string | null;
         };
         ProviderLevelRow: {

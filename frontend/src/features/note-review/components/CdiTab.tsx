@@ -2,7 +2,8 @@
 
 import { cdiScore, medicalNecessity, meatRows, specificityGaps } from "../cdiView";
 import type { ReviewTabProps } from "../tabProps";
-import { CdiDetails, GapList } from "./CdiSections";
+import { CdiDetails, ClaimSection, GapList, GuidanceSection } from "./CdiSections";
+import { DocumentedSection } from "./DecisionSections";
 import { MeatList } from "./MeatList";
 import { NecessityHero } from "./NecessityHero";
 
@@ -17,7 +18,10 @@ export function CdiTab(props: ReviewTabProps) {
       {necessity !== null || score !== null ? <NecessityHero necessity={necessity} score={score} /> : null}
       {meat.length > 0 ? <MeatList rows={meat} /> : null}
       {gaps.length > 0 ? <GapList gaps={gaps} /> : null}
-      <CdiDetails {...props} meat={meat} />
+      <DocumentedSection {...props} />
+      <GuidanceSection detail={detail} />
+      <ClaimSection {...props} />
+      <CdiDetails {...props} />
     </div>
   );
 }

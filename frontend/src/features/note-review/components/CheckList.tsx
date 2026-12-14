@@ -40,6 +40,7 @@ export function CheckList({ lines, label }: { lines: CheckLine[]; label: string 
               <span className="sr-only">{`, ${REVIEW_TEXT.readiness.states[line.state]}`}</span>
             </span>
             {line.note ? <span className={`text-subhead ${NOTE_TONES[line.state]}`}>{line.note}</span> : null}
+            {line.flag ? <span className="text-subhead font-semibold text-warn-text">{line.flag}</span> : null}
           </span>
         </li>
       ))}

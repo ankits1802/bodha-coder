@@ -17993,6 +17993,18 @@
             "title": "Kind",
             "type": "string"
           },
+          "section": {
+            "enum": [
+              "missing",
+              "necessity",
+              "specificity",
+              "finding",
+              "notes",
+              "questions"
+            ],
+            "title": "Section",
+            "type": "string"
+          },
           "text": {
             "anyOf": [
               {
@@ -18008,7 +18020,8 @@
         "required": [
           "kind",
           "text",
-          "element"
+          "element",
+          "section"
         ],
         "title": "ProviderFix",
         "type": "object"

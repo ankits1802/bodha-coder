@@ -160,3 +160,9 @@ offered only after a payer change, so a note read before a prompt change could n
 Amended by [0119](0119-screenshot-review-fixes.md): the panel inset scale's sides are one 16 px token,
 `--spacing-inset`, for a card, a panel header, a stat cell, a table's outer cells and list and folded rows, so a card
 is 16 by 18 px; What to fix's rows keep the card's sides, now 16 px.
+
+## Amended by 0120, 2026-12-14
+
+[0120](0120-note-review-14-dec.md) sorts the items to fix in the order To fix shows them (missing from the
+note first), so the dialog prefills them in that order, and the provider's page lists What to fix and its
+questions in it too.

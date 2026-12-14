@@ -1,9 +1,9 @@
 import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
-import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiScore, meatRows, specificityGaps } from "./cdiView";
 import { COMPLIANCE_SEVERITY } from "./findings";
 import { fixRowKey, noteFixes } from "./fixChoices";
+import { fixSectionId, hasProviderNotes, providerNotes } from "./fixSections";
 import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
 import { REVIEW_TEXT } from "./strings";
@@ -14,18 +14,13 @@ export interface ShownEntry {
 }
 
 export const SECTIONS = {
-  visit: "visit",
-  changes: "changes",
-  plan: "plan",
   claims: "claims",
-  guidance: "guidance",
   hcc: "hcc",
   mips: "mips",
   day: "day",
   supported: "supported",
   billed: "billed",
   evidence: "evidence",
-  education: "education",
   links: "links",
 } as const;
 
@@ -39,39 +34,42 @@ export interface Blocker {
 
 type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests" | "same_visits" | "fixes">;
 
-const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", hcc: "cdi", audit: "audit", questions: "fix" };
-const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "hcc", "audit", "questions"];
+const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", audit: "overview", documented: "cdi", hcc: "cdi", questions: "fix" };
+const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "audit", "documented", "hcc", "questions"];
 
 export function evidenceRowKey(key: string): string {
   return `evidence:${key}`;
 }
 
 export function tabRows(groups: ReviewGroups, tab: ReviewTab): ReviewRow[] {
-  if (tab === "overview") return groups.changes;
-  if (tab === "cdi") return groups.hcc;
-  if (tab === "fix") return groups.questions;
-  if (tab === "audit") return groups.audit;
-  return [];
+  if (tab === "overview") return [...groups.changes, ...groups.audit];
+  if (tab === "cdi") return [...groups.documented, ...groups.hcc];
+  return groups.questions;
 }
 
 export function sectionOf(row: ReviewRow): string | null {
-  if (row.category === "changes") return SECTIONS.changes;
   if (row.category === "hcc") return SECTIONS.hcc;
-  return row.category === "audit" ? row.finding.key : null;
+  if (row.category === "audit") return row.finding.key;
+  return row.category === "questions" ? fixSectionId("questions") : null;
 }
 
 export function decisionSections(groups: ReviewGroups): Set<string> {
-  const rows = [...groups.changes, ...groups.hcc, ...groups.audit].filter(needsDecision);
+  const rows = BLOCKER_ORDER.flatMap((category) => groups[category]).filter(needsDecision);
   return new Set(rows.map(sectionOf).filter((section): section is string => section !== null));
 }
 
-export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): Map<string, ShownEntry> {
+function rowEntries(rows: ReviewRow[]): Map<string, ShownEntry> {
   const entries = new Map<string, ShownEntry>();
-  for (const row of tabRows(groups, tab)) {
+  for (const row of rows) {
     const section = sectionOf(row);
     entries.set(row.finding.key, { row: row.finding.key, section });
     for (const gap of row.wording) entries.set(gap.key, { row: row.finding.key, section });
   }
+  return entries;
+}
+
+export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): Map<string, ShownEntry> {
+  const entries = rowEntries(tabRows(groups, tab));
   if (tab === "overview") {
     const em = detail.findings.find((finding) => finding.kind === "em");
     if (em && !entries.has(em.key)) entries.set(em.key, { row: evidenceRowKey(em.key), section: SECTIONS.evidence });
@@ -83,7 +81,7 @@ export function tabEntries(detail: TabSource, groups: ReviewGroups, tab: ReviewT
   }
   if (tab === "fix") {
     for (const item of noteFixes(detail)) {
-      if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: null });
+      if (item.finding_key && !entries.has(item.finding_key)) entries.set(item.finding_key, { row: fixRowKey(item), section: fixSectionId(item.group) });
     }
   }
   return entries;
@@ -94,13 +92,12 @@ export function fixCount(detail: Pick<NoteDetail, "fixes">, groups: ReviewGroups
 }
 
 export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<ReviewTab, number | null> {
-  return { overview: null, cdi: cdiScore(detail), audit: auditScore(detail), fix: fixCount(detail, groups) || null };
+  return { overview: null, cdi: cdiScore(detail), fix: fixCount(detail, groups) || null };
 }
 
 function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): boolean {
-  if (tab === "audit") return groups.audit.length > 0 || hasAuditChecks(detail.analysis?.audit);
-  if (tab === "fix") return fixCount(detail, groups) > 0 || detail.requests.length > 0;
-  return true;
+  if (tab !== "fix") return true;
+  return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail));
 }
 
 export function shownTabs(detail: TabSource, groups: ReviewGroups, current: ReviewTab): ReviewTab[] {
@@ -116,7 +113,7 @@ export function blockers(groups: ReviewGroups): Blocker[] {
 }
 
 export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
-  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, fix: 0 };
+  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, fix: 0 };
   for (const item of items) counts[item.tab] += 1;
   return counts;
 }
@@ -136,6 +133,6 @@ export function tabItems(detail: TabSource, groups: ReviewGroups, current: Revie
     short: REVIEW_TEXT.shortTabs[value],
     count: counts[value],
     attention: blocked[value] > 0 ? REVIEW_TEXT.blockers.tab(blocked[value]) : null,
-    attentionTone: value === "audit" && critical ? "bad" : "warn",
+    attentionTone: value === "overview" && critical ? "bad" : "warn",
   }));
 }

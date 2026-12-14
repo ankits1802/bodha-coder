@@ -1,0 +1,106 @@
+# 0120 Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers
+
+Date: 2026-12-14
+
+Context: on the call of 14 December (00:02:47 to 00:26:52) Dr A K went through note review and asked for six
+things. Coders do not go past the first page, so Audit readiness must sit open on the Overview, not behind its
+own tab. Why's three decision-making tables should be open, with what the next level needs and the rules
+folded. Diagnoses documented but not billed belong with CDI (item 8 of 12 December). Major section headers
+should stand apart in dark purple and bold. CDI and To fix should be open. To fix is where the provider's
+attention goes, so it should run in the order the provider fixes things (missing from the note, medical
+necessity, specificity, findings, notes for the provider, questions), keep the suggested assessment and plan as
+teaching, and show the provider's code, the suggestion and the difference beside its heading; the provider's
+page should use the same order. Audit readiness should flag a one-line review of systems and an exam of few
+systems in a word or two. The canvas of the call (Overview, To fix and CDI boards) draws all of it.
+
+## Choice
+
+- **Audit readiness is a section of the Overview, not a tab.** It follows the note's Comment, open, with
+  `id="audit-readiness"`: the score ring with the highest risk, the summary, Required elements, Findings and
+  risk areas with their Needs decision dots, then Coding checks and CMS documentation as folded rows. The
+  stat-grid summary and its Open button are gone, since everything they summed is now right there. The tab
+  row is Overview, CDI and To fix. `?tab=audit`, `tab=risk`, `filter=audit` and `filter=risk` open the
+  Overview, scroll to the section and drop the parameter (`reviewView.anchor`, `useAnchor`). Audit rows are
+  Overview rows: their highlights show there, "Needs a decision" names them "Audit readiness, below" and
+  scrolls to them, and a critical risk colours the Overview's dot bad. They render inside the same keyboard
+  region as the other rows (before, the tab sat outside it); `allowed_choices` gives an audit risk only
+  `keep`, so `j` and `k` do not stop on it, as before, and reveal and focus reach it like any other row.
+- **Why opens Problems, Data and Risk.** Time, "What 99310 needs" and "Rules and alternatives" stay folded.
+- **Documented, not billed.** Every code change but the visit level's moves from the Overview's Changes to a
+  CDI section of that name (`reviewList` category `documented`), with its Add or Skip decisions, "2 to
+  decide", its blocker place "CDI · Documented, not billed", the CDI tab's dot and CDI's `j`/`k` order
+  (documented, then the suspected conditions). Changes on the Overview keeps the visit level's change, now an
+  open section with its heading. The task named all non-E/M code changes, so a modifier or add-on change sits
+  there too, under that heading.
+- **The heading accent.** A token `--color-heading-accent`: #3A2470 in light (12.6:1 on white), #B7A4F0 in
+  dark (7.76:1 on the surface #1C1C1E, 7.06:1 on the muted panel #242427, 8.61:1 on the page). #B7A4F0 is the
+  value the canvas names; it clears 4.5:1 everywhere a header sits. Major headers (Why, Changes, Audit
+  readiness, Medical necessity, MEAT, Specificity gaps, Documented not billed, Guidance, Claim checks, For the
+  provider to fix and each To fix section) use it, title-3 and bold (`MajorHeading`, `MAJOR_HEADING`);
+  subheaders (Required elements, Findings and risk areas, Comment, Suggested assessment and plan) are 15 px
+  semibold in the label colour (`SubHeading`); body text is unchanged. DESIGN.md records the exception to
+  "purple only on the primary button". Rejected: the action token itself, whose dark value (#7357CC) is 3.2:1
+  on the surface and fails for text.
+- **CDI is open.** Medical necessity, MEAT, Specificity gaps, Documented not billed, Guidance (a paragraph)
+  and Claim checks (Same-day claims, Same day and Billed codes as open rows) carry major headings; Code
+  linking, Risk adjustment, Quality measures and Supported codes follow as open rows. Notes for provider
+  education and Suggested assessment and plan move to To fix.
+- **To fix in the provider's order, one definition per side.** Missing from the note, Medical necessity,
+  Specificity, Findings, Notes for the provider, Questions. The server's `fix_items.FIX_ORDER` sorts
+  `NoteDetail.fixes`, and with them the ask dialog's prefill, and is published as the enum of the new
+  `ProviderFix.section`; the browser's copy is `components/shared/fixOrder` (`FIX_ORDER`, `inFixOrder`), used
+  by To fix and the provider page. `fixOrder.test.ts` reads `frontend/openapi.json` and fails when the two
+  differ; `test_response_models` checks the published enum. The four fix groups keep their keys; an item's
+  section is its group, any other question's section is Questions, and a level request's lines are Missing.
+  Bodha's questions, MEAT questions among them, all go under Questions; the canvas drew level questions under
+  Missing from the note, which the task did not ask for.
+- **To fix sections.** A section with nothing is left out; Medical necessity, when met with nothing to fix,
+  shows Met and the standard's note. Notes for the provider holds each condition's MEAT sentence with its code
+  and the suggested assessment and plan, "Written by Bodha". Each section header is a toggle with
+  `aria-expanded`; a section opens when it scrolls into view (`IntersectionObserver`, `useOpenOnView`) by the
+  Disclosure's height transition and stays open, and with Reduce motion (the app's or the system's,
+  `prefersReducedMotion`) or no `IntersectionObserver` it is open from the start. Open sections live in the
+  note's `SectionsContext` (`to-fix:<section>`), so a keyboard move, Needs a decision or Show in findings opens
+  the one that holds its row.
+- **The provider's code.** Beside "For the provider to fix": Coded by provider (the billed E/M code, the bad
+  text colour when billed higher), Suggested and the estimated difference, and under the code where it came
+  from, `note.billed_source`: "From the upload" or "Read from the note"; "none" turns the card into a warn card,
+  "No visit code on the upload or in the note" with Add billed code, which opens Billed codes on CDI for
+  editing. The Overview hero shows the same caption. An E/M finding with action `add` reads "No billed visit
+  code", not "Visit code missing".
+- **ROS and exam notes.** Required elements named Review of systems… and Physical exam… (matched without case)
+  take a warn note from `detail.documentation`: "ROS minimal · one line" when `ros.minimal`, and "Exam: N
+  systems" with " · <system> is vitals only" for each of `exam.vitals_only`. The note never changes the
+  line's state, so "8 of 8 required elements" stays true; without `documentation` nothing is added. The
+  canvas tints the row and swaps its tick for a dot; the tick stays, because the element is present.
+- **The provider's page.** What to fix sorts its lines by section, and the server returns the questions and
+  the lines in that order (`provider_missing.ordered_questions`), so the numbered cards follow What to fix.
+  Stored requests are not rewritten. The email lists kinds, not items; `MISSING_KINDS` already runs medical
+  necessity before diagnosis detail, and a test holds it to the section order.
+
+## Not done
+
+- The queue's stored headline for a note with no billed visit code still says "Visit code missing"
+  (`routing.ADDED_HEADLINES`); renaming a stored headline needs a migration like 0049 and belongs with the
+  builder who reads the code from the note.
+- Notes for the provider stay with the coder; the provider's page does not show the education notes or the
+  suggested plan, which the server does not send.
+
+## Follows
+
+- Amends [0112](0112-note-review-after-12-december.md) (the Overview's Audit readiness summary and the
+  first-table-open rule, CDI's folded rows, To fix's groups and order) and [0118](0118-review-and-provider-fixes.md)
+  (the order of the items in the dialog and on the provider page). [0104](0104-note-review-in-four-tabs.md)'s
+  four tabs are three.
+- API: `ProviderFix.section` (new, required). `NoteDetail.fixes` and the provider's `questions` come in the
+  new order. `NoteHeader.billed_source`, `NoteDetail.documentation` and `NoteDetail.batch` come from the
+  builders of 14 December and were added to `schema.ts` by hand until the merged schema is generated. No
+  migration.
+- A tab label that shortens on a phone keeps the space outside its hidden end, so "Audit readiness" was not
+  read as "Auditreadiness"; no note review tab shortens now.
+- Tests: `frontend/src/components/shared/__tests__/fixOrder.test.ts`,
+  `features/note-review/__tests__/AuditSection.test.tsx`, `FixLayout.test.tsx`, `FixSection.test.tsx`,
+  `reviewTabs.test.ts`, `reviewList.test.ts`, `DecisionNeeded.test.tsx`, `CdiTab.test.tsx`, `VisitWhy.test.tsx`,
+  `OverviewHero.test.tsx`, `features/respond/__tests__/fixes.test.tsx`; `backend/tests/services/test_fix_items.py`,
+  `test_provider_missing.py`, `tests/api/test_fix_items_view.py`, `test_response_models.py`; the journeys
+  `coder-review` and `ask-provider` and the sweep's Audit readiness link.

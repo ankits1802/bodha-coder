@@ -92,3 +92,8 @@ def test_an_omittable_key_is_optional_and_never_null_in_the_schema():
     schema = Reading.model_json_schema(mode="serialization")
     assert schema["required"] == ["code", "note"]
     assert schema["properties"]["units"] == {"title": "Units", "type": "integer"}
+
+
+def test_the_sections_to_fix_are_published_in_the_order_every_screen_lists_them():
+    section = app.openapi()["components"]["schemas"]["ProviderFix"]["properties"]["section"]
+    assert section["enum"] == ["missing", "necessity", "specificity", "finding", "notes", "questions"]

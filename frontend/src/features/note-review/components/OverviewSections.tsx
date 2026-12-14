@@ -33,7 +33,7 @@ export function NoteComment() {
   if (!api) return null;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId} className="m-0 font-sans text-body font-semibold">
+      <h2 id={headingId} className="m-0 font-sans text-body-lg font-semibold text-label">
         {WORDS.comment}
       </h2>
       <CommentThread api={api} findingKey={null} label={REVIEW_TEXT.comments.note} />

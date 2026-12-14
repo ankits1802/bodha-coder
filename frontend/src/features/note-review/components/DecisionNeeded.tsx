@@ -9,12 +9,7 @@ import type { Blocker } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
 import { SameVisitItem } from "./SameVisitItem";
 
-const PLACES: Record<ReviewCategory, string> = {
-  changes: REVIEW_TEXT.details.changes,
-  hcc: REVIEW_TEXT.details.hccPlace,
-  audit: REVIEW_TEXT.tabs.audit,
-  questions: REVIEW_TEXT.tabs.fix,
-};
+const PLACES: Record<ReviewCategory, string> = REVIEW_TEXT.blockers.places;
 
 interface DecisionNeededProps {
   items: Blocker[];

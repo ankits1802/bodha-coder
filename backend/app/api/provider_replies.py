@@ -141,7 +141,7 @@ async def _card_view(db: AsyncSession, card: provider_session.RequestCard) -> di
         "requested_at": request.created_at.isoformat(),
         "answered_at": moment(request.answered_at),
         "expires_at": request.expires_at.isoformat(),
-        "questions": shown_questions(request.questions),
+        "questions": shown_questions(provider_missing.ordered_questions(request.questions)),
         "texts": [{"revision": t.revision, "source": t.source, "text": t.text} for t in card.texts],
         "addendum_text": request.addendum_text,
         "attestation": attestation_for(request.purpose),

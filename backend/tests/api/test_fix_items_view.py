@@ -45,14 +45,14 @@ async def test_the_note_lists_what_the_provider_could_fix_without_labels_codes_a
     fixes = (await note_detail(harness, practice, note_id))["fixes"]
 
     assert [(item["group"], item["text"], item["asked"]) for item in fixes] == [
-        ("finding", UNADDRESSED, False),
         ("missing", UNSIGNED, False),
+        ("finding", UNADDRESSED, False),
     ]
-    assert fixes[0]["finding_key"] and fixes[1]["finding_key"] is None
-    sent = await _ask(harness, practice, note_id, [fixes[0]["text"]])
+    assert fixes[0]["finding_key"] is None and fixes[1]["finding_key"]
+    sent = await _ask(harness, practice, note_id, [fixes[1]["text"]])
     assert sent.status_code == 200, sent.text
     after = (await note_detail(harness, practice, note_id))["fixes"]
-    assert [(item["text"], item["asked"]) for item in after] == [(UNADDRESSED, True), (UNSIGNED, False)]
+    assert [(item["text"], item["asked"]) for item in after] == [(UNSIGNED, False), (UNADDRESSED, True)]
 
 
 async def test_the_provider_reads_each_item_sent_and_nothing_a_coder_keeps_to_themselves(harness, icd_catalog):
@@ -63,7 +63,7 @@ async def test_the_provider_reads_each_item_sent_and_nothing_a_coder_keeps_to_th
     provider = await provider_session(harness, harness.messenger.last_fragment())
     [request] = await provider_requests(harness, provider)
 
-    assert [(line["text"], line["element"]) for line in request["fixes"]] == [(UNADDRESSED, None), (UNSIGNED, None)]
+    assert [(line["text"], line["element"]) for line in request["fixes"]] == [(UNSIGNED, None), (UNADDRESSED, None)]
     shown = json.dumps(request["fixes"])
     assert not CODE.search(shown)
     forbidden = (RISK_LABEL, "High", "Critical", "$", "Metformin is listed", "high-level", "Upcoding", "billed")
@@ -83,14 +83,14 @@ async def _leave_out(harness, practice, note_id: str, key: str, left_out: bool):
 
 async def test_an_item_sent_in_edited_words_is_asked_and_one_removed_from_the_dialog_is_left_out(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog, _report())
-    finding, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    signature, finding = (await note_detail(harness, practice, note_id))["fixes"]
     edited = "Please document how the metformin was addressed at this visit."
 
     sent = await _send_fixes(harness, practice, note_id, [(finding["key"], edited)], (signature["key"],))
 
     assert sent.status_code == 200, sent.text
     after = (await note_detail(harness, practice, note_id))["fixes"]
-    assert [(item["asked"], item["left_out"]) for item in after] == [(True, False), (False, True)]
+    assert [(item["asked"], item["left_out"]) for item in after] == [(False, True), (True, False)]
     provider = await provider_session(harness, harness.messenger.last_fragment())
     [request] = await provider_requests(harness, provider)
     [question] = request["questions"]
@@ -100,7 +100,7 @@ async def test_an_item_sent_in_edited_words_is_asked_and_one_removed_from_the_di
 
 async def test_the_same_item_is_never_asked_twice_even_in_other_words(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog, _report())
-    finding, _ = (await note_detail(harness, practice, note_id))["fixes"]
+    _, finding = (await note_detail(harness, practice, note_id))["fixes"]
     assert (await _send_fixes(harness, practice, note_id, [(finding["key"], finding["text"])])).status_code == 200
 
     again = await _send_fixes(harness, practice, note_id, [(finding["key"], "Was the metformin dose reviewed?")])
@@ -113,11 +113,11 @@ async def test_the_same_item_is_never_asked_twice_even_in_other_words(harness, i
 
 async def test_leave_out_is_kept_on_the_server_and_can_be_undone_until_the_item_is_sent(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog, _report())
-    finding, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    signature, finding = (await note_detail(harness, practice, note_id))["fixes"]
 
     left = await _leave_out(harness, practice, note_id, signature["key"], True)
     assert left.status_code == 200, left.text
-    assert [item["left_out"] for item in left.json()["fixes"]] == [False, True]
+    assert [item["left_out"] for item in left.json()["fixes"]] == [True, False]
     back = await _leave_out(harness, practice, note_id, signature["key"], False)
     assert [item["left_out"] for item in back.json()["fixes"]] == [False, False]
     decisions = (await note_detail(harness, practice, note_id))["history"]["decisions"]
@@ -138,12 +138,12 @@ async def test_an_item_asked_in_its_wording_before_0118_still_counts_as_asked(ha
     assert (await _ask(harness, practice, note_id, [UNSIGNED_BEFORE_0118])).status_code == 200
 
     fixes = (await note_detail(harness, practice, note_id))["fixes"]
-    assert [(item["text"], item["asked"]) for item in fixes] == [(UNADDRESSED, False), (UNSIGNED, True)]
+    assert [(item["text"], item["asked"]) for item in fixes] == [(UNSIGNED, True), (UNADDRESSED, False)]
 
 
 async def test_only_those_who_may_ask_about_the_note_leave_an_item_out(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog, _report())
-    _, signature = (await note_detail(harness, practice, note_id))["fixes"]
+    signature, _ = (await note_detail(harness, practice, note_id))["fixes"]
     compliance = await compliance_member(harness, practice)
 
     refused = await harness.client.put(
@@ -152,3 +152,19 @@ async def test_only_those_who_may_ask_about_the_note_leave_an_item_out(harness, 
 
     assert refused.status_code == 403
     assert [item["left_out"] for item in (await note_detail(harness, practice, note_id))["fixes"]] == [False, False]
+
+
+async def test_the_provider_reads_the_items_sent_in_the_order_note_review_lists_them(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    signature, finding = (await note_detail(harness, practice, note_id))["fixes"]
+    sent = [(finding["key"], finding["text"]), (signature["key"], signature["text"])]
+    assert (await _send_fixes(harness, practice, note_id, sent)).status_code == 200
+
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+
+    assert [(line["section"], line["text"]) for line in request["fixes"]] == [
+        ("missing", UNSIGNED),
+        ("finding", UNADDRESSED),
+    ]
+    assert [question["text"] for question in request["questions"]] == [UNSIGNED, UNADDRESSED]

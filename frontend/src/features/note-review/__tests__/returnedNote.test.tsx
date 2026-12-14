@@ -29,11 +29,11 @@ describe("a note compliance returned", () => {
   });
 
   it("puts the returned items first until each has a fresh decision", () => {
-    const em = finding({ kind: "em", key: "em", action: "lower", code_before: "99215", code_after: "99213", choice: "accept", allowed: ["accept", "keep"] });
-    const added = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], amount_change: 0 });
-    const groups = reviewGroups(noteDetail([added, { ...em, decide_again: true }]));
-    expect(groups.changes.map((row) => [row.finding.key, row.blocking])).toEqual([
-      ["em", true],
+    const added = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], amount_change: 4 });
+    const other = finding({ key: "dx:I10", action: "add", code_before: null, code_after: "I10", choice: "add", allowed: ["add", "skip"], amount_change: 0 });
+    const groups = reviewGroups(noteDetail([added, { ...other, decide_again: true }]));
+    expect(groups.documented.map((row) => [row.finding.key, row.blocking])).toEqual([
+      ["dx:I10", true],
       ["dx:E11.65", false],
     ]);
   });

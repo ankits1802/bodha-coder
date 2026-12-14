@@ -48,8 +48,8 @@ describe("the To fix tab", () => {
 
   it("groups the other items, marks what was already asked and keeps what is left out on the server, not in the address", async () => {
     const user = renderPanel(undefined, { fixes: [GAP, SENT] });
-    expect(screen.getByRole("heading", { name: "Specificity" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Findings in the note" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Specificity" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Findings" })).toBeInTheDocument();
     expect(screen.getByText("3 of 3 included")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: `Leave out: ${SENT.text}` })).not.toBeInTheDocument();
     expect(screen.getByText("Asked")).toBeInTheDocument();

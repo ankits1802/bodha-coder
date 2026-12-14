@@ -48,10 +48,12 @@ function revealTab(box: HTMLElement | null, tab: HTMLElement | null | undefined)
 function Name<V extends string>({ tab }: { tab: TabItem<V> }) {
   const rest = tab.short && tab.label.startsWith(tab.short) ? tab.label.slice(tab.short.length) : "";
   if (!rest) return <>{tab.label}</>;
+  const gap = rest.startsWith(" ") ? " " : "";
   return (
     <>
       {tab.short}
-      <span className="max-sm:hidden">{rest}</span>
+      {gap}
+      <span className="max-sm:hidden">{rest.slice(gap.length)}</span>
     </>
   );
 }

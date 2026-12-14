@@ -32,7 +32,7 @@ describe("why the visit level, said once", () => {
       data: { level: "Straightforward", reason: "" },
       risk: { level: "Low", reason: "metoprolol" },
     };
-    render(<VisitWhy em={{ ...UPCODED, reasoning, detail: { ...UPCODED.detail, mdm } }} />);
+    render(<VisitWhy em={{ ...UPCODED, reasoning, detail: { ...UPCODED.detail, mdm_elements: mdm } }} />);
     expect(screen.getByText("Billed 99309; the note supports 99308 because the verified decision making is Low (2 of 3 elements).")).toBeInTheDocument();
     expect(screen.queryByText(new RegExp("Problems Addressed: Moderate"))).not.toBeInTheDocument();
     expect(row(TABLES.problems)).toHaveTextContent("Hypertension");

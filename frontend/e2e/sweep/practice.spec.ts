@@ -32,14 +32,13 @@ type ShownTab = Exclude<ReviewTab, "overview">;
 const TAB_VISITS: readonly [Who, NoteKey, ShownTab][] = [
   ["coder", "coder", "cdi"],
   ["cdi", "provider", "fix"],
-  ["compliance", "compliance", "audit"],
 ];
-const TAB_TITLES: Record<ShownTab, string> = { cdi: "CDI", audit: "Audit readiness", fix: "To fix" };
+const TAB_TITLES: Record<ShownTab, string> = { cdi: "CDI", fix: "To fix" };
 const TAB_CONTENT: Record<ShownTab, (panel: Locator) => Locator> = {
-  cdi: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.cdi.necessity, exact: true }),
-  audit: (panel) => panel.getByText(REVIEW_TEXT.readiness.requiredTitle, { exact: true }).first(),
+  cdi: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.cdi.claims, exact: true }),
   fix: (panel) => panel.getByRole("heading", { name: REVIEW_TEXT.fix.title, exact: true }),
 };
+const AUDIT_LINK = new URLSearchParams({ tab: "audit" }).toString();
 const HELP_READERS: readonly Who[] = ["admin", "coder"];
 const ORGANIZATION_TABS: readonly (OrganizationTab | undefined)[] = [undefined, "insights", "plan", "domains", "sign-in"];
 const EMPTY_SETUP_SECTIONS = ["providers", "payers", "intake"] as const;
@@ -93,6 +92,16 @@ for (const [who, key, tab] of TAB_VISITS) {
     });
   });
 }
+
+test("compliance follows an Audit readiness link to its section on the overview of the compliance note", async ({ page, signIn }) => {
+  const note = (await sweepWorld()).notes.compliance;
+  await signIn("compliance");
+  await sweep(page, SITE_ORIGIN, {
+    path: `${notePath(note.id)}?${AUDIT_LINK}`,
+    ready: (shown) => shown.getByRole("region", { name: REVIEW_TEXT.overview.readiness, exact: true }).getByRole("list", { name: REVIEW_TEXT.readiness.requiredTitle }),
+  });
+  await expect(page.getByRole("region", { name: REVIEW_TEXT.overview.readiness, exact: true })).toBeInViewport();
+});
 
 async function openEveryTopic(page: Page): Promise<void> {
   const folded = page.getByRole("region", { name: HELP_TEXT.title, exact: true }).getByRole("button", { expanded: false });

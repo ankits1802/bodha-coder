@@ -31,5 +31,6 @@ export interface ReviewTabProps {
   onReveal: (item: Blocker) => void;
   onReplace: (detail: NoteDetail) => void;
   onTab: (tab: ReviewTab) => void;
+  onEditCodes: (() => void) | null;
   fixes: FixChoices;
 }

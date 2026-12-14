@@ -4,6 +4,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewTab } from "../reviewView";
 import { useReveal } from "../useReveal";
+import { finding, noteDetail } from "./fixtures";
 import { EM, QUERY, renderPanel } from "./panelHarness";
 
 const navigation = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
@@ -21,6 +22,9 @@ vi.mock("@/lib/api/defensibility", async (importOriginal) => ({
 
 const RETURNED_LEVEL = { ...EM, title: "Visit level 99215 to 99213", decide_again: true };
 const RETURNED_QUESTION = { ...QUERY, decide_again: true };
+const CLONED = finding({ kind: "audit_risk", key: "risk-1", action: "info", code_before: null, severity: "Critical", title: "Cloned exam" });
+const RETURNED_DIAGNOSIS = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], title: "Diabetes with hyperglycemia", decide_again: true });
+const WITH_COMPLIANCE = { note: { ...noteDetail([]).note, lane: "compliance" } } as never;
 
 function runFrames(): void {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -55,16 +59,39 @@ describe("what needs a decision, from the overview", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=fix", { scroll: false });
   });
 
-  it("opens the row in the details that holds an item and focuses its decision", async () => {
+  it("focuses the decision of an item in the changes, which stay open under their heading", async () => {
     const user = renderPanel([RETURNED_LEVEL, RETURNED_QUESTION]);
-    const changes = screen.getByRole("button", { name: /^Changes/ });
-    await user.click(changes);
-    expect(changes).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("heading", { level: 2, name: "Changes" })).toHaveClass("text-heading-accent");
     await user.click(screen.getByRole("button", { name: "Visit level 99215 to 99213 · Changes" }));
-    expect(changes).toHaveAttribute("aria-expanded", "true");
     const decision = screen.getByRole("radiogroup", { name: "Decision for Visit level 99215 to 99213" });
     expect(within(decision).getAllByRole("radio")[0]).toHaveFocus();
     expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("scrolls to a critical risk in Audit readiness, below on the overview, opens it and focuses it without leaving the tab", async () => {
+    const user = renderPanel([EM, CLONED], WITH_COMPLIANCE);
+    const card = screen.getByRole("region", { name: "Needs a decision" });
+    await user.click(within(card).getByRole("button", { name: "Cloned exam · Audit readiness, below" }));
+    const row = screen.getByRole("button", { name: /^Cloned exam/ });
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(row.closest("[data-finding-key]")).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toHaveAttribute("aria-selected", "true");
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("sends a diagnosis documented and not billed to CDI, where its decision now lives", async () => {
+    const user = renderPanel([EM, RETURNED_DIAGNOSIS]);
+    expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Diabetes with hyperglycemia · CDI · Documented, not billed" }));
+    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });
+  });
+
+  it("opens an old Audit readiness link on the overview and scrolls to its section", () => {
+    navigation.search = "tab=audit";
+    renderPanel([EM, CLONED]);
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    expect(document.getElementById("audit-readiness")?.scrollIntoView).toHaveBeenCalled();
+    expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1", { scroll: false });
   });
 
   it("shows nothing when no item holds approval", () => {
@@ -79,13 +106,13 @@ function RevealHarness() {
   const reveal = useReveal(tab, vi.fn());
   return (
     <>
-      <button type="button" onClick={() => reveal({ key: "risk-1", tab: "audit", section: "risk-1" })}>
+      <button type="button" onClick={() => reveal({ key: "cdiq-1", tab: "fix", section: "to-fix:questions" })}>
         Reveal
       </button>
-      <button type="button" onClick={() => setTab("audit")}>
-        Audit
+      <button type="button" onClick={() => setTab("fix")}>
+        To fix
       </button>
-      {tab === "audit" ? <div data-finding-key="risk-1">Cloned exam</div> : null}
+      {tab === "fix" ? <div data-finding-key="cdiq-1">Stage of the kidney disease</div> : null}
     </>
   );
 }
@@ -98,7 +125,7 @@ describe("revealing an item on another tab", () => {
     render(<RevealHarness />);
     await user.click(screen.getByRole("button", { name: "Reveal" }));
     expect(screen.getByRole("button", { name: "Reveal" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Audit" }));
-    expect(screen.getByText("Cloned exam")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "To fix" }));
+    expect(screen.getByText("Stage of the kidney disease")).toHaveFocus();
   });
 });

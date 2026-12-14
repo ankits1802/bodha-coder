@@ -69,16 +69,13 @@ describe("the coders' tables", () => {
     expect(row(/^Risk of Complications/)).toHaveTextContent("Required component absent");
   });
 
-  it("lists each table's checklist lines inside its own row, marked Yes or Not mentioned", async () => {
-    const user = userEvent.setup();
+  it("lists each table's checklist lines inside its own row, open, marked Yes or Not mentioned", () => {
     render(<VisitWhy em={CODED} />);
     expect(checklistLine("Table A", "Stable / uncomplicated")).toHaveTextContent("Yes");
     expect(checklistLine("Table A", "2 Stable Chronic / Complicated / Exacerbated / Undiagnosed New problem")).toHaveTextContent("Yes");
-    expect(screen.queryByText("Prescription drug management / minor procedure")).toBeNull();
-    await user.click(row(/^Risk of Complications/));
     expect(checklistLine("Table C", "Prescription drug management / minor procedure")).toHaveTextContent("Not mentioned");
-    await user.click(row(/^Amount and\/or Complexity of Data/));
     expect(checklistLine("Table B", "Independent Historian")).toHaveTextContent("Not mentioned");
+    expect(row(/^Risk of Complications/)).toHaveAttribute("aria-expanded", "true");
   });
 
   it("draws no checklist for a reading made before the coders' checklist", () => {

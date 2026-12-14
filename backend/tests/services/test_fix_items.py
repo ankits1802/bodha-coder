@@ -1,5 +1,15 @@
 from app.services.finding import Finding
-from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_identity, fix_items, fix_subject
+from app.services.fix_items import (
+    FINDING,
+    FIX_ORDER,
+    MISSING,
+    NECESSITY,
+    SPECIFICITY,
+    fix_identity,
+    fix_items,
+    fix_section,
+    fix_subject,
+)
 from app.services.written_questions import written_key, written_question
 
 AUDIT_FINDING = Finding(
@@ -35,12 +45,11 @@ FINDING_WORDS = (
 SIGNATURE_WORDS = "Please document the provider signature if it applies to this visit."
 
 
-def test_each_kind_of_item_becomes_one_line_in_its_group_in_order():
+def test_each_kind_of_item_becomes_one_line_in_its_group_in_the_order_to_fix_lists_them():
     items = fix_items([SUPPORTED, UNSUPPORTED, NECESSITY_RISK, GAP, AUDIT_FINDING, OTHER_RISK], AUDIT)
 
     assert [(item.key, item.group, item.text, item.finding_key) for item in items] == [
-        ("finding:0", FINDING, FINDING_WORDS, "finding:0"),
-        ("gap-1", SPECIFICITY, GAP_WORDS, "gap-1"),
+        ("required:Provider signature", MISSING, SIGNATURE_WORDS, None),
         (
             "necessity",
             NECESSITY,
@@ -48,7 +57,19 @@ def test_each_kind_of_item_becomes_one_line_in_its_group_in_order():
             "risk-1",
         ),
         ("meat:dx:R52", NECESSITY, MEAT_WORDS, "dx:R52"),
-        ("required:Provider signature", MISSING, SIGNATURE_WORDS, None),
+        ("gap-1", SPECIFICITY, GAP_WORDS, "gap-1"),
+        ("finding:0", FINDING, FINDING_WORDS, "finding:0"),
+    ]
+
+
+def test_the_sections_run_from_what_is_missing_to_the_questions():
+    assert FIX_ORDER == ("missing", "necessity", "specificity", "finding", "notes", "questions")
+    assert [fix_section(group) for group in ("finding", "missing", None, "notes", "cdiq")] == [
+        "finding",
+        "missing",
+        "questions",
+        "questions",
+        "questions",
     ]
 
 
@@ -57,11 +78,11 @@ def test_every_item_asks_the_provider_and_labels_its_addendum_line_with_its_subj
 
     assert all(item.text.startswith("Please ") for item in items)
     assert [item.topic for item in items] == [
-        "A prescribed medication is not addressed in the plan",
-        "Anxiety with increased agitation",
+        "Provider signature",
         "Reason for the visit",
         "Generalized pain",
-        "Provider signature",
+        "Anxiety with increased agitation",
+        "A prescribed medication is not addressed in the plan",
     ]
 
 
@@ -72,7 +93,7 @@ def test_an_acronym_element_keeps_its_capitals():
 
 
 def test_items_worded_before_0118_still_count_as_asked_under_their_earlier_wording():
-    [finding, required] = fix_items([AUDIT_FINDING], AUDIT)
+    [required, finding] = fix_items([AUDIT_FINDING], AUDIT)
 
     assert finding.asked_keys == (
         "fix:finding:0",

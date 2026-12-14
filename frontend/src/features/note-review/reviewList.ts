@@ -2,7 +2,7 @@ import type { Finding, NoteDetail } from "@/lib/api/types";
 import { isDecidable } from "./decisionFlow";
 import { CODE_KINDS, COMPLIANCE_SEVERITY, SEVERITY_ORDER, isCodeFinding, isQuestion } from "./findings";
 
-export type ReviewCategory = "questions" | "changes" | "audit" | "hcc";
+export type ReviewCategory = "questions" | "changes" | "documented" | "audit" | "hcc";
 
 export interface ReviewRow {
   finding: Finding;
@@ -14,13 +14,16 @@ export interface ReviewRow {
 export type ReviewGroups = Record<ReviewCategory, ReviewRow[]> & { supported: Finding[] };
 
 const SUSPECTED_PREFIX = "hcc:";
+const VISIT_KIND = "em";
 const AUDIT_KINDS: readonly string[] = ["audit_risk", "audit_finding"];
+const CODE_CATEGORIES: readonly ReviewCategory[] = ["changes", "documented"];
+const CATEGORIES: readonly ReviewCategory[] = ["questions", "changes", "documented", "audit", "hcc"];
 
 function categoryOf(finding: Finding): ReviewCategory | null {
   if (finding.key.startsWith(SUSPECTED_PREFIX)) return "hcc";
   if (AUDIT_KINDS.includes(finding.kind)) return "audit";
   if (isQuestion(finding)) return "questions";
-  if (isCodeFinding(finding)) return "changes";
+  if (isCodeFinding(finding)) return finding.kind === VISIT_KIND ? "changes" : "documented";
   return null;
 }
 
@@ -39,7 +42,7 @@ export function isSupported(finding: Finding): boolean {
 }
 
 export function needsDecision(row: ReviewRow): boolean {
-  return row.blocking || (row.category === "changes" && isDecidable(row.finding) && !row.finding.decided);
+  return row.blocking || (CODE_CATEGORIES.includes(row.category) && isDecidable(row.finding) && !row.finding.decided);
 }
 
 function wordingFor(finding: Finding, gaps: Finding[]): Finding[] {
@@ -73,12 +76,12 @@ function auditRank(finding: Finding): number {
 function byOrder(a: ReviewRow, b: ReviewRow): number {
   if (a.blocking !== b.blocking) return a.blocking ? -1 : 1;
   if (a.category === "audit") return severityRank(a.finding) - severityRank(b.finding) || auditRank(a.finding) - auditRank(b.finding);
-  return a.category === "changes" ? byImpact(a, b) : 0;
+  return CODE_CATEGORIES.includes(a.category) ? byImpact(a, b) : 0;
 }
 
 export function reviewGroups(detail: Pick<NoteDetail, "note" | "findings">): ReviewGroups {
   const gaps = detail.findings.filter((finding) => finding.kind === "cdi_gap");
-  const groups: ReviewGroups = { questions: [], changes: [], audit: [], hcc: [], supported: [] };
+  const groups: ReviewGroups = { questions: [], changes: [], documented: [], audit: [], hcc: [], supported: [] };
   for (const finding of detail.findings) {
     const category = categoryOf(finding);
     if (category === null) continue;
@@ -88,7 +91,7 @@ export function reviewGroups(detail: Pick<NoteDetail, "note" | "findings">): Rev
     }
     groups[category].push({ finding, category, blocking: isBlocking(finding, detail), wording: wordingFor(finding, gaps) });
   }
-  for (const category of ["questions", "changes", "audit", "hcc"] as const) groups[category].sort(byOrder);
+  for (const category of CATEGORIES) groups[category].sort(byOrder);
   return groups;
 }
 

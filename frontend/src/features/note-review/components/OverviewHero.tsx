@@ -1,6 +1,7 @@
 import { ToneDot } from "@/components/ui/StatusDot";
-import type { Finding } from "@/lib/api/types";
+import type { BilledSource, Finding } from "@/lib/api/types";
 import { FORMAT_WORDS, formatMoneyChange } from "@/lib/format";
+import { sourceCaption } from "../billedCode";
 import { emDetail, findingStatus, textValue, type FindingStatus } from "../findings";
 import { REVIEW_TEXT } from "../strings";
 import { VERDICT_TONES, isConfirmed, visitLevel, type VisitLevel } from "../visitLevel";
@@ -20,12 +21,14 @@ export function decisionSummary(em: Finding): string | null {
   return level ? WORDS.decisionMaking(level) : null;
 }
 
-function CodedBy({ em }: { em: Finding }) {
+function CodedBy({ em, source }: { em: Finding; source: BilledSource | null }) {
   if (!em.code_before) return null;
+  const caption = sourceCaption(source);
   return (
     <div className="flex flex-col items-end gap-1.5 rounded-panel bg-muted-panel px-4.5 py-3.5">
       <SectionLabel as="p">{WORDS.codedBy}</SectionLabel>
       <p className="m-0 font-display text-hero-sm leading-none font-semibold tracking-display tabular-nums">{em.code_before}</p>
+      {caption ? <p className="m-0 text-footnote text-secondary">{caption}</p> : null}
       {em.amount_change ? (
         <p className="m-0 text-body text-secondary tabular-nums">{REVIEW_TEXT.amountChange(formatMoneyChange(em.amount_change))}</p>
       ) : null}
@@ -33,7 +36,7 @@ function CodedBy({ em }: { em: Finding }) {
   );
 }
 
-export function OverviewHero({ em }: { em: Finding }) {
+export function OverviewHero({ em, source = null }: { em: Finding; source?: BilledSource | null }) {
   const status = heroStatus(em, visitLevel(em));
   const confirmed = isConfirmed(em);
   const shown = confirmed ? em.code_after : em.code_before;
@@ -49,7 +52,7 @@ export function OverviewHero({ em }: { em: Finding }) {
           {summary ? <span className="text-secondary">· {summary}</span> : null}
         </p>
       </div>
-      {confirmed ? <CodedBy em={em} /> : null}
+      {confirmed ? <CodedBy em={em} source={source} /> : null}
     </section>
   );
 }

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.em import is_accept_only
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
-from app.services.fix_items import NECESSITY, SPECIFICITY
+from app.services.fix_items import MISSING, NECESSITY, SPECIFICITY, fix_rank, fix_section
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
 from app.services.written_questions import plain_for_provider
@@ -30,6 +30,7 @@ __all__ = [
     "fix_lines",
     "level_items",
     "missing_items",
+    "ordered_questions",
     "question_fix",
     "question_item",
     "question_kind",
@@ -68,6 +69,7 @@ class ProviderFix:
     kind: str
     text: str | None
     element: str | None
+    section: str
 
 
 @dataclass(frozen=True)
@@ -88,16 +90,21 @@ async def missing_items(db: AsyncSession, request: AddendumRequest) -> list[Miss
 
 async def fix_lines(db: AsyncSession, request: AddendumRequest) -> list[ProviderFix]:
     if request.purpose == LEVEL_CHANGE_PURPOSE:
-        return [ProviderFix(item.kind, None, item.element) for item in await missing_items(db, request)]
+        return [ProviderFix(item.kind, None, item.element, MISSING) for item in await missing_items(db, request)]
     if request.status != OPEN_STATUS:
         return []
-    return [question_fix(question) for question in request.questions]
+    return [question_fix(question) for question in ordered_questions(request.questions)]
+
+
+def ordered_questions[T: Mapping[str, Any]](questions: Sequence[T]) -> list[T]:
+    return sorted(questions, key=lambda question: fix_rank(fix_section(question.get("fix_group"))))
 
 
 def question_fix(question: Mapping[str, Any]) -> ProviderFix:
     item = question_item(question)
     text = " ".join(str(question.get("text") or "").split())
-    return ProviderFix(item.kind, text if plain_for_provider(text) else None, item.element)
+    section = fix_section(question.get("fix_group"))
+    return ProviderFix(item.kind, text if plain_for_provider(text) else None, item.element, section)
 
 
 def level_items(direction: str | None, change: LevelPair, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:

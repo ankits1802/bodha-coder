@@ -1,7 +1,6 @@
 import type { FixGroup, FixItem, NoteDetail } from "@/lib/api/types";
 import { MAX_WRITTEN } from "./askRequest";
 
-export const FIX_GROUPS: readonly FixGroup[] = ["finding", "specificity", "necessity", "missing"];
 const MEAT_PREFIX = "meat:";
 
 export interface FixChoices {

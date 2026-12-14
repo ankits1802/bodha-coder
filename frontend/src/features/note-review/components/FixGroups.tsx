@@ -1,0 +1,74 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { StatusDot } from "@/components/ui/StatusDot";
+import type { FixGroup, FixSection as Section } from "@/lib/api/types";
+import { medicalNecessity } from "../cdiView";
+import { fixesIn, noteFixes } from "../fixChoices";
+import { hasProviderNotes, providerNotes } from "../fixSections";
+import { REVIEW_TEXT } from "../strings";
+import type { ReviewTabProps } from "../tabProps";
+import { FixRow } from "./FixRow";
+import { FixSection } from "./FixSection";
+import { ProviderNotesList } from "./ProviderNotesList";
+import { QuestionCard } from "./QuestionCard";
+
+function ItemList({ children }: { children: ReactNode }) {
+  return <ul className="m-0 list-none border-b border-hairline p-0 [&>li:first-child>div]:border-t-0">{children}</ul>;
+}
+
+function NecessityMet({ detail }: Pick<ReviewTabProps, "detail">) {
+  const necessity = medicalNecessity(detail);
+  if (!necessity?.met) return null;
+  return (
+    <FixSection section="necessity" aside={<StatusDot tone="ok">{REVIEW_TEXT.cdi.met}</StatusDot>}>
+      {necessity.note ? <p className="m-0 text-body text-secondary">{necessity.note}</p> : null}
+    </FixSection>
+  );
+}
+
+function ItemsSection({ section, props }: { section: FixGroup; props: ReviewTabProps }) {
+  const { detail, fixes, permissions } = props;
+  const shown = fixesIn(noteFixes(detail), section);
+  if (shown.length === 0) return section === "necessity" ? <NecessityMet detail={detail} /> : null;
+  return (
+    <FixSection section={section} aside={shown.length}>
+      <ItemList>
+        {shown.map((item) => (
+          <FixRow key={item.key} item={item} detail={detail} busy={fixes.savingKey === item.key} onToggle={permissions.ask ? () => fixes.toggle(item) : null} />
+        ))}
+      </ItemList>
+    </FixSection>
+  );
+}
+
+function NotesSection({ detail }: Pick<ReviewTabProps, "detail">) {
+  const notes = providerNotes(detail);
+  if (!hasProviderNotes(notes)) return null;
+  const aside = notes.conditions.length > 0 ? REVIEW_TEXT.cdi.conditions(notes.conditions.length) : null;
+  return (
+    <FixSection section="notes" aside={aside}>
+      <ProviderNotesList notes={notes} />
+    </FixSection>
+  );
+}
+
+function QuestionsSection({ detail, groups, decision }: ReviewTabProps) {
+  const rows = groups.questions;
+  if (rows.length === 0) return null;
+  return (
+    <FixSection section="questions" aside={rows.length}>
+      <ItemList>
+        {rows.map((row) => (
+          <QuestionCard key={row.finding.key} finding={row.finding} decision={decision} texts={detail.texts} />
+        ))}
+      </ItemList>
+    </FixSection>
+  );
+}
+
+export function FixGroupFor({ section, props }: { section: Section; props: ReviewTabProps }) {
+  if (section === "notes") return <NotesSection detail={props.detail} />;
+  if (section === "questions") return <QuestionsSection {...props} />;
+  return <ItemsSection section={section} props={props} />;
+}

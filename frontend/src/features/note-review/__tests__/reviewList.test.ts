@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { isBlocking, needsDecision, reviewGroups, supportedToAccept, type ReviewCategory } from "../reviewList";
 import { historyChanges, reviewView, tabChanges } from "../reviewView";
-import { ADD_ON, ALL, LOWER, MATCHES, SUPPORTED } from "./reviewSet";
+import { ADD_ON, ALL, LOWER, MATCHES, NEW_DX, SUPPORTED } from "./reviewSet";
 import { finding, noteDetail } from "./fixtures";
 
 const keys = (category: ReviewCategory, lane = "coder") =>
   reviewGroups(noteDetail(ALL, { note: { lane } as never }))[category].map((row) => row.finding.key);
 
 describe("review groups", () => {
-  it("puts what stops approval first, then changes by dollar size", () => {
-    expect(keys("changes")).toEqual(["mod:25", "dx:R69", "em", "addon:96127", "dx:E11.65"]);
+  it("keeps the visit level in the changes and puts every other code change under documented, what stops approval first, then by dollar size", () => {
+    expect(keys("changes")).toEqual(["em"]);
+    expect(keys("documented")).toEqual(["mod:25", "dx:R69", "addon:96127", "dx:E11.65"]);
   });
 
   it("orders audit risks by severity before the audit's own findings, and a critical risk first while compliance holds the note", () => {
@@ -36,17 +37,18 @@ describe("review groups", () => {
   });
 
   it("sets suggested wording under the finding it rewords", () => {
-    const rows = reviewGroups(noteDetail(ALL)).changes;
+    const rows = reviewGroups(noteDetail(ALL)).documented;
     expect(rows.find((row) => row.finding.key === "dx:E11.65")?.wording.map((gap) => gap.key)).toEqual(["gap-1"]);
   });
 
-  it("asks for a decision on anything blocking and on a change nobody has decided yet", () => {
-    const rows = reviewGroups(noteDetail([LOWER, { ...ADD_ON, decided: true }])).changes;
-    expect(rows.map((row) => [row.finding.key, needsDecision(row)])).toEqual([
+  it("asks for a decision on anything blocking and on a change nobody has decided yet, documented or not", () => {
+    const groups = reviewGroups(noteDetail([LOWER, { ...ADD_ON, decided: true }, NEW_DX]));
+    expect([...groups.changes, ...groups.documented].map((row) => [row.finding.key, needsDecision(row)])).toEqual([
       ["em", true],
       ["addon:96127", false],
+      ["dx:E11.65", true],
     ]);
-    const blocked = reviewGroups(noteDetail([{ ...ADD_ON, decided: true, decide_again: true }])).changes;
+    const blocked = reviewGroups(noteDetail([{ ...ADD_ON, decided: true, decide_again: true }])).documented;
     expect(blocked.map(needsDecision)).toEqual([true]);
   });
 });
@@ -71,33 +73,39 @@ describe("tabs in the address", () => {
   const view = (filter: string | null, tab: string | null, history: string | null = null) => reviewView({ filter, tab, history });
 
   it("reads the tab and opens old tab links on the nearest tab", () => {
-    expect(view(null, "cdi")).toEqual({ tab: "cdi", history: false });
-    expect(view(null, "audit").tab).toBe("audit");
+    expect(view(null, "cdi")).toEqual({ tab: "cdi", history: false, anchor: null });
     expect(view(null, "fix").tab).toBe("fix");
     expect(view(null, "questions").tab).toBe("fix");
     expect(view(null, "codes").tab).toBe("overview");
     expect(view(null, "wording").tab).toBe("cdi");
-    expect(view(null, "risk").tab).toBe("audit");
     expect(view(null, "hcc").tab).toBe("cdi");
-    expect(view(null, "history")).toEqual({ tab: "overview", history: true });
-    expect(view(null, null, "1")).toEqual({ tab: "overview", history: true });
+    expect(view(null, "history")).toEqual({ tab: "overview", history: true, anchor: null });
+    expect(view(null, null, "1")).toEqual({ tab: "overview", history: true, anchor: null });
+  });
+
+  it("opens an Audit readiness link on the overview at its section", () => {
+    expect(view(null, "audit")).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
+    expect(view(null, "risk")).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
+    expect(view("audit", null)).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
+    expect(view("risk", null)).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
+    expect(view("audit", "cdi")).toEqual({ tab: "cdi", history: false, anchor: null });
+    expect(view("changes", null).anchor).toBeNull();
   });
 
   it("opens old filter links on the nearest tab", () => {
     expect(view("all", null).tab).toBe("overview");
     expect(view("questions", null).tab).toBe("fix");
     expect(view("changes", null).tab).toBe("overview");
-    expect(view("audit", null).tab).toBe("audit");
-    expect(view("risk", null).tab).toBe("audit");
     expect(view("hcc", null).tab).toBe("cdi");
     expect(view("guidance", null).tab).toBe("cdi");
-    expect(view("nonsense", "nonsense")).toEqual({ tab: "overview", history: false });
+    expect(view("nonsense", "nonsense")).toEqual({ tab: "overview", history: false, anchor: null });
   });
 
   it("writes the tab and the drawer back without the old filter", () => {
     const fromFilter = view("guidance", null);
     expect(tabChanges(fromFilter, "overview")).toEqual({ tab: null, filter: null, history: null });
-    expect(tabChanges(view(null, null, "1"), "audit")).toEqual({ tab: "audit", filter: null, history: "1" });
+    expect(tabChanges(view(null, null, "1"), "fix")).toEqual({ tab: "fix", filter: null, history: "1" });
+    expect(tabChanges(view(null, "audit"), "overview")).toEqual({ tab: null, filter: null, history: null });
     expect(historyChanges(fromFilter, true)).toEqual({ tab: "cdi", filter: null, history: "1" });
     expect(historyChanges(view(null, "history"), false)).toEqual({ tab: null, filter: null, history: null });
   });
