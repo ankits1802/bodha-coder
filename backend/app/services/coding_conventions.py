@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.contracts import VisitTypeSource
 from app.codes.credentials import is_physician
 from app.models import Note, Practice, Provider
 from app.services.finding import Encounter
 from app.services.payers import review_payer
+from app.services.visit_types import visit_type_source
 
 __all__ = [
     "CONVENTIONS",
@@ -33,7 +35,9 @@ def set_practice_coders(practice: Practice, counted: bool) -> None:
     practice.setup = {**setup, CONVENTIONS: {**kept, PRACTICE_CODERS: counted}}
 
 
-def encounter_for(note: Note, practice: Practice, provider: Provider) -> Encounter:
+def encounter_for(
+    note: Note, practice: Practice, provider: Provider, *, visit_type_source: VisitTypeSource | None
+) -> Encounter:
     payer = review_payer(practice, note.payer)
     return Encounter(
         note.place_code,
@@ -42,9 +46,12 @@ def encounter_for(note: Note, practice: Practice, provider: Provider) -> Encount
         payer.plan if payer else None,
         is_physician(provider.credential),
         provider.name,
+        note.visit_type,
+        visit_type_source,
     )
 
 
 async def encounter_of(db: AsyncSession, note: Note) -> Encounter:
     practice = await db.get_one(Practice, note.practice_id)
-    return encounter_for(note, practice, await db.get_one(Provider, note.provider_id))
+    provider = await db.get_one(Provider, note.provider_id)
+    return encounter_for(note, practice, provider, visit_type_source=await visit_type_source(db, note.id))

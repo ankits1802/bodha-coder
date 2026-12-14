@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from types import MappingProxyType
 from typing import Literal
 
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
@@ -182,6 +184,19 @@ VISIT_TYPE_BY_FAMILY: dict[str, str] = {
 
 
 FACILITY_FAMILIES = frozenset(family.id for family in EM_FAMILIES if family.id.startswith(FACILITY_PREFIXES))
+SIBLING_FAMILIES: Mapping[str, str] = MappingProxyType(
+    {
+        "office_new": "office_established",
+        "office_established": "office_new",
+        "home_new": "home_established",
+        "home_established": "home_new",
+        "nursing_initial": "nursing_subsequent",
+        "nursing_subsequent": "nursing_initial",
+        "inpatient_initial": "inpatient_subsequent",
+        "inpatient_subsequent": "inpatient_initial",
+    }
+)
+_FAMILY_BY_ID = {family.id: family for family in EM_FAMILIES}
 
 
 class VisitRulesUnavailable(LookupError):
@@ -227,6 +242,17 @@ def require_visit_rules(service_date: date) -> None:
 def visit_type_of(code: str) -> str | None:
     position = em_position(code)
     return VISIT_TYPE_BY_FAMILY.get(position[0].id) if position else None
+
+
+def visit_type_family_code(code: str, visit_type: str, *, minutes: int | None, by_time: bool) -> str | None:
+    position = em_position(code)
+    sibling_id = SIBLING_FAMILIES.get(position[0].id) if position else None
+    if position is None or sibling_id is None or VISIT_TYPE_BY_FAMILY[sibling_id] != visit_type:
+        return None
+    sibling = _FAMILY_BY_ID[sibling_id]
+    mdm = position[0].levels[position[1]].mdm
+    timed = code_by_time(sibling, minutes) if by_time and minutes is not None else None
+    return timed or (code_by_mdm(sibling, mdm) if mdm in MDM_LEVELS else None)
 
 
 def is_accept_only(billed: str | None, supported: str | None) -> bool:
