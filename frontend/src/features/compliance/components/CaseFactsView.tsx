@@ -19,7 +19,7 @@ function Bullets({ items }: { items: string[] }) {
 export function CaseFactsView({ facts }: { facts: CaseFacts }) {
   const changed = facts.billed !== null && facts.supported !== null && facts.billed !== facts.supported;
   return (
-    <div className="flex flex-wrap gap-x-10 gap-y-6 px-5 py-4.5">
+    <div className="flex flex-wrap gap-x-10 gap-y-6 px-inset py-4.5">
       {changed && facts.billed && facts.supported ? (
         <>
           <div>

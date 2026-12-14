@@ -22,7 +22,7 @@ function Met({ met }: { met: boolean | null }) {
 
 export function LevelRows({ rows }: { rows: ProviderLevelRow[] }) {
   return (
-    <Panel aria-label={WORDS.label} className="px-5 py-2">
+    <Panel aria-label={WORDS.label} className="px-inset py-2">
       <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((row) => (
           <li key={row.element} className="flex flex-col gap-1 border-t border-hairline py-3 first:border-t-0">

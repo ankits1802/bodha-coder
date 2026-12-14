@@ -29,7 +29,7 @@ export function FeaturedCase({ row, placeNames, canDecide, onDecided }: Featured
   const facts = detail.state.status === "success" ? caseFacts(detail.state.data, row) : null;
   return (
     <Panel as="article" aria-labelledby={`case-${row.id}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hairline px-5 py-4.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-hairline px-inset py-4.5">
         <span className="flex flex-col gap-0.5">
           <h2 id={`case-${row.id}`} className="m-0 font-sans text-headline font-semibold tracking-headline">
             {row.patient_name ?? row.file_name}

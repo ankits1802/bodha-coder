@@ -26,7 +26,7 @@ export function QuestionList({ questions, answers, onAnswer }: QuestionListProps
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left font-sans text-body-lg font-semibold hover:bg-row-hover focus-visible:-outline-offset-2"
+        className="flex w-full items-center justify-between gap-3 px-inset py-3.5 text-left font-sans text-body-lg font-semibold hover:bg-row-hover focus-visible:-outline-offset-2"
       >
         <span>
           {RESPOND_TEXT.questions} <span className="font-normal text-secondary">· {RESPOND_TEXT.questionsLeft(left)}</span>

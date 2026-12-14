@@ -11,7 +11,7 @@ interface NotePanelProps {
 
 export function NotePanel({ request }: NotePanelProps) {
   return (
-    <Panel className="min-w-0 px-4">
+    <Panel className="min-w-0 px-inset">
       <Disclosure title={<span className="font-semibold">{RESPOND_TEXT.yourNote}</span>} heading="h3" className="first:border-t-0">
         <article aria-label={RESPOND_TEXT.yourNote} className="flex flex-col gap-5 px-1.5 pt-1 text-body-lg leading-relaxed">
           <NoteTextList texts={byRevision(request.texts)} marks={providerMarks([request])} />

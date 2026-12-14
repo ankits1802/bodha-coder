@@ -70,7 +70,7 @@ export function QuestionCard({ number, question, draft, onChange }: QuestionCard
   const other = draft.choice === OTHER_ANSWER;
   if (isOpenQuestion(question)) {
     return (
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-5 py-4.5 first:border-t-0">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-inset py-4.5 first:border-t-0">
         <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
           {number}. {question.text}
         </legend>
@@ -80,7 +80,7 @@ export function QuestionCard({ number, question, draft, onChange }: QuestionCard
     );
   }
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-5 py-4.5 first:border-t-0">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-inset py-4.5 first:border-t-0">
       <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
         {number}. {question.text}
       </legend>

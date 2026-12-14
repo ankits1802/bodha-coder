@@ -10,7 +10,7 @@ export function FixCard({ fixes = [] }: { fixes?: readonly ProviderFix[] }) {
   const headingId = useId();
   if (fixes.length === 0) return null;
   return (
-    <Panel aria-labelledby={headingId} className="flex flex-col px-5 pt-4.5 pb-2">
+    <Panel aria-labelledby={headingId} className="flex flex-col px-inset pt-4.5 pb-2">
       <div className="flex items-baseline justify-between gap-3 pb-1.5">
         <h3 id={headingId} className="m-0 font-sans text-headline font-bold">
           {WORDS.title}

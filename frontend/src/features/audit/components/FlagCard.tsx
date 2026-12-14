@@ -25,13 +25,13 @@ function Summary({ title, tone, value, facts }: Omit<FlagCardProps, "children">)
 export function FlagCard({ children, ...summary }: FlagCardProps) {
   if (children === null) {
     return (
-      <div className="flex rounded-panel bg-surface px-5 py-4.5 shadow-panel">
+      <div className="flex rounded-panel bg-surface px-inset py-4.5 shadow-panel">
         <Summary {...summary} />
       </div>
     );
   }
   return (
-    <div className="rounded-panel bg-surface px-4 py-2 shadow-panel">
+    <div className="rounded-panel bg-surface px-inset py-2 shadow-panel">
       <Disclosure className="border-t-transparent" title={<Summary {...summary} />}>
         {children}
       </Disclosure>

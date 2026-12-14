@@ -35,7 +35,7 @@ export function CaseActions({ noteId, facts, canDecide, onDecided }: CaseActions
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-hairline bg-footer-panel px-5 py-3.5">
+    <div className="flex flex-col gap-3 border-t border-hairline bg-footer-panel px-inset py-3.5">
       {decide.error && !keeping ? <InlineAlert tone="bad">{decide.error}</InlineAlert> : null}
       <div className="flex flex-wrap items-center gap-2">
         <ButtonLink href={`/notes/${encodeURIComponent(noteId)}?lane=compliance`} variant="plain">
