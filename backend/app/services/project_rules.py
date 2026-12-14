@@ -109,11 +109,14 @@ def note_facts(text: str | None, billed: Sequence[Code], audit: Mapping[str, Any
     return NoteFacts(documentation, frozenset(code.code for code in billed), absent_elements(required))
 
 
-async def evaluate_read_note(db: AsyncSession, note: Note, facts: NoteFacts) -> None:
+async def evaluate_read_note(
+    db: AsyncSession, note: Note, text: str | None, billed: Sequence[Code], audit: Mapping[str, Any] | None
+) -> None:
     if note.project_id is None:
         return
     rules = await _approved_specs(db, note.project_id)
-    await _replace_hits(db, note, hit_rule_ids(list(rules.values()), facts, rules))
+    facts = note_facts(text, billed, audit) if rules else None
+    await _replace_hits(db, note, hit_rule_ids(list(rules.values()), facts, rules) if facts else [])
 
 
 async def reevaluate_project(db: AsyncSession, project: AuditProject) -> None:
