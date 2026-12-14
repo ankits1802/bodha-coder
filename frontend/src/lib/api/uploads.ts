@@ -1,12 +1,12 @@
 import { request } from "./client";
-import type { BatchPage, BatchRef, BatchVoidReason, FileDetail, FilePreview, PickerConfig, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+import type { BatchPage, BatchRef, BatchVoidReason, FileDetail, FilePreview, PickerConfig, PickerSetup, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
 
 export function getUploadLimits(): Promise<UploadLimits> {
   return request<UploadLimits>("/api/uploads/limits");
 }
 
-export function getPickerConfig(): Promise<PickerConfig | null> {
-  return request<PickerConfig | null>("/api/config/picker");
+export async function getPickerConfig(): Promise<PickerConfig | null> {
+  return (await request<PickerSetup>("/api/config/picker")).picker;
 }
 
 export function previewFiles(files: File[], projectId: string | null = null): Promise<FilePreview[]> {

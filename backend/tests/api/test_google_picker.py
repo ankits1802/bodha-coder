@@ -26,7 +26,7 @@ async def test_an_uploader_is_given_the_sign_in_client_the_picker_key_and_the_pr
     answer = await harness.client.get("/api/config/picker", headers=practice.admin)
 
     assert answer.status_code == 200
-    assert answer.json() == {"client_id": CLIENT_ID, "api_key": API_KEY, "app_id": APP_ID}
+    assert answer.json() == {"picker": {"client_id": CLIENT_ID, "api_key": API_KEY, "app_id": APP_ID}}
 
 
 async def test_a_viewer_uploads_so_is_given_the_picker_too(harness, monkeypatch):
@@ -36,7 +36,7 @@ async def test_a_viewer_uploads_so_is_given_the_picker_too(harness, monkeypatch)
 
     answer = await harness.client.get("/api/config/picker", headers=viewer)
 
-    assert (answer.status_code, answer.json()["app_id"]) == (200, APP_ID)
+    assert (answer.status_code, answer.json()["picker"]["app_id"]) == (200, APP_ID)
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ async def test_the_picker_is_off_while_any_of_the_three_is_missing(harness, monk
 
     answer = await harness.client.get("/api/config/picker", headers=practice.admin)
 
-    assert (answer.status_code, answer.json()) == (200, None)
+    assert (answer.status_code, answer.json()) == (200, {"picker": None})
 
 
 async def test_the_picker_settings_are_refused_without_a_session(harness, monkeypatch):

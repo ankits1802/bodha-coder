@@ -154,7 +154,7 @@ async def test_a_file_stored_before_the_run_stays_already_uploaded_when_the_run_
     assert await stored_counts(practice.id) == (2, 2)
 
 
-async def test_a_run_adds_only_to_batches_its_own_person_opened_in_its_own_practice(harness):
+async def test_a_run_another_person_or_practice_opened_is_refused_and_stores_nothing(harness):
     lakeside = await practice_with_provider(harness)
     await invite_member(harness, lakeside, name="Sam Patel", email=SAM, role="coder")
     sam = await sign_in(harness.client, SAM, secret_box=lakeside.secrets)
@@ -164,10 +164,11 @@ async def test_a_run_adds_only_to_batches_its_own_person_opened_in_its_own_pract
     from_sam = await send(harness, lakeside, {"b.pdf": "2026-11-24"}, run=RUN, headers=sam)
     from_harbor = await send(harness, harbor, {"c.pdf": "2026-11-24"}, run=RUN)
 
-    batches = {opened.json()["batch_id"], from_sam.json()["batch_id"], from_harbor.json()["batch_id"]}
-    assert len(batches) == 3 and None not in batches
-    assert await stored_counts(lakeside.id) == (2, 2)
-    assert await stored_counts(harbor.id) == (1, 1)
+    assert opened.status_code == 200 and opened.json()["batch_id"] is not None
+    refused = "this upload run belongs to another upload"
+    assert [(item.status_code, item.json()["message"]) for item in (from_sam, from_harbor)] == [(422, refused)] * 2
+    assert await stored_counts(lakeside.id) == (1, 1)
+    assert await stored_counts(harbor.id) == (0, 0)
 
 
 async def test_a_run_that_is_not_a_uuid_is_refused_and_nothing_is_stored(harness):

@@ -7080,6 +7080,9 @@ export interface components {
             app_id: string;
             client_id: string;
         };
+        PickerSetup: {
+            picker: components["schemas"]["PickerConfig"] | null;
+        };
         Place: {
             code: string;
             name: string;
@@ -12023,7 +12026,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PickerConfig"] | null;
+                    "application/json": components["schemas"]["PickerSetup"];
                 };
             };
             401: {

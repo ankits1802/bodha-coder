@@ -15948,6 +15948,26 @@
         "title": "PickerConfig",
         "type": "object"
       },
+      "PickerSetup": {
+        "additionalProperties": false,
+        "properties": {
+          "picker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickerConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "picker"
+        ],
+        "title": "PickerSetup",
+        "type": "object"
+      },
       "Place": {
         "additionalProperties": false,
         "properties": {
@@ -31693,15 +31713,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/PickerConfig"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "title": "Response Picker Config Api Config Picker Get"
+                  "$ref": "#/components/schemas/PickerSetup"
                 }
               }
             },

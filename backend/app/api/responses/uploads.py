@@ -8,6 +8,7 @@ __all__ = [
     "FilePreview",
     "MatchConfidence",
     "PickerConfig",
+    "PickerSetup",
     "PreviewSameVisit",
     "RefusedNote",
     "UploadLimits",
@@ -56,6 +57,10 @@ class PickerConfig(View):
     client_id: str
     api_key: str
     app_id: str
+
+
+class PickerSetup(View):
+    picker: PickerConfig | None
 
 
 class UploadLimits(View):

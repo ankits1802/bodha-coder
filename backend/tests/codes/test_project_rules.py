@@ -104,8 +104,8 @@ def test_each_kind_takes_its_own_settings_in_a_fixed_order(kind, params, expecte
     [
         ("call_length", {}, "is not a kind of project rule"),
         (ROS_MINIMAL, {"count": 2}, "takes no settings"),
-        (EXAM_SYSTEMS_BELOW, {"count": 0}, "1 to 12"),
-        (EXAM_SYSTEMS_BELOW, {"count": True}, "1 to 12"),
+        (EXAM_SYSTEMS_BELOW, {"count": 0}, "1 to 15"),
+        (EXAM_SYSTEMS_BELOW, {"count": True}, "1 to 15"),
         (EXAM_VITALS_ONLY, {"systems": ["heart"]}, "not exam systems Bodha knows: heart"),
         (BILLED_CODE_IN, {"codes": ["I10"]}, "not billed CPT or HCPCS codes"),
         (REQUIRED_ELEMENT_ABSENT, {"element": "call length"}, "is not a required element"),

@@ -25,8 +25,8 @@ Drive access.
 - **Settings.** `GOOGLE_PICKER_API_KEY` (a browser key, held as the Secrets Manager entry
   `bodha/staging/google-picker-api-key`, which the owner creates by hand and tofu only reads) and
   `GOOGLE_PICKER_APP_ID` (the Cloud project number, digits only; a plain tfvar). `GET /api/config/picker` answers
-  `{client_id, api_key, app_id}` to every role that uploads, or `null` while any of the three is blank, and the
-  button is not drawn. The key is public by nature, as every Picker page shows it to the browser; its protection is
+  `{picker: {client_id, api_key, app_id}}` to every role that uploads, or `{picker: null}` while any of the three
+  is blank, and the button is not drawn (a named model, as every JSON answer has). The key is public by nature, as every Picker page shows it to the browser; its protection is
   its API and website restrictions.
 - **Both upload screens.** Google Drive is a secondary button before Choose folder and Choose files on a project's
   Notes panel (New project and Upload more) and before Choose files or Add files on Upload notes. It is its own

@@ -11,7 +11,7 @@ from app.codes.billing_codes import Code
 from app.codes.em import is_em_code
 from app.codes.note_codes import visit_code_in_note
 from app.models import CodeSet, Note
-from app.services.code_sets import codes_edited, next_revision
+from app.services.code_sets import FILLED_FROM_NOTE, codes_edited, next_revision
 from app.services.passage_index import document_text
 from app.services.visit_types import follow_billed_codes
 
@@ -27,7 +27,7 @@ __all__ = [
 
 BilledSource = Literal["upload", "note", "none"]
 BILLED = "billed"
-NOTE_REASON = "note"
+NOTE_REASON = FILLED_FROM_NOTE
 
 
 @dataclass(frozen=True)

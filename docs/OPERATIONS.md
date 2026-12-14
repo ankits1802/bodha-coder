@@ -508,7 +508,7 @@ A broken identity provider (expired certificate, deleted application, wrong enti
 ## Google Drive: set up the Picker
 
 The Google Drive button on Upload notes and a bulk audit's Notes panel needs three values; while any is missing
-`GET /api/config/picker` answers `null` and the button is not drawn ([0123](decisions/0123-google-drive-and-project-rules.md)).
+`GET /api/config/picker` answers `{ "picker": null }` and the button is not drawn ([0123](decisions/0123-google-drive-and-project-rules.md)).
 No Google token reaches the API: the browser downloads the picked files itself.
 
 | Setting | Holds | Where |

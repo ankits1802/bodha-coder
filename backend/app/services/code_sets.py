@@ -9,9 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code
 from app.models import CodeSet
 
-__all__ = ["codes_edited", "latest_codes", "latest_codes_for", "next_revision", "original_codes"]
+__all__ = ["FILLED_FROM_NOTE", "codes_edited", "latest_codes", "latest_codes_for", "next_revision", "original_codes"]
 
 FIRST_REVISION = 1
+FILLED_FROM_NOTE = "note"
 
 
 async def next_revision(db: AsyncSession, model: type[Any], note_id: str, **filters: str) -> int:
@@ -34,7 +35,7 @@ async def codes_edited(db: AsyncSession, note_id: str, kind: str) -> bool:
         CodeSet.note_id == note_id,
         CodeSet.kind == kind,
         CodeSet.revision > FIRST_REVISION,
-        CodeSet.actor_id.is_not(None),
+        CodeSet.reason != FILLED_FROM_NOTE,
     )
     return bool(await db.scalar(select(edited.exists())))
 

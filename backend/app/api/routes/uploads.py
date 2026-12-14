@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.api.bodies import RenameBatchBody, VoidBatchBody
 from app.api.responses.base import ExactRoute
-from app.api.responses.uploads import BatchPage, FilePreview, PickerConfig, UploadLimits, UploadResult, VoidedBatch
+from app.api.responses.uploads import BatchPage, FilePreview, PickerSetup, UploadLimits, UploadResult, VoidedBatch
 from app.api.responses.work import BatchRef
 from app.api.wiring import Store
 from app.codes.em import VISIT_RULES_FROM
@@ -69,10 +69,10 @@ async def limits(actor: Uploader) -> dict[str, int | str]:
     }
 
 
-@router.get("/config/picker", response_model=PickerConfig | None)
-async def picker_config(actor: Uploader) -> dict[str, str] | None:
+@router.get("/config/picker", response_model=PickerSetup)
+async def picker_config(actor: Uploader) -> dict[str, dict[str, str] | None]:
     picker = get_settings().google_picker
-    return asdict(picker) if picker else None
+    return {"picker": asdict(picker) if picker else None}
 
 
 @router.post(
