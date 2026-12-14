@@ -50,6 +50,14 @@ describe("reviewPermissions", () => {
     expect(readAgainReason(detail("ready"))).toBeNull();
   });
 
+  it("offers to read a ready note again when its text states a visit code it was not given, after a payor or prompt change", () => {
+    const withCode = (outdated: boolean) => ({ ...detail("ready"), analysis: { payer_changed: false, outdated, code_in_note: true } }) as unknown as NoteDetail;
+    expect(readAgainReason(withCode(false))).toBe("billed");
+    expect(readAgainReason(withCode(true))).toBe("prompt");
+    expect(reviewPermissions("coder", withCode(false)).readAgain).toBe(true);
+    expect(reviewPermissions("biller", withCode(false)).readAgain).toBe(false);
+  });
+
   it("lets a coder void only a note Bodha never read and an admin any note not being read", () => {
     expect(reviewPermissions("coder", detail("queued", false)).voidNote).toBe(true);
     expect(reviewPermissions("coder", detail("failed", false)).voidNote).toBe(true);

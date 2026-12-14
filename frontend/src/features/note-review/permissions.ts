@@ -55,11 +55,12 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
   };
 }
 
-export type ReadAgainReason = "payer" | "prompt";
+export type ReadAgainReason = "payer" | "prompt" | "billed";
 
 export function readAgainReason(detail: Pick<NoteDetail, "analysis">): ReadAgainReason | null {
   if (detail.analysis?.payer_changed === true) return "payer";
-  return detail.analysis?.outdated === true ? "prompt" : null;
+  if (detail.analysis?.outdated === true) return "prompt";
+  return detail.analysis?.code_in_note === true ? "billed" : null;
 }
 
 export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {
