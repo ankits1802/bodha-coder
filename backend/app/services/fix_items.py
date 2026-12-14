@@ -12,24 +12,32 @@ __all__ = [
     "FINDING",
     "FIX_GROUPS",
     "FIX_CHOICE_WORDS",
+    "FIX_ORDER",
     "FIX_PREFIX",
     "MEAT_PREFIX",
     "MISSING",
     "NECESSITY",
     "NECESSITY_KEY",
+    "NOTES",
+    "QUESTIONS",
     "REQUIRED_PREFIX",
     "SPECIFICITY",
     "FixItem",
     "fix_identity",
+    "fix_rank",
+    "fix_section",
     "fix_subject",
     "fix_items",
 ]
 
-FINDING = "finding"
-SPECIFICITY = "specificity"
-NECESSITY = "necessity"
 MISSING = "missing"
-FIX_GROUPS = (FINDING, SPECIFICITY, NECESSITY, MISSING)
+NECESSITY = "necessity"
+SPECIFICITY = "specificity"
+FINDING = "finding"
+NOTES = "notes"
+QUESTIONS = "questions"
+FIX_ORDER = (MISSING, NECESSITY, SPECIFICITY, FINDING, NOTES, QUESTIONS)
+FIX_GROUPS = (MISSING, NECESSITY, SPECIFICITY, FINDING)
 FIX_PREFIX = "fix:"
 FIX_CHOICE_WORDS = {"skip": "Left out of the provider request", "ask": "Put back in the provider request"}
 NECESSITY_SUBJECT = "Medical necessity"
@@ -75,6 +83,14 @@ class FixItem:
         return (self.identity, self.written_key, *earlier)
 
 
+def fix_section(group: object) -> str:
+    return next((section for section in FIX_GROUPS if section == group), QUESTIONS)
+
+
+def fix_rank(section: str) -> int:
+    return FIX_ORDER.index(section)
+
+
 def fix_identity(key: str) -> str:
     whole = f"{FIX_PREFIX}{key}"
     if len(whole) <= IDENTITY_LENGTH:
@@ -102,7 +118,8 @@ def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> l
         *_meat(findings),
         *_required(audit),
     ]
-    return _unique(item for item in items if plain_for_provider(item.text))
+    kept = _unique(item for item in items if plain_for_provider(item.text))
+    return sorted(kept, key=lambda item: fix_rank(item.group))
 
 
 def _titled(findings: Sequence[Finding], kind: str, group: str) -> list[FixItem]:

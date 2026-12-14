@@ -37,7 +37,7 @@ const LEVEL = providerRequest({
   attestation: WORDING,
   level_change: CHANGE,
   level_rows: [{ element: "problems", needed: "High", shown: "Moderate", met: false, quotes: ["Hypertension above goal"] }],
-  fixes: [{ kind: "visit_level", text: null, element: "problems" }],
+  fixes: [{ kind: "visit_level", text: null, element: "problems", section: "missing" }],
 });
 
 describe("a provider's note page when signed in", () => {

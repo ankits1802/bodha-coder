@@ -38,8 +38,8 @@ async def _items(icd_catalog, weeks: int):
 async def test_a_questioned_demo_note_gives_the_provider_a_finding_and_a_gap_to_fix(icd_catalog):
     items = await _items(icd_catalog, QUESTIONED_WEEKS)
 
-    assert [item.group for item in items] == [FINDING, SPECIFICITY, MISSING]
-    assert items[0].topic == "Reason for the follow-up interval not stated"
+    assert [item.group for item in items] == [MISSING, SPECIFICITY, FINDING]
+    assert items[2].topic == "Reason for the follow-up interval not stated"
     assert items[1].text == (
         "Please document any further detail you can confirm about “Hypertension above goal, add amlodipine”."
     )

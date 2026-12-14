@@ -1,13 +1,14 @@
 import { useId } from "react";
 import { Panel } from "@/components/ui/Panel";
 import type { ProviderFix } from "@/lib/api/types";
-import { fixKind, fixText } from "./fixes";
+import { fixKind, fixText, orderedFixes } from "./fixes";
 import { RESPOND_TEXT } from "./strings";
 
 const WORDS = RESPOND_TEXT.fixes;
 
-export function FixCard({ fixes = [] }: { fixes?: readonly ProviderFix[] }) {
+export function FixCard({ fixes: given = [] }: { fixes?: readonly ProviderFix[] }) {
   const headingId = useId();
+  const fixes = orderedFixes(given);
   if (fixes.length === 0) return null;
   return (
     <Panel aria-labelledby={headingId} className="flex flex-col px-5 pt-4.5 pb-2">

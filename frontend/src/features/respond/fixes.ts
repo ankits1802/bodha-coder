@@ -1,3 +1,4 @@
+import { inFixOrder } from "@/components/shared/fixOrder";
 import type { ProviderFix } from "@/lib/api/types";
 import { RESPOND_TEXT } from "./strings";
 
@@ -11,4 +12,8 @@ export function fixText(fix: ProviderFix): string {
 
 export function fixKind(fix: ProviderFix): string {
   return WORDS.kinds[fix.kind];
+}
+
+export function orderedFixes(fixes: readonly ProviderFix[]): ProviderFix[] {
+  return inFixOrder(fixes, (fix) => fix.section);
 }

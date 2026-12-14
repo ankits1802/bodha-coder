@@ -1,8 +1,10 @@
 import pytest
 
+from app.services.fix_items import FIX_ORDER, NECESSITY, QUESTIONS, SPECIFICITY
 from app.services.provider_missing import (
     DIAGNOSIS,
     MEDICAL_NECESSITY,
+    MISSING_KINDS,
     OTHER,
     VISIT_LEVEL,
     MissingItem,
@@ -10,6 +12,7 @@ from app.services.provider_missing import (
     ProviderFix,
     by_kind,
     level_items,
+    ordered_questions,
     question_fix,
     question_item,
     question_kind,
@@ -72,9 +75,38 @@ def test_a_level_question_names_its_element_and_the_support_question_names_none(
 
 
 def test_a_fix_line_carries_the_questions_own_words_with_its_kind_and_element():
-    assert question_fix(TYPE_QUESTION) == ProviderFix(DIAGNOSIS, TYPE_QUESTION["text"], None)
+    assert question_fix(TYPE_QUESTION) == ProviderFix(DIAGNOSIS, TYPE_QUESTION["text"], None, "questions")
     level = {"key": "level:data", "text": "Please document  the results you reviewed."}
-    assert question_fix(level) == ProviderFix(VISIT_LEVEL, "Please document the results you reviewed.", "data")
+    assert question_fix(level) == ProviderFix(
+        VISIT_LEVEL, "Please document the results you reviewed.", "data", "questions"
+    )
+
+
+def test_an_item_sent_to_fix_sits_in_its_own_section_and_any_other_question_under_questions():
+    gap = {"key": "written:a", "text": "Please document who was present.", "fix_group": "specificity"}
+    signature = {"key": "written:b", "text": "Please document the provider signature.", "fix_group": "missing"}
+
+    assert [question_fix(item).section for item in (gap, signature, OTHER_QUESTION)] == [
+        "specificity",
+        "missing",
+        "questions",
+    ]
+
+
+def test_the_provider_reads_the_questions_in_the_order_to_fix_lists_them_and_ties_keep_their_order():
+    finding = {"key": "written:c", "text": "Please document the plan.", "fix_group": "finding"}
+    necessity = {"key": "written:d", "text": "Please document the reason.", "fix_group": "necessity"}
+    missing = {"key": "written:e", "text": "Please document the signature.", "fix_group": "missing"}
+    asked = [TYPE_QUESTION, finding, OTHER_QUESTION, necessity, missing]
+
+    assert [item["key"] for item in ordered_questions(asked)] == [
+        "written:e",
+        "written:d",
+        "written:c",
+        "cdiq-2",
+        "written:abc",
+    ]
+    assert asked[0] is TYPE_QUESTION
 
 
 @pytest.mark.parametrize(
@@ -152,6 +184,14 @@ def test_the_kinds_of_several_notes_add_up():
         MissingKind(DIAGNOSIS, 1, ()),
         MissingKind(OTHER, 2, ()),
     ]
+
+
+def test_the_email_names_the_kinds_in_the_order_to_fix_lists_their_sections():
+    sections = {MEDICAL_NECESSITY: NECESSITY, DIAGNOSIS: SPECIFICITY, OTHER: QUESTIONS}
+    kinds = [kind for kind in MISSING_KINDS if kind in sections]
+
+    assert kinds == [MEDICAL_NECESSITY, DIAGNOSIS, OTHER]
+    assert sorted(kinds, key=lambda kind: FIX_ORDER.index(sections[kind])) == kinds
 
 
 def test_an_item_to_fix_takes_its_kind_from_its_group_before_its_words():
