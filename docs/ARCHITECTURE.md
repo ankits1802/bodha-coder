@@ -604,7 +604,14 @@ Decision: [0014](decisions/0014-units-and-medicare-national-estimates.md).
 Default Credentials, PDFs inline up to 50 MiB; a larger PDF fails for good with "PDF too large for
 Vertex inline; split it"). PHI goes through Vertex under Google's BAA. Decision:
 [0012](decisions/0012-vertex-ai.md). Every reading sends the note's whole text in the prompt and the whole PDF beside
-it. Before the call, `services.reading_limits.refuse_too_long` fails a note of more than `GEMINI_PDF_PAGES` (1,000)
+it. Each call is cut at `GEMINI_TIMEOUT_SECONDS` (180 s) and tried again by `adapters/gemini_failures.retry_operation`:
+a transient error (429, 5xx, 408, 409, 425, a connection error) up to twice, with doubling waits and jitter, and a
+call that timed out once only. A structured call Gemini refuses with 400 (or that fails with 500 after its tries) is
+sent once more without the response schema, and the refusal's HTTP code, Gemini's status and Gemini's message are
+logged (`refusal_text`), never the request. The answer format keeps to Google's documented rules (no empty enum value
+or property name, `tests/ai/test_answer_format_limits.py`). A read is cut at `AI_JOB_TIMEOUT_SECONDS` (1200 s),
+which holds the bundled call and its top-up each timing out twice (722 s)
+([0124](decisions/0124-reading-reliability.md)). Before the call, `services.reading_limits.refuse_too_long` fails a note of more than `GEMINI_PDF_PAGES` (1,000)
 pages or of more estimated input than `GEMINI_INPUT_TOKENS` (1,048,576: the text at 4 characters a token, 258 tokens a
 page, 50,000 for the prompt) with `ModelTooLong` ("Too long to read: 1,240 pages, limit 1,000"); Gemini's own 400 for
 input over its window (`adapters.gemini_limits.input_too_long`) and an answer stopped at `MAX_TOKENS` raise the same

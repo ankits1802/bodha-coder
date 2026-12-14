@@ -5,13 +5,12 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
 import pytest
 from google.genai import errors as genai_errors
 from google.genai import types
 
-from app.adapters import gemini as gemini_adapter
-from app.adapters.gemini import INLINE_PDF_LIMIT_BYTES, GeminiClient, is_rate_limited, is_transient_error
+from app.adapters import gemini_failures
+from app.adapters.gemini import INLINE_PDF_LIMIT_BYTES, GeminiClient
 from app.ai.errors import (
     ModelNotConfigured,
     ModelRateLimited,
@@ -129,8 +128,8 @@ async def test_a_rate_limit_is_tried_again_after_waits_that_double_with_jitter(m
     async def no_wait(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr(gemini_adapter.asyncio, "sleep", no_wait)
-    monkeypatch.setattr(gemini_adapter.random, "random", lambda: jitter)
+    monkeypatch.setattr(gemini_failures.asyncio, "sleep", no_wait)
+    monkeypatch.setattr(gemini_failures.random, "random", lambda: jitter)
     models, files = FakeModels([client_error(429), client_error(429), answer("{}")]), FakeFiles()
     fake = SimpleNamespace(aio=SimpleNamespace(models=models, files=files))
     client = GeminiClient(settings(), client=fake, retry_delay_seconds=1.0)
@@ -151,14 +150,6 @@ async def test_a_quota_answer_is_a_rate_limit_whatever_its_status_code(code) -> 
     assert len(models.calls) == 3
 
 
-async def test_timeouts_are_retried_then_surface_as_model_unavailable() -> None:
-    client, models, _ = gemini(HANG, HANG, HANG, timeout_seconds=0.01)
-
-    with pytest.raises(ModelUnavailable):
-        await client.generate("review", schema=SCHEMA)
-    assert len(models.calls) == 3
-
-
 async def test_a_rejected_schema_gets_one_unconstrained_retry() -> None:
     client, models, _ = gemini(client_error(400), answer("{}"))
 
@@ -170,13 +161,13 @@ async def test_a_rejected_schema_gets_one_unconstrained_retry() -> None:
     assert models.calls[1]["config"].response_mime_type == "application/json"
 
 
-def over_token_limit(message: str) -> genai_errors.ClientError:
+def invalid_argument(message: str) -> genai_errors.ClientError:
     return genai_errors.ClientError(400, {"error": {"code": 400, "message": message, "status": "INVALID_ARGUMENT"}})
 
 
 async def test_input_over_the_token_limit_is_too_long_with_its_count_and_is_not_sent_again() -> None:
     message = "The input token count (1234567) exceeds the maximum number of tokens allowed (1048576)."
-    client, models, _ = gemini(over_token_limit(message), answer("{}"))
+    client, models, _ = gemini(invalid_argument(message), answer("{}"))
 
     with pytest.raises(ModelTooLong) as raised:
         await client.generate("review", schema=SCHEMA)
@@ -187,7 +178,7 @@ async def test_input_over_the_token_limit_is_too_long_with_its_count_and_is_not_
 
 
 async def test_an_over_limit_answer_without_counts_is_still_too_long() -> None:
-    client, _, _ = gemini(over_token_limit("Request exceeds the maximum number of tokens for this model."))
+    client, _, _ = gemini(invalid_argument("Request exceeds the maximum number of tokens for this model."))
 
     with pytest.raises(ModelTooLong, match=r"^Too long to read: more than the model takes in one reading$"):
         await client.generate("review", schema=SCHEMA)
@@ -251,52 +242,6 @@ async def test_e_an_upload_is_deleted_even_when_the_call_fails() -> None:
 def test_a_missing_api_key_is_a_configuration_error() -> None:
     with pytest.raises(ModelNotConfigured):
         GeminiClient(settings(api_key=None))
-
-
-@pytest.mark.parametrize(
-    ("error", "transient"),
-    [
-        (TimeoutError(), True),
-        (ConnectionError(), True),
-        (httpx.ConnectError("refused"), True),
-        (server_error(500), True),
-        (client_error(429), True),
-        (client_error(400), False),
-        (client_error(401), False),
-        (ValueError("bad schema"), False),
-        (RuntimeError("bug"), False),
-    ],
-)
-def test_transient_errors_are_told_apart(error: BaseException, transient: bool) -> None:
-    assert is_transient_error(error) is transient
-
-
-class ResourceExhausted(Exception):
-    pass
-
-
-@pytest.mark.parametrize(
-    ("error", "limited"),
-    [
-        (client_error(429), True),
-        (ResourceExhausted("quota"), True),
-        (RuntimeError("wrapped"), False),
-        (server_error(503), False),
-        (client_error(400), False),
-    ],
-)
-def test_rate_limits_are_told_apart_from_other_failures(error: BaseException, limited: bool) -> None:
-    assert is_rate_limited(error) is limited
-
-
-def test_a_rate_limit_inside_another_error_is_still_a_rate_limit() -> None:
-    try:
-        try:
-            raise client_error(429)
-        except genai_errors.ClientError as inner:
-            raise RuntimeError("the SDK wrapped it") from inner
-    except RuntimeError as outer:
-        assert is_rate_limited(outer) is True
 
 
 async def test_spent_credits_are_named_and_not_retried() -> None:

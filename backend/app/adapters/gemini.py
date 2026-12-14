@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
-import random
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
@@ -13,6 +12,14 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from app.adapters.gemini_failures import (
+    SERVER_ERROR,
+    http_status,
+    is_rate_limited,
+    is_transient_error,
+    refusal_text,
+    retry_operation,
+)
 from app.adapters.gemini_generation import Generation, generation_config
 from app.adapters.gemini_limits import ANSWER_TOO_LONG, OUTPUT_CUT, input_too_long
 from app.ai.contracts import ModelReply
@@ -32,9 +39,6 @@ __all__ = [
     "VERTEX_INLINE_PDF_LIMIT_BYTES",
     "VERTEX_PDF_TOO_LARGE",
     "GeminiClient",
-    "is_rate_limited",
-    "is_transient_error",
-    "retry_operation",
 ]
 
 logger = logging.getLogger(__name__)
@@ -48,46 +52,10 @@ DEFAULT_MAX_RETRIES = 2
 DEFAULT_RETRY_DELAY_SECONDS = 1.0
 UPLOAD_POLL_SECONDS = 1.0
 UPLOAD_POLLS = 30
-SERVER_ERROR = 500
 BAD_REQUEST = 400
 PAYMENT_REQUIRED = 402
-TOO_MANY_REQUESTS = 429
-QUOTA_STATUS = "RESOURCE_EXHAUSTED"
 
-_RETRYABLE_STATUS = frozenset({408, 409, 425, TOO_MANY_REQUESTS})
-_RATE_LIMIT_NAMES = frozenset({"RateLimitError", "TooManyRequests", "ResourceExhausted"})
-_RETRYABLE_NAMES = frozenset(
-    {
-        "APIConnectionError",
-        "APITimeoutError",
-        "RateLimitError",
-        "InternalServerError",
-        "OverloadedError",
-        "ServiceUnavailable",
-        "ServerError",
-        "TooManyRequests",
-        "ResourceExhausted",
-        "DeadlineExceeded",
-        "Unavailable",
-        "TransportError",
-    }
-)
-_TERMINAL_NAMES = frozenset(
-    {
-        "ValidationError",
-        "BadRequestError",
-        "AuthenticationError",
-        "PermissionDeniedError",
-        "NotFoundError",
-        "UnprocessableEntityError",
-        "InvalidArgument",
-        "PermissionDenied",
-        "NotFound",
-        "Unauthenticated",
-    }
-)
 _REFUSAL_FINISH_REASONS = frozenset({"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "MODEL_ARMOR"})
-_NOTHING_SEEN: frozenset[int] = frozenset()
 
 
 class GeminiClient:
@@ -140,7 +108,9 @@ class GeminiClient:
         except (ModelRequestRejected, ModelUnavailable) as error:
             if not _schema_may_be_at_fault(error):
                 raise
-            logger.warning("Gemini schema-constrained call failed (%s); retrying once without the schema", error)
+            logger.warning(
+                "Gemini schema-constrained call failed (%s); retrying once without the schema", refusal_text(error)
+            )
         config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE)
         return await self._generate(contents, config), False
 
@@ -253,91 +223,8 @@ def _sdk_client(settings: Settings) -> genai.Client:
     return genai.Client(api_key=settings.gemini_api_key)
 
 
-async def retry_operation[T](
-    operation: Callable[[], Awaitable[T]],
-    *,
-    name: str,
-    max_retries: int,
-    delay: float,
-    should_retry: Callable[[BaseException], bool] | None = None,
-) -> T:
-    retryable = should_retry or is_transient_error
-    attempt = 0
-    while True:
-        try:
-            return await operation()
-        except Exception as error:
-            if attempt >= max_retries or not retryable(error):
-                raise
-            logger.warning(
-                "model call %s attempt %d of %d failed (%s); retrying",
-                name,
-                attempt + 1,
-                max_retries + 1,
-                type(error).__name__,
-            )
-        await asyncio.sleep(_backoff_delay(delay, attempt))
-        attempt += 1
-
-
-def is_transient_error(error: BaseException) -> bool:
-    return is_rate_limited(error) or _classify(error, _NOTHING_SEEN) is True
-
-
-def is_rate_limited(error: BaseException) -> bool:
-    return _rate_limited(error, _NOTHING_SEEN)
-
-
-def _rate_limited(error: BaseException, seen: frozenset[int]) -> bool:
-    if id(error) in seen:
-        return False
-    if _http_status(error) == TOO_MANY_REQUESTS or getattr(error, "status", None) == QUOTA_STATUS:
-        return True
-    if {kind.__name__ for kind in type(error).__mro__} & _RATE_LIMIT_NAMES:
-        return True
-    seen = seen | {id(error)}
-    return any(_rate_limited(nested, seen) for nested in (error.__cause__, error.__context__) if nested is not None)
-
-
-def _classify(error: BaseException, seen: frozenset[int]) -> bool | None:
-    if id(error) in seen:
-        return None
-    seen = seen | {id(error)}
-    declared = getattr(error, "retryable", None)
-    if isinstance(declared, bool):
-        return declared
-    status = _http_status(error)
-    if status is not None:
-        return status in _RETRYABLE_STATUS or status >= SERVER_ERROR
-    names = {kind.__name__ for kind in type(error).__mro__}
-    if names & _TERMINAL_NAMES:
-        return False
-    if names & _RETRYABLE_NAMES or isinstance(error, (TimeoutError, ConnectionError)):
-        return True
-    for nested in (error.__cause__, error.__context__):
-        verdict = None if nested is None else _classify(nested, seen)
-        if verdict is not None:
-            return verdict
-    return False if isinstance(error, ValueError) else None
-
-
-def _http_status(error: BaseException) -> int | None:
-    for holder in (error, getattr(error, "response", None)):
-        if holder is None:
-            continue
-        for attribute in ("status_code", "status", "code"):
-            value = getattr(holder, attribute, None)
-            if isinstance(value, int) and 100 <= value < 600:
-                return value
-    return None
-
-
-def _backoff_delay(delay: float, attempt: int) -> float:
-    return delay * (2**attempt) * (0.5 + random.random() / 2)
-
-
 def _model_error(error: Exception, name: str) -> ModelError | None:
-    status = _http_status(error)
+    status = http_status(error)
     if is_rate_limited(error):
         return ModelRateLimited(f"Gemini {name} was over its quota ({type(error).__name__}).", status=status)
     if is_transient_error(error):
