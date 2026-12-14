@@ -1,18 +1,25 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useId } from "react";
 import { Button } from "@/components/ui/Button";
 import { useCopy } from "@/hooks/useCopy";
 import { planParts } from "../refinedPlan";
 import { REVIEW_TEXT } from "../strings";
+import { SubHeading } from "./MajorHeading";
 
 const words = REVIEW_TEXT.refined;
 
 export function RefinedPlan({ text }: { text: string }) {
   const copier = useCopy();
+  const headingId = useId();
   return (
-    <div role="group" aria-label={words.title} className="flex flex-col gap-2.5">
-      <span className="text-footnote text-secondary">{words.source}</span>
+    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <SubHeading id={headingId} as="h4">
+          {words.title}
+        </SubHeading>
+        <span className="text-subhead text-secondary">{words.source}</span>
+      </div>
       <p className="m-0 rounded-field border border-dashed border-separator bg-page px-3.5 py-3 whitespace-pre-wrap break-words">
         {planParts(text).map((part, index) =>
           part.placeholder ? (

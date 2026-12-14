@@ -54,6 +54,22 @@ describe("the overview's visit level", () => {
     expect(screen.getByText("· Low decision making")).toBeInTheDocument();
   });
 
+  it("says under the provider's code whether it came from the upload or was read from the note", () => {
+    const { rerender } = render(<OverviewHero em={LOWERED} source="note" />);
+    expect(screen.getByText("Read from the note")).toBeInTheDocument();
+    rerender(<OverviewHero em={LOWERED} source="upload" />);
+    expect(screen.getByText("From the upload")).toBeInTheDocument();
+    rerender(<OverviewHero em={LOWERED} source={null} />);
+    expect(screen.queryByText(/From the upload|Read from the note/)).not.toBeInTheDocument();
+  });
+
+  it("names a visit with no billed visit code as such", () => {
+    const added = finding({ kind: "em", key: "em", action: "add", code_before: null, code_after: "99214" });
+    render(<OverviewHero em={added} source="none" />);
+    expect(screen.getByText("No billed visit code")).toBeInTheDocument();
+    expect(screen.queryByText("Coded by provider")).not.toBeInTheDocument();
+  });
+
   it("marks the billed and the suggested level on the family's ladder", () => {
     render(<LevelScale em={LOWERED} ladder={NURSING} />);
     expect(rung("99307")).toHaveTextContent(/^99307$/);

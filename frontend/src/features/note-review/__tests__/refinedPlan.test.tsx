@@ -36,6 +36,8 @@ describe("the refined assessment and plan", () => {
     render(<RefinedPlan text={TEXT} />);
 
     const section = screen.getByRole("group", { name: "Suggested assessment and plan" });
+    expect(within(section).getByRole("heading", { level: 4, name: "Suggested assessment and plan" })).toBeInTheDocument();
+    expect(within(section).getByText("Written by Bodha")).toBeInTheDocument();
     const marks = section.querySelectorAll("mark");
     expect([...marks].map((mark) => mark.textContent)).toEqual([
       "Missing: [stage not documented] end of missing detail",

@@ -11,12 +11,13 @@ interface DetailRowProps {
   title: ReactNode;
   aside?: ReactNode;
   needsDecision?: boolean;
+  defaultOpen?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }
 
-export function DetailRow({ id, title, aside, needsDecision = false, actions, children }: DetailRowProps) {
-  const [open, setOpen] = useSection(id, needsDecision);
+export function DetailRow({ id, title, aside, needsDecision = false, defaultOpen = false, actions, children }: DetailRowProps) {
+  const [open, setOpen] = useSection(id, needsDecision || defaultOpen);
   const shown = needsDecision ? (
     <>
       <StatusDot tone="warn">{REVIEW_TEXT.details.needsDecision}</StatusDot>

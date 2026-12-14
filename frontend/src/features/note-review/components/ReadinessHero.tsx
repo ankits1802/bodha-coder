@@ -60,7 +60,7 @@ export function ReadinessHero({ detail, score, findings, required }: ReadinessHe
   const facts = [WORDS.findings(findings), required.length > 0 ? WORDS.required(passing(required), required.length) : null].filter(Boolean);
   const summary = detail.analysis?.audit.auditSummary;
   return (
-    <section aria-label={REVIEW_TEXT.tabs.audit} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         {score !== null ? <ScoreRing score={score} /> : null}
         <div className="flex min-w-0 flex-col gap-1">
@@ -69,6 +69,6 @@ export function ReadinessHero({ detail, score, findings, required }: ReadinessHe
         </div>
       </div>
       {summary ? <p className="m-0 text-body leading-relaxed text-label-soft">{summary}</p> : null}
-    </section>
+    </div>
   );
 }

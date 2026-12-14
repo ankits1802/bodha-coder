@@ -6,7 +6,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import type { MeatRow, MeatState } from "../cdiView";
 import { markTone } from "../findings";
 import { REVIEW_TEXT } from "../strings";
-import { CdiHeading } from "./CdiHeading";
+import { MajorHeading } from "./MajorHeading";
 import { MeatMarks, MeatQuotes } from "./MeatElements";
 import { NoDetail } from "./NoDetail";
 import { QuoteList } from "./QuoteButton";
@@ -55,9 +55,9 @@ export function MeatList({ rows }: { rows: MeatRow[] }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <CdiHeading id={headingId} aside={WORDS.meatAcross}>
+      <MajorHeading id={headingId} aside={WORDS.meatAcross}>
         {WORDS.meat}
-      </CdiHeading>
+      </MajorHeading>
       <ul aria-label={WORDS.meatLabel} className="m-0 list-none border-b border-hairline p-0">
         {rows.map((row) => (
           <Condition key={row.finding.key} row={row} />

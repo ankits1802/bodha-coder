@@ -4,7 +4,7 @@ import { CrossMark } from "@/components/ui/CrossMark";
 import { SCORE_MAX } from "../auditView";
 import type { Necessity } from "../cdiView";
 import { REVIEW_TEXT } from "../strings";
-import { CdiHeading } from "./CdiHeading";
+import { MajorHeading } from "./MajorHeading";
 
 const WORDS = REVIEW_TEXT.cdi;
 
@@ -33,7 +33,7 @@ export function NecessityHero({ necessity, score }: { necessity: Necessity | nul
     <div className="flex flex-wrap items-start justify-between gap-6">
       {necessity ? (
         <section aria-labelledby={headingId} className="flex min-w-0 flex-[1_1_22rem] flex-col gap-2.5">
-          <CdiHeading id={headingId}>{WORDS.necessity}</CdiHeading>
+          <MajorHeading id={headingId}>{WORDS.necessity}</MajorHeading>
           <div className="flex items-center gap-3.5">
             <Verdict necessity={necessity} />
             <p className="m-0 font-display text-large-title leading-none font-semibold tracking-headline">{necessity.met ? WORDS.met : WORDS.notMet}</p>

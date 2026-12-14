@@ -1,84 +1,67 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
+import { FIX_ORDER } from "@/components/shared/fixOrder";
+import { askableQuestions } from "@/components/shared/noteQuestions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import type { FixGroup } from "@/lib/api/types";
-import { askableQuestions } from "@/components/shared/noteQuestions";
 import { shownChoice } from "../decisionFlow";
-import { FIX_GROUPS, fixTally, fixesIn, noteFixes } from "../fixChoices";
+import { fixTally, noteFixes, type FixTally } from "../fixChoices";
+import { hasProviderNotes, providerNotes } from "../fixSections";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
-import { FixRow } from "./FixRow";
-import { QuestionCard } from "./QuestionCard";
+import { FixGroupFor } from "./FixGroups";
+import { MAJOR_HEADING } from "./MajorHeading";
+import { ProviderCodeCard } from "./ProviderCodeCard";
 import { QuestionTools, hasQuestionTools } from "./QuestionTools";
 
 const WORDS = REVIEW_TEXT.fix;
 
-function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  const headingId = useId();
+interface FixHeaderProps extends Pick<ReviewTabProps, "detail" | "onEditCodes"> {
+  headingId: string;
+  tally: FixTally;
+}
+
+function FixHeader({ headingId, tally, detail, onEditCodes }: FixHeaderProps) {
   return (
-    <section aria-labelledby={headingId} className="flex flex-col">
-      <div className="flex items-baseline justify-between gap-3 border-b border-separator pb-2">
-        <h3 id={headingId} className="m-0 font-sans text-headline font-semibold">
-          {title}
-        </h3>
-        <span className="text-subhead text-secondary tabular-nums">{count}</span>
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h2 id={headingId} className={MAJOR_HEADING}>
+          {WORDS.title}
+        </h2>
+        {tally.total > 0 ? <span className="text-body text-secondary tabular-nums">{WORDS.included(tally.included, tally.total)}</span> : null}
       </div>
-      <ul className="m-0 list-none border-b border-hairline p-0 [&>li:first-child>div]:border-t-0">{children}</ul>
-    </section>
+      <ProviderCodeCard detail={detail} onAdd={onEditCodes} />
+    </div>
   );
 }
 
-export function FixTab({ detail, groups, decision, questions, permissions, fixes }: ReviewTabProps) {
+export function FixTab(props: ReviewTabProps) {
+  const { detail, groups, questions, fixes } = props;
   const headingId = useId();
   const rows = groups.questions;
-  const items = noteFixes(detail);
-  const tally = fixTally(items, {
+  const tally = fixTally(noteFixes(detail), {
     total: rows.length,
     included: rows.filter((row) => shownChoice(row.finding) === "ask").length,
     toSend: askableQuestions(detail.findings, detail.requests).length,
   });
   const tools = hasQuestionTools(detail, questions, tally.toSend);
+  const listed = tally.total > 0 || hasProviderNotes(providerNotes(detail));
   return (
     <div className="flex flex-col gap-8">
-      {tally.total > 0 ? (
+      {listed ? (
         <section aria-labelledby={headingId} className="flex flex-col gap-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id={headingId} className="m-0 font-display text-title font-bold tracking-headline">
-              {WORDS.title}
-            </h2>
-            <span className="text-body text-secondary tabular-nums">{WORDS.included(tally.included, tally.total)}</span>
-          </div>
+          <FixHeader headingId={headingId} tally={tally} detail={detail} onEditCodes={props.onEditCodes} />
           {fixes.error ? <InlineAlert tone="bad">{fixes.error}</InlineAlert> : null}
-          {rows.length > 0 ? (
-            <Group title={WORDS.groups.questions} count={rows.length}>
-              {rows.map((row) => (
-                <QuestionCard key={row.finding.key} finding={row.finding} decision={decision} texts={detail.texts} />
-              ))}
-            </Group>
-          ) : null}
-          {FIX_GROUPS.map((group: FixGroup) => {
-            const shown = fixesIn(items, group);
-            if (shown.length === 0) return null;
-            return (
-              <Group key={group} title={WORDS.groups[group]} count={shown.length}>
-                {shown.map((item) => (
-                  <FixRow
-                    key={item.key}
-                    item={item}
-                    detail={detail}
-                    busy={fixes.savingKey === item.key}
-                    onToggle={permissions.ask ? () => fixes.toggle(item) : null}
-                  />
-                ))}
-              </Group>
-            );
-          })}
+          <div className="flex flex-col gap-3">
+            {FIX_ORDER.map((section) => (
+              <FixGroupFor key={section} section={section} props={props} />
+            ))}
+          </div>
         </section>
       ) : null}
       {tools ? <QuestionTools detail={detail} tools={questions} count={tally.toSend} /> : null}
-      {tally.total === 0 && !tools ? <EmptyState size="sm" title={REVIEW_TEXT.nothingHere} /> : null}
+      {!listed && !tools ? <EmptyState size="sm" title={REVIEW_TEXT.nothingHere} /> : null}
     </div>
   );
 }

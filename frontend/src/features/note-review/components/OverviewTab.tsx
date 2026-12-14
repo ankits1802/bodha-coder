@@ -4,12 +4,12 @@ import { useState } from "react";
 import type { SameVisitNote } from "@/lib/api/types";
 import { blockers } from "../reviewTabs";
 import type { ReviewTabProps } from "../tabProps";
+import { AuditSection } from "./AuditSection";
 import { ChangesSection } from "./DecisionSections";
 import { DecisionNeeded } from "./DecisionNeeded";
 import { LevelScale } from "./LevelScale";
 import { EvidenceRow, NoteComment } from "./OverviewSections";
 import { OverviewHero } from "./OverviewHero";
-import { ReadinessSummary } from "./ReadinessSummary";
 import { SeparateVisitsDialog } from "./SameVisitItem";
 import { VisitWhy } from "./VisitWhy";
 
@@ -32,15 +32,19 @@ export function OverviewTab(props: ReviewTabProps) {
   return (
     <div className="flex flex-col gap-9">
       <OverviewDecisions {...props} />
-      {em ? <OverviewHero em={em} /> : null}
+      {em ? <OverviewHero em={em} source={detail.note.billed_source ?? null} /> : null}
       {em ? <VisitWhy em={em} /> : null}
       {em && detail.visit_ladder ? <LevelScale em={em} ladder={detail.visit_ladder} /> : null}
-      <div className="border-b border-hairline empty:hidden">
+      <div className="flex flex-col gap-4 empty:hidden">
         <ChangesSection {...props} />
-        {em ? <EvidenceRow em={em} inChanges={inChanges} /> : null}
+        {em ? (
+          <div className="border-b border-hairline empty:hidden">
+            <EvidenceRow em={em} inChanges={inChanges} />
+          </div>
+        ) : null}
       </div>
       <NoteComment />
-      <ReadinessSummary detail={detail} onOpen={() => props.onTab("audit")} />
+      <AuditSection detail={detail} groups={groups} />
     </div>
   );
 }

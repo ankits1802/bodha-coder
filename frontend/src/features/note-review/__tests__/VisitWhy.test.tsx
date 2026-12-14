@@ -17,29 +17,32 @@ function row(name: RegExp): HTMLElement {
 }
 
 describe("why the visit level", () => {
-  it("leads with the reasoning and Bodha's own reading, then one folded row per table with its verdict against the billed level", () => {
+  it("leads with the reasoning and Bodha's own reading, then one open row per table with its verdict against the billed level", () => {
     render(<VisitWhy em={UPCODED} />);
-    expect(screen.getByRole("heading", { name: "Why 99308" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Why 99308" })).toHaveClass("text-heading-accent", "font-bold");
     expect(screen.getByText("Billed 99309; the note supports 99308 because the verified decision making is Low.")).toBeInTheDocument();
     expect(screen.getByText("Bodha's reading of the note gave 99309, above what the verified decision making supports")).toBeInTheDocument();
     expect(row(TABLES.problems)).toHaveAttribute("aria-expanded", "true");
     expect(row(TABLES.problems)).toHaveTextContent("Required component present");
-    expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "false");
+    expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "true");
+    expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
+    expect(row(/^What 99309 needs/)).toHaveAttribute("aria-expanded", "false");
+    expect(row(/^Rules and alternatives/)).toHaveAttribute("aria-expanded", "false");
     expect(row(TABLES.data)).toHaveTextContent("Required component absent");
     expect(row(TABLES.data)).toHaveTextContent("Straightforward");
     expect(screen.getByText("Hypertension")).toBeInTheDocument();
     expect(screen.getByText("· chronic, stable")).toBeInTheDocument();
   });
 
-  it("opens a table to what counted, what did not and why, and the quotes Bodha could not find", async () => {
+  it("shows each table's counted items, what did not count and why, and the quotes Bodha could not find, and folds a table on request", async () => {
     const user = userEvent.setup();
     render(<VisitWhy em={UPCODED} />);
+    expect(screen.getByText("Nursing notes")).toBeVisible();
+    expect(screen.getByText("· not counted: the facility's own record, not an outside note")).toBeVisible();
+    expect(screen.getByText("CBC: “CBC reviewed, normal”")).toBeVisible();
+    expect(screen.getByText("· counted as Low: no effect assessed, so low risk")).toBeVisible();
     await user.click(row(TABLES.data));
-    expect(screen.getByText("Nursing notes")).toBeInTheDocument();
-    expect(screen.getByText("· not counted: the facility's own record, not an outside note")).toBeInTheDocument();
-    expect(screen.getByText("CBC: “CBC reviewed, normal”")).toBeInTheDocument();
-    await user.click(row(TABLES.risk));
-    expect(screen.getByText("· counted as Low: no effect assessed, so low risk")).toBeInTheDocument();
+    expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "false");
   });
 
   it("for a reading made before the coders' verdicts, calls a table not required once two others meet the billed level", () => {

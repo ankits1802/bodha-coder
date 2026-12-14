@@ -1,5 +1,6 @@
-import type { AnalysisView, CodingComplianceCheck, NoteDetail } from "@/lib/api/types";
+import type { AnalysisView, CodingComplianceCheck, NoteDetail, NoteDocumentation } from "@/lib/api/types";
 import { textValue } from "./findings";
+import { REVIEW_TEXT } from "./strings";
 
 export type CheckState = "pass" | "fail" | "warn";
 
@@ -8,12 +9,32 @@ export interface CheckLine {
   label: string;
   state: CheckState;
   note: string | null;
+  flag?: string | null;
 }
 
 type Audit = AnalysisView["audit"];
 
 const CODING_STATES: Record<CodingComplianceCheck["status"], CheckState> = { Pass: "pass", Fail: "fail", Warning: "warn" };
+const ROS_ELEMENT = "review of systems";
+const EXAM_ELEMENT = "physical exam";
+const WORDS = REVIEW_TEXT.readiness;
 export const SCORE_MAX = 100;
+
+function names(label: string, element: string): boolean {
+  return label.trim().toLowerCase().startsWith(element);
+}
+
+export function documentationFlag(label: string, documentation: NoteDocumentation | null): string | null {
+  if (documentation === null) return null;
+  if (names(label, ROS_ELEMENT)) return documentation.ros?.minimal ? WORDS.rosMinimal : null;
+  if (!names(label, EXAM_ELEMENT) || !documentation.exam) return null;
+  const { count, vitals_only: vitalsOnly } = documentation.exam;
+  return [WORDS.examSystems(count), ...vitalsOnly.map(WORDS.vitalsOnly)].join(" · ");
+}
+
+export function flaggedLines(lines: CheckLine[], documentation: NoteDocumentation | null): CheckLine[] {
+  return lines.map((line) => ({ ...line, flag: documentationFlag(line.label, documentation) }));
+}
 
 export function requiredLines(audit: Audit | null | undefined): CheckLine[] {
   return (audit?.requiredElements ?? []).map((item) => ({

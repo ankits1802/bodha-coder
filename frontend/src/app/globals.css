@@ -76,6 +76,7 @@
   --color-scrim: rgba(29, 29, 31, 0.32);
   --color-primary: #3A2470;
   --color-primary-hover: #2D1B59;
+  --color-heading-accent: #3A2470;
   --color-disabled: #C7C7CC;
   --color-focus: #1D1D1F;
   --color-inverse: #1D1D1F;
@@ -235,6 +236,7 @@
       --color-scrim: rgba(0, 0, 0, 0.6);
       --color-primary: #7357CC;
       --color-primary-hover: #664CBA;
+      --color-heading-accent: #B7A4F0;
       --color-disabled: #3A3A3C;
       --color-focus: #F5F5F7;
       --color-inverse: #F5F5F7;

@@ -1,34 +1,17 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { CodeLinkingOpportunity, Finding } from "@/lib/api/types";
-import { codeLinks, type MeatRow } from "../cdiView";
+import { codeLinks } from "../cdiView";
 import { SECTIONS } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { BilledSection, RiskSection, SupportedSection } from "./DecisionSections";
 import { DetailRow } from "./DetailRow";
-import { GuidanceSection, MipsDetail, PlanSection } from "./DetailSections";
+import { MipsDetail } from "./DetailSections";
 import { GapRow } from "./GuidanceRows";
-import { CdiHeading } from "./CdiHeading";
+import { MajorHeading } from "./MajorHeading";
 import { ClaimChecksSection, DaySection } from "./RemoteSections";
 
 const WORDS = REVIEW_TEXT.cdi;
-
-function EducationSection({ rows }: { rows: MeatRow[] }) {
-  const taught = rows.filter((row) => row.meat !== null);
-  if (taught.length === 0) return null;
-  return (
-    <DetailRow id={SECTIONS.education} title={WORDS.education} aside={WORDS.conditions(taught.length)}>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {taught.map((row) => (
-          <li key={row.finding.key} className="flex flex-col gap-0.5">
-            <span className="font-medium">{row.finding.title}</span>
-            <span className="text-body text-label-soft">{row.meat}</span>
-          </li>
-        ))}
-      </ul>
-    </DetailRow>
-  );
-}
 
 function LinkItem({ link }: { link: CodeLinkingOpportunity }) {
   return (
@@ -48,7 +31,7 @@ function LinkItem({ link }: { link: CodeLinkingOpportunity }) {
 function LinksSection({ links }: { links: CodeLinkingOpportunity[] }) {
   if (links.length === 0) return null;
   return (
-    <DetailRow id={SECTIONS.links} title={WORDS.links} aside={WORDS.linksAside(links.length)}>
+    <DetailRow id={SECTIONS.links} title={WORDS.links} aside={WORDS.linksAside(links.length)} defaultOpen>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {links.map((link, index) => (
           <LinkItem key={`${link.diagnosis}-${index}`} link={link} />
@@ -58,34 +41,61 @@ function LinksSection({ links }: { links: CodeLinkingOpportunity[] }) {
   );
 }
 
-export function GapList({ gaps }: { gaps: Finding[] }) {
+function CdiSection({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <CdiHeading id={headingId}>{WORDS.gaps}</CdiHeading>
+      <MajorHeading id={headingId} aside={aside}>
+        {title}
+      </MajorHeading>
+      {children}
+    </section>
+  );
+}
+
+export function GapList({ gaps }: { gaps: Finding[] }) {
+  return (
+    <CdiSection title={WORDS.gaps}>
       <div className="border-b border-hairline">
         {gaps.map((gap) => (
           <GapRow key={gap.key} gap={gap} />
         ))}
       </div>
-    </section>
+    </CdiSection>
   );
 }
 
-export function CdiDetails(props: ReviewTabProps & { meat: MeatRow[] }) {
+export function GuidanceSection({ detail }: Pick<ReviewTabProps, "detail">) {
+  const guidance = detail.analysis?.cdi.summaryGuidance?.trim();
+  if (!guidance) return null;
+  return (
+    <CdiSection title={REVIEW_TEXT.details.guidance}>
+      <p className="m-0 text-body-lg leading-relaxed text-label-soft">{guidance}</p>
+    </CdiSection>
+  );
+}
+
+export function ClaimSection(props: ReviewTabProps) {
   const { detail } = props;
   return (
-    <section aria-label={WORDS.moved} className="border-b border-hairline">
-      <EducationSection rows={props.meat} />
-      <PlanSection detail={detail} />
+    <CdiSection title={WORDS.claims}>
+      <div className="border-b border-hairline">
+        {detail.analysis ? <ClaimChecksSection noteId={detail.note.id} claim={detail.claim} /> : null}
+        <DaySection noteId={detail.note.id} />
+        <BilledSection {...props} />
+      </div>
+    </CdiSection>
+  );
+}
+
+export function CdiDetails(props: ReviewTabProps) {
+  const { detail } = props;
+  return (
+    <section aria-label={WORDS.moved} className="border-b border-hairline empty:hidden">
       <LinksSection links={codeLinks(detail)} />
-      <GuidanceSection detail={detail} />
-      <DaySection noteId={detail.note.id} />
-      {detail.analysis ? <ClaimChecksSection noteId={detail.note.id} claim={detail.claim} /> : null}
       <RiskSection {...props} />
       <MipsDetail findings={detail.findings} />
       <SupportedSection {...props} />
-      <BilledSection {...props} />
     </section>
   );
 }
