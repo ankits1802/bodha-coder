@@ -108,13 +108,13 @@ line; their date is the commit that added them.
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
 | [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md), [0113](0113-bulk-audit.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md) |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md), [0113](0113-bulk-audit.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0122](0122-review-queue-batches.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md), [0110](0110-visit-level-fixes-of-12-december.md), [0112](0112-note-review-after-12-december.md) |
 | [0105](0105-quotes-placed-in-part-on-the-pdf.md) | Quotes placed in part on the PDF | 2026-12-09 | current |
 | [0106](0106-whats-missing-for-the-provider.md) | What's missing on the provider's page and email, and 99310 supported as 99309 is accept only | 2026-12-09 | amended by [0104](0104-note-review-in-four-tabs.md), [0112](0112-note-review-after-12-december.md), [0118](0118-review-and-provider-fixes.md) |
-| [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
+| [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | amended by [0122](0122-review-queue-batches.md) |
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | amended by [0112](0112-note-review-after-12-december.md) |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | amended by [0113](0113-bulk-audit.md) |
 | [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md) |
@@ -126,6 +126,7 @@ line; their date is the commit that added them.
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
 | [0117](0117-engine-fixes-after-review.md) | Engine fixes after review: no level raised without evidence, the coders' rows behind one setting, and paid model output kept | 2026-12-13 | current |
 | [0118](0118-review-and-provider-fixes.md) | Review and provider fixes: Doesn't apply, Leave out kept on the server, Read again after a prompt change, and the second design pass | 2026-12-13 | current |
+| [0122](0122-review-queue-batches.md) | The review queue in batches: one upload run is one named batch | 2026-12-14 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

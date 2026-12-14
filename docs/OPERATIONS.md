@@ -609,6 +609,21 @@ Audited notes are never billed: `audited` is not a status any billing, export or
 trigger of 0047 still refuses a claim, an export line or a request for a project note. To see a project's verdicts:
 `SELECT reason, count(*) FROM audit_verdicts WHERE project_id = :id GROUP BY reason`.
 
+## Migration 0050: batch names
+
+0050 creates `upload_runs`, the review queue's batches ([0122](decisions/0122-review-queue-batches.md)), in one
+transaction under a 30-second lock timeout: the table with its unique index on a system run's channel and practice
+day, one run written for every upload run already in `batches` (`DISTINCT ON (upload_run)`, so its time is its
+first batch's, read from `batches` and `notes` once), then the triggers `bodha_stamp`, `bodha_no_delete`,
+`bodha_write_once` (every column but `name`) and `bodha_no_truncate`, `SELECT, INSERT` and `UPDATE (name)` for the
+runtime role, and its purge step before the bulk audit projects'. It adds nothing to `batches` and locks no table
+the app writes beyond the share lock of the read. Its downgrade stops while a batch has a stored name. Intake notes
+taken before 0050 stay under Earlier notes.
+
+To see a practice's batches: `SELECT id, channel, day, name, created_at FROM upload_runs WHERE practice_id = :id
+ORDER BY created_at DESC`. To see which batch a note is in: `SELECT b.upload_run FROM notes n JOIN batches b ON
+b.id = n.batch_id WHERE n.id = :note`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

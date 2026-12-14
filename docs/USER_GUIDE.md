@@ -88,9 +88,10 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - Void any note that is not being read, and **Restore** a voided note (both ask for a reason). Coders can
   void only notes Bodha has not read yet. A note with an open provider request must have the request
   cancelled first.
-- Void a whole batch uploaded by mistake: on **Upload notes**, under **Recent uploads**, open the **···** menu of
-  the batch and choose **Void batch…**, pick the reason (**Uploaded by mistake**, **Wrong provider or date** or
-  **Uploaded twice**) and press **Void N notes**. Every note of the batch is voided as one note is, and kept; a
+- Void a whole batch uploaded by mistake: in the **Review queue**, open the batch's **···** menu and choose
+  **Void all N notes…**, which voids every note of the upload; or, on **Upload notes**, under **Recent uploads**,
+  open the **···** menu of one provider's day and choose **Void batch…**. Then pick the reason (**Uploaded by
+  mistake**, **Wrong provider or date** or **Uploaded twice**) and press **Void N notes**. Every note of the batch is voided as one note is, and kept; a
   note being read, already exported or with an open provider request is left alone and counted after the void,
   so you can deal with it and void it on its own. Before you void, the dialog says how many notes are already
   exported and how many are approved; **Void N notes** counts only the notes not exported. Each voided note can
@@ -278,16 +279,31 @@ in each colour and opens the queue on that colour's sample panel (compliance see
 
 ### Review queue
 
+- The queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
+  day ("Casey's batch · 14 Dec"), and notes Bodha took in by itself make one batch a day for each way they came
+  ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
+  **Earlier notes**. Each batch's row shows how many notes it holds, how many are ready, still being read or
+  could not be read. One batch is open and the others are folded: the one you came back to from a note, else the
+  newest batch with a note ready. Press a batch's row to open it; press the open one to fold it.
+- **Review this batch** opens the first note of that batch that is ready to review. The batch's **···** menu
+  offers **Rename batch** (to the person who uploaded it, admins and coders) and, for admins, **Void all N
+  notes…** (see [Work only admins can do](#work-only-admins-can-do)).
+- **Suggested** starts with the visit code Bodha supports, in a dark chip, then the other codes, with the
+  estimated change under them.
+- A note that could not be read says **Couldn't read** and why ("timed out"); **Read again** sends it to be read
+  again.
+- From a note, the link at the top of the note ("‹ Casey's batch · 14 Dec") takes you back to its batch.
 - **Show notes** picks a list: **All**, **Ready to approve**, **Needs a coder**, **Questions to send**,
   **Waiting on provider** or **Compliance**, each with its count.
 - **Views**: your built-in view is **My work** (notes assigned to you). **Save view** keeps the current
   filters under a name; **Saved views** deletes one.
 - Filters: **Search**, **Visit level** (**Every level**, **Level correct** in green, **Billed lower** in
   orange, **Billed higher** in red, each with its count), **Provider**, **Assigned** (**Anyone**, **Mine**,
-  **Unassigned**) and **Sort** (**Due date** or **Dollar impact**). Each row shows its colour under the
+  **Unassigned**), **Batch** (**Every batch**, or the batch to open; a saved view keeps it) and **Sort**
+  (**Due date** or **Dollar impact**). Each row shows its colour under the
   status, and Today counts each colour under **By visit level**.
-- **Review next** opens the first note ready to review. In **Ready to approve**, **Approve all N**
-  approves every note on the page whose codes match the note; a note that has left **Ready to approve** since
+- **Review next** opens the first note ready to review in the open batch. In **Ready to approve**, **Approve
+  all N** approves every note on the open batch's page whose codes match the note; a note that has left **Ready to approve** since
   the page loaded is counted as left for review one by one.
 - Tick notes to act on several at once: **Approve N**, **Assign to…** (to yourself), **Void N** (notes
   Bodha has not read) and **Clear**. **Undo** in the message puts approved notes back.

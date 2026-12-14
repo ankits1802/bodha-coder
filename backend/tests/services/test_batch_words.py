@@ -21,7 +21,7 @@ def _actor(role: str, user_id: str = "user-2"):
 
 
 def test_an_upload_is_named_for_the_first_name_of_its_uploader_on_the_practice_day():
-    assert batch_name(_run("upload"), "Ankit Kumar", CHICAGO) == "Ankit's batch · 14 Dec"
+    assert batch_name(_run("upload"), "Casey Lin", CHICAGO) == "Casey's batch · 14 Dec"
     assert batch_name(_run("upload"), "Adam", ZoneInfo("Asia/Kolkata")) == "Adam's batch · 15 Dec"
 
 
@@ -34,7 +34,7 @@ def test_a_day_of_notes_bodha_took_in_itself_is_named_for_its_channel_and_day(ch
 
 
 def test_a_stored_name_wins_and_an_unknown_uploader_still_names_the_day():
-    assert batch_name(_run("upload", name="Monday rounds"), "Ankit Kumar", CHICAGO) == "Monday rounds"
+    assert batch_name(_run("upload", name="Monday rounds"), "Casey Lin", CHICAGO) == "Monday rounds"
     assert batch_name(_run("upload"), None, CHICAGO) == "Batch · 14 Dec"
 
 
