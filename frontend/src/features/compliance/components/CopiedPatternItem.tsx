@@ -19,7 +19,7 @@ export function CopiedPatternItem({ pattern, providerId }: CopiedPatternItemProp
   const detailId = useId();
   return (
     <li>
-      <FoldButton open={open} controls={detailId} onToggle={() => setOpen(!open)} className="py-3 pr-4.5 pl-8">
+      <FoldButton open={open} controls={detailId} onToggle={() => setOpen(!open)} className="py-3 pr-inset pl-8">
         <span className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
           <span className="font-semibold">{words.sections[pattern.section]}</span>
           <span className="text-subhead text-secondary">{patternFacts(pattern).join(" · ")}</span>

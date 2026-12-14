@@ -22,7 +22,7 @@ function PatternBody({ detail }: { detail: PatternDetail }) {
     if (outcome.ok) setApproved(true);
   }
   return (
-    <div className="flex flex-col gap-3 border-t border-hairline py-3.5 pr-4.5 pl-8">
+    <div className="flex flex-col gap-3 border-t border-hairline py-3.5 pr-inset pl-8">
       <figure className="m-0 rounded-field bg-muted-panel px-3.5 py-2.5">
         <figcaption className="text-caption text-secondary">{words.passage}</figcaption>
         <p className="m-0 whitespace-pre-wrap break-words">{detail.passage}</p>

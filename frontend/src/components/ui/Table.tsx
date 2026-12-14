@@ -39,14 +39,14 @@ export function Th({ className = "", wrap = false, ...rest }: ThProps) {
   return (
     <th
       scope="col"
-      className={`border-b border-separator px-3 py-2.75 text-left first:pl-4 last:pr-4 text-caption font-medium text-secondary ${wrap ? "min-w-16" : "whitespace-nowrap"} ${className}`}
+      className={`border-b border-separator px-3 py-2.75 text-left first:pl-inset last:pr-inset text-caption font-medium text-secondary ${wrap ? "min-w-16" : "whitespace-nowrap"} ${className}`}
       {...rest}
     />
   );
 }
 
 export function Td({ className = "", ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={`border-b border-hairline px-3 py-3 align-middle first:pl-4 last:pr-4 ${className}`} {...rest} />;
+  return <td className={`border-b border-hairline px-3 py-3 align-middle first:pl-inset last:pr-inset ${className}`} {...rest} />;
 }
 
 interface RowProps extends HTMLAttributes<HTMLTableRowElement> {
@@ -64,7 +64,7 @@ export function GroupRow({ colSpan, children }: { colSpan: number; children: Rea
       <th
         scope="colgroup"
         colSpan={colSpan}
-        className="border-b border-hairline bg-group-row px-4 py-2 text-left text-caption font-semibold text-secondary"
+        className="border-b border-hairline bg-group-row px-inset py-2 text-left text-caption font-semibold text-secondary"
       >
         {children}
       </th>

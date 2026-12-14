@@ -10,7 +10,7 @@ interface PanelProps extends HTMLAttributes<HTMLElement> {
 
 const INSETS: Record<PanelInset, string> = {
   none: "",
-  card: "px-5 py-4.5",
+  card: "px-inset py-4.5",
   statement: "px-7 py-9",
 };
 
@@ -30,7 +30,7 @@ interface PanelHeaderProps {
 
 export function PanelHeader({ title, actions, level: Heading = "h2" }: PanelHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-inset pt-4 pb-3">
       <Heading className="m-0 font-sans text-headline font-semibold tracking-headline">{title}</Heading>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

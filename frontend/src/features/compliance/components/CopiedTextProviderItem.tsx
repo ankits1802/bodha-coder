@@ -23,7 +23,7 @@ function ProviderLists({ row }: { row: CopiedTextProvider }) {
         </ul>
       ) : null}
       {row.outside_ai_notes.length > 0 ? (
-        <ul aria-label={words.outsideAiLabel(row.provider_name)} className={`${LIST} py-0 pr-4.5 pl-8`}>
+        <ul aria-label={words.outsideAiLabel(row.provider_name)} className={`${LIST} py-0 pr-inset pl-8`}>
           {row.outside_ai_notes.map((note) => (
             <CopiedNoteRow key={note.id} note={note} />
           ))}

@@ -11,7 +11,7 @@ interface InboxRowProps {
 }
 
 const BODY = "flex items-start gap-3";
-const ROW = `${BODY} px-4.5 py-3.5`;
+const ROW = `${BODY} px-inset py-3.5`;
 
 function RowBody({ entry }: { entry: InboxEntry }) {
   const unread = isUnread(entry);

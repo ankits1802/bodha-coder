@@ -24,7 +24,7 @@ function DayRow({ day }: { day: ProviderDay }) {
       {first ? (
         <LinkRow href={noteHref(first.id)}>{content}</LinkRow>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5">{content}</div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-inset py-3.5">{content}</div>
       )}
     </li>
   );

@@ -54,7 +54,7 @@ export function MyNoteRows({ kind, rows }: MyNoteRowsProps) {
         }
       />
       {rows.length === 0 ? (
-        <p className="m-0 px-4.5 pb-4 text-body text-secondary">{EMPTY[kind]}</p>
+        <p className="m-0 px-inset pb-4 text-body text-secondary">{EMPTY[kind]}</p>
       ) : (
         <ul className="m-0 list-none p-0">
           {rows.map((row) => (

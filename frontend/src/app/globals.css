@@ -168,6 +168,7 @@
   --radius-float: 16px;
   --radius-feature: 24px;
   --spacing-fade: 2rem;
+  --spacing-inset: 1rem;
 
   --shadow-panel: 0 0 0 1px color-mix(in srgb, var(--color-shade) 6%, transparent), 0 2px 6px color-mix(in srgb, var(--color-shadow) 3%, transparent);
   --shadow-segment-on: 0 1px 3px color-mix(in srgb, var(--color-shadow) 12%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--color-shade) 4%, transparent);

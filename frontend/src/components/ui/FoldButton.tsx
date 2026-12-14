@@ -17,7 +17,7 @@ interface FoldIconButtonProps {
   onToggle: () => void;
 }
 
-export function FoldButton({ open, controls, onToggle, className = "px-4.5 py-3.5", children }: FoldButtonProps) {
+export function FoldButton({ open, controls, onToggle, className = "px-inset py-3.5", children }: FoldButtonProps) {
   return (
     <button
       type="button"
