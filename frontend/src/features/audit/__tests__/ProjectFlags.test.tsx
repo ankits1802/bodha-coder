@@ -37,6 +37,19 @@ describe("a project's flags", () => {
     expect(screen.getByRole("button", { name: /99310 share/ })).toHaveTextContent("Above practice · Of this provider's visits · practice 18%");
   });
 
+  it("gives each approved rule a card with the notes it flags, and leaves proposed rules out", () => {
+    const source = "Look for phone visits.";
+    const rules = [
+      { id: "r1", kind: "exam_systems_below" as const, params: { count: 3 }, source, status: "approved" as const, hits: 12 },
+      { id: "r2", kind: "ros_minimal" as const, params: {}, source, status: "proposed" as const, hits: 0 },
+    ];
+    render(<ProjectFlags flags={FLAGS} rules={rules} />);
+    expect(screen.getByText("Exam covers fewer than 3 organ systems")).toBeInTheDocument();
+    expect(screen.getByText("12 notes")).toBeInTheDocument();
+    expect(screen.getByText("Physical examination · Systems < 3")).toBeInTheDocument();
+    expect(screen.queryByText("Review of systems is one line or missing")).not.toBeInTheDocument();
+  });
+
   it("opens a flag as an accordion with a down chevron", async () => {
     render(<ProjectFlags flags={FLAGS} />);
     const seen = screen.getByRole("button", { name: /Patients seen often/ });

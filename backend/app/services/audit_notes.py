@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.core.plurals import counted
 from app.models import Note, Suggestion
-from app.models.quality import AuditProject
+from app.models.quality import AuditProject, AuditRuleHit
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.models.tables import AUDITED
 from app.services.audit_log import record_access
@@ -51,6 +51,7 @@ class NoteChoice:
     outcome: str = ALL_OUTCOMES
     code: str | None = None
     offset: int = 0
+    rule: str | None = None
 
 
 async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice: NoteChoice) -> dict[str, Any]:
@@ -122,6 +123,11 @@ def _chosen(project: AuditProject, choice: NoteChoice) -> Select[tuple[object, .
         conditions.append(and_(rows.c.read, rows.c.outcome == group))
     if choice.code is not None:
         conditions.append(rows.c.billed == choice.code)
+    if choice.rule is not None:
+        hits = select(AuditRuleHit.note_id).where(
+            AuditRuleHit.project_id == project.id, AuditRuleHit.rule_id == choice.rule
+        )
+        conditions.append(rows.c.note_id.in_(hits))
     return select(rows).where(*conditions)
 
 

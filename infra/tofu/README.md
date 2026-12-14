@@ -50,6 +50,12 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
    `https://www.<domain>/api/auth/<provider>/callback` to each sign-in provider and force a new
    deployment.
 
+## Google Drive
+
+Create the Secrets Manager entry `bodha/staging/google-picker-api-key` by hand first (a plain string; tofu only
+reads it), then set `google_picker_app_id` to the Cloud project number and apply. Empty leaves Google Drive off.
+The console steps: "Google Drive: set up the Picker" in `docs/OPERATIONS.md`.
+
 ## Billing
 
 Follow "Set up Stripe and PayPal" in `docs/DEPLOY.md`, then put the keys in Secrets Manager before

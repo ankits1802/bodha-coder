@@ -7,7 +7,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
-import { getAuditProject, getAuditProjectReview } from "@/lib/api/audits";
+import { getAuditProject, getAuditProjectReview, getProjectRules } from "@/lib/api/audits";
 import type { AuditProjectDetail, CoderImport } from "@/lib/api/types";
 import { AUDIT_PATH } from "@/lib/paths";
 import { canReach } from "@/lib/roles";
@@ -36,6 +36,8 @@ function Review({ projectId, version }: { projectId: string; version: number }) 
 
 function ProjectBody({ project, version, onChanged }: { project: AuditProjectDetail; version: number; onChanged: () => void }) {
   const [imported, setImported] = useState<CoderImport | null>(null);
+  const loaded = useRemote(`audit-rules:${project.id}:${version}`, () => getProjectRules(project.id));
+  const rules = loaded.state.status === "success" ? loaded.state.data.rules : [];
   return (
     <>
       <ProjectHeader
@@ -50,8 +52,8 @@ function ProjectBody({ project, version, onChanged }: { project: AuditProjectDet
       <ProjectProgress project={project} />
       <Review projectId={project.id} version={version} />
       <ProjectFigures project={project} />
-      <ProjectFlags flags={project.flags} />
-      <ProjectNotes projectId={project.id} codes={project.codes} version={version} />
+      <ProjectFlags flags={project.flags} rules={rules} />
+      <ProjectNotes projectId={project.id} codes={project.codes} version={version} rules={rules} />
     </>
   );
 }

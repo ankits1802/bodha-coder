@@ -17,7 +17,7 @@ everyone shares, is in [Shared by everyone](#shared-by-everyone).
 | Role, as the app shows it | What it is for | Main screens |
 |---|---|---|
 | Admin | Runs the practice: setup, team, plan and security. Can also do every review and billing task | Today, Inbox, Upload notes, Review queue, Bulk audit, Compliance, Billing, Insights, Settings |
-| Coder | Reviews notes, accepts or keeps each change, approves claims and confirms audit levels in bulk audits | Today, Inbox, Upload notes, Review queue, Bulk audit |
+| Coder | Reviews notes, accepts or keeps each change, approves claims, and runs bulk audits and confirms their audit levels | Today, Inbox, Upload notes, Review queue, Bulk audit |
 | CDI specialist | Clinical documentation integrity: finds what the note is missing and asks the provider | Today, Inbox, Upload notes, Review queue |
 | Compliance | Decides on flagged and high-risk notes, runs blind audits and bulk audits, reads the access log | Compliance, Today, Inbox, Upload notes, Review queue, Bulk audit, Insights |
 | Biller | Exports approved claims, sends them to the clearinghouse, reads payor remittances | Billing, Today, Inbox, Upload notes |
@@ -614,17 +614,18 @@ someone decides.
 
 ### Bulk audit
 
-Admins and compliance use **Bulk audit** to read a provider's past charts, for example two years of notes kept
+Admins, coders and compliance use **Bulk audit** to read a provider's past charts, for example two years of notes kept
 as one folder per month, or every 99310 of a quarter for a provider whose 99310 share is high, and to review them the
 way the practice reviews its regular work: the notes go to the same lanes, level-correct and billed-lower notes are
 sampled in rounds, and a coder checks the rest. Bodha never asks, reminds or messages the provider about them, they
 never appear on the provider's **My notes** or secure link, they are never billed or exported as claims, and they
-stay out of the Review queue, Today, the morning email and Insights' figures. Coders see **Bulk audit** too, to
-review a project's notes.
+stay out of the Review queue, Today, the morning email and Insights' figures.
 
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
-2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`) or **Choose files**. Each folder is
+2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Google Drive**
+   when it is set up (select the notes inside a Drive folder; they are listed as the folder "Google Drive · Adam
+   charts", as described under [Uploading notes](#uploading-notes)). Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
    billed outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
@@ -635,6 +636,15 @@ review a project's notes.
    copy, **Upload anyway** a same visit, correct a date with no code set). A folder of year folders (`2025/12`,
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
+   **Rules** (on the form, or **Rules** on the project page) tells Bodha what to look for in this project's notes.
+   Type or **Dictate** what you are looking for ("Look for notes where the review of systems is one line and the
+   cardiovascular exam is only vital signs") and press **Turn into rules**. Bodha turns it into checks from a fixed
+   list (a short review of systems, fewer exam systems than a number, an exam of a system that is only vital signs,
+   billed codes, a missing required element, or several of these together), each shown with your own sentence, and
+   lists anything it cannot check with the reason ("A note doesn't record it in a way Bodha can check"). **Approve**
+   each rule you want, **Edit** its settings or **Remove** it. Approved rules are checked on every note as it is read;
+   each one gets a card under **Flags** with how many notes it flags, and **Rule** in **Notes** shows those notes.
+   Pressing **Rules** on the form creates the project from it, so the files you chose stay.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**),
    **Upload complete** first shows how many notes are being read and each refused file with the reason;
@@ -959,6 +969,13 @@ upload**) to be taken there with the files.
    files are added; Bodha turns a Word note into a PDF and keeps the original, which note review offers
    as **Original Word file**. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
+   When your practice has Google Drive set up, **Google Drive** sits beside **Choose files**: sign in to Google
+   in the window that opens, allow Bodha to open the files you pick, then select the notes (several at once, in
+   My Drive or a shared drive) and choose **Select**. Bodha fetches them in your browser ("Fetching 12 of 48 from
+   Google Drive") and adds them as if you had chosen them; Google Docs and anything that is not PDF or Word are
+   skipped with the reason, and a file Google would not give is named. Picking a folder may not give Bodha its
+   files: if Bodha says **Open the folder and select its files**, open the folder in the window and select the
+   files inside it. Cancelling changes nothing.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the

@@ -32,10 +32,10 @@ describe("proxy", () => {
   });
 
   it("adds the Sentry ingest host to the policy only when the web DSN is set", () => {
-    expect(policyFor("/today")).toContain("connect-src 'self';");
+    expect(policyFor("/today")).toContain("connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/;");
     vi.stubEnv("WEB_SENTRY_DSN", "https://0123456789abcdef0123456789abcdef@o1.ingest.us.sentry.io/2");
     try {
-      expect(policyFor("/today")).toContain("connect-src 'self' https://o1.ingest.us.sentry.io;");
+      expect(policyFor("/today")).toContain("connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://o1.ingest.us.sentry.io;");
     } finally {
       vi.unstubAllEnvs();
     }
@@ -175,7 +175,7 @@ describe("next.config headers", () => {
       expect(response.headers.get("x-frame-options")).toBe("DENY");
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
       expect(response.headers.get("referrer-policy")).toBe("no-referrer");
-      expect(response.headers.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=()");
+      expect(response.headers.get("permissions-policy")).toBe("camera=(), microphone=(self), geolocation=()");
     },
   );
 

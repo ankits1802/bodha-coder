@@ -120,7 +120,7 @@ line; their date is the commit that added them.
 | [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md), [0121](0121-billed-code-from-the-note-and-documentation-measures.md) |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md) |
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md), [0120](0120-note-review-14-dec.md) |
-| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0124](0124-reading-reliability.md) |
+| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0123](0123-google-drive-and-project-rules.md), [0124](0124-reading-reliability.md) |
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | amended by [0116](0116-project-notes-through-review.md) |
 | [0115](0115-one-build-for-each-repeated-piece.md) | One build for each repeated piece of a screen | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md) |
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
@@ -130,6 +130,7 @@ line; their date is the commit that added them.
 | [0120](0120-note-review-14-dec.md) | Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers | 2026-12-14 | current |
 | [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | current |
 | [0122](0122-review-queue-batches.md) | The review queue in batches: one upload run is one named batch | 2026-12-14 | current |
+| [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | current |
 | [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.

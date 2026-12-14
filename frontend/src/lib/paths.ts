@@ -20,6 +20,10 @@ export function auditPath(projectId: string): string {
   return `${AUDIT_PATH}/${encodeURIComponent(projectId)}`;
 }
 
+export function auditRulesPath(projectId: string): string {
+  return `${auditPath(projectId)}/rules`;
+}
+
 export function auditUploadPath(projectId: string): string {
   return `${auditPath(projectId)}/upload`;
 }

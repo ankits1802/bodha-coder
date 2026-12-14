@@ -35,7 +35,7 @@ __all__ = [
 MAX_PROJECT_CODES = 20
 NO_PROJECT = "project not found"
 CLOSED_PROJECT = "this project is closed; start a new project to read more notes"
-NOT_AN_AUDITOR = "only an admin or compliance can work in a bulk audit"
+NOT_AN_AUDITOR = "only an admin, a coder or compliance can run a bulk audit"
 NOT_A_REVIEWER = "only an admin, a coder or compliance can review the notes of a bulk audit"
 CREATED, CLOSED = "created bulk audit project", "closed bulk audit project"
 

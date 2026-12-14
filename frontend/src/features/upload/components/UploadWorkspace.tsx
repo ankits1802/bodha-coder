@@ -4,14 +4,16 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useDroppedFiles } from "@/components/shared/upload-drop/droppedFiles";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import type { UploadResult } from "@/lib/api/types";
+import type { PickerConfig, UploadResult } from "@/lib/api/types";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
 import { canStartUpload, includedEntries, type References, type UploadEntry } from "../uploadEntries";
 import { refusedFiles } from "../uploadLimits";
 import { useUploadEntries } from "../useUploadEntries";
+import { useGoogleDrive } from "../useGoogleDrive";
 import { useUploadSending } from "../useUploadSending";
 import { DropZone } from "./FilePicker";
+import { DriveStatus } from "./GoogleDrive";
 import { FileTable, filePageOf } from "./FileTable";
 import { PlanPanel } from "./PlanPanel";
 import { SkippedFiles } from "./SkippedFiles";
@@ -22,10 +24,11 @@ import { UploadProgress } from "./UploadProgress";
 interface UploadWorkspaceProps {
   references: References;
   maxFileMb: number;
+  picker?: PickerConfig | null;
   onUploaded: () => void;
 }
 
-export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWorkspaceProps) {
+export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: UploadWorkspaceProps) {
   const [visitType, setVisitType] = useState<string>(VISIT_TYPES[0]);
   const [result, setResult] = useState<UploadResult | null>(null);
   const [page, setPage] = useState(0);
@@ -47,6 +50,7 @@ export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWor
   }
 
   useDroppedFiles(addFiles);
+  const drive = useGoogleDrive(picker, addFiles);
 
   async function start(): Promise<void> {
     const outcome = await sending.send(visitType, files.entries);
@@ -65,7 +69,8 @@ export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWor
     return (
       <>
         <SkippedFiles names={files.skipped} />
-        <DropZone onFiles={addFiles} />
+        <DriveStatus run={drive.run} />
+        <DropZone onFiles={addFiles} drive={drive} />
       </>
     );
   }
@@ -96,7 +101,8 @@ export function UploadWorkspace({ references, maxFileMb, onUploaded }: UploadWor
         onConfirmAll={files.confirmAll}
         onRemove={files.remove}
       />
-      <DropZone onFiles={addFiles} compact />
+      <DriveStatus run={drive.run} />
+      <DropZone onFiles={addFiles} drive={drive} compact />
       <UploadBar
         entries={files.entries}
         count={included.length}

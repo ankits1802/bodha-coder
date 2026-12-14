@@ -20,7 +20,7 @@ from app.api.responses.audits import (
 )
 from app.api.responses.base import ExactRoute, attachment, file_download
 from app.core.deps import Actor, Db, require
-from app.core.roles import AUDIT_REVIEWERS, AUDITORS
+from app.core.roles import AUDIT_REVIEWERS, AUDITORS, VISIT_LEVEL_READERS
 from app.models import utcnow
 from app.models.quality import AUDIT_NAME_LENGTH
 from app.services import (
@@ -38,6 +38,7 @@ from app.services.audit_projects import MAX_PROJECT_CODES
 router = APIRouter(tags=["audits"], route_class=ExactRoute)
 Auditor = Annotated[Actor, Depends(require(*AUDITORS))]
 Reviewer = Annotated[Actor, Depends(require(*AUDIT_REVIEWERS))]
+VisitLevelReader = Annotated[Actor, Depends(require(*VISIT_LEVEL_READERS))]
 ProjectName = Annotated[str, StringConstraints(min_length=1, max_length=AUDIT_NAME_LENGTH)]
 BilledCode = Annotated[str, StringConstraints(min_length=1, max_length=12)]
 OUTCOME_PATTERN = "^(" + "|".join(NOTE_OUTCOMES) + ")$"
@@ -92,8 +93,9 @@ async def notes(
     outcome: Annotated[str, Query(pattern=OUTCOME_PATTERN)] = audit_notes.ALL_OUTCOMES,
     code: Annotated[str | None, Query(max_length=12)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    rule: Annotated[str | None, Query(max_length=36)] = None,
 ) -> dict[str, Any]:
-    choice = audit_notes.NoteChoice(outcome, code, offset)
+    choice = audit_notes.NoteChoice(outcome, code, offset, rule)
     return await audit_notes.project_notes(db, actor, project_id, choice)
 
 
@@ -120,7 +122,7 @@ async def import_coder_levels(
 @router.get("/insights/visit-levels", response_model=VisitLevelShares)
 async def visit_levels(
     db: Db,
-    actor: Auditor,
+    actor: VisitLevelReader,
     period: Annotated[str, Query(pattern=PERIOD_PATTERN)] = visit_level_shares.QUARTER,
     value: Annotated[str | None, Query(max_length=7)] = None,
 ) -> dict[str, Any]:

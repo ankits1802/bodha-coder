@@ -70,5 +70,5 @@ function VisitLevels() {
 
 export function VisitLevelsScreen() {
   const { user } = useSession();
-  return <AreaGuard area="audit">{user && canReach(user, "audit") ? <VisitLevels /> : null}</AreaGuard>;
+  return <AreaGuard area="visitLevels">{user && canReach(user, "visitLevels") ? <VisitLevels /> : null}</AreaGuard>;
 }

@@ -7,6 +7,7 @@ __all__ = [
     "BatchPage",
     "FilePreview",
     "MatchConfidence",
+    "PickerConfig",
     "PreviewSameVisit",
     "RefusedNote",
     "UploadLimits",
@@ -49,6 +50,12 @@ class FilePreview(View):
     payer_id: str | None
     payer_confidence: float
     payer_confident: bool
+
+
+class PickerConfig(View):
+    client_id: str
+    api_key: str
+    app_id: str
 
 
 class UploadLimits(View):

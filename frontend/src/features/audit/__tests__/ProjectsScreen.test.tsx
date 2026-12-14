@@ -52,12 +52,12 @@ describe("bulk audit projects", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("lets a coder see the projects to review but not start one", async () => {
+  it("lets a coder open the projects and start one, as Dr A K asked on 14 December", async () => {
     setSession({ access_token: "token", user: CODER });
     vi.mocked(getAuditProjects).mockResolvedValue({ projects: [PROJECT], totals: TOTALS });
     render(<ProjectsScreen />);
     expect(await screen.findByRole("link", { name: "Two-year chart review" })).toHaveAttribute("href", "/audit/project-1");
-    expect(screen.queryByRole("link", { name: "New project" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "New project" })).toHaveAttribute("href", "/audit/new");
   });
 
   it("keeps a biller out of the area", () => {

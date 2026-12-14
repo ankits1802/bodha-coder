@@ -11,6 +11,7 @@ export const DEFAULT_OUTCOME: AuditOutcome = "billed_higher";
 const OUTCOME_PARAM = "outcome";
 const CODE_PARAM = "code";
 const OFFSET_PARAM = "offset";
+const RULE_PARAM = "rule";
 
 export function outcomeFrom(value: string | null): AuditOutcome {
   return OUTCOMES.find((outcome) => outcome === value) ?? DEFAULT_OUTCOME;
@@ -28,8 +29,9 @@ export function useAuditNotes(projectId: string, version: number): AuditNotes {
     outcome: outcomeFrom(params.get(OUTCOME_PARAM)),
     code: params.get(CODE_PARAM),
     offset: offsetFrom(params.get(OFFSET_PARAM)),
+    rule: params.get(RULE_PARAM),
   };
-  const key = `audit-notes:${projectId}:${version}:${query.outcome}:${query.code ?? ""}:${query.offset}`;
+  const key = `audit-notes:${projectId}:${version}:${query.outcome}:${query.code ?? ""}:${query.offset}:${query.rule ?? ""}`;
   const notes = useRemote(key, () => getAuditNotes(projectId, query));
 
   function choose(change: Partial<AuditNoteQuery>): void {
@@ -38,6 +40,7 @@ export function useAuditNotes(projectId: string, version: number): AuditNotes {
       [OUTCOME_PARAM]: next.outcome === DEFAULT_OUTCOME ? null : next.outcome,
       [CODE_PARAM]: next.code,
       [OFFSET_PARAM]: next.offset > 0 ? String(next.offset) : null,
+      [RULE_PARAM]: next.rule,
     });
   }
 

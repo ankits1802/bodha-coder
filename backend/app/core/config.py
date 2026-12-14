@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
@@ -12,6 +13,7 @@ from app.core.model_prices import ModelPrice
 WEB_SCHEMES = ("https://", "http://")
 HOST_NAME = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
 SENTRY_DSN = re.compile(r"^https://[0-9a-f]+@[a-z0-9.-]+(?::[0-9]+)?/[0-9]+$")
+PROJECT_NUMBER = re.compile(r"^[0-9]{1,20}$")
 RETENTION_FLOOR_DAYS = 2557
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 UPLOAD_REQUEST_FILES = 100
@@ -38,6 +40,13 @@ class SignupNotReady(RuntimeError):
 
 class PoolTooSmall(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class GooglePicker:
+    client_id: str
+    api_key: str
+    app_id: str
 
 
 class Settings(BaseSettings):
@@ -71,6 +80,8 @@ class Settings(BaseSettings):
     microsoft_tenant: str = "common"
     yahoo_client_id: str | None = None
     yahoo_client_secret: SecretStr | None = None
+    google_picker_api_key: SecretStr | None = None
+    google_picker_app_id: str = ""
     bootstrap_hq_email: str | None = None
     bootstrap_hq_password: str | None = None
 
@@ -201,6 +212,15 @@ class Settings(BaseSettings):
             raise ValueError("SENTRY_DSN must be the https DSN of a Sentry project")
         return value.strip()
 
+    @field_validator("google_picker_app_id", mode="before")
+    @classmethod
+    def _project_number_or_empty(cls, value: object) -> object:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return ""
+        if not isinstance(value, str) or PROJECT_NUMBER.fullmatch(value.strip()) is None:
+            raise ValueError("GOOGLE_PICKER_APP_ID must be the Google Cloud project number, digits only")
+        return value.strip()
+
     @model_validator(mode="after")
     def _admin_on_its_own_host(self) -> Self:
         if self.admin_url and site_host(self.admin_url) == site_host(self.app_url):
@@ -222,6 +242,14 @@ class Settings(BaseSettings):
     @property
     def migration_url(self) -> str:
         return self.migration_database_url or self.database_url
+
+    @property
+    def google_picker(self) -> GooglePicker | None:
+        client_id = (self.google_client_id or "").strip()
+        api_key = self.google_picker_api_key.get_secret_value().strip() if self.google_picker_api_key else ""
+        if not (client_id and api_key and self.google_picker_app_id):
+            return None
+        return GooglePicker(client_id, api_key, self.google_picker_app_id)
 
     @property
     def can_send_texts(self) -> bool:

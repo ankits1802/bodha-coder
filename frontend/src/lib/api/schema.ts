@@ -975,6 +975,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["picker_config_api_config_picker_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo-requests": {
         parameters: {
             query?: never;
@@ -6995,6 +7011,11 @@ export interface components {
             median_minutes: number | null;
             name: string;
         };
+        PickerConfig: {
+            api_key: string;
+            app_id: string;
+            client_id: string;
+        };
         Place: {
             code: string;
             name: string;
@@ -7217,6 +7238,19 @@ export interface components {
         ProjectRef: {
             id: string;
             name: string;
+        };
+        ProjectRule: {
+            hits: number;
+            id: string;
+            kind: "ros_minimal" | "exam_systems_below" | "exam_vitals_only" | "billed_code_in" | "required_element_absent" | "all_of";
+            params: components["schemas"]["RuleParams"];
+            source: string;
+            status: "proposed" | "approved" | "removed";
+        };
+        ProjectRules: {
+            approved: number;
+            proposed: number;
+            rules: components["schemas"]["ProjectRule"][];
         };
         ProjectShare: {
             code: string;
@@ -7799,6 +7833,27 @@ export interface components {
             status: ("checking" | "approvable" | "approved" | "ended") | null;
             waiting: number;
         };
+        RuleDraft: {
+            rules: components["schemas"]["ProjectRule"][];
+            unmapped: components["schemas"]["UnmappedPart"][];
+        };
+        RuleDraftBody: {
+            text: string;
+        };
+        RuleParams: {
+            codes?: string[] | null;
+            count?: number | null;
+            element?: ("chief_complaint" | "history_of_present_illness" | "interval_history" | "review_of_systems" | "vital_signs" | "physical_examination" | "assessment" | "plan" | "medications" | "allergies" | "follow_up" | "signature") | null;
+            rule_ids?: string[] | null;
+            systems?: ("constitutional" | "eyes" | "ears_nose_mouth_throat" | "cardiovascular" | "respiratory" | "gastrointestinal" | "genitourinary" | "musculoskeletal" | "skin" | "neurological" | "psychiatric" | "hematologic_lymphatic_immunologic")[] | null;
+        };
+        RuleParamsBody: {
+            codes?: string[] | null;
+            count?: number | null;
+            element?: string | null;
+            rule_ids?: string[] | null;
+            systems?: string[] | null;
+        };
         SameVisitNote: {
             file_name: string;
             note_id: string;
@@ -8230,6 +8285,10 @@ export interface components {
                 [key: string]: number;
             };
             scored: boolean;
+        };
+        UnmappedPart: {
+            reason: "not_recorded" | "outside_records";
+            text: string;
         };
         UploadLimits: {
             code_sets_from: string;
@@ -11580,6 +11639,51 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    picker_config_api_config_picker_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickerConfig"] | null;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

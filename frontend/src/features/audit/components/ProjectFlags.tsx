@@ -2,7 +2,9 @@ import { monthLabel } from "@/components/shared/month-picker/months";
 import { MonthShares, STANDING_TONES, SeenOftenList } from "@/components/shared/visit-patterns/VisitPatterns";
 import { VISIT_PATTERN_TEXT } from "@/components/shared/visit-patterns/strings";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import type { ProjectFlags as Flags, ProjectShare } from "@/lib/api/types";
+import { RULE_TEXT } from "@/components/shared/project-rules/strings";
+import { ruleChips, ruleTitle } from "@/components/shared/project-rules/ruleWords";
+import type { ProjectFlags as Flags, ProjectRule, ProjectShare } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
 import { AUDIT_TEXT } from "../strings";
 import { patientCount } from "../auditFacts";
@@ -30,13 +32,23 @@ function ShareFlag({ share }: { share: ProjectShare }) {
   );
 }
 
-export function ProjectFlags({ flags }: { flags: Flags }) {
+function RuleFlag({ rule, others }: { rule: ProjectRule; others: readonly ProjectRule[] }) {
+  const facts = ruleChips(rule, others).join(" · ");
+  return <FlagCard title={ruleTitle(rule)} tone={rule.hits > 0 ? "warn" : "ok"} value={RULE_TEXT.hits(rule.hits)} facts={facts}>{null}</FlagCard>;
+}
+
+export function ProjectFlags({ flags, rules = [] }: { flags: Flags; rules?: readonly ProjectRule[] }) {
   return (
     <section aria-labelledby="audit-flags" className="flex flex-col gap-2.5">
       <SectionHeader id="audit-flags" title={words.title} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] items-start gap-3.5">
         <SeenOftenFlag flags={flags} />
         {flags.share ? <ShareFlag share={flags.share} /> : null}
+        {rules
+          .filter((rule) => rule.status === "approved")
+          .map((rule) => (
+            <RuleFlag key={rule.id} rule={rule} others={rules} />
+          ))}
       </div>
     </section>
   );

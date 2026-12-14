@@ -70,6 +70,7 @@ module "data" {
   mail_domain                = var.domain_name
   sentry_dsn                 = var.sentry_dsn
   web_sentry_dsn             = var.web_sentry_dsn
+  google_picker              = var.google_picker_app_id != ""
 }
 
 module "app" {
@@ -105,6 +106,7 @@ module "app" {
   google_client_id       = var.google_client_id
   microsoft_client_id    = var.microsoft_client_id
   yahoo_client_id        = var.yahoo_client_id
+  google_picker_app_id   = var.google_picker_app_id
   email_intake_domain    = var.email_intake_live ? local.intake_host : ""
   email_intake_bucket    = try(module.intake[0].inbound_bucket_name, "")
   email_intake_arn       = try(module.intake[0].inbound_bucket_arn, "")

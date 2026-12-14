@@ -39,8 +39,8 @@ describe("HelpScreen", () => {
     expect(screen.getByText(/the menu under your name in the sidebar/)).toBeInTheDocument();
     expect(screen.getByText("Search notes")).toBeInTheDocument();
     expect(screen.getByText("Approve")).toBeInTheDocument();
-    expect(screen.getByText(/choose a row of its Review panel/)).toBeInTheDocument();
-    expect(screen.queryByText(/Choose New project/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Choose New project/)).toBeInTheDocument();
+    expect(screen.queryByText(/choose a row of its Review panel/)).not.toBeInTheDocument();
   });
 
   it("shows a viewer only what applies to them", async () => {
@@ -61,7 +61,7 @@ describe("HelpScreen", () => {
     expect(screen.getByText(/Nothing is sent to the provider or billed/)).toBeInTheDocument();
   });
 
-  it("gives a coder the Bulk audit topic and keeps Visit levels from them", () => {
+  it("keeps Visit levels from a coder, who runs bulk audits", () => {
     signIn("coder");
     render(<HelpScreen />);
     expect(headings()).toContain("Bulk audit");

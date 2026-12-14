@@ -31,6 +31,7 @@ function UploadContent() {
           <UploadWorkspace
             references={data}
             maxFileMb={data.maxFileMb}
+            picker={data.picker}
             onUploaded={() => {
               usage.complete();
               setUploads((count) => count + 1);

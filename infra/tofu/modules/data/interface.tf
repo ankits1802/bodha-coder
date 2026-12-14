@@ -61,6 +61,11 @@ variable "web_sentry_dsn" {
   type = string
 }
 
+variable "google_picker" {
+  type    = bool
+  default = false
+}
+
 variable "runtime_password_version" {
   type    = number
   default = 1
@@ -100,6 +105,7 @@ output "secret_arns" {
   value = merge(
     { for name, secret in aws_secretsmanager_secret.this : name => secret.arn },
     { for name, secret in aws_secretsmanager_secret.error_reports : name => secret.arn },
+    { for secret in data.aws_secretsmanager_secret.google_picker : "google-picker-api-key" => secret.arn },
   )
 }
 

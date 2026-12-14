@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { DateRange } from "@/components/ui/DateRange";
 import { Field } from "@/components/ui/Field";
@@ -26,13 +27,14 @@ interface ProjectFormProps {
   today: string;
   locked: boolean;
   onChange: (draft: ProjectDraft) => void;
+  rules?: ReactNode;
 }
 
 function shownError(problems: readonly DraftProblem[], problem: DraftProblem, text: string): string | null {
   return problems.includes(problem) ? text : null;
 }
 
-export function ProjectForm({ draft, providers, problems, today, locked, onChange }: ProjectFormProps) {
+export function ProjectForm({ draft, providers, problems, today, locked, onChange, rules }: ProjectFormProps) {
   const providerOptions = providers.map((provider) => ({ value: provider.id, label: UPLOAD_TEXT.plan.providerOption(provider.name, provider.credential) }));
   return (
     <Panel aria-label={words.label} className="flex flex-col gap-4 p-5">
@@ -73,6 +75,7 @@ export function ProjectForm({ draft, providers, problems, today, locked, onChang
           <StatusDot tone="neutral">{SHARED_TEXT.audit.notContacted}</StatusDot>
         </dd>
       </dl>
+      {rules}
     </Panel>
   );
 }

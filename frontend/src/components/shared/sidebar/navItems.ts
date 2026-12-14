@@ -37,7 +37,7 @@ const BILLING_TABS: readonly NavTab[] = [
 const INSIGHT_TABS: readonly NavTab[] = [
   { key: "overview", area: "insights", href: "/insights", label: tabs.overview },
   { key: "quality", area: "compliance", href: "/insights/quality", label: tabs.quality },
-  { key: "visitLevels", area: "audit", href: VISIT_LEVELS_PATH, label: tabs.visitLevels },
+  { key: "visitLevels", area: "visitLevels", href: VISIT_LEVELS_PATH, label: tabs.visitLevels },
   { key: "accessLog", area: "accessLog", href: ACCESS_LOG_PATH, label: tabs.accessLog },
   { key: "usage", area: "usage", href: USAGE_PATH, label: tabs.usage },
 ];
