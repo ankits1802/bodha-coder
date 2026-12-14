@@ -72,7 +72,8 @@ describe("what needs a decision, from the overview", () => {
     const user = renderPanel([EM, CLONED], WITH_COMPLIANCE);
     const card = screen.getByRole("region", { name: "Needs a decision" });
     await user.click(within(card).getByRole("button", { name: "Cloned exam · Audit readiness, below" }));
-    const row = screen.getByRole("button", { name: /^Cloned exam/ });
+    const section = document.getElementById("audit-readiness") as HTMLElement;
+    const row = within(section).getByRole("button", { name: /^Cloned exam/ });
     expect(row).toHaveAttribute("aria-expanded", "true");
     expect(row.closest("[data-finding-key]")).toHaveFocus();
     expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toHaveAttribute("aria-selected", "true");

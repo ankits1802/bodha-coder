@@ -27,11 +27,17 @@ describe("why the visit level", () => {
     expect(row(TABLES.data)).toHaveAttribute("aria-expanded", "true");
     expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
     expect(row(/^What 99309 needs/)).toHaveAttribute("aria-expanded", "false");
-    expect(row(/^Rules and alternatives/)).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /^Rules and alternatives/ })).toBeNull();
     expect(row(TABLES.data)).toHaveTextContent("Required component absent");
     expect(row(TABLES.data)).toHaveTextContent("Straightforward");
     expect(screen.getByText("Hypertension")).toBeInTheDocument();
     expect(screen.getByText("· chronic, stable")).toBeInTheDocument();
+  });
+
+  it("keeps the rules and alternatives folded under the tables when the reading gives them", () => {
+    render(<VisitWhy em={{ ...UPCODED, detail: { ...UPCODED.detail, why: { would_change: ["A prescription drug decision documented at this visit"] } } }} />);
+    expect(row(/^Rules and alternatives/)).toHaveAttribute("aria-expanded", "false");
+    expect(row(TABLES.risk)).toHaveAttribute("aria-expanded", "true");
   });
 
   it("shows each table's counted items, what did not count and why, and the quotes Bodha could not find, and folds a table on request", async () => {
