@@ -49,7 +49,8 @@ function heard(event: SpeechEvent): string {
   const words: string[] = [];
   for (let index = event.resultIndex; index < event.results.length; index += 1) {
     const result = event.results[index];
-    if (result.isFinal) words.push(result[0].transcript.trim());
+    const first = result?.[0];
+    if (result?.isFinal && first) words.push(first.transcript.trim());
   }
   return words.filter(Boolean).join(" ");
 }

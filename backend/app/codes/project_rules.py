@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from app.codes.billing_codes import parse_code_list
+from app.codes.documentation import EXAM_SYSTEMS
 
 __all__ = [
     "ALL_OF",
@@ -38,20 +39,6 @@ BILLED_CODE_IN = "billed_code_in"
 REQUIRED_ELEMENT_ABSENT = "required_element_absent"
 ALL_OF = "all_of"
 RULE_KINDS = (ROS_MINIMAL, EXAM_SYSTEMS_BELOW, EXAM_VITALS_ONLY, BILLED_CODE_IN, REQUIRED_ELEMENT_ABSENT, ALL_OF)
-EXAM_SYSTEMS = (
-    "constitutional",
-    "eyes",
-    "ears_nose_mouth_throat",
-    "cardiovascular",
-    "respiratory",
-    "gastrointestinal",
-    "genitourinary",
-    "musculoskeletal",
-    "skin",
-    "neurological",
-    "psychiatric",
-    "hematologic_lymphatic_immunologic",
-)
 MAX_EXAM_SYSTEMS = len(EXAM_SYSTEMS)
 REQUIRED_ELEMENTS = {
     "chief_complaint": "chief complaint",

@@ -21738,7 +21738,8 @@
                   "enum": [
                     "constitutional",
                     "eyes",
-                    "ears_nose_mouth_throat",
+                    "ent",
+                    "neck",
                     "cardiovascular",
                     "respiratory",
                     "gastrointestinal",
@@ -21747,7 +21748,9 @@
                     "skin",
                     "neurological",
                     "psychiatric",
-                    "hematologic_lymphatic_immunologic"
+                    "hematologic/lymphatic",
+                    "endocrine",
+                    "allergic/immunologic"
                   ],
                   "type": "string"
                 },
@@ -21828,7 +21831,7 @@
                   "maxLength": 40,
                   "type": "string"
                 },
-                "maxItems": 12,
+                "maxItems": 15,
                 "type": "array"
               },
               {

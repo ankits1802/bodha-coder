@@ -37,8 +37,8 @@ describe("what a Google Drive pick brings back", () => {
     await pressDrive();
 
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
-    expect(onFiles.mock.calls[0][0].map((file: File) => file.webkitRelativePath)).toEqual([`Google Drive · Adam charts/${NOTE}`]);
-    const listed = new URL(requestedUrls()[0]);
+    expect((onFiles.mock.calls[0]?.[0] ?? []).map((file: File) => file.webkitRelativePath)).toEqual([`Google Drive · Adam charts/${NOTE}`]);
+    const listed = new URL(requestedUrls()[0] ?? "");
     expect(Object.fromEntries(listed.searchParams)).toEqual({
       q: "'folder-1' in parents and trashed = false",
       fields: "nextPageToken,files(id,name,mimeType)",
@@ -73,7 +73,7 @@ describe("what a Google Drive pick brings back", () => {
     await pressDrive();
 
     expect(await screen.findByText("locked.docx · Google Drive refused access")).toBeInTheDocument();
-    expect(onFiles.mock.calls[0][0].map((file: File) => file.name)).toEqual([NOTE]);
+    expect((onFiles.mock.calls[0]?.[0] ?? []).map((file: File) => file.name)).toEqual([NOTE]);
   });
 
   it("counts the notes fetched while they arrive", async () => {

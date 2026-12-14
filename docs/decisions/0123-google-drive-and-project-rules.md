@@ -36,7 +36,9 @@ Drive access.
   added when the pointer reaches the button or it takes focus, and at the latest on the press, so the Google window
   opens within the press's user activation. They are added by our own nonce-trusted code, which `'strict-dynamic'`
   lets run; each script element asks for `strict-origin-when-cross-origin`, as the Google Identity Services setup
-  page recommends for loading `gsi/client`. The site-wide `Referrer-Policy: no-referrer` is unchanged.
+  page recommends for loading `gsi/client`. The site-wide `Referrer-Policy` moves from `no-referrer` to
+  `strict-origin-when-cross-origin`, so Google sees only `https://www.bodhaai.co` (never a path or query) and the
+  Picker key's website restriction can match it; our own pages still get the full address.
 
 ### What the Picker shows and what is fetched
 
@@ -104,7 +106,7 @@ these are left out until a live test shows a blocked request.
   "API developer key is invalid"), adds `https://www.bodhaai.co` as an Authorized JavaScript origin and `drive.file`
   to the consent screen, stores the key and sets `google_picker_app_id` ([OPERATIONS](../OPERATIONS.md#google-drive-set-up-the-picker)).
 - To check on the first live pick: the Google window opens and returns; the Picker frame loads under the policy and
-  `Referrer-Policy: no-referrer`; the download answers from `www.googleapis.com`; and what a picked folder lists.
+  `Referrer-Policy: strict-origin-when-cross-origin`; the download answers from `www.googleapis.com`; and what a picked folder lists.
 - Downloaded notes are held in the browser's memory until they are sent, where a chosen folder's files stay on disk;
   a pick of thousands of notes is better made as several picks, or from a Drive folder synced to the computer with
   Choose folder.

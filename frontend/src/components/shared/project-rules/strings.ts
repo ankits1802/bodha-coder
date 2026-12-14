@@ -8,7 +8,8 @@ function notes(count: number): string {
 const SYSTEMS: Record<ExamSystem, string> = {
   constitutional: "Constitutional",
   eyes: "Eyes",
-  ears_nose_mouth_throat: "Ears, nose, mouth and throat",
+  ent: "Ears, nose and throat",
+  neck: "Neck",
   cardiovascular: "Cardiovascular",
   respiratory: "Respiratory",
   gastrointestinal: "Gastrointestinal",
@@ -17,7 +18,9 @@ const SYSTEMS: Record<ExamSystem, string> = {
   skin: "Skin",
   neurological: "Neurological",
   psychiatric: "Psychiatric",
-  hematologic_lymphatic_immunologic: "Hematologic, lymphatic and immunologic",
+  "hematologic/lymphatic": "Hematologic and lymphatic",
+  endocrine: "Endocrine",
+  "allergic/immunologic": "Allergic and immunologic",
 };
 
 const ELEMENTS: Record<RequiredElementKey, string> = {

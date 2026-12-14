@@ -30,7 +30,7 @@ describe("Google Drive on the upload screen", () => {
     await pressDrive();
 
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
-    const files: File[] = onFiles.mock.calls[0][0];
+    const files: File[] = onFiles.mock.calls[0]?.[0] ?? [];
     expect(files.map((file) => [file.name, file.type, file.size, file.webkitRelativePath])).toEqual([
       [NOTE, PDF, 18, `Google Drive/${NOTE}`],
       [`${WORD_NOTE}.docx`, DOCX, 12, `Google Drive/${WORD_NOTE}.docx`],
@@ -38,7 +38,8 @@ describe("Google Drive on the upload screen", () => {
     expect(google.tokenConfigs.map((config) => [config.client_id, config.scope, config.include_granted_scopes])).toEqual([
       [PICKER.client_id, "https://www.googleapis.com/auth/drive.file", false],
     ]);
-    const [builder] = google.builders;
+    const builder = google.builders[0];
+    if (!builder) throw new Error("the Picker was never built");
     expect(builder.calls).toEqual({ appId: "123456789012", developerKey: "synthetic-picker-key", token: TOKEN, origin: window.location.origin });
     expect(builder.features).toEqual(["multiselectEnabled"]);
     const kinds = `${PDF},${DOCX},${FOLDER}`;
