@@ -12,6 +12,7 @@ from app.codes.em import is_em_code
 from app.codes.note_codes import visit_code_in_note
 from app.models import CodeSet, Note
 from app.services.code_sets import codes_edited, next_revision
+from app.services.passage_index import document_text
 from app.services.visit_types import follow_billed_codes
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "NoteBilling",
     "billed_source",
     "billed_with_note_code",
+    "code_waiting_in_note",
     "with_note_visit_code",
 ]
 
@@ -70,6 +72,13 @@ async def billed_source(db: AsyncSession, note_id: str) -> BilledSource:
     if latest is None or not _has_visit_code(Code.from_json(item) for item in latest.codes):
         return "none"
     return "note" if latest.reason == NOTE_REASON else "upload"
+
+
+async def code_waiting_in_note(db: AsyncSession, note_id: str) -> bool:
+    if await billed_source(db, note_id) != "none":
+        return False
+    text = await document_text(db, note_id)
+    return text is not None and visit_code_in_note(text.text) is not None
 
 
 def _has_visit_code(codes: Iterable[Code]) -> bool:

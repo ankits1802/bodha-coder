@@ -19,7 +19,7 @@ from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
 from app.services.audit_verdicts import current_verdict, verdict_view
 from app.services.audit_wording import aligned_audit
-from app.services.billed_from_note import billed_source
+from app.services.billed_from_note import billed_source, code_waiting_in_note
 from app.services.code_sets import latest_codes
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
@@ -79,7 +79,12 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "note": {**await _header(db, note, provider), "word_original": await _has_word_file(store, note)},
         "failure": await _latest_failure(db, note.id) if note.status == "failed" else None,
         "texts": await _texts(db, note.id),
-        "analysis": _analysis(analysis, audit, changed=payer_changed(actor.practice, note, analysis)),
+        "analysis": _analysis(
+            analysis,
+            audit,
+            changed=payer_changed(actor.practice, note, analysis),
+            code_in_note=analysis is not None and await code_waiting_in_note(db, note.id),
+        ),
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
         "visit_ladder": visit_ladder_for(visit.code_before, visit.code_after) if visit else None,
         "claim": [code.label() for code in claim],
@@ -252,7 +257,9 @@ async def _texts(db: AsyncSession, note_id: str) -> list[dict[str, Any]]:
     ]
 
 
-def _analysis(analysis: Analysis | None, audit: dict[str, Any] | None, *, changed: bool) -> dict[str, Any] | None:
+def _analysis(
+    analysis: Analysis | None, audit: dict[str, Any] | None, *, changed: bool, code_in_note: bool
+) -> dict[str, Any] | None:
     if analysis is None:
         return None
     report = analysis.report or {}
@@ -281,6 +288,7 @@ def _analysis(analysis: Analysis | None, audit: dict[str, Any] | None, *, change
         "mips_scope": (report.get("mips") or {}).get("scope"),
         "payer_changed": changed,
         "outdated": is_outdated(analysis),
+        "code_in_note": code_in_note,
     }
 
 

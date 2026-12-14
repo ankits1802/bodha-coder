@@ -172,6 +172,7 @@ class AnalysisView(View):
     mips_scope: MipsScope | None
     payer_changed: bool
     outdated: bool
+    code_in_note: bool
 
 
 class Finding(View):

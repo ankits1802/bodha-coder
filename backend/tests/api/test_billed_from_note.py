@@ -122,3 +122,35 @@ async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_agai
     inputs = again.calls[0]
     assert (inputs.note_text, inputs.billed_codes) == (STATED, (BilledCode("99306", "CPT"),))
     assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")
+
+
+async def test_a_note_read_before_the_scan_offers_read_again_and_the_new_read_takes_the_written_code(
+    harness, icd_catalog, monkeypatch
+):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
+    monkeypatch.setattr("app.services.billed_from_note.visit_code_in_note", lambda text: None)
+    await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+    monkeypatch.undo()
+
+    before = await note_detail(harness, practice, note_id)
+    assert (before["note"]["billed_source"], before["analysis"]["code_in_note"]) == ("none", True)
+    again = await harness.client.post(f"/api/notes/{note_id}/retry", headers=practice.admin)
+    assert again.json() == {"status": "queued"}
+    await read_next_note(harness, icd_catalog)
+
+    after = await note_detail(harness, practice, note_id)
+    assert [row["reason"] for row in after["history"]["analyses"]] == ["upload", "billed code in note"]
+    assert (after["note"]["billed_source"], after["analysis"]["code_in_note"]) == ("note", False)
+
+
+async def test_a_note_with_two_written_codes_is_not_offered_a_read_again_for_them(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=TWO_CODES, billed="")).status_code == 200
+    await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+
+    assert (await note_detail(harness, practice, note_id))["analysis"]["code_in_note"] is False
+    refused = await harness.client.post(f"/api/notes/{note_id}/retry", headers=practice.admin)
+    assert refused.status_code == 409
