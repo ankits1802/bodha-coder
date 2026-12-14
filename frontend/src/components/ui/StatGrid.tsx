@@ -11,6 +11,12 @@ const SIZES: Record<StatSize, { grid: string; gap: string; value: string; note: 
   lg: { grid: "grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", gap: "gap-1.5", value: "text-stat-lg", note: "text-subhead" },
 };
 
+export type StatColumns = 6;
+
+const COLUMNS: Record<StatColumns, string> = {
+  6: "grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6",
+};
+
 const CELL = "-ml-px row-span-3 grid grid-rows-subgrid content-start border-l border-hairline px-inset py-4.5";
 const LINKED = "hover:bg-row-hover focus-visible:-outline-offset-2";
 const PAUSE = ",";
@@ -20,12 +26,14 @@ const StatSizeContext = createContext<StatSize>("md");
 interface StatGridProps {
   label: string;
   size?: StatSize;
+  columns?: StatColumns;
   children: ReactNode;
 }
 
-export function StatGrid({ label, size = "md", children }: StatGridProps) {
+export function StatGrid({ label, size = "md", columns, children }: StatGridProps) {
+  const grid = columns ? COLUMNS[columns] : SIZES[size].grid;
   return (
-    <section aria-label={label} className={`grid ${SIZES[size].grid} overflow-hidden rounded-panel bg-surface shadow-panel`}>
+    <section aria-label={label} className={`grid ${grid} overflow-hidden rounded-panel bg-surface shadow-panel`}>
       <StatSizeContext.Provider value={size}>{children}</StatSizeContext.Provider>
     </section>
   );

@@ -64,6 +64,30 @@ describe("StatCell", () => {
     expect(link).toHaveAttribute("href", "/queue?lane=coder");
   });
 
+  it("lays six figures out two, three or six to a row, and fits any other grid to its width", () => {
+    render(
+      <>
+        <StatGrid label="Spend in range" columns={6}>
+          <StatCell label="Model cost" value="$2.14" />
+          <StatCell label="Cost per note" value="$0.0214" />
+          <StatCell label="Notes" value="100" />
+          <StatCell label="Readings" value="120" />
+          <StatCell label="Input tokens" value="3,350,000" />
+          <StatCell label="Output tokens" value="410,000" />
+        </StatGrid>
+        <StatGrid label="Summary">
+          <StatCell label="Median time" value="4 min" />
+        </StatGrid>
+      </>,
+    );
+    const six = screen.getByRole("region", { name: "Spend in range" });
+    expect(six).toHaveClass("grid-cols-2", "sm:grid-cols-3", "2xl:grid-cols-6");
+    expect(six).not.toHaveClass("grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]");
+    const fitted = screen.getByRole("region", { name: "Summary" });
+    expect(fitted).toHaveClass("grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]");
+    expect(fitted).not.toHaveClass("grid-cols-2");
+  });
+
   it("keeps a labelled dot's words in their own part beside the dot, read before the figure", () => {
     render(
       <StatGrid label="Checks">

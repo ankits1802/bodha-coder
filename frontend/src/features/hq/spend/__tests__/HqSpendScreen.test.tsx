@@ -57,6 +57,12 @@ describe("HqSpendScreen", () => {
     expect(screen.getByRole("radio", { name: "This month" })).toHaveAttribute("aria-checked", "true");
   });
 
+  it("lays its six totals out in even rows, never five and one", async () => {
+    render(<HqSpendScreen />);
+    const totals = await screen.findByRole("region", { name: "Spend in range" });
+    expect(totals).toHaveClass("grid-cols-2", "sm:grid-cols-3", "2xl:grid-cols-6");
+  });
+
   it("lists practices and opens each one to its providers", async () => {
     const user = userEvent.setup();
     render(<HqSpendScreen />);

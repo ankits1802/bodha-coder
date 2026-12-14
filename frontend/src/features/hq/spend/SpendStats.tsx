@@ -9,7 +9,7 @@ export function SpendStats({ report }: { report: HqExpenditure }) {
   const { totals } = report;
   const unpriced = totals.unpriced_analyses > 0 ? words.unpriced(totals.unpriced_analyses, report.unpriced_models) : undefined;
   return (
-    <StatGrid label={words.totalsLabel}>
+    <StatGrid label={words.totalsLabel} columns={6}>
       <StatCell label={words.stats.cost} value={formatMoney(totals.cost_usd)} note={unpriced} />
       <StatCell label={words.stats.costPerNote} value={formatUnitCost(totals.cost_per_note_usd)} />
       <StatCell label={words.stats.notes} value={formatCount(totals.notes)} />
