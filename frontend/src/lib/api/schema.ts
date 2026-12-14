@@ -4728,6 +4728,7 @@ export interface components {
         AnalysisView: {
             audit: components["schemas"]["AuditOverview"];
             cdi: components["schemas"]["CdiOverview"];
+            code_in_note: boolean;
             failed_sections: string[];
             finished_at: string | null;
             id: string;
@@ -5896,6 +5897,11 @@ export interface components {
             scored?: number;
             units?: components["schemas"]["Rate"];
         };
+        ExamMeasure: {
+            count: number;
+            systems: string[];
+            vitals_only: string[];
+        };
         ExpectedClaim: {
             analysis_id: string;
             claim: components["schemas"]["CodeJson"][];
@@ -6635,10 +6641,6 @@ export interface components {
             practice_name: string;
             time_zone: string;
         };
-        NoteBatch: {
-            id: string;
-            name: string;
-        };
         NoteChangeRecord: {
             at: string;
             by: string | null;
@@ -6678,7 +6680,6 @@ export interface components {
         };
         NoteDetail: {
             analysis: components["schemas"]["AnalysisView"] | null;
-            batch: components["schemas"]["NoteBatch"] | null;
             claim: string[];
             documentation: components["schemas"]["NoteDocumentation"] | null;
             estimate: components["schemas"]["ClaimEstimates"] | null;
@@ -6694,15 +6695,8 @@ export interface components {
             visit_ladder: components["schemas"]["VisitLadder"] | null;
         };
         NoteDocumentation: {
-            exam: {
-                count: number;
-                systems: string[];
-                vitals_only: string[];
-            } | null;
-            ros: {
-                minimal: boolean;
-                sentences: number;
-            } | null;
+            exam: components["schemas"]["ExamMeasure"] | null;
+            ros: components["schemas"]["RosMeasure"] | null;
         };
         NoteExportRecord: {
             again: boolean;
@@ -7701,6 +7695,10 @@ export interface components {
             sample_pass_percent: number;
             sample_percent_correct: number;
             sample_percent_lower: number;
+        };
+        RosMeasure: {
+            minimal: boolean;
+            sentences: number;
         };
         RoundAgreement: {
             from: string;

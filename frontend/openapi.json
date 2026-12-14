@@ -853,6 +853,10 @@
           "cdi": {
             "$ref": "#/components/schemas/CdiOverview"
           },
+          "code_in_note": {
+            "title": "Code In Note",
+            "type": "boolean"
+          },
           "failed_sections": {
             "items": {
               "type": "string"
@@ -943,7 +947,8 @@
           "audit",
           "mips_scope",
           "payer_changed",
-          "outdated"
+          "outdated",
+          "code_in_note"
         ],
         "title": "AnalysisView",
         "type": "object"
@@ -8810,6 +8815,36 @@
         "title": "EvalSummary",
         "type": "object"
       },
+      "ExamMeasure": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "vitals_only": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Vitals Only",
+            "type": "array"
+          }
+        },
+        "required": [
+          "systems",
+          "count",
+          "vitals_only"
+        ],
+        "title": "ExamMeasure",
+        "type": "object"
+      },
       "ExpectedClaim": {
         "additionalProperties": false,
         "properties": {
@@ -13776,6 +13811,16 @@
             "title": "Claim",
             "type": "array"
           },
+          "documentation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoteDocumentation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "estimate": {
             "anyOf": [
               {
@@ -13872,9 +13917,41 @@
           "requests",
           "sample",
           "same_visits",
-          "fixes"
+          "fixes",
+          "documentation"
         ],
         "title": "NoteDetail",
+        "type": "object"
+      },
+      "NoteDocumentation": {
+        "additionalProperties": false,
+        "properties": {
+          "exam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExamMeasure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ros": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RosMeasure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ros",
+          "exam"
+        ],
+        "title": "NoteDocumentation",
         "type": "object"
       },
       "NoteExportRecord": {
@@ -13970,6 +14047,15 @@
               }
             ],
             "title": "Assignee Name"
+          },
+          "billed_source": {
+            "enum": [
+              "upload",
+              "note",
+              "none"
+            ],
+            "title": "Billed Source",
+            "type": "string"
           },
           "due_at": {
             "title": "Due At",
@@ -14202,6 +14288,7 @@
           "assigned_to",
           "payer",
           "assignee_name",
+          "billed_source",
           "patient_age",
           "patient_sex",
           "provider",
@@ -20930,6 +21017,25 @@
           "sample_pass_percent"
         ],
         "title": "ReviewSettingsBody",
+        "type": "object"
+      },
+      "RosMeasure": {
+        "additionalProperties": false,
+        "properties": {
+          "minimal": {
+            "title": "Minimal",
+            "type": "boolean"
+          },
+          "sentences": {
+            "title": "Sentences",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sentences",
+          "minimal"
+        ],
+        "title": "RosMeasure",
         "type": "object"
       },
       "RoundAgreement": {
