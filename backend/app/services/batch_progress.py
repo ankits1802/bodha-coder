@@ -95,6 +95,7 @@ def _uploader_label(batch: Batch, user_name: str | None) -> str:
 def _progress_row(batch: Batch, provider: str, counts: dict[str, int]) -> dict[str, Any]:
     return {
         "id": batch.id,
+        "run_id": batch.upload_run,
         "provider_name": provider,
         "service_date": batch.service_date.isoformat(),
         "place_code": batch.place_code,

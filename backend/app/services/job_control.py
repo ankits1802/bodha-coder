@@ -29,6 +29,9 @@ __all__ = [
     "RATE_LIMIT_CAP",
     "RETRY_DELAYS",
     "RUNNING",
+    "STORAGE_REASON",
+    "TIMED_OUT_REASON",
+    "UNEXPECTED_REASON",
     "fair_candidates",
     "failure_reason",
     "queue_counts",
@@ -50,6 +53,9 @@ PERMANENT_FAILURES = (
 QUOTA_GIVEN_UP = "The model's quota kept refusing this read; read it again once the quota allows."
 LOCK_CONFLICT_REASON = "Another change to this visit was being saved at the same moment."
 POOL_BUSY_REASON = "The database had no free connection for this read; it is read again."
+TIMED_OUT_REASON = "Reading this note took too long."
+STORAGE_REASON = "A storage or network error stopped the read."
+UNEXPECTED_REASON = "Something went wrong while reading this note"
 RETRY_DELAYS = (timedelta(seconds=30), timedelta(minutes=2), timedelta(minutes=10))
 RATE_LIMIT_BASE = timedelta(seconds=60)
 RATE_LIMIT_CAP = timedelta(minutes=15)
@@ -64,12 +70,12 @@ def failure_reason(error: Exception) -> str:
     if isinstance(error, PoolTimeout):
         return POOL_BUSY_REASON
     if isinstance(error, TimeoutError):
-        return "Reading this note took too long."
+        return TIMED_OUT_REASON
     if isinstance(error, PERMANENT_FAILURES + (ModelUnavailable,)) and str(error):
         return str(error)
     if isinstance(error, OSError):
-        return "A storage or network error stopped the read."
-    return f"Something went wrong while reading this note ({type(error).__name__})."
+        return STORAGE_REASON
+    return f"{UNEXPECTED_REASON} ({type(error).__name__})."
 
 
 def retry_delay(attempts: int, max_attempts: int) -> timedelta | None:

@@ -11,6 +11,7 @@ from app.core.calendar import (
     month_of,
     quarter_bounds,
     quarter_of,
+    short_day,
     week_bounds,
     zone_named,
 )
@@ -21,6 +22,10 @@ CHICAGO = ZoneInfo("America/Chicago")
 
 def test_a_day_is_written_as_the_app_writes_it_with_a_three_letter_month():
     assert (calendar_day(date(2026, 9, 4)), calendar_day(date(2026, 12, 13))) == ("4 Sep 2026", "13 Dec 2026")
+
+
+def test_a_short_day_drops_the_year_for_a_batch_name():
+    assert (short_day(date(2026, 9, 4)), short_day(date(2026, 12, 14))) == ("4 Sep", "14 Dec")
 
 
 def test_a_central_standard_time_day_runs_from_six_to_six_utc():

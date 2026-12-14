@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -11,6 +12,7 @@ from app.api.responses.work import (
     FlaggedNotes,
     LaneReason,
     LevelGroup,
+    QueueBatch,
     QueuePage,
     QueueSort,
     QueueViews,
@@ -24,7 +26,7 @@ from app.core.deps import Actor, Db, require
 from app.core.plurals import counted
 from app.core.roles import APPROVERS, COMPLIANCE, NOTE_READERS, STAFF_ROLES
 from app.models import utcnow
-from app.services import audit_projects, provider_month, queue_views, today_figures, worklists
+from app.services import audit_projects, provider_month, queue_batches, queue_views, today_figures, worklists
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, LANE_NAMES, QueueFilter
@@ -52,46 +54,62 @@ async def figures(db: Db, actor: Annotated[Actor, Depends(require(*APPROVERS))])
     return await today_figures.today_figures(db, actor, now=utcnow())
 
 
-@router.get("/notes", response_model=QueuePage)
-async def queue(
+async def queue_filter(
     *,
-    db: Db,
     actor: Reader,
     lane: Lane | None = None,
     reason: LaneReason | None = None,
     search: Annotated[str | None, Query(max_length=100)] = None,
     provider_id: str | None = None,
     group: LevelGroup | None = None,
-    batch_id: str | None = None,
     assigned: Annotated[str | None, Query(pattern=ASSIGNED_PATTERN)] = None,
     overdue: bool = False,
     long_wait: bool = False,
     sort: QueueSort = DUE_SORT,
     project_id: Annotated[str | None, Query(max_length=36)] = None,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> dict[str, Any]:
-    project = await audit_projects.project_to_review(db, actor, project_id) if project_id else None
-    wanted = QueueFilter(
+) -> QueueFilter:
+    return QueueFilter(
         lane=lane,
         reason=reason,
         search=search,
         provider_id=provider_id,
         group=group,
-        batch_id=batch_id,
         assigned=actor.user.id if assigned == "me" else assigned,
         overdue=overdue,
         long_wait=long_wait,
         sort=sort,
         project_id=project_id,
     )
-    query = worklists.queue_query(actor.practice_id, wanted)
+
+
+Wanted = Annotated[QueueFilter, Depends(queue_filter)]
+
+
+@router.get("/notes", response_model=QueuePage)
+async def queue(
+    *,
+    db: Db,
+    actor: Reader,
+    wanted: Wanted,
+    batch: Annotated[str | None, Query(max_length=36)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    project = await audit_projects.project_to_review(db, actor, wanted.project_id) if wanted.project_id else None
+    query = worklists.queue_query(actor.practice_id, replace(wanted, batch=batch))
     rows = await worklists.queue_rows(db, query, offset=offset)
-    record_access(db, actor, "listed notes", detail=_listing_words(lane, project_id, len(rows)))
+    record_access(db, actor, "listed notes", detail=_listing_words(wanted.lane, wanted.project_id, len(rows)))
     await db.commit()
     total = await worklists.count_of(db, query)
-    counts = await worklists.queue_counts(db, actor.practice_id, project_id=project_id)
+    counts = await worklists.queue_counts(db, actor.practice_id, project_id=wanted.project_id)
     reference = {"id": project.id, "name": project.name} if project else None
     return {"items": rows, "total": total, **counts, "project": reference}
+
+
+@router.get("/notes/batches", response_model=list[QueueBatch])
+async def batches(db: Db, actor: Reader, wanted: Wanted) -> list[dict[str, Any]]:
+    if wanted.project_id:
+        await audit_projects.project_to_review(db, actor, wanted.project_id)
+    return await queue_batches.queue_batches(db, actor, wanted)
 
 
 @router.get("/queue-views", response_model=QueueViews)
