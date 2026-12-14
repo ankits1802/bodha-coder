@@ -31,7 +31,10 @@ async def original_codes(db: AsyncSession, note_id: str, kind: str) -> tuple[Cod
 
 async def codes_edited(db: AsyncSession, note_id: str, kind: str) -> bool:
     edited = select(CodeSet.id).where(
-        CodeSet.note_id == note_id, CodeSet.kind == kind, CodeSet.revision > FIRST_REVISION
+        CodeSet.note_id == note_id,
+        CodeSet.kind == kind,
+        CodeSet.revision > FIRST_REVISION,
+        CodeSet.actor_id.is_not(None),
     )
     return bool(await db.scalar(select(edited.exists())))
 

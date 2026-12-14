@@ -14,6 +14,7 @@ from app.models import Note, NoteChange
 __all__ = [
     "CHOSEN_AT_UPLOAD",
     "FROM_BILLED",
+    "VISIT_TYPE_READ",
     "BilledVisitType",
     "VisitTypeChoice",
     "billed_visit_type",
@@ -28,6 +29,7 @@ FIELD = "visit_type"
 FROM_BILLED = "from billed code {code}"
 FROM_BILLED_START = FROM_BILLED.split("{", 1)[0]
 CHOSEN_AT_UPLOAD = "chosen at upload"
+VISIT_TYPE_READ = "visit_type"
 
 
 @dataclass(frozen=True)

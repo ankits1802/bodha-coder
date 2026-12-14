@@ -325,6 +325,18 @@ and Gemini's own refusal of an over-long input or an answer cut at its output li
    and void the long note. Raise the settings only when the model in `GEMINI_MODEL` takes more; the defaults are
    Gemini's documented limits.
 
+## "Visit code missing" on a note whose text states the code
+
+A note billed without a visit code takes the one its text states when it is read: a code after a label such as
+"CPT coded", "CPT", "E/M", "Billing" or "Level of service", a code alone under such a label, or one alone at the
+end of the note ([0121](decisions/0121-billed-code-from-the-note-and-documentation-measures.md)). The note detail's
+`note.billed_source` is then `note` and the billed code history shows a revision with reason `note`.
+
+1. It stays `none` when the text names two different visit codes, when a person has edited the billed codes, or
+   when the code sits next to an address, ZIP, MRN, ID, account, room, phone or fax label.
+2. Notes read before 14 December 2026 are filled on their next read only. Ask the coder to type the code in
+   Billed codes, which compares at once; changing the visit type also reads the note again.
+
 ## Costly notes
 
 HQ's Spend page lists the notes whose readings together cost more than 20 cents (`COSTLY_NOTE_CENTS`), and the

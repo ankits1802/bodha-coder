@@ -1,0 +1,124 @@
+import json
+
+from app.ai.contracts import BilledCode
+from app.core.db import SessionFactory
+from app.services.code_sets import codes_edited
+from tests.api.review_helpers import note_detail
+from tests.builders import DOCUMENTED, SERVICE_DAY, marisol_report, practice_with_provider, read_next_note, upload_note
+from tests.fakes import NOTE_TEXT
+from tests.scans import scanned_pdf
+
+STATED = f"{NOTE_TEXT} CPT coded: 99306"
+TWO_CODES = f"{NOTE_TEXT} CPT coded: 99306. Billing: 99309"
+NOTE_CODE = [{"code": "99306", "type": "CPT", "modifiers": [], "units": 1}]
+
+
+async def _only_note(harness, practice) -> str:
+    return (await harness.client.get("/api/notes", headers=practice.admin)).json()["items"][0]["id"]
+
+
+def _billed_sets(detail: dict) -> list[tuple]:
+    rows = [row for row in detail["history"]["code_sets"] if row["kind"] == "billed"]
+    return [(row["revision"], row["reason"], row["codes"], row["by"]) for row in rows]
+
+
+async def _edited(note_id: str) -> bool:
+    async with SessionFactory() as db:
+        return await codes_edited(db, note_id, "billed")
+
+
+async def test_a_note_uploaded_without_billed_codes_takes_the_visit_code_written_in_it(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+    detail = await note_detail(harness, practice, note_id)
+
+    inputs = reviewer.calls[0]
+    assert inputs.billed_codes == (BilledCode("99306", "CPT"),)
+    assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")
+    assert (detail["note"]["billed_source"], detail["note"]["visit_type"]) == ("note", "Initial visit")
+    assert _billed_sets(detail) == [(1, "upload", [], "Practice Admin"), (2, "note", NOTE_CODE, None)]
+    assert not [row for row in detail["findings"] if row["key"] == "note_code"]
+    assert await _edited(note_id) is False
+
+
+async def test_billed_codes_from_the_upload_are_kept_and_a_different_written_code_is_flagged(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="99214, I10")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert reviewer.calls[0].billed_codes == (BilledCode("99214", "CPT"), BilledCode("I10", "ICD-10"))
+    assert detail["note"]["billed_source"] == "upload"
+    assert [row[:2] for row in _billed_sets(detail)] == [(1, "upload")]
+    flagged = [row["title"] for row in detail["findings"] if row["key"] == "note_code"]
+    assert flagged == ["Note documents 99306; claim bills 99214"]
+
+
+async def test_a_note_with_no_written_code_or_two_different_ones_has_no_billed_visit_code(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=TWO_CODES, billed="")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert reviewer.calls[0].billed_codes == ()
+    assert (detail["note"]["billed_source"], detail["note"]["visit_type"]) == ("none", "Established patient")
+    assert [row[:2] for row in _billed_sets(detail)] == [(1, "upload")]
+
+
+async def test_a_coders_billed_codes_count_as_uploaded_and_a_removed_code_is_not_filled_again(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
+    await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+    url = f"/api/notes/{note_id}/billed-codes"
+
+    added = await harness.client.put(url, headers=practice.admin, json={"codes": "99305, I10", "reason": DOCUMENTED})
+    assert added.status_code == 200, added.text
+    assert added.json()["note"]["billed_source"] == "upload"
+    removed = await harness.client.put(url, headers=practice.admin, json={"codes": "I10", "reason": DOCUMENTED})
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["note"]["billed_source"] == "none"
+    assert await _edited(note_id) is True
+
+    chosen = await harness.client.put(
+        f"/api/notes/{note_id}/visit-type", headers=practice.admin, json={"visit_type": "Subsequent visit"}
+    )
+    assert chosen.status_code == 200, chosen.text
+    assert chosen.json() == {"status": "queued"}
+    reviewer = await read_next_note(harness, icd_catalog)
+
+    assert reviewer.calls[0].billed_codes == (BilledCode("I10", "ICD-10"),)
+    assert (await note_detail(harness, practice, note_id))["note"]["billed_source"] == "none"
+
+
+async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_again_for_its_visit_type(
+    harness, icd_catalog
+):
+    practice = await practice_with_provider(harness)
+    details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
+    uploaded = await harness.client.post(
+        "/api/uploads",
+        headers=practice.admin,
+        data={"visit_type": "Established patient", "details": json.dumps(details)},
+        files=[("files", ("scan.pdf", scanned_pdf([None]), "application/pdf"))],
+    )
+    assert uploaded.status_code == 200, uploaded.text
+
+    first = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": STATED}))
+    note_id = await _only_note(harness, practice)
+    detail = await note_detail(harness, practice, note_id)
+
+    assert first.calls[0].billed_codes == ()
+    assert (detail["note"]["status"], detail["note"]["visit_type"]) == ("queued", "Initial visit")
+    assert detail["note"]["billed_source"] == "note"
+    assert detail["history"]["analyses"][-1]["reason"] == "visit_type"
+
+    again = await read_next_note(harness, icd_catalog)
+    inputs = again.calls[0]
+    assert (inputs.note_text, inputs.billed_codes) == (STATED, (BilledCode("99306", "CPT"),))
+    assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")

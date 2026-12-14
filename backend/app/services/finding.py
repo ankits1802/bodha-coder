@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from app.ai.contracts import VisitTypeSource
+
 __all__ = [
     "CODE_CHANGE_ACTIONS",
     "COPIED_TEXT_SOURCE",
@@ -49,6 +51,8 @@ class Encounter:
     payer_plan: str | None = None
     physician: bool = False
     provider_name: str = ""
+    visit_type: str | None = None
+    visit_type_source: VisitTypeSource | None = None
 
 
 def is_pattern_risk(finding: Finding) -> bool:

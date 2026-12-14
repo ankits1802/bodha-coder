@@ -16,6 +16,7 @@ from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
+from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
 from app.services.finding import VISIT_KIND, Encounter, Finding
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
@@ -49,7 +50,8 @@ def build_findings(
     timing: VisitTime | None = None
     place_code = encounter.place_code if encounter else None
     if report.em is not None:
-        em = telehealth_visit(report.em, billed, place_code)
+        setting = telehealth_visit(report.em, billed, place_code)
+        em = visit_type_visit(setting, billed, encounter)
         findings += visit_findings(
             em,
             billed,
@@ -60,7 +62,7 @@ def build_findings(
             diagnoses=report.diagnoses or (),
             encounter=encounter,
         )
-        findings[0] = with_setting_reason(findings[0], report.em, em)
+        findings[0] = with_visit_type_reason(with_setting_reason(findings[0], report.em, setting), setting, em)
         timing = additions.visit_time(em, findings[0])
     visit = findings[0] if findings else None
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())

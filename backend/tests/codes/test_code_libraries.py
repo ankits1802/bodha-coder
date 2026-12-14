@@ -109,6 +109,14 @@ def test_a_word_note_name_and_its_checksum_name_keep_the_visit_code():
     assert parse_note_filename(f"{'a' * 64} - 99214.doc").cpt is None
 
 
+def test_a_word_note_saved_again_as_a_pdf_keeps_the_visit_code_of_its_name():
+    assert parse_note_filename("x - 1 - 99214.docx.pdf").cpt == "99214"
+    assert parse_note_filename("SYNTHETIC PATIENT - 2 - 99306.DOCX.PDF").cpt == "99306"
+    assert parse_note_filename("x - 1 - 99309.doc.pdf").cpt == "99309"
+    assert parse_note_filename("x - 1 - 99310.pdf.pdf").cpt == "99310"
+    assert parse_note_filename("x - 1 - 99214.pdf.doc").cpt is None
+
+
 def test_filenames_without_the_pattern_give_nothing():
     facts = parse_note_filename("scan_0042.pdf")
     assert (facts.service_date, facts.patient_name, facts.cpt) == (None, None, None)

@@ -117,7 +117,7 @@ line; their date is the commit that added them.
 | [0107](0107-batch-void-sample-presets-and-window-rows.md) | Void a whole batch, sample presets, and repeat-visit windows on one line | 2026-12-09 | current |
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | amended by [0112](0112-note-review-after-12-december.md) |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | amended by [0113](0113-bulk-audit.md) |
-| [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md) |
+| [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md), [0121](0121-billed-code-from-the-note-and-documentation-measures.md) |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md) |
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md) |
 | [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md) |
@@ -127,6 +127,7 @@ line; their date is the commit that added them.
 | [0117](0117-engine-fixes-after-review.md) | Engine fixes after review: no level raised without evidence, the coders' rows behind one setting, and paid model output kept | 2026-12-13 | current |
 | [0118](0118-review-and-provider-fixes.md) | Review and provider fixes: Doesn't apply, Leave out kept on the server, Read again after a prompt change, and the second design pass | 2026-12-13 | amended by [0119](0119-screenshot-review-fixes.md) |
 | [0119](0119-screenshot-review-fixes.md) | Screenshot review fixes: plan standing from the server, edges that scroll, one panel inset and plain words in the logs | 2026-12-14 | current |
+| [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

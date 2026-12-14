@@ -22,6 +22,7 @@ from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
 from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
+from app.services.billed_from_note import NoteBilling, billed_with_note_code
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.coding_conventions import encounter_of
@@ -40,7 +41,7 @@ from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
-from app.services.visit_types import visit_type_source
+from app.services.visit_types import VISIT_TYPE_READ, visit_type_source
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
 SUCCEEDED, SUPERSEDED = "succeeded", "superseded"
@@ -120,6 +121,7 @@ class NoteSource:
     text: str | None
     pdf: bytes
     revision: int | None
+    document: str | None = None
 
 
 @dataclass(frozen=True)
@@ -139,7 +141,8 @@ async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     release = deps.icd.for_service_date(note.service_date)
     practice = await db.get_one(Practice, note.practice_id)
     source = await _note_source(db, note, deps.store)
-    billed = await latest_codes(db, note.id, "billed")
+    billing = await billed_with_note_code(db, note, await latest_codes(db, note.id, "billed"), source.document)
+    billed = billing.codes
     inputs = await _inputs(db, note, practice, billed, source)
     analysis.text_revision, analysis.context = source.revision, _context(inputs)
     return ReadInputs(note, practice, source, billed, inputs, analysis.started_at, release)
@@ -193,22 +196,34 @@ async def _keep_read(
     await _store_outcome(db, analysis, note, outcome, deps)
     await record_chart_read(db, note, read.practice, analysis)
     await keep_run_inputs(deps.store, analysis, note, outcome)
+    billing = NoteBilling(read.billed)
     if source.text is None and outcome.report.extracted_text:
         revision = await next_revision(db, NoteText, note.id)
         db.add(NoteText(note_id=note.id, revision=revision, source="document", text=outcome.report.extracted_text))
         analysis.text_revision = revision
+        billing = await billed_with_note_code(db, note, read.billed, outcome.report.extracted_text)
     _adopt_patient(note, outcome)
     await index_note(db, note)
     templated = await is_templated_time(db, note.id)
     encounter = await encounter_of(db, note)
-    findings = build_findings(outcome.report, read.billed, read.release, encounter=encounter, templated_time=templated)
-    patterns = await pattern_findings(db, note, analysis, read.billed, at=utcnow())
+    findings = build_findings(
+        outcome.report, billing.codes, read.release, encounter=encounter, templated_time=templated
+    )
+    patterns = await pattern_findings(db, note, analysis, billing.codes, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
     await lock_visit(db, note)
-    await place_read(db, note)
+    if billing.retyped:
+        await _read_again_for_visit_type(db, note)
+    else:
+        await place_read(db, note)
     await refresh_later_visits(db, note)
     await db.commit()
+
+
+async def _read_again_for_visit_type(db: AsyncSession, note: Note) -> None:
+    note.status = QUEUED
+    await request_analysis(db, note, reason=VISIT_TYPE_READ)
 
 
 async def _note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteSource:
@@ -216,13 +231,14 @@ async def _note_source(db: AsyncSession, note: Note, store: ObjectStore) -> Note
     current = current_texts(texts)
     pdf = await store.get(note.file_key)
     if current and current[0].text.strip():
-        return NoteSource("\n\n".join(_labelled(text) for text in current), pdf, current[-1].revision)
+        written = current[0].text if current[0].source == "document" else None
+        return NoteSource("\n\n".join(_labelled(text) for text in current), pdf, current[-1].revision, written)
     document = read_pdf_text(pdf)
     if not document.has_text_layer:
         return NoteSource(None, pdf, current[-1].revision if current else None)
     revision = texts[-1].revision + 1 if texts else 1
     db.add(NoteText(note_id=note.id, revision=revision, source="document", text=document.text))
-    return NoteSource(document.text, pdf, revision)
+    return NoteSource(document.text, pdf, revision, document.text)
 
 
 def _labelled(text: NoteText) -> str:

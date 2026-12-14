@@ -16,6 +16,7 @@ from app.codes.billing_codes import CodeType
 from app.codes.fees import RateSetting
 from app.models import ANALYSIS_STATUSES, CHOICES, CODE_SET_KINDS, NOTE_CHANGE_FIELDS, RETURN_REASONS, SUGGESTION_KINDS
 from app.models.review_rounds import SAMPLED_GROUPS
+from app.services.billed_from_note import BilledSource
 
 __all__ = [
     "AddendumAnswer",
@@ -34,6 +35,7 @@ __all__ = [
     "CodingComplianceCheck",
     "DecisionRecord",
     "EstimateLine",
+    "ExamMeasure",
     "Finding",
     "FindingAction",
     "FixItem",
@@ -41,6 +43,7 @@ __all__ = [
     "MipsScope",
     "NoteChangeRecord",
     "NoteDetail",
+    "NoteDocumentation",
     "NoteHeader",
     "NoteHistory",
     "NoteText",
@@ -50,6 +53,7 @@ __all__ = [
     "ReturnReason",
     "ReturnRecord",
     "ReturnView",
+    "RosMeasure",
     "SameVisitNote",
     "TextRevision",
     "VisitLadder",
@@ -88,6 +92,7 @@ class ReturnView(View):
 
 class NoteHeader(NoteSummary):
     assignee_name: str | None
+    billed_source: BilledSource
     patient_age: int | None
     patient_sex: str | None
     provider: ProviderRef
@@ -357,6 +362,22 @@ class VisitLadder(View):
     mdm_steps: list[str]
 
 
+class RosMeasure(View):
+    sentences: int
+    minimal: bool
+
+
+class ExamMeasure(View):
+    systems: list[str]
+    count: int
+    vitals_only: list[str]
+
+
+class NoteDocumentation(View):
+    ros: RosMeasure | None
+    exam: ExamMeasure | None
+
+
 class NoteDetail(View):
     note: NoteHeader
     failure: str | None
@@ -371,3 +392,4 @@ class NoteDetail(View):
     sample: NoteSample | None
     same_visits: list[SameVisitNote]
     fixes: list[FixItem]
+    documentation: NoteDocumentation | None

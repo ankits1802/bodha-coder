@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from app.codes.billing_codes import MAX_MODIFIERS, Code
+from app.codes.em import is_em_code
+from app.codes.modifiers import VISIT_MODIFIERS
+
+__all__ = [
+    "CLOSING_LINES",
+    "LABEL_REACH",
+    "WrittenCode",
+    "stated_visit_codes",
+    "visit_code_in_note",
+    "written_visit_codes",
+]
+
+LABEL_REACH = 30
+CLOSING_LINES = 12
+_LABEL = re.compile(r"\b(?:cpt|codes?|coded|e/?m|level|bill(?:ed|ing)?|charge[ds]?|visit|service)\b", re.IGNORECASE)
+_LABEL_AT_END = re.compile(_LABEL.pattern + r"\W*$", re.IGNORECASE)
+_VISIT_CODE = re.compile(r"(?<![\d./])\b(9\d{4})\b(?!/)(?!\.\d)(?!-\d{4}(?!\d))((?:-[0-9A-Za-z]{2}\b)*)")
+_NOT_A_VISIT_CODE = re.compile(
+    r"(?:\bWA|(?i:\bwashington|\bzip(?:\s*code)?|\bpostal\s*code|\bmrn|\bid|\baccount(?:\s*(?:no|number))?"
+    r"|\bacct|\broom|\bphone|\bfax|#))\W*$"
+)
+_EDGE = " \t-*•.,;:()[]"
+
+
+@dataclass(frozen=True)
+class WrittenCode:
+    code: str
+    modifiers: tuple[str, ...]
+    quote: str
+    stated: bool
+
+
+def written_visit_codes(text: str) -> tuple[WrittenCode, ...]:
+    lines = [line for line in text.splitlines() if line.strip()]
+    closing_from = len(lines) - CLOSING_LINES
+    found: list[WrittenCode] = []
+    for index, line in enumerate(lines):
+        follows_label = index > 0 and _LABEL_AT_END.search(lines[index - 1]) is not None
+        found += _line_codes(line, closing=index >= closing_from, follows_label=follows_label)
+    return tuple(found)
+
+
+def stated_visit_codes(text: str) -> tuple[WrittenCode, ...]:
+    return tuple(item for item in written_visit_codes(text) if item.stated)
+
+
+def visit_code_in_note(text: str) -> Code | None:
+    written = written_visit_codes(text)
+    stated = [item for item in written if item.stated]
+    if not stated or len({item.code for item in written}) != 1:
+        return None
+    modifiers = {item.modifiers for item in stated if item.modifiers}
+    return Code(stated[0].code, "CPT", modifiers.pop() if len(modifiers) == 1 else ())
+
+
+def _line_codes(line: str, *, closing: bool, follows_label: bool) -> list[WrittenCode]:
+    found: list[WrittenCode] = []
+    run: tuple[int, int] | None = None
+    for match in _VISIT_CODE.finditer(line):
+        if not is_em_code(match[1]) or _NOT_A_VISIT_CODE.search(line[: match.start()]):
+            continue
+        start = _labelled_from(line, match.start(), run)
+        alone = start is None and _stands_alone(line, match, closing=closing, follows_label=follows_label)
+        quote = line[start : match.end()].strip() if start is not None else line.strip() if alone else match[0]
+        found.append(WrittenCode(match[1], _modifiers(match[2]), quote, start is not None or alone))
+        run = (start, match.end()) if start is not None else run
+    return found
+
+
+def _labelled_from(line: str, at: int, run: tuple[int, int] | None) -> int | None:
+    reached = [label.start() for label in _LABEL.finditer(line, 0, at) if _within_reach(line[label.end() : at])]
+    if reached:
+        return reached[0]
+    if run is not None and _within_reach(line[run[1] : at]):
+        return run[0]
+    return None
+
+
+def _within_reach(gap: str) -> bool:
+    return len(gap) <= LABEL_REACH and "." not in gap
+
+
+def _stands_alone(line: str, match: re.Match[str], *, closing: bool, follows_label: bool) -> bool:
+    before, after = line[: match.start()].strip(_EDGE), line[match.end() :].strip(_EDGE)
+    if follows_label and not before and not after:
+        return True
+    return closing and (not before or not after)
+
+
+def _modifiers(text: str) -> tuple[str, ...]:
+    return tuple(part for part in text.upper().split("-") if part in VISIT_MODIFIERS)[:MAX_MODIFIERS]
