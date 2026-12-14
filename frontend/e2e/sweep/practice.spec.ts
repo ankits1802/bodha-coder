@@ -96,11 +96,15 @@ for (const [who, key, tab] of TAB_VISITS) {
 test("compliance follows an Audit readiness link to its section on the overview of the compliance note", async ({ page, signIn }) => {
   const note = (await sweepWorld()).notes.compliance;
   await signIn("compliance");
-  await sweep(page, SITE_ORIGIN, {
+  const readiness = (shown: Page) => shown.getByRole("region", { name: REVIEW_TEXT.overview.readiness, exact: true });
+  await open(page, SITE_ORIGIN, {
     path: `${notePath(note.id)}?${AUDIT_LINK}`,
-    ready: (shown) => shown.getByRole("region", { name: REVIEW_TEXT.overview.readiness, exact: true }).getByRole("list", { name: REVIEW_TEXT.readiness.requiredTitle }),
+    ready: (shown) => readiness(shown).getByRole("list", { name: REVIEW_TEXT.readiness.requiredTitle }),
   });
-  await expect(page.getByRole("region", { name: REVIEW_TEXT.overview.readiness, exact: true })).toBeInViewport();
+  await expect(readiness(page)).toBeInViewport();
+  await expectAccessible(page);
+  await expectPrimaryByKeyboard(page);
+  await keepShot(page);
 });
 
 async function openEveryTopic(page: Page): Promise<void> {
