@@ -37,6 +37,7 @@ from app.services.passage_index import document_text
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
+from app.services.queue_batches import note_batch
 from app.services.reading_versions import is_outdated
 from app.services.request_activity import MessageFacts, message_facts, remind_after
 from app.services.request_askers import asker_in
@@ -95,6 +96,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "same_visits": await _same_visits(db, note),
         "fixes": await _fixes(db, note, findings, audit),
         "documentation": await _documentation(db, note.id),
+        "batch": await note_batch(db, note, actor.zone),
     }
 
 

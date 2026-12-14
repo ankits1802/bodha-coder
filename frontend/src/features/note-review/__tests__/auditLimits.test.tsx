@@ -52,13 +52,15 @@ describe("a note read for a bulk audit", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("links an auditor to the project and a coder to the project's review queue", () => {
-    setSession({ access_token: "token", user: COMPLIANCE_USER });
-    const { unmount } = render(<AuditLine project={PROJECT} />);
-    expect(screen.getByText("Provider not contacted")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Two-year chart review" })).toHaveAttribute("href", "/audit/project-1");
-    unmount();
-    setSession({ access_token: "token", user: CODER });
+  it("links compliance and a coder, who run bulk audits, to the project and a CDI specialist to the project's review queue", () => {
+    for (const user of [COMPLIANCE_USER, CODER]) {
+      setSession({ access_token: "token", user });
+      const { unmount } = render(<AuditLine project={PROJECT} />);
+      expect(screen.getByText("Provider not contacted")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Two-year chart review" })).toHaveAttribute("href", "/audit/project-1");
+      unmount();
+    }
+    setSession({ access_token: "token", user: { ...CODER, role: "cdi" } });
     render(<AuditLine project={PROJECT} />);
     expect(screen.getByRole("link", { name: "Two-year chart review" })).toHaveAttribute("href", "/queue?project=project-1");
   });

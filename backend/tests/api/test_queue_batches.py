@@ -208,3 +208,14 @@ async def test_another_practice_never_sees_or_filters_by_a_batch_it_does_not_hol
 
     assert await _batches(harness, hillside.admin) == []
     assert (await _rows(harness, hillside.admin, batch=sent["run_id"]))["total"] == 0
+
+
+async def test_a_note_names_its_batch_on_its_detail_so_the_back_link_returns_to_it(harness):
+    practice = await practice_with_provider(harness)
+    sent = await _upload(harness, practice, practice.admin, ["2026-11-24"])
+    note_id = (await _rows(harness, practice.admin))["items"][0]["id"]
+
+    detail = await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)
+
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["batch"] == {"id": sent["run_id"], "name": f"Practice's batch · {_today()}"}
