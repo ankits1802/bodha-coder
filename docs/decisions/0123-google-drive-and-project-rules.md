@@ -160,3 +160,7 @@ path, and nothing a coder can approve with certainty).
 - `Permissions-Policy` allows the microphone to this site only (`microphone=(self)`) for Dictate, which uses the
   browser's Web Speech API and is shown only where the browser has it. Chrome sends dictated audio to its own speech
   service; the words come back into the box like typed text.
+
+## Amended 2026-12-15
+
+A rule draft sent with its answer format was refused by Gemini's server (HTTP 400, "too many states for serving"), even after the format passed the Google library's own check. Bodha then retried without the format and the free-text answer lost the rules. The draft format now carries no numeric bounds and no list limits (`without_bounds` in `app/ai/schema.py`); Bodha still applies those limits itself when it reads the answer. A live call with the release image on 15 December answered in 7 to 9 seconds with the expected rules, and CI now checks that no draft format carries a bound.

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.ai.contracts import ModelClient, ModelReply
 from app.ai.json_text import parse_json_loose
-from app.ai.schema import gemini_schema
+from app.ai.schema import gemini_schema, without_bounds
 from app.codes.billing_codes import parse_code_list
 from app.codes.project_rules import EXAM_SYSTEMS, REQUIRED_ELEMENTS, RULE_KINDS, UNMAPPED_REASONS
 
@@ -88,12 +88,9 @@ def draft_request(text: str, project_codes: Sequence[str] | None) -> DraftReques
 
 
 def _schema(request: DraftRequest) -> dict[str, Any]:
-    schema = gemini_schema(DraftAnswer)
+    schema = without_bounds(gemini_schema(DraftAnswer))
     rule = schema["$defs"]["DraftedRule"]["properties"]
     rule["codes"]["items"] = {"type": "string", "enum": list(request.codes)} if request.codes else {"type": "string"}
-    if not request.codes:
-        rule["codes"]["maxItems"] = 0
-    rule["part"]["maximum"] = max(len(request.parts) - 1, 0)
     return schema
 
 

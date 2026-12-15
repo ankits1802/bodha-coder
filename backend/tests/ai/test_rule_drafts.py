@@ -65,7 +65,7 @@ async def test_the_coder_text_goes_to_the_model_only_as_fenced_data_under_a_sche
     assert json.loads(fenced.split("\n```\nEND OF REQUEST")[0])[3] == {"part": 3, "text": INJECTION}
     rule = call.schema["$defs"]["DraftedRule"]["properties"]
     assert rule["codes"]["items"] == {"type": "string", "enum": ["99310", "99309"]}
-    assert rule["part"]["maximum"] == 3
+    assert rule["part"] == {"title": "Part", "type": "integer"}
     assert set(rule["kind"]["enum"]) == {
         "ros_minimal",
         "exam_systems_below",
