@@ -155,8 +155,7 @@ path, and nothing a coder can approve with certainty).
 - The exam system names must match the names `measure_documentation` gives (compared in lower case, with spaces and
   punctuation as underscores).
 - HQ Spend and Costly notes do not count draft costs yet; they are in `audit_rule_drafts`.
-- Judging a whole project again runs in the request; on a project of thousands of notes Approve is slow until it
-  moves to the worker.
+- Judging a whole project again runs in the request, set-based since 15 December (see the amendment below).
 - `Permissions-Policy` allows the microphone to this site only (`microphone=(self)`) for Dictate, which uses the
   browser's Web Speech API and is shown only where the browser has it. Chrome sends dictated audio to its own speech
   service; the words come back into the box like typed text.
@@ -213,3 +212,50 @@ lower-case-and-underscores comparison above never matched `hematologic/lymphatic
 defers; and `ros_minimal` reads "Review of systems names one system or none" and holds on a review of systems of at
 most one system, never on a note without one, which `required_element_absent` checks. Hits already stored keep
 the earlier judgement until the project is judged again.
+
+### Project rules after the review of 15 December
+
+Context: a clinical customer's rules failed silently, and an adversarial review of project rules found combined rules
+judged on parts that were never approved, drafts that could quietly check less than the coder asked, rechecks racing
+note reads, element names matched by substring, and silent paths in the browser. No migration: every change fits the
+tables of 0051.
+
+- **Combined rules.** A combined rule reads its parts among the project's rules that are not removed, so approving the
+  combined rule alone is enough and a proposed part flags nothing on its own (the list counts it as neither approved
+  nor to approve and names it Part of a combined rule). Removing a part while a combined rule names it answers 409;
+  remove the combined rule first. Editing a part returns it to proposed and the combined rule follows the new
+  settings. A combined rule whose parts are missing, removed or themselves combined holds on no note.
+- **Drafts never narrow the request.** Each proposal is read at the position the model gave it, so `combines` (counted
+  from 0, as the prompt now says) points at the rule the model meant even when an earlier proposal is refused. A
+  proposal that lacks its kind's setting (a count, systems, codes, an element, or two distinct parts), names a part or
+  a code Bodha did not offer, or combines a refused proposal voids every proposal of its sentence, and the sentence
+  comes back `incomplete`; a proposal that names no part voids them all. Those checks are made when Bodha reads the
+  answer, never as bounds in the answer format, which Gemini's server refuses. A range of codes ("99212-99215") is
+  written out, its known codes only, when its ends are fewer than 20 apart; a request naming more than 40 codes is
+  refused before the model is asked. Sentences are split after a full stop unless it ends "e.g.", "Dr." and the like; a sentence over
+  500 characters is cut at words into pieces, and sentences past the twentieth come back `not_sent`.
+- **Required elements by name or head.** An audit's element matches an element when its name, lower-cased and without
+  asides in brackets, is the element's name or starts with it ("Plan (interventions, follow-up)" is the plan; "Follow-up
+  plan" is not). The model is told which kinds of note check each element. The note kind is not stored, so a rule
+  counts per note the notes whose audit did not check its element, shown as "Not checked on 3 notes" beside the
+  notes it flags instead of counting them as clear.
+- **One lock order.** A read of a project note takes the project's rules lock (a transaction advisory lock) before it
+  locks the note; approving, editing or removing a rule takes the same lock before the rule's row. Hits are inserted
+  with `ON CONFLICT DO NOTHING`.
+- **Rechecks set-based, in the request.** Judging a project again loads the read, not voided notes, their current
+  texts and billed codes in a fixed handful of queries and inserts hits a thousand at a time. Judging 500 synthetic
+  notes of 9 KB took 0.08 s on a laptop (`measure_documentation` and the rules), so a 500-note project is bounded
+  by those queries, not by the note count; it was not timed against the production database. Moving it to the worker would need a queue table, so a migration; it stays in
+  the request until a measured project says otherwise. Counts exclude voided notes.
+- **Text model limits.** A draft's model call uses its own limits (`TEXT_MODEL_TIMEOUT_SECONDS`, default 40, at most
+  50; `TEXT_MODEL_THINKING_BUDGET`, default 1024), one attempt and no retry without the answer format, inside a
+  45-second deadline, so it answers well inside CloudFront's 60 s; a timeout answers "try again". No transaction is
+  held across the call. The same words sent to the same project within two minutes answer the rules already proposed, unless one of
+  them was removed since;
+  a send that reached the model while the first was answered is kept in the ledger with `repeat_of` and proposes
+  nothing.
+- **Closed projects** show their rules; drafting, approving, editing and removing answer 409.
+- **In the browser.** While one rule action runs the others are disabled; dictation names why it stopped; words past
+  2,000 characters stay in the box with a note to shorten them; the request and the unmapped parts survive closing
+  the New project drawer; once Rules creates the project, the address becomes the project's Upload more, so a reload
+  or a return finds it instead of making another; a project whose rules fail to load says so with Try again.

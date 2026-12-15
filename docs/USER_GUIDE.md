@@ -660,10 +660,21 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    that is only vital signs, billed codes, a missing required element, or several of these together), each shown
    with your own sentence, and lists anything it cannot check with the reason ("A note doesn't record it in a way
    Bodha can check"). A note whose review of systems or exam Bodha cannot find is never flagged by the first two;
-   a missing required element is the check for that. **Approve** each rule you want, **Edit** its settings or
-   **Remove** it. Approved rules are checked on every note as it is read; each one gets a card under **Flags** with
-   how many notes it flags, and **Rule** in **Notes** shows those notes.
-   Pressing **Rules** on the form creates the project from it, so the files you chose stay.
+   a missing required element is the check for that. When Bodha cannot turn all of a sentence into rules it
+   proposes none of that sentence's rules and says so, so a rule never checks less than you asked; say it again
+   more plainly. Bodha reads 20 sentences at a time and lists the rest as not sent. Sending the same words again
+   within two minutes shows the rules already proposed instead of new copies, unless you removed one of them.
+   Dictation says why it stopped (a blocked microphone, no speech heard), and words past 2,000 characters are kept
+   in the box with a note to shorten them. **Approve** each rule you want, **Edit** its settings or **Remove** it;
+   while one of these runs the others are disabled. A rule that is a part of a combined rule reads **Part of a
+   combined rule**: approve the combined rule, which flags a note only when every part holds; editing a part changes
+   the combined rule too, and a part is removed only after its combined rule. Approved rules are checked on every
+   note as it is read; each one gets a card under **Flags** with how many notes it flags, and **Rule** in **Notes**
+   shows those notes. A rule of a missing element also says how many notes it could not check ("Not checked on 3
+   notes"), because the audit of that kind of note does not look for the element. A closed project shows its rules
+   but no longer changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
+   stay, and the address moves to the project's **Upload more**, so leaving or reloading finds that project instead
+   of making a second one.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**),
    **Upload complete** first shows how many notes are being read and each refused file with the reason;

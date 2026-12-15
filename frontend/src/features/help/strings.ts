@@ -69,7 +69,7 @@ export const HELP_TEXT = {
       paragraphs: [
         "Bulk audit reads a provider's past charts and reports on them. Nothing is sent to the provider or billed.",
         "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files, or select them in Google Drive. A folder of month folders is listed month by month; notes already uploaded or outside the codes are left out.",
-        "Rules tells Bodha what to look for in this project: type or dictate it, choose Turn into rules, then approve the checks you want. Each approved rule shows under Flags with the notes it flags, and Rule in Notes lists them.",
+        "Rules tells Bodha what to look for in this project: type or dictate it, choose Turn into rules, then approve the checks you want. A sentence Bodha cannot turn wholly into rules proposes none, so say it again more plainly. Approve a combined rule rather than its parts. Each approved rule shows under Flags with the notes it flags, and the notes it could not check, and Rule in Notes lists them.",
         "The project shows how many notes are read, the share at the right level, the notes billed higher and lower, the claims to revert as a Medicare national estimate, and coder agreement once you import coder levels.",
         "Open a note from the project's Notes or its Review panel to see it in note review. Decide the codes as for any note, then Confirm audit level records the audited level; the provider is never asked and no claim is made. Download report gives the project as a CSV file, and Close project ends it.",
       ],

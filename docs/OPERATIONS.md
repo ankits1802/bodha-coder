@@ -775,6 +775,12 @@ again. It follows 0050. Its downgrade stops with "project rules or their drafts 
 
 Drafting rules needs the API task to reach the model: with `GEMINI_BACKEND=developer` it reads `GEMINI_API_KEY`, which
 every task already has; on the demo backend Turn into rules answers "Bodha could not turn this into rules just now".
+A draft's model call is one attempt cut at `TEXT_MODEL_TIMEOUT_SECONDS` (40 s) with a thinking budget of
+`TEXT_MODEL_THINKING_BUDGET` (1024); a timeout answers the same "try again" with nothing kept. A ledger row whose
+`answer` has `repeat_of` is a second send of the same words that reached the model while the first was answered; its
+cost is real and it proposed nothing. Approving, editing or removing a rule judges the project's notes again in a
+fixed handful of queries under the project's rules lock (`pg_advisory_xact_lock` on `project-rules:<id>`); a read of
+one of the project's notes waits for it, and the reverse.
 To see a project's rules and their hits: `SELECT r.kind, r.status, count(h.id) FROM audit_project_rules r LEFT JOIN
 audit_rule_hits h ON h.rule_id = r.id WHERE r.project_id = :id GROUP BY r.id`; draft costs:
 `SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id`.
