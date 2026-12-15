@@ -76,10 +76,9 @@ describe("FileTable", () => {
     render(<FileTable entries={[fromNote, row(2)]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...ACTIONS} onUpdate={onUpdate} />);
     const codes = screen.getByRole("textbox", { name: "Billed codes for visit-001.pdf" });
     expect(codes).toHaveValue("99214");
-    const line = codes.closest("tr");
-    expect(line).toHaveTextContent("Read from note");
-    expect(line).toHaveTextContent("Ready");
-    expect(screen.getByText("visit-002.pdf").closest("tr")).not.toHaveTextContent("Read from note");
+    expect(codes.closest("td")).toHaveTextContent("Read from note");
+    expect(codes.closest("tr")).toHaveTextContent("Ready");
+    expect(screen.getByRole("textbox", { name: "Billed codes for visit-002.pdf" }).closest("td")).not.toHaveTextContent("Read from note");
     await userEvent.setup().type(codes, "5");
     expect(onUpdate).toHaveBeenLastCalledWith("file-1", { billed: "992145" });
   });

@@ -107,7 +107,7 @@ async def test_a_lower_level_is_held_until_the_provider_accepts_it(harness, icd_
     }
     assert level["level_rows"] is None
     assert level["fixes"] == [
-        {"kind": "visit_level", "text": None, "element": element, "section": "missing"}
+        {"kind": "visit_level", "text": None, "element": element, "section": "missing", "detail": None, "listing": None}
         for element in ("problems", "data", "risk")
     ]
     answered = await _answer(harness, provider, level["id"], "accept")

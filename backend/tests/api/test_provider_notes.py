@@ -94,7 +94,14 @@ async def test_a_provider_signs_an_addendum_from_their_account(harness, icd_cata
     [card] = page.json()["requests"]
     assert (card["id"], card["purpose"], card["level_rows"]) == (request_id, "questions", None)
     assert card["fixes"] == [
-        {"kind": "diagnosis", "text": card["questions"][0]["text"], "element": None, "section": "questions"}
+        {
+            "kind": "diagnosis",
+            "text": card["questions"][0]["text"],
+            "element": None,
+            "section": "questions",
+            "detail": None,
+            "listing": None,
+        }
     ]
 
     body = {
@@ -128,7 +135,7 @@ async def test_a_provider_answers_a_level_request_from_their_account_without_mon
     assert [row["element"] for row in rows] == ["problems", "data", "risk", "time"]
     assert {row["needed"] for row in rows[:3]} == {"High"}
     assert card["fixes"] == [
-        {"kind": "visit_level", "text": None, "element": element, "section": "missing"}
+        {"kind": "visit_level", "text": None, "element": element, "section": "missing", "detail": None, "listing": None}
         for element in ("problems", "data", "risk")
     ]
     assert card["level_change"]["answers"] == ["accept", "addendum"]
