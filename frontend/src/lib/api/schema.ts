@@ -7368,8 +7368,10 @@ export interface components {
             id: string;
             kind: "ros_minimal" | "exam_systems_below" | "exam_vitals_only" | "billed_code_in" | "required_element_absent" | "all_of";
             params: components["schemas"]["RuleParams"];
+            part_of: string[];
             source: string;
             status: "proposed" | "approved" | "removed";
+            unchecked: number;
         };
         ProjectRules: {
             approved: number;
@@ -8412,7 +8414,7 @@ export interface components {
             scored: boolean;
         };
         UnmappedPart: {
-            reason: "not_recorded" | "outside_records" | "no_check";
+            reason: "not_recorded" | "outside_records" | "no_check" | "incomplete" | "not_sent";
             text: string;
         };
         UploadLimits: {

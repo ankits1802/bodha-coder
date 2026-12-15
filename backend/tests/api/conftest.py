@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
@@ -25,6 +25,7 @@ from tests.fakes import (
     FakeImageModel,
     FakeMessenger,
     FakeMetadataSource,
+    FakeModelClient,
     FakeProvider,
     FakeStore,
     FakeTxtResolver,
@@ -88,3 +89,12 @@ def ehr(harness: Harness, ehr_key: str) -> FakeEhr:
     fake = FakeEhr()
     app.state.outbound = fake.outbound()
     return fake
+
+
+@pytest.fixture
+def text_model() -> Iterator[FakeModelClient]:
+    fake = FakeModelClient([])
+    before = getattr(app.state, "text_model", None)
+    app.state.text_model = fake
+    yield fake
+    app.state.text_model = before

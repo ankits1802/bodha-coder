@@ -17538,6 +17538,13 @@
           "params": {
             "$ref": "#/components/schemas/RuleParams"
           },
+          "part_of": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Part Of",
+            "type": "array"
+          },
           "source": {
             "title": "Source",
             "type": "string"
@@ -17550,6 +17557,10 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "unchecked": {
+            "title": "Unchecked",
+            "type": "integer"
           }
         },
         "required": [
@@ -17558,7 +17569,9 @@
           "params",
           "source",
           "status",
-          "hits"
+          "hits",
+          "unchecked",
+          "part_of"
         ],
         "title": "ProjectRule",
         "type": "object"
@@ -24674,7 +24687,9 @@
             "enum": [
               "not_recorded",
               "outside_records",
-              "no_check"
+              "no_check",
+              "incomplete",
+              "not_sent"
             ],
             "title": "Reason",
             "type": "string"
