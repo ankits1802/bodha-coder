@@ -50,7 +50,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
   }
 
   useDroppedFiles(addFiles);
-  const drive = useGoogleDrive(picker, addFiles);
+  const drive = useGoogleDrive(picker, maxFileMb, addFiles);
 
   async function start(): Promise<void> {
     const outcome = await sending.send(visitType, files.entries);

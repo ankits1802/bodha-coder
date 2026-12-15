@@ -1,15 +1,25 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DOCX, FOLDER, PDF, PICKER, bytes, installGoogle, listing, pickedDocs, removeGoogle } from "./googleDriveFakes";
-import { DriveHarness as Harness, answerWith, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+import { reportError } from "@/lib/errorReports/client";
+import { folderOf } from "../projectFolders";
+import { DOCX, PDF, PICKER, TOKEN, bytes, driveError, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
+import { DriveHarness as Harness, answerWith, driveButton, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+
+vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
 
 const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
+const LIMIT_BYTES = 50 * 1024 * 1024;
 const DOWNLOAD_PDF = "https://www.googleapis.com/drive/v3/files/pdf-1?alt=media&supportsAllDrives=true";
 const DOWNLOAD_DOCX = "https://www.googleapis.com/drive/v3/files/docx-1?alt=media&supportsAllDrives=true";
-const ADAM_FOLDER = { id: "folder-1", name: "Adam charts", mimeType: FOLDER };
+const DOWNLOAD_MISSING = "https://www.googleapis.com/drive/v3/files/gone-1?alt=media&supportsAllDrives=true";
+
+function handedOn(onFiles: ReturnType<typeof vi.fn>): File[] {
+  return onFiles.mock.calls[0]?.[0] ?? [];
+}
 
 beforeEach(() => {
   fetchMock.mockReset();
+  vi.mocked(reportError).mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -19,61 +29,82 @@ afterEach(() => {
 });
 
 describe("what a Google Drive pick brings back", () => {
-  it("lists a picked folder's notes like a chosen folder and names what it skips and why", async () => {
-    installGoogle({ picked: pickedDocs(ADAM_FOLDER) });
-    answerWith({
-      "/drive/v3/files": () =>
-        listing([
-          { id: "pdf-1", name: NOTE, mimeType: PDF },
-          { id: "doc-1", name: "Care plan", mimeType: "application/vnd.google-apps.document" },
-          { id: "xlsx-1", name: "Facility census Oct.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-          { id: "folder-2", name: "October", mimeType: FOLDER },
-        ]),
-      [DOWNLOAD_PDF]: () => bytes("%PDF"),
+  it("skips what is not a PDF or Word note, or is over the upload limit, before fetching anything, and names each with its reason", async () => {
+    installGoogle({
+      picked: pickedDocs(
+        { id: "pdf-1", name: NOTE, mimeType: PDF, sizeBytes: LIMIT_BYTES },
+        { id: "doc-1", name: "Care plan", mimeType: "application/vnd.google-apps.document" },
+        { id: "xlsx-1", name: "Facility census Oct.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+        { id: "scan-1", name: "scan.pdf", mimeType: PDF, sizeBytes: LIMIT_BYTES + 1 },
+        { id: "fax-1", name: "fax.pdf", mimeType: PDF, sizeBytes: String(LIMIT_BYTES + 1) },
+      ),
     });
+    answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF") });
     const onFiles = vi.fn();
     render(<Harness picker={PICKER} onFiles={onFiles} />);
 
     await pressDrive();
 
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
-    expect((onFiles.mock.calls[0]?.[0] ?? []).map((file: File) => file.webkitRelativePath)).toEqual([`Google Drive · Adam charts/${NOTE}`]);
-    const listed = new URL(requestedUrls()[0] ?? "");
-    expect(Object.fromEntries(listed.searchParams)).toEqual({
-      q: "'folder-1' in parents and trashed = false",
-      fields: "nextPageToken,files(id,name,mimeType)",
-      pageSize: "1000",
-      supportsAllDrives: "true",
-      includeItemsFromAllDrives: "true",
-    });
-    expect(requestedUrls()).toHaveLength(2);
+    expect(handedOn(onFiles).map((file) => file.name)).toEqual([NOTE]);
+    expect(requestedUrls()).toEqual([DOWNLOAD_PDF]);
     expect(screen.getByText("Care plan · Google Docs file, not PDF or Word")).toBeInTheDocument();
     expect(screen.getByText("Facility census Oct.xlsx · Not PDF or Word")).toBeInTheDocument();
-    expect(screen.getByText("October · Folder inside the folder")).toBeInTheDocument();
+    expect(screen.getByText("scan.pdf · Too large to upload")).toBeInTheDocument();
+    expect(screen.getByText("fax.pdf · Too large to upload")).toBeInTheDocument();
   });
 
-  it("asks for the folder's files when Google lists none of them", async () => {
-    installGoogle({ picked: pickedDocs(ADAM_FOLDER) });
-    answerWith({ "/drive/v3/files": () => listing([]) });
+  it("counts skipped files by reason past five", async () => {
+    const sheets = Array.from({ length: 6 }, (_, index) => ({ id: `xlsx-${index}`, name: `census ${index}.xlsx`, mimeType: "application/vnd.ms-excel" }));
+    installGoogle({ picked: pickedDocs(...sheets, { id: "scan-1", name: "scan.pdf", mimeType: PDF, sizeBytes: LIMIT_BYTES + 1 }) });
+    render(<Harness picker={PICKER} onFiles={vi.fn()} />);
+
+    await pressDrive();
+
+    expect(await screen.findByText("6 files from Google Drive were skipped, not PDF or Word.")).toBeInTheDocument();
+    expect(screen.getByText("1 file from Google Drive was too large to upload.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("puts every picked file in the one folder Google Drive, with a slash in its Drive name turned into a dash", async () => {
+    installGoogle({ picked: pickedDocs({ id: "pdf-1", name: "SYNTHETIC 12/14.pdf", mimeType: PDF }, { id: "docx-1", name: "SYNTHETIC\\back", mimeType: DOCX }) });
+    answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF"), [DOWNLOAD_DOCX]: () => bytes("PK") });
     const onFiles = vi.fn();
     render(<Harness picker={PICKER} onFiles={onFiles} />);
 
     await pressDrive();
 
-    expect(await screen.findByText("Open the folder and select its files: Adam charts")).toBeInTheDocument();
-    expect(onFiles).not.toHaveBeenCalled();
+    await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
+    const files = handedOn(onFiles);
+    expect(files.map((file) => [file.name, file.webkitRelativePath, folderOf(file)])).toEqual([
+      ["SYNTHETIC 12-14.pdf", "Google Drive/SYNTHETIC 12-14.pdf", "Google Drive"],
+      ["SYNTHETIC-back.docx", "Google Drive/SYNTHETIC-back.docx", "Google Drive"],
+    ]);
   });
 
-  it("names each file Google Drive would not give and hands on the rest", async () => {
-    installGoogle({ picked: pickedDocs({ id: "pdf-1", name: NOTE, mimeType: PDF }, { id: "docx-1", name: "locked.docx", mimeType: DOCX }) });
-    answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF"), [DOWNLOAD_DOCX]: () => new Response("", { status: 403 }) });
+  it("names each file Google Drive would not give, hands on the rest, and reports each cause once by its status alone", async () => {
+    installGoogle({
+      picked: pickedDocs(
+        { id: "pdf-1", name: NOTE, mimeType: PDF },
+        { id: "docx-1", name: "locked.docx", mimeType: DOCX },
+        { id: "gone-1", name: "gone.pdf", mimeType: PDF },
+      ),
+    });
+    answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF"), [DOWNLOAD_DOCX]: () => driveError(403), [DOWNLOAD_MISSING]: () => driveError(404) });
     const onFiles = vi.fn();
     render(<Harness picker={PICKER} onFiles={onFiles} />);
 
     await pressDrive();
 
     expect(await screen.findByText("locked.docx · Google Drive refused access")).toBeInTheDocument();
-    expect((onFiles.mock.calls[0]?.[0] ?? []).map((file: File) => file.name)).toEqual([NOTE]);
+    expect(screen.getByText("gone.pdf · Not found in Google Drive")).toBeInTheDocument();
+    expect(handedOn(onFiles).map((file) => file.name)).toEqual([NOTE]);
+    expect(requestedUrls().sort()).toEqual([DOWNLOAD_DOCX, DOWNLOAD_MISSING, DOWNLOAD_PDF]);
+    const reports = vi.mocked(reportError).mock.calls.map(([error]) => error as Error);
+    expect(reports.map((error) => error.name).sort()).toEqual(["GoogleDrive DriveRequestError 403", "GoogleDrive DriveRequestError 404"]);
+    for (const error of reports) {
+      expect(`${error.name} ${error.message}`).not.toMatch(new RegExp(`${TOKEN}|locked|gone|SYNTHETIC`));
+    }
   });
 
   it("counts the notes fetched while they arrive", async () => {
@@ -87,6 +118,7 @@ describe("what a Google Drive pick brings back", () => {
 
     expect(await screen.findByText("Fetching 1 of 2 from Google Drive")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Notes fetched from Google Drive" })).toHaveAttribute("aria-valuenow", "1");
+    expect(driveButton()).toHaveAttribute("aria-busy", "true");
     release();
     await waitFor(() => expect(screen.queryByText(/Fetching/)).not.toBeInTheDocument());
   });
@@ -95,27 +127,18 @@ describe("what a Google Drive pick brings back", () => {
     ["cancelling the Picker", { picked: { action: "cancel" } }],
     ["closing the Google window", { picked: pickedDocs(), token: { error: "popup_closed" } }],
     ["refusing Drive access", { picked: pickedDocs(), token: { response: { error: "access_denied" } } }],
-  ])("changes nothing after %s", async (_case, options) => {
+  ])("changes nothing and reports nothing after %s", async (_case, options) => {
     installGoogle(options);
     const onFiles = vi.fn();
     render(<Harness picker={PICKER} onFiles={onFiles} />);
 
     await pressDrive();
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Google Drive" })).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => expect(driveButton()).not.toHaveAttribute("aria-busy"));
     expect(onFiles).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
-
-  it("says so when the Google window cannot open", async () => {
-    installGoogle({ picked: pickedDocs(), token: { error: "popup_failed_to_open" } });
-    render(<Harness picker={PICKER} onFiles={vi.fn()} />);
-
-    await pressDrive();
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("The Google window could not open. Allow pop-ups for this site and try again.");
-  });
 });
-

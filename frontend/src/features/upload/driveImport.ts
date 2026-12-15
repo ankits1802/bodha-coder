@@ -1,14 +1,20 @@
-import { DriveRequestError, downloadItem, listFolder } from "@/lib/googleDrive/driveFiles";
-import { FOLDER_TYPE, pickFromDrive, requestDriveToken, type DriveItem, type PickerSettings } from "@/lib/googleDrive/googlePicker";
+import { DriveRequestError, downloadItem } from "@/lib/googleDrive/driveFiles";
+import { openPicker, requestDriveToken, type DriveItem, type OpenPicker, type PickerSettings } from "@/lib/googleDrive/googlePicker";
 import type { GoogleNamespace } from "@/lib/googleDrive/googleScripts";
 import { DOCX_SUFFIX, DOCX_TYPE, PDF_SUFFIX, PDF_TYPE, isNoteType } from "@/lib/noteFiles";
+import { reportDriveFailures } from "./driveReports";
 import { UPLOAD_TEXT } from "./strings";
+import { isOverLimit } from "./uploadLimits";
+import { pause, withRetries, type RetryPolicy } from "./uploadRetry";
 
 const GOOGLE_FILE_PREFIX = "application/vnd.google-apps.";
 const DOWNLOADS_AT_ONCE = 4;
+const SERVER_ERROR = 500;
+const PATH_SEPARATORS = /[/\\]/g;
+const SEPARATOR_STAND_IN = "-";
 
-export type SkipReason = "googleFile" | "notNote" | "folder";
-export type FailReason = "refused" | "missing" | "failed";
+export type SkipReason = "googleFile" | "notNote" | "tooLarge";
+export type FailReason = "refused" | "missing" | "busy" | "failed";
 
 export interface DriveSkip {
   name: string;
@@ -24,35 +30,44 @@ export interface DriveImport {
   files: File[];
   skipped: DriveSkip[];
   failed: DriveFailure[];
-  closedFolders: string[];
 }
 
 type DriveProgress = (done: number, total: number) => void;
 
-interface Located {
-  item: DriveItem;
-  folder: string;
+export interface DriveSteps {
+  shown: (picker: OpenPicker) => void;
+  progress: DriveProgress;
 }
 
 interface Sorted {
   notes: DriveItem[];
-  folders: DriveItem[];
   skipped: DriveSkip[];
 }
 
-interface Gathered {
-  notes: Located[];
-  skipped: DriveSkip[];
-  closedFolders: string[];
+interface Downloaded {
+  files: File[];
+  failed: DriveFailure[];
+  errors: unknown[];
 }
 
-function sortItems(items: DriveItem[]): Sorted {
-  const sorted: Sorted = { notes: [], folders: [], skipped: [] };
+function isDriveTransient(error: unknown): boolean {
+  return error instanceof DriveRequestError && (error.rateLimited || error.status >= SERVER_ERROR);
+}
+
+export const DRIVE_RETRIES: RetryPolicy = { delays: [1_000, 2_000, 4_000], isTransient: isDriveTransient };
+
+function skipReason(item: DriveItem, maxFileMb: number): SkipReason | null {
+  if (item.mimeType.startsWith(GOOGLE_FILE_PREFIX)) return "googleFile";
+  if (!isNoteType(item.name, item.mimeType)) return "notNote";
+  return item.sizeBytes !== null && isOverLimit(item.sizeBytes, maxFileMb) ? "tooLarge" : null;
+}
+
+function sortItems(items: DriveItem[], maxFileMb: number): Sorted {
+  const sorted: Sorted = { notes: [], skipped: [] };
   for (const item of items) {
-    if (item.mimeType === FOLDER_TYPE) sorted.folders.push(item);
-    else if (item.mimeType.startsWith(GOOGLE_FILE_PREFIX)) sorted.skipped.push({ name: item.name, reason: "googleFile" });
-    else if (isNoteType(item.name, item.mimeType)) sorted.notes.push(item);
-    else sorted.skipped.push({ name: item.name, reason: "notNote" });
+    const reason = skipReason(item, maxFileMb);
+    if (reason === null) sorted.notes.push(item);
+    else sorted.skipped.push({ name: item.name, reason });
   }
   return sorted;
 }
@@ -62,60 +77,40 @@ function isPdf(item: DriveItem): boolean {
 }
 
 function noteFileName(item: DriveItem): string {
-  const lowered = item.name.toLowerCase();
-  if (lowered.endsWith(PDF_SUFFIX) || lowered.endsWith(DOCX_SUFFIX)) return item.name;
-  return `${item.name}${isPdf(item) ? PDF_SUFFIX : DOCX_SUFFIX}`;
+  const name = item.name.replaceAll(PATH_SEPARATORS, SEPARATOR_STAND_IN);
+  const lowered = name.toLowerCase();
+  if (lowered.endsWith(PDF_SUFFIX) || lowered.endsWith(DOCX_SUFFIX)) return name;
+  return `${name}${isPdf(item) ? PDF_SUFFIX : DOCX_SUFFIX}`;
 }
 
-function driveFolderName(folder: string | null): string {
-  return folder === null ? UPLOAD_TEXT.drive.picked : UPLOAD_TEXT.drive.folder(folder.replaceAll("/", "-"));
-}
-
-function driveFile(item: DriveItem, content: BlobPart, folder: string): File {
-  const file = new File([content], noteFileName(item), { type: isPdf(item) ? PDF_TYPE : DOCX_TYPE });
-  Object.defineProperty(file, "webkitRelativePath", { value: `${folder}/${file.name}` });
+function driveFile(item: DriveItem, content: BlobPart): File {
+  const name = noteFileName(item);
+  const file = new File([content], name, { type: isPdf(item) ? PDF_TYPE : DOCX_TYPE });
+  Object.defineProperty(file, "webkitRelativePath", { value: `${UPLOAD_TEXT.drive.picked}/${name}` });
   return file;
 }
 
 function failReason(error: unknown): FailReason {
   if (!(error instanceof DriveRequestError)) return "failed";
+  if (error.rateLimited) return "busy";
   if (error.status === 401 || error.status === 403) return "refused";
   return error.status === 404 ? "missing" : "failed";
 }
 
-async function folderChildren(token: string, folder: DriveItem): Promise<DriveItem[]> {
-  try {
-    return await listFolder(token, folder.id);
-  } catch (error) {
-    if (error instanceof DriveRequestError) return [];
-    throw error;
-  }
-}
-
-async function gatherNotes(token: string, picked: DriveItem[]): Promise<Gathered> {
-  const top = sortItems(picked);
-  const gathered: Gathered = { notes: top.notes.map((item) => ({ item, folder: driveFolderName(null) })), skipped: [...top.skipped], closedFolders: [] };
-  for (const folder of top.folders) {
-    const children = await folderChildren(token, folder);
-    if (children.length === 0) gathered.closedFolders.push(folder.name);
-    const inside = sortItems(children);
-    gathered.notes.push(...inside.notes.map((item) => ({ item, folder: driveFolderName(folder.name) })));
-    gathered.skipped.push(...inside.skipped, ...inside.folders.map((child) => ({ name: child.name, reason: "folder" as const })));
-  }
-  return gathered;
-}
-
-async function downloadAll(token: string, notes: Located[], onProgress: DriveProgress): Promise<Pick<DriveImport, "files" | "failed">> {
+async function downloadAll(token: string, notes: DriveItem[], onProgress: DriveProgress): Promise<Downloaded> {
   const outcomes: (File | DriveFailure)[] = new Array(notes.length);
-  const queue = notes.map((note, index) => ({ ...note, index }));
+  const errors: unknown[] = [];
+  const queue = notes.map((item, index) => ({ item, index }));
   let done = 0;
   onProgress(done, notes.length);
   const lane = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
+      const { item, index } = next;
       try {
-        outcomes[next.index] = driveFile(next.item, await downloadItem(token, next.item), next.folder);
+        outcomes[index] = driveFile(item, await withRetries(() => downloadItem(token, item), pause, DRIVE_RETRIES));
       } catch (error) {
-        outcomes[next.index] = { name: next.item.name, reason: failReason(error) };
+        errors.push(error);
+        outcomes[index] = { name: item.name, reason: failReason(error) };
       }
       done += 1;
       onProgress(done, notes.length);
@@ -125,15 +120,19 @@ async function downloadAll(token: string, notes: Located[], onProgress: DrivePro
   return {
     files: outcomes.filter((outcome): outcome is File => outcome instanceof File),
     failed: outcomes.filter((outcome): outcome is DriveFailure => !(outcome instanceof File)),
+    errors,
   };
 }
 
-export async function importFromDrive(google: GoogleNamespace, settings: PickerSettings, onProgress: DriveProgress): Promise<DriveImport | null> {
+export async function importFromDrive(google: GoogleNamespace, settings: PickerSettings, maxFileMb: number, steps: DriveSteps): Promise<DriveImport | null> {
   const token = await requestDriveToken(google, settings.client_id);
   if (!token) return null;
-  const picked = await pickFromDrive(google, settings, token);
+  const picker = openPicker(google, settings, token);
+  steps.shown(picker);
+  const picked = await picker.picked;
   if (!picked || picked.length === 0) return null;
-  const gathered = await gatherNotes(token, picked);
-  const downloaded = await downloadAll(token, gathered.notes, onProgress);
-  return { ...downloaded, skipped: gathered.skipped, closedFolders: gathered.closedFolders };
+  const sorted = sortItems(picked, maxFileMb);
+  const { errors, ...downloaded } = await downloadAll(token, sorted.notes, steps.progress);
+  reportDriveFailures(errors);
+  return { ...downloaded, skipped: sorted.skipped };
 }

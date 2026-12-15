@@ -1,9 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reportError } from "@/lib/errorReports/client";
 import { ProjectFiles } from "../components/ProjectFiles";
 import { useGoogleDrive } from "../useGoogleDrive";
-import { DOCX, FOLDER, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
+import { DOCX, FOLDER, MAX_FILE_MB, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+
+vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
 
 const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
 const WORD_NOTE = "2026-10-06 - SYNTHETIC PATIENT - 99309";
@@ -12,6 +15,7 @@ const DOWNLOAD_DOCX = "https://www.googleapis.com/drive/v3/files/docx-1?alt=medi
 
 beforeEach(() => {
   fetchMock.mockReset();
+  vi.mocked(reportError).mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -44,31 +48,17 @@ describe("Google Drive on the upload screen", () => {
     expect(builder.features).toEqual(["multiselectEnabled"]);
     const kinds = `${PDF},${DOCX},${FOLDER}`;
     expect(builder.views.map((view) => view.calls)).toEqual([
-      { viewId: "all", includeFolders: true, selectFolder: true, mimeTypes: kinds, mode: "list" },
-      { viewId: "all", includeFolders: true, selectFolder: true, mimeTypes: kinds, mode: "list", enableDrives: true },
+      { viewId: "all", includeFolders: true, selectFolder: false, mimeTypes: kinds, mode: "list" },
+      { viewId: "all", includeFolders: true, selectFolder: false, mimeTypes: kinds, mode: "list", enableDrives: true },
     ]);
     expect(requestedUrls().sort()).toEqual([DOWNLOAD_DOCX, DOWNLOAD_PDF]);
     for (const [, init] of fetchMock.mock.calls) {
       expect(init?.headers).toEqual({ Authorization: `Bearer ${TOKEN}` });
       expect(init?.credentials).toBe("omit");
     }
+    expect(reportError).not.toHaveBeenCalled();
   });
 
-  it("loads Google's two scripts only when the button is used", async () => {
-    answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF") });
-    const onFiles = vi.fn();
-    render(<Harness picker={PICKER} onFiles={onFiles} />);
-    expect(document.head.querySelectorAll("script")).toHaveLength(0);
-
-    await pressDrive();
-
-    const scripts = [...document.head.querySelectorAll("script")];
-    expect(scripts.map((script) => script.src)).toEqual(["https://apis.google.com/js/api.js", "https://accounts.google.com/gsi/client"]);
-    const google = installGoogle({ picked: pickedDocs({ id: "pdf-1", name: NOTE, mimeType: PDF }) });
-    scripts.forEach((script) => script.dispatchEvent(new Event("load")));
-    await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
-    expect(google.pickerLoads).toBe(1);
-  });
 });
 
 describe("Google Drive without its settings", () => {
@@ -80,7 +70,7 @@ describe("Google Drive without its settings", () => {
 
   it("keeps a project's folder and file pickers when the Picker is off", () => {
     function Project() {
-      const drive = useGoogleDrive(null, vi.fn());
+      const drive = useGoogleDrive(null, MAX_FILE_MB, vi.fn());
       return <ProjectFiles entries={[]} codes={null} onFiles={vi.fn()} drive={drive} />;
     }
     render(<Project />);

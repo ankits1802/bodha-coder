@@ -50,7 +50,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
   }
 
   useDroppedFiles(addFiles);
-  const drive = useGoogleDrive(picker, addFiles);
+  const drive = useGoogleDrive(picker, maxFileMb, addFiles);
 
   async function projectOf(): Promise<string | null> {
     return scope.id ?? (await prepare?.()) ?? null;

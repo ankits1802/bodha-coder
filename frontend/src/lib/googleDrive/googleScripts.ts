@@ -1,7 +1,14 @@
 export const GAPI_SCRIPT = "https://apis.google.com/js/api.js";
 export const GIS_SCRIPT = "https://accounts.google.com/gsi/client";
 const SCRIPT_REFERRER: ReferrerPolicy = "strict-origin-when-cross-origin";
-const PICKER_LOAD_MS = 20_000;
+const LOAD_MS = 20_000;
+
+export class GoogleScriptError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GoogleScriptError";
+  }
+}
 
 export interface TokenResponse {
   access_token?: string;
@@ -26,6 +33,11 @@ export interface DocsView {
 
 export type PickerResponse = Record<string, unknown>;
 
+export interface ShownPicker {
+  setVisible(visible: boolean): void;
+  dispose(): void;
+}
+
 export interface PickerBuilder {
   addView(view: DocsView): PickerBuilder;
   enableFeature(feature: string): PickerBuilder;
@@ -34,7 +46,7 @@ export interface PickerBuilder {
   setOAuthToken(token: string): PickerBuilder;
   setOrigin(origin: string): PickerBuilder;
   setCallback(callback: (response: PickerResponse) => void): PickerBuilder;
-  build(): { setVisible(visible: boolean): void };
+  build(): ShownPicker;
 }
 
 export interface PickerNamespace {
@@ -77,21 +89,33 @@ function googleWindow(): GoogleWindow {
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
+    const settle = (failure: string | null) => {
+      clearTimeout(timer);
+      script.onload = null;
+      script.onerror = null;
+      if (failure === null) {
+        resolve();
+        return;
+      }
+      script.remove();
+      reject(new GoogleScriptError(`${src} ${failure}`));
+    };
+    const timer = setTimeout(() => settle("timed out"), LOAD_MS);
     script.src = src;
     script.async = true;
     script.referrerPolicy = SCRIPT_REFERRER;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`${src} did not load`));
+    script.onload = () => settle(null);
+    script.onerror = () => settle("did not load");
     document.head.append(script);
   });
 }
 
 function loadPicker(): Promise<void> {
   const { gapi } = googleWindow();
-  if (!gapi) return Promise.reject(new Error(`${GAPI_SCRIPT} loaded without gapi`));
+  if (!gapi) return Promise.reject(new GoogleScriptError(`${GAPI_SCRIPT} loaded without gapi`));
   return new Promise((resolve, reject) => {
-    const failed = () => reject(new Error("The Google Picker did not load"));
-    gapi.load("picker", { callback: resolve, onerror: failed, timeout: PICKER_LOAD_MS, ontimeout: failed });
+    const failed = () => reject(new GoogleScriptError("The Google Picker did not load"));
+    gapi.load("picker", { callback: resolve, onerror: failed, timeout: LOAD_MS, ontimeout: failed });
   });
 }
 
@@ -104,6 +128,6 @@ export async function loadGoogle(): Promise<GoogleNamespace> {
   await Promise.all([loaded.gapi ? null : loadScript(GAPI_SCRIPT), loaded.google?.accounts?.oauth2 ? null : loadScript(GIS_SCRIPT)]);
   if (!googleWindow().google?.picker) await loadPicker();
   const google = googleWindow().google;
-  if (!isLoaded(google)) throw new Error("Google sign-in and the Picker did not load");
+  if (!isLoaded(google)) throw new GoogleScriptError("Google sign-in and the Picker did not load");
   return google;
 }

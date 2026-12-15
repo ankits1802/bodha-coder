@@ -7,6 +7,11 @@ const SERVER_ERROR = 500;
 
 export type Wait = (milliseconds: number) => Promise<void>;
 
+export interface RetryPolicy {
+  delays: readonly number[];
+  isTransient: (error: unknown) => boolean;
+}
+
 export const pause: Wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function isTransient(error: unknown): boolean {
@@ -14,12 +19,14 @@ export function isTransient(error: unknown): boolean {
   return error instanceof TypeError;
 }
 
-export async function withRetries<T>(send: () => Promise<T>, wait: Wait = pause): Promise<T> {
-  for (const delay of RETRY_DELAYS_MS) {
+export const UPLOAD_RETRIES: RetryPolicy = { delays: RETRY_DELAYS_MS, isTransient };
+
+export async function withRetries<T>(send: () => Promise<T>, wait: Wait = pause, policy: RetryPolicy = UPLOAD_RETRIES): Promise<T> {
+  for (const delay of policy.delays) {
     try {
       return await send();
     } catch (error) {
-      if (!isTransient(error)) throw error;
+      if (!policy.isTransient(error)) throw error;
       await wait(delay);
     }
   }

@@ -7,8 +7,12 @@ export interface RefusedFile {
   reason: string;
 }
 
+export function isOverLimit(bytes: number, maxFileMb: number): boolean {
+  return bytes > maxFileMb * MEGABYTE;
+}
+
 export function sizeRefusal(file: File, maxFileMb: number): string | null {
-  return file.size > maxFileMb * MEGABYTE ? UPLOAD_TEXT.files.overLimit(formatMegabytes(file.size), maxFileMb) : null;
+  return isOverLimit(file.size, maxFileMb) ? UPLOAD_TEXT.files.overLimit(formatMegabytes(file.size), maxFileMb) : null;
 }
 
 export function refusedEntry(entry: UploadEntry, refusal: string): UploadEntry {

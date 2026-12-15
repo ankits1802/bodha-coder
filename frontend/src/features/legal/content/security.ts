@@ -10,8 +10,8 @@ export const SECURITY: LegalDocumentData = {
   slug: "security",
   title: LEGAL_TITLES.security,
   summary: `The safeguards built into ${product}.`,
-  version: "1.3",
-  updated: "2026-11-28",
+  version: "1.4",
+  updated: "2026-12-15",
   numbered: false,
   sections: [
     section(
@@ -110,7 +110,7 @@ export const SECURITY: LegalDocumentData = {
       "application",
       SECURITY_HEADINGS,
       bullets(
-        "Pages load no third-party scripts. A content security policy, frame blocking and strict referrer settings are sent with every page.",
+        "Pages load no third-party scripts, except Google’s sign-in and Picker scripts, which load only on the upload screens when Google Drive is set up. A content security policy, frame blocking and strict referrer settings are sent with every page.",
         "Application containers run as non-root users. Dependencies are pinned to exact versions.",
         "Every change is tested automatically before release, and the code is scanned with CodeQL. Infrastructure is defined as code.",
       ),

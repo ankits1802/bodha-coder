@@ -625,8 +625,8 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
 2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Google Drive**
-   when it is set up (select the notes inside a Drive folder; they are listed as the folder "Google Drive · Adam
-   charts", as described under [Uploading notes](#uploading-notes)). Each folder is
+   when it is set up (open a Drive folder and select its notes; they are listed as the folder "Google Drive", as
+   described under [Uploading notes](#uploading-notes)). Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
    billed outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
@@ -971,12 +971,14 @@ upload**) to be taken there with the files.
    as **Original Word file**. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
    When your practice has Google Drive set up, **Google Drive** sits beside **Choose files**: sign in to Google
-   in the window that opens, allow Bodha to open the files you pick, then select the notes (several at once, in
-   My Drive or a shared drive) and choose **Select**. Bodha fetches them in your browser ("Fetching 12 of 48 from
-   Google Drive") and adds them as if you had chosen them; Google Docs and anything that is not PDF or Word are
-   skipped with the reason, and a file Google would not give is named. Picking a folder may not give Bodha its
-   files: if Bodha says **Open the folder and select its files**, open the folder in the window and select the
-   files inside it. Cancelling changes nothing.
+   in the window that opens, allow Bodha to open the files you pick, then open the folder that holds the notes
+   and select them (several at once, in My Drive or a shared drive; a folder itself cannot be picked, because
+   Google gives Bodha only the files you select) and choose **Select**. Bodha fetches them in your browser
+   ("Fetching 12 of 48 from Google Drive") and adds them as if you had chosen them; Google Docs, anything that is
+   not PDF or Word and files over the upload limit are skipped with the reason, and a file Google would not give
+   is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
+   those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
+   Drive** again.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the

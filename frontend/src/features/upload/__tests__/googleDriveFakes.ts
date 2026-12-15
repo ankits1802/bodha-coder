@@ -6,8 +6,16 @@ export const PICKER = { client_id: "1234-synthetic.apps.googleusercontent.com", 
 export const PDF = "application/pdf";
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export const FOLDER = "application/vnd.google-apps.folder";
+export const MAX_FILE_MB = 50;
 
 export type TokenAnswer = { response: TokenResponse } | { error: string };
+
+export interface PickedDoc {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes?: number | string;
+}
 
 export interface FakeView {
   calls: Record<string, unknown>;
@@ -17,6 +25,9 @@ export interface FakeBuilder {
   calls: Record<string, unknown>;
   features: string[];
   views: FakeView[];
+  shown: boolean;
+  disposed: boolean;
+  answer(response: PickerResponse): void;
 }
 
 export interface FakeGoogle {
@@ -27,10 +38,10 @@ export interface FakeGoogle {
 
 interface GoogleOptions {
   token?: TokenAnswer;
-  picked: PickerResponse;
+  picked: PickerResponse | null;
 }
 
-function fakePicker(google: FakeGoogle, answer: PickerResponse) {
+function fakePicker(google: FakeGoogle, scripted: PickerResponse | null) {
   class DocsView implements FakeView {
     calls: Record<string, unknown> = {};
     constructor(viewId: string) {
@@ -50,6 +61,8 @@ function fakePicker(google: FakeGoogle, answer: PickerResponse) {
     calls: Record<string, unknown> = {};
     features: string[] = [];
     views: FakeView[] = [];
+    shown = false;
+    disposed = false;
     private callback: ((response: PickerResponse) => void) | null = null;
     constructor() {
       google.builders.push(this);
@@ -61,12 +74,18 @@ function fakePicker(google: FakeGoogle, answer: PickerResponse) {
     setOAuthToken = (value: string) => this.chain(() => (this.calls.token = value));
     setOrigin = (value: string) => this.chain(() => (this.calls.origin = value));
     setCallback = (callback: (response: PickerResponse) => void) => this.chain(() => (this.callback = callback));
+    answer = (response: PickerResponse) => this.callback?.(response);
     build = () => ({
-      setVisible: () => {
+      setVisible: (visible: boolean) => {
+        this.shown = visible;
+        if (!visible || scripted === null) return;
         queueMicrotask(() => {
-          this.callback?.({ action: "loaded" });
-          this.callback?.(answer);
+          this.answer({ action: "loaded" });
+          this.answer(scripted);
         });
+      },
+      dispose: () => {
+        this.disposed = true;
       },
     });
     private chain(step: () => unknown): this {
@@ -122,7 +141,7 @@ export function removeGoogle(): void {
   document.head.querySelectorAll("script").forEach((script) => script.remove());
 }
 
-export function pickedDocs(...docs: { id: string; name: string; mimeType: string }[]): PickerResponse {
+export function pickedDocs(...docs: PickedDoc[]): PickerResponse {
   return { action: "picked", docs };
 }
 
@@ -130,6 +149,7 @@ export function bytes(text: string): Response {
   return new Response(new TextEncoder().encode(text), { status: 200 });
 }
 
-export function listing(files: { id: string; name: string; mimeType: string }[]): Response {
-  return new Response(JSON.stringify({ files }), { status: 200, headers: { "Content-Type": "application/json" } });
+export function driveError(status: number, reason: string | null = null): Response {
+  const body = reason === null ? "" : JSON.stringify({ error: { errors: [{ domain: "usageLimits", reason, message: reason }], code: status, message: reason } });
+  return new Response(body, { status, headers: { "Content-Type": "application/json" } });
 }

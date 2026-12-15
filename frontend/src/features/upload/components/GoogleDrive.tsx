@@ -5,7 +5,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import type { DriveFailure, DriveSkip } from "../driveImport";
 import { UPLOAD_TEXT } from "../strings";
-import type { DriveRun, GoogleDrive } from "../useGoogleDrive";
+import { isPending, type DriveRun, type GoogleDrive } from "../useGoogleDrive";
 import { NAMES_LISTED } from "./UploadDone";
 
 const words = UPLOAD_TEXT.drive;
@@ -25,9 +25,10 @@ function DriveMark() {
 
 export function DriveButton({ drive }: { drive: GoogleDrive }) {
   if (!drive.available) return null;
+  const pending = isPending(drive.run);
   return (
-    <Button pending={drive.run.kind === "busy"} onClick={drive.open} onPointerEnter={drive.warm} onFocus={drive.warm}>
-      {drive.run.kind === "busy" ? null : <DriveMark />}
+    <Button pending={pending} onClick={drive.open} onPointerEnter={drive.warm} onFocus={drive.warm}>
+      {pending ? null : <DriveMark />}
       {words.button}
     </Button>
   );
@@ -43,12 +44,18 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
+function skippedCounts(skipped: DriveSkip[]): string[] {
+  const tooLarge = skipped.filter((skip) => skip.reason === "tooLarge").length;
+  const notNotes = skipped.length - tooLarge;
+  return [notNotes > 0 ? words.skippedCount(notNotes) : null, tooLarge > 0 ? words.tooLargeCount(tooLarge) : null].filter((line) => line !== null);
+}
+
 function Skipped({ skipped }: { skipped: DriveSkip[] }) {
   if (skipped.length === 0) return null;
-  if (skipped.length > NAMES_LISTED) return <InlineAlert tone="warn">{words.skippedCount(skipped.length)}</InlineAlert>;
+  const lines = skipped.length > NAMES_LISTED ? skippedCounts(skipped) : skipped.map((skip) => words.line(skip.name, words.skip[skip.reason]));
   return (
     <InlineAlert tone="warn">
-      <Lines lines={skipped.map((skip) => words.line(skip.name, words.skip[skip.reason]))} />
+      <Lines lines={lines} />
     </InlineAlert>
   );
 }
@@ -76,10 +83,9 @@ export function DriveStatus({ run }: { run: DriveRun }) {
   if (run.kind === "busy") return run.total > 0 ? <Fetching done={run.done} total={run.total} /> : null;
   if (run.kind === "error") return <InlineAlert tone="bad">{run.message}</InlineAlert>;
   if (run.kind !== "done") return null;
-  const { closedFolders, skipped, failed } = run.outcome;
+  const { skipped, failed } = run.outcome;
   return (
     <>
-      {closedFolders.length > 0 ? <InlineAlert tone="warn">{words.closedFolder(closedFolders.join(", "))}</InlineAlert> : null}
       <Failed failed={failed} />
       <Skipped skipped={skipped} />
     </>

@@ -543,8 +543,9 @@ fails if the secret does not exist yet, so create it first. The api task gains `
 set `google_picker_app_id = ""` and apply.
 
 Check on the first pick from `https://www.bodhaai.co/upload`: the Google window opens and closes, the Picker lists
-PDF and Word files, and the browser console shows no Content Security Policy refusal. A folder that lists nothing
-asks for its files ("Open the folder and select its files"): open it in the Picker and select the files.
+PDF and Word files and opens folders, and the browser console shows no Content Security Policy refusal. A failure
+reaches the error reports named `GoogleDrive <type> [status]` (for example `GoogleDrive DriveRequestError 403`), with
+no file name or token.
 
 ## Restore from backup
 

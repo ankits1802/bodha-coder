@@ -5,11 +5,12 @@ import type { PickerConfig } from "@/lib/api/types";
 import { DropZone } from "../components/FilePicker";
 import { DriveStatus } from "../components/GoogleDrive";
 import { useGoogleDrive } from "../useGoogleDrive";
+import { MAX_FILE_MB } from "./googleDriveFakes";
 
 export const fetchMock = vi.fn<typeof fetch>();
 
 export function DriveHarness({ picker, onFiles }: { picker: PickerConfig | null; onFiles: (files: File[]) => void }) {
-  const drive = useGoogleDrive(picker, onFiles);
+  const drive = useGoogleDrive(picker, MAX_FILE_MB, onFiles);
   return (
     <>
       <DriveStatus run={drive.run} />
@@ -26,10 +27,26 @@ export function answerWith(answers: Record<string, () => Response | Promise<Resp
   });
 }
 
+export function answerInTurn(responses: Response[]): () => Response {
+  return () => {
+    const next = responses.shift();
+    if (!next) throw new Error("no answer left");
+    return next;
+  };
+}
+
 export function requestedUrls(): string[] {
   return fetchMock.mock.calls.map(([input]) => String(input));
 }
 
+export function requestsTo(url: string): number {
+  return requestedUrls().filter((requested) => requested === url).length;
+}
+
+export function driveButton(): HTMLElement {
+  return screen.getByRole("button", { name: "Google Drive" });
+}
+
 export async function pressDrive(): Promise<void> {
-  await userEvent.setup().click(screen.getByRole("button", { name: "Google Drive" }));
+  await userEvent.setup().click(driveButton());
 }

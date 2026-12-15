@@ -164,3 +164,44 @@ path, and nothing a coder can approve with certainty).
 ## Amended 2026-12-15
 
 A rule draft sent with its answer format was refused by Gemini's server (HTTP 400, "too many states for serving"), even after the format passed the Google library's own check. Bodha then retried without the format and the free-text answer lost the rules. The draft format now carries no numeric bounds and no list limits (`without_bounds` in `app/ai/schema.py`); Bodha still applies those limits itself when it reads the answer. A live call with the release image on 15 December answered in 7 to 9 seconds with the expected rules, and CI now checks that no draft format carries a bound.
+
+Context: a review of Google Drive before the first observed live pick found that a picked folder could bring in only
+some of its notes without a word, that a Picker which never loads held the button for good, and that no failure
+reached the team. This amends "What the Picker shows and what is fetched" and "Folders" above.
+
+- **A folder cannot be picked.** Under `drive.file` picking a folder grants nothing inside it: `files.list` answered
+  only the children already shared with Bodha, so a folder of 40 notes picked before and 25 new ones brought in 40,
+  and the warning fired only for an empty listing. Both views now use `setSelectFolderEnabled(false)` and keep
+  `setIncludeFolders(true)` with the folder type in `setMimeTypes` (the reference does not say folders still show
+  without it), so a folder opens and its files are selected, several at once. `files.list`, the folder's name in the
+  project, "Folder inside the folder" and "Open the folder and select its files" are gone. Every file arrives as
+  `Google Drive/<name>`, so a project lists the one folder "Google Drive"; a "/" or "\" in a Drive name becomes "-",
+  so "Patient 12/14.pdf" no longer invents the folder "Patient 12".
+- **The Picker no longer holds the button.** A Picker whose frame is blocked never calls back. The button is pending
+  while the scripts load and the Google window is open, returns to its earlier state as soon as `setVisible(true)`
+  has run, and is pending again only once `picked` arrives and the files are fetched. Pressing it while a Picker is
+  open hides and disposes that Picker (`dispose()`), whose pick then counts as a cancel; a new token and Picker
+  follow, and an answer from the old Picker is ignored. Each Google script has 20 seconds, as `gapi.load('picker')`
+  already had; a script that fails or times out is taken out of the page, so the next press adds it again.
+- **Failures are reported.** A failed open, a failed Picker, each distinct cause of a failed download and a failed
+  `GET /api/config/picker` go to `reportError` as a new error named `GoogleDrive <type> [status]`: the type from a
+  closed list (our own error names, `TypeError`, `AbortError`; otherwise `Error`), the status only when the error
+  carries an HTTP one. The scrubber keeps an exception's type and redacts its message, so no token, file name or
+  content can leave. Cancelling, closing the Google window and refusing access are not failures.
+- **Rate limits are retried.** A 429, any 5xx, and a 403 whose JSON error lists `userRateLimitExceeded` or
+  `rateLimitExceeded` (Drive's error guide, which asks for exponential backoff for all of them) are asked again after
+  1, 2 and 4 seconds, through the upload's own `withRetries` with a Drive `RetryPolicy`. A rate limit that outlasts
+  the four tries reads "Google Drive is busy, try again", a 5xx "Could not be fetched from Google Drive", any other
+  403 still "Google Drive refused access". Only the status and that flag are kept from Google's answer.
+- **The Picker settings stand alone.** A failing `GET /api/config/picker` no longer fails Upload notes, New project
+  and Upload more: the button is not drawn and the failure is reported.
+- **Size before download.** The Picker's `sizeBytes` (documented on `DocumentObject`; no `picker.Document` key names
+  it, so the field is read by name, as a number or a string of digits) is compared with `max_file_mb` by the rule a
+  chosen file follows (`isOverLimit`). A larger file is skipped as "Too large to upload" without being fetched; a
+  file without a size is fetched and the upload's own check refuses it.
+- **The security page** (version 1.4) no longer says pages load no third-party scripts: Google's sign-in and Picker
+  scripts load only on the upload screens when Google Drive is set up.
+- **Still open until a live pick.** Whether Google's own overlay leaves the button reachable when the Picker frame
+  fails (if it does not, only a reload frees the page); a Google window that never calls back and a download that
+  stalls still hold the button pending, since neither has a time limit. The order of loading the scripts and
+  opening the Google window, and the policy's hosts, wait for that run too.
