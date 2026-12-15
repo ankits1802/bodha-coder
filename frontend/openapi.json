@@ -8889,6 +8889,10 @@
             "title": "Count",
             "type": "integer"
           },
+          "minimal": {
+            "title": "Minimal",
+            "type": "boolean"
+          },
           "systems": {
             "items": {
               "type": "string"
@@ -8907,7 +8911,8 @@
         "required": [
           "systems",
           "count",
-          "vitals_only"
+          "vitals_only",
+          "minimal"
         ],
         "title": "ExamMeasure",
         "type": "object"
@@ -21398,17 +21403,25 @@
       "RosMeasure": {
         "additionalProperties": false,
         "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
           "minimal": {
             "title": "Minimal",
             "type": "boolean"
           },
-          "sentences": {
-            "title": "Sentences",
-            "type": "integer"
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
-          "sentences",
+          "systems",
+          "count",
           "minimal"
         ],
         "title": "RosMeasure",

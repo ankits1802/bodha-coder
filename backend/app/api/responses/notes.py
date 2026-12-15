@@ -364,7 +364,8 @@ class VisitLadder(View):
 
 
 class RosMeasure(View):
-    sentences: int
+    systems: list[str]
+    count: int
     minimal: bool
 
 
@@ -372,6 +373,7 @@ class ExamMeasure(View):
     systems: list[str]
     count: int
     vitals_only: list[str]
+    minimal: bool
 
 
 class NoteDocumentation(View):

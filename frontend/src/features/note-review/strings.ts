@@ -192,7 +192,7 @@ export const REVIEW_TEXT = {
     standardsAside: (pass: number, total: number) => `${pass} of ${total} meet`,
     findingsTitle: "Findings and risk areas",
     states: { pass: "Pass", fail: "Not met", warn: "Warning" },
-    rosMinimal: "ROS minimal · one line",
+    rosMinimal: (count: number) => (count === 1 ? "ROS minimal · 1 system" : `ROS minimal · ${count} systems`),
     examSystems: (count: number) => (count === 1 ? "Exam: 1 system" : `Exam: ${count} systems`),
     vitalsOnly: (system: string) => `${system} is vitals only`,
   },

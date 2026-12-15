@@ -47,7 +47,7 @@ describe("a project's flags", () => {
     expect(screen.getByText("Exam covers fewer than 3 organ systems")).toBeInTheDocument();
     expect(screen.getByText("12 notes")).toBeInTheDocument();
     expect(screen.getByText("Physical examination · Systems < 3")).toBeInTheDocument();
-    expect(screen.queryByText("Review of systems is one line or missing")).not.toBeInTheDocument();
+    expect(screen.queryByText("Review of systems names one system or none")).not.toBeInTheDocument();
   });
 
   it("opens a flag as an accordion with a down chevron", async () => {

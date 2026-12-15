@@ -205,3 +205,11 @@ reached the team. This amends "What the Picker shows and what is fetched" and "F
   fails (if it does not, only a reload frees the page); a Google window that never calls back and a download that
   stalls still hold the button pending, since neither has a time limit. The order of loading the scripts and
   opening the Google window, and the policy's hosts, wait for that run too.
+
+The documentation-measure rules follow [0121](0121-billed-code-from-the-note-and-documentation-measures.md#the-ros-and-exam-measures):
+exam system names are compared exactly as `measure_documentation` gives them and `checked_params` stores them (the
+lower-case-and-underscores comparison above never matched `hematologic/lymphatic` or `allergic/immunologic`);
+`exam_systems_below` does not hold when Bodha found no exam (`exam_count` None) and holds on an exam the note
+defers; and `ros_minimal` reads "Review of systems names one system or none" and holds on a review of systems of at
+most one system, never on a note without one, which `required_element_absent` checks. Hits already stored keep
+the earlier judgement until the project is judged again.

@@ -70,7 +70,7 @@ export const RULE_TEXT = {
   reasons: REASONS,
   unmapped: (text: string, reason: string) => `${text} · ${reason}`,
   kinds: {
-    ros_minimal: "Review of systems is one line or missing",
+    ros_minimal: "Review of systems names one system or none",
     exam_systems_below: (count: number) => `Exam covers fewer than ${formatCount(count)} organ systems`,
     exam_vitals_only: (systems: string) => `${systems} exam is vital signs only`,
     billed_code_in: (codes: string) => `Billed ${codes}`,
@@ -79,7 +79,7 @@ export const RULE_TEXT = {
   },
   chips: {
     ros: "Review of systems",
-    rosShort: "≤ 1 sentence",
+    rosShort: "≤ 1 system",
     exam: "Physical examination",
     below: (count: number) => `Systems < ${formatCount(count)}`,
     vitalsOnly: (system: string) => `${system} = vital signs only`,

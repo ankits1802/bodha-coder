@@ -371,9 +371,10 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   level needs. **Changes** (the visit level's decision, saying how many wait), **Evidence in the note** (the
   quotes and the table of what the billed level needs against what the note shows) and a **Comment** box for
   the note follow. **Audit readiness** closes the tab, open: the compliance score as a ring with the highest
-  audit risk, the **Required elements** ticked or crossed (with **ROS minimal · one line** beside a one-line
-  review of systems and **Exam: 2 systems · cardiovascular is vitals only** beside the exam, when Bodha read
-  them), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
+  audit risk, the **Required elements** ticked or crossed (with **ROS minimal · 0 systems** beside a review of
+  systems that names one system or none, **Exam: 2 systems** beside an exam of one or two systems, and
+  **cardiovascular is vitals only** beside a system examined by vital signs alone, when Bodha read them; a
+  section Bodha could not find gets no note), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
   checks** and **CMS documentation** folded with how many pass. The visit level check is Bodha's own line, and
   audit wording never states a level other than Bodha's or says upcoding or downcoding (it says billed higher
   or billed lower). The same section is also its own **Audit readiness** tab, between CDI and To fix; old links open that tab.
@@ -645,13 +646,15 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
    **Rules** (on the form, or **Rules** on the project page) tells Bodha what to look for in this project's notes.
-   Type or **Dictate** what you are looking for ("Look for notes where the review of systems is one line and the
+   Type or **Dictate** what you are looking for ("Look for notes where the review of systems is minimal and the
    cardiovascular exam is only vital signs") and press **Turn into rules**. Bodha turns it into checks from a fixed
-   list (a short review of systems, fewer exam systems than a number, an exam of a system that is only vital signs,
-   billed codes, a missing required element, or several of these together), each shown with your own sentence, and
-   lists anything it cannot check with the reason ("A note doesn't record it in a way Bodha can check"). **Approve**
-   each rule you want, **Edit** its settings or **Remove** it. Approved rules are checked on every note as it is read;
-   each one gets a card under **Flags** with how many notes it flags, and **Rule** in **Notes** shows those notes.
+   list (a review of systems that names one system or none, fewer exam systems than a number, an exam of a system
+   that is only vital signs, billed codes, a missing required element, or several of these together), each shown
+   with your own sentence, and lists anything it cannot check with the reason ("A note doesn't record it in a way
+   Bodha can check"). A note whose review of systems or exam Bodha cannot find is never flagged by the first two;
+   a missing required element is the check for that. **Approve** each rule you want, **Edit** its settings or
+   **Remove** it. Approved rules are checked on every note as it is read; each one gets a card under **Flags** with
+   how many notes it flags, and **Rule** in **Notes** shows those notes.
    Pressing **Rules** on the form creates the project from it, so the files you chose stay.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**),

@@ -17,11 +17,16 @@ async def test_note_detail_measures_the_exam_of_the_text_bodha_read_and_nothing_
     assert unread["documentation"] is None
     assert read["documentation"] == {
         "ros": None,
-        "exam": {"systems": ["constitutional", "cardiovascular"], "count": 2, "vitals_only": ["cardiovascular"]},
+        "exam": {
+            "systems": ["constitutional", "cardiovascular"],
+            "count": 2,
+            "vitals_only": ["cardiovascular"],
+            "minimal": True,
+        },
     }
 
 
-async def test_note_detail_says_a_one_line_ros_is_minimal(harness, icd_catalog):
+async def test_note_detail_says_a_ros_that_names_no_system_is_minimal(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     assert (
         await upload_note(harness, practice, body=f"{NOTE_TEXT}\nROS: negative.", billed="99214")
@@ -31,4 +36,4 @@ async def test_note_detail_says_a_one_line_ros_is_minimal(harness, icd_catalog):
 
     detail = await note_detail(harness, practice, note_id)
 
-    assert detail["documentation"] == {"ros": {"sentences": 1, "minimal": True}, "exam": None}
+    assert detail["documentation"] == {"ros": {"systems": [], "count": 0, "minimal": True}, "exam": None}

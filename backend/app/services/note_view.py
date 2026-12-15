@@ -124,15 +124,25 @@ async def _documentation(db: AsyncSession, note_id: str) -> dict[str, Any] | Non
 
 
 def _documentation_view(measures: DocumentationMeasures) -> dict[str, Any]:
-    ros = {"sentences": measures.ros_sentences, "minimal": measures.ros_minimal}
-    exam = {
-        "systems": list(measures.exam_systems or ()),
-        "count": measures.exam_count,
-        "vitals_only": list(measures.vitals_only_systems),
-    }
+    return {"ros": _ros_view(measures), "exam": _exam_view(measures)}
+
+
+def _ros_view(measures: DocumentationMeasures) -> dict[str, Any] | None:
+    systems = measures.ros_systems
+    if systems is None:
+        return None
+    return {"systems": list(systems), "count": len(systems), "minimal": measures.ros_minimal}
+
+
+def _exam_view(measures: DocumentationMeasures) -> dict[str, Any] | None:
+    systems = measures.exam_systems
+    if systems is None:
+        return None
     return {
-        "ros": ros if measures.ros_sentences is not None else None,
-        "exam": exam if measures.exam_systems is not None else None,
+        "systems": list(systems),
+        "count": len(systems),
+        "vitals_only": list(measures.vitals_only_systems),
+        "minimal": measures.exam_minimal,
     }
 
 

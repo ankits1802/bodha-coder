@@ -1,122 +1,73 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from types import MappingProxyType
+
+from app.codes.documentation_terms import (
+    EXAM,
+    EXAM_SYSTEMS,
+    HEADERS,
+    NEEDS_SEPARATOR,
+    NOT_EXAMINED,
+    ROS,
+    ROS_SYMPTOMS,
+    SHORT_HEADERS,
+    SYSTEM_LABELS,
+    VITALS,
+)
 
 __all__ = [
     "EXAM_SYSTEMS",
-    "MINIMAL_ROS_SENTENCES",
-    "MINIMAL_ROS_WORDS",
+    "MINIMAL_EXAM_SYSTEMS",
+    "MINIMAL_ROS_SYSTEMS",
     "SYSTEM_LABELS",
     "DocumentationMeasures",
     "measure_documentation",
 ]
 
-MINIMAL_ROS_SENTENCES = 1
-MINIMAL_ROS_WORDS = 8
-SYSTEM_LABELS: Mapping[str, tuple[str, ...]] = MappingProxyType(
-    {
-        "constitutional": ("constitutional", "general", "general appearance", "appearance"),
-        "eyes": ("eyes", "eye", "ophthalmologic"),
-        "ent": ("ent", "heent", "hent", "head", "ears", "nose", "mouth", "throat", "oropharynx"),
-        "neck": ("neck",),
-        "cardiovascular": ("cardiovascular", "cv", "cvs", "heart", "cardiac"),
-        "respiratory": ("respiratory", "resp", "lungs", "lung", "chest", "pulmonary"),
-        "gastrointestinal": ("gastrointestinal", "gi", "abdomen", "abdominal", "abd"),
-        "genitourinary": ("genitourinary", "gu", "genitalia"),
-        "musculoskeletal": ("musculoskeletal", "msk", "extremities", "ext", "back", "spine"),
-        "skin": ("skin", "integumentary", "dermatologic"),
-        "neurological": ("neurological", "neurologic", "neuro"),
-        "psychiatric": ("psychiatric", "psych", "mental status"),
-        "hematologic/lymphatic": (
-            "hematologic/lymphatic",
-            "heme/lymph",
-            "hematologic",
-            "lymphatic",
-            "lymph nodes",
-            "lymph",
-        ),
-        "endocrine": ("endocrine",),
-        "allergic/immunologic": ("allergic/immunologic", "immunologic", "allergic"),
-    }
-)
-EXAM_SYSTEMS = tuple(SYSTEM_LABELS)
-ROS, EXAM, VITALS, OTHER = "ros", "exam", "vitals", "other"
-HEADERS: Mapping[str, tuple[str, ...]] = MappingProxyType(
-    {
-        ROS: ("review of systems", "review of system", "ros"),
-        EXAM: ("physical examination", "physical exam", "examination", "exam", "pe", "objective"),
-        VITALS: ("vital signs", "vitals"),
-        OTHER: (
-            "assessment and plan",
-            "assessment & plan",
-            "assessment/plan",
-            "assessment",
-            "a/p",
-            "a&p",
-            "impression and plan",
-            "impression",
-            "plan of care",
-            "plan",
-            "data reviewed",
-            "data",
-            "labs",
-            "laboratory",
-            "lab results",
-            "results",
-            "imaging",
-            "radiology",
-            "current medications",
-            "medications",
-            "meds",
-            "allergies",
-            "history of present illness",
-            "hpi",
-            "history",
-            "chief complaint",
-            "cc",
-            "subjective",
-            "past medical history",
-            "pmh",
-            "past surgical history",
-            "psh",
-            "social history",
-            "family history",
-            "problem list",
-            "diagnoses",
-            "diagnosis",
-            "orders",
-            "procedures",
-            "follow up",
-            "follow-up",
-            "disposition",
-            "billing",
-            "attestation",
-        ),
-    }
-)
-NEEDS_SEPARATOR = frozenset({"general", "appearance", "head", "back", "allergic", "ext", "chest"})
-_KIND_OF = {name: kind for kind, names in HEADERS.items() for name in names}
-_LABEL_OF = {label: system for system, labels in SYSTEM_LABELS.items() for label in labels}
+MINIMAL_ROS_SYSTEMS = 1
+MINIMAL_EXAM_SYSTEMS = 2
+PULSE_LETTER = "p"
+_SLASH = re.compile(r"\s*/\s*")
+_CASE_FOLDS = str.maketrans("İıſK", "iisk")
 
 
-def _alternation(names: Sequence[str]) -> str:
-    return "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
+def _normal(name: str) -> str:
+    return " ".join(_SLASH.sub("/", name).translate(_CASE_FOLDS).lower().split())
 
 
+def _flexible(name: str) -> str:
+    return r"\s+".join(r"\s*/\s*".join(map(re.escape, word.split("/"))) for word in name.split())
+
+
+def _alternation(names: Iterable[str]) -> str:
+    return "|".join(_flexible(name) for name in sorted(names, key=len, reverse=True))
+
+
+def _lookup(groups: Mapping[str, tuple[str, ...]]) -> dict[str, str]:
+    return {name: key for key, names in groups.items() for name in names}
+
+
+_KIND_OF = _lookup(HEADERS)
+_LABEL_OF = _lookup(SYSTEM_LABELS)
+_SYMPTOM_OF = _lookup(ROS_SYMPTOMS)
+_LABELS = _alternation(_LABEL_OF)
 _HEADER = re.compile(
-    rf"^\s*(?:[-*•#]+\s*)?(?P<name>{_alternation(list(_KIND_OF))})\s*(?:[:\-–—](?P<rest>.*))?$", re.IGNORECASE
+    rf"^\s*(?P<bullet>[-*•#]+\s*)?(?P<name>{_alternation(_KIND_OF)})\s*(?:\([^)]{{0,40}}\)\s*)?"
+    r"(?:(?P<sep>[:\-–—])(?P<rest>.*))?$",
+    re.IGNORECASE,
 )
 _SYSTEM = re.compile(
-    rf"^(?P<label>{_alternation(list(_LABEL_OF))})\b(?P<sep>\s*[:\-–—])?(?P<content>.*)$", re.IGNORECASE
+    rf"^(?P<labels>(?:{_LABELS})(?:\s*/\s*(?:{_LABELS}))*)\b(?P<sep>\s*[:\-–—])?(?P<content>.*)$", re.IGNORECASE
 )
+_LABEL = re.compile(_LABELS, re.IGNORECASE)
+_LABEL_WITH_COLON = re.compile(rf"(?<!\S)(?=(?:{_LABELS})\s*:)", re.IGNORECASE)
+_SYMPTOM = re.compile(rf"\b(?:{_alternation(_SYMPTOM_OF)})\b", re.IGNORECASE)
+_NOT_EXAMINED = re.compile(rf"^[\s:.,;\-–—]*(?:exam(?:ination)?\s+)?(?:{_alternation(NOT_EXAMINED)})\b", re.IGNORECASE)
 _OTHER_LABEL = re.compile(r"^[A-Za-z][A-Za-z /&()]{0,30}:")
 _BULLET = re.compile(r"^[\s\-*•]+")
-_CLAUSE_BREAK = re.compile(r"(?<=[.;])\s+")
-_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|\n+")
-_WORD = re.compile(r"[A-Za-z0-9]+(?:['/-][A-Za-z0-9]+)*")
+_CLAUSE_BREAK = re.compile(r"[;,]\s*|\.(?:\s+|(?=[A-Z]))")
 _LETTER_OR_DIGIT = re.compile(r"[A-Za-z0-9]")
 _FILLER = re.compile(r"[\s,;:.]+|\band\b", re.IGNORECASE)
 _VITAL = re.compile(
@@ -133,93 +84,130 @@ _VITAL = re.compile(
 
 @dataclass(frozen=True)
 class DocumentationMeasures:
-    ros_sentences: int | None
+    ros_systems: tuple[str, ...] | None
     exam_systems: tuple[str, ...] | None
-    vitals_only_systems: tuple[str, ...]
-    ros_words: int | None = None
+    vitals_only_systems: tuple[str, ...] = ()
+
+    @property
+    def ros_count(self) -> int | None:
+        return len(self.ros_systems) if self.ros_systems is not None else None
 
     @property
     def ros_minimal(self) -> bool:
-        if self.ros_sentences is None:
-            return False
-        short = self.ros_words is not None and self.ros_words <= MINIMAL_ROS_WORDS
-        return self.ros_sentences <= MINIMAL_ROS_SENTENCES or short
+        count = self.ros_count
+        return count is not None and count <= MINIMAL_ROS_SYSTEMS
 
     @property
-    def exam_count(self) -> int:
-        return len(self.exam_systems) if self.exam_systems is not None else 0
+    def exam_count(self) -> int | None:
+        return len(self.exam_systems) if self.exam_systems is not None else None
+
+    @property
+    def exam_minimal(self) -> bool:
+        count = self.exam_count
+        return count is not None and 0 < count <= MINIMAL_EXAM_SYSTEMS
 
 
 def measure_documentation(text: str) -> DocumentationMeasures:
     sections = list(_sections(text.splitlines()))
-    ros = [line for kind, body in sections if kind == ROS for line in body]
-    exam = [line for kind, body in sections if kind == EXAM for line in body]
-    has_ros, has_exam = any(kind == ROS for kind, _ in sections), any(kind == EXAM for kind, _ in sections)
-    entries = _exam_entries(exam)
-    systems = tuple(dict.fromkeys(system for system, content in entries))
-    vitals_only = tuple(
-        system for system in systems if all(_vitals_only(content) for named, content in entries if named == system)
-    )
+    ros, exam = _section_lines(sections, ROS), _section_lines(sections, EXAM)
+    examined = _examined(_entries(_clauses(exam or [])))
+    systems = tuple(dict.fromkeys(system for system, _ in examined))
     return DocumentationMeasures(
-        _sentences(ros) if has_ros else None,
-        systems if has_exam else None,
-        vitals_only,
-        len(_WORD.findall("\n".join(ros))) if has_ros else None,
+        _ros_systems(ros) if ros is not None else None,
+        systems if exam is not None else None,
+        _vitals_only_systems(examined, systems),
     )
 
 
-def _sections(lines: Sequence[str]) -> Iterator[tuple[str, list[str]]]:
+def _sections(lines: Sequence[str]) -> Iterator[tuple[str | None, list[str]]]:
     kind: str | None = None
     body: list[str] = []
     for line in lines:
-        header = _HEADER.match(line)
-        found = _KIND_OF[header["name"].lower()] if header else None
-        if found is None or (kind == EXAM and found == VITALS):
+        header = _header_of(line)
+        if header is None or (kind == EXAM and header[0] == VITALS):
             body.append(line)
             continue
-        if kind is not None:
-            yield kind, body
-        kind, body = (found if found in (ROS, EXAM) else None), [header["rest"] or ""]
-    if kind is not None:
         yield kind, body
+        kind, body = (header[0] if header[0] in (ROS, EXAM) else None), [header[1]]
+    yield kind, body
 
 
-def _sentences(lines: Sequence[str]) -> int:
-    return sum(1 for part in _SENTENCE_BREAK.split("\n".join(lines)) if _LETTER_OR_DIGIT.search(part))
+def _header_of(line: str) -> tuple[str, str] | None:
+    header = _HEADER.match(line)
+    if header is None:
+        return None
+    name, rest = _normal(header["name"]), header["rest"] or ""
+    if name in SHORT_HEADERS and not _opens_short_header(name, header["bullet"], header["sep"], rest):
+        return None
+    return _KIND_OF[name], rest
 
 
-def _exam_entries(lines: Sequence[str]) -> list[tuple[str, str]]:
-    entries: list[tuple[str, list[str]]] = []
-    current: list[str] | None = None
-    for clause in _clauses(lines):
-        system = _system_of(clause)
-        if system is not None:
-            current = [system[1]]
-            entries.append((system[0], current))
-            continue
-        if _OTHER_LABEL.match(clause):
-            current = None
-        elif current is not None:
-            current.append(clause)
-    return [(system, " ".join(parts)) for system, parts in entries if _LETTER_OR_DIGIT.search(" ".join(parts))]
+def _opens_short_header(name: str, bullet: str | None, sep: str | None, rest: str) -> bool:
+    if bullet is not None or sep != ":":
+        return False
+    return name != PULSE_LETTER or not rest.lstrip()[:1].isdigit()
+
+
+def _section_lines(sections: Sequence[tuple[str | None, list[str]]], kind: str) -> list[str] | None:
+    found = [body for named, body in sections if named == kind]
+    return [line for body in found for line in body] if found else None
 
 
 def _clauses(lines: Sequence[str]) -> Iterator[str]:
     for line in lines:
-        for clause in _CLAUSE_BREAK.split(line):
+        yield from _line_clauses(line)
+
+
+def _line_clauses(line: str) -> Iterator[str]:
+    for part in _CLAUSE_BREAK.split(line):
+        for clause in _LABEL_WITH_COLON.split(part):
             cleaned = _BULLET.sub("", clause).strip()
             if cleaned:
                 yield cleaned
 
 
-def _system_of(clause: str) -> tuple[str, str] | None:
+def _entries(clauses: Iterable[str]) -> list[tuple[str, str]]:
+    entries: list[tuple[tuple[str, ...], list[str]]] = []
+    current: list[str] | None = None
+    for clause in clauses:
+        opened = None if _vitals_only(clause) else _systems_of(clause)
+        if opened is not None:
+            current = [opened[1]]
+            entries.append((opened[0], current))
+            continue
+        if _OTHER_LABEL.match(clause):
+            current = None
+        elif current is not None:
+            current.append(clause)
+    joined = [(systems, " ".join(parts)) for systems, parts in entries]
+    return [(system, content) for systems, content in joined if _LETTER_OR_DIGIT.search(content) for system in systems]
+
+
+def _systems_of(clause: str) -> tuple[tuple[str, ...], str] | None:
     found = _SYSTEM.match(clause)
     if found is None:
         return None
-    label, content = found["label"].lower(), found["content"]
-    if found["sep"] is None and (label in NEEDS_SEPARATOR or not content[:1].isspace()):
+    labels = [_normal(label) for label in _LABEL.findall(found["labels"])]
+    content = found["content"]
+    if found["sep"] is None and (any(label in NEEDS_SEPARATOR for label in labels) or not content[:1].isspace()):
         return None
-    return _LABEL_OF[label], content
+    return tuple(dict.fromkeys(_LABEL_OF[label] for label in labels)), content
+
+
+def _examined(entries: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
+    return [(system, content) for system, content in entries if _NOT_EXAMINED.match(content) is None]
+
+
+def _ros_systems(lines: Sequence[str]) -> tuple[str, ...]:
+    named = {system for system, _ in _examined(_entries(_clauses(lines)))}
+    described = {_SYMPTOM_OF[_normal(term)] for term in _SYMPTOM.findall("\n".join(lines))}
+    return tuple(system for system in EXAM_SYSTEMS if system in named | described)
+
+
+def _vitals_only_systems(examined: Sequence[tuple[str, str]], systems: Sequence[str]) -> tuple[str, ...]:
+    return tuple(
+        system for system in systems if all(_vitals_only(content) for named, content in examined if named == system)
+    )
 
 
 def _vitals_only(content: str) -> bool:

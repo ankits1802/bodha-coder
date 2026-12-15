@@ -6019,6 +6019,7 @@ export interface components {
         };
         ExamMeasure: {
             count: number;
+            minimal: boolean;
             systems: string[];
             vitals_only: string[];
         };
@@ -7862,8 +7863,9 @@ export interface components {
             sample_percent_lower: number;
         };
         RosMeasure: {
+            count: number;
             minimal: boolean;
-            sentences: number;
+            systems: string[];
         };
         RoundAgreement: {
             from: string;

@@ -26,10 +26,11 @@ function names(label: string, element: string): boolean {
 
 export function documentationFlag(label: string, documentation: NoteDocumentation | null): string | null {
   if (documentation === null) return null;
-  if (names(label, ROS_ELEMENT)) return documentation.ros?.minimal ? WORDS.rosMinimal : null;
-  if (!names(label, EXAM_ELEMENT) || !documentation.exam) return null;
-  const { count, vitals_only: vitalsOnly } = documentation.exam;
-  return [WORDS.examSystems(count), ...vitalsOnly.map(WORDS.vitalsOnly)].join(" · ");
+  const { ros, exam } = documentation;
+  if (names(label, ROS_ELEMENT)) return ros?.minimal ? WORDS.rosMinimal(ros.count) : null;
+  if (!names(label, EXAM_ELEMENT) || !exam) return null;
+  const notes = [...(exam.minimal ? [WORDS.examSystems(exam.count)] : []), ...exam.vitals_only.map(WORDS.vitalsOnly)];
+  return notes.length > 0 ? notes.join(" · ") : null;
 }
 
 export function flaggedLines(lines: CheckLine[], documentation: NoteDocumentation | null): CheckLine[] {

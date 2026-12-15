@@ -154,6 +154,8 @@ subsequent). 99309 under Initial gives 99305, 99307 gives 99304, 99213 under New
 
 ## Amended 2026-12-15
 
+### The billed code from the note
+
 An adversarial review after the release found that a code Bodha took from the note could be approved with no
 person looking, and that the scanner took numbers that were not the billed code. A code read from text is a guess
 about billing, so the rule is now that a person confirms it, the scanner refuses what it cannot be sure of, and the
@@ -219,3 +221,71 @@ upload always wins.
   `tests/services/test_coder_checks.py`, `tests/api/test_billed_from_note.py`,
   `tests/api/test_raise_never_auto_approved.py`, `tests/api/test_round_approval.py`; `frontend/src/features/note-review/__tests__/ProviderCodeCard.test.tsx`
   and `FixLayout.test.tsx`.
+
+### The ROS and exam measures
+
+Three adversarial reviews on synthetic notes found section 5's measures flagging notes falsely: unrecognised exam
+headers gave a count of 0, so "fewer than N systems" fired on every note of that template; common labels (Gen,
+Pulm, Cardio, Derm, Extr, MS) and exams written as prose or joined onto one line by OCR were missed; "GU:
+deferred" counted as examined; "- PE - on Eliquis" in a problem list opened an exam; a ROS of 11 systems on one
+line, or four "Label: Negative" lines, read as minimal; vitals-only rules never matched the two systems whose
+names hold a slash; and "Exam: N systems" showed in warn colour for any exam, even twelve systems or none.
+
+- **Unknown is not zero.** `DocumentationMeasures(ros_systems, exam_systems, vitals_only_systems)`; `ros_count`
+  and `exam_count` are None when the note has no section Bodha recognises. Every consumer treats None as "do not
+  flag": Audit readiness says nothing and `exam_systems_below` does not hold. A section found with no system
+  examined in it ("Physical exam: deferred") is a known 0: the rule holds, since the exam does cover fewer
+  systems, but Audit readiness says nothing, since "Exam: 0 systems" beside the audit's ticked Physical
+  examination contradicts it.
+- **Headers.** Any header may carry a parenthetical ("Physical Exam (limited):", "Review of Systems (ROS):") and
+  spaces around a slash. New exam headers: Exam findings, Examination findings, Physical findings, Physical,
+  Focused exam, Focused physical exam, Objective findings, Objective/Exam, Objective/Physical exam and O. New
+  headers that end a section: S, A and P (SOAP), Impression/plan, Medical decision making and MDM; VS is vitals;
+  Systems review is a ROS. The one- and two-letter headers (`SHORT_HEADERS`: PE, O, S, A, P, VS) open a section
+  only with a colon and never after a list bullet, so "- PE - on Eliquis" (a pulmonary embolism) opens nothing;
+  "P:" before a number is a pulse, not a plan.
+- **Labels.** Added: Gen, Const, Ophth, ENMT, Cardio, Pulm, Extremity, Extr, MS, Derm, Heme, Endo, Immuno and
+  Allergy/immunology. General no longer needs a colon ("General NAD"); MS and Heme do. A compound label
+  ("HEENT/Neck:") names each of its systems. The vocabulary moved to `codes/documentation_terms.py`.
+- **Splitting.** Clauses break at commas and semicolons as well as at a full stop followed by a space or a
+  capital, and before any system label followed by a colon in mid-line, so a prose exam ("General NAD, lungs
+  clear, heart RRR") or one the OCR joined onto one line counts each system. A clause that is only vital signs
+  ("Resp 16", "heart rate 70") names no system and stays with the system before it.
+- **Not examined.** A system whose findings begin with deferred, not examined, not done, not performed, not
+  assessed, not evaluated, not tested, not applicable, N/A, omitted, declined, refused or unable to assess,
+  examine or obtain (optionally after "exam") is not counted, in the exam or the ROS. "Abdomen: soft, rectal
+  deferred" still counts.
+- **The ROS counts systems, not sentences.** `ros_systems` are the systems the ROS names by label, as the exam
+  does, or by a symptom anywhere in it (`ROS_SYMPTOMS`: fever and chills constitutional, chest pain
+  cardiovascular, cough respiratory, dysuria genitourinary and so on), in catalogue order. `ros_minimal` holds when
+  it reviews at most `MINIMAL_ROS_SYSTEMS` (1) system, the guidelines' problem-pertinent review; "ROS: negative"
+  and "All other systems negative" review none. `ros_sentences`, `ros_words`, `MINIMAL_ROS_SENTENCES` and
+  `MINIMAL_ROS_WORDS` are gone. A missing ROS is not minimal: an unrecognised ROS header would otherwise flag every
+  note of a template, as the exam did, and a missing ROS is what `required_element_absent review_of_systems`
+  checks. So the rule is relabelled rather than widened: "Review of systems names one system or none" (chip "≤ 1
+  system"), and the rule-draft catalogue tells the model to map a missing ROS or exam to the missing element.
+- **Exam minimal.** `exam_minimal` holds when the exam names 1 to `MINIMAL_EXAM_SYSTEMS` (2) systems, vitals-only
+  ones included. No guideline sets this number (the 1995 guidelines call one system problem focused and eight
+  comprehensive); it keeps the call's example "Exam: 2 systems" and leaves a focused exam of three or more
+  unflagged. Audit readiness shows "Exam: N systems" only then; "· cardiovascular is vitals only" shows whenever a
+  system is examined by vitals alone, on its own beside a fuller exam.
+- **Rules compare system names as stored.** `exam_vitals_only` intersects the measured `vitals_only_systems` with
+  its stored systems directly; the lower-case-and-underscores key ([0123](0123-google-drive-and-project-rules.md))
+  turned `hematologic/lymphatic` and `allergic/immunologic` into names no rule stores.
+- **API.** `RosMeasure {systems, count, minimal}` replaces `{sentences, minimal}`; `ExamMeasure` gains `minimal`;
+  `ros` and `exam` stay null when the section is absent. Audit readiness reads "ROS minimal · 0 systems" (or
+  "· 1 system").
+
+### What follows for the measures
+
+- No migration and no reading prompt change. The measures are computed on each note detail, so every read note
+  shows them at once. Stored rule hits (`audit_rule_hits`) keep the earlier judgement until the project's rules are
+  approved, edited or removed (which judges every note again) or the note is read again.
+- Files: `backend/app/codes/documentation.py`, `documentation_terms.py`, `project_rules.py`;
+  `backend/app/services/note_view.py`; `backend/app/api/responses/notes.py`; `backend/app/ai/rule_drafts.py`;
+  `frontend/src/features/note-review/auditView.ts`, `strings.ts`; `frontend/src/components/shared/project-rules/strings.ts`;
+  `frontend/src/features/help/strings.ts`.
+- Tests: `backend/tests/codes/test_documentation.py` (each reviewed text with its hand count),
+  `test_project_rules.py` (unknown exams, names with a slash, and the measures of real notes fed to the rules);
+  `tests/api/test_note_documentation.py`; `frontend/src/features/note-review/__tests__/AuditSection.test.tsx`,
+  `components/shared/project-rules/__tests__/ruleWords.test.ts`, `features/audit/__tests__/ProjectFlags.test.tsx`.

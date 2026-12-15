@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -60,7 +59,6 @@ NO_CHECK = "no_check"
 UNMAPPED_REASONS = ("not_recorded", "outside_records", NO_CHECK)
 MIN_COMBINED, MAX_COMBINED = 2, 5
 RULE_ID_LENGTH = 36
-SYSTEM_SEPARATORS = re.compile(r"[^a-z0-9]+")
 PARAM_NAMES = {
     ROS_MINIMAL: frozenset(),
     EXAM_SYSTEMS_BELOW: frozenset({"count"}),
@@ -76,7 +74,7 @@ class DocumentationFacts(Protocol):
     def ros_minimal(self) -> bool: ...
 
     @property
-    def exam_count(self) -> int: ...
+    def exam_count(self) -> int | None: ...
 
     @property
     def vitals_only_systems(self) -> tuple[str, ...]: ...
@@ -147,15 +145,11 @@ def _holds(rule: RuleSpec, facts: NoteFacts) -> bool:
     if rule.kind == ROS_MINIMAL:
         return documentation.ros_minimal
     if rule.kind == EXAM_SYSTEMS_BELOW:
-        return documentation.exam_count < rule.params["count"]
+        count = documentation.exam_count
+        return count is not None and count < rule.params["count"]
     if rule.kind == EXAM_VITALS_ONLY:
-        found = {_system_key(system) for system in documentation.vitals_only_systems}
-        return bool(found & set(rule.params["systems"]))
+        return bool(set(documentation.vitals_only_systems) & set(rule.params["systems"]))
     return False
-
-
-def _system_key(name: str) -> str:
-    return SYSTEM_SEPARATORS.sub("_", name.lower()).strip("_")
 
 
 def _count(value: Any) -> int:

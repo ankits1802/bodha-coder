@@ -16,7 +16,7 @@ const ALL = [ROS, FEW, HEART, HIGH, SIGNATURE, PHONE];
 
 describe("project rule words", () => {
   it.each([
-    [ROS, "Review of systems is one line or missing"],
+    [ROS, "Review of systems names one system or none"],
     [FEW, "Exam covers fewer than 3 organ systems"],
     [HEART, "Cardiovascular or Respiratory exam is vital signs only"],
     [HIGH, "Billed 99309 or 99310"],
@@ -27,12 +27,12 @@ describe("project rule words", () => {
   });
 
   it("chips say what each rule reads, and a combined rule lists its parts", () => {
-    expect(ruleChips(ROS, ALL)).toEqual(["Review of systems", "≤ 1 sentence"]);
+    expect(ruleChips(ROS, ALL)).toEqual(["Review of systems", "≤ 1 system"]);
     expect(ruleChips(FEW, ALL)).toEqual(["Physical examination", "Systems < 3"]);
     expect(ruleChips(HEART, ALL)).toEqual(["Physical examination", "Cardiovascular = vital signs only", "Respiratory = vital signs only"]);
     expect(ruleChips(HIGH, ALL)).toEqual(["Billed codes: 99309, 99310"]);
     expect(ruleChips(SIGNATURE, ALL)).toEqual(["Required element", "Signature absent"]);
-    expect(ruleChips(PHONE, ALL)).toEqual(["Review of systems is one line or missing", "Exam covers fewer than 3 organ systems", "Billed 99309 or 99310"]);
+    expect(ruleChips(PHONE, ALL)).toEqual(["Review of systems names one system or none", "Exam covers fewer than 3 organ systems", "Billed 99309 or 99310"]);
   });
 
   it("offers Edit only where a rule has settings", () => {
