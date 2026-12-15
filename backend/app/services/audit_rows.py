@@ -7,11 +7,9 @@ from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
-    Date,
     Select,
     and_,
     case,
-    cast,
     column,
     exists,
     func,
@@ -22,13 +20,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
+from sqlalchemy.sql.selectable import CTE
 
 from app.codes.billing_codes import Code
 from app.codes.em import EM_FAMILIES
-from app.codes.fees import conversion_factor_changes
 from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
 from app.models.quality import AuditCoderLevel
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
+from app.services.audit_prices import level_price, price_table, priced_on
 from app.services.audit_verdicts import audited_level
 from app.services.estimates import estimate_difference
 from app.services.finding import VISIT_KIND
@@ -116,11 +115,11 @@ def level_difference(billed: str | None, bodha: str | None, place_code: str, day
 
 def audit_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
     base = _base_rows(*conditions).cte().prefix_with(MATERIALIZED)
-    outcome = _outcome_of(base.c.level_group, base.c.billed, base.c.bodha, base.c.audited)
-    return select(*base.c, outcome.label("outcome"))
+    return select(*base.c, _outcome_of(base).label("outcome"))
 
 
-def _outcome_of(group: ColumnElement, billed: ColumnElement, bodha: ColumnElement, audited: ColumnElement) -> Any:
+def _outcome_of(base: CTE) -> Any:
+    group, billed, bodha, audited = base.c.level_group, base.c.billed, base.c.bodha, base.c.audited
     same = _em_family(audited) == _em_family(billed)
     return case(
         (audited.is_(None), group),
@@ -129,8 +128,15 @@ def _outcome_of(group: ColumnElement, billed: ColumnElement, bodha: ColumnElemen
         (same, literal(BILLED_LOWER)),
         (billed.is_(None), literal(BILLED_LOWER)),
         (audited == bodha, group),
+        (_gain(base) > 0, literal(BILLED_LOWER)),
         else_=literal(BILLED_HIGHER),
     )
+
+
+def _gain(base: CTE) -> ColumnElement[Decimal]:
+    prices = price_table()
+    place, day = base.c.place_code, base.c.service_date
+    return level_price(prices, base.c.audited, place, day) - level_price(prices, base.c.billed, place, day)
 
 
 def _em_family(code: ColumnElement) -> Any:
@@ -178,7 +184,7 @@ async def audit_visits(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
 
 async def visit_groups(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[VisitGroup]:
     listed = audit_rows(*conditions).subquery()
-    rows = select(*listed.c, _priced_on(listed.c.service_date).label("priced_on")).subquery()
+    rows = select(*listed.c, priced_on(listed.c.service_date).label("priced_on")).subquery()
     keys = (
         rows.c.project_id,
         rows.c.status,
@@ -213,14 +219,6 @@ async def failure_reasons(db: AsyncSession, project_id: str) -> list[tuple[str, 
         .order_by(func.count().desc(), reasons.c.reason)
     )
     return [(reason, count) for reason, count in found.tuples()]
-
-
-def _priced_on(service_date: ColumnElement[date]) -> ColumnElement[date]:
-    year_start = cast(func.date_trunc("year", service_date), Date)
-    periods = [
-        (and_(service_date >= day, service_date < date(day.year + 1, 1, 1)), day) for day in conversion_factor_changes()
-    ]
-    return case(*periods, else_=year_start) if periods else year_start
 
 
 def bodha_level() -> ColumnElement[str | None]:
