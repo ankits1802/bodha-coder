@@ -62,8 +62,8 @@ def allowed_choices(finding: Finding) -> tuple[str, ...]:
     return ("accept", "keep")
 
 
-async def note_for(db: AsyncSession, actor: Actor, note_id: str) -> Note:
-    note = await db.get(Note, note_id)
+async def note_for(db: AsyncSession, actor: Actor, note_id: str, *, locked: bool = False) -> Note:
+    note = await db.get(Note, note_id, with_for_update=locked, populate_existing=locked)
     if note is None or note.practice_id != actor.practice_id:
         raise NotFound("note not found")
     return note
@@ -218,7 +218,7 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
 
 
 async def retry(db: AsyncSession, actor: Actor, note_id: str) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     reason = await _read_again_reason(db, actor, note)
     note.status = "queued"
     await request_analysis(db, note, reason=reason)
@@ -246,14 +246,14 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
 
 
 async def reopen(db: AsyncSession, actor: Actor, note_id: str) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     await reopen_note(db, actor, note)
     await db.commit()
     return note
 
 
 async def reopen_many(db: AsyncSession, actor: Actor, note_ids: list[str]) -> list[str]:
-    notes = [await note_for(db, actor, note_id) for note_id in dict.fromkeys(note_ids)]
+    notes = [await note_for(db, actor, note_id, locked=True) for note_id in sorted(set(note_ids))]
     for note in notes:
         await reopen_note(db, actor, note)
     await db.commit()
@@ -290,6 +290,7 @@ async def retry_failed(
         .where(Note.practice_id == actor.practice_id, Note.status == "failed", chosen)
         .order_by(Note.due_at, Note.id)
         .limit(RETRY_LIMIT)
+        .with_for_update()
     )
     notes = list((await db.scalars(query)).all())
     for note in notes:
@@ -325,7 +326,7 @@ def _checked_pointers(
 
 
 async def open_note(db: AsyncSession, actor: Actor, note_id: str) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     if note.status != "ready":
         raise Conflict("this note is not open for review")
     return note

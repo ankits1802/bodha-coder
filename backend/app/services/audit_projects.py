@@ -34,6 +34,7 @@ __all__ = [
 
 MAX_PROJECT_CODES = 20
 NO_PROJECT = "project not found"
+SHARED_LOCK = {"read": True}
 CLOSED_PROJECT = "this project is closed; start a new project to read more notes"
 NOT_AN_AUDITOR = "only an admin, a coder or compliance can run a bulk audit"
 NOT_A_REVIEWER = "only an admin, a coder or compliance can review the notes of a bulk audit"
@@ -104,16 +105,17 @@ def checked_codes(codes: Sequence[str] | None) -> list[str] | None:
 
 async def project_for(db: AsyncSession, actor: Actor, project_id: str, *, locked: bool = False) -> AuditProject:
     refuse_non_auditor(actor)
-    return await _practice_project(db, actor, project_id, locked=locked)
+    return await _practice_project(db, actor, project_id, lock=locked)
 
 
 async def project_to_review(db: AsyncSession, actor: Actor, project_id: str) -> AuditProject:
     refuse_non_reviewer(actor)
-    return await _practice_project(db, actor, project_id, locked=False)
+    return await _practice_project(db, actor, project_id, lock=False)
 
 
-async def open_project(db: AsyncSession, actor: Actor, project_id: str) -> AuditProject:
-    project = await project_for(db, actor, project_id)
+async def open_project(db: AsyncSession, actor: Actor, project_id: str, *, held: bool = False) -> AuditProject:
+    refuse_non_auditor(actor)
+    project = await _practice_project(db, actor, project_id, lock=SHARED_LOCK if held else False)
     if project.status != AUDIT_OPEN:
         raise ProjectClosed(CLOSED_PROJECT)
     return project
@@ -145,8 +147,10 @@ def billed_in_scope(project: AuditProject, codes: Iterable[Code]) -> bool:
     return any(code.code in wanted for code in codes)
 
 
-async def _practice_project(db: AsyncSession, actor: Actor, project_id: str, *, locked: bool) -> AuditProject:
-    project = await db.get(AuditProject, project_id, with_for_update=True if locked else None)
+async def _practice_project(
+    db: AsyncSession, actor: Actor, project_id: str, *, lock: bool | dict[str, bool]
+) -> AuditProject:
+    project = await db.get(AuditProject, project_id, with_for_update=lock, populate_existing=bool(lock))
     if project is None or project.practice_id != actor.practice_id:
         raise NotFound(NO_PROJECT)
     return project

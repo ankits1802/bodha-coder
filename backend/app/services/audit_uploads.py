@@ -36,7 +36,7 @@ class ProjectUpload:
 async def upload_into_project(
     db: AsyncSession, store: ObjectStore, actor: Actor, chosen: ProjectUploadRequest
 ) -> ProjectUpload:
-    project = await open_project(db, actor, chosen.project_id)
+    project = await open_project(db, actor, chosen.project_id, held=True)
     if chosen.default.provider_id not in (None, project.provider_id):
         raise Invalid(OTHER_PROVIDER)
     placed = [(file, _placed(project, file, placement)) for file, placement in chosen.files]
