@@ -60,7 +60,7 @@ describe("RulesEditor", () => {
 
     await user.click(within(rowOf("Billed 99310")).getByRole("button", { name: "Approve" }));
 
-    const other = rowOf("Review of systems is one line or missing");
+    const other = rowOf("Review of systems names one system or none");
     expect(within(other).getByRole("button", { name: "Approve" })).toBeDisabled();
     expect(within(other).getByRole("button", { name: "Remove" })).toBeDisabled();
     expect(within(rowOf("Billed 99310")).getByRole("button", { name: "Edit" })).toBeDisabled();

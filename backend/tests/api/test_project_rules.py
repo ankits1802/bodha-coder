@@ -232,7 +232,6 @@ async def test_sending_the_same_request_again_soon_after_returns_the_rules_it_pr
     assert (len(drafts), len(rules)) == (1, 1)
 
 
-
 async def test_sending_the_same_request_again_after_removing_its_rule_asks_again_instead_of_answering_nothing(
     harness, text_model
 ):
@@ -246,6 +245,7 @@ async def test_sending_the_same_request_again_after_removing_its_rule_asks_again
     assert len(text_model.calls) == 2
     assert [rule["status"] for rule in again["rules"]] == ["proposed"]
     assert again["rules"][0]["id"] != first["id"]
+
 
 async def test_a_send_answered_after_the_same_request_was_saved_proposes_nothing_new_and_still_keeps_its_cost(
     harness, text_model

@@ -244,9 +244,10 @@ tables of 0051.
   with `ON CONFLICT DO NOTHING`.
 - **Rechecks set-based, in the request.** Judging a project again loads the read, not voided notes, their current
   texts and billed codes in a fixed handful of queries and inserts hits a thousand at a time. Judging 500 synthetic
-  notes of 9 KB took 0.08 s on a laptop (`measure_documentation` and the rules), so a 500-note project is bounded
-  by those queries, not by the note count; it was not timed against the production database. Moving it to the worker would need a queue table, so a migration; it stays in
-  the request until a measured project says otherwise. Counts exclude voided notes.
+  notes of 9 KB took 0.22 s on a laptop (`measure_documentation` and the rules), so a 500-note project is bounded
+  by those queries, not by the note count; it was not timed against the production database. Moving it to the
+  worker would need a queue table, so a migration; it stays in the request until a measured project says
+  otherwise. Counts exclude voided notes.
 - **Text model limits.** A draft's model call uses its own limits (`TEXT_MODEL_TIMEOUT_SECONDS`, default 40, at most
   50; `TEXT_MODEL_THINKING_BUDGET`, default 1024), one attempt and no retry without the answer format, inside a
   45-second deadline, so it answers well inside CloudFront's 60 s; a timeout answers "try again". No transaction is
