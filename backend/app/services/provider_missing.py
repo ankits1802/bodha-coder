@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.em import is_accept_only
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
-from app.services.fix_items import MISSING, NECESSITY, SPECIFICITY, fix_rank, fix_section
+from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_rank, fix_section
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
 from app.services.written_questions import plain_for_provider
@@ -19,8 +19,10 @@ from app.services.written_questions import plain_for_provider
 __all__ = [
     "DIAGNOSIS",
     "MEDICAL_NECESSITY",
+    "MISSING_ELEMENT",
     "MISSING_KINDS",
     "OTHER",
+    "REVIEW_FINDING",
     "SHORT_ELEMENTS",
     "VISIT_LEVEL",
     "MissingItem",
@@ -38,14 +40,16 @@ __all__ = [
 ]
 
 VISIT_LEVEL = "visit_level"
+MISSING_ELEMENT = "missing"
 MEDICAL_NECESSITY = "medical_necessity"
 DIAGNOSIS = "diagnosis"
+REVIEW_FINDING = "finding"
 OTHER = "other"
-MISSING_KINDS = (VISIT_LEVEL, MEDICAL_NECESSITY, DIAGNOSIS, OTHER)
+MISSING_KINDS = (VISIT_LEVEL, MISSING_ELEMENT, MEDICAL_NECESSITY, DIAGNOSIS, REVIEW_FINDING, OTHER)
 SHORT_ELEMENTS = ("problems", "data", "risk")
 DIAGNOSIS_KEY_PREFIX = "dx:"
 OPEN_STATUS = "sent"
-FIX_KINDS = {SPECIFICITY: DIAGNOSIS, NECESSITY: MEDICAL_NECESSITY}
+FIX_KINDS = {MISSING: MISSING_ELEMENT, NECESSITY: MEDICAL_NECESSITY, SPECIFICITY: DIAGNOSIS, FINDING: REVIEW_FINDING}
 MEAT_WORDS = re.compile(
     r"\b(?:plans?|planned|manag\w*|medications?|treat\w*|decisions?|monitor\w*|evaluat\w*|assessed|response"
     r"|necessity)\b",
@@ -124,10 +128,10 @@ def question_kind(question: Mapping[str, Any]) -> str:
     key = str(question.get("key") or "")
     if key == LEVEL_SUPPORT_KEY or key.startswith(LEVEL_QUESTION_PREFIX):
         return VISIT_LEVEL
-    if key.startswith(DIAGNOSIS_KEY_PREFIX):
-        return DIAGNOSIS
     if question.get("fix_group") in FIX_KINDS:
         return FIX_KINDS[str(question["fix_group"])]
+    if key.startswith(DIAGNOSIS_KEY_PREFIX):
+        return DIAGNOSIS
     asked = asked_sentence(str(question.get("text") or ""))
     if SPECIFICITY_WORDS.search(asked):
         return DIAGNOSIS

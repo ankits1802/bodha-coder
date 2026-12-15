@@ -10,7 +10,7 @@ import { decisionOrder } from "../decisionFlow";
 import type { FixChoices } from "../fixChoices";
 import type { ReviewPermissions } from "../permissions";
 import { reviewGroups, supportedToAccept } from "../reviewList";
-import { SECTIONS, tabItems, tabRows, type Blocker } from "../reviewTabs";
+import { BILLED_TAB, SECTIONS, tabItems, tabRows, type Blocker } from "../reviewTabs";
 import { historyChanges, tabChanges, type ReviewTab, type ReviewView } from "../reviewView";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
@@ -40,8 +40,6 @@ interface ReviewPanelProps {
   fixes: FixChoices;
 }
 
-const BILLED_TAB: ReviewTab = "cdi";
-
 const PANEL = "min-w-0 focus-visible:outline-offset-[-2px] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain";
 
 export function ReviewPanel(props: ReviewPanelProps) {
@@ -55,7 +53,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
 
   function openBlocker(item: Blocker): void {
     showTab(item.tab);
-    reveal(item);
+    reveal({ key: item.row, tab: item.tab, section: item.section });
   }
 
   function showTab(next: ReviewTab): void {

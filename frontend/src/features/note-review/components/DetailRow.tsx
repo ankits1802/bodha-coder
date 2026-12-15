@@ -13,10 +13,11 @@ interface DetailRowProps {
   needsDecision?: boolean;
   defaultOpen?: boolean;
   actions?: ReactNode;
+  heading?: "h3" | "h4";
   children: ReactNode;
 }
 
-export function DetailRow({ id, title, aside, needsDecision = false, defaultOpen = false, actions, children }: DetailRowProps) {
+export function DetailRow({ id, title, aside, needsDecision = false, defaultOpen = false, actions, heading = "h3", children }: DetailRowProps) {
   const [open, setOpen] = useSection(id, needsDecision || defaultOpen);
   const shown = needsDecision ? (
     <>
@@ -32,7 +33,7 @@ export function DetailRow({ id, title, aside, needsDecision = false, defaultOpen
     aside
   );
   return (
-    <Disclosure open={open} onOpenChange={setOpen} title={title} aside={shown} actions={actions} heading="h4">
+    <Disclosure open={open} onOpenChange={setOpen} title={title} aside={shown} actions={actions} heading={heading}>
       {children}
     </Disclosure>
   );

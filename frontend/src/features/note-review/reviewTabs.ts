@@ -5,7 +5,7 @@ import { cdiScore, meatRows, specificityGaps } from "./cdiView";
 import { COMPLIANCE_SEVERITY } from "./findings";
 import { fixRowKey, noteFixes } from "./fixChoices";
 import { fixSectionId, hasProviderNotes, providerNotes } from "./fixSections";
-import { needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
+import { isFixedInBilledCodes, needsDecision, type ReviewCategory, type ReviewGroups, type ReviewRow } from "./reviewList";
 import { REVIEW_TABS, type ReviewTab } from "./reviewView";
 import { REVIEW_TEXT } from "./strings";
 
@@ -25,18 +25,24 @@ export const SECTIONS = {
   links: "links",
 } as const;
 
+export type BlockerPlace = ReviewCategory | "billed";
+
 export interface Blocker {
   key: string;
+  row: string;
   title: string;
-  category: ReviewCategory;
+  place: BlockerPlace;
   tab: ReviewTab;
   section: string | null;
 }
 
 type TabSource = Pick<NoteDetail, "analysis" | "findings" | "requests" | "same_visits" | "fixes">;
 
-const BLOCKER_TABS: Record<ReviewCategory, ReviewTab> = { changes: "overview", audit: "overview", documented: "cdi", hcc: "cdi", questions: "fix" };
+export const BILLED_TAB: ReviewTab = "cdi";
+export const BILLED_ROW = "billed-codes";
+const BLOCKER_TABS: Record<BlockerPlace, ReviewTab> = { changes: "overview", audit: "overview", documented: "cdi", billed: BILLED_TAB, hcc: "cdi", questions: "fix" };
 const BLOCKER_ORDER: readonly ReviewCategory[] = ["changes", "audit", "documented", "hcc", "questions"];
+const PLACE_ORDER: readonly BlockerPlace[] = ["changes", "audit", "documented", "billed", "hcc", "questions"];
 
 export function evidenceRowKey(key: string): string {
   return `evidence:${key}`;
@@ -107,19 +113,22 @@ export function shownTabs(detail: TabSource, groups: ReviewGroups, current: Revi
   return REVIEW_TABS.filter((tab) => tab === current || hasContent(detail, groups, tab));
 }
 
+function blockerOf(row: ReviewRow): Blocker {
+  const { key, title } = row.finding;
+  if (isFixedInBilledCodes(row.finding)) return { key, row: BILLED_ROW, title, place: "billed", tab: BILLED_TAB, section: SECTIONS.billed };
+  return { key, row: key, title, place: row.category, tab: BLOCKER_TABS[row.category], section: sectionOf(row) };
+}
+
 export function blockers(groups: ReviewGroups): Blocker[] {
-  return BLOCKER_ORDER.flatMap((category) =>
-    groups[category]
-      .filter((row) => row.blocking)
-      .map((row) => ({ key: row.finding.key, title: row.finding.title, category, tab: BLOCKER_TABS[category], section: sectionOf(row) })),
-  );
+  const items = BLOCKER_ORDER.flatMap((category) => groups[category].filter(needsDecision).map(blockerOf));
+  return items.sort((a, b) => PLACE_ORDER.indexOf(a.place) - PLACE_ORDER.indexOf(b.place));
 }
 
 export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
   const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, fix: 0 };
   for (const item of items) {
     counts[item.tab] += 1;
-    if (item.category === "audit") counts.audit += 1;
+    if (item.place === "audit") counts.audit += 1;
   }
   return counts;
 }

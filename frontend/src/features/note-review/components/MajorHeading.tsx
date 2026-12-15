@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 export const MAJOR_HEADING = "m-0 font-display text-title3 font-bold tracking-snug text-heading-accent";
 
+export const MAJOR_SECTION_SCROLL = "scroll-mt-18 lg:scroll-mt-4";
+
 interface MajorHeadingProps {
   id: string;
   as?: "h2" | "h3";

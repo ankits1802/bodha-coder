@@ -25,6 +25,7 @@ from app.services.audit_log import record_provider_access
 from app.services.inbox import Notice, notify
 from app.services.placement import refresh_placement
 from app.services.provider_links import is_open
+from app.services.provider_missing import ordered_questions
 from app.services.provider_session import session_request, signer_label, signing_day
 from app.services.query_options import OTHER_ANSWER
 from app.services.request_askers import asker_of
@@ -122,7 +123,7 @@ async def _sign_one(db: AsyncSession, signing: Signing, request: AddendumRequest
     chosen = _validated(request.questions, item.answers)
     signed_on = signing_day(signing.practice, utcnow())
     header = late_entry_header(signer_label(signing.provider), signed_on=signed_on, visit_on=note.service_date)
-    body = addendum_body(request.questions, chosen)
+    body = addendum_body(ordered_questions(request.questions), chosen)
     edited = _edited(item.wording)
     added = (edited or body).strip()
     text = signed_text(header, added)

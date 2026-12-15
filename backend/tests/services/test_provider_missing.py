@@ -1,11 +1,13 @@
 import pytest
 
-from app.services.fix_items import FIX_ORDER, NECESSITY, QUESTIONS, SPECIFICITY
+from app.services.fix_items import FINDING, FIX_ORDER, MISSING, NECESSITY, QUESTIONS, SPECIFICITY
 from app.services.provider_missing import (
     DIAGNOSIS,
     MEDICAL_NECESSITY,
+    MISSING_ELEMENT,
     MISSING_KINDS,
     OTHER,
+    REVIEW_FINDING,
     VISIT_LEVEL,
     MissingItem,
     MissingKind,
@@ -187,16 +189,43 @@ def test_the_kinds_of_several_notes_add_up():
 
 
 def test_the_email_names_the_kinds_in_the_order_to_fix_lists_their_sections():
-    sections = {MEDICAL_NECESSITY: NECESSITY, DIAGNOSIS: SPECIFICITY, OTHER: QUESTIONS}
-    kinds = [kind for kind in MISSING_KINDS if kind in sections]
+    sections = {
+        VISIT_LEVEL: MISSING,
+        MISSING_ELEMENT: MISSING,
+        MEDICAL_NECESSITY: NECESSITY,
+        DIAGNOSIS: SPECIFICITY,
+        REVIEW_FINDING: FINDING,
+        OTHER: QUESTIONS,
+    }
 
-    assert kinds == [MEDICAL_NECESSITY, DIAGNOSIS, OTHER]
-    assert sorted(kinds, key=lambda kind: FIX_ORDER.index(sections[kind])) == kinds
+    assert MISSING_KINDS == (VISIT_LEVEL, MISSING_ELEMENT, MEDICAL_NECESSITY, DIAGNOSIS, REVIEW_FINDING, OTHER)
+    assert sorted(MISSING_KINDS, key=lambda kind: FIX_ORDER.index(sections[kind])) == list(MISSING_KINDS)
 
 
-def test_an_item_to_fix_takes_its_kind_from_its_group_before_its_words():
-    gap = {"key": "written:a", "text": "Please document who was present.", "fix_group": "specificity"}
+def test_an_item_to_fix_takes_its_kind_from_its_group_and_never_from_its_words():
+    signature = {"key": "written:a", "text": "Please document the provider signature.", "fix_group": "missing"}
     meat = {"key": "written:b", "text": "Please document who was present.", "fix_group": "necessity"}
-    finding = {"key": "written:c", "text": "Please document the status of the COPD.", "fix_group": "finding"}
+    gap = {"key": "written:c", "text": "Please document who was present.", "fix_group": "specificity"}
+    plan = {"key": "written:d", "text": "Please review and document: the plan lacks a drug.", "fix_group": "finding"}
+    status = {"key": "written:e", "text": "Please document the status of the COPD.", "fix_group": "finding"}
 
-    assert [question_kind(item) for item in (gap, meat, finding)] == [DIAGNOSIS, MEDICAL_NECESSITY, DIAGNOSIS]
+    assert [question_kind(item) for item in (signature, meat, gap, plan, status)] == [
+        MISSING_ELEMENT,
+        MEDICAL_NECESSITY,
+        DIAGNOSIS,
+        REVIEW_FINDING,
+        REVIEW_FINDING,
+    ]
+    assert question_kind({key: value for key, value in signature.items() if key != "fix_group"}) == OTHER
+    assert question_kind({key: value for key, value in plan.items() if key != "fix_group"}) == MEDICAL_NECESSITY
+
+
+def test_each_to_fix_group_is_counted_apart_in_the_order_to_fix_lists_it():
+    items = [MissingItem(OTHER), MissingItem(REVIEW_FINDING), MissingItem(MISSING_ELEMENT), MissingItem(DIAGNOSIS)]
+
+    assert by_kind(items) == [
+        MissingKind(MISSING_ELEMENT, 1, ()),
+        MissingKind(DIAGNOSIS, 1, ()),
+        MissingKind(REVIEW_FINDING, 1, ()),
+        MissingKind(OTHER, 1, ()),
+    ]

@@ -5,9 +5,9 @@ import { FixCard } from "../FixCard";
 import { fixKind, fixText, orderedFixes } from "../fixes";
 
 const QUESTION: ProviderFix = { kind: "diagnosis", text: "What stage is the kidney disease?", element: null, section: "questions" };
-const FINDING: ProviderFix = { kind: "other", text: "Please review and document, if it applies to this visit: the plan.", element: null, section: "finding" };
+const FINDING: ProviderFix = { kind: "finding", text: "Please review and document, if it applies to this visit: the plan.", element: null, section: "finding" };
 const GAP: ProviderFix = { kind: "diagnosis", text: "Please document any further detail you can confirm about “CKD”.", element: null, section: "specificity" };
-const SIGNATURE: ProviderFix = { kind: "other", text: "Please document the provider signature if it applies to this visit.", element: null, section: "missing" };
+const SIGNATURE: ProviderFix = { kind: "missing", text: "Please document the provider signature if it applies to this visit.", element: null, section: "missing" };
 
 describe("what to fix, in the provider's words", () => {
   it("shows the words the practice sent, with the kind under them", () => {
@@ -20,6 +20,11 @@ describe("what to fix, in the provider's words", () => {
     expect(fixText({ kind: "visit_level", text: null, element: "data", section: "missing" })).toBe("Results or records you reviewed");
     expect(fixText({ kind: "visit_level", text: null, element: null, section: "missing" })).toBe("What supports the visit level");
     expect(fixKind({ kind: "visit_level", text: null, element: "data", section: "missing" })).toBe("Visit level");
+  });
+
+  it("names an item from Missing from the note and from Findings by its To fix section, whatever its words say", () => {
+    expect(fixKind(SIGNATURE)).toBe("Missing from the note");
+    expect(fixKind(FINDING)).toBe("Point to review");
   });
 
   it("falls back to a plain line when the server held back words that named a code or money", () => {

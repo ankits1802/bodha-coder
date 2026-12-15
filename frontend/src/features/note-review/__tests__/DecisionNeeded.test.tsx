@@ -1,9 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReviewTab } from "../reviewView";
-import { useReveal } from "../useReveal";
 import { finding, noteDetail } from "./fixtures";
 import { EM, QUERY, renderPanel } from "./panelHarness";
 
@@ -25,6 +21,7 @@ const RETURNED_QUESTION = { ...QUERY, decide_again: true };
 const CLONED = finding({ kind: "audit_risk", key: "risk-1", action: "info", code_before: null, severity: "Critical", title: "Cloned exam" });
 const RETURNED_DIAGNOSIS = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], title: "Diabetes with hyperglycemia", decide_again: true });
 const WITH_COMPLIANCE = { note: { ...noteDetail([]).note, lane: "compliance" } } as never;
+const DECIDED_LEVEL = { ...EM, decided: true };
 
 function runFrames(): void {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -69,7 +66,7 @@ describe("what needs a decision, from the overview", () => {
   });
 
   it("scrolls to a critical risk in Audit readiness, below on the overview, opens it and focuses it without leaving the tab", async () => {
-    const user = renderPanel([EM, CLONED], WITH_COMPLIANCE);
+    const user = renderPanel([DECIDED_LEVEL, CLONED], WITH_COMPLIANCE);
     const card = screen.getByRole("region", { name: "Needs a decision" });
     await user.click(within(card).getByRole("button", { name: "Cloned exam · Audit readiness, below" }));
     const section = document.getElementById("audit-readiness") as HTMLElement;
@@ -96,38 +93,9 @@ describe("what needs a decision, from the overview", () => {
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
-  it("shows nothing when no item holds approval", () => {
-    renderPanel();
+  it("shows nothing when every change is decided and no item holds approval", () => {
+    renderPanel([DECIDED_LEVEL, QUERY]);
     expect(screen.queryByRole("region", { name: "Needs a decision" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
-  });
-});
-
-function RevealHarness() {
-  const [tab, setTab] = useState<ReviewTab>("overview");
-  const reveal = useReveal(tab, vi.fn());
-  return (
-    <>
-      <button type="button" onClick={() => reveal({ key: "cdiq-1", tab: "fix", section: "to-fix:questions" })}>
-        Reveal
-      </button>
-      <button type="button" onClick={() => setTab("fix")}>
-        To fix
-      </button>
-      {tab === "fix" ? <div data-finding-key="cdiq-1">Stage of the kidney disease</div> : null}
-    </>
-  );
-}
-
-describe("revealing an item on another tab", () => {
-  beforeEach(runFrames);
-
-  it("waits until the tab is shown before it focuses the item", async () => {
-    const user = userEvent.setup();
-    render(<RevealHarness />);
-    await user.click(screen.getByRole("button", { name: "Reveal" }));
-    expect(screen.getByRole("button", { name: "Reveal" })).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "To fix" }));
-    expect(screen.getByText("Stage of the kidney disease")).toHaveFocus();
   });
 });

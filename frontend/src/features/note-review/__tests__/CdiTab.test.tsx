@@ -81,6 +81,8 @@ describe("the CDI tab", () => {
     expect(within(claims).getByRole("heading", { level: 2, name: "Claim checks" })).toHaveClass("text-heading-accent");
     expect(within(claims).getByRole("button", { name: /^Same-day claims/ })).toHaveAttribute("aria-expanded", "true");
     expect(within(claims).getByRole("button", { name: /^Billed codes/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(claims).getByRole("heading", { level: 3, name: /^Billed codes/ })).toBeInTheDocument();
+    expect(within(claims).queryByRole("heading", { level: 4 })).not.toBeInTheDocument();
     const links = screen.getByRole("button", { name: /^Code linking/ });
     expect(links).toHaveTextContent("1 opportunity");
     expect(links).toHaveAttribute("aria-expanded", "true");
@@ -97,11 +99,13 @@ describe("the CDI tab", () => {
 
   it("lists the diagnoses documented and not billed with their Add or Skip, and how many wait for a decision", () => {
     const added = finding({ key: "dx:N18.30", action: "add", code_before: null, code_after: "N18.30", choice: "add", allowed: ["add", "skip"], title: "Chronic kidney disease, stage 3" });
-    renderCdi(noteDetail([DIABETES, added], analysis([NECESSITY_MET])));
+    const removal = finding({ key: "dx:E11.9", action: "remove", code_before: "E11.9", choice: "accept", allowed: ["accept", "keep"], title: "Type 2 diabetes without complications" });
+    renderCdi(noteDetail([DIABETES, added, removal], analysis([NECESSITY_MET])));
     const section = screen.getByRole("region", { name: "Documented, not billed" });
     expect(within(section).getByRole("heading", { level: 2, name: "Documented, not billed" })).toHaveClass("text-heading-accent");
     expect(section).toHaveTextContent("1 to decide");
     expect(within(section).getByText("Chronic kidney disease, stage 3")).toBeInTheDocument();
+    expect(within(section).queryByText("Type 2 diabetes without complications")).not.toBeInTheDocument();
     expect(within(section).getByText("Add", { exact: true })).toBeInTheDocument();
   });
 

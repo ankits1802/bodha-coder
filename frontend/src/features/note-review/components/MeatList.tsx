@@ -37,11 +37,13 @@ function Title({ row }: { row: MeatRow }) {
   );
 }
 
-function Condition({ row }: { row: MeatRow }) {
+type RowHeading = "h3" | "h5";
+
+function Condition({ row, heading }: { row: MeatRow; heading: RowHeading }) {
   const word = <span className={`font-medium ${TONES[row.state]}`}>{WORDS.meatStates[row.state]}</span>;
   return (
     <li data-finding-key={row.finding.key} className="scroll-mt-16 scroll-mb-32">
-      <Disclosure title={<Title row={row} />} aside={word} heading="h4">
+      <Disclosure title={<Title row={row} />} aside={word} heading={heading}>
         {row.meat ? <p className="m-0 text-body text-label-soft">{row.meat}</p> : null}
         {row.elements ? <MeatQuotes elements={row.elements} /> : null}
         <QuoteList quotes={row.finding.evidence} tone={markTone(row.finding)} />
@@ -51,11 +53,11 @@ function Condition({ row }: { row: MeatRow }) {
   );
 }
 
-function MeatConditions({ rows }: { rows: MeatRow[] }) {
+function MeatConditions({ rows, heading }: { rows: MeatRow[]; heading: RowHeading }) {
   return (
     <ul aria-label={WORDS.meatLabel} className="m-0 list-none border-b border-hairline p-0">
       {rows.map((row) => (
-        <Condition key={row.finding.key} row={row} />
+        <Condition key={row.finding.key} row={row} heading={heading} />
       ))}
     </ul>
   );
@@ -68,7 +70,7 @@ export function MeatList({ rows }: { rows: MeatRow[] }) {
       <MajorHeading id={headingId} aside={WORDS.meatAcross}>
         {WORDS.meat}
       </MajorHeading>
-      <MeatConditions rows={rows} />
+      <MeatConditions rows={rows} heading="h3" />
     </section>
   );
 }
@@ -83,7 +85,7 @@ export function MeatAmongQuestions({ rows }: { rows: MeatRow[] }) {
         </SubHeading>
         <span className="text-subhead text-secondary">{WORDS.meatAcross}</span>
       </div>
-      <MeatConditions rows={rows} />
+      <MeatConditions rows={rows} heading="h5" />
     </section>
   );
 }

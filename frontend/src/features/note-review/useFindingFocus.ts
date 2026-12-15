@@ -8,6 +8,7 @@ export const APPROVE_TARGET = "review-approve";
 export const FINDING_KEY_ATTRIBUTE = "data-finding-key";
 export const DECISION_TOGGLE = "data-decision-toggle";
 const DECISION_TARGETS = [`[role="radio"][tabindex="0"]`, `[${DECISION_TOGGLE}]`];
+const OPENING_PROPERTY = "grid-template-rows";
 
 function decisionTarget(row: string): string {
   return DECISION_TARGETS.map((target) => `${row} ${target}`).join(", ");
@@ -47,6 +48,20 @@ export function revealFinding(key: string): void {
   const target = row.querySelector<HTMLElement>(DECISION_TARGETS.join(", ")) ?? row;
   if (target === row) row.tabIndex = -1;
   target.focus({ preventScroll: true });
+}
+
+function openingSections(): Animation[] {
+  if (typeof document.getAnimations !== "function") return [];
+  return document.getAnimations().filter((animation) => "transitionProperty" in animation && animation.transitionProperty === OPENING_PROPERTY);
+}
+
+export function revealOnceOpen(key: string): void {
+  const opening = openingSections();
+  if (opening.length === 0) {
+    revealFinding(key);
+    return;
+  }
+  void Promise.allSettled(opening.map((animation) => animation.finished)).then(() => revealFinding(key));
 }
 
 export function currentFindingKey(order: string[], position: Position | null): string | null {

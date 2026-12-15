@@ -7,7 +7,7 @@ import { fixSectionId } from "../fixSections";
 import { useSection } from "../openSections";
 import { REVIEW_TEXT } from "../strings";
 import { opensAtOnce, useOpenOnView } from "../useOpenOnView";
-import { MAJOR_HEADING } from "./MajorHeading";
+import { MAJOR_HEADING, MAJOR_SECTION_SCROLL } from "./MajorHeading";
 
 interface FixSectionProps {
   section: Section;
@@ -26,7 +26,7 @@ export function FixSection({ section, aside, children }: FixSectionProps) {
     setOpen(true);
   });
   return (
-    <section ref={ref} aria-labelledby={titleId} className="scroll-mt-4">
+    <section ref={ref} aria-labelledby={titleId} className={MAJOR_SECTION_SCROLL}>
       <Disclosure
         open={open}
         onOpenChange={setOpen}

@@ -54,7 +54,7 @@ export function AuditRow({ finding, needsDecision }: { finding: Finding; needsDe
   const severity = finding.severity ? <StatusDot tone={severityTone(finding.severity)}>{REVIEW_TEXT.audit.severity(finding.severity)}</StatusDot> : null;
   return (
     <div data-finding-key={finding.key} className="scroll-mt-16 scroll-mb-32">
-      <DetailRow id={finding.key} title={title} aside={severity} needsDecision={needsDecision}>
+      <DetailRow id={finding.key} title={title} aside={severity} needsDecision={needsDecision} heading="h4">
         {finding.reasoning ? <p className="m-0 text-body leading-relaxed text-label-soft">{finding.reasoning}</p> : null}
         <QuoteList quotes={finding.evidence} tone={markTone(finding)} />
       </DetailRow>

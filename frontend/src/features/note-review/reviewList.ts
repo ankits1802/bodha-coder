@@ -8,6 +8,7 @@ export interface ReviewRow {
   finding: Finding;
   category: ReviewCategory;
   blocking: boolean;
+  undecided: boolean;
   wording: Finding[];
 }
 
@@ -15,6 +16,7 @@ export type ReviewGroups = Record<ReviewCategory, ReviewRow[]> & { supported: Fi
 
 const SUSPECTED_PREFIX = "hcc:";
 const VISIT_KIND = "em";
+const DECIDING_STATUS = "ready";
 const AUDIT_KINDS: readonly string[] = ["audit_risk", "audit_finding"];
 const CODE_CATEGORIES: readonly ReviewCategory[] = ["changes", "documented"];
 const CATEGORIES: readonly ReviewCategory[] = ["questions", "changes", "documented", "audit", "hcc"];
@@ -23,12 +25,20 @@ function categoryOf(finding: Finding): ReviewCategory | null {
   if (finding.key.startsWith(SUSPECTED_PREFIX)) return "hcc";
   if (AUDIT_KINDS.includes(finding.kind)) return "audit";
   if (isQuestion(finding)) return "questions";
-  if (isCodeFinding(finding)) return finding.kind === VISIT_KIND ? "changes" : "documented";
-  return null;
+  if (!isCodeFinding(finding)) return null;
+  return isDocumentedAddition(finding) ? "documented" : "changes";
+}
+
+function isDocumentedAddition(finding: Finding): boolean {
+  return finding.kind !== VISIT_KIND && finding.action === "add" && finding.code_before === null;
+}
+
+export function isFixedInBilledCodes(finding: Finding): boolean {
+  return finding.kind !== VISIT_KIND && finding.action === "review" && finding.code_before !== null;
 }
 
 function isKeptWithReason(finding: Finding): boolean {
-  return finding.kind === "em" && finding.choice === "keep" && finding.override !== null;
+  return finding.kind === VISIT_KIND && finding.choice === "keep" && finding.override !== null;
 }
 
 export function isBlocking(finding: Finding, detail: Pick<NoteDetail, "note">): boolean {
@@ -41,8 +51,12 @@ export function isSupported(finding: Finding): boolean {
   return isCodeFinding(finding) && finding.action === "keep" && !finding.override_needed && !finding.decide_again;
 }
 
+function isUndecided(finding: Finding, category: ReviewCategory, detail: Pick<NoteDetail, "note">): boolean {
+  return detail.note.status === DECIDING_STATUS && CODE_CATEGORIES.includes(category) && isDecidable(finding) && !finding.decided;
+}
+
 export function needsDecision(row: ReviewRow): boolean {
-  return row.blocking || (CODE_CATEGORIES.includes(row.category) && isDecidable(row.finding) && !row.finding.decided);
+  return row.blocking || row.undecided;
 }
 
 function wordingFor(finding: Finding, gaps: Finding[]): Finding[] {
@@ -89,7 +103,8 @@ export function reviewGroups(detail: Pick<NoteDetail, "note" | "findings">): Rev
       groups.supported.push(finding);
       continue;
     }
-    groups[category].push({ finding, category, blocking: isBlocking(finding, detail), wording: wordingFor(finding, gaps) });
+    const undecided = isUndecided(finding, category, detail);
+    groups[category].push({ finding, category, blocking: isBlocking(finding, detail), undecided, wording: wordingFor(finding, gaps) });
   }
   for (const category of CATEGORIES) groups[category].sort(byOrder);
   return groups;

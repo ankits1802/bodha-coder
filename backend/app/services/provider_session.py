@@ -32,6 +32,7 @@ from app.services.note_texts import current_texts, note_texts
 from app.services.page_words import SCAN_TEXT_ACTION
 from app.services.provider_levels import level_rows
 from app.services.provider_links import is_open, link_requests, open_requests, waiting_requests
+from app.services.provider_missing import ordered_questions
 from app.services.request_askers import BODHA_SENDER
 
 __all__ = [
@@ -239,7 +240,7 @@ async def _preview(db: AsyncSession, request: AddendumRequest, draft: AddendumDr
 def _text_for(
     provider: Provider, practice: Practice, request: AddendumRequest, note: Note, draft: AddendumDraft
 ) -> str | None:
-    body = draft.wording or addendum_body(request.questions, answers_of(draft.answers))
+    body = draft.wording or addendum_body(ordered_questions(request.questions), answers_of(draft.answers))
     if not body.strip():
         return None
     header = late_entry_header(

@@ -112,3 +112,46 @@ The owner asked for Audit readiness in both places: its own tab again, between C
 The owner also asked for MEAT in both places: it stays on CDI, and the To fix tab's Questions section now opens with the same MEAT rows (`MeatAmongQuestions`, sharing `MeatConditions` with CDI's `MeatList`) above Bodha's questions, where the 14 December call put MEAT questions. Questions shows when a note has MEAT rows even with no question, and To fix lists its sections then.
 
 The ROS and exam notes follow the measures as amended in [0121](0121-billed-code-from-the-note-and-documentation-measures.md#the-ros-and-exam-measures): "ROS minimal · 0 systems" (or "· 1 system") when `ros.minimal` (the review of systems names one system or none), and "Exam: N systems" only when `exam.minimal` (one or two systems); a vitals-only note shows on its own beside a fuller exam, and a fuller exam, an exam that names no system, or a section Bodha did not find adds nothing.
+
+A review of the merged screens found that the Documented, not billed move hid billed-code changes from the
+Overview, and that the provider's addendum could read in another order than What to fix.
+
+- **Changes holds every change to a billed code.** Only an addition with no billed code (a diagnosis or an
+  add-on code the note documents and the claim does not bill) goes to CDI's Documented, not billed. A billed
+  code to remove or replace, a modifier, a billed code Bodha could not confirm and the `note_code` finding
+  (the visit code the note states when the claim bills another) stay in the Overview's Changes beside the
+  visit level, in the Overview's `j`/`k` order. The task's "all non-E/M code changes" meant codes found in the
+  note, not changes to what was billed; reading it as every change let a removal or a mismatch be approved
+  from a tab nobody had opened.
+- **Needs a decision counts what approval would apply unseen.** Its rows and the tab dots are the rows that
+  need a decision (`reviewList.needsDecision`): those that block approval and, while the note is `ready`,
+  each code change with a choice nobody has decided. Approval records no decision for a default, so the
+  undecided rows are not counted once the note is settled. Approval itself is unchanged; the card asks, it
+  does not hold.
+- **An unconfirmed billed code lives in Billed codes.** Only editing the billed codes clears it, so its row in
+  Needs a decision reads "CDI · Billed codes" and opens and focuses Billed codes on CDI, not the Changes row.
+  The visit level's own unconfirmed state is decided in Changes as before.
+- **The provider's addendum follows What to fix.** The draft's preview and the signed addendum run their
+  lines through `provider_missing.ordered_questions`, as the page's lines and cards already did, so a request
+  sent out of order reads in To fix's order everywhere. Each To fix group has its own kind, taken from the
+  item's `fix_group`, never guessed from its words: `missing` (Missing from the note) and `finding` (Points to
+  review in the email, Point to review on the page) join `medical_necessity` and `diagnosis`, and
+  `MISSING_KINDS` runs visit level, missing, medical necessity, diagnosis, finding, other. API: the enums of
+  `MissingKind.kind` and `ProviderFix.kind` gain `missing` and `finding`, published from `MISSING_KINDS`; no
+  migration, and stored requests are not rewritten.
+- **Reveal opens To fix before it scrolls.** Needs a decision and Show in findings open every To fix section
+  (`fixSections.sectionsToOpen`) before they scroll, and the scroll waits for any section still running its
+  height transition (`useFindingFocus.revealOnceOpen`, `document.getAnimations`), so open-on-scroll cannot move
+  the row away. No timer: a person who scrolls meanwhile is not pulled back later.
+- **Phones and headings.** Audit readiness at the end of the Overview and each To fix section scroll to 72 px
+  below the top below the large breakpoint (`MAJOR_SECTION_SCROLL`), clear of the 56 px top bar. Needs a
+  decision is a level-2 heading, so no level-3 heading comes before the tab's first level 2; the rows right
+  under a major heading (Claim checks, Specificity gaps, Coding checks and CMS documentation, CDI's MEAT,
+  Billed codes and the CDI rows) carry level 3, the rows under Findings and risk areas level 4, and the MEAT
+  rows To fix's Questions opens with level 5 under their level-4 MEAT subheading. The look is unchanged.
+  Why's tables and rows keep level 4 under their level-2 heading, with level-5 headings inside shared with
+  the Why panel; they are left for a later pass.
+- Tests: `reviewList.test.ts`, `reviewTabs.test.ts`, `DecisionNeeded.test.tsx`, `UndecidedChanges.test.tsx`,
+  `useReveal.test.tsx`, `useFindingFocus.test.tsx`, `ReviewPanel.test.tsx`, `CdiTab.test.tsx`,
+  `features/respond/__tests__/fixes.test.tsx`; `backend/tests/services/test_provider_missing.py`,
+  `test_provider_mail.py`, `tests/api/test_fix_items_view.py`.

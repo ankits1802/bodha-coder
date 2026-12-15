@@ -12,7 +12,15 @@ from app.services.provider_mail import (
     nudge_email,
     visit_lines,
 )
-from app.services.provider_missing import DIAGNOSIS, MEDICAL_NECESSITY, OTHER, VISIT_LEVEL, MissingKind
+from app.services.provider_missing import (
+    DIAGNOSIS,
+    MEDICAL_NECESSITY,
+    MISSING_ELEMENT,
+    OTHER,
+    REVIEW_FINDING,
+    VISIT_LEVEL,
+    MissingKind,
+)
 
 CHICAGO = ZoneInfo("America/Chicago")
 LINK = "https://app.example.com/respond#token"
@@ -106,6 +114,13 @@ def test_a_visit_with_only_a_higher_level_to_approve_says_the_level_is_to_confir
     assert visit_lines([VisitMissing(date(2026, 11, 25), 1, ())]) == ["Visit 1 · Visit level to confirm"]
     assert visit_lines([VisitMissing(date(2026, 12, 1), 1, (MissingKind(OTHER, 1, ()),))]) == [
         "Visit 1 · 1 thing missing: Other questions"
+    ]
+
+
+def test_what_is_missing_from_the_note_and_the_points_to_review_are_named_as_to_fix_names_them():
+    kinds = (MissingKind(MISSING_ELEMENT, 1, ()), MissingKind(REVIEW_FINDING, 2, ()), MissingKind(OTHER, 1, ()))
+    assert visit_lines([VisitMissing(date(2026, 12, 1), 1, kinds)]) == [
+        "Visit 1 · 4 things missing: Missing from the note · Points to review (2) · Other questions"
     ]
 
 

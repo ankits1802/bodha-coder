@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { isBlocking, needsDecision, reviewGroups, supportedToAccept, type ReviewCategory } from "../reviewList";
+import { isBlocking, isFixedInBilledCodes, needsDecision, reviewGroups, supportedToAccept, type ReviewCategory } from "../reviewList";
 import { historyChanges, reviewView, tabChanges } from "../reviewView";
-import { ADD_ON, ALL, LOWER, MATCHES, NEW_DX, SUPPORTED } from "./reviewSet";
+import { ADD_ON, ALL, LOWER, MATCHES, MISMATCH, NEW_DX, NOTE_CODE, REMOVAL, SUPPORTED, UNCONFIRMED } from "./reviewSet";
 import { finding, noteDetail } from "./fixtures";
 
 const keys = (category: ReviewCategory, lane = "coder") =>
   reviewGroups(noteDetail(ALL, { note: { lane } as never }))[category].map((row) => row.finding.key);
 
 describe("review groups", () => {
-  it("keeps the visit level in the changes and puts every other code change under documented, what stops approval first, then by dollar size", () => {
-    expect(keys("changes")).toEqual(["em"]);
-    expect(keys("documented")).toEqual(["mod:25", "dx:R69", "addon:96127", "dx:E11.65"]);
+  it("keeps every change to a billed code with the visit level and only the codes documented and not billed under documented, what stops approval first, then by dollar size", () => {
+    expect(keys("changes")).toEqual(["mod:25", "dx:R69", "em"]);
+    expect(keys("documented")).toEqual(["addon:96127", "dx:E11.65"]);
+  });
+
+  it("keeps a billed code Bodha would remove and the visit code the note states with the visit level, and leaves the documented addition to CDI", () => {
+    const groups = reviewGroups(noteDetail(MISMATCH));
+    expect(groups.changes.map((row) => row.finding.key)).toEqual(["em", "dx:E11.9", "note_code"]);
+    expect(groups.documented.map((row) => row.finding.key)).toEqual(["dx:I10"]);
+  });
+
+  it("sends only an unconfirmed billed code other than the visit level to the billed codes to be fixed", () => {
+    expect([UNCONFIRMED, NOTE_CODE, REMOVAL, { ...LOWER, action: "review" as const }].map(isFixedInBilledCodes)).toEqual([true, false, false, false]);
   });
 
   it("orders audit risks by severity before the audit's own findings, and a critical risk first while compliance holds the note", () => {
@@ -50,6 +60,11 @@ describe("review groups", () => {
     ]);
     const blocked = reviewGroups(noteDetail([{ ...ADD_ON, decided: true, decide_again: true }])).documented;
     expect(blocked.map(needsDecision)).toEqual([true]);
+  });
+
+  it("asks nothing of a change left undecided on a note that is no longer open for decisions", () => {
+    const approved = reviewGroups(noteDetail([LOWER, NEW_DX], { note: { lane: "coder", status: "approved" } as never }));
+    expect([...approved.changes, ...approved.documented].map(needsDecision)).toEqual([false, false]);
   });
 });
 

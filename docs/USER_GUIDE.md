@@ -342,10 +342,13 @@ quotes stay in the list. If the PDF cannot be shown, the note opens as text.
 
 The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **History** at the end of the row:
 
-- **Overview** starts, while anything holds approval, with **Needs a decision**: one line for each item to
+- **Overview** starts, while anything waits, with **Needs a decision**: one line for each item to
   settle first (a missing reason, an item compliance sent back, a billed code Bodha could not confirm, a
-  critical audit risk while compliance holds the note), with where it lives. Click one to open its tab and row
-  with the item in focus; a critical audit risk scrolls down to **Audit readiness** on the same page. A tab holding such an item carries a small orange dot. When another note Bodha has
+  critical audit risk while compliance holds the note, and every code change nobody has decided yet, which
+  approving would otherwise accept as Bodha proposed it), with where it lives. Click one to open its tab and
+  row with the item in focus; a critical audit risk scrolls down to **Audit readiness** on the same page, and
+  a billed code Bodha could not confirm opens **Billed codes** on **CDI**, since only editing the billed codes
+  clears it. A tab holding such an item carries a small orange dot. When another note Bodha has
   read is the same visit (the same provider and date of service, and the same patient in both readings and both
   names), the card first says **Same visit as** and names that note, with a link to it. A note that is being read
   again (a replaced PDF, a provider's addendum, **Read again**) does not count until Bodha has read it; then both
@@ -370,7 +373,9 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   folded until you open them. A ladder then shows every level of the visit's family (the
   billed code's; the suggested code's only when nothing billed has one), the billed level ringed and named
   **Coded by provider**, the suggested level filled, and three meters show each table against what the billed
-  level needs. **Changes** (the visit level's decision, saying how many wait), **Evidence in the note** (the
+  level needs. **Changes** (every change to the billed codes: the visit level, a code to remove or replace, a modifier,
+  a billed code Bodha could not confirm and the visit code the note states when the claim bills another,
+  saying how many wait), **Evidence in the note** (the
   quotes and the table of what the billed level needs against what the note shows) and a **Comment** box for
   the note follow. **Audit readiness** closes the tab, open: the compliance score as a ring with the highest
   audit risk, the **Required elements** ticked or crossed (with **ROS minimal · 0 systems** beside a review of
@@ -389,8 +394,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   element's quote; click a quote to mark it in the note. The marks never change the diagnosis Bodha
   suggests. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
   each with its priority, opening to the code change, the quote and the wording. Then **Documented, not
-  billed**: the diagnoses (and any other code change besides the visit level) with **Add** or **Skip**, and how
-  many wait for a decision; J and K move through them. Then **Guidance** and **Claim checks** (**Same-day
+  billed**: the codes the note documents and the claim does not bill (diagnoses, add-on codes) with **Add** or
+  **Skip**, and how many wait for a decision; J and K move through them. Then **Guidance** and **Claim checks** (**Same-day
   claims**, **Same day** and **Billed codes**), open, and the rows **Code linking**, **Risk adjustment** (only
   when the practice checks HCC; its suspected conditions are decided here), **Quality measures** and
   **Supported codes**, open too.
@@ -400,7 +405,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   Bodha's **Suggested assessment and plan**, marked **Written by Bodha**) and **Questions** (MEAT for each
   condition, as on CDI, then Bodha's own questions). A
   section with nothing in it is left out, and each opens as you scroll to it and stays open (at once when
-  Reduce motion is on). Beside the heading, **Coded by provider** shows the billed visit code (red when billed
+  Reduce motion is on); **Needs a decision** and **Show in findings** open them all first, so the item stays
+  where it lands. Beside the heading, **Coded by provider** shows the billed visit code (red when billed
   higher) and where it came from (**From the upload**, **Read from the note** or **Entered by a coder**), with
   **Suggested** and the difference; when neither the upload nor the note has a visit code it says **No visit
   code on the upload or in the note** with **Add billed code**, which opens **Billed codes** on **CDI**. When
@@ -907,7 +913,8 @@ notes, and no money, audit risk or reviewers' notes.
   the quotes.
 - Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with the deadline,
   one line per visit day saying what is missing ("Visit 1 · 3 things missing: Visit level · Medical
-  necessity · Diagnosis detail") and **Sign in to Bodha Assure**. It carries no link to the requests and no
+  necessity · Diagnosis detail"; an item sent from **To fix** is named by its section: **Missing from the
+  note**, **Medical necessity**, **Diagnosis detail** or **Points to review**) and **Sign in to Bodha Assure**. It carries no link to the requests and no
   code. The **Inbox** shows "3 notes need you".
 
 ## Provider answering through the secure link

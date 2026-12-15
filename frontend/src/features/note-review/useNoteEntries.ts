@@ -2,11 +2,12 @@
 
 import { useMemo } from "react";
 import type { NoteDetail } from "@/lib/api/types";
+import { sectionsToOpen } from "./fixSections";
 import type { OpenSections } from "./openSections";
 import { reviewGroups } from "./reviewList";
 import { tabEntries, type ShownEntry } from "./reviewTabs";
 import type { ReviewTab } from "./reviewView";
-import { revealFinding } from "./useFindingFocus";
+import { revealOnceOpen } from "./useFindingFocus";
 
 export interface NoteEntries {
   shown: Map<string, ShownEntry>;
@@ -28,8 +29,8 @@ export function useNoteEntries(detail: NoteDetail, tab: ReviewTab, sections: Ope
     reach,
     open: (section) => sections.setOpen(section, true),
     show: (entry) => {
-      if (entry.section) sections.setOpen(entry.section, true);
-      window.requestAnimationFrame(() => revealFinding(entry.row));
+      for (const section of sectionsToOpen(entry.section)) sections.setOpen(section, true);
+      window.requestAnimationFrame(() => revealOnceOpen(entry.row));
     },
   };
 }

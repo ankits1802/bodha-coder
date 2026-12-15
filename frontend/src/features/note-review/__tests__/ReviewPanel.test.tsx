@@ -60,9 +60,19 @@ describe("the review tabs from the keyboard", () => {
     renderPanel([EM, added]);
     const changes = screen.getByRole("heading", { level: 2, name: "Changes" });
     expect(changes.parentElement).toHaveTextContent("1 needs a decision");
-    expect(screen.queryByText("Chronic kidney disease")).not.toBeInTheDocument();
+    expect(within(changes.closest("section")!).queryByText("Chronic kidney disease")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Billed codes/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "CDI" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "CDI, 1 needs a decision" })).toBeInTheDocument();
+  });
+
+  it("keeps a billed code Bodha would remove and the visit code the note states under Changes, with the visit level", () => {
+    const removal = { ...EM, kind: "diagnosis" as const, key: "dx:E11.9", action: "remove" as const, code_before: "E11.9", code_after: null, amount_change: 0, title: "Type 2 diabetes without complications" };
+    const noteCode = { ...EM, kind: "code_review" as const, key: "note_code", action: "review" as const, code_before: null, code_after: null, choice: "keep" as const, allowed: ["keep"] as "keep"[], departing_choices: [], amount_change: null, title: "Note documents 99214; claim bills 99213" };
+    renderPanel([EM, removal, noteCode]);
+    const heading = screen.getByRole("heading", { level: 2, name: "Changes" });
+    const rows = heading.closest("section")!.querySelectorAll("[data-finding-key]");
+    expect([...rows].map((row) => row.getAttribute("data-finding-key"))).toEqual(["em", "dx:E11.9", "note_code"]);
+    expect(heading.parentElement).toHaveTextContent("2 need a decision");
   });
 
   it("shows the billed and supported codes open on CDI", () => {

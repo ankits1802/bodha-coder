@@ -6748,7 +6748,7 @@ export interface components {
         MissingKind: {
             count: number;
             elements: ("problems" | "data" | "risk")[];
-            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+            kind: "visit_level" | "missing" | "medical_necessity" | "diagnosis" | "finding" | "other";
         };
         ModifierComparison: {
             compared: string[];
@@ -7470,7 +7470,7 @@ export interface components {
         };
         ProviderFix: {
             element: ("problems" | "data" | "risk") | null;
-            kind: "visit_level" | "medical_necessity" | "diagnosis" | "other";
+            kind: "visit_level" | "missing" | "medical_necessity" | "diagnosis" | "finding" | "other";
             section: "missing" | "necessity" | "specificity" | "finding" | "notes" | "questions";
             text: string | null;
         };

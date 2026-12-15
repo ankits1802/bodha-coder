@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sectionsToOpen } from "./fixSections";
 import type { ReviewTab } from "./reviewView";
-import { revealFinding } from "./useFindingFocus";
+import { revealOnceOpen } from "./useFindingFocus";
 
 export interface RevealTarget {
   key: string;
@@ -17,13 +18,13 @@ export function useReveal(tab: ReviewTab, openSection: (section: string) => void
     if (target === null || target.tab !== tab) return;
     const frame = window.requestAnimationFrame(() => {
       setTarget(null);
-      revealFinding(target.key);
+      revealOnceOpen(target.key);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [target, tab]);
 
   return (next) => {
-    if (next.section) openSection(next.section);
+    for (const section of sectionsToOpen(next.section)) openSection(section);
     setTarget(next);
   };
 }

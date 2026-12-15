@@ -43,8 +43,10 @@ export const RESPOND_TEXT = {
     title: "What to fix",
     kinds: {
       visit_level: "Visit level",
+      missing: "Missing from the note",
       medical_necessity: "Medical necessity",
       diagnosis: "Diagnosis detail",
+      finding: "Point to review",
       other: "Question",
     },
     elements: {

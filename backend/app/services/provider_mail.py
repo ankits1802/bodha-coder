@@ -6,7 +6,15 @@ from datetime import date, datetime, time, timedelta
 from itertools import accumulate
 from zoneinfo import ZoneInfo
 
-from app.services.provider_missing import DIAGNOSIS, MEDICAL_NECESSITY, OTHER, VISIT_LEVEL, MissingKind
+from app.services.provider_missing import (
+    DIAGNOSIS,
+    MEDICAL_NECESSITY,
+    MISSING_ELEMENT,
+    OTHER,
+    REVIEW_FINDING,
+    VISIT_LEVEL,
+    MissingKind,
+)
 
 __all__ = [
     "DAILY_SEND",
@@ -37,8 +45,10 @@ MAX_VISITS_LISTED = 10
 LEVEL_TO_CONFIRM = "Visit level to confirm"
 KIND_LABELS = {
     VISIT_LEVEL: "Visit level",
+    MISSING_ELEMENT: "Missing from the note",
     MEDICAL_NECESSITY: "Medical necessity",
     DIAGNOSIS: "Diagnosis detail",
+    REVIEW_FINDING: "Points to review",
     OTHER: "Other questions",
 }
 

@@ -5,6 +5,7 @@ from app.api.responses.notes import AddendumAnswer, AddendumQuestion, TextRevisi
 from app.api.responses.review_records import RequestPurpose
 from app.api.responses.signatures import SignatureView
 from app.services.fix_items import FIX_ORDER
+from app.services.provider_missing import MISSING_KINDS
 
 __all__ = [
     "ClosedRequest",
@@ -14,6 +15,7 @@ __all__ = [
     "FixSection",
     "LevelChangeView",
     "MissingKind",
+    "MissingKindName",
     "MyNoteRow",
     "MyNotes",
     "ProviderFix",
@@ -65,8 +67,11 @@ class LevelChangeView(View):
     steps: list[str]
 
 
+MissingKindName = Literal[MISSING_KINDS]
+
+
 class MissingKind(View):
-    kind: Literal["visit_level", "medical_necessity", "diagnosis", "other"]
+    kind: MissingKindName
     count: int
     elements: list[Literal["problems", "data", "risk"]]
 
@@ -75,7 +80,7 @@ FixSection = Literal[FIX_ORDER]
 
 
 class ProviderFix(View):
-    kind: Literal["visit_level", "medical_necessity", "diagnosis", "other"]
+    kind: MissingKindName
     text: str | None
     element: Literal["problems", "data", "risk"] | None
     section: FixSection

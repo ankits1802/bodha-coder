@@ -128,6 +128,7 @@ export const REVIEW_TEXT = {
       changes: "Changes",
       audit: "Audit readiness, below",
       documented: "CDI · Documented, not billed",
+      billed: "CDI · Billed codes",
       hcc: "CDI · Risk adjustment",
       questions: "To fix",
     },

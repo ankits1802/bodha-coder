@@ -3,7 +3,7 @@ import re
 
 from app.ai.audit import AuditChecklistOutput, AuditFinding, RequiredElement, RiskArea
 from tests.api.return_helpers import compliance_member
-from tests.api.review_helpers import note_detail, provider_requests, provider_session
+from tests.api.review_helpers import note_detail, provider_requests, provider_session, sign_answers
 from tests.builders import marisol_report, reviewed_note
 
 UNADDRESSED_TITLE = "A prescribed medication is not addressed in the plan"
@@ -163,8 +163,38 @@ async def test_the_provider_reads_the_items_sent_in_the_order_note_review_lists_
     provider = await provider_session(harness, harness.messenger.last_fragment())
     [request] = await provider_requests(harness, provider)
 
-    assert [(line["section"], line["text"]) for line in request["fixes"]] == [
-        ("missing", UNSIGNED),
-        ("finding", UNADDRESSED),
+    assert [(line["section"], line["kind"], line["text"]) for line in request["fixes"]] == [
+        ("missing", "missing", UNSIGNED),
+        ("finding", "finding", UNADDRESSED),
     ]
     assert [question["text"] for question in request["questions"]] == [UNSIGNED, UNADDRESSED]
+
+
+async def test_the_addendum_reads_the_answers_in_the_order_to_fix_lists_them_however_they_were_sent(
+    harness, icd_catalog
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report())
+    signature, finding = (await note_detail(harness, practice, note_id))["fixes"]
+    sent = [(finding["key"], finding["text"]), (signature["key"], signature["text"])]
+    assert (await _send_fixes(harness, practice, note_id, sent)).status_code == 200
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+    by_text = {question["text"]: question["key"] for question in request["questions"]}
+    answers = [
+        {"key": by_text[UNADDRESSED], "choice": "Other", "comment": "Metformin continued at the same dose"},
+        {"key": by_text[UNSIGNED], "choice": "Other", "comment": "Signed on the paper chart"},
+    ]
+    expected = [
+        "Provider signature: Signed on the paper chart.",
+        f"{UNADDRESSED_TITLE}: Metformin continued at the same dose.",
+    ]
+
+    draft = await harness.client.put(
+        f"/api/respond/requests/{request['id']}/draft", headers=provider, json={"answers": answers, "wording": None}
+    )
+    signed = await sign_answers(harness, provider, request["id"], answers)
+
+    assert draft.status_code == 200, draft.text
+    assert draft.json()["preview"].splitlines()[1:] == expected
+    assert signed.status_code == 200, signed.text
+    assert (await note_detail(harness, practice, note_id))["texts"][-1]["text"].splitlines()[1:] == expected

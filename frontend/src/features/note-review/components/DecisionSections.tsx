@@ -5,7 +5,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import type { NoteText } from "@/lib/api/types";
 import { codeLabel, formatRiskScore, latestBilled, quoteCheck, riskSummary } from "../findings";
 import { needsDecision, type ReviewRow } from "../reviewList";
-import { SECTIONS } from "../reviewTabs";
+import { BILLED_ROW, SECTIONS } from "../reviewTabs";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { BilledCodesEditor } from "./BilledCodesEditor";
@@ -111,15 +111,17 @@ export function SupportedSection({ groups, detail, supported }: ReviewTabProps) 
 export function BilledSection({ detail, permissions, billed }: ReviewTabProps) {
   const codes = latestBilled(detail.history).map(codeLabel);
   return (
-    <DetailRow id={SECTIONS.billed} title={REVIEW_TEXT.billed.label} aside={codes.join(", ") || REVIEW_TEXT.billed.none} defaultOpen>
-      <BilledCodesEditor
-        noteId={detail.note.id}
-        codes={codes}
-        editable={permissions.decide}
-        editing={billed.editing}
-        onEditing={billed.onEditing}
-        onSaved={billed.onSaved}
-      />
-    </DetailRow>
+    <div data-finding-key={BILLED_ROW} className="scroll-mt-16 scroll-mb-32">
+      <DetailRow id={SECTIONS.billed} title={REVIEW_TEXT.billed.label} aside={codes.join(", ") || REVIEW_TEXT.billed.none} defaultOpen>
+        <BilledCodesEditor
+          noteId={detail.note.id}
+          codes={codes}
+          editable={permissions.decide}
+          editing={billed.editing}
+          onEditing={billed.onEditing}
+          onSaved={billed.onSaved}
+        />
+      </DetailRow>
+    </div>
   );
 }

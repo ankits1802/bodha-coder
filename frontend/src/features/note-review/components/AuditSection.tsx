@@ -11,7 +11,7 @@ import type { ReviewTabProps } from "../tabProps";
 import { CheckList } from "./CheckList";
 import { DetailRow } from "./DetailRow";
 import { AuditRow } from "./GuidanceRows";
-import { MajorHeading, SubHeading } from "./MajorHeading";
+import { MAJOR_SECTION_SCROLL, MajorHeading, SubHeading } from "./MajorHeading";
 import { ReadinessHero } from "./ReadinessHero";
 
 const WORDS = REVIEW_TEXT.readiness;
@@ -59,7 +59,7 @@ export function AuditSection({ detail, groups, alone = false }: AuditSectionProp
   if (rows.length === 0 && !hasAuditChecks(audit)) return alone ? <EmptyState size="sm" title={REVIEW_TEXT.nothingHere} /> : null;
   const required = flaggedLines(requiredLines(audit), detail.documentation ?? null);
   return (
-    <section id={AUDIT_SECTION} aria-labelledby={headingId} className={alone ? "flex flex-col gap-7" : "flex scroll-mt-4 flex-col gap-7 border-t border-separator pt-8"}>
+    <section id={AUDIT_SECTION} aria-labelledby={headingId} className={alone ? "flex flex-col gap-7" : `flex flex-col gap-7 border-t border-separator pt-8 ${MAJOR_SECTION_SCROLL}`}>
       <MajorHeading id={headingId}>{REVIEW_TEXT.overview.readiness}</MajorHeading>
       <ReadinessHero detail={detail} score={auditScore(detail)} findings={rows.length} required={required} />
       {required.length > 0 ? (

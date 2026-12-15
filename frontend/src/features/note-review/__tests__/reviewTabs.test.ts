@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { decisionOrder } from "../decisionFlow";
+import { sectionsToOpen } from "../fixSections";
 import { reviewGroups } from "../reviewList";
 import { blockerCounts, blockers, decisionSections, shownTabs, tabCounts, tabEntries, tabItems, tabRows } from "../reviewTabs";
 import { finding, noteDetail } from "./fixtures";
-import { ALL, LOWER, QUERY, SUSPECTED } from "./reviewSet";
+import { ALL, LOWER, MISMATCH, NEW_DX, QUERY, SUSPECTED, UNCONFIRMED } from "./reviewSet";
 
 const MEAT = finding({ key: "dx:E78.5", title: "Hyperlipidemia", detail: { meat: "Assessed, statin continued.", status: "supported" } });
 const READ = { analysis: { status: "succeeded", cdi: { overallCDIScore: 92, codeLinkingOpportunities: [{ diagnosis: "E11.65 with N18.30", relatedFindings: "", suggestion: "Link them" }] }, audit: { overallComplianceScore: 93.6 } } as never };
@@ -11,16 +12,31 @@ const READ = { analysis: { status: "succeeded", cdi: { overallCDIScore: 92, code
 describe("what each tab holds", () => {
   const groups = reviewGroups(noteDetail(ALL));
 
-  it("moves through the visit level on the overview, the documented codes and suspected conditions on CDI and the questions on To fix", () => {
-    expect(decisionOrder(tabRows(groups, "overview"))).toEqual(["em"]);
-    expect(tabRows(groups, "overview").map((row) => row.finding.key)).toEqual(["em", "risk-1", "risk-2", "finding:0"]);
-    expect(decisionOrder(tabRows(groups, "cdi"))).toEqual(["mod:25", "addon:96127", "dx:E11.65", "hcc:18"]);
+  it("moves through the changes to billed codes on the overview, the codes documented and not billed and the suspected conditions on CDI and the questions on To fix", () => {
+    expect(decisionOrder(tabRows(groups, "overview"))).toEqual(["mod:25", "em"]);
+    expect(tabRows(groups, "overview").map((row) => row.finding.key)).toEqual(["mod:25", "dx:R69", "em", "risk-1", "risk-2", "finding:0"]);
+    expect(decisionOrder(tabRows(groups, "cdi"))).toEqual(["addon:96127", "dx:E11.65", "hcc:18"]);
     expect(decisionOrder(tabRows(groups, "fix"))).toEqual(["cdiq-1"]);
+  });
+
+  it("stops on a billed code Bodha would remove before Approve, on the overview where the visit level is decided", () => {
+    const mismatch = reviewGroups(noteDetail(MISMATCH));
+    expect(decisionOrder(tabRows(mismatch, "overview"))).toEqual(["em", "dx:E11.9"]);
+    expect(tabRows(mismatch, "overview").map((row) => row.finding.key)).toEqual(["em", "dx:E11.9", "note_code"]);
+    expect(decisionOrder(tabRows(mismatch, "cdi"))).toEqual(["dx:I10"]);
+  });
+
+  it("opens every To fix section at once when a row of To fix is revealed, and only its own row elsewhere", () => {
+    expect(sectionsToOpen("to-fix:questions")).toEqual(["to-fix:missing", "to-fix:necessity", "to-fix:specificity", "to-fix:finding", "to-fix:notes", "to-fix:questions"]);
+    expect(sectionsToOpen("risk-1")).toEqual(["risk-1"]);
+    expect(sectionsToOpen(null)).toEqual([]);
   });
 
   it("leads every highlight on the overview to its row, the audit findings included", () => {
     const entries = tabEntries(noteDetail(ALL), groups, "overview");
     expect(entries.get("em")).toEqual({ row: "em", section: null });
+    expect(entries.get("mod:25")).toEqual({ row: "mod:25", section: null });
+    expect(entries.get("dx:R69")).toEqual({ row: "dx:R69", section: null });
     expect(entries.get("em-office")).toEqual({ row: "evidence:em-office", section: "evidence" });
     expect(entries.get("risk-1")).toEqual({ row: "risk-1", section: "risk-1" });
     expect(entries.get("finding:0")).toEqual({ row: "finding:0", section: "finding:0" });
@@ -46,7 +62,8 @@ describe("what each tab holds", () => {
     expect(cdi.get("gap-2")).toEqual({ row: "gap-2", section: "gap-2" });
     expect(cdi.get("gap-1")).toEqual({ row: "gap-1", section: "gap-1" });
     expect(cdi.get("dx:E11.65")).toEqual({ row: "dx:E11.65", section: null });
-    expect(cdi.get("mod:25")).toEqual({ row: "mod:25", section: null });
+    expect(cdi.get("addon:96127")).toEqual({ row: "addon:96127", section: null });
+    expect(cdi.has("mod:25")).toBe(false);
     expect(cdi.get("dx:E78.5")).toEqual({ row: "dx:E78.5", section: null });
     expect(cdi.get("hcc:18")).toEqual({ row: "hcc:18", section: "hcc" });
     expect(cdi.get("dx:I10")).toEqual({ row: "dx:I10", section: "supported" });
@@ -85,26 +102,50 @@ describe("the tab row", () => {
   });
 });
 
-describe("what holds approval", () => {
+describe("what needs a decision", () => {
   const returned = { ...QUERY, key: "cdiq-2", title: "Laterality of the fracture", decide_again: true };
-  const detail = noteDetail([...ALL, returned], { note: { lane: "compliance" } as never });
+  const detail = noteDetail([...ALL, returned], { note: { ...noteDetail([]).note, lane: "compliance" } });
   const groups = reviewGroups(detail);
 
-  it("lists each item that blocks approval with the tab and the section that hold it, in the order of the tabs", () => {
-    expect(blockers(groups).map(({ key, category, tab, section }) => [key, category, tab, section])).toEqual([
-      ["risk-1", "audit", "overview", "risk-1"],
-      ["mod:25", "documented", "cdi", null],
-      ["dx:R69", "documented", "cdi", null],
-      ["cdiq-2", "questions", "fix", "to-fix:questions"],
+  it("lists each item that holds approval and each code change still undecided, with the tab, the row and the section that hold it, in the order of the tabs", () => {
+    expect(blockers(groups).map(({ key, row, place, tab, section }) => [key, row, place, tab, section])).toEqual([
+      ["mod:25", "mod:25", "changes", "overview", null],
+      ["em", "em", "changes", "overview", null],
+      ["risk-1", "risk-1", "audit", "overview", "risk-1"],
+      ["addon:96127", "addon:96127", "documented", "cdi", null],
+      ["dx:E11.65", "dx:E11.65", "documented", "cdi", null],
+      ["dx:R69", "billed-codes", "billed", "cdi", "billed"],
+      ["cdiq-2", "cdiq-2", "questions", "fix", "to-fix:questions"],
     ]);
-    expect(blockerCounts(blockers(groups))).toEqual({ overview: 1, cdi: 2, audit: 1, fix: 1 });
+    expect(blockerCounts(blockers(groups))).toEqual({ overview: 3, cdi: 3, audit: 1, fix: 1 });
+  });
+
+  it("sends an unconfirmed billed code to Billed codes on CDI, the only place that clears it", () => {
+    const [unconfirmed] = blockers(reviewGroups(noteDetail([UNCONFIRMED])));
+    expect(unconfirmed).toEqual({ key: "dx:R69", row: "billed-codes", title: "Hypertension", place: "billed", tab: "cdi", section: "billed" });
+  });
+
+  it("lists a removal and a documented addition the coder has not decided, so neither is approved unseen by default", () => {
+    const mismatch = noteDetail(MISMATCH);
+    const items = blockers(reviewGroups(mismatch));
+    expect(items.map(({ key, place, tab }) => [key, place, tab])).toEqual([
+      ["em", "changes", "overview"],
+      ["dx:E11.9", "changes", "overview"],
+      ["dx:I10", "documented", "cdi"],
+    ]);
+    expect(tabItems(mismatch, reviewGroups(mismatch), "overview").map((item) => [item.value, item.attention])).toEqual([
+      ["overview", "2 need a decision"],
+      ["cdi", "1 needs a decision"],
+    ]);
+    const decided = noteDetail(MISMATCH.map((item) => ({ ...item, decided: true })));
+    expect(blockers(reviewGroups(decided))).toEqual([]);
   });
 
   it("puts a dot on each tab that holds one, named by how many", () => {
     const items = tabItems(detail, groups, "overview");
     expect(items.map((item) => [item.value, item.attention])).toEqual([
-      ["overview", "1 needs a decision"],
-      ["cdi", "2 need a decision"],
+      ["overview", "3 need a decision"],
+      ["cdi", "3 need a decision"],
       ["audit", "1 needs a decision"],
       ["fix", "1 needs a decision"],
     ]);
@@ -124,7 +165,12 @@ describe("what holds approval", () => {
     expect(tabItems(coder, reviewGroups(coder), "overview").find((item) => item.value === "overview")?.attentionTone).toBe("warn");
   });
 
-  it("lists nothing when no item holds approval", () => {
-    expect(blockers(reviewGroups(noteDetail([LOWER, QUERY])))).toEqual([]);
+  it("lists nothing when every change is decided and no item holds approval", () => {
+    expect(blockers(reviewGroups(noteDetail([{ ...LOWER, decided: true }, QUERY])))).toEqual([]);
+  });
+
+  it("lists nothing left undecided on a note already approved", () => {
+    const approved = noteDetail([LOWER, NEW_DX], { note: { ...noteDetail([]).note, status: "approved" } });
+    expect(blockers(reviewGroups(approved))).toEqual([]);
   });
 });
