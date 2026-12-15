@@ -31,6 +31,7 @@ const DETAIL: AuditProjectDetail = {
   minutes_left: 0,
   codes: ["99310"],
   failures: [],
+  outside_codes: 0,
   flags: { threshold: 6, seen_often: [], share: null },
 };
 const RULE = { id: "rule-1", kind: "exam_systems_below" as const, params: { count: 3 }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [] };
