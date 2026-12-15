@@ -16,6 +16,7 @@ SENTRY_DSN = re.compile(r"^https://[0-9a-f]+@[a-z0-9.-]+(?::[0-9]+)?/[0-9]+$")
 PROJECT_NUMBER = re.compile(r"^[0-9]{1,20}$")
 RETENTION_FLOOR_DAYS = 2557
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+IN_REQUEST_MODEL_SECONDS = 45
 UPLOAD_REQUEST_FILES = 100
 UPLOAD_REQUEST_MB = 100
 MEGABYTE = 1024 * 1024

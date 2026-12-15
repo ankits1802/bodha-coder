@@ -184,6 +184,10 @@ output "repository_arns" {
   value = [for repo in aws_ecr_repository.this : repo.arn]
 }
 
+output "log_groups" {
+  value = { for key, group in aws_cloudwatch_log_group.this : key => group.name }
+}
+
 output "task_families" {
   value = { for key, task in aws_ecs_task_definition.this : key => task.family }
 }

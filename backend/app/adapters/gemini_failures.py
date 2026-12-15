@@ -6,12 +6,16 @@ import random
 from collections.abc import Awaitable, Callable
 
 from google.genai import errors as genai_errors
+from pydantic import ValidationError
 
 __all__ = [
+    "BAD_REQUEST",
     "REFUSAL_TEXT_CHARS",
+    "SCHEMA_FALLBACK_WARNING",
     "SERVER_ERROR",
     "TIMEOUT_RETRIES",
     "TOO_MANY_REQUESTS",
+    "blames_schema",
     "http_status",
     "is_rate_limited",
     "is_timeout",
@@ -24,9 +28,12 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT_RETRIES = 1
 REFUSAL_TEXT_CHARS = 1000
+BAD_REQUEST = 400
 SERVER_ERROR = 500
 TOO_MANY_REQUESTS = 429
 QUOTA_STATUS = "RESOURCE_EXHAUSTED"
+SCHEMA_WORD = "schema"
+SCHEMA_FALLBACK_WARNING = "Gemini schema-constrained call failed"
 
 _RETRYABLE_STATUS = frozenset({408, 409, 425, TOO_MANY_REQUESTS})
 _RATE_LIMIT_NAMES = frozenset({"RateLimitError", "TooManyRequests", "ResourceExhausted"})
@@ -115,11 +122,25 @@ def http_status(error: BaseException) -> int | None:
 
 
 def refusal_text(error: BaseException) -> str:
+    cause = error.__cause__ or error
+    if isinstance(cause, genai_errors.APIError):
+        message = " ".join(str(cause.message or "").split())[:REFUSAL_TEXT_CHARS]
+        return f"HTTP {cause.code} {cause.status}: {message}"
+    if isinstance(cause, ValidationError):
+        return f"{type(cause).__name__} of {cause.title}: {_invalid_fields(cause)}"[:REFUSAL_TEXT_CHARS]
+    return f"{type(cause).__name__}, HTTP {http_status(error)}"
+
+
+def blames_schema(error: BaseException) -> bool:
     cause = error.__cause__
-    if not isinstance(cause, genai_errors.APIError):
-        return f"{type(cause or error).__name__}, HTTP {http_status(error)}"
-    message = " ".join(str(cause.message or "").split())[:REFUSAL_TEXT_CHARS]
-    return f"HTTP {cause.code} {cause.status}: {message}"
+    if not isinstance(cause, genai_errors.APIError) or cause.code != BAD_REQUEST:
+        return False
+    return SCHEMA_WORD in str(cause.message or "").lower()
+
+
+def _invalid_fields(error: ValidationError) -> str:
+    found = error.errors(include_url=False, include_context=False, include_input=False)
+    return "; ".join(f"{'.'.join(str(part) for part in item['loc'])} ({item['type']})" for item in found)
 
 
 def _rate_limited(error: BaseException, seen: frozenset[int]) -> bool:

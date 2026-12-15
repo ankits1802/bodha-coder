@@ -136,6 +136,7 @@ module "watch" {
   region                   = var.region
   cluster                  = module.app.cluster
   reader_count             = var.reader_count
+  log_groups               = module.app.log_groups
   probe_host               = var.domain_live ? local.site_host : module.app.edge_host
 }
 

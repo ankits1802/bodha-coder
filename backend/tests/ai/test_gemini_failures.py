@@ -68,14 +68,18 @@ async def test_a_rejected_schema_logs_geminis_status_and_message_and_never_the_p
 
 
 async def test_a_long_refusal_message_is_logged_up_to_a_thousand_characters(caplog) -> None:
-    client, _, _ = gemini(invalid_argument("x" * 1500), answer("{}"))
+    client, _, _ = gemini(invalid_argument("schema: " + "x" * 1500), answer("{}"))
     caplog.set_level(logging.WARNING, logger=GEMINI_LOGGER)
 
     await client.generate("review", schema=SCHEMA)
 
     [warning] = [record.getMessage() for record in caplog.records if record.name == GEMINI_LOGGER]
-    assert f"INVALID_ARGUMENT: {'x' * 1000});" in warning
-    assert "x" * 1001 not in warning
+    assert f"INVALID_ARGUMENT: schema: {'x' * 992});" in warning
+    assert "x" * 993 not in warning
+
+
+def test_the_fallback_warning_starts_with_the_words_the_alarm_counts() -> None:
+    assert gemini_failures.SCHEMA_FALLBACK_WARNING == "Gemini schema-constrained call failed"
 
 
 @pytest.mark.parametrize(

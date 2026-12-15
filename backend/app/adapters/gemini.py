@@ -13,7 +13,8 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.adapters.gemini_failures import (
-    SERVER_ERROR,
+    SCHEMA_FALLBACK_WARNING,
+    blames_schema,
     http_status,
     is_rate_limited,
     is_transient_error,
@@ -52,7 +53,6 @@ DEFAULT_MAX_RETRIES = 2
 DEFAULT_RETRY_DELAY_SECONDS = 1.0
 UPLOAD_POLL_SECONDS = 1.0
 UPLOAD_POLLS = 30
-BAD_REQUEST = 400
 PAYMENT_REQUIRED = 402
 
 _REFUSAL_FINISH_REASONS = frozenset({"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "MODEL_ARMOR"})
@@ -115,12 +115,10 @@ class GeminiClient:
         try:
             config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE, schema=schema)
             return await self._generate(contents, config), True
-        except (ModelRequestRejected, ModelUnavailable) as error:
-            if not self._without_schema_on_refusal or not _schema_may_be_at_fault(error):
+        except ModelRequestRejected as error:
+            if not self._without_schema_on_refusal or isinstance(error, ModelTooLong) or not blames_schema(error):
                 raise
-            logger.warning(
-                "Gemini schema-constrained call failed (%s); retrying once without the schema", refusal_text(error)
-            )
+            logger.warning("%s (%s); retrying once without the schema", SCHEMA_FALLBACK_WARNING, refusal_text(error))
         config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE)
         return await self._generate(contents, config), False
 
@@ -247,16 +245,8 @@ def _model_error(error: Exception, name: str) -> ModelError | None:
     if isinstance(error, genai_errors.APIError):
         return ModelRequestRejected(f"Gemini rejected {name} (HTTP {error.code}).", status=error.code)
     if isinstance(error, ValueError):
-        return ModelRequestRejected(f"Gemini {name} could not be sent ({type(error).__name__}).")
+        logger.error("Gemini %s was refused by the SDK before it was sent (%s)", name, refusal_text(error))
     return None
-
-
-def _schema_may_be_at_fault(error: ModelError) -> bool:
-    if isinstance(error, ModelTooLong):
-        return False
-    if isinstance(error, ModelRequestRejected):
-        return error.status is None or error.status == BAD_REQUEST
-    return isinstance(error, ModelUnavailable) and error.status == SERVER_ERROR
 
 
 def _raise_if_refused(response: types.GenerateContentResponse, spent: ModelReply) -> None:

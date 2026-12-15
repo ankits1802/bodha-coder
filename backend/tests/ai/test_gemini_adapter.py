@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 import pytest
 from google.genai import errors as genai_errors
 from google.genai import types
+from pydantic import ValidationError
 
 from app.adapters import gemini_failures
 from app.adapters.gemini import INLINE_PDF_LIMIT_BYTES, GeminiClient
@@ -26,6 +28,8 @@ SCHEMA = {"type": "object", "properties": {"code": {"type": "string"}}}
 UPLOADED_NAME = "files/scan-1"
 UPLOADED_URI = "https://generativelanguage.googleapis.com/v1beta/files/scan-1"
 HANG = "hang"
+GEMINI_LOGGER = "app.adapters.gemini"
+SCHEMA_REFUSAL = 'response_schema.properties["decision"].enum[0]: cannot be empty'
 
 
 def settings(*, api_key: str | None = "test-key", timeout_seconds: float = 5) -> Settings:
@@ -152,7 +156,7 @@ async def test_a_quota_answer_is_a_rate_limit_whatever_its_status_code(code) -> 
 
 
 async def test_a_rejected_schema_gets_one_unconstrained_retry() -> None:
-    client, models, _ = gemini(client_error(400), answer("{}"))
+    client, models, _ = gemini(invalid_argument(f"* {SCHEMA_REFUSAL}"), answer("{}"))
 
     await client.generate("review", schema=SCHEMA)
 
@@ -160,6 +164,55 @@ async def test_a_rejected_schema_gets_one_unconstrained_retry() -> None:
     assert models.calls[0]["config"].response_schema == SCHEMA
     assert models.calls[1]["config"].response_schema is None
     assert models.calls[1]["config"].response_mime_type == "application/json"
+
+
+async def test_a_400_that_does_not_name_the_schema_is_never_sent_again_without_it() -> None:
+    client, models, _ = gemini(invalid_argument("Request contains an invalid argument."), answer("{}"))
+
+    with pytest.raises(ModelRequestRejected, match=r"HTTP 400"):
+        await client.generate("review", schema=SCHEMA)
+    assert len(models.calls) == 1
+
+
+async def test_a_server_error_after_its_retries_keeps_the_schema_and_surfaces_as_unavailable() -> None:
+    client, models, _ = gemini(server_error(500), server_error(500), server_error(500), answer("{}"))
+
+    with pytest.raises(ModelUnavailable) as raised:
+        await client.generate("review", schema=SCHEMA)
+    assert raised.value.status == 500
+    assert len(models.calls) == 3
+    assert all(call["config"].response_schema == SCHEMA for call in models.calls)
+
+
+def sdk_refusal() -> ValidationError:
+    try:
+        types.Schema.model_validate(
+            {"type": "OBJECT", "properties": {"decision": {"type": "STRING", "enum": [{"said": "Marisol Reyes"}]}}}
+        )
+    except ValidationError as error:
+        return error
+    raise AssertionError("the SDK accepted an enum value that is not a string")
+
+
+async def test_a_request_the_sdk_refuses_before_sending_is_a_loud_error_and_never_sent_without_the_schema(
+    caplog,
+) -> None:
+    client, models, _ = gemini(sdk_refusal(), answer("{}"))
+    caplog.set_level(logging.WARNING, logger=GEMINI_LOGGER)
+
+    with pytest.raises(ValidationError):
+        await client.generate("Marisol Reyes, seen for hypertension", schema=SCHEMA)
+
+    assert len(models.calls) == 1
+    logged = [(record.levelname, record.getMessage()) for record in caplog.records if record.name == GEMINI_LOGGER]
+    assert logged == [
+        (
+            "ERROR",
+            "Gemini generate_content was refused by the SDK before it was sent "
+            "(ValidationError of Schema: properties.decision.enum.0 (string_type))",
+        )
+    ]
+    assert not any("Marisol" in record.getMessage() for record in caplog.records)
 
 
 def invalid_argument(message: str) -> genai_errors.ClientError:
@@ -265,7 +318,8 @@ async def test_an_image_check_sends_the_picture_before_the_prompt_and_reads_the_
 
 
 async def test_every_call_runs_at_temperature_zero_with_a_fixed_seed_thinking_budget_and_output_cap() -> None:
-    client, models, _ = gemini(answer('{"code": "99214"}'), client_error(400), answer('{"code": "99214"}'))
+    refused = invalid_argument(f"* {SCHEMA_REFUSAL}")
+    client, models, _ = gemini(answer('{"code": "99214"}'), refused, answer('{"code": "99214"}'))
 
     reply = await client.generate("review", schema=SCHEMA)
     fallback = await client.generate("review", schema=SCHEMA)

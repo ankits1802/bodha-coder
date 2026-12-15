@@ -22,6 +22,10 @@ variable "database_max_connections" {
   type = number
 }
 
+variable "log_groups" {
+  type = map(string)
+}
+
 resource "aws_sns_topic" "alerts" {
   name = "${var.name}-alerts"
 }
@@ -33,7 +37,10 @@ resource "aws_sns_topic_subscription" "email" {
 }
 
 locals {
-  target_groups = { api = var.load_balancer.api, web = var.load_balancer.web }
+  target_groups          = { api = var.load_balancer.api, web = var.load_balancer.web }
+  model_callers          = ["api", "worker", "reader"]
+  schema_fallback        = "Gemini schema-constrained call failed"
+  schema_fallback_metric = "SchemaFallbacks"
 }
 
 resource "aws_cloudwatch_metric_alarm" "api_errors" {
@@ -150,6 +157,36 @@ resource "aws_cloudwatch_metric_alarm" "costly_note" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
+resource "aws_cloudwatch_log_metric_filter" "schema_fallback" {
+  for_each       = toset(local.model_callers)
+  name           = "${var.name}-${each.key}-schema-fallback"
+  log_group_name = var.log_groups[each.key]
+  pattern        = "{ $.message = \"${local.schema_fallback}*\" }"
+
+  metric_transformation {
+    name          = local.schema_fallback_metric
+    namespace     = "BodhaCoder"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "schema_fallback" {
+  alarm_name          = "${var.name}-schema-fallback"
+  alarm_description   = "Gemini refused a schema-constrained call and Bodha sent it again without the schema"
+  namespace           = "BodhaCoder"
+  metric_name         = local.schema_fallback_metric
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+  depends_on          = [aws_cloudwatch_log_metric_filter.schema_fallback]
 }
 
 resource "aws_cloudwatch_metric_alarm" "database_cpu" {
