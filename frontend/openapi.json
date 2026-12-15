@@ -24609,7 +24609,8 @@
           "reason": {
             "enum": [
               "not_recorded",
-              "outside_records"
+              "outside_records",
+              "no_check"
             ],
             "title": "Reason",
             "type": "string"

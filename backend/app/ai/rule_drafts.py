@@ -46,7 +46,8 @@ CATALOGUE = """Checks Bodha can run on a visit note:
 
 For each part of the request, either give the rules that check it, or list it in unmapped with a reason:
 not_recorded when a note does not record it in a way these checks can read (for example how long a call lasted),
-outside_records when it needs records other than the note (claims, schedules, call logs)."""
+outside_records when it needs records other than the note (claims, schedules, call logs),
+no_check when none of these checks fits it."""
 
 
 class DraftedRule(BaseModel):

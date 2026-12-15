@@ -128,6 +128,24 @@ async def test_a_coder_drafts_and_approves_rules_and_other_roles_and_practices_a
     assert stranger.status_code == 404
 
 
+async def test_a_part_the_answer_skips_or_whose_rule_bodha_refuses_is_named_as_having_no_check(harness, model):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    request = "Flag notes with a thin exam. Flag 99310 visits. Note how long each call lasted."
+    answer = {"rules": [{"part": 0, "kind": "exam_systems_below"}], "unmapped": [{"part": 2, "reason": "not_recorded"}]}
+    model.answers.append(json.dumps(answer))
+
+    drafted = await harness.client.post(f"{_rules(project)}/draft", headers=practice.admin, json={"text": request})
+
+    assert drafted.status_code == 200, drafted.text
+    assert drafted.json()["rules"] == []
+    assert drafted.json()["unmapped"] == [
+        {"text": "Flag notes with a thin exam.", "reason": "no_check"},
+        {"text": "Flag 99310 visits.", "reason": "no_check"},
+        {"text": "Note how long each call lasted.", "reason": "not_recorded"},
+    ]
+
+
 async def test_a_model_answer_bodha_cannot_read_answers_unavailable_and_keeps_nothing(harness, model):
     practice = await practice_with_provider(harness)
     project = await project_id(harness, practice)

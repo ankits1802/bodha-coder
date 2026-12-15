@@ -8354,7 +8354,7 @@ export interface components {
             scored: boolean;
         };
         UnmappedPart: {
-            reason: "not_recorded" | "outside_records";
+            reason: "not_recorded" | "outside_records" | "no_check";
             text: string;
         };
         UploadLimits: {

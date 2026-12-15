@@ -41,10 +41,12 @@ const ELEMENTS: Record<RequiredElementKey, string> = {
 const REASONS: Record<UnmappedPart["reason"], string> = {
   not_recorded: "A note doesn't record it in a way Bodha can check",
   outside_records: "It needs records outside the note",
+  no_check: "Bodha has no check for this yet",
 };
 
 export const RULE_TEXT = {
   title: "Rules",
+  needsProject: "Fill in the name and dates above to add rules",
   back: "Bulk audit",
   loading: "Loading rules",
   retry: "Try again",

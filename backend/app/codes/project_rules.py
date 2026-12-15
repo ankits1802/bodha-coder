@@ -22,6 +22,7 @@ __all__ = [
     "ROS_MINIMAL",
     "RULE_ID_LENGTH",
     "RULE_KINDS",
+    "NO_CHECK",
     "UNMAPPED_REASONS",
     "DocumentationFacts",
     "NoteFacts",
@@ -55,7 +56,8 @@ REQUIRED_ELEMENTS = {
     "signature": "signature",
 }
 MAX_RULE_CODES = 20
-UNMAPPED_REASONS = ("not_recorded", "outside_records")
+NO_CHECK = "no_check"
+UNMAPPED_REASONS = ("not_recorded", "outside_records", NO_CHECK)
 MIN_COMBINED, MAX_COMBINED = 2, 5
 RULE_ID_LENGTH = 36
 SYSTEM_SEPARATORS = re.compile(r"[^a-z0-9]+")

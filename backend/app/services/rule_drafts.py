@@ -12,6 +12,7 @@ from app.codes.project_rules import (
     BILLED_CODE_IN,
     EXAM_SYSTEMS_BELOW,
     EXAM_VITALS_ONLY,
+    NO_CHECK,
     REQUIRED_ELEMENT_ABSENT,
     checked_params,
 )
@@ -58,15 +59,24 @@ async def draft_rules(
     )
     db.add(draft)
     await db.flush()
-    rules = _proposed_rules(actor, draft, answer, request)
+    proposed = _proposed_rules(actor, draft, answer, request)
+    rules = [rule for _, rule in proposed]
     db.add_all(rules)
     await db.flush()
     record_access(db, actor, DRAFTED, detail=f"project {project.id}: {len(rules)} proposed")
     await db.commit()
     return {
         "rules": [rule_view(rule, 0) for rule in rules],
-        "unmapped": [{"text": request.parts[part.part], "reason": part.reason} for part in answer.unmapped],
+        "unmapped": _unmapped(answer, request, {part for part, _ in proposed}),
     }
+
+
+def _unmapped(answer: DraftAnswer, request: DraftRequest, covered: set[int]) -> list[dict[str, str]]:
+    named = {part.part: part.reason for part in answer.unmapped if part.part not in covered}
+    for index in range(len(request.parts)):
+        if index not in covered and index not in named:
+            named[index] = NO_CHECK
+    return [{"text": request.parts[index], "reason": named[index]} for index in sorted(named)]
 
 
 def _params(drafted: DraftedRule) -> dict[str, Any]:
@@ -103,17 +113,17 @@ def _rule(
 
 def _proposed_rules(
     actor: Actor, draft: AuditRuleDraft, answer: DraftAnswer, request: DraftRequest
-) -> list[AuditProjectRule]:
-    made: dict[int, AuditProjectRule] = {}
+) -> list[tuple[int, AuditProjectRule]]:
+    made: dict[int, tuple[int, AuditProjectRule]] = {}
     for index, drafted in enumerate(answer.rules):
         if drafted.kind != ALL_OF and (rule := _rule(actor, draft, drafted, _params(drafted), request)) is not None:
-            made[index] = rule
+            made[index] = (drafted.part, rule)
     combined = []
     for drafted in answer.rules:
         if drafted.kind != ALL_OF:
             continue
-        parts = [made[index].id for index in dict.fromkeys(drafted.combines) if index in made]
+        parts = [made[index][1].id for index in dict.fromkeys(drafted.combines) if index in made]
         rule = _rule(actor, draft, drafted, {"rule_ids": parts}, request)
         if rule is not None:
-            combined.append(rule)
+            combined.append((drafted.part, rule))
     return [*made.values(), *combined]
