@@ -155,7 +155,8 @@ path, and nothing a coder can approve with certainty).
 - The exam system names must match the names `measure_documentation` gives (compared in lower case, with spaces and
   punctuation as underscores).
 - HQ Spend and Costly notes do not count draft costs yet; they are in `audit_rule_drafts`.
-- Judging a whole project again runs in the request, set-based since 15 December (see the amendment below).
+- Judging a whole project again runs in the request; on a project of thousands of notes Approve is slow until it
+  moves to the worker.
 - `Permissions-Policy` allows the microphone to this site only (`microphone=(self)`) for Dictate, which uses the
   browser's Web Speech API and is shown only where the browser has it. Chrome sends dictated audio to its own speech
   service; the words come back into the box like typed text.
