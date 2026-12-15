@@ -5070,6 +5070,7 @@ export interface components {
             id: string;
             minutes_left: number | null;
             name: string;
+            outside_codes: number;
             provider_id: string;
             provider_name: string;
             starts_on: string;

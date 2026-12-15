@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOOSE_FILES, areMonths, folderOf, folderState, folderSummaries, leftOutTotals, sendable, toCheck } from "../projectFolders";
-import { newEntry, type UploadEntry } from "../uploadEntries";
+import { canStartUpload, newEntry, type UploadEntry } from "../uploadEntries";
 
 function fileIn(path: string): File {
   const file = new File(["%PDF"], path.split("/").at(-1) ?? path, { type: "application/pdf" });
@@ -55,15 +55,29 @@ describe("project folders", () => {
     expect(areMonths(summaries.slice(0, 3))).toBe(true);
   });
 
-  it("leaves out read files whose billed codes are outside the project's codes and counts them", () => {
-    const entries = [entry("2025-01/a.pdf"), entry("2025-01/b.pdf", { billed: "99309" }), entry("2025-01/c.pdf", { billed: null })];
+  it("leaves out a read file billed only outside the project's codes and counts it", () => {
+    const entries = [entry("2025-01/a.pdf"), entry("2025-01/b.pdf", { billed: "99309" }), entry("2025-01/c.pdf", { billed: "99309, 99310" })];
 
     const summaries = folderSummaries(entries, ["99310"]);
 
-    expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf"]);
+    expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf", "2025-01/c.pdf"]);
     expect(sendable(entries, null)).toHaveLength(3);
-    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 2 });
-    expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 2 }]);
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 1 });
+    expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 1 }]);
+  });
+
+  it("sends a read file with no codes to a project of some codes and lists it to check without holding the upload back", () => {
+    const unstated = entry("2025-01/b.pdf", { billed: null });
+    const entries = [entry("2025-01/a.pdf"), unstated];
+
+    const summaries = folderSummaries(entries, ["99310"]);
+
+    expect(sendable(entries, ["99310"])).toEqual(entries);
+    expect(toCheck(entries, ["99310"])).toEqual([unstated]);
+    expect(toCheck(entries, null)).toEqual([]);
+    expect(leftOutTotals(summaries).outside).toBe(0);
+    expect(summaries.map(folderState)).toEqual([{ kind: "ready" }]);
+    expect(canStartUpload(sendable(entries, ["99310"]))).toBe(true);
   });
 
   it("leaves out a file dated where no code set reaches and counts it in its folder", () => {

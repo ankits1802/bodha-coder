@@ -8,7 +8,7 @@ from app.codes.billing_codes import Code
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
 from app.services.audit_notes import why_view
-from app.services.audit_projects import billed_in_scope, checked_codes
+from app.services.audit_projects import billed_in_scope, checked_codes, may_be_in_scope
 from app.services.audit_reports import audit_figures, project_state
 from app.services.audit_rows import AuditVisit, VisitGroup
 from app.services.audit_workbook import audited_level_text, checklist_text, report_cell, report_row, status_text
@@ -158,6 +158,14 @@ def test_a_file_is_in_scope_when_any_billed_code_is_one_the_project_reads():
     assert not billed_in_scope(project, (Code("99309", "CPT"),))
     assert not billed_in_scope(project, ())
     assert billed_in_scope(AuditProject(billed_codes=None), ())
+
+
+def test_a_file_with_no_billed_codes_may_be_in_scope_until_its_read_finds_one():
+    project = AuditProject(billed_codes=["99310"])
+
+    assert may_be_in_scope(project, ())
+    assert may_be_in_scope(project, (Code("99310", "CPT"),))
+    assert not may_be_in_scope(project, (Code("99309", "CPT"), Code("I10", "ICD-10")))
 
 
 def test_a_coder_file_is_read_by_its_column_names_and_keeps_only_visit_codes():

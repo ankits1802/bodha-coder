@@ -6,7 +6,7 @@ import { PROJECT } from "./auditFixtures";
 
 const REASON = "Visit levels before 1 Jan 2023 follow the older E/M rules";
 
-function detail(failed: number): AuditProjectDetail {
+function detail(failed: number, outside = 0): AuditProjectDetail {
   return {
     ...PROJECT,
     state: failed > 0 ? "incomplete" : "ready",
@@ -14,6 +14,7 @@ function detail(failed: number): AuditProjectDetail {
     minutes_left: 0,
     codes: ["99310"],
     failures: failed > 0 ? [{ reason: REASON, notes: failed }] : [],
+    outside_codes: outside,
     flags: { threshold: 6, seen_often: [], share: null },
   };
 }
@@ -35,5 +36,12 @@ describe("project progress", () => {
     render(<ProjectProgress project={detail(0)} />);
 
     expect(screen.queryByRole("button", { name: /could not be read/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/outside the project's codes/)).not.toBeInTheDocument();
+  });
+
+  it("counts the notes set aside after the read as billed outside the project's codes", () => {
+    render(<ProjectProgress project={detail(0, 3)} />);
+
+    expect(screen.getByText("3 notes billed outside the project's codes, set aside")).toBeInTheDocument();
   });
 });

@@ -2153,6 +2153,10 @@
             "title": "Name",
             "type": "string"
           },
+          "outside_codes": {
+            "title": "Outside Codes",
+            "type": "integer"
+          },
           "provider_id": {
             "title": "Provider Id",
             "type": "string"
@@ -2200,6 +2204,7 @@
           "minutes_left",
           "codes",
           "failures",
+          "outside_codes",
           "flags"
         ],
         "title": "AuditProjectDetail",

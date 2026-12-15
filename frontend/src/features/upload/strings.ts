@@ -155,6 +155,9 @@ export const UPLOAD_TEXT = {
     duplicateCount: (count: number) => (count === 1 ? "1 file was already uploaded." : `${files(count)} were already uploaded.`),
     sameVisits: (names: string) => `Same visit, left out: ${names}`,
     sameVisitCount: (count: number) => (count === 1 ? "1 file was left out as the same visit." : `${files(count)} were left out as the same visit.`),
+    outsideCodes: (names: string) => `Billed outside the project's codes, left out: ${names}`,
+    outsideCodeCount: (count: number) =>
+      count === 1 ? "1 file was left out, billed outside the project's codes." : `${files(count)} were left out, billed outside the project's codes.`,
     refused: (name: string, reason: string) => `${name} · ${reason}`,
     refusedCount: (count: number) => (count === 1 ? "1 file was left out." : `${files(count)} were left out.`),
     today: "Go to Today",

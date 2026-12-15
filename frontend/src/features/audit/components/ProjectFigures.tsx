@@ -34,6 +34,7 @@ export function ProjectProgress({ project }: { project: AuditProjectDetail }) {
       </div>
       <ProgressBar label={words.progressLabel} value={read} max={total} />
       {failed > 0 ? <FailedNotes failed={failed} failures={project.failures} /> : null}
+      {project.outside_codes > 0 ? <p className="m-0 text-subhead text-secondary">{words.outsideCodes(project.outside_codes)}</p> : null}
     </section>
   );
 }

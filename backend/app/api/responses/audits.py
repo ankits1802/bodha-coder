@@ -134,6 +134,7 @@ class AuditProjectDetail(AuditProject):
     minutes_left: int | None
     codes: list[str]
     failures: list[ReadFailure]
+    outside_codes: int
     flags: ProjectFlags
 
 

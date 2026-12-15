@@ -82,6 +82,25 @@ describe("the end of a project upload", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("names the files the server left out as billed outside the project's codes before it opens the project", async () => {
+    vi.mocked(uploadNotes).mockImplementation(async (form) => {
+      const sent = acceptedAll(form);
+      return { ...sent, accepted: sent.accepted.filter((name) => name !== "locked.pdf"), outside_codes: names(form).filter((name) => name === "locked.pdf") };
+    });
+    const onDone = vi.fn();
+
+    await uploadInto(onDone);
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Upload complete" })).toHaveFocus();
+    expect(screen.getByText("1 note is being read.")).toBeInTheDocument();
+    expect(screen.getByText("Billed outside the project's codes, left out: locked.pdf")).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Open project" }));
+
+    expect(onDone).toHaveBeenCalledWith("project-1");
+  });
+
   it("opens the project straight away when the server refused nothing", async () => {
     vi.mocked(uploadNotes).mockImplementation(async (form) => acceptedAll(form));
     const onDone = vi.fn();

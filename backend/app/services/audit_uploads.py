@@ -8,7 +8,7 @@ from app.adapters.object_store import ObjectStore
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
-from app.services.audit_projects import billed_in_scope, open_project
+from app.services.audit_projects import may_be_in_scope, open_project
 from app.services.upload_results import UploadResult
 from app.services.uploads import FilePlacement, UploadFile, billed_codes_for, create_upload, grouped_files
 
@@ -40,7 +40,7 @@ async def upload_into_project(
     if chosen.default.provider_id not in (None, project.provider_id):
         raise Invalid(OTHER_PROVIDER)
     placed = [(file, _placed(project, file, placement)) for file, placement in chosen.files]
-    kept = [(file, placement) for file, placement in placed if billed_in_scope(project, billed_codes_for(file))]
+    kept = [(file, placement) for file, placement in placed if may_be_in_scope(project, billed_codes_for(file))]
     outside = [file.name for file, _ in placed if all(file is not item for item, _ in kept)]
     if not kept:
         return ProjectUpload(UploadResult([], [], []), outside)

@@ -24,6 +24,7 @@ __all__ = [
     "checked_codes",
     "close_project",
     "create_project",
+    "may_be_in_scope",
     "open_project",
     "practice_projects",
     "project_for",
@@ -145,6 +146,10 @@ def billed_in_scope(project: AuditProject, codes: Iterable[Code]) -> bool:
         return True
     wanted = set(project.billed_codes)
     return any(code.code in wanted for code in codes)
+
+
+def may_be_in_scope(project: AuditProject, codes: tuple[Code, ...]) -> bool:
+    return not codes or billed_in_scope(project, codes)
 
 
 async def _practice_project(

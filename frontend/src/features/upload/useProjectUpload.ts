@@ -40,8 +40,9 @@ export function useProjectUpload(references: References, maxFileMb: number, scop
     if (!projectId) return null;
     const outcome = await sending.send(VISIT_TYPES[0], scoped, projectId);
     if (!outcome.complete) return null;
-    if (outcome.refused.length === 0) return projectId;
-    setDone({ projectId, result: outcome.sent ?? NOTHING_SENT, refused: outcome.refused });
+    const result = outcome.sent ?? NOTHING_SENT;
+    if (outcome.refused.length === 0 && result.outside_codes.length === 0) return projectId;
+    setDone({ projectId, result, refused: outcome.refused });
     return null;
   }
 

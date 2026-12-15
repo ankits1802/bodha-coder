@@ -22,6 +22,7 @@ from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
 from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
 from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
+from app.services.audit_scope import set_aside_outside_codes
 from app.services.billed_from_note import NoteBilling, billed_with_note_code
 from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
@@ -207,28 +208,44 @@ async def _keep_read(
         billing = await billed_with_note_code(db, note, read.billed, outcome.report.extracted_text)
     _adopt_patient(note, outcome)
     await index_note(db, note)
-    templated = await is_templated_time(db, note.id)
-    encounter = await encounter_of(db, note)
-    findings = build_findings(
-        outcome.report,
-        billing.codes,
-        read.release,
-        encounter=encounter,
-        templated_time=templated,
-        failed_sections=outcome.failed_sections,
-    )
-    patterns = await pattern_findings(db, note, analysis, billing.codes, at=utcnow())
-    drafted = await outside_ai_findings(db, note, analysis, source.pdf)
-    save_findings(db, analysis, [*findings, *patterns, *drafted])
+    await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes)
     text = source.text or outcome.report.extracted_text
     await evaluate_read_note(db, note, text, billing.codes, (analysis.report or {}).get("audit"))
     await lock_visit(db, note)
+    await _place_kept_read(db, note, billing)
+    await refresh_later_visits(db, note)
+    await db.commit()
+
+
+async def _place_kept_read(db: AsyncSession, note: Note, billing: NoteBilling) -> None:
+    if await set_aside_outside_codes(db, note, billing.codes):
+        return
     if billing.retyped:
         await _read_again_for_visit_type(db, note)
     else:
         await place_read(db, note)
-    await refresh_later_visits(db, note)
-    await db.commit()
+
+
+async def _save_read_findings(
+    db: AsyncSession,
+    analysis: Analysis,
+    note: Note,
+    read: ReadInputs,
+    outcome: ReviewOutcome,
+    *,
+    billed: tuple[Code, ...],
+) -> None:
+    findings = build_findings(
+        outcome.report,
+        billed,
+        read.release,
+        encounter=await encounter_of(db, note),
+        templated_time=await is_templated_time(db, note.id),
+        failed_sections=outcome.failed_sections,
+    )
+    patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
+    drafted = await outside_ai_findings(db, note, analysis, read.source.pdf)
+    save_findings(db, analysis, [*findings, *patterns, *drafted])
 
 
 async def _read_again_for_visit_type(db: AsyncSession, note: Note) -> None:

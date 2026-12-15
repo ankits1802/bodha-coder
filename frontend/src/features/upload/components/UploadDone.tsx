@@ -68,6 +68,7 @@ export function UploadDone({ result, refused = [], onMore, actions }: UploadDone
       {accepted > 0 ? <InlineAlert tone="ok">{words.accepted(accepted)}</InlineAlert> : null}
       <LeftOut names={result.duplicates} listed={words.duplicates} counted={words.duplicateCount} />
       <LeftOut names={result.same_visits} listed={words.sameVisits} counted={words.sameVisitCount} />
+      <LeftOut names={result.outside_codes} listed={words.outsideCodes} counted={words.outsideCodeCount} />
       <RefusedFiles files={refused} />
       <div className="flex flex-wrap gap-2.5">{actions ?? <NextSteps result={result} onMore={onMore} />}</div>
     </section>

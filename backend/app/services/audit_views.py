@@ -18,6 +18,7 @@ from app.services.audit_reports import (
     project_view,
 )
 from app.services.audit_rows import VisitGroup, failure_reasons, visit_groups
+from app.services.audit_scope import outside_codes_count
 from app.services.estimates import money
 from app.services.visit_level_shares import provider_names
 
@@ -57,6 +58,7 @@ async def project_detail(db: AsyncSession, actor: Actor, project_id: str) -> dic
         "minutes_left": await minutes_left(db, project.id, figures.unread),
         "codes": sorted({group.billed for group in groups if group.billed}),
         "failures": failures_view(await failure_reasons(db, project.id) if figures.failed else []),
+        "outside_codes": await outside_codes_count(db, project.id),
         "flags": await project_flags(db, project, provider_name),
     }
     record_access(db, actor, OPENED, detail=_detail(project, len(view["flags"]["seen_often"])))

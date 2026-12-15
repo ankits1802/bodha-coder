@@ -47,6 +47,7 @@ export const AUDIT_TEXT = {
     hoursLeft: (hours: number) => (hours === 1 ? "About 1 hour left" : `About ${formatCount(hours)} hours left`),
     failed: (count: number) => (count === 1 ? "1 note could not be read" : `${notes(count)} could not be read`),
     failuresLabel: "Notes not read",
+    outsideCodes: (count: number) => `${notes(count)} billed outside the project's codes, set aside`,
     figuresLabel: "Report",
     levelCorrect: "Level correct",
     billedHigher: "Billed higher",

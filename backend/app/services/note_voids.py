@@ -161,6 +161,6 @@ async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:
 
 async def _place_restored(db: AsyncSession, note: Note) -> None:
     partners = await locked_visit_partners(db, [note])
-    if note.status == READY and await open_same_visits(db, note):
+    if note.status == READY and (note.lane is None or await open_same_visits(db, note)):
         await refresh_placement(db, note)
     await refresh_placements(db, partners)

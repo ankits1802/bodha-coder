@@ -17,6 +17,7 @@ from app.models import AddendumRequest, Analysis, Decision, Note, NoteText, Prov
 from app.models.quality import AuditProject
 from app.services.addenda import shown_questions
 from app.services.audit_log import record_access
+from app.services.audit_scope import OUTSIDE_CODES, SCOPE_ACTOR
 from app.services.audit_verdicts import current_verdict, verdict_view
 from app.services.audit_wording import aligned_audit
 from app.services.billed_from_note import billed_source, code_waiting_in_note
@@ -248,6 +249,8 @@ async def _voided(db: AsyncSession, note: Note) -> dict[str, Any] | None:
     if note.voided_at is None:
         return None
     by = await db.scalar(select(User.name).where(User.id == note.voided_by)) if note.voided_by else None
+    if by is None and note.void_reason == OUTSIDE_CODES:
+        by = SCOPE_ACTOR.name
     return {"at": note.voided_at.isoformat(), "by": by, "reason": note.void_reason, "was": note.status_before_void}
 
 

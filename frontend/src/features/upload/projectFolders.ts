@@ -34,8 +34,12 @@ export function folderOf(file: File): string {
 export function inCodes(entry: UploadEntry, codes: readonly string[] | null): boolean {
   if (codes === null || entry.pageOne === "reading") return true;
   const parsed = parseCodeList(entry.billed ?? "");
-  if (entry.pageOne === "unread" && parsed.codes.length === 0) return true;
+  if (parsed.codes.length === 0) return true;
   return parsed.invalid.length > 0 || parsed.codes.some((code) => codes.includes(code));
+}
+
+function unstated(entry: UploadEntry, codes: readonly string[] | null): boolean {
+  return codes !== null && entryStatus(entry) === "noCodes";
 }
 
 export function sendable(entries: UploadEntry[], codes: readonly string[] | null): UploadEntry[] {
@@ -55,8 +59,9 @@ function rowKind(entry: UploadEntry, codes: readonly string[] | null): RowKind {
 export function toCheck(entries: UploadEntry[], codes: readonly string[] | null): UploadEntry[] {
   const rows = entries.map((entry) => ({ entry, kind: rowKind(entry, codes) }));
   const checked = rows.filter((row) => row.kind === "check");
+  const withoutCodes = rows.filter((row) => row.kind === "ready" && unstated(row.entry, codes));
   const leftOut = rows.filter((row) => LISTED_LEFT_OUT.includes(row.kind));
-  return [...checked, ...leftOut].map((row) => row.entry);
+  return [...checked, ...withoutCodes, ...leftOut].map((row) => row.entry);
 }
 
 function emptySummary(name: string): FolderSummary {
