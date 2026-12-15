@@ -1,19 +1,16 @@
 import type { QueryChanges } from "@/hooks/useQueryParams";
 import { HISTORY_OPEN } from "@/lib/paths";
 
-export type ReviewTab = "overview" | "cdi" | "fix";
+export type ReviewTab = "overview" | "cdi" | "audit" | "fix";
 
-export const REVIEW_TABS: readonly ReviewTab[] = ["overview", "cdi", "fix"];
+export const REVIEW_TABS: readonly ReviewTab[] = ["overview", "cdi", "audit", "fix"];
 
 export const AUDIT_SECTION = "audit-readiness";
-
-const AUDIT_LINKS: readonly string[] = ["audit", "risk"];
 
 const OLD_TABS: Record<string, ReviewTab> = {
   codes: "overview",
   wording: "cdi",
-  audit: "overview",
-  risk: "overview",
+  risk: "audit",
   hcc: "cdi",
   history: "overview",
   questions: "fix",
@@ -23,8 +20,8 @@ const OLD_FILTERS: Record<string, ReviewTab> = {
   all: "overview",
   questions: "fix",
   changes: "overview",
-  audit: "overview",
-  risk: "overview",
+  audit: "audit",
+  risk: "audit",
   hcc: "cdi",
   guidance: "cdi",
 };
@@ -38,7 +35,6 @@ export interface ReviewParams {
 export interface ReviewView {
   tab: ReviewTab;
   history: boolean;
-  anchor: string | null;
 }
 
 function isTab(value: string | null): value is ReviewTab {
@@ -49,20 +45,13 @@ function lookup(table: Record<string, ReviewTab>, value: string | null): ReviewT
   return value !== null && Object.hasOwn(table, value) ? table[value] : undefined;
 }
 
-function anchorOf(value: string | null): string | null {
-  return value !== null && AUDIT_LINKS.includes(value) ? AUDIT_SECTION : null;
-}
-
-function placed({ filter, tab }: ReviewParams): Pick<ReviewView, "tab" | "anchor"> {
-  if (isTab(tab)) return { tab, anchor: null };
-  const fromTab = lookup(OLD_TABS, tab);
-  if (fromTab) return { tab: fromTab, anchor: anchorOf(tab) };
-  const fromFilter = lookup(OLD_FILTERS, filter);
-  return fromFilter ? { tab: fromFilter, anchor: anchorOf(filter) } : { tab: "overview", anchor: null };
+function placed({ filter, tab }: ReviewParams): ReviewTab {
+  if (isTab(tab)) return tab;
+  return lookup(OLD_TABS, tab) ?? lookup(OLD_FILTERS, filter) ?? "overview";
 }
 
 export function reviewView(params: ReviewParams): ReviewView {
-  return { ...placed(params), history: params.history === HISTORY_OPEN || params.tab === "history" };
+  return { tab: placed(params), history: params.history === HISTORY_OPEN || params.tab === "history" };
 }
 
 function tabParam(tab: ReviewTab): string | null {

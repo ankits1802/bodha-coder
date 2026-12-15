@@ -1,9 +1,8 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewTab } from "../reviewView";
-import { ANCHOR_SETTLE_MS } from "../useAnchor";
 import { useReveal } from "../useReveal";
 import { finding, noteDetail } from "./fixtures";
 import { EM, QUERY, renderPanel } from "./panelHarness";
@@ -88,23 +87,13 @@ describe("what needs a decision, from the overview", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1?tab=cdi", { scroll: false });
   });
 
-  it("opens an old Audit readiness link on the overview, scrolls to its section and again once the page settles", () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      navigation.search = "tab=audit";
-      renderPanel([EM, CLONED]);
-      const section = document.getElementById("audit-readiness") as HTMLElement;
-      expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
-      expect(section.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "auto" });
-      expect(navigation.replace).not.toHaveBeenCalled();
-      act(() => {
-        vi.advanceTimersByTime(ANCHOR_SETTLE_MS);
-      });
-      expect(vi.mocked(section.scrollIntoView).mock.calls.filter(([options]) => (options as ScrollIntoViewOptions).block === "start")).toHaveLength(2);
-      expect(navigation.replace).toHaveBeenCalledWith("/notes/note-1", { scroll: false });
-    } finally {
-      vi.useRealTimers();
-    }
+  it("opens an Audit readiness link on its own tab, where the critical risk can be decided too", () => {
+    navigation.search = "tab=audit";
+    renderPanel([EM, CLONED], WITH_COMPLIANCE);
+    expect(screen.getByRole("tab", { name: /^Audit readiness/ })).toHaveAttribute("aria-selected", "true");
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByRole("button", { name: /^Cloned exam/ })).toBeInTheDocument();
+    expect(navigation.replace).not.toHaveBeenCalled();
   });
 
   it("shows nothing when no item holds approval", () => {

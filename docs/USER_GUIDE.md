@@ -338,7 +338,7 @@ says "This PDF is a scan, so highlights show in Text view". Bodha reads the firs
 them the view says which were not read, for example "Scanned pages 21–48 not read for highlights", and their
 quotes stay in the list. If the PDF cannot be shown, the note opens as text.
 
-The findings have three tabs, with **History** at the end of the row:
+The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **History** at the end of the row:
 
 - **Overview** starts, while anything holds approval, with **Needs a decision**: one line for each item to
   settle first (a missing reason, an item compliance sent back, a billed code Bodha could not confirm, a
@@ -376,7 +376,7 @@ The findings have three tabs, with **History** at the end of the row:
   them), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
   checks** and **CMS documentation** folded with how many pass. The visit level check is Bodha's own line, and
   audit wording never states a level other than Bodha's or says upcoding or downcoding (it says billed higher
-  or billed lower). Old links to the Audit readiness tab open the Overview at this section.
+  or billed lower). The same section is also its own **Audit readiness** tab, between CDI and To fix; old links open that tab.
   Section headings (Why, Changes, Audit readiness and the headings of CDI and To fix) are dark purple and bold.
 - **CDI** opens with **Medical necessity** (**Met** or **Not met**) and the **CDI score** in large figures,
   then **MEAT**: one row per condition with its code, four small marks, **M**, **E**, **A** and **T** for

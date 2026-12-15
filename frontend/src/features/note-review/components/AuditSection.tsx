@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { AnalysisView } from "@/lib/api/types";
 import { auditScore, codingLines, flaggedLines, hasAuditChecks, passing, requiredLines, standardLines } from "../auditView";
 import { needsDecision } from "../reviewList";
@@ -47,14 +48,18 @@ function Checks({ audit }: { audit: AnalysisView["audit"] | undefined }) {
   );
 }
 
-export function AuditSection({ detail, groups }: Pick<ReviewTabProps, "detail" | "groups">) {
+interface AuditSectionProps extends Pick<ReviewTabProps, "detail" | "groups"> {
+  alone?: boolean;
+}
+
+export function AuditSection({ detail, groups, alone = false }: AuditSectionProps) {
   const headingId = useId();
   const audit = detail.analysis?.audit;
   const rows = groups.audit;
-  if (rows.length === 0 && !hasAuditChecks(audit)) return null;
+  if (rows.length === 0 && !hasAuditChecks(audit)) return alone ? <EmptyState size="sm" title={REVIEW_TEXT.nothingHere} /> : null;
   const required = flaggedLines(requiredLines(audit), detail.documentation ?? null);
   return (
-    <section id={AUDIT_SECTION} aria-labelledby={headingId} className="flex scroll-mt-4 flex-col gap-7 border-t border-separator pt-8">
+    <section id={AUDIT_SECTION} aria-labelledby={headingId} className={alone ? "flex flex-col gap-7" : "flex scroll-mt-4 flex-col gap-7 border-t border-separator pt-8"}>
       <MajorHeading id={headingId}>{REVIEW_TEXT.overview.readiness}</MajorHeading>
       <ReadinessHero detail={detail} score={auditScore(detail)} findings={rows.length} required={required} />
       {required.length > 0 ? (

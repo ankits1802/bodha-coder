@@ -42,7 +42,7 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   await expect(page.getByRole("button", { name: `${REVIEW_TEXT.level.showQuote}: “increase metformin”` })).toBeVisible();
   await expectAccessible(page);
   await expect(page.getByRole("tab", { name: /^Audit/ })).toHaveCount(0);
-  for (const name of [REVIEW_TEXT.tabs.cdi, REVIEW_TEXT.tabs.fix, REVIEW_TEXT.tabs.overview]) {
+  for (const name of [REVIEW_TEXT.tabs.cdi, REVIEW_TEXT.tabs.audit, REVIEW_TEXT.tabs.fix, REVIEW_TEXT.tabs.overview]) {
     const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
@@ -54,9 +54,9 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   const audited = new URL(page.url());
   audited.searchParams.set("tab", "audit");
   await page.goto(audited.toString());
-  await expect(page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.overview}`) })).toHaveAttribute("aria-selected", "true");
-  await expect(page).not.toHaveURL(/[?&]tab=/);
-  await expect(readiness).toBeInViewport();
+  await expect(page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.audit}`) })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel").getByRole("list", { name: REVIEW_TEXT.readiness.requiredTitle })).toBeVisible();
+  await page.getByRole("tab", { name: new RegExp(`^${REVIEW_TEXT.tabs.overview}`) }).click();
 
   const visit = await moveToFinding(page, VISIT_KEY);
   await expect(visit).toContainText("99213");

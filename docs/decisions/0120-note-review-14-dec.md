@@ -104,3 +104,7 @@ systems in a word or two. The canvas of the call (Overview, To fix and CDI board
   `OverviewHero.test.tsx`, `features/respond/__tests__/fixes.test.tsx`; `backend/tests/services/test_fix_items.py`,
   `test_provider_missing.py`, `tests/api/test_fix_items_view.py`, `test_response_models.py`; the journeys
   `coder-review` and `ask-provider` and the sweep's Audit readiness link.
+
+## Amended 2026-12-15
+
+The owner asked for Audit readiness in both places: its own tab again, between CDI and To fix, and the open section at the end of the Overview. Both show the same component (`AuditSection`, `alone` on the tab), and its decisions can be made on either. `?tab=audit` and old `risk` links now open the tab, so the Overview anchor and its scroll hook (`useAnchor`) are gone. The tab carries the audit items that hold approval in its dot, in the bad tone while a critical risk holds the note, and "Needs a decision" still points to the Overview section.

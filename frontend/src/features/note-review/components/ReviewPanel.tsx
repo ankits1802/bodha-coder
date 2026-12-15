@@ -21,7 +21,6 @@ import type { NoteEntries } from "../useNoteEntries";
 import type { OverridePrompt } from "../useOverridePrompt";
 import { decisionProps, useQuestionControls } from "../usePanelControls";
 import type { ReviewActions } from "../useReviewActions";
-import { useAnchor } from "../useAnchor";
 import { useReveal } from "../useReveal";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { ReviewTabBody } from "./ReviewTabBody";
@@ -70,7 +69,6 @@ export function ReviewPanel(props: ReviewPanelProps) {
   }
 
   useFindingKeys({ detail, permissions, focus, prompt, decisions, toAccept, onEditCodes: editCodes });
-  useAnchor(view.anchor, () => onView(tabChanges(view, view.tab)));
 
   const tab: ReviewTabProps = {
     detail,

@@ -73,23 +73,22 @@ describe("tabs in the address", () => {
   const view = (filter: string | null, tab: string | null, history: string | null = null) => reviewView({ filter, tab, history });
 
   it("reads the tab and opens old tab links on the nearest tab", () => {
-    expect(view(null, "cdi")).toEqual({ tab: "cdi", history: false, anchor: null });
+    expect(view(null, "cdi")).toEqual({ tab: "cdi", history: false });
     expect(view(null, "fix").tab).toBe("fix");
     expect(view(null, "questions").tab).toBe("fix");
     expect(view(null, "codes").tab).toBe("overview");
     expect(view(null, "wording").tab).toBe("cdi");
     expect(view(null, "hcc").tab).toBe("cdi");
-    expect(view(null, "history")).toEqual({ tab: "overview", history: true, anchor: null });
-    expect(view(null, null, "1")).toEqual({ tab: "overview", history: true, anchor: null });
+    expect(view(null, "history")).toEqual({ tab: "overview", history: true });
+    expect(view(null, null, "1")).toEqual({ tab: "overview", history: true });
   });
 
-  it("opens an Audit readiness link on the overview at its section", () => {
-    expect(view(null, "audit")).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
-    expect(view(null, "risk")).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
-    expect(view("audit", null)).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
-    expect(view("risk", null)).toEqual({ tab: "overview", history: false, anchor: "audit-readiness" });
-    expect(view("audit", "cdi")).toEqual({ tab: "cdi", history: false, anchor: null });
-    expect(view("changes", null).anchor).toBeNull();
+  it("opens an Audit readiness link, and an old risk link, on the Audit readiness tab", () => {
+    expect(view(null, "audit")).toEqual({ tab: "audit", history: false });
+    expect(view(null, "risk")).toEqual({ tab: "audit", history: false });
+    expect(view("audit", null)).toEqual({ tab: "audit", history: false });
+    expect(view("risk", null)).toEqual({ tab: "audit", history: false });
+    expect(view("audit", "cdi")).toEqual({ tab: "cdi", history: false });
   });
 
   it("opens old filter links on the nearest tab", () => {
@@ -98,7 +97,7 @@ describe("tabs in the address", () => {
     expect(view("changes", null).tab).toBe("overview");
     expect(view("hcc", null).tab).toBe("cdi");
     expect(view("guidance", null).tab).toBe("cdi");
-    expect(view("nonsense", "nonsense")).toEqual({ tab: "overview", history: false, anchor: null });
+    expect(view("nonsense", "nonsense")).toEqual({ tab: "overview", history: false });
   });
 
   it("writes the tab and the drawer back without the old filter", () => {

@@ -64,9 +64,16 @@ describe("what each tab holds", () => {
 });
 
 describe("the tab row", () => {
-  it("shows the CDI score and counts everything to fix, with no tab of its own for Audit readiness", () => {
+  it("shows the CDI score, the audit score rounded and counts everything to fix", () => {
     const detail = noteDetail(ALL, READ);
-    expect(tabCounts(detail, reviewGroups(detail))).toEqual({ overview: null, cdi: 92, fix: 1 });
+    expect(tabCounts(detail, reviewGroups(detail))).toEqual({ overview: null, cdi: 92, audit: 94, fix: 1 });
+  });
+
+  it("shows Audit readiness as its own tab when the note has audit findings or checks, or when it is the one chosen", () => {
+    const plain = noteDetail([LOWER]);
+    expect(shownTabs(plain, reviewGroups(plain), "audit")).toEqual(["overview", "cdi", "audit"]);
+    const full = noteDetail(ALL);
+    expect(shownTabs(full, reviewGroups(full), "overview")).toEqual(["overview", "cdi", "audit", "fix"]);
   });
 
   it("shows To fix only when it has something for the provider, or when it is the one chosen", () => {
@@ -75,8 +82,6 @@ describe("the tab row", () => {
     expect(shownTabs(detail, reviewGroups(detail), "fix")).toEqual(["overview", "cdi", "fix"]);
     const taught = noteDetail([LOWER, MEAT]);
     expect(shownTabs(taught, reviewGroups(taught), "overview")).toEqual(["overview", "cdi", "fix"]);
-    const full = noteDetail(ALL);
-    expect(shownTabs(full, reviewGroups(full), "overview")).toEqual(["overview", "cdi", "fix"]);
   });
 });
 
@@ -92,7 +97,7 @@ describe("what holds approval", () => {
       ["dx:R69", "documented", "cdi", null],
       ["cdiq-2", "questions", "fix", "to-fix:questions"],
     ]);
-    expect(blockerCounts(blockers(groups))).toEqual({ overview: 1, cdi: 2, fix: 1 });
+    expect(blockerCounts(blockers(groups))).toEqual({ overview: 1, cdi: 2, audit: 1, fix: 1 });
   });
 
   it("puts a dot on each tab that holds one, named by how many", () => {
@@ -100,19 +105,21 @@ describe("what holds approval", () => {
     expect(items.map((item) => [item.value, item.attention])).toEqual([
       ["overview", "1 needs a decision"],
       ["cdi", "2 need a decision"],
+      ["audit", "1 needs a decision"],
       ["fix", "1 needs a decision"],
     ]);
     expect(items.find((item) => item.value === "fix")?.count).toBe(2);
   });
 
-  it("colours the Overview dot bad while a critical risk holds the note, as the header and the score say", () => {
+  it("colours the Overview and Audit readiness dots bad while a critical risk holds the note, as the header and the score say", () => {
     const items = tabItems(detail, groups, "overview");
     expect(items.map((item) => [item.value, item.attentionTone])).toEqual([
       ["overview", "bad"],
       ["cdi", "warn"],
+      ["audit", "bad"],
       ["fix", "warn"],
     ]);
-    expect(items.map((item) => item.short)).toEqual(["Overview", "CDI", "To fix"]);
+    expect(items.map((item) => item.short)).toEqual(["Overview", "CDI", "Audit", "To fix"]);
     const coder = noteDetail(ALL);
     expect(tabItems(coder, reviewGroups(coder), "overview").find((item) => item.value === "overview")?.attentionTone).toBe("warn");
   });

@@ -1,5 +1,6 @@
 import type { TabItem } from "@/components/ui/Tabs";
 import type { NoteDetail } from "@/lib/api/types";
+import { auditScore, hasAuditChecks } from "./auditView";
 import { cdiScore, meatRows, specificityGaps } from "./cdiView";
 import { COMPLIANCE_SEVERITY } from "./findings";
 import { fixRowKey, noteFixes } from "./fixChoices";
@@ -44,6 +45,7 @@ export function evidenceRowKey(key: string): string {
 export function tabRows(groups: ReviewGroups, tab: ReviewTab): ReviewRow[] {
   if (tab === "overview") return [...groups.changes, ...groups.audit];
   if (tab === "cdi") return [...groups.documented, ...groups.hcc];
+  if (tab === "audit") return groups.audit;
   return groups.questions;
 }
 
@@ -92,10 +94,11 @@ export function fixCount(detail: Pick<NoteDetail, "fixes">, groups: ReviewGroups
 }
 
 export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<ReviewTab, number | null> {
-  return { overview: null, cdi: cdiScore(detail), fix: fixCount(detail, groups) || null };
+  return { overview: null, cdi: cdiScore(detail), audit: auditScore(detail), fix: fixCount(detail, groups) || null };
 }
 
 function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): boolean {
+  if (tab === "audit") return groups.audit.length > 0 || hasAuditChecks(detail.analysis?.audit);
   if (tab !== "fix") return true;
   return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail));
 }
@@ -113,8 +116,11 @@ export function blockers(groups: ReviewGroups): Blocker[] {
 }
 
 export function blockerCounts(items: Blocker[]): Record<ReviewTab, number> {
-  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, fix: 0 };
-  for (const item of items) counts[item.tab] += 1;
+  const counts: Record<ReviewTab, number> = { overview: 0, cdi: 0, audit: 0, fix: 0 };
+  for (const item of items) {
+    counts[item.tab] += 1;
+    if (item.category === "audit") counts.audit += 1;
+  }
   return counts;
 }
 
@@ -133,6 +139,6 @@ export function tabItems(detail: TabSource, groups: ReviewGroups, current: Revie
     short: REVIEW_TEXT.shortTabs[value],
     count: counts[value],
     attention: blocked[value] > 0 ? REVIEW_TEXT.blockers.tab(blocked[value]) : null,
-    attentionTone: value === "overview" && critical ? "bad" : "warn",
+    attentionTone: (value === "overview" || value === "audit") && critical ? "bad" : "warn",
   }));
 }
