@@ -108,6 +108,8 @@ class Settings(BaseSettings):
     gemini_seed: int = 20261213
     gemini_thinking_budget: int | None = Field(default=8_192, ge=0)
     gemini_max_output_tokens: int = Field(default=65_536, ge=1_024)
+    text_model_timeout_seconds: int = Field(default=40, ge=1, le=50)
+    text_model_thinking_budget: int = Field(default=1_024, ge=0)
     ai_workers: int = Field(default=8, ge=1, le=64)
     worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = Field(default=1200, ge=1)

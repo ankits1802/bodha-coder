@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.adapters.gemini import GeminiClient
+from app.adapters.gemini_generation import CallLimits
 from app.ai.contracts import ModelReply
 from app.ai.errors import ModelNotConfigured
 from app.core.config import Settings
@@ -32,6 +33,6 @@ def build_text_model(settings: Settings) -> TextModel:
     if settings.gemini_backend == "demo":
         return UnconfiguredTextModel(DEMO_REFUSED)
     try:
-        return GeminiClient(settings)
+        return GeminiClient(settings, limits=CallLimits.for_requests(settings))
     except ModelNotConfigured as error:
         return UnconfiguredTextModel(str(error))

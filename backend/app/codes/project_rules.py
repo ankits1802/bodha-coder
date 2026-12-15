@@ -6,16 +6,21 @@ from typing import Any, Protocol
 
 from app.codes.billing_codes import parse_code_list
 from app.codes.documentation import EXAM_SYSTEMS
+from app.codes.required_elements import REQUIRED_ELEMENTS, ElementCheck, element_check
 
 __all__ = [
     "ALL_OF",
     "BILLED_CODE_IN",
+    "DRAFT_REASONS",
     "EXAM_SYSTEMS",
     "EXAM_SYSTEMS_BELOW",
     "EXAM_VITALS_ONLY",
+    "INCOMPLETE",
     "MAX_COMBINED",
     "MAX_EXAM_SYSTEMS",
     "MAX_RULE_CODES",
+    "MIN_COMBINED",
+    "NOT_SENT",
     "REQUIRED_ELEMENTS",
     "REQUIRED_ELEMENT_ABSENT",
     "ROS_MINIMAL",
@@ -24,12 +29,15 @@ __all__ = [
     "NO_CHECK",
     "UNMAPPED_REASONS",
     "DocumentationFacts",
+    "ElementCheck",
     "NoteFacts",
     "RuleSpec",
-    "absent_elements",
     "checked_params",
+    "element_check",
     "hit_rule_ids",
     "rule_holds",
+    "rule_part_ids",
+    "unchecked_rule_ids",
 ]
 
 ROS_MINIMAL = "ros_minimal"
@@ -40,23 +48,10 @@ REQUIRED_ELEMENT_ABSENT = "required_element_absent"
 ALL_OF = "all_of"
 RULE_KINDS = (ROS_MINIMAL, EXAM_SYSTEMS_BELOW, EXAM_VITALS_ONLY, BILLED_CODE_IN, REQUIRED_ELEMENT_ABSENT, ALL_OF)
 MAX_EXAM_SYSTEMS = len(EXAM_SYSTEMS)
-REQUIRED_ELEMENTS = {
-    "chief_complaint": "chief complaint",
-    "history_of_present_illness": "history of present illness",
-    "interval_history": "interval history",
-    "review_of_systems": "review of systems",
-    "vital_signs": "vital signs",
-    "physical_examination": "physical examination",
-    "assessment": "assessment",
-    "plan": "plan",
-    "medications": "medications",
-    "allergies": "allergies",
-    "follow_up": "follow-up",
-    "signature": "signature",
-}
 MAX_RULE_CODES = 20
-NO_CHECK = "no_check"
+NO_CHECK, INCOMPLETE, NOT_SENT = "no_check", "incomplete", "not_sent"
 UNMAPPED_REASONS = ("not_recorded", "outside_records", NO_CHECK)
+DRAFT_REASONS = (*UNMAPPED_REASONS, INCOMPLETE, NOT_SENT)
 MIN_COMBINED, MAX_COMBINED = 2, 5
 RULE_ID_LENGTH = 36
 PARAM_NAMES = {
@@ -84,7 +79,7 @@ class DocumentationFacts(Protocol):
 class NoteFacts:
     documentation: DocumentationFacts | None
     billed_codes: frozenset[str]
-    absent_elements: tuple[str, ...]
+    elements: ElementCheck
 
 
 @dataclass(frozen=True)
@@ -114,31 +109,37 @@ def checked_params(kind: str, params: Mapping[str, Any]) -> dict[str, Any]:
     return {}
 
 
-def absent_elements(required: Sequence[Mapping[str, Any]]) -> tuple[str, ...]:
-    return tuple(
-        " ".join(str(row.get("element") or "").lower().split())
-        for row in required
-        if isinstance(row, Mapping) and row.get("present") is False and row.get("element")
-    )
+def rule_part_ids(rule: RuleSpec) -> list[str]:
+    return list(rule.params["rule_ids"]) if rule.kind == ALL_OF else []
 
 
-def rule_holds(rule: RuleSpec, facts: NoteFacts, rules: Mapping[str, RuleSpec]) -> bool:
-    if rule.kind == ALL_OF:
-        parts = [rules.get(rule_id) for rule_id in rule.params["rule_ids"]]
-        return all(part is not None and part.kind != ALL_OF and _holds(part, facts) for part in parts)
-    return _holds(rule, facts)
+def rule_holds(rule: RuleSpec, facts: NoteFacts, live: Mapping[str, RuleSpec]) -> bool:
+    if rule.kind != ALL_OF:
+        return _holds(rule, facts)
+    parts = [live.get(rule_id) for rule_id in rule_part_ids(rule)]
+    return all(part is not None and part.kind != ALL_OF and _holds(part, facts) for part in parts)
 
 
-def hit_rule_ids(rules: Sequence[RuleSpec], facts: NoteFacts, every: Mapping[str, RuleSpec]) -> list[str]:
-    return [rule.id for rule in rules if rule_holds(rule, facts, every)]
+def hit_rule_ids(approved: Sequence[RuleSpec], facts: NoteFacts, live: Mapping[str, RuleSpec]) -> list[str]:
+    return [rule.id for rule in approved if rule_holds(rule, facts, live)]
+
+
+def unchecked_rule_ids(rules: Sequence[RuleSpec], elements: ElementCheck, live: Mapping[str, RuleSpec]) -> list[str]:
+    return [rule.id for rule in rules if _unchecked(rule, elements, live)]
+
+
+def _unchecked(rule: RuleSpec, elements: ElementCheck, live: Mapping[str, RuleSpec]) -> bool:
+    if rule.kind == REQUIRED_ELEMENT_ABSENT:
+        return rule.params["element"] not in elements.checked
+    parts = [live.get(rule_id) for rule_id in rule_part_ids(rule)]
+    return any(part is not None and part.kind != ALL_OF and _unchecked(part, elements, live) for part in parts)
 
 
 def _holds(rule: RuleSpec, facts: NoteFacts) -> bool:
     if rule.kind == BILLED_CODE_IN:
         return bool(facts.billed_codes & set(rule.params["codes"]))
     if rule.kind == REQUIRED_ELEMENT_ABSENT:
-        phrase = REQUIRED_ELEMENTS[rule.params["element"]]
-        return any(phrase in element for element in facts.absent_elements)
+        return rule.params["element"] in facts.elements.absent
     documentation = facts.documentation
     if documentation is None:
         return False

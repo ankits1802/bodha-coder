@@ -37,9 +37,9 @@ from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pa
 from app.services.payers import review_payer
 from app.services.placement import place_read
 from app.services.practice_rules import practice_rules, rules_record
-from app.services.project_rules import evaluate_read_note
 from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
+from app.services.rule_checks import evaluate_read_note, hold_rules_lock
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
 from app.services.visit_types import VISIT_TYPE_READ, visit_type_source
@@ -110,6 +110,8 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
         await db.rollback()
         logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
         return
+    if read.note.project_id is not None:
+        await hold_rules_lock(db, read.note.project_id)
     moved = await _moved_on(db, analysis, read.note.file_sha256)
     if moved is not None:
         await _set_aside(db, analysis, read.note, outcome, deps, reason=moved)

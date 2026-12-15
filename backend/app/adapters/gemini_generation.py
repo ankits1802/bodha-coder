@@ -8,7 +8,17 @@ from google.genai import types
 
 from app.core.config import Settings
 
-__all__ = ["Generation", "generation_config"]
+__all__ = ["CallLimits", "Generation", "generation_config"]
+
+
+@dataclass(frozen=True)
+class CallLimits:
+    timeout_seconds: float
+    thinking_budget: int
+
+    @classmethod
+    def for_requests(cls, settings: Settings) -> CallLimits:
+        return cls(float(settings.text_model_timeout_seconds), settings.text_model_thinking_budget)
 
 
 @dataclass(frozen=True)

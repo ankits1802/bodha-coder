@@ -4,7 +4,8 @@ import pytest
 from google.genai import _transformers
 
 from app.ai.bundle import _PART_TYPES, bundle_schema
-from app.ai.rule_drafts import _schema, draft_request
+from app.ai.rule_drafts import _schema
+from app.ai.rule_requests import draft_request
 from app.ai.schema import without_bounds
 from app.ai.signature_check import SIGNATURE_CHECK_SCHEMA
 

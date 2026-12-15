@@ -20,7 +20,7 @@ from app.adapters.gemini_failures import (
     refusal_text,
     retry_operation,
 )
-from app.adapters.gemini_generation import Generation, generation_config
+from app.adapters.gemini_generation import CallLimits, Generation, generation_config
 from app.adapters.gemini_limits import ANSWER_TOO_LONG, OUTPUT_CUT, input_too_long
 from app.ai.contracts import ModelReply
 from app.ai.errors import (
@@ -66,6 +66,7 @@ class GeminiClient:
         client: Any = None,
         max_retries: int = DEFAULT_MAX_RETRIES,
         retry_delay_seconds: float = DEFAULT_RETRY_DELAY_SECONDS,
+        limits: CallLimits | None = None,
     ) -> None:
         self._vertex = settings.gemini_backend == "vertex"
         self._client = client if client is not None else _sdk_client(settings)
@@ -75,6 +76,15 @@ class GeminiClient:
         self._timeout_seconds = float(settings.gemini_timeout_seconds)
         self._max_retries = max_retries
         self._retry_delay_seconds = retry_delay_seconds
+        self._without_schema_on_refusal = True
+        if limits is not None:
+            self._limit(limits)
+
+    def _limit(self, limits: CallLimits) -> None:
+        self._generation = replace(self._generation, thinking_budget=limits.thinking_budget)
+        self._timeout_seconds = limits.timeout_seconds
+        self._max_retries = 0
+        self._without_schema_on_refusal = False
 
     async def aclose(self) -> None:
         await self._client.aio.aclose()
@@ -106,7 +116,7 @@ class GeminiClient:
             config = generation_config(system, self._generation, mime_type=JSON_MIME_TYPE, schema=schema)
             return await self._generate(contents, config), True
         except (ModelRequestRejected, ModelUnavailable) as error:
-            if not _schema_may_be_at_fault(error):
+            if not self._without_schema_on_refusal or not _schema_may_be_at_fault(error):
                 raise
             logger.warning(
                 "Gemini schema-constrained call failed (%s); retrying once without the schema", refusal_text(error)

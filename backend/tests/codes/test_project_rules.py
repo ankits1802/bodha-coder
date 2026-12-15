@@ -10,11 +10,13 @@ from app.codes.project_rules import (
     EXAM_VITALS_ONLY,
     REQUIRED_ELEMENT_ABSENT,
     ROS_MINIMAL,
+    ElementCheck,
     NoteFacts,
     RuleSpec,
-    absent_elements,
     checked_params,
+    element_check,
     hit_rule_ids,
+    unchecked_rule_ids,
 )
 
 
@@ -36,12 +38,13 @@ PHONE_VISIT = RuleSpec("phone", ALL_OF, {"rule_ids": ["ros", "few", "high"]})
 EVERY = {rule.id: rule for rule in (ROS, FEW_SYSTEMS, HEART_VITALS, HIGH_LEVELS, NO_SIGNATURE, PHONE_VISIT)}
 
 
-def facts(documentation, billed=("99310", "I10"), absent=()) -> NoteFacts:
-    return NoteFacts(documentation, frozenset(billed), tuple(absent))
+def facts(documentation, billed=("99310", "I10"), absent=(), checked=None) -> NoteFacts:
+    elements = ElementCheck(frozenset(absent if checked is None else checked), frozenset(absent))
+    return NoteFacts(documentation, frozenset(billed), elements)
 
 
 def test_a_short_ros_and_a_one_system_exam_billed_99310_hits_every_rule_of_the_phone_visit():
-    hits = hit_rule_ids(list(EVERY.values()), facts(PHONE_LIKE, absent=("provider signature",)), EVERY)
+    hits = hit_rule_ids(list(EVERY.values()), facts(PHONE_LIKE, absent=("signature",)), EVERY)
 
     assert hits == ["ros", "few", "heart", "high", "signature", "phone"]
 
@@ -59,7 +62,7 @@ def test_a_combined_rule_needs_every_part_and_a_part_that_is_gone_fails_closed()
 
 
 def test_a_note_without_readable_text_is_judged_only_on_its_codes_and_elements():
-    unread = facts(None, absent=("provider signature",))
+    unread = facts(None, absent=("signature",))
 
     assert hit_rule_ids(list(EVERY.values()), unread, EVERY) == ["high", "signature"]
 
@@ -105,15 +108,47 @@ def test_a_deferred_exam_is_a_known_zero_and_below_any_count():
     assert hit_rule_ids([ROS, FEW_SYSTEMS], facts(measured), EVERY) == ["few"]
 
 
-def test_absent_elements_are_the_audit_rows_marked_not_present_in_lower_case():
+def test_a_combined_rule_reads_its_parts_whatever_their_status_and_only_the_judged_rules_can_hit():
+    approved_alone = [PHONE_VISIT]
+
+    assert hit_rule_ids(approved_alone, facts(PHONE_LIKE), EVERY) == ["phone"]
+
+
+def test_a_combined_rule_does_not_take_another_combined_rule_as_a_part():
+    nested = RuleSpec("nested", ALL_OF, {"rule_ids": ["phone", "ros"]})
+
+    assert hit_rule_ids([nested], facts(PHONE_LIKE), {**EVERY, "nested": nested}) == []
+
+
+def test_the_audit_rows_name_which_elements_were_checked_and_which_were_absent_by_name_or_head():
     rows = [
-        {"element": "Provider  Signature", "present": False},
-        {"element": "Chief complaint", "present": True},
+        {"element": "Practitioner signature with date", "present": False},
+        {"element": "Follow-up plan", "present": True},
+        {"element": "Plan (interventions, follow-up)", "present": False},
+        {"element": "Advance care planning addressed", "present": False},
         {"element": "Vital signs"},
         "not a row",
     ]
 
-    assert absent_elements(rows) == ("provider signature",)
+    assert element_check(rows) == ElementCheck(
+        checked=frozenset({"signature", "follow_up", "plan"}), absent=frozenset({"signature", "plan"})
+    )
+
+
+def test_an_element_rule_does_not_hit_a_note_whose_follow_up_plan_is_absent_and_its_plan_is_present():
+    rows = [{"element": "Follow-up plan", "present": False}, {"element": "Plan with specific actions", "present": True}]
+    plan = RuleSpec("plan", REQUIRED_ELEMENT_ABSENT, {"element": "plan"})
+    found = element_check(rows)
+
+    assert hit_rule_ids([plan], NoteFacts(THOROUGH, frozenset(), found), {"plan": plan}) == []
+
+
+def test_an_element_the_audit_did_not_list_for_the_note_is_unchecked_and_so_is_a_combination_using_it():
+    progress = element_check([{"element": "Plan (interventions, follow-up)", "present": True}])
+    unsigned_high = RuleSpec("unsigned-high", ALL_OF, {"rule_ids": ["signature", "high"]})
+    live = {**EVERY, "unsigned-high": unsigned_high}
+
+    assert unchecked_rule_ids(list(live.values()), progress, live) == ["signature", "unsigned-high"]
 
 
 @pytest.mark.parametrize(

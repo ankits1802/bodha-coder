@@ -11,6 +11,7 @@ from google.genai import types
 
 from app.adapters import gemini_failures
 from app.adapters.gemini import INLINE_PDF_LIMIT_BYTES, GeminiClient
+from app.adapters.gemini_generation import CallLimits
 from app.ai.errors import (
     ModelNotConfigured,
     ModelRateLimited,
@@ -290,3 +291,31 @@ async def test_an_answer_cut_at_the_output_limit_carries_the_tokens_it_spent() -
 
     [spent] = raised.value.spent
     assert (spent.model, spent.input_tokens, spent.output_tokens, spent.text) == ("gemini-test-001", 1200, 340, "")
+
+
+def limited(*outcomes: Any, timeout_seconds: float = 5) -> tuple[GeminiClient, FakeModels]:
+    models = FakeModels(list(outcomes))
+    fake = SimpleNamespace(aio=SimpleNamespace(models=models, files=FakeFiles()))
+    limits = CallLimits(timeout_seconds=timeout_seconds, thinking_budget=512)
+    return GeminiClient(settings(), client=fake, retry_delay_seconds=0, limits=limits), models
+
+
+@pytest.mark.parametrize(
+    ("failure", "raised"),
+    [(client_error(400), ModelRequestRejected), (server_error(500), ModelUnavailable), (HANG, ModelUnavailable)],
+)
+async def test_a_call_inside_a_request_is_made_once_and_never_again_without_its_answer_format(failure, raised) -> None:
+    client, models = limited(failure, answer("{}"), timeout_seconds=0.05)
+
+    with pytest.raises(raised):
+        await client.generate("draft", schema=SCHEMA)
+    assert len(models.calls) == 1
+
+
+async def test_a_call_inside_a_request_thinks_on_its_own_budget_and_records_it() -> None:
+    client, models = limited(answer('{"code": "99214"}'))
+
+    reply = await client.generate("draft", schema=SCHEMA)
+
+    assert models.calls[0]["config"].thinking_config.thinking_budget == 512
+    assert (reply.thinking_budget, reply.schema_applied) == (512, True)
