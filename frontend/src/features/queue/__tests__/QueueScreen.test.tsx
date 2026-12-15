@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
@@ -47,6 +47,7 @@ describe("QueueScreen", () => {
   });
 
   afterEach(() => {
+    cleanup();
     clearSession();
     vi.mocked(getQueue).mockReset();
     router.replace.mockReset();
