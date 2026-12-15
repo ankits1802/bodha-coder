@@ -20,7 +20,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
   return (
     <>
       <Td className="align-top">
-        <div className="w-36">
+        <div className="w-34">
           <Select
             id={fieldId(entry.id, "providerId")}
             label={words.providerLabel(name)}
@@ -41,7 +41,7 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
         </div>
       </Td>
       <Td className="align-top">
-        <div className="flex w-36 flex-col gap-2">
+        <div className="flex w-32 flex-col gap-2">
           <Select
             id={fieldId(entry.id, "placeCode")}
             label={words.placeLabel(name)}

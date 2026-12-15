@@ -31,7 +31,7 @@ function SameVisitNote({ entry }: { entry: UploadEntry }) {
       {held?.note_id && held.file_name ? (
         <>
           {UPLOAD_TEXT.row.sameVisitAs}{" "}
-          <Link href={notePath(held.note_id)} className="font-medium break-all text-label underline underline-offset-2">
+          <Link href={notePath(held.note_id)} className="font-medium wrap-anywhere text-label underline underline-offset-2">
             {held.file_name}
           </Link>
         </>
@@ -73,11 +73,11 @@ export function FileRow(props: FileRowProps) {
   const status = entryStatus(entry);
   return (
     <Tr data-entry={entry.id}>
-      <Td className="min-w-32 align-top">
+      <Td className="min-w-28 align-top">
         <span className={`block font-medium break-words ${entry.patientName ? "" : "text-secondary"}`}>
           {entry.patientName ?? words.readFromNote}
         </span>
-        <span className="mt-0.5 block text-caption break-all text-tertiary">{entry.file.name}</span>
+        <span className="mt-0.5 block text-caption wrap-anywhere text-tertiary">{entry.file.name}</span>
       </Td>
       {isLeftOut(status) && !EDITABLE_LEFT_OUT.includes(status) ? <LeftOutCell entry={entry} status={status} /> : <PlacedCells {...props} status={status} />}
       <FileStatusCell

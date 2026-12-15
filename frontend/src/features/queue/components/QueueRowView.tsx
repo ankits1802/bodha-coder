@@ -110,7 +110,7 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
           <SelectCell row={row} selected={selected} controls={controls} />
         </Td>
       ) : null}
-      <Td className="whitespace-nowrap">
+      <Td>
         {canOpen(row) ? (
           <Link href={noteHref(row.id, controls.lane, controls.reason, controls.project)} className="font-medium hover:underline">
             {patientName(row)}
@@ -119,7 +119,7 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
           <span className="text-secondary">{patientName(row)}</span>
         )}
       </Td>
-      <Td className="whitespace-nowrap text-secondary">{row.provider_name}</Td>
+      <Td className="text-secondary">{row.provider_name}</Td>
       <Td>
         <CodeList codes={row.billed} max={3} />
       </Td>

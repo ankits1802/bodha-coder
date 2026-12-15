@@ -43,7 +43,7 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
       <tbody>
         {providers.map((provider) => (
           <Tr key={provider.id} className={provider.active ? "" : "text-secondary"}>
-            <Td className="whitespace-nowrap">
+            <Td>
               <span className="font-medium">{provider.name}</span>
               <span className="ml-1.5 rounded-chip bg-chip px-1.5 py-px text-micro font-semibold text-label-soft">
                 {provider.credential}
@@ -61,8 +61,8 @@ export function ProvidersTable({ providers, placeNames, canSendTexts, onEdit, on
                 </TextButton>
               )}
             </Td>
-            <Td className="whitespace-nowrap text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
-            <Td className="whitespace-nowrap text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
+            <Td className="text-secondary">{placeOf(provider.place_code, placeNames)}</Td>
+            <Td className="text-secondary">{CHANNEL_LABELS[usableChannel(provider.channel, canSendTexts)]}</Td>
             <Td>
               <ProviderSignInCell provider={provider} onChanged={onChanged} />
             </Td>
