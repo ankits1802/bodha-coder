@@ -205,22 +205,35 @@ class FileMatch:
 
 
 def match_file(
-    text: str,
+    pages: Sequence[str],
     facts: FilenameFacts,
     providers: Sequence[ProviderRef],
     places: Mapping[str, str],
     *,
     today: date,
 ) -> FileMatch:
-    flat = " ".join(text.split())
-    provider = provider_in(flat, providers)
+    first, later = _flat(pages[:1]), _flat(pages[1:])
+    provider = provider_in(first, providers)
+    if provider.value is None and later:
+        provider = _later_provider(later, providers)
     chosen = next((item for item in providers if item.id == provider.value), None)
     return FileMatch(
         provider=provider,
-        service_date=service_date_in(flat, facts.service_date, today=today),
-        place=place_in(flat, places, chosen),
-        patient=patient_in(flat, file_name_patient(facts, [item.name for item in providers])),
+        service_date=service_date_in(first, facts.service_date, today=today, later=later),
+        place=place_in(first, places, chosen, later=later),
+        patient=patient_in(first, file_name_patient(facts, [item.name for item in providers]), later=later),
     )
+
+
+def _flat(pages: Sequence[str]) -> str:
+    return " ".join(" ".join(pages).split())
+
+
+def _later_provider(text: str, providers: Sequence[ProviderRef]) -> Matched[str]:
+    found = provider_in(text, providers)
+    if found.value is None or found.confidence == NPI_MATCH:
+        return found
+    return Matched(found.value, min(found.confidence, LAST_NAME_ONLY))
 
 
 def provider_in(text: str, providers: Sequence[ProviderRef]) -> Matched[str]:
@@ -238,8 +251,8 @@ def provider_in(text: str, providers: Sequence[ProviderRef]) -> Matched[str]:
     return Matched(hits[0].id, LAST_NAME_ONLY) if len(hits) == 1 else NOTHING
 
 
-def service_date_in(text: str, from_name: date | None, *, today: date) -> Matched[date]:
-    labelled = _labelled_date(text, today)
+def service_date_in(text: str, from_name: date | None, *, today: date, later: str = "") -> Matched[date]:
+    labelled = _labelled_date(text, today) or _labelled_date(later, today)
     if labelled is not None and from_name is not None:
         return Matched(labelled, DATES_AGREE if labelled == from_name else DATES_DISAGREE)
     if labelled is not None:
@@ -250,26 +263,40 @@ def service_date_in(text: str, from_name: date | None, *, today: date) -> Matche
     return Matched(found, UNLABELLED_DATE) if found else NOTHING
 
 
-def place_in(text: str, places: Mapping[str, str], provider: ProviderRef | None) -> Matched[str]:
-    for label in PLACE_LABEL.finditer(text):
-        rest = text[label.end() :]
-        code = PLACE_CODE.match(rest)
-        if code and code.group(1) in places:
-            return Matched(code.group(1), LABELLED_PLACE)
-        named = next((key for key, name in places.items() if rest.lower().startswith(name.lower())), None)
-        if named:
-            return Matched(named, LABELLED_PLACE)
+def place_in(text: str, places: Mapping[str, str], provider: ProviderRef | None, *, later: str = "") -> Matched[str]:
+    labelled = _labelled_place(text, places) or _labelled_place(later, places)
+    if labelled is not None:
+        return Matched(labelled, LABELLED_PLACE)
     if provider is not None and provider.place_code in places:
         return Matched(provider.place_code, PROVIDER_PLACE)
     return NOTHING
 
 
-def patient_in(text: str, from_name: str | None) -> Matched[str]:
+def _labelled_place(text: str, places: Mapping[str, str]) -> str | None:
+    for label in PLACE_LABEL.finditer(text):
+        rest = text[label.end() :]
+        code = PLACE_CODE.match(rest)
+        if code and code.group(1) in places:
+            return code.group(1)
+        named = next((key for key, name in places.items() if rest.lower().startswith(name.lower())), None)
+        if named:
+            return named
+    return None
+
+
+def patient_in(text: str, from_name: str | None, *, later: str = "") -> Matched[str]:
+    name = _labelled_patient(text) or _labelled_patient(later)
+    if name:
+        return Matched(name, LABELLED_PATIENT)
+    return Matched(from_name, FILE_NAME_PATIENT) if from_name else NOTHING
+
+
+def _labelled_patient(text: str) -> str | None:
     for label in PATIENT_LABEL.finditer(text):
         name = _name_after(text[label.end() :])
         if name:
-            return Matched(name, LABELLED_PATIENT)
-    return Matched(from_name, FILE_NAME_PATIENT) if from_name else NOTHING
+            return name
+    return None
 
 
 def birth_date_in(text: str) -> date | None:

@@ -176,7 +176,7 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
     domain such as gmail.com can only be allowed address by address), and **Send a test**. Every message
     received is listed, with the reason when it was refused (for example **Sender not allowed** or
     **Sender not verified**). A file is accepted only when Bodha can read the provider and date of
-    service from page one with confidence.
+    service from the note with confidence; a scanned note's pages are read first.
   - **Watched folder**: Bodha's team sets the folder up with you. Turn on **Read dropped notes**, choose
     the **Place of service** and **Visit type**, and map each **Provider folder** to a provider (**Add
     folder**). Files go in the provider's folder, inside a folder named for the date of service, and are
@@ -196,7 +196,7 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   as **Practice measure**.
 
 Notes from email, the watched folder and the EHR connection appear in **Recent uploads** like any other
-upload. For email and the watched folder, each note's payor is the one page one names clearly, else the
+upload. For email and the watched folder, each note's payor is the one the note names clearly, else the
 provider's usual payor; notes from the EHR take the provider's usual payor.
 
 ### Settings, Team
@@ -1033,20 +1033,24 @@ upload**) to be taken there with the files.
    file Google would not give is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
    those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
    Drive** again.
-2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
-   date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
+2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
+   date of service, place and payor. Page one comes first; what page one leaves out is taken from a later page
+   only when the page labels it (such as `Date of service:` or `Place of service:`), gives an NPI, or names one
+   of your providers (then marked **Check**), and never from a bare date such as a lab or vital-sign date. A
+   scanned file's pages (the first five and the last) are read first, which takes a few seconds; if that
+   reading fails the row is left for you to fill in. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the
-   patient. A visit code page one states (such as `CPT coded - 99214`) shows in **Billed codes** with **Read from
+   patient. A visit code the note states (such as `CPT coded - 99214`) shows in **Billed codes** with **Read from
    note** under it; leave it and Bodha takes it from the note, or type over it. The rest fills itself where it can: a practice with one provider gives
-   every file that provider and its usual payor; a file page one says nothing about takes the provider,
+   every file that provider and its usual payor; a file the note says nothing about takes the provider,
    date or place that more than half the files read or were given and none contradicts (marked **Check**),
    else the provider's usual place (marked **Check** when most files read another place); and the visit
    type is left at **Automatic**: Bodha sets it from the billed visit code when the note is stored (99304
    to 99306 an initial visit, 99307 to 99310 a subsequent visit, 99202 to 99205 a new patient, 99211 to 99215
    established), and keeps a visit type you choose for the row. The note's **History** says which. A visit type
    taken from the billed code is checked against the note when it is read: a note that shows a follow-up visit
-   billed as initial gets a different-family suggestion. The place is never assumed before page one is read,
-   and choosing a provider never replaces a place page one read or you chose.
+   billed as initial gets a different-family suggestion. The place is never assumed before the file is read,
+   and choosing a provider never replaces a place the note gave or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
    **Payor for all** (recommended, never required) and **Visit type** in one go.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
@@ -1079,10 +1083,10 @@ upload**) to be taken there with the files.
 
 You can add a provider's whole history in one go; 5,000 notes is the size Bodha is built for.
 
-- Page one is read 20 files at a time, and the rows fill in as it goes; the count above the table says how
+- Files are read 20 at a time, and the rows fill in as it goes; the count above the table says how
   many files are still **Reading**. For 1,000 notes expect a few minutes, for 5,000 about a quarter of an
   hour, depending on your connection. **Start reading** waits until every file is read. A file Bodha cannot
-  take shows **Left out** with the reason and is not sent; a file whose page one could not be read stays in
+  take shows **Left out** with the reason and is not sent; a file that could not be read stays in
   the table for you to fill in.
 - The table shows 50 files a page; **Previous** and **Next** above it move between pages, and **Show** opens
   the page with the next file to fix.
@@ -1090,7 +1094,7 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   notes** with how many are sent. Keep the page open until it finishes: your browser asks before you close
   or reload it, and a link to another page asks **Stop sending notes and leave this page?** first. Leaving
   stops the sending; the notes already sent are being read. All the notes of one provider, date and place
-  stay one batch. Reading page one and sending count as using Bodha, so you are not signed out for
+  stay one batch. Reading files and sending count as using Bodha, so you are not signed out for
   inactivity while they run.
 - If the connection drops, Bodha tries again by itself. If a file is refused (for example "scan.pdf is
   not a readable PDF") or the connection stays down, sending stops: the notes already sent are being read and
@@ -1224,7 +1228,7 @@ practice has no free seat. Ask an admin.**, an admin needs to free or add a seat
 
 Bodha Assure keeps you signed in on a device until you have not used it for 7 days, unless your admin
 chose a shorter time (15 minutes up to 7 days). After 30 days you sign in again even if you used it every
-day. Sending notes and reading their first pages count as using it. When you are signed out for not using
+day. Sending notes and reading them before they are sent count as using it. When you are signed out for not using
 it, the sign-in page says **Signed out after inactivity**.
 Signing out, **Sign out everywhere else**, a password change, a two-step reset and being blocked end
 sessions at once. HQ always stays signed in for 7 days without use.

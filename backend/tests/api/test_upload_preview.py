@@ -2,12 +2,15 @@ import json
 
 from sqlalchemy import func, select
 
+from app.adapters.fake_ocr import FakePageReader
 from app.core.db import SessionFactory
+from app.main import app
 from app.models import Batch
 from tests.api.review_helpers import access_rows
 from tests.batches import add_provider, lines_pdf
 from tests.builders import practice_with_provider, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
+from tests.scans import ocr_lines, scanned_pdf
 
 VARGA_PAGE = (
     "Patient: REYES, MARISOL DOB: 03/14/1959 Date of service: 11/24/2026 Place of service: 11 "
@@ -66,6 +69,22 @@ async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(
     assert rows[0]["confidence"] == {"provider": 0.99, "service_date": 0.95, "place": 0.95, "patient": 0.9}
     assert [(row["overall"], row["cpt"]) for row in rows[:3]] == [(0.95, None), (0.8, None), (0.6, "99213")]
     assert [row["duplicate"] for row in rows] == [False, False, False, False, False, True]
+
+
+async def test_a_scanned_note_is_placed_by_the_words_read_off_its_pages(harness):
+    practice = await practice_with_provider(harness)
+    signed = [
+        "Visit date: 11/24/2026 Place of service: 11",
+        "CPT coded - 99214",
+        "Electronically signed by Elena Varga, MD",
+    ]
+    reader = FakePageReader(ocr_lines(signed))
+    app.state.page_reader = reader
+
+    rows = await preview(harness, practice, [pdf_part("fax-0042.pdf", scanned_pdf([None, None]))])
+
+    assert matched(rows[0]) == (practice.provider_id, "2026-11-24", "11", None, [], True)
+    assert (rows[0]["note_code"], len(reader.pages)) == ("99214", 2)
 
 
 async def test_page_one_gives_the_visit_code_the_note_states(harness):

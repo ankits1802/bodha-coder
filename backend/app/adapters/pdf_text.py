@@ -61,8 +61,8 @@ def read_pdf_pages(pdf: bytes) -> DocumentPages:
     return guarded_read(lambda: _document_pages(opened_pdf(pdf)))
 
 
-def read_first_page_text(pdf: bytes) -> str:
-    return guarded_read(lambda: _first_page_text(opened_pdf(pdf)))
+def read_page_texts(pdf: bytes) -> tuple[str, ...]:
+    return guarded_read(lambda: tuple(_page_texts(opened_pdf(pdf))))
 
 
 def opened_pdf(pdf: bytes) -> PdfReader:
@@ -94,10 +94,6 @@ def _document_text(reader: PdfReader) -> DocumentText:
 
 def _document_pages(reader: PdfReader) -> DocumentPages:
     return DocumentPages(tuple(_page_texts(reader)), _info(reader.metadata))
-
-
-def _first_page_text(reader: PdfReader) -> str:
-    return (reader.pages[0].extract_text() or "").strip() if reader.pages else ""
 
 
 def _page_texts(reader: PdfReader) -> list[str]:

@@ -10,6 +10,7 @@ from app.adapters.dns_txt import TxtResolver
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.messenger import Messenger
 from app.adapters.object_store import ObjectStore
+from app.adapters.ocr import PageReader
 from app.adapters.oidc import IdentityProvider
 from app.adapters.saml_fetch import MetadataSource
 from app.adapters.seal_keys import RecordSigner
@@ -94,11 +95,16 @@ def signature_tools(request: Request) -> SignatureTools:
     return SignatureTools(request.app.state.store, request.app.state.image_model)
 
 
+def page_reader(request: Request) -> PageReader:
+    return request.app.state.page_reader
+
+
 def client_of(request: Request) -> Client:
     return Client(request.client.host if request.client else None, request.headers.get("user-agent"))
 
 
 Store = Annotated[ObjectStore, Depends(store)]
+Pages = Annotated[PageReader, Depends(page_reader)]
 Mail = Annotated[Messenger, Depends(messenger)]
 Icd = Annotated[IcdCatalog, Depends(icd)]
 TextModels = Annotated[TextModel, Depends(text_model)]

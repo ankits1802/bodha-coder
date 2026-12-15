@@ -46,3 +46,10 @@ def page_widths(page_pdfs: Sequence[bytes]) -> list[int]:
         assert len(reader.pages) == 1
         widths.append(round(float(reader.pages[0].mediabox.width)))
     return widths
+
+
+def ocr_lines(lines: Sequence[str]) -> PageLines:
+    return tuple(
+        tuple(OcrWord(text=word, left=0.1, top=0.1 + row * 0.03, width=0.05, height=0.02) for word in line.split())
+        for row, line in enumerate(lines)
+    )

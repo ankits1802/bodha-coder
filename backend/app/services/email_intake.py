@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_listing import ListingStore
+from app.adapters.ocr import PageReader
 from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.db import exclusive_job
@@ -46,9 +47,10 @@ class Gate:
 
 
 @dataclass(frozen=True)
-class Stores:
+class Sources:
     inbound: ListingStore
     documents: ListingStore
+    reader: PageReader | None = None
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,12 @@ class Delivery:
 
 
 async def poll_email_intake(
-    db: AsyncSession, store: ListingStore, now: datetime, *, inbound: ListingStore | None = None
+    db: AsyncSession,
+    store: ListingStore,
+    now: datetime,
+    *,
+    inbound: ListingStore | None = None,
+    reader: PageReader | None = None,
 ) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
@@ -70,7 +77,7 @@ async def poll_email_intake(
     async with exclusive_job(db, EMAIL_INTAKE_LOCK) as held:
         if not held:
             return 0
-        return await _poll(db, Stores(inbound or store, store), domain, now)
+        return await _poll(db, Sources(inbound or store, store, reader), domain, now)
 
 
 def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
@@ -91,7 +98,7 @@ def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
     return None
 
 
-async def _poll(db: AsyncSession, stores: Stores, domain: str, now: datetime) -> int:
+async def _poll(db: AsyncSession, stores: Sources, domain: str, now: datetime) -> int:
     handled = 0
     for key in await stores.inbound.list_keys(INBOUND_PREFIX):
         message_id = envelope_message_id(key)
@@ -107,7 +114,7 @@ async def _poll(db: AsyncSession, stores: Stores, domain: str, now: datetime) ->
     return handled
 
 
-async def _handle(db: AsyncSession, stores: Stores, key: str, domain: str, now: datetime) -> None:
+async def _handle(db: AsyncSession, stores: Sources, key: str, domain: str, now: datetime) -> None:
     envelope = read_envelope(await stores.inbound.get(key))
     if envelope.envelope_key != key:
         raise ValueError("an intake envelope names another message than its key")
@@ -115,7 +122,7 @@ async def _handle(db: AsyncSession, stores: Stores, key: str, domain: str, now: 
     await stores.documents.put(envelope.retained_key, raw, content_type=MESSAGE_TYPE)
     mail = read_mail(raw)
     for address in await _addresses(db, envelope, domain):
-        await _record_once(db, stores.documents, Delivery(envelope, mail, address, now))
+        await _record_once(db, stores, Delivery(envelope, mail, address, now))
     await stores.inbound.delete([key, envelope.raw_key])
 
 
@@ -128,7 +135,7 @@ async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Seque
     return found or [None]
 
 
-async def _record_once(db: AsyncSession, store: ListingStore, delivery: Delivery) -> None:
+async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) -> None:
     address_id = delivery.address.id if delivery.address else None
     recorded = await db.scalar(
         select(IntakeMessage.id).where(
@@ -141,11 +148,11 @@ async def _record_once(db: AsyncSession, store: ListingStore, delivery: Delivery
     if delivery.address is None:
         db.add(_message(delivery, None, "refused", "unknown_address"))
     else:
-        await _deliver(db, store, delivery, delivery.address)
+        await _deliver(db, stores, delivery, delivery.address)
     await db.commit()
 
 
-async def _deliver(db: AsyncSession, store: ListingStore, delivery: Delivery, address: IntakeAddress) -> None:
+async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery, address: IntakeAddress) -> None:
     probe = await _probe(db, address, delivery.mail)
     if probe is not None:
         record = _message(delivery, address.practice_id, "test", None)
@@ -160,7 +167,8 @@ async def _deliver(db: AsyncSession, store: ListingStore, delivery: Delivery, ad
         db.add(_message(delivery, practice.id, "refused", refusal))
         return
     today = delivery.now.astimezone(zone_named(practice.time_zone)).date()
-    files = await deliver_attachments(db, store, practice, delivery.mail.attachments, today=today)
+    attachments = delivery.mail.attachments
+    files = await deliver_attachments(db, stores.documents, practice, attachments, today=today, reader=stores.reader)
     accepted = any(file.outcome == ACCEPTED for file in files)
     record = _message(
         delivery, practice.id, "accepted" if accepted else "refused", None if accepted else "files_refused"

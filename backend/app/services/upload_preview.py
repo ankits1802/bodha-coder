@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.ocr import PageReader
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
 from app.codes.note_codes import visit_code_in_note
 from app.codes.service_dates import service_date_gap
@@ -21,9 +22,10 @@ from app.core.roles import NOTE_READERS
 from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
 from app.services.held_files import held_digests
-from app.services.note_files import read_note_file, readable_first_page
+from app.services.note_files import read_note_file, readable_page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.same_visits import SameVisit, Visit, same_day_notes
+from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.upload_matching import FileMatch, Matched, ProviderRef, conventional_patient, match_file, seen_patient
 
 __all__ = ["PreviewFile", "active_places", "active_providers", "preview_files"]
@@ -60,7 +62,12 @@ class Directory:
 
 
 async def preview_files(
-    db: AsyncSession, actor: Actor, sent: list[PreviewFile], *, project_id: str | None = None
+    db: AsyncSession,
+    actor: Actor,
+    sent: list[PreviewFile],
+    *,
+    reader: PageReader | None = None,
+    project_id: str | None = None,
 ) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
@@ -75,7 +82,11 @@ async def preview_files(
         project_id,
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
-    pages = [await _page_one(file, directory) for file in files]
+    texts = [await asyncio.to_thread(readable_page_texts, file.name, file.data) for file in files]
+    scanner = page_scanner(reader)
+    pages = await asyncio.gather(
+        *(_placement(file, text, directory, scanner) for file, text in zip(files, texts, strict=True))
+    )
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
     previews = [
@@ -102,10 +113,13 @@ async def active_providers(db: AsyncSession, practice_id: str) -> list[ProviderR
     return [ProviderRef(*row) for row in rows.tuples()]
 
 
-async def _page_one(file: PreviewFile, directory: Directory) -> PageOne:
+async def _placement(
+    file: PreviewFile, texts: tuple[str, ...], directory: Directory, scanner: PageScanner | None
+) -> PageOne:
     facts = parse_note_filename(file.name)
-    text = await asyncio.to_thread(readable_first_page, file.name, file.data)
-    match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
+    pages = await with_scanned_text(file.data, texts, scanner)
+    text = "\n".join(pages)
+    match = match_file(pages, facts, directory.providers, directory.places, today=directory.today)
     patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
     visit = Visit(
         match.provider.value, match.service_date.value, patient.name, patient.birth_date, directory.project_id

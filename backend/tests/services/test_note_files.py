@@ -5,7 +5,7 @@ import pytest
 from app.core.config import get_settings
 from app.core.errors import Invalid
 from app.services import note_files
-from app.services.note_files import first_page_text, is_note_file, megabytes, note_file, readable_first_page
+from app.services.note_files import is_note_file, megabytes, note_file, page_texts, readable_page_texts
 from tests.fakes import NOTE_TEXT, text_pdf
 from tests.large_notes import protected_pdf, secured_pdf, sized_pdf, unmappable_pdf
 from tests.word_documents import LEGACY_DOC, VISIT_DOCX_BLOCKS, docx_bytes
@@ -95,18 +95,18 @@ def test_a_file_over_the_limit_names_its_size_and_the_limit(monkeypatch):
     assert refused.value.message == "scan.pdf is too large: 2.1 MB, limit 1 MB"
 
 
-def test_page_one_of_a_password_protected_pdf_is_refused_in_plain_words():
+def test_the_pages_of_a_password_protected_pdf_are_refused_in_plain_words():
     with pytest.raises(Invalid) as refused:
-        readable_first_page("locked.pdf", protected_pdf())
+        readable_page_texts("locked.pdf", protected_pdf())
     assert refused.value.message == "locked.pdf is password protected; save it without a password"
 
 
-def test_page_one_of_a_pdf_secured_only_against_changes_is_read():
-    assert readable_first_page("secured.pdf", secured_pdf()) == NOTE_TEXT
+def test_the_pages_of_a_pdf_secured_only_against_changes_are_read():
+    assert [page.strip() for page in readable_page_texts("secured.pdf", secured_pdf())] == [NOTE_TEXT]
 
 
-def test_page_one_the_pdf_reader_cannot_finish_is_refused_as_unreadable_and_left_blank_for_intake():
+def test_a_pdf_the_reader_cannot_finish_is_refused_as_unreadable_and_has_no_pages_for_intake():
     with pytest.raises(Invalid) as refused:
-        readable_first_page("broken.pdf", unmappable_pdf())
+        readable_page_texts("broken.pdf", unmappable_pdf())
     assert refused.value.message == "broken.pdf is not a readable PDF"
-    assert first_page_text(unmappable_pdf()) == ""
+    assert page_texts(unmappable_pdf()) == ()

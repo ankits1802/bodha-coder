@@ -15,6 +15,7 @@ from app.adapters.guarded_http import OutboundHttp
 from app.adapters.image_models import build_image_model
 from app.adapters.messenger import build_messenger
 from app.adapters.object_store import S3ObjectStore
+from app.adapters.ocr_readers import build_page_reader
 from app.adapters.oidc import build_identity_providers
 from app.adapters.record_signers import build_record_signer
 from app.adapters.saml_fetch import HttpsMetadataSource
@@ -87,6 +88,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.billing_providers = build_billing_providers(settings)
     app.state.icd = await asyncio.to_thread(load_catalog)
     app.state.image_model = build_image_model(settings)
+    app.state.page_reader = build_page_reader(settings)
     app.state.text_model = build_text_model(settings)
     app.state.txt_resolver = DnsTxtResolver()
     app.state.metadata_source = HttpsMetadataSource()

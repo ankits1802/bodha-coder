@@ -124,7 +124,7 @@ def test_without_a_labelled_patient_the_file_name_patient_is_used():
 
 def test_a_whole_page_is_matched_and_its_confidence_is_the_weakest_of_provider_date_and_place():
     text = "Patient: Jonah Pike\nDate of service: 11/24/2026\nSeen by Dr. Haddad"
-    found = match_file(text, NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    found = match_file([text], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
     assert (found.provider.value, found.service_date.value, found.place.value, found.patient.value) == (
         "p-haddad",
         date(2026, 11, 24),
@@ -135,9 +135,9 @@ def test_a_whole_page_is_matched_and_its_confidence_is_the_weakest_of_provider_d
 
 
 def test_only_a_place_the_page_labels_counts_as_read():
-    labelled = match_file("Seen by Dr. Haddad. POS: 11", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    usual = match_file("Seen by Dr. Haddad", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    blank = match_file("Scanned page", NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    labelled = match_file(["Seen by Dr. Haddad. POS: 11"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    usual = match_file(["Seen by Dr. Haddad"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    blank = match_file(["Scanned page"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
     assert [(found.place.value, found.place_read) for found in (labelled, usual, blank)] == [
         ("11", True),
         ("31", False),
@@ -193,4 +193,47 @@ def test_a_file_name_names_a_patient_only_when_its_name_is_no_document_word_or_p
 
 def test_the_page_names_no_patient_from_a_file_named_for_the_document():
     facts = parse_note_filename("2026-11-25 - Office Visit - 99213.pdf")
-    assert match_file("Seen by Dr. Haddad", facts, PROVIDERS, PLACES, today=TODAY).patient.value is None
+    assert match_file(["Seen by Dr. Haddad"], facts, PROVIDERS, PLACES, today=TODAY).patient.value is None
+
+
+def test_later_pages_fill_only_what_page_one_leaves_empty_and_only_from_labels():
+    pages = [
+        "Progress note. Seen 11/02/2026 for a cough.",
+        "Vitals Date: 11/10/2026 Pulse 72",
+        "Patient: Jonah Pike\nDate of service: 11/24/2026\nElectronically signed by Omar Haddad, DO",
+    ]
+    found = match_file(pages, NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+    assert (found.provider.value, found.service_date.value, found.place.value, found.patient.value) == (
+        "p-haddad",
+        date(2026, 11, 24),
+        "31",
+        "Jonah Pike",
+    )
+    assert (found.provider.confidence, found.service_date.confidence, found.to_check) == (0.6, 0.95, ["provider"])
+
+
+def test_page_one_wins_and_a_later_page_gives_a_provider_by_npi_but_never_an_unlabelled_date():
+    told = match_file(
+        [
+            "Date of service: 11/20/2026 Seen by Elena Varga, MD",
+            "Date of service: 11/24/2026 Omar Haddad, DO co-signed",
+        ],
+        NO_FACTS,
+        PROVIDERS,
+        PLACES,
+        today=TODAY,
+    )
+    by_npi = match_file(
+        ["Office visit", "Labs drawn 11/10/2026. NPI 1234567893"], NO_FACTS, PROVIDERS, PLACES, today=TODAY
+    )
+    assert (told.provider.value, told.provider.confidence, told.service_date.value) == (
+        "p-varga",
+        0.9,
+        date(2026, 11, 20),
+    )
+    assert (by_npi.provider.value, by_npi.provider.confidence, by_npi.service_date.value, by_npi.place.value) == (
+        "p-varga",
+        0.99,
+        None,
+        "11",
+    )

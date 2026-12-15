@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass
 
 from app.adapters.object_store import ObjectStore
-from app.adapters.pdf_text import DocumentProtected, DocumentUnreadable, read_first_page_text
+from app.adapters.pdf_text import DocumentProtected, DocumentUnreadable, read_page_texts
 from app.adapters.word_note import DOCX_SUFFIX, DOCX_TYPE, WordRefused, is_word_container, word_note_pdf
 from app.core.config import MEGABYTE, get_settings
 from app.core.errors import Invalid
@@ -24,11 +24,11 @@ __all__ = [
     "ServedDocument",
     "check_pdf",
     "check_size",
-    "first_page_text",
     "is_note_file",
     "megabytes",
     "note_file",
-    "readable_first_page",
+    "page_texts",
+    "readable_page_texts",
     "read_note_file",
     "served_pdf",
 ]
@@ -78,16 +78,16 @@ async def read_note_file(name: str, data: bytes) -> NoteFile:
     return await asyncio.to_thread(note_file, name, data)
 
 
-def first_page_text(data: bytes) -> str:
+def page_texts(data: bytes) -> tuple[str, ...]:
     try:
-        return read_first_page_text(data)
+        return read_page_texts(data)
     except DocumentUnreadable:
-        return ""
+        return ()
 
 
-def readable_first_page(name: str, data: bytes) -> str:
+def readable_page_texts(name: str, data: bytes) -> tuple[str, ...]:
     try:
-        return read_first_page_text(data)
+        return read_page_texts(data)
     except DocumentProtected as error:
         raise Invalid(f"{name} {PDF_PROTECTED}") from error
     except DocumentUnreadable as error:

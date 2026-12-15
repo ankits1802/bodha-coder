@@ -11,6 +11,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from app.adapters.development_signer import DevelopmentRecordSigner
+from app.adapters.fake_ocr import FakePageReader
 from app.adapters.oidc_providers import PROVIDER_NAMES
 from app.adapters.stripe_billing import STRIPE
 from app.core.config import get_settings
@@ -68,6 +69,7 @@ async def harness(icd_catalog) -> AsyncIterator[Harness]:
     providers = {name: FakeProvider(name) for name in PROVIDER_NAMES}
     app.state.store, app.state.messenger, app.state.icd = store, messenger, icd_catalog
     app.state.signer, app.state.image_model = DevelopmentRecordSigner(), image_model
+    app.state.page_reader = FakePageReader()
     app.state.identity_providers = providers
     billing = {STRIPE: FakeBillingProvider(STRIPE)}
     app.state.billing_providers = billing

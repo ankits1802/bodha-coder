@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
+from app.adapters.ocr import PageReader
 from app.codes.billing_codes import parse_note_filename
 from app.codes.service_dates import service_date_gap
 from app.core.errors import AppError, Invalid
@@ -19,8 +20,9 @@ from app.models import Note, Practice
 from app.services.intake import ALREADY_UPLOADED, arrival_name
 from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
-from app.services.note_files import ONLY_NOTE_FILES, first_page_text
+from app.services.note_files import ONLY_NOTE_FILES, page_texts
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
+from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file
 from app.services.upload_preview import active_places, active_providers
 from app.services.uploads import (
@@ -86,11 +88,18 @@ class Directory:
 
 
 async def deliver_attachments(
-    db: AsyncSession, store: ObjectStore, practice: Practice, attachments: Sequence[Attachment], *, today: date
+    db: AsyncSession,
+    store: ObjectStore,
+    practice: Practice,
+    attachments: Sequence[Attachment],
+    *,
+    today: date,
+    reader: PageReader | None = None,
 ) -> list[FileOutcome]:
     providers, places = await active_providers(db, practice.id), await active_places(db)
     directory = Directory(providers, places, intake_config(practice), today, payer_refs(practice))
-    placed = [await _place(attachment, directory) for attachment in attachments]
+    scanner = page_scanner(reader)
+    placed = [await _place(attachment, directory, scanner) for attachment in attachments]
     ready = [item for item in placed if item.plan is not None]
     if not ready:
         return [_outcome(item, None, {}) for item in placed]
@@ -121,7 +130,7 @@ def plan_for(match: FileMatch, config: IntakeConfig) -> tuple[UploadPlan | None,
     return UploadPlan(match.provider.value, match.service_date.value, place, config.visit_type), None
 
 
-async def _place(attachment: Attachment, directory: Directory) -> PlacedFile:
+async def _place(attachment: Attachment, directory: Directory, scanner: PageScanner | None) -> PlacedFile:
     sent = UploadFile(arrival_name(attachment.name or UNNAMED, attachment.data), attachment.data, None, None)
     if not attachment.is_note:
         return PlacedFile(sent, None, ONLY_NOTE_FILES)
@@ -132,9 +141,10 @@ async def _place(attachment: Attachment, directory: Directory) -> PlacedFile:
     problem = file_problem(file)
     if problem is not None:
         return PlacedFile(file, None, problem)
-    text = await asyncio.to_thread(first_page_text, file.data)
+    pages = await with_scanned_text(file.data, await asyncio.to_thread(page_texts, file.data), scanner)
+    text = "\n".join(pages)
     facts = parse_note_filename(attachment.name)
-    match = match_file(text, facts, directory.providers, directory.places, today=directory.today)
+    match = match_file(pages, facts, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
     payer = confident_payer(payer_in(text, directory.payers))
     return PlacedFile(replace(file, payer=payer), plan, reason)

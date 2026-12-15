@@ -22,7 +22,7 @@ from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.held_files import held_digests, unless_held
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, first_page_text, read_note_file
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, page_texts, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
@@ -328,7 +328,7 @@ async def _add_note(
 async def _visit_seen_before(db: AsyncSession, uploader: Uploader, plan: UploadPlan, file: UploadFile) -> bool:
     if uploader.source != UPLOAD_SOURCE or file.upload_anyway:
         return False
-    text = await asyncio.to_thread(first_page_text, file.data)
+    text = "\n".join(await asyncio.to_thread(page_texts, file.data))
     seen = seen_patient(text, conventional_patient(parse_note_filename(file.name), uploader.provider_names))
     visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date, uploader.project_id)
     return await visit_held(db, uploader.practice_id, visit)

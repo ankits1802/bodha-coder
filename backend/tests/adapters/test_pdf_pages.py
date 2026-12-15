@@ -6,7 +6,7 @@ from app.adapters.pdf_pages import page_count, pdf_pages
 from app.adapters.pdf_text import (
     DocumentProtected,
     DocumentUnreadable,
-    read_first_page_text,
+    read_page_texts,
     read_pdf_pages,
     read_pdf_text,
 )
@@ -43,17 +43,17 @@ def test_a_file_that_is_not_a_pdf_is_refused():
 def test_a_pdf_secured_only_against_changes_opens_without_a_password():
     secured = secured_pdf()
 
-    assert read_first_page_text(secured) == NOTE_TEXT
+    assert [page.strip() for page in read_page_texts(secured)] == [NOTE_TEXT]
     assert (read_pdf_text(secured).text, page_count(secured), pdf_pages(secured).count) == (NOTE_TEXT, 1, 1)
 
 
-@pytest.mark.parametrize("read", [read_first_page_text, read_pdf_text, page_count])
+@pytest.mark.parametrize("read", [read_page_texts, read_pdf_text, page_count])
 def test_a_pdf_that_needs_a_password_to_open_is_refused_as_protected_also_when_its_pages_are_counted(read):
     with pytest.raises(DocumentProtected):
         read(protected_pdf())
 
 
-@pytest.mark.parametrize("read", [read_first_page_text, read_pdf_text, read_pdf_pages, pdf_pages])
+@pytest.mark.parametrize("read", [read_page_texts, read_pdf_text, read_pdf_pages, pdf_pages])
 def test_a_page_the_pdf_reader_cannot_finish_refuses_only_that_file_as_unreadable(read):
     with pytest.raises(DocumentUnreadable) as refused:
         read(unmappable_pdf())

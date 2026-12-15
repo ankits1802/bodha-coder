@@ -134,6 +134,7 @@ line; their date is the commit that added them.
 | [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
 | [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label | 2026-12-15 | current |
 | [0126](0126-compact-note-header.md) | The note header folds to one line while the note or the findings scroll | 2026-12-16 | current |
+| [0127](0127-every-page-and-scans-before-upload.md) | Every page, and scanned pages, are read before upload | 2026-12-16 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

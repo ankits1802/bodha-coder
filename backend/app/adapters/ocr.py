@@ -16,6 +16,7 @@ __all__ = [
     "PageLines",
     "PageReader",
     "check_page_pdf",
+    "page_text",
 ]
 
 MAX_PAGE_BYTES = 10_000_000
@@ -60,3 +61,7 @@ def check_page_pdf(page_pdf: bytes) -> None:
         raise OcrRefused("the page is not a readable PDF") from error
     if pages != 1:
         raise OcrRefused(f"one page is read at a time, not {pages}")
+
+
+def page_text(lines: PageLines) -> str:
+    return "\n".join(" ".join(word.text for word in line) for line in lines)

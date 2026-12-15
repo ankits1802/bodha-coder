@@ -29,7 +29,7 @@ from app.services.note_files import (
     ONLY_NOTE_FILES,
     PDF_SUFFIX,
     PDF_TYPE,
-    first_page_text,
+    page_texts,
 )
 from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
 from app.services.uploads import UploadFile, UploadPlan, create_intake_upload, file_problem, received_file
@@ -251,7 +251,7 @@ async def _readable(sent: UploadFile) -> tuple[UploadFile, str | None]:
 
 
 async def _with_document_payer(file: UploadFile, payers: Sequence[PayerRef]) -> UploadFile:
-    text = await asyncio.to_thread(first_page_text, file.data)
+    text = "\n".join(await asyncio.to_thread(page_texts, file.data))
     return replace(file, payer=confident_payer(payer_in(text, payers)))
 
 
