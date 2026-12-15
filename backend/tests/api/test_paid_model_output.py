@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+import asyncio
+from dataclasses import dataclass, replace
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy import select, update
 
 from app.adapters.gemini_limits import ANSWER_TOO_LONG
-from app.ai.contracts import ModelReply
+from app.ai.contracts import ModelClient, ModelReply, ReviewInputs, ReviewOutcome
 from app.ai.errors import ModelRateLimited, ModelTooLong
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, AnalysisFailure, Note, utcnow
-from app.services.job_control import QUOTA_GIVEN_UP
+from app.services.job_control import QUOTA_GIVEN_UP, TIMED_OUT_REASON
 from app.worker import RateLimitPause, process_one
 from tests.api.spend_helpers import FLASH, flash_prices
 from tests.builders import analysis_deps, maintenance, practice_with_provider, upload_note
@@ -19,6 +22,23 @@ from tests.fakes import FailingReviewer
 QUOTA = "Gemini generate_content was over its quota (ClientError)."
 SPENT = ModelReply(text="", model=FLASH, input_tokens=12_000, output_tokens=2_500)
 SPENT_MICROUSD = 13_500
+
+
+@dataclass
+class OneReplyClient:
+    reply: ModelReply
+
+    async def generate(
+        self, prompt: str, *, schema: dict[str, Any] | None, pdf: bytes | None = None, system: str | None = None
+    ) -> ModelReply:
+        return self.reply
+
+
+class StalledReviewer:
+    async def __call__(self, client: ModelClient, inputs: ReviewInputs) -> ReviewOutcome:
+        await client.generate("review", schema=None)
+        await asyncio.sleep(10)
+        raise AssertionError("the read went on past its time limit")
 
 
 async def _queued(harness) -> str:
@@ -94,3 +114,20 @@ async def test_a_read_the_quota_has_refused_for_a_day_fails_on_its_next_refusal(
 
     analysis = await _analysis(note_id)
     assert (analysis.status, analysis.error) == ("failed", QUOTA_GIVEN_UP)
+
+
+async def test_a_read_cut_off_by_its_time_limit_still_records_what_its_finished_call_spent(
+    harness, icd_catalog, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "ai_job_timeout_seconds", 0.5)
+    note_id = await _queued(harness)
+    deps = replace(
+        analysis_deps(harness, icd_catalog, StalledReviewer(), prices=flash_prices()), client=OneReplyClient(SPENT)
+    )
+
+    assert await process_one(deps, get_settings()) is True
+
+    analysis = await _analysis(note_id)
+    assert (analysis.status, analysis.error, analysis.model) == ("queued", TIMED_OUT_REASON, FLASH)
+    assert (analysis.input_tokens, analysis.output_tokens, analysis.cost_microusd) == (12_000, 2_500, SPENT_MICROUSD)
+    assert await _failures(analysis.id) == [(TIMED_OUT_REASON, True)]

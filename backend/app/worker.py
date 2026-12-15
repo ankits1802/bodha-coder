@@ -7,7 +7,7 @@ import signal
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
@@ -20,6 +20,7 @@ from app.adapters.gemini import GeminiClient
 from app.adapters.object_store import S3ObjectStore
 from app.ai.contracts import ModelClient, ModelReply
 from app.ai.errors import ModelRateLimited, ModelUnavailable, spent_replies
+from app.ai.metering import MeteredClient
 from app.ai.review import review_note
 from app.codes.em import em_ladder
 from app.codes.icd import IcdCatalog, load_catalog
@@ -117,15 +118,17 @@ async def process_one(
         if claimed is None:
             return False
         claim = Claim(claimed.id, claimed.attempts, claimed.started_at)
+        metered = MeteredClient(deps.client)
         try:
-            await asyncio.wait_for(run_analysis(db, claimed, deps), timeout=settings.ai_job_timeout_seconds)
+            reading = run_analysis(db, claimed, replace(deps, client=metered))
+            await asyncio.wait_for(reading, timeout=settings.ai_job_timeout_seconds)
         except asyncio.CancelledError:
             await asyncio.shield(_hand_back(db, claim.analysis_id))
             raise
         except Exception as error:
             failure = classify_failure(error, claim.analysis_id, claim.attempts, settings, pause=pause)
             await db.rollback()
-            await _record_spent(db, claim.analysis_id, spent_replies(error), deps)
+            await _record_spent(db, claim.analysis_id, tuple(metered.spent) or spent_replies(error), deps)
             await _record_failure(db, claim, failure, settings)
             return True
         pause.clear()
