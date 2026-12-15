@@ -57,8 +57,8 @@ export function QuestionList({ questions, answers, onAnswer }: QuestionListProps
         <FoldChevron open={open} />
       </button>
       <div id={listId} hidden={!open} role="region" aria-label={RESPOND_TEXT.questions} className="border-t border-hairline">
-        {fixRuns(questions, (question) => question.listing).map((run) => {
-          const leadId = `${listId}-${run.items[0].key}`;
+        {fixRuns(questions, (question) => question.listing).map((run, index) => {
+          const leadId = `${listId}-${index}`;
           return (
             <QuestionRun key={run.items[0].key} lead={run.lead} leadId={leadId}>
               {run.items.map((question) => card(question, run.lead === null ? undefined : leadId))}

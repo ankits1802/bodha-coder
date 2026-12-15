@@ -282,6 +282,20 @@ def test_the_medical_necessity_line_carries_its_detail_unless_the_detail_names_b
 
 def test_within_a_section_the_listed_items_come_before_one_in_its_own_words():
     plain = {**SENT_GAP, "key": "written:p", "text": "Please document the stage of the CKD."}
-    asked = [OTHER_QUESTION, plain, SENT_FINDING, SENT_GAP]
+    anxiety = {
+        **SENT_GAP,
+        "key": "written:a",
+        "text": "Please document any further detail you can confirm about “Anxiety”.",
+        "topic": "Anxiety",
+        "fix_key": "gap-2",
+    }
+    asked = [OTHER_QUESTION, anxiety, plain, SENT_FINDING, SENT_GAP]
 
-    assert [item["key"] for item in ordered_questions(asked)] == ["written:g", "written:p", "written:f", "written:abc"]
+    ordered = ordered_questions(asked)
+
+    assert [item["key"] for item in ordered] == ["written:a", "written:g", "written:p", "written:f", "written:abc"]
+    assert [question_fix(item).listing for item in ordered[:3]] == [
+        FixListing(GAP_LEAD, "Anxiety"),
+        FixListing(GAP_LEAD, "CKD"),
+        None,
+    ]
