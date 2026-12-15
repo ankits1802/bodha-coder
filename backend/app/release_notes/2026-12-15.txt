@@ -1,0 +1,30 @@
+Bodha Assure: project rules working again, MEAT under Questions, and a review of everything from 14 December
+Hello from Bodha Assure. Project rules work again, and this release fixes what a review of the 14 December work found.
+
+Project rules
+A rule typed or dictated on a project is turned into checks again; on 15 December the model refused the request and the words were lost. A sentence that joins two conditions, such as "99214 with an exam under four systems", becomes one combined rule. Code ranges such as 99212-99215 are understood. A rule shows how many notes it could not check, a rule that is part of a combined rule cannot be removed on its own, and a closed project takes no new rules.
+
+Note review
+Audit readiness is its own tab again and also stays at the end of the Overview. MEAT for each condition also appears under Questions on To fix, as well as on CDI. "Needs a decision" now also lists billed code changes nobody has decided yet, including a visit level when Bodha suggests a different one. The addendum preview and the signed addendum list questions in the same order as To fix.
+
+Billed codes
+A visit code read from the note is no longer approved automatically or kept by sampling: a person confirms it first. The note is read more strictly: a code beside "last visit" or "next visit", or beside an unchecked box, is ignored. A note whose code a coder entered says so.
+
+Documentation measures
+The review of systems is counted by the systems it names, and flagged when it names one or none. An exam Bodha cannot count is shown as unknown rather than zero, and an exam of two systems or fewer is marked minimal.
+
+Review queue
+Back from a note in a bulk audit project returns to that project's queue. A link to a batch that has no notes in the view says so. A second upload by the same person on the same day is numbered ("· 2"). Voiding a batch first shows how many notes it will void.
+
+Bulk audit
+A note whose visit level could not be read says so, goes to a coder and offers Read again; it is never counted as level correct. A file with no billed codes now goes into a project limited to some codes and is listed under To check; after the read, a note billed only outside the project's codes is set aside, counted on the project, and can be restored. Upload complete names the files left out as outside the codes. A confirmed level in another visit family is billed lower or higher by its Medicare price. Two people confirming the same note at once no longer both succeed, and an upload into a project closed meanwhile says the project is closed. Search shows bulk audit notes only to admins, coders and compliance.
+
+Google Drive
+The button shows Google's own Drive logo. Files are picked one by one or several at a time; folders are not offered. A busy Google Drive is tried again before Bodha says so, and files larger than the upload limit are refused before they download.
+
+Reading
+The cost of a read that fails or runs out of time is kept. The signature check gives up after 45 seconds instead of waiting for the page to time out.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
