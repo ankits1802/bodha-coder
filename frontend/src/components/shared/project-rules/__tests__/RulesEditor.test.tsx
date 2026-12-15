@@ -1,12 +1,9 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { approveProjectRule, draftProjectRules, getProjectRules } from "@/lib/api/audits";
-import type { ProjectRule, ProjectRules } from "@/lib/api/types";
-import { RulesEditor, RulesPanel } from "../RulesEditor";
-import { useProjectRules } from "../useProjectRules";
-import type { SpeechRecognizer } from "../useDictation";
+import { RulesEditor } from "../RulesEditor";
+import { APPROVED, COMBINED, HIGH, NO_RULES, PROPOSED, REQUEST, SIGNATURE, rowOf } from "./ruleFixtures";
 
 vi.mock("@/lib/api/audits", () => ({
   getProjectRules: vi.fn(),
@@ -16,45 +13,10 @@ vi.mock("@/lib/api/audits", () => ({
   removeProjectRule: vi.fn(),
 }));
 
-const REQUEST = "Look for phone calls billed as visits. Note how long each call lasted.";
-const CHECKED = { unchecked: 0, part_of: [] };
-const HIGH: ProjectRule = { id: "rule-1", kind: "billed_code_in", params: { codes: ["99310"] }, source: "Look for phone calls billed as visits.", status: "proposed", hits: 0, ...CHECKED };
-const PROPOSED: ProjectRules = { rules: [HIGH], approved: 0, proposed: 1 };
-const APPROVED: ProjectRules = { rules: [{ ...HIGH, status: "approved", hits: 12 }], approved: 1, proposed: 0 };
-const SIGNATURE: ProjectRule = { ...HIGH, id: "rule-2", kind: "required_element_absent", params: { element: "signature" } };
-const COMBINED: ProjectRule = { ...HIGH, id: "rule-3", kind: "all_of", params: { rule_ids: ["rule-1", "rule-2"] } };
-
-let recognizers: SpeechRecognizer[] = [];
-
-class FakeRecognizer {
-  continuous = false;
-  interimResults = false;
-  lang = "";
-  onresult = null;
-  onend = null;
-  onerror = null;
-  constructor() {
-    recognizers.push(this as unknown as SpeechRecognizer);
-  }
-  start() {}
-  stop() {}
-}
-
-function rowOf(title: string): HTMLElement {
-  const row = screen.getAllByText(title)[0]?.closest("li");
-  if (!row) throw new Error(`no row for ${title}`);
-  return row;
-}
-
 beforeEach(() => {
-  recognizers = [];
-  vi.mocked(getProjectRules).mockReset().mockResolvedValue({ rules: [], approved: 0, proposed: 0 });
+  vi.mocked(getProjectRules).mockReset().mockResolvedValue(NO_RULES);
   vi.mocked(draftProjectRules).mockReset();
   vi.mocked(approveProjectRule).mockReset();
-});
-
-afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
 });
 
 describe("RulesEditor", () => {
@@ -128,69 +90,4 @@ describe("RulesEditor", () => {
     expect(screen.getByText("Not checked on 3 notes")).toBeInTheDocument();
   });
 
-  it("offers Dictate only where the browser can take speech", async () => {
-    const { unmount } = render(<RulesEditor projectId="project-3" />);
-    await screen.findByText("No rules yet");
-    expect(screen.queryByRole("button", { name: "Dictate" })).not.toBeInTheDocument();
-    unmount();
-
-    (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognizer;
-    render(<RulesEditor projectId="project-4" />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Dictate" })).toBeInTheDocument());
-  });
-
-  it("says why dictation stopped when the browser refuses the microphone", async () => {
-    (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognizer;
-    render(<RulesEditor projectId="project-8" />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Dictate" }));
-
-    act(() => recognizers[0]?.onerror?.({ error: "not-allowed" }));
-
-    expect(screen.getByText("Bodha can't use the microphone. Allow it for this site and try again.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dictate" })).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("keeps every dictated word past the limit and asks to shorten it instead of cutting the end", async () => {
-    (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognizer;
-    render(<RulesEditor projectId="project-9" />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Dictate" }));
-    const spoken = "a".repeat(2001);
-
-    act(() => recognizers[0]?.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: spoken } }] }));
-
-    expect(screen.getByLabelText("What should Bodha look for?")).toHaveValue(spoken);
-    expect(screen.getByText("At most 2,000 characters; shorten it to turn it into rules")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn into rules" })).toBeDisabled();
-  });
-});
-
-function ClosablePanel() {
-  const state = useProjectRules("project-10");
-  const [open, setOpen] = useState(true);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(!open)}>
-        Toggle
-      </button>
-      {open ? <RulesPanel state={state} /> : null}
-    </>
-  );
-}
-
-describe("RulesPanel", () => {
-  it("keeps the request and what Bodha could not map while the drawer holding it is closed", async () => {
-    vi.mocked(draftProjectRules).mockResolvedValue({ rules: [], unmapped: [{ text: "Note how long each call lasted.", reason: "not_recorded" }] });
-    render(<ClosablePanel />);
-    const user = userEvent.setup();
-    await user.type(await screen.findByLabelText("What should Bodha look for?"), "Note how long each call lasted.");
-    await user.click(screen.getByRole("button", { name: "Turn into rules" }));
-    await screen.findByText("Note how long each call lasted. · A note doesn't record it in a way Bodha can check");
-    fireEvent.change(screen.getByLabelText("What should Bodha look for?"), { target: { value: "Flag 99310 visits." } });
-
-    await user.click(screen.getByRole("button", { name: "Toggle" }));
-    await user.click(screen.getByRole("button", { name: "Toggle" }));
-
-    expect(screen.getByLabelText("What should Bodha look for?")).toHaveValue("Flag 99310 visits.");
-    expect(screen.getByText("Note how long each call lasted. · A note doesn't record it in a way Bodha can check")).toBeInTheDocument();
-  });
 });
