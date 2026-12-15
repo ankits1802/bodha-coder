@@ -5,9 +5,11 @@ import json
 from httpx import Response
 from sqlalchemy import select
 
+from app.codes.billing_codes import Code
 from app.core.db import SessionFactory
 from app.models import AccessLog, Note
-from app.services.audit_scope import OUTSIDE_CODES, SET_ASIDE
+from app.services.analysis import request_analysis
+from app.services.audit_scope import OUTSIDE_CODES, SET_ASIDE, set_aside_outside_codes
 from tests.api.audit_helpers import SERVICE_DAY, project_id
 from tests.api.quality_helpers import read_as
 from tests.builders import Harness, Practice, marisol_report, patient_named, practice_with_provider, read_next_note
@@ -70,7 +72,8 @@ async def test_a_note_without_codes_whose_written_code_is_outside_the_project_is
     assert (detail["outside_codes"], detail["figures"]["total"], detail["figures"]["read"]) == (1, 2, 2)
     note = (await harness.client.get(f"/api/notes/{outside.id}", headers=practice.admin)).json()
     assert (note["note"]["voided"]["by"], note["note"]["voided"]["reason"]) == ("Bodha", OUTSIDE_CODES)
-    changes = [(row["old"], row["new"], row["reason"], row["by"]) for row in note["history"]["changes"]]
+    rows = note["history"]["changes"]
+    changes = [(row["old"], row["new"], row["reason"], row["by"]) for row in rows if row["field"] == "status"]
     assert changes == [("reading", "voided", OUTSIDE_CODES, None)]
     async with SessionFactory() as db:
         logged = (
@@ -90,6 +93,26 @@ async def test_an_admin_restores_a_note_set_aside_outside_the_codes_into_the_rev
     assert (note.status, note.voided_at, note.lane is not None) == ("ready", None, True)
     detail = (await harness.client.get(f"/api/audits/{project}", headers=practice.admin)).json()
     assert (detail["outside_codes"], detail["figures"]["total"]) == (0, 3)
+
+
+async def test_a_restored_note_read_again_and_a_note_not_being_read_are_never_set_aside(harness, icd_catalog):
+    practice, _, notes = await set_aside_project(harness, icd_catalog)
+    outside = notes["outside"].id
+    await harness.client.post(f"/api/notes/{outside}/restore", headers=practice.admin, json={"reason": "audit it"})
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, outside)
+        note.status = "queued"
+        await request_analysis(db, note, reason="restored")
+        await db.commit()
+
+    await read_next_note(harness, icd_catalog, read_as(marisol_report(), patient_named(1)))
+
+    assert (await notes_by_key())["outside"].status == "ready"
+    async with SessionFactory() as db:
+        audited = await db.get_one(Note, notes["inside"].id)
+        audited.status = "audited"
+        assert await set_aside_outside_codes(db, audited, (Code("99309", "CPT"),)) is False
+        await db.rollback()
 
 
 async def test_a_project_of_every_visit_keeps_a_note_whatever_code_it_is_written_with(harness, icd_catalog):

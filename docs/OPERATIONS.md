@@ -173,7 +173,7 @@ entry in `analyses.generation` has `schema_applied` false. The refused call cost
 fails the call ("Gemini rejected generate_content (HTTP 400)"), a 500 after its tries fails it as unavailable (the
 read is tried again as its next attempt), and a request the SDK refuses before sending logs `Gemini
 generate_content was refused by the SDK before it was sent (…)` as an error with the fields and error types and
-fails the call: that is a fault in `ai/bundle.bundle_schema` or the adapter, fixed by a release.
+fails the read for good ("Gemini generate_content was refused before it was sent (ValidationError)."): that is a fault in `ai/bundle.bundle_schema` or the adapter, fixed by a release.
 
 1. Count the reads that ran without the schema, by day:
 

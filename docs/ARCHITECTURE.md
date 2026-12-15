@@ -637,7 +637,8 @@ a transient error (429, 5xx, 408, 409, 425, a connection error) up to twice, wit
 call that timed out once only. A structured call is sent once more without the response schema only when Gemini
 answers HTTP 400 and its message names the schema (`gemini_failures.blames_schema`); any other 400, a 500 after its
 tries, or a request the SDK refuses before sending (a `ValueError` or pydantic `ValidationError`, logged as an error
-with the fields and error types only) fails the call. The fallback logs `Gemini schema-constrained call failed (HTTP
+with the fields and error types only, then raised as `ModelRequestRejected` without the SDK's error in its chain)
+fails the call. The fallback logs `Gemini schema-constrained call failed (HTTP
 400 INVALID_ARGUMENT: <Gemini's message>); retrying once without the schema` (`refusal_text`), never the request, and
 the `SchemaFallbacks` metric filter on the api, worker and reader log groups raises the `schema-fallback` alarm
 (`infra/tofu/modules/watch`). The answer format keeps to Google's documented rules (no empty enum value

@@ -200,9 +200,11 @@ async def test_a_request_the_sdk_refuses_before_sending_is_a_loud_error_and_neve
     client, models, _ = gemini(sdk_refusal(), answer("{}"))
     caplog.set_level(logging.WARNING, logger=GEMINI_LOGGER)
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ModelRequestRejected) as raised:
         await client.generate("Marisol Reyes, seen for hypertension", schema=SCHEMA)
 
+    assert str(raised.value) == "Gemini generate_content was refused before it was sent (ValidationError)."
+    assert (raised.value.__cause__, raised.value.__suppress_context__) == (None, True)
     assert len(models.calls) == 1
     logged = [(record.levelname, record.getMessage()) for record in caplog.records if record.name == GEMINI_LOGGER]
     assert logged == [

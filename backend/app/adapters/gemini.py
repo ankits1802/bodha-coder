@@ -143,7 +143,7 @@ class GeminiClient:
             translated = _model_error(error, name)
             if translated is None:
                 raise
-            raise translated from error
+            raise translated from _kept_cause(error)
 
     @asynccontextmanager
     async def _pdf_part(self, pdf: bytes | None) -> AsyncIterator[types.Part | None]:
@@ -246,7 +246,12 @@ def _model_error(error: Exception, name: str) -> ModelError | None:
         return ModelRequestRejected(f"Gemini rejected {name} (HTTP {error.code}).", status=error.code)
     if isinstance(error, ValueError):
         logger.error("Gemini %s was refused by the SDK before it was sent (%s)", name, refusal_text(error))
+        return ModelRequestRejected(f"Gemini {name} was refused before it was sent ({type(error).__name__}).")
     return None
+
+
+def _kept_cause(error: Exception) -> Exception | None:
+    return None if isinstance(error, ValueError) else error
 
 
 def _raise_if_refused(response: types.GenerateContentResponse, spent: ModelReply) -> None:

@@ -412,7 +412,8 @@ A review of bulk audit found these faults. Each is fixed here.
     (`audit_scope.set_aside_outside_codes`, called from `analysis._keep_read` after the findings and rules). A note
     whose codes are all outside is voided by Bodha: no user, reason "billed outside the project's codes", back to
     `ready` when an admin restores it (restoring now places a ready note that has no lane). A note that still has
-    no codes stays.
+    no codes stays. Only a note read from the queue is set aside, never one read again while approved, audited or
+    exported, and only once: a note an admin restored is kept by every later read.
   - `AuditProjectDetail.outside_codes` counts those notes, and the progress shows "N notes billed outside the
     project's codes, set aside".
 - **An audited level in another visit family was always Billed higher.** The outcome now compares the Medicare

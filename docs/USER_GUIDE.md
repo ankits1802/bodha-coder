@@ -651,7 +651,8 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    rules) are counted and
    left out. A file with no billed codes goes in and is listed under **To check**, where you can type its code; once
    read, a note whose written visit code is outside the project's codes is set aside, voided by Bodha with the reason
-   "billed outside the project's codes", counted under the project's progress bar, and an admin can **Restore** it.
+   "billed outside the project's codes", counted under the project's progress bar, and an admin can **Restore** it (it is then kept, even when read
+   again).
    A file already in the Review queue can still be read into a project,
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**, followed by the files left out with what you can do about them (**Keep** a

@@ -144,8 +144,10 @@ A review of reading found four more faults. Each is fixed here.
   and a request the SDK refused before sending was treated the same way. Now only an HTTP 400 whose message names
   the schema is sent again without it (`gemini_failures.blames_schema`). Any other 400 fails the call as
   `ModelRequestRejected`, and a 500 after its tries fails it as `ModelUnavailable`. An SDK `ValueError` or pydantic
-  `ValidationError` is logged as an error and raised. The log line names the fields and error types, never their
-  values (`refusal_text`). The fallback's warning starts with `SCHEMA_FALLBACK_WARNING`, and the watch module counts
+  `ValidationError` is logged as an error, naming the fields and error types, never their values (`refusal_text`).
+  The call then fails as `ModelRequestRejected` ("Gemini generate_content was refused before it was sent
+  (ValidationError).") with the SDK's error dropped from the chain (`raise … from None`), so its input never reaches
+  a traceback, Sentry or `analyses.error`. The read fails for good, as for any rejected request. The fallback's warning starts with `SCHEMA_FALLBACK_WARNING`, and the watch module counts
   it in the `SchemaFallbacks` metric (one log metric filter per api, worker and reader log group; the app module
   now outputs `log_groups`). The `schema-fallback` alarm notifies the alerts topic on the first one in five minutes.
   No plan or apply was run.
