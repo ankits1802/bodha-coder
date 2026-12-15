@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GoogleWindowError, type OpenPicker, type PickerSettings } from "@/lib/googleDrive/googlePicker";
 import { loadGoogle, type GoogleNamespace } from "@/lib/googleDrive/googleScripts";
 import { importFromDrive, type DriveImport } from "./driveImport";
@@ -37,6 +37,15 @@ export function useGoogleDrive(settings: PickerSettings | null | undefined, maxF
   const loading = useRef<Promise<GoogleNamespace> | null>(null);
   const attempts = useRef(0);
   const shownPicker = useRef<OpenPicker | null>(null);
+
+  useEffect(
+    () => () => {
+      attempts.current += 1;
+      shownPicker.current?.close();
+      shownPicker.current = null;
+    },
+    [],
+  );
 
   function warm(): Promise<GoogleNamespace> {
     if (!loading.current) {

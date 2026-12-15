@@ -74,14 +74,14 @@ function sortItems(items: DriveItem[], maxFileMb: number): Sorted {
 }
 
 function isPdf(item: DriveItem): boolean {
+  if (item.mimeType === GOOGLE_DOC_TYPE) return false;
   return item.mimeType === PDF_TYPE || item.name.toLowerCase().endsWith(PDF_SUFFIX);
 }
 
 function noteFileName(item: DriveItem): string {
   const name = item.name.replaceAll(PATH_SEPARATORS, SEPARATOR_STAND_IN);
-  const lowered = name.toLowerCase();
-  if (lowered.endsWith(PDF_SUFFIX) || lowered.endsWith(DOCX_SUFFIX)) return name;
-  return `${name}${isPdf(item) ? PDF_SUFFIX : DOCX_SUFFIX}`;
+  const suffix = isPdf(item) ? PDF_SUFFIX : DOCX_SUFFIX;
+  return name.toLowerCase().endsWith(suffix) ? name : `${name}${suffix}`;
 }
 
 function driveFile(item: DriveItem, content: BlobPart): File {

@@ -232,7 +232,10 @@ empty, and that the Picker's top edge sat above the window.
   `setTitle` and `setSelectableMimeTypes` were checked on the live `google.picker` the same day.
 - **The page holds still.** Google places the Picker for the window as it opens and leaves it there; the upload page
   scrolled under it by 157 px, carrying its top out of sight. The page's own scrolling is now off from the moment
-  the Picker is built until it answers, is closed, or fails to build.
+  the Picker is built until it answers, is closed, or fails to build, and comes back if the upload screen goes while
+  the Picker is open, which also closes it.
+- **A Google Docs file is always Word.** Its type decides, not its name: a Google Docs file named `scan.pdf` comes in
+  as `scan.pdf.docx`.
 
 ### Project rules after the review of 15 December
 

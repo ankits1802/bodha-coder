@@ -93,6 +93,32 @@ describe("Google Drive on the upload screen", () => {
     google.builders[0]?.answer({ action: "cancel" });
     await waitFor(() => expect(document.documentElement.style.overflow).toBe(""));
   });
+
+  it("lets the page scroll again and closes the Picker when the screen goes while it is open", async () => {
+    document.documentElement.style.overflow = "";
+    const google = installGoogle({ picked: null });
+    const { unmount } = render(<Harness picker={PICKER} onFiles={vi.fn()} />);
+
+    await pressDrive();
+    await waitFor(() => expect(google.builders[0]?.shown).toBe(true));
+    unmount();
+
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(google.builders[0]?.disposed).toBe(true);
+  });
+
+  it("brings a Google Docs file named like a PDF in as a Word file", async () => {
+    installGoogle({ picked: pickedDocs({ id: "doc-1", name: "SYNTHETIC scan.pdf", mimeType: GOOGLE_DOC }) });
+    answerWith({ [EXPORT_DOC]: () => bytes("PK synthetic") });
+    const onFiles = vi.fn();
+    render(<Harness picker={PICKER} onFiles={onFiles} />);
+
+    await pressDrive();
+
+    await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
+    const files: File[] = onFiles.mock.calls[0]?.[0] ?? [];
+    expect(files.map((file) => [file.name, file.type])).toEqual([["SYNTHETIC scan.pdf.docx", DOCX]]);
+  });
 });
 
 describe("Google Drive without its settings", () => {
