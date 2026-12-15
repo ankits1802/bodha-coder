@@ -162,8 +162,12 @@ upload always wins.
 - **A person confirms a code read from the note.** The model is given the filled code as billed, so its
   agreement is not independent, and a filled code that equals Bodha's level is placed as Matches the note.
   `billed_from_note.visit_code_from_note` (the note's `billed_source` is `note`) now keeps the note from automatic
-  approval (`auto_approval._eligible_but_for_the_visit`) and from sampling (`placement._kept_from_sampling`), so a
-  round never approves it unseen. `codes_edited` still means a person's edit, because the refill depends on it.
+  approval (`auto_approval._eligible_but_for_the_visit`) and from sampling (`placement._kept_from_sampling`).
+  Round approval asks again for each note (`round_approval._approvable`) and releases such a note as skipped,
+  because `notes.sampleable` is stored at placement and a note placed before this change can still hold true.
+  `codes_edited` still means a person's edit, because the refill depends on it. The same guard stops automatic
+  verdicts and rounds on audit-project notes. A person can still approve such a note, alone or with Approve
+  together.
   Notes Bodha approved automatically from a filled code between 14 and 15 December are not reopened by this
   change.
 - **The scanner refuses more.**
@@ -213,5 +217,5 @@ upload always wins.
   regenerated).
 - Tests: `backend/tests/codes/test_note_codes.py`, `tests/services/test_billed_from_note.py`,
   `tests/services/test_coder_checks.py`, `tests/api/test_billed_from_note.py`,
-  `tests/api/test_raise_never_auto_approved.py`; `frontend/src/features/note-review/__tests__/ProviderCodeCard.test.tsx`
+  `tests/api/test_raise_never_auto_approved.py`, `tests/api/test_round_approval.py`; `frontend/src/features/note-review/__tests__/ProviderCodeCard.test.tsx`
   and `FixLayout.test.tsx`.

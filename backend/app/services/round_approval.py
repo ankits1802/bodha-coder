@@ -13,6 +13,7 @@ from app.models import Note, Provider, utcnow
 from app.models.review_rounds import APPROVABLE, APPROVED, BILLED_LOWER, ReviewRound, RoundNote
 from app.services.approval import APPROVED_REASON, ROUND_STATEMENT, SHARED_ROUND_STATEMENT, Signing, approve_in_round
 from app.services.audit_log import record_activity
+from app.services.billed_from_note import visit_code_from_note
 from app.services.finding import VISIT_KIND
 from app.services.provider_channels import reachable_channel
 from app.services.provider_messages import send_now_safely
@@ -116,6 +117,8 @@ async def _approve_member(
 async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: RoundPlan) -> bool:
     same = note.current_analysis_id == member.analysis_id and note.level_group == plan.level_group
     if note.status != "ready" or not note.sampleable or not same or note.id in plan.held:
+        return False
+    if await visit_code_from_note(db, note.id):
         return False
     return not plan.asks_provider or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
 

@@ -1,11 +1,12 @@
 import json
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
-from app.models import SigningEvent
+from app.models import Note, SigningEvent
 from app.services import round_approval
 from app.services.approval import ROUND_STATEMENT, SHARED_ROUND_STATEMENT
+from tests.api.quality_helpers import matching_report, read_as
 from tests.api.review_helpers import text_only_provider, texts_off
 from tests.api.round_helpers import (
     GREEN,
@@ -19,7 +20,8 @@ from tests.api.round_helpers import (
     level_requests,
     orange_notes,
 )
-from tests.builders import invite_member, sign_in
+from tests.builders import SERVICE_DAY, invite_member, patient_named, read_next_note, sign_in, upload_note
+from tests.fakes import NOTE_TEXT
 
 CODER = "cora@lakeside.example.com"
 PROVIDER_EMAIL = "varga@clinic.example.com"
@@ -79,3 +81,31 @@ async def test_the_round_statement_says_the_approver_checked_the_sample_only_whe
 
     assert await _statements() == {SHARED_ROUND_STATEMENT}
     assert ROUND_STATEMENT != SHARED_ROUND_STATEMENT
+
+
+async def test_a_round_never_approves_a_note_whose_visit_code_was_read_from_its_text(harness, icd_catalog):
+    practice, ids = await green_notes(harness, icd_catalog, 5)
+    patient = patient_named(6)
+    uploaded = await upload_note(
+        harness,
+        practice,
+        file_name=f"{SERVICE_DAY} - {patient} - 99215 - Visit 6.pdf",
+        body=f"{NOTE_TEXT} Visit 6. CPT coded: 99215",
+        billed="",
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    await read_next_note(harness, icd_catalog, read_as(matching_report(), patient))
+    listing = await harness.client.get(f"/api/notes?batch={uploaded.json()['run_id']}", headers=practice.admin)
+    filled = listing.json()["items"][0]["id"]
+    async with SessionFactory() as db:
+        assert (await db.get_one(Note, filled)).sampleable is False
+        await db.execute(update(Note).where(Note.id == filled).values(sampleable=True))
+        await db.commit()
+    round_ = await draw(harness, practice, GREEN)
+    await check_all(harness, practice, round_)
+
+    approved = await approve_round(harness, practice, round_["id"])
+
+    assert approved["approved"] == sorted(ids)
+    async with SessionFactory() as db:
+        assert (await db.get_one(Note, filled)).status == "ready"
