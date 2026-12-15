@@ -5,6 +5,7 @@ import json
 import pytest
 from sqlalchemy import select
 
+from app.ai.contracts import ModelReply
 from app.core.db import SessionFactory
 from app.main import app
 from app.models.quality import AuditRuleDraft, AuditRuleHit
@@ -154,5 +155,33 @@ async def test_a_model_answer_bodha_cannot_read_answers_unavailable_and_keeps_no
     answer = await harness.client.post(f"{_rules(project)}/draft", headers=practice.admin, json={"text": REQUEST})
 
     assert answer.status_code == 503
+    async with SessionFactory() as db:
+        assert (await db.scalars(select(AuditRuleDraft))).all() == []
+
+
+async def test_a_free_text_answer_after_the_format_was_refused_says_try_again_instead_of_clearing_the_request(
+    harness, model
+):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+
+    class RefusedFormat(FakeModelClient):
+        async def generate(self, prompt, *, schema, pdf=None, system=None):
+            await super().generate(prompt, schema=schema, pdf=pdf, system=system)
+            return ModelReply(
+                text="Here are the checks I would run.",
+                model="fake-gemini",
+                input_tokens=1,
+                output_tokens=1,
+                schema_applied=False,
+            )
+
+    app.state.text_model = RefusedFormat(["unused"])
+    answer = await harness.client.post(f"{_rules(project)}/draft", headers=practice.admin, json={"text": REQUEST})
+
+    assert (answer.status_code, answer.json()["message"]) == (
+        503,
+        "Bodha could not turn this into rules just now; try again",
+    )
     async with SessionFactory() as db:
         assert (await db.scalars(select(AuditRuleDraft))).all() == []

@@ -44,6 +44,8 @@ async def draft_rules(
         answer, reply = await ask_for_rules(client, request)
     except (ModelError, ValueError) as error:
         raise Unavailable(DRAFT_FAILED) from error
+    if reply.schema_applied is False and not answer.rules and not answer.unmapped:
+        raise Unavailable(DRAFT_FAILED)
     costing = prices.costing([reply])
     draft = AuditRuleDraft(
         practice_id=project.practice_id,

@@ -51,7 +51,7 @@ no_check when none of these checks fits it."""
 
 
 class DraftedRule(BaseModel):
-    part: int = Field(ge=0, lt=MAX_PARTS)
+    part: int = Field(ge=0, le=MAX_PARTS - 1)
     kind: Literal[RULE_KINDS]
     count: int | None = Field(default=None, ge=1, le=len(EXAM_SYSTEMS))
     systems: list[Literal[EXAM_SYSTEMS]] = Field(default_factory=list, max_length=len(EXAM_SYSTEMS))
@@ -61,7 +61,7 @@ class DraftedRule(BaseModel):
 
 
 class UnmappedPart(BaseModel):
-    part: int = Field(ge=0, lt=MAX_PARTS)
+    part: int = Field(ge=0, le=MAX_PARTS - 1)
     reason: Literal[UNMAPPED_REASONS]
 
 
