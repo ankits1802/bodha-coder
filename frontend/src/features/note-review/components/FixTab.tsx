@@ -5,6 +5,7 @@ import { FIX_ORDER } from "@/components/shared/fixOrder";
 import { askableQuestions } from "@/components/shared/noteQuestions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
+import { meatRows } from "../cdiView";
 import { shownChoice } from "../decisionFlow";
 import { fixTally, noteFixes, type FixTally } from "../fixChoices";
 import { hasProviderNotes, providerNotes } from "../fixSections";
@@ -46,7 +47,7 @@ export function FixTab(props: ReviewTabProps) {
     toSend: askableQuestions(detail.findings, detail.requests).length,
   });
   const tools = hasQuestionTools(detail, questions, tally.toSend);
-  const listed = tally.total > 0 || hasProviderNotes(providerNotes(detail));
+  const listed = tally.total > 0 || hasProviderNotes(providerNotes(detail)) || meatRows(detail.findings).length > 0;
   return (
     <div className="flex flex-col gap-8">
       {listed ? (

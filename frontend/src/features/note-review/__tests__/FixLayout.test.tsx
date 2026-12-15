@@ -54,6 +54,22 @@ describe("To fix in the order the provider reads it", () => {
     expect(screen.getByRole("tab", { name: "To fix 1" })).toBeInTheDocument();
   });
 
+  it("opens Questions with MEAT for each condition, as CDI shows it, above Bodha's questions", () => {
+    const UNMET = finding({ key: "dx:I10", code_before: "I10", title: "Hypertension", detail: { meat: "No plan for the pressure.", status: "unsupported" } });
+    renderPanel([EM, QUERY, TAUGHT, UNMET], MET);
+    const questions = screen.getByRole("region", { name: "Questions" });
+    const meat = within(questions).getByRole("list", { name: "Monitor, evaluate, assess and treat for each condition" });
+    const conditions = within(meat).getAllByRole("listitem").map((row) => row.textContent ?? "");
+    expect(conditions).toHaveLength(2);
+    expect(conditions[0]).toContain("Type 2 diabetes with hyperglycemia");
+    expect(conditions[0]).toContain("Met");
+    expect(conditions[1]).toContain("Hypertension");
+    expect(conditions[1]).toContain("Not met");
+    expect(within(questions).getByRole("heading", { level: 4, name: "MEAT" })).toBeInTheDocument();
+    const order = [meat, within(questions).getAllByRole("list").at(-1)];
+    expect(order[0]?.compareDocumentPosition(order[1] as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("puts the provider's code, the suggested code and the difference beside the heading, with where the billed code came from", () => {
     renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "note" } as never });
     const card = screen.getByRole("group", { name: "Visit code" });

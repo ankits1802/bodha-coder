@@ -100,7 +100,7 @@ export function tabCounts(detail: TabSource, groups: ReviewGroups): Record<Revie
 function hasContent(detail: TabSource, groups: ReviewGroups, tab: ReviewTab): boolean {
   if (tab === "audit") return groups.audit.length > 0 || hasAuditChecks(detail.analysis?.audit);
   if (tab !== "fix") return true;
-  return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail));
+  return fixCount(detail, groups) > 0 || detail.requests.length > 0 || hasProviderNotes(providerNotes(detail)) || meatRows(detail.findings).length > 0;
 }
 
 export function shownTabs(detail: TabSource, groups: ReviewGroups, current: ReviewTab): ReviewTab[] {

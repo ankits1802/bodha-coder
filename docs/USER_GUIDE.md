@@ -394,7 +394,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
 - **To fix** lists everything the provider could fix, in the order the provider reads it: **Missing from the
   note**, **Medical necessity** (**Met**, with nothing under it, when the visit is medically necessary),
   **Specificity**, **Findings**, **Notes for the provider** (each condition's MEAT sentence for teaching, and
-  Bodha's **Suggested assessment and plan**, marked **Written by Bodha**) and **Questions** (Bodha's own). A
+  Bodha's **Suggested assessment and plan**, marked **Written by Bodha**) and **Questions** (MEAT for each
+  condition, as on CDI, then Bodha's own questions). A
   section with nothing in it is left out, and each opens as you scroll to it and stays open (at once when
   Reduce motion is on). Beside the heading, **Coded by provider** shows the billed visit code (red when billed
   higher) and where it came from, with **Suggested** and the difference; when neither the upload nor the note

@@ -6,7 +6,7 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import type { MeatRow, MeatState } from "../cdiView";
 import { markTone } from "../findings";
 import { REVIEW_TEXT } from "../strings";
-import { MajorHeading } from "./MajorHeading";
+import { MajorHeading, SubHeading } from "./MajorHeading";
 import { MeatMarks, MeatQuotes } from "./MeatElements";
 import { NoDetail } from "./NoDetail";
 import { QuoteList } from "./QuoteButton";
@@ -51,6 +51,16 @@ function Condition({ row }: { row: MeatRow }) {
   );
 }
 
+function MeatConditions({ rows }: { rows: MeatRow[] }) {
+  return (
+    <ul aria-label={WORDS.meatLabel} className="m-0 list-none border-b border-hairline p-0">
+      {rows.map((row) => (
+        <Condition key={row.finding.key} row={row} />
+      ))}
+    </ul>
+  );
+}
+
 export function MeatList({ rows }: { rows: MeatRow[] }) {
   const headingId = useId();
   return (
@@ -58,11 +68,22 @@ export function MeatList({ rows }: { rows: MeatRow[] }) {
       <MajorHeading id={headingId} aside={WORDS.meatAcross}>
         {WORDS.meat}
       </MajorHeading>
-      <ul aria-label={WORDS.meatLabel} className="m-0 list-none border-b border-hairline p-0">
-        {rows.map((row) => (
-          <Condition key={row.finding.key} row={row} />
-        ))}
-      </ul>
+      <MeatConditions rows={rows} />
+    </section>
+  );
+}
+
+export function MeatAmongQuestions({ rows }: { rows: MeatRow[] }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <SubHeading id={headingId} as="h4">
+          {WORDS.meat}
+        </SubHeading>
+        <span className="text-subhead text-secondary">{WORDS.meatAcross}</span>
+      </div>
+      <MeatConditions rows={rows} />
     </section>
   );
 }

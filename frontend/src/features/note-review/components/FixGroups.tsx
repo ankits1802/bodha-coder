@@ -3,13 +3,14 @@
 import type { ReactNode } from "react";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { FixGroup, FixSection as Section } from "@/lib/api/types";
-import { medicalNecessity } from "../cdiView";
+import { medicalNecessity, meatRows } from "../cdiView";
 import { fixesIn, noteFixes } from "../fixChoices";
 import { hasProviderNotes, providerNotes } from "../fixSections";
 import { REVIEW_TEXT } from "../strings";
 import type { ReviewTabProps } from "../tabProps";
 import { FixRow } from "./FixRow";
 import { FixSection } from "./FixSection";
+import { MeatAmongQuestions } from "./MeatList";
 import { ProviderNotesList } from "./ProviderNotesList";
 import { QuestionCard } from "./QuestionCard";
 
@@ -55,14 +56,20 @@ function NotesSection({ detail }: Pick<ReviewTabProps, "detail">) {
 
 function QuestionsSection({ detail, groups, decision }: ReviewTabProps) {
   const rows = groups.questions;
-  if (rows.length === 0) return null;
+  const meat = meatRows(detail.findings);
+  if (rows.length === 0 && meat.length === 0) return null;
   return (
-    <FixSection section="questions" aside={rows.length}>
-      <ItemList>
-        {rows.map((row) => (
-          <QuestionCard key={row.finding.key} finding={row.finding} decision={decision} texts={detail.texts} />
-        ))}
-      </ItemList>
+    <FixSection section="questions" aside={rows.length > 0 ? rows.length : null}>
+      <div className="flex flex-col gap-5">
+        {meat.length > 0 ? <MeatAmongQuestions rows={meat} /> : null}
+        {rows.length > 0 ? (
+          <ItemList>
+            {rows.map((row) => (
+              <QuestionCard key={row.finding.key} finding={row.finding} decision={decision} texts={detail.texts} />
+            ))}
+          </ItemList>
+        ) : null}
+      </div>
     </FixSection>
   );
 }

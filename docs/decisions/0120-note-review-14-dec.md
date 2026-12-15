@@ -108,3 +108,5 @@ systems in a word or two. The canvas of the call (Overview, To fix and CDI board
 ## Amended 2026-12-15
 
 The owner asked for Audit readiness in both places: its own tab again, between CDI and To fix, and the open section at the end of the Overview. Both show the same component (`AuditSection`, `alone` on the tab), and its decisions can be made on either. `?tab=audit` and old `risk` links now open the tab, so the Overview anchor and its scroll hook (`useAnchor`) are gone. The tab carries the audit items that hold approval in its dot, in the bad tone while a critical risk holds the note, and "Needs a decision" still points to the Overview section.
+
+The owner also asked for MEAT in both places: it stays on CDI, and the To fix tab's Questions section now opens with the same MEAT rows (`MeatAmongQuestions`, sharing `MeatConditions` with CDI's `MeatList`) above Bodha's questions, where the 14 December call put MEAT questions. Questions shows when a note has MEAT rows even with no question, and To fix lists its sections then.
