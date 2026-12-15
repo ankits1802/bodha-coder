@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { messageOf } from "@/lib/api/errors";
+import { ApiError, messageOf } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
 import { practiceDay } from "@/lib/dates";
@@ -10,6 +10,8 @@ import { useSession } from "@/lib/session/useSession";
 import type { UploadEntry } from "./uploadEntries";
 import type { RefusedFile } from "./uploadLimits";
 import { mergedResult, runOn, sendInChunks, sendingTotal, type SendRun } from "./uploadSending";
+
+export const PROJECT_CLOSED = "project_closed";
 
 export interface SendProgress {
   sent: number;
@@ -26,6 +28,7 @@ export interface UploadSending {
   progress: SendProgress | null;
   sent: UploadResult | null;
   error: string | null;
+  closed: boolean;
   send: (visitType: string, entries: UploadEntry[], projectId?: string | null) => Promise<SendOutcome>;
   clear: () => void;
 }
@@ -34,6 +37,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   const [progress, setProgress] = useState<SendProgress | null>(null);
   const [sent, setSent] = useState<UploadResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const total = useRef<UploadResult | null>(null);
   const refusals = useRef<RefusedFile[]>([]);
   const run = useRef<SendRun | null>(null);
@@ -77,6 +81,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
       return { complete: true, sent: total.current, refused: refusals.current };
     } catch (caught) {
       setError(messageOf(caught));
+      setClosed(caught instanceof ApiError && caught.code === PROJECT_CLOSED);
       return { complete: false, sent: total.current, refused: refusals.current };
     } finally {
       sending.current = null;
@@ -92,5 +97,5 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     setError(null);
   }
 
-  return { progress, sent, error, send, clear };
+  return { progress, sent, error, closed, send, clear };
 }

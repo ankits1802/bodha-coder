@@ -97,7 +97,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
           count={upload.count}
           canStart={upload.canStart && ready}
           pending={upload.starting}
-          error={sending.error}
+          error={sending.closed ? PROJECT_UPLOAD_TEXT.closed : sending.error}
           onStart={() => void start()}
           onReveal={reveal}
           startLabel={startLabel(upload.count)}

@@ -63,7 +63,7 @@ export function useProjectUpload(references: References, maxFileMb: number, scop
     scoped,
     attention: toCheck(files.entries, codes),
     count: includedEntries(scoped).length,
-    canStart: canStartUpload(scoped) && files.reading === 0,
+    canStart: canStartUpload(scoped) && files.reading === 0 && !sending.closed,
     starting,
     done,
     start,

@@ -9,8 +9,10 @@ from app.codes.billing_codes import parse_code_list
 from app.codes.icd import format_icd, is_icd_shaped
 from app.core.deps import Actor
 from app.core.plurals import counted
+from app.core.roles import AUDIT_REVIEWERS
 from app.core.text_search import LIKE_ESCAPE, contains_pattern, search_term
 from app.models import CodeSet, Note, Provider
+from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_access
 from app.services.worklists import summary
 
@@ -23,7 +25,7 @@ async def search_notes(db: AsyncSession, actor: Actor, text: str) -> list[dict[s
     query = (
         select(Note, Provider.name)
         .join(Provider, Provider.id == Note.provider_id)
-        .where(Note.practice_id == actor.practice_id, or_(*_matches(actor.practice_id, term)))
+        .where(Note.practice_id == actor.practice_id, or_(*_matches(actor.practice_id, term)), *_reachable(actor))
         .order_by(Note.service_date.desc(), Note.created_at.desc())
         .limit(SEARCH_LIMIT)
     )
@@ -31,6 +33,10 @@ async def search_notes(db: AsyncSession, actor: Actor, text: str) -> list[dict[s
     record_access(db, actor, SEARCHED, detail=counted(len(rows), "result"))
     await db.commit()
     return [summary(note, provider_name) for note, provider_name in rows]
+
+
+def _reachable(actor: Actor) -> list[ColumnElement[bool]]:
+    return [] if actor.role in AUDIT_REVIEWERS else [outside_audits()]
 
 
 def code_forms(term: str) -> set[str]:

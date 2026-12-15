@@ -145,7 +145,11 @@ async def test_a_closed_project_takes_no_more_notes_and_closing_is_recorded(harn
     again = await upload_into(harness, practice, project, {file_for(1): "99213"})
 
     assert (closed.json()["status"], closed.json()["state"]) == ("closed", "closed")
-    assert (again.status_code, again.json()["message"]) == (409, CLOSED_PROJECT)
+    assert (again.status_code, again.json()["error"], again.json()["message"]) == (
+        409,
+        "project_closed",
+        CLOSED_PROJECT,
+    )
     async with SessionFactory() as db:
         actions = set((await db.scalars(select(AccessLog.action))).all())
     assert {"created bulk audit project", "closed bulk audit project"} <= actions

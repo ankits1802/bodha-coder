@@ -5957,7 +5957,7 @@ export interface components {
             senders: components["schemas"]["IntakeSenderView"][];
         };
         ErrorResponse: {
-            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "plan_ended" | "sign_in_again" | "signature_required" | "sso_required";
+            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
             message: string;
         };
         EstimateLine: {

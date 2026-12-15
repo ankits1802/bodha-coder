@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, parse_code_list
 from app.core.deps import Actor
-from app.core.errors import Conflict, Forbidden, Invalid, NotFound
+from app.core.errors import Forbidden, Invalid, NotFound, ProjectClosed
 from app.core.roles import AUDIT_REVIEWERS, AUDITORS
 from app.models import Provider, utcnow
 from app.models.quality import AUDIT_CLOSED, AUDIT_NAME_LENGTH, AUDIT_OPEN, AuditProject
@@ -115,7 +115,7 @@ async def project_to_review(db: AsyncSession, actor: Actor, project_id: str) -> 
 async def open_project(db: AsyncSession, actor: Actor, project_id: str) -> AuditProject:
     project = await project_for(db, actor, project_id)
     if project.status != AUDIT_OPEN:
-        raise Conflict(CLOSED_PROJECT)
+        raise ProjectClosed(CLOSED_PROJECT)
     return project
 
 

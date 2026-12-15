@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { uploadNotes } from "@/lib/api/uploads";
 import { WORKING_EVENT } from "@/lib/session/idle";
-import { useUploadSending, type SendOutcome } from "../useUploadSending";
+import { PROJECT_CLOSED, useUploadSending, type SendOutcome } from "../useUploadSending";
 import { acceptedAll, held, sendableEntry } from "./uploadFixtures";
 
 vi.mock("@/lib/api/uploads", async (original) => ({ ...(await original<typeof import("@/lib/api/uploads")>()), uploadNotes: vi.fn() }));
@@ -25,6 +25,7 @@ describe("useUploadSending", () => {
       await result.current.send(VISIT, DAY);
     });
     expect(result.current.error).toBe("The upload run was closed");
+    expect(result.current.closed).toBe(false);
 
     const later = held();
     send.mockImplementationOnce(async (form) => {
@@ -46,6 +47,20 @@ describe("useUploadSending", () => {
     expect(runs).toHaveLength(3);
     expect(new Set(runs).size).toBe(1);
     expect(String(runs[0])).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+
+  it("marks the project closed when the server refuses a send because the project was closed while files went up", async () => {
+    vi.mocked(uploadNotes)
+      .mockImplementationOnce(async (form) => acceptedAll(form))
+      .mockRejectedValueOnce(new ApiError(409, PROJECT_CLOSED, "this project is closed; start a new project to read more notes"));
+    const { result } = renderHook(() => useUploadSending(vi.fn(), vi.fn()));
+    let outcome: SendOutcome = { complete: true, sent: null, refused: [] };
+
+    await act(async () => {
+      outcome = await result.current.send(VISIT, DAY, "project-1");
+    });
+
+    expect([outcome.complete, outcome.sent?.accepted.length, result.current.closed]).toEqual([false, 25, true]);
   });
 
   it("tells the idle timer the page is working each time a request is answered", async () => {

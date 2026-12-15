@@ -1,3 +1,4 @@
+from tests.api.audit_helpers import project_id, read_audit_note
 from tests.builders import DOCUMENTED, invite_member, practice_with_provider, reviewed_note, sign_in
 
 
@@ -48,3 +49,19 @@ async def test_search_needs_two_characters_and_a_note_reading_role(harness, icd_
     short = await harness.client.get("/api/search", headers=practice.admin, params={"q": " m "})
     assert short.status_code == 422
     assert (await harness.client.get("/api/search", headers=viewer, params={"q": "marisol"})).status_code == 403
+
+
+async def test_search_finds_a_bulk_audit_note_only_for_the_roles_that_review_audits(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    note_id = await read_audit_note(harness, practice, icd_catalog, project, 1)
+    for role in ("coder", "compliance", "cdi", "biller"):
+        email = f"{role}@lakeside.example.com"
+        await invite_member(harness, practice, name=f"Test {role.title()}", email=email, role=role)
+    found = {
+        role: await _found(harness, await sign_in(harness.client, f"{role}@lakeside.example.com"), "99215")
+        for role in ("coder", "compliance", "cdi", "biller")
+    }
+    found["admin"] = await _found(harness, practice.admin, "99215")
+
+    assert found == {"coder": [note_id], "compliance": [note_id], "cdi": [], "biller": [], "admin": [note_id]}

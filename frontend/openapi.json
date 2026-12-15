@@ -8306,6 +8306,7 @@
               "server_error",
               "unavailable",
               "plan_ended",
+              "project_closed",
               "sign_in_again",
               "signature_required",
               "sso_required"

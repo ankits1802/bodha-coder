@@ -12,7 +12,13 @@ CODE_BY_STATUS = {
     500: "server_error",
     503: "unavailable",
 }
-CODE_STATUS_EXTRAS = {"plan_ended": 403, "sign_in_again": 403, "signature_required": 409, "sso_required": 403}
+CODE_STATUS_EXTRAS = {
+    "plan_ended": 403,
+    "project_closed": 409,
+    "sign_in_again": 403,
+    "signature_required": 409,
+    "sso_required": 403,
+}
 ERROR_CODES = (*CODE_BY_STATUS.values(), *CODE_STATUS_EXTRAS)
 SERVER_ERROR_MESSAGE = "something went wrong on our side; try again"
 
@@ -48,6 +54,10 @@ class Conflict(AppError):
 
 class SignatureRequired(Conflict):
     code = "signature_required"
+
+
+class ProjectClosed(Conflict):
+    code = "project_closed"
 
 
 class Invalid(AppError):
