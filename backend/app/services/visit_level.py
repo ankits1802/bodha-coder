@@ -20,7 +20,7 @@ from app.codes.em import (
 )
 from app.codes.mdm import ELEMENT_NAMES, ELEMENTS
 from app.services.em_evidence import EvidenceCount, count_evidence, counted_labels
-from app.services.finding import SEVERE_AUDIT, VISIT_KIND, Finding
+from app.services.finding import LEVEL_UNREAD, SEVERE_AUDIT, UNREAD_LEVEL_TITLE, VISIT_KIND, Finding
 from app.services.finding_why import visit_why
 from app.services.level_card import TIME_ELEMENT, level_gaps, level_rows, verdict_for
 from app.services.level_tables import LevelBasis, checklist_marks, level_recommendation
@@ -34,17 +34,20 @@ __all__ = [
     "RAIL_MDM",
     "RAIL_TIME",
     "UNCONFIRMED_TITLE",
+    "UNREAD_LEVEL_REASONING",
     "SupportedLevel",
     "billed_visit",
     "em_finding",
     "has_critical_risk",
     "supported_level",
+    "unread_visit",
     "visit_reasoning",
 ]
 
 LEAD_DIRECTIONS = ("lower", "raise", "replace")
 KEEPING_ACTIONS = ("keep", "not_applicable", "raise")
 UNCONFIRMED_TITLE = "Visit level could not be confirmed"
+UNREAD_LEVEL_REASONING = "Bodha could not read the visit level. Read it again or keep the billed level with a reason."
 NO_EVIDENCE = "the note has no problem with a verified assessment and no verified total time on the date of service."
 RAIL_MDM = "mdm"
 RAIL_TIME = "time"
@@ -123,6 +126,18 @@ def em_finding(
     code_after = level.code if action != "review" else None
     return Finding(
         VISIT_KIND, VISIT_KIND, action, title or "", reasoning, billed_em, code_after, evidence, None, detail, default
+    )
+
+
+def unread_visit(billed: tuple[Code, ...]) -> Finding:
+    return Finding(
+        VISIT_KIND,
+        VISIT_KIND,
+        "review",
+        UNREAD_LEVEL_TITLE,
+        UNREAD_LEVEL_REASONING,
+        code_before=billed_visit(billed),
+        detail={LEVEL_UNREAD: True},
     )
 
 

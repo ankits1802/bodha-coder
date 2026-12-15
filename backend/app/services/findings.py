@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date
 from typing import Any
@@ -24,7 +24,7 @@ from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, claim
 from app.services.section_findings import audit_findings, cdi_findings, mips_findings, section_data
 from app.services.telehealth_visits import telehealth_visit, with_setting_reason
-from app.services.visit_level import em_finding
+from app.services.visit_level import em_finding, unread_visit
 
 __all__ = [
     "Finding",
@@ -44,6 +44,7 @@ def build_findings(
     *,
     encounter: Encounter | None = None,
     templated_time: bool = False,
+    failed_sections: Collection[str] = (),
 ) -> list[Finding]:
     verdicts = {item.code.upper(): item for item in (report.code_review.items if report.code_review else [])}
     findings: list[Finding] = []
@@ -64,7 +65,9 @@ def build_findings(
         )
         findings[0] = with_visit_type_reason(with_setting_reason(findings[0], report.em, setting), setting, em)
         timing = additions.visit_time(em, findings[0])
-    visit = findings[0] if findings else None
+    elif VISIT_KIND in failed_sections:
+        findings.append(unread_visit(billed))
+    visit = findings[0] if report.em is not None else None
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
     if report.diagnoses is not None:

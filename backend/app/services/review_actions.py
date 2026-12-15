@@ -21,6 +21,7 @@ from app.services.billed_from_note import code_waiting_in_note
 from app.services.code_sets import EDITED_BY_PERSON
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
+from app.services.finding import VISIT_KIND
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
@@ -39,12 +40,14 @@ RETRY_LIMIT = 500
 PAYER_READ = "payer"
 PROMPT_READ = "prompt"
 NOTE_CODE_READ = "billed code in note"
+LEVEL_READ = "visit level"
 OVERRIDE_ACTION = "override reason"
 BILLED_REASON = "billed_codes"
 READ_AGAIN_ACTIONS = {
     PAYER_READ: "read again with payer",
     PROMPT_READ: "read again with the current prompt",
     NOTE_CODE_READ: "read again with the code in the note",
+    LEVEL_READ: "read again for the visit level",
 }
 
 
@@ -205,6 +208,7 @@ async def _rederive(db: AsyncSession, note: Note, current: Analysis, billed: tup
         icd.for_service_date(note.service_date),
         encounter=await encounter_of(db, note),
         templated_time=await is_templated_time(db, note.id),
+        failed_sections=current.context.get("failed_sections", ()),
     )
     patterns = await pattern_findings(db, note, derived, billed, at=utcnow())
     drafted = await kept_outside_ai(db, current, derived)
@@ -237,6 +241,8 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
         return PROMPT_READ
     if await code_waiting_in_note(db, note.id):
         return NOTE_CODE_READ
+    if analysis is not None and VISIT_KIND in analysis.context.get("failed_sections", ()):
+        return LEVEL_READ
     raise Conflict("the payor has not changed since this note was read")
 
 

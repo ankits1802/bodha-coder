@@ -29,7 +29,15 @@ from app.adapters.mail_headers import MailSender
 from app.adapters.oidc import ProviderIdentity
 from app.adapters.oidc_providers import IdentityRefused, provider_label
 from app.adapters.sftp import LinkRefused, RemoteFile, SftpTarget
-from app.ai.contracts import ModelClient, ModelReply, ModelRequest, ReviewInputs, ReviewOutcome, ReviewReport
+from app.ai.contracts import (
+    ModelClient,
+    ModelReply,
+    ModelRequest,
+    ReviewInputs,
+    ReviewOutcome,
+    ReviewReport,
+    Section,
+)
 
 PNG_MAGIC = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 INK = bytes([0, 0, 0])
@@ -319,10 +327,17 @@ class ScriptedReviewer:
     calls: list[ReviewInputs] = field(default_factory=list)
     requests: tuple[ModelRequest, ...] = ()
     replies: tuple[ModelReply, ...] = ()
+    failed_sections: frozenset[Section] = frozenset()
 
     async def __call__(self, client: ModelClient, inputs: ReviewInputs) -> ReviewOutcome:
         self.calls.append(inputs)
-        return ReviewOutcome(report=self.report, prompt_version="test", replies=self.replies, requests=self.requests)
+        return ReviewOutcome(
+            report=self.report,
+            prompt_version="test",
+            replies=self.replies,
+            requests=self.requests,
+            failed_sections=self.failed_sections,
+        )
 
 
 def text_pdf(text: str, *, font: bytes = HELVETICA, more: Sequence[bytes] = ()) -> bytes:

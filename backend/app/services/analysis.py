@@ -210,7 +210,12 @@ async def _keep_read(
     templated = await is_templated_time(db, note.id)
     encounter = await encounter_of(db, note)
     findings = build_findings(
-        outcome.report, billing.codes, read.release, encounter=encounter, templated_time=templated
+        outcome.report,
+        billing.codes,
+        read.release,
+        encounter=encounter,
+        templated_time=templated,
+        failed_sections=outcome.failed_sections,
     )
     patterns = await pattern_findings(db, note, analysis, billing.codes, at=utcnow())
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)

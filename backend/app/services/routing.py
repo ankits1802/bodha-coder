@@ -6,7 +6,15 @@ from dataclasses import dataclass, replace
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.services.finding import CODE_CHANGE_ACTIONS, SEVERE_AUDIT, VISIT_KIND, Finding, is_pattern_risk
+from app.services.finding import (
+    CODE_CHANGE_ACTIONS,
+    SEVERE_AUDIT,
+    UNREAD_LEVEL_TITLE,
+    VISIT_KIND,
+    Finding,
+    is_level_unread,
+    is_pattern_risk,
+)
 
 __all__ = [
     "ACCEPTING_CHOICES",
@@ -152,6 +160,8 @@ def _compliance_placement(flagged: bool, gap: int) -> Placement:
 
 
 def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
+    if em is not None and is_level_unread(em):
+        return UNREAD_LEVEL_TITLE
     if em is not None and em.action == "lower":
         return "Billed too high"
     if em is not None and em.action == "raise":
