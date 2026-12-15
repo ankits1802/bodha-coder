@@ -64,7 +64,7 @@ def price_table() -> CTE:
     return select(
         func.unnest(literal([row.code for row in rows], ARRAY(String))).label("code"),
         func.unnest(literal([row.setting for row in rows], ARRAY(String))).label("setting"),
-        func.unnest(literal([row.day for row in rows], ARRAY(Date))).label("day"),
+        cast(func.unnest(literal([row.day for row in rows], ARRAY(Date))), Date).label("day"),
         func.unnest(literal([row.amount for row in rows], ARRAY(AMOUNT))).label("amount"),
     ).cte(PRICE_TABLE)
 

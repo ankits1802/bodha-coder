@@ -3,10 +3,12 @@ from __future__ import annotations
 import csv
 import io
 
+from sqlalchemy import select
+
 from app.ai.contracts import ReviewReport
 from app.codes.billing_codes import Code
 from app.core.db import SessionFactory
-from app.models import Note
+from app.models import Note, User
 from app.services.audit_verdicts import Verdict, record_verdict
 from app.services.audit_workbook import REPORT_COLUMNS
 from app.services.claim_snapshots import Approver
@@ -16,7 +18,7 @@ from tests.builders import Harness, Practice, practice_with_provider
 from tests.em_reports import em_at
 
 DAY_2025 = "2025-06-11"
-CODER = Approver(None, "Casey Coder", "coder")
+ADMIN_EMAIL = "admin@lakeside.example.com"
 
 
 def read_at(code: str) -> ReviewReport:
@@ -32,8 +34,10 @@ async def confirmed_at(harness: Harness, practice: Practice, icd_catalog, projec
     )
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)
+        admin = (await db.scalars(select(User).where(User.email == ADMIN_EMAIL))).one()
         codes = (Code(confirmed, "CPT"), Code("I10", "ICD-10"))
-        await record_verdict(db, note, codes, [], by=CODER, verdict=Verdict("approved"))
+        by = Approver(admin.id, admin.name, "admin")
+        await record_verdict(db, note, codes, [], by=by, verdict=Verdict("approved"))
         await db.commit()
     return note_id
 
