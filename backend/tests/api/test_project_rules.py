@@ -55,7 +55,7 @@ async def test_the_draft_proposes_catalogue_rules_names_what_it_cannot_check_and
     assert drafted["unmapped"] == [{"text": "Note how long each call lasted.", "reason": "not_recorded"}]
     async with SessionFactory() as db:
         [draft] = (await db.scalars(select(AuditRuleDraft))).all()
-    assert (draft.text, draft.input_tokens, draft.output_tokens, draft.text_model) == (REQUEST, 100, 50, "fake-gemini")
+    assert (draft.text, draft.input_tokens, draft.output_tokens, draft.model) == (REQUEST, 100, 50, "fake-gemini")
     assert draft.cost_microusd is None
 
 

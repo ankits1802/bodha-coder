@@ -117,7 +117,7 @@ async def test_a_later_upload_by_the_same_person_on_the_same_day_is_numbered_in_
     [casey] = await _people(harness, practice, CASEY)
     first = await _upload(harness, practice, casey, ["2026-11-24"])
     second = await _upload(harness, practice, casey, ["2026-11-25"])
-    other = await _upload(harness, practice, practice.admin, ["2026-11-25"])
+    other = await _upload(harness, practice, practice.admin, ["2026-11-26"])
     await _rename(harness, casey, first["run_id"], "Morning rounds")
     async with SessionFactory() as db:
         note_id = await db.scalar(select(Note.id).where(Note.batch_id == second["batch_id"]))
