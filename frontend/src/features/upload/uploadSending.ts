@@ -15,6 +15,16 @@ export interface ChunkSender {
   wait?: Wait;
 }
 
+export interface SendRun {
+  id: string;
+  sent: number;
+  day: string;
+}
+
+export function runOn(current: SendRun | null, day: string, newId: () => string): SendRun {
+  return current?.day === day ? current : { id: newId(), sent: 0, day };
+}
+
 export const NOTHING_SENT: UploadResult = { batch_id: null, batch_ids: [], run_id: null, accepted: [], duplicates: [], same_visits: [], outside_codes: [] };
 
 export function mergedResult(earlier: UploadResult | null, next: UploadResult): UploadResult {

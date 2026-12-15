@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/ui/BackLink";
 import type { BatchRef, EmAction, NoteDetail } from "@/lib/api/types";
-import { PROJECT_PARAM, queueBatchPath } from "@/lib/paths";
+import { queueBatchPath } from "@/lib/paths";
 import { readAgainReason, type ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
 import { AuditLine } from "./AuditLine";
@@ -25,16 +25,16 @@ function emActionOf(detail: NoteDetail): EmAction | null {
   return action ? (action as EmAction) : null;
 }
 
-export function BatchBackLink({ batch }: { batch: BatchRef }) {
+export function BatchBackLink({ batch, projectId }: { batch: BatchRef; projectId: string | null }) {
   const params = useSearchParams();
-  const view = { lane: params.get("lane"), reason: params.get("reason"), project: params.get(PROJECT_PARAM) };
+  const view = { lane: params.get("lane"), reason: params.get("reason"), project: projectId };
   return <BackLink href={queueBatchPath(batch.id, view)}>{batch.name}</BackLink>;
 }
 
 export function ReviewHeader({ detail, placeLabel, permissions, actions, onReload }: ReviewHeaderProps) {
   return (
     <div data-usage-step="summary" className="flex flex-none flex-col gap-3.5 bg-surface px-4 pt-5 pb-4 sm:px-7">
-      {detail.batch ? <BatchBackLink batch={detail.batch} /> : null}
+      {detail.batch ? <BatchBackLink batch={detail.batch} projectId={detail.note.project?.id ?? null} /> : null}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <NoteHeading note={detail.note} placeLabel={placeLabel} emAction={emActionOf(detail)} />
         <NoteTools

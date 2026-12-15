@@ -3,20 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { uploadNotes } from "@/lib/api/uploads";
 import { WORKING_EVENT } from "@/lib/session/idle";
-import { newEntry, type UploadEntry } from "../uploadEntries";
 import { useUploadSending, type SendOutcome } from "../useUploadSending";
-import { acceptedAll, held } from "./uploadFixtures";
+import { acceptedAll, held, sendableEntry } from "./uploadFixtures";
 
 vi.mock("@/lib/api/uploads", async (original) => ({ ...(await original<typeof import("@/lib/api/uploads")>()), uploadNotes: vi.fn() }));
 
 const VISIT = "Established patient";
 
-function entry(index: number): UploadEntry {
-  const file = new File([`%PDF ${index}`], `visit-${index}.pdf`, { type: "application/pdf" });
-  return { ...newEntry(file, `file-${index}`), providerId: "prov-a", serviceDate: "2026-01-01", placeCode: "11", billed: "99213", pageOne: "read" };
-}
-
-const DAY = Array.from({ length: 30 }, (_, index) => entry(index));
+const DAY = Array.from({ length: 30 }, (_, index) => sendableEntry(index));
 
 beforeEach(() => {
   vi.mocked(uploadNotes).mockReset();

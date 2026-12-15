@@ -1,5 +1,5 @@
 import type { FilePreview, UploadResult } from "@/lib/api/types";
-import type { CodeSetRange } from "../uploadEntries";
+import { newEntry, type CodeSetRange, type UploadEntry } from "../uploadEntries";
 
 export const CODE_SETS: CodeSetRange = { from: "2023-01-01", through: "2027-09-30", visitRulesFrom: "2023-01-01" };
 
@@ -36,4 +36,9 @@ export function held(): { wait: Promise<void>; release: () => void } {
     release = resolve;
   });
   return { wait, release };
+}
+
+export function sendableEntry(index: number): UploadEntry {
+  const file = new File([`%PDF ${index}`], `visit-${index}.pdf`, { type: "application/pdf" });
+  return { ...newEntry(file, `file-${index}`), providerId: "prov-a", serviceDate: "2026-01-01", placeCode: "11", billed: "99213", pageOne: "read" };
 }

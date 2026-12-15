@@ -13,9 +13,17 @@ export const BATCH_VOID_TEXT = {
   },
   cancel: "Cancel",
   submit: (count: number) => `Void ${notes(count)}`,
+  submitUncounted: "Void notes",
+  counting: "Counting the notes to void",
+  retry: "Try again",
   approved: (count: number) => (count === 1 ? "1 note is approved and will be voided" : `${notes(count)} are approved and will be voided`),
-  exported: (count: number) =>
-    count === 1 ? "1 note is already exported and will not be voided" : `${notes(count)} are already exported and will not be voided`,
+  kept: {
+    exported: (count: number) =>
+      count === 1 ? "1 note is already exported and will not be voided" : `${notes(count)} are already exported and will not be voided`,
+    reading: (count: number) => (count === 1 ? "1 note is being read and will not be voided" : `${notes(count)} are being read and will not be voided`),
+    provider_request: (count: number) =>
+      count === 1 ? "1 note has an open provider request and will not be voided" : `${notes(count)} have an open provider request and will not be voided`,
+  },
   voided: (count: number) => `${notes(count)} voided`,
   alreadyVoided: "This batch is already voided",
   refused: {

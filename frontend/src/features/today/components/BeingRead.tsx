@@ -55,7 +55,7 @@ function BatchRow({ batch, placeNames, canOpenQueue }: { batch: BatchProgress; p
   const counts = batchCounts(batch);
   const place = placeName(placeNames, batch.place_code) ?? batch.place_code;
   const link = canOpenQueue ? (
-    <Link href={queueBatchPath(batch.run_id)} className={LINK}>
+    <Link href={queueBatchPath(batch.run_id, { project: batch.project_id })} className={LINK}>
       {TODAY_TEXT.openQueue}
     </Link>
   ) : null;

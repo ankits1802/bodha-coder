@@ -1,9 +1,10 @@
+import json
 from datetime import date
 
 from sqlalchemy import select
 
 from app.core.db import SessionFactory
-from app.models import Activity, Note
+from app.models import Activity, Batch, Note
 from app.models.review_rounds import RoundNote
 from app.services.analysis import claim_next
 from tests.api.inbox_helpers import ask_provider
@@ -22,6 +23,7 @@ from tests.builders import (
 from tests.fakes import NOTE_TEXT, text_pdf
 
 SEEN = date(2026, 11, 25)
+LATER = date(2026, 11, 26)
 MISTAKE = "uploaded_by_mistake"
 CODER = {"name": "Priya Nair", "email": "priya@lakeside.example.com", "role": "coder"}
 
@@ -32,6 +34,10 @@ def _sorted(answer):
 
 async def _void_batch(harness, headers, batch_id, reason=MISTAKE):
     return await harness.client.post(f"/api/batches/{batch_id}/void", headers=headers, json={"reason": reason})
+
+
+async def _preview(harness, headers, batch_id):
+    return await harness.client.get(f"/api/batches/{batch_id}/void-preview", headers=headers)
 
 
 async def _batch_of(harness, practice, count):
@@ -113,6 +119,77 @@ async def test_notes_being_read_or_waiting_on_the_provider_are_refused_and_the_r
     assert await _batch_activity() == [
         ("Practice Admin", f"batch {batch_id}: 1 voided, 2 refused (Wrong provider or date)")
     ]
+
+
+async def test_the_preview_counts_the_notes_the_void_then_takes_and_why_the_others_stay(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    batch_id = await _batch_of(harness, practice, 3)
+    await read_next_note(harness, icd_catalog)
+    asked = next(note_id for note_id, status in (await _statuses(batch_id)).items() if status == "ready")
+    await ask_provider(harness, practice.admin, asked)
+    async with SessionFactory() as db:
+        assert await claim_next(db) is not None
+
+    preview = await _preview(harness, practice.admin, batch_id)
+    voided = await _void_batch(harness, practice.admin, batch_id)
+
+    assert preview.status_code == 200, preview.text
+    assert preview.json() == {"voidable": 1, "approved": 0, "kept": {"provider_request": 1, "reading": 1}}
+    assert len(voided.json()["voided"]) == 1
+
+
+async def test_the_preview_counts_approved_notes_among_those_voided_and_exported_ones_as_kept(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    batch_id = await _batch_of(harness, practice, 2)
+    for index in (1, 2):
+        await read_next_note(harness, icd_catalog, report_for(patient_named(index)))
+    first, _ = sorted(await _statuses(batch_id))
+    await keep_i10_with_reason(harness, practice, first)
+    assert (await approve(harness, practice, first)).status_code == 200
+
+    approved = await _preview(harness, practice.admin, batch_id)
+    assert (await harness.client.post("/api/billing/export", headers=practice.admin, json={})).status_code == 200
+    exported = await _preview(harness, practice.admin, batch_id)
+
+    assert approved.json() == {"voidable": 2, "approved": 1, "kept": {}}
+    assert exported.json() == {"voidable": 1, "approved": 0, "kept": {"exported": 1}}
+
+
+async def test_only_an_admin_of_the_practice_previews_a_void(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    other = await practice_with_provider(harness, name="Hillside", admin_email="admin@hillside.example.com")
+    await invite_member(harness, practice, **CODER)
+    coder = await sign_in(harness.client, CODER["email"])
+    batch_id = await _batch_of(harness, practice, 1)
+
+    assert (await _preview(harness, coder, batch_id)).status_code == 403
+    assert (await _preview(harness, other.admin, batch_id)).status_code == 404
+    assert (await _preview(harness, practice.admin, batch_id)).json() == {"voidable": 1, "approved": 0, "kept": {}}
+
+
+async def test_a_run_given_the_id_of_a_batch_row_never_changes_which_notes_either_void_takes(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    row_id = await _batch_of(harness, practice, 1)
+    details = json.dumps([{"billed": BILLED}])
+    clash = {"provider_id": practice.provider_id, "service_date": LATER.isoformat(), "place_code": "11"}
+    data = {**clash, "visit_type": "Established patient", "details": details, "upload_run": row_id}
+    files = [("files", ("clash.pdf", text_pdf(f"{NOTE_TEXT} Clash."), "application/pdf"))]
+    sent = await harness.client.post("/api/uploads", headers=practice.admin, data=data, files=files)
+    assert (sent.status_code, sent.json()["run_id"]) == (200, row_id), sent.text
+    async with SessionFactory() as db:
+        [run_row] = (await db.scalars(select(Batch.id).where(Batch.upload_run == row_id))).all()
+    [row_note] = await _statuses(row_id)
+    [run_note] = await _statuses(run_row)
+
+    by_row = await _void_batch(harness, practice.admin, row_id)
+    after_row = {**await _statuses(row_id), **await _statuses(run_row)}
+    by_run = await harness.client.post(
+        f"/api/upload-runs/{row_id}/void", headers=practice.admin, json={"reason": MISTAKE}
+    )
+
+    assert (by_row.json()["voided"], after_row) == ([row_note], {row_note: "voided", run_note: "queued"})
+    assert by_run.json()["voided"] == [run_note]
+    assert await _statuses(run_row) == {run_note: "voided"}
 
 
 async def test_an_exported_note_is_refused_as_already_exported_and_the_rest_voided(harness, icd_catalog):

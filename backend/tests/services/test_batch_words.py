@@ -6,7 +6,7 @@ import pytest
 
 from app.models.upload_runs import UploadRun
 from app.services.queue_facts import short_failure
-from app.services.upload_runs import batch_name, may_rename
+from app.services.upload_runs import batch_name, may_rename, run_day
 
 CHICAGO = ZoneInfo("America/Chicago")
 LATE_EVENING = datetime(2026, 12, 15, 3, 30, tzinfo=UTC)
@@ -36,6 +36,34 @@ def test_a_day_of_notes_bodha_took_in_itself_is_named_for_its_channel_and_day(ch
 def test_a_stored_name_wins_and_an_unknown_uploader_still_names_the_day():
     assert batch_name(_run("upload", name="Monday rounds"), "Casey Lin", CHICAGO) == "Monday rounds"
     assert batch_name(_run("upload"), None, CHICAGO) == "Batch · 14 Dec"
+
+
+@pytest.mark.parametrize(
+    ("uploader", "expected"),
+    [
+        ("Dr. Casey Lin", "Casey's batch · 14 Dec"),
+        ("Dr Casey Lin", "Casey's batch · 14 Dec"),
+        ("Prof. Dr. Casey Lin", "Casey's batch · 14 Dec"),
+        ("Mrs. Dana Ruiz", "Dana's batch · 14 Dec"),
+        ("Ms Dana Ruiz", "Dana's batch · 14 Dec"),
+        ("casey.lin@clinic.example.com", "casey.lin's batch · 14 Dec"),
+        ("Dr.", "Batch · 14 Dec"),
+    ],
+)
+def test_a_title_is_skipped_and_an_email_names_the_batch_by_the_part_before_the_at_sign(uploader, expected):
+    assert batch_name(_run("upload"), uploader, CHICAGO) == expected
+
+
+def test_a_later_upload_of_the_same_person_on_the_same_day_is_numbered_and_the_first_is_not():
+    assert batch_name(_run("upload"), "Casey Lin", CHICAGO, place=1) == "Casey's batch · 14 Dec"
+    assert batch_name(_run("upload"), "Casey Lin", CHICAGO, place=2) == "Casey's batch · 14 Dec · 2"
+    assert batch_name(_run("upload", name="Monday rounds"), "Casey Lin", CHICAGO, place=3) == "Monday rounds"
+
+
+def test_the_day_of_a_run_is_the_practice_day_it_was_uploaded_or_the_day_bodha_took_it_in():
+    assert run_day(_run("upload"), CHICAGO) == date(2026, 12, 14)
+    assert run_day(_run("upload"), ZoneInfo("Asia/Kolkata")) == date(2026, 12, 15)
+    assert run_day(_run("email", day=date(2026, 12, 10), created_by=None), CHICAGO) == date(2026, 12, 10)
 
 
 @pytest.mark.parametrize(

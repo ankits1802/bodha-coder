@@ -19,12 +19,12 @@ export function uploadStatus(batch: Pick<UploadedBatch, "counts">): UploadStatus
   return { tone: "ok", label: words.read };
 }
 
-export function batchQueueHref(runId: string | null): string {
-  return queueBatchPath(runId);
+export function batchQueueHref(runId: string | null, projectId: string | null = null): string {
+  return queueBatchPath(runId, { project: projectId });
 }
 
 export function voidableUpload(batch: UploadedBatch): VoidableBatch {
   const words = UPLOAD_TEXT.voidBatch;
   const facts = words.facts(batch.provider_name, batchCounts(batch).total, formatInstantDay(batch.created_at), batch.uploaded_by);
-  return { id: batch.id, title: words.title(formatCalendarDay(batch.service_date)), facts, counts: batch.counts };
+  return { target: { kind: "upload", id: batch.id }, title: words.title(formatCalendarDay(batch.service_date)), facts };
 }

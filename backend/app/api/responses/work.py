@@ -103,6 +103,7 @@ class ProviderReasonCounts(View):
 class BatchProgress(View):
     id: str
     run_id: str | None
+    project_id: str | None
     provider_name: str
     service_date: str
     place_code: str
@@ -153,7 +154,7 @@ class BatchRef(View):
 
 class QueueBatch(BatchRef):
     uploaded_by_name: str | None
-    uploaded_at: str | None
+    uploaded_on: str | None
     total: int
     ready: int
     reading: int

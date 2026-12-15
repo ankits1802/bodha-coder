@@ -29,6 +29,7 @@ vi.mock("@/lib/api/uploads", () => ({ getUploadHistory: vi.fn(), getPlaces: vi.f
 const BATCH: UploadedBatch = {
   id: "batch-1",
   run_id: "run-1",
+  project_id: null,
   provider_name: "Elena Varga",
   service_date: "2026-11-25",
   place_code: "11",
@@ -72,6 +73,14 @@ describe("RecentUploads", () => {
     expect(screen.getByText("2 could not be read")).toBeInTheDocument();
     expect(getUploadHistory).toHaveBeenCalledWith(0);
     expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
+  });
+
+  it("links a bulk audit upload to its batch in the project's queue", async () => {
+    vi.mocked(getUploadHistory).mockResolvedValue(page([{ ...BATCH, project_id: "project-1" }], 1));
+    render(<RecentUploads refresh={0} />);
+
+    const link = await screen.findByRole("link", { name: "Open Elena Varga, 25 Nov in the review queue" });
+    expect(link).toHaveAttribute("href", "/queue?project=project-1&batch=run-1");
   });
 
   it("pages through older uploads with the offset kept in the address", async () => {

@@ -95,6 +95,7 @@ function QueueContent({ user }: { user: User }) {
       {actions.notice ? <InlineAlert tone="ok">{actions.notice}</InlineAlert> : null}
       {actions.error ? <InlineAlert tone="bad">{actions.error}</InlineAlert> : null}
       {voided ? <BatchVoidOutcome outcome={voided} className="" /> : null}
+      {batches.missing ? <InlineAlert tone="warn">{QUEUE_TEXT.batches.missing}</InlineAlert> : null}
       <RemoteView
         panel
         state={batches.state}

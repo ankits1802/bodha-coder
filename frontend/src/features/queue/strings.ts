@@ -22,6 +22,7 @@ export const QUEUE_TEXT = {
   batches: {
     filter: "Batch",
     every: "Every batch",
+    missing: "That batch has no notes in this view",
     counts: batchCounts,
     review: "Review this batch",
     reviewLabel: (name: string) => `Review this batch, ${name}`,

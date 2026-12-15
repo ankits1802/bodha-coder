@@ -63,3 +63,34 @@ an upload, so one upload of a day's notes made several of them, and the queue co
 - A rename is a plain update of `upload_runs.name` (written once for every other column, never deleted), not an
   append-only record: a batch's name is a label, not a decision about a note.
 - 0050 does not write runs for intake notes taken before it; they stay Earlier notes.
+
+## Amended 2026-12-15
+
+A review of the batches found these, each now changed:
+
+- **The way back keeps the note's project.** The back link takes the bulk audit project from the note, not from the
+  address, and Recent uploads and Today take it from the run (`project_id` on their rows), so a project's batch
+  opens in its project's queue. A `?batch=` the filters do not list opens no batch: the queue says "That batch has no
+  notes in this view" and asks for that batch's rows, so no other batch's rows, Approve all or selection appear.
+  Rejected: opening the newest batch in its place, which reads as the one asked for.
+- **One filter the planner can index.** `upload_runs.batch_key()`, a correlated subquery per note, is gone.
+  `in_batch(practice_id, batch)` is `notes.batch_id IN (SELECT batches.id ...)` for the run (or for no run, for
+  Earlier notes), uncorrelated, so `ix_notes_batch_id` and `ix_batches_upload_run` serve it; no migration was
+  needed. `queue_batches` counts total, ready, reading and failed and finds each batch's next ready note in one
+  grouped query in place of two, and `queue_conditions` carries the batch so the list and its counts agree.
+- **The void dialog counts what the server will void.** `GET /api/upload-runs/{id}/void-preview` and
+  `GET /api/batches/{id}/void-preview` (admins) answer `{voidable, approved, kept}` by the same refusals the void
+  applies, so the dialog says how many notes are being read, have an open provider request or are exported and
+  will stay, and Void N notes counts the rest. Queued notes are voided, as before.
+- **A run and a `batches` row are separate addresses.** `POST /api/upload-runs/{id}/void` voids a run and
+  `POST /api/batches/{id}/void` one `batches` row; `batch_voids.BatchKey` names which, so an id that happens to be
+  both is never read as the other.
+- **Default names.** A leading title (Dr., Mr., Mrs., Ms., Mx., Prof.) is skipped and an email gives the part
+  before @, so "Dr. Casey Lin" makes "Casey's batch · 14 Dec". A person's second upload of a project and practice
+  day is "Casey's batch · 14 Dec · 2" (`upload_places`, by upload time among that person's uploads with notes).
+  `QueueBatch.uploaded_at` became `uploaded_on`, the practice day the name uses, so the void dialog's day matches
+  the name wherever the browser is.
+- **A rename refuses invisible names.** A control character, or a name with no letter, number, punctuation or
+  symbol (only zero-width characters), is refused with 422 and says why; a joined emoji is kept.
+- **A browser upload starts a new run** once a send finishes, and when a stopped send is sent again on another
+  practice day, so its notes are not named for the day before.

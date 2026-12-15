@@ -93,8 +93,9 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
   open the **···** menu of one provider's day and choose **Void batch…**. Then pick the reason (**Uploaded by
   mistake**, **Wrong provider or date** or **Uploaded twice**) and press **Void N notes**. Every note of the batch is voided as one note is, and kept; a
   note being read, already exported or with an open provider request is left alone and counted after the void,
-  so you can deal with it and void it on its own. Before you void, the dialog says how many notes are already
-  exported and how many are approved; **Void N notes** counts only the notes not exported. Each voided note can
+  so you can deal with it and void it on its own. Before you void, the dialog says how many notes it will leave
+  (already exported, being read or with an open provider request) and how many are approved; **Void N notes**
+  counts only the notes that will be voided. Each voided note can
   still be restored one by one.
 - In **Insights**, **Quality**: assign training sets (**Training**, **Assign training**), run an
   evaluation of Bodha's accuracy (**Evaluation**, **Run evaluation**, and **Add notes** to the evaluation
@@ -280,11 +281,12 @@ in each colour and opens the queue on that colour's sample panel (compliance see
 ### Review queue
 
 - The queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
-  day ("Casey's batch · 14 Dec"), and notes Bodha took in by itself make one batch a day for each way they came
+  day ("Casey's batch · 14 Dec", then "Casey's batch · 14 Dec · 2" for their second upload that day), and notes Bodha took in by itself make one batch a day for each way they came
   ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
   **Earlier notes**. Each batch's row shows how many notes it holds, how many are ready, still being read or
   could not be read. One batch is open and the others are folded: the one you came back to from a note, else the
-  newest batch with a note ready. Press a batch's row to open it; press the open one to fold it.
+  newest batch with a note ready. If the batch you came back to has no notes under the filters you have on, no
+  batch is open and the queue says so. Press a batch's row to open it; press the open one to fold it.
 - **Review this batch** opens the first note of that batch that is ready to review. The batch's **···** menu
   offers **Rename batch** (to the person who uploaded it, admins and coders) and, for admins, **Void all N
   notes…** (see [Work only admins can do](#work-only-admins-can-do)).

@@ -175,6 +175,7 @@ export type BatchPage = Schemas["BatchPage"];
 export type BatchVoidReason = Schemas["VoidBatchBody"]["reason"];
 export type VoidedBatch = Schemas["VoidedBatch"];
 export type BatchRefusal = Schemas["RefusedNote"]["reason"];
+export type BatchVoidPreview = Schemas["BatchVoidPreview"];
 
 export type ProviderDetails = Schemas["ProviderDetails"];
 export type BillsUnder = NonNullable<ProviderDetails["bills_under"]>;

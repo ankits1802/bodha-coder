@@ -19,6 +19,8 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 CASEY = {"name": "Casey Lin", "email": "casey@lakeside.example.com", "role": "cdi"}
 DANA = {"name": "Dana Ruiz", "email": "dana@lakeside.example.com", "role": "cdi"}
 CORA = {"name": "Cora Coder", "email": "cora@lakeside.example.com", "role": "coder"}
+CONTROL_REFUSED = "a batch name cannot hold tabs, line breaks or other control characters"
+NAME_NEEDED = "give the batch a name"
 
 
 def _today() -> str:
@@ -107,7 +109,55 @@ async def test_a_renamed_batch_names_the_note_and_a_note_of_another_batch_keeps_
     kept = (await harness.client.get(f"/api/notes/{notes[second['batch_id']]}", headers=practice.admin)).json()
 
     assert renamed["batch"] == {"id": first["run_id"], "name": "Week one"}
-    assert kept["batch"] == {"id": second["run_id"], "name": f"Practice's batch · {_today()}"}
+    assert kept["batch"] == {"id": second["run_id"], "name": f"Practice's batch · {_today()} · 2"}
+
+
+async def test_a_later_upload_by_the_same_person_on_the_same_day_is_numbered_in_the_queue_and_on_its_note(harness):
+    practice = await practice_with_provider(harness)
+    [casey] = await _people(harness, practice, CASEY)
+    first = await _upload(harness, practice, casey, ["2026-11-24"])
+    second = await _upload(harness, practice, casey, ["2026-11-25"])
+    other = await _upload(harness, practice, practice.admin, ["2026-11-25"])
+    await _rename(harness, casey, first["run_id"], "Morning rounds")
+    async with SessionFactory() as db:
+        note_id = await db.scalar(select(Note.id).where(Note.batch_id == second["batch_id"]))
+
+    listed = (await harness.client.get("/api/notes/batches", headers=practice.admin)).json()
+    detail = (await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)).json()
+
+    assert [(item["id"], item["name"]) for item in listed] == [
+        (other["run_id"], f"Practice's batch · {_today()}"),
+        (second["run_id"], f"Casey's batch · {_today()} · 2"),
+        (first["run_id"], "Morning rounds"),
+    ]
+    assert detail["batch"] == {"id": second["run_id"], "name": f"Casey's batch · {_today()} · 2"}
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        ("Monday\x00rounds", CONTROL_REFUSED),
+        ("Monday\trounds", CONTROL_REFUSED),
+        ("\u200b\u200b", NAME_NEEDED),
+        (" \u200d ", NAME_NEEDED),
+    ],
+)
+async def test_a_name_holding_a_control_character_or_nothing_visible_is_refused(harness, name, message):
+    practice = await practice_with_provider(harness)
+    run = (await _upload(harness, practice, practice.admin, ["2026-11-25"]))["run_id"]
+
+    refused = await _rename(harness, practice.admin, run, name)
+
+    assert (refused.status_code, refused.json()["message"]) == (422, message)
+
+
+async def test_a_name_joining_an_emoji_with_a_zero_width_joiner_is_kept_as_typed(harness):
+    practice = await practice_with_provider(harness)
+    run = (await _upload(harness, practice, practice.admin, ["2026-11-25"]))["run_id"]
+
+    renamed = await _rename(harness, practice.admin, run, " Rounds \U0001f469\u200d\u2695\ufe0f ")
+
+    assert (renamed.status_code, renamed.json()["name"]) == (200, "Rounds \U0001f469\u200d\u2695\ufe0f")
 
 
 async def test_another_practice_cannot_rename_a_batch(harness):
@@ -123,11 +173,13 @@ async def test_an_admin_voids_every_note_of_a_batch_across_its_groups_and_a_code
     [cora] = await _people(harness, practice, CORA)
     sent = await _upload(harness, practice, practice.admin, ["2026-11-24", "2026-11-25"])
     run = sent["run_id"]
-    path = f"/api/batches/{run}/void"
+    path = f"/api/upload-runs/{run}/void"
 
+    preview = await harness.client.get(f"{path}-preview", headers=practice.admin)
     refused = await harness.client.post(path, headers=cora, json={"reason": "uploaded_twice"})
     voided = await harness.client.post(path, headers=practice.admin, json={"reason": "uploaded_twice"})
 
+    assert preview.json() == {"voidable": 2, "approved": 0, "kept": {}}
     assert refused.status_code == 403
     assert voided.status_code == 200, voided.text
     assert (voided.json()["batch_id"], len(voided.json()["voided"]), voided.json()["refused"]) == (run, 2, [])

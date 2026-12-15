@@ -1,5 +1,18 @@
 import { request } from "./client";
-import type { BatchPage, BatchRef, BatchVoidReason, FileDetail, FilePreview, PickerConfig, PickerSetup, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+import type { BatchPage, BatchRef, BatchVoidPreview, BatchVoidReason, FileDetail, FilePreview, PickerConfig, PickerSetup, Place, Provider, UploadLimits, UploadResult, VoidedBatch } from "./types";
+
+export type BatchKind = "run" | "upload";
+
+export interface BatchTarget {
+  kind: BatchKind;
+  id: string;
+}
+
+const BATCH_ROOTS: Record<BatchKind, string> = { run: "/api/upload-runs", upload: "/api/batches" };
+
+function batchPath(target: BatchTarget): string {
+  return `${BATCH_ROOTS[target.kind]}/${encodeURIComponent(target.id)}`;
+}
 
 export function getUploadLimits(): Promise<UploadLimits> {
   return request<UploadLimits>("/api/uploads/limits");
@@ -34,8 +47,12 @@ export function getUploadHistory(offset: number): Promise<BatchPage> {
   return request<BatchPage>("/api/batches", { query: { offset } });
 }
 
-export function voidBatch(batchId: string, reason: BatchVoidReason): Promise<VoidedBatch> {
-  return request<VoidedBatch>(`/api/batches/${encodeURIComponent(batchId)}/void`, { body: { reason } });
+export function voidBatch(target: BatchTarget, reason: BatchVoidReason): Promise<VoidedBatch> {
+  return request<VoidedBatch>(`${batchPath(target)}/void`, { body: { reason } });
+}
+
+export function getVoidPreview(target: BatchTarget): Promise<BatchVoidPreview> {
+  return request<BatchVoidPreview>(`${batchPath(target)}/void-preview`);
 }
 
 export function renameBatch(batchId: string, name: string): Promise<BatchRef> {

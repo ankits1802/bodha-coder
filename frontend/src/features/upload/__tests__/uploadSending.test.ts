@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { newEntry, type UploadEntry } from "../uploadEntries";
-import { mergedResult, sendInChunks } from "../uploadSending";
+import { mergedResult, runOn, sendInChunks } from "../uploadSending";
 
 const RUN = "5b0e6a1c-3f4d-4c2a-9e8b-7d6c5b4a3f21";
 
@@ -109,5 +109,19 @@ describe("mergedResult", () => {
       same_visits: ["d.pdf"],
       outside_codes: ["e.pdf"],
     });
+  });
+});
+
+describe("runOn", () => {
+  const newId = () => "run-new";
+
+  it("keeps the run and the notes it has sent while the practice day is the one it started on", () => {
+    const run = { id: "run-1", sent: 25, day: "2026-12-14" };
+    expect(runOn(run, "2026-12-14", newId)).toBe(run);
+  });
+
+  it("starts a run with nothing sent on another practice day, or when there is none", () => {
+    expect(runOn({ id: "run-1", sent: 25, day: "2026-12-14" }, "2026-12-15", newId)).toEqual({ id: "run-new", sent: 0, day: "2026-12-15" });
+    expect(runOn(null, "2026-12-15", newId)).toEqual({ id: "run-new", sent: 0, day: "2026-12-15" });
   });
 });

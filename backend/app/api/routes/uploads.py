@@ -10,7 +10,15 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.api.bodies import RenameBatchBody, VoidBatchBody
 from app.api.responses.base import ExactRoute
-from app.api.responses.uploads import BatchPage, FilePreview, PickerSetup, UploadLimits, UploadResult, VoidedBatch
+from app.api.responses.uploads import (
+    BatchPage,
+    BatchVoidPreview,
+    FilePreview,
+    PickerSetup,
+    UploadLimits,
+    UploadResult,
+    VoidedBatch,
+)
 from app.api.responses.work import BatchRef
 from app.api.wiring import Store
 from app.codes.em import VISIT_RULES_FROM
@@ -30,6 +38,7 @@ from app.services import (
     upload_runs,
     uploads,
 )
+from app.services.batch_voids import RUN_KEY, UPLOAD_KEY, BatchKey
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
@@ -175,4 +184,19 @@ async def rename_batch(batch_id: str, body: RenameBatchBody, db: Db, actor: Uplo
 
 @router.post("/batches/{batch_id}/void", response_model=VoidedBatch)
 async def void_batch(batch_id: str, body: VoidBatchBody, db: Db, actor: Admin) -> dict[str, Any]:
-    return asdict(await batch_voids.void_batch(db, actor, batch_id, body.reason))
+    return asdict(await batch_voids.void_batch(db, actor, BatchKey(UPLOAD_KEY, batch_id), body.reason))
+
+
+@router.get("/batches/{batch_id}/void-preview", response_model=BatchVoidPreview)
+async def batch_void_preview(batch_id: str, db: Db, actor: Admin) -> dict[str, Any]:
+    return asdict(await batch_voids.void_preview(db, actor, BatchKey(UPLOAD_KEY, batch_id)))
+
+
+@router.post("/upload-runs/{run_id}/void", response_model=VoidedBatch)
+async def void_run(run_id: str, body: VoidBatchBody, db: Db, actor: Admin) -> dict[str, Any]:
+    return asdict(await batch_voids.void_batch(db, actor, BatchKey(RUN_KEY, run_id), body.reason))
+
+
+@router.get("/upload-runs/{run_id}/void-preview", response_model=BatchVoidPreview)
+async def run_void_preview(run_id: str, db: Db, actor: Admin) -> dict[str, Any]:
+    return asdict(await batch_voids.void_preview(db, actor, BatchKey(RUN_KEY, run_id)))

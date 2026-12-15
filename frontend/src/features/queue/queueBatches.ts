@@ -1,7 +1,7 @@
 import type { VoidableBatch } from "@/components/shared/batch-void/VoidBatchDialog";
 import { batchCounts } from "@/components/shared/batchProgress";
 import type { QueueBatch, QueueRow } from "@/lib/api/types";
-import { formatInstantDay } from "@/lib/format";
+import { formatCalendarDay } from "@/lib/format";
 import { EARLIER_BATCH } from "@/lib/paths";
 import { QUEUE_TEXT } from "./strings";
 
@@ -15,9 +15,15 @@ export interface SuggestedChips {
   hidden: number;
 }
 
-export function openBatchId(chosen: string, batches: readonly QueueBatch[]): string | null {
-  if (batches.some((batch) => batch.id === chosen)) return chosen;
-  return (batches.find((batch) => batch.ready > 0) ?? batches[0])?.id ?? null;
+export interface OpenBatch {
+  id: string | null;
+  missing: boolean;
+}
+
+export function openBatch(chosen: string, batches: readonly QueueBatch[]): OpenBatch {
+  if (batches.some((batch) => batch.id === chosen)) return { id: chosen, missing: false };
+  if (chosen && batches.length > 0) return { id: null, missing: true };
+  return { id: (batches.find((batch) => batch.ready > 0) ?? batches[0])?.id ?? null, missing: false };
 }
 
 export function noteTotal(batches: readonly QueueBatch[]): number {
@@ -34,8 +40,8 @@ export function liveNotes(batch: QueueBatch): number {
 
 export function voidableBatch(batch: QueueBatch): VoidableBatch {
   const words = QUEUE_TEXT.batches;
-  const day = batch.uploaded_at ? formatInstantDay(batch.uploaded_at) : "";
-  return { id: batch.id, title: words.voidTitle(batch.name), facts: words.voidFacts(liveNotes(batch), day, batch.uploaded_by_name), counts: batch.counts };
+  const day = batch.uploaded_on ? formatCalendarDay(batch.uploaded_on) : "";
+  return { target: { kind: "run", id: batch.id }, title: words.voidTitle(batch.name), facts: words.voidFacts(liveNotes(batch), day, batch.uploaded_by_name) };
 }
 
 export function suggestedChips(row: Pick<QueueRow, "visit_code" | "suggested">): SuggestedChips {

@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProviders, renameBatch, voidBatch } from "@/lib/api/uploads";
+import { getProviders, getVoidPreview, renameBatch, voidBatch } from "@/lib/api/uploads";
 import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
@@ -23,7 +23,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
-vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
+vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), getVoidPreview: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
   assignNotes: vi.fn(),
@@ -61,6 +61,7 @@ describe("a batch's actions", () => {
     vi.mocked(getQueueBatches).mockReset();
     vi.mocked(renameBatch).mockReset();
     vi.mocked(voidBatch).mockReset();
+    vi.mocked(getVoidPreview).mockReset();
   });
 
   it("renames a batch from its menu, refuses an empty name and lists the batches again", async () => {
@@ -91,18 +92,21 @@ describe("a batch's actions", () => {
     expect(screen.queryByRole("menuitem", { name: /^Void/ })).not.toBeInTheDocument();
   });
 
-  it("lets an admin void every note of a batch with a reason and reports the outcome", async () => {
+  it("lets an admin void every note of a batch the server will void, with a reason, and reports the outcome", async () => {
     setSession({ access_token: "token", user: ADMIN });
     const voided = Array.from({ length: 9 }, (_, index) => `note-${index}`);
+    vi.mocked(getVoidPreview).mockResolvedValue({ voidable: 9, approved: 0, kept: { reading: 1 } });
     vi.mocked(voidBatch).mockResolvedValue({ batch_id: "run-1", voided, already_voided: [], refused: [{ note_id: "note-9", reason: "reading" }] });
     const user = await openMenuItem("Void all 10 notes…");
     const dialog = screen.getByRole("dialog", { name: `Void ${PRIYA}?` });
     expect(dialog).toHaveTextContent("10 notes · uploaded 25 Nov by Priya Nair");
+    expect(getVoidPreview).toHaveBeenCalledWith({ kind: "run", id: "run-1" });
+    expect(await within(dialog).findByText("1 note is being read and will not be voided")).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("radio", { name: "Uploaded twice" }));
-    await user.click(within(dialog).getByRole("button", { name: "Void 10 notes" }));
+    await user.click(within(dialog).getByRole("button", { name: "Void 9 notes" }));
 
-    expect(voidBatch).toHaveBeenCalledWith("run-1", "uploaded_twice");
+    expect(voidBatch).toHaveBeenCalledWith({ kind: "run", id: "run-1" }, "uploaded_twice");
     expect(await screen.findByText("9 notes voided")).toBeInTheDocument();
     expect(screen.getByText("1 note is being read and was not voided")).toBeInTheDocument();
   });

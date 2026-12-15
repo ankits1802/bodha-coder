@@ -81,6 +81,21 @@ describe("the queue in batches", () => {
     expect(toggle(PRIYA)).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("opens no batch and says so when the batch the address names has no notes in this view", async () => {
+    search.value = "lane=approve&batch=run-gone";
+    const ready = { ...ROW, lane: "approve" as const, lane_reason: null };
+    vi.mocked(getQueue).mockImplementation(async (query) => page(query.batch === "run-gone" ? [] : [ready]));
+    render(<QueueScreen />);
+
+    expect(await screen.findByText("That batch has no notes in this view")).toBeInTheDocument();
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone" })));
+    expect(getQueue).not.toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
+    expect(toggle(PRIYA)).toHaveAttribute("aria-expanded", "false");
+    expect(toggle(ADAM)).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Marisol Reyes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Approve all/ })).not.toBeInTheDocument();
+  });
+
   it("folds the open batch in place and opens another through the address", async () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });

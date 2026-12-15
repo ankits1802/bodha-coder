@@ -65,7 +65,7 @@ export const BATCH: QueueBatch = {
   id: "run-1",
   name: "Priya's batch · 25 Nov",
   uploaded_by_name: "Priya Nair",
-  uploaded_at: "2026-11-25T15:00:00Z",
+  uploaded_on: "2026-11-25",
   total: 10,
   ready: 8,
   reading: 1,
@@ -89,7 +89,7 @@ export const READING_BATCH: QueueBatch = {
   counts: { queued: 2 },
 };
 
-export const EARLIER_NOTES: QueueBatch = { ...BATCH, id: "earlier", name: "Earlier notes", uploaded_by_name: null, uploaded_at: null, renamable: false, counts: {} };
+export const EARLIER_NOTES: QueueBatch = { ...BATCH, id: "earlier", name: "Earlier notes", uploaded_by_name: null, uploaded_on: null, renamable: false, counts: {} };
 
 export function batchToggleName(name: string): RegExp {
   return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);

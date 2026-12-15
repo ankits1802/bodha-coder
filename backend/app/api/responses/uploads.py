@@ -5,6 +5,7 @@ from app.services.batch_voids import BATCH_REFUSALS
 
 __all__ = [
     "BatchPage",
+    "BatchVoidPreview",
     "FilePreview",
     "MatchConfidence",
     "PickerConfig",
@@ -83,6 +84,7 @@ class UploadResult(View):
 class UploadedBatch(View):
     id: str
     run_id: str | None
+    project_id: str | None
     provider_name: str
     service_date: str
     place_code: str
@@ -109,3 +111,9 @@ class VoidedBatch(View):
     voided: list[str]
     already_voided: list[str]
     refused: list[RefusedNote]
+
+
+class BatchVoidPreview(View):
+    voidable: int
+    approved: int
+    kept: dict[Literal[BATCH_REFUSALS], int]

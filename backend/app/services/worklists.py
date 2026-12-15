@@ -119,12 +119,15 @@ def queue_query(practice_id: str, wanted: QueueFilter, *, now: datetime | None =
 def queue_conditions(
     practice_id: str, wanted: QueueFilter, *, now: datetime | None = None
 ) -> list[ColumnElement[bool]]:
-    return [
+    found = [
         Note.practice_id == practice_id,
         Note.status.in_(QUEUE_STATUSES),
         in_scope(wanted.project_id),
         *_conditions(wanted, now or utcnow()),
     ]
+    if wanted.batch:
+        found.append(in_batch(practice_id, wanted.batch))
+    return found
 
 
 def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]:
@@ -139,8 +142,6 @@ def _conditions(wanted: QueueFilter, now: datetime) -> list[ColumnElement[bool]]
         found.append(Note.provider_id == wanted.provider_id)
     if wanted.group:
         found.extend((Note.status == "ready", Note.level_group == wanted.group))
-    if wanted.batch:
-        found.append(in_batch(wanted.batch))
     if wanted.overdue:
         found.append(Note.due_at < now)
     if wanted.long_wait:

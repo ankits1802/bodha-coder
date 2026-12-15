@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { messageOf } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
+import { isoDateInZone } from "@/lib/dates";
 import { reportWorking } from "@/lib/session/idle";
+import { useSession } from "@/lib/session/useSession";
 import type { UploadEntry } from "./uploadEntries";
 import type { RefusedFile } from "./uploadLimits";
-import { mergedResult, sendInChunks, sendingTotal } from "./uploadSending";
+import { mergedResult, runOn, sendInChunks, sendingTotal, type SendRun } from "./uploadSending";
 
 export interface SendProgress {
   sent: number;
@@ -28,10 +30,7 @@ export interface UploadSending {
   clear: () => void;
 }
 
-interface SendRun {
-  id: string;
-  sent: number;
-}
+const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: (id: string, reason: string) => void): UploadSending {
   const [progress, setProgress] = useState<SendProgress | null>(null);
@@ -41,6 +40,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   const refusals = useRef<RefusedFile[]>([]);
   const run = useRef<SendRun | null>(null);
   const sending = useRef<AbortController | null>(null);
+  const zone = useSession().user?.practice?.time_zone ?? DEVICE_ZONE;
 
   useEffect(() => () => sending.current?.abort(), []);
 
@@ -54,8 +54,12 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   }
 
   async function send(visitType: string, entries: UploadEntry[], projectId: string | null = null): Promise<SendOutcome> {
-    run.current ??= { id: crypto.randomUUID(), sent: 0 };
-    const current = run.current;
+    const current = runOn(run.current, isoDateInZone(new Date(), zone), () => crypto.randomUUID());
+    if (current !== run.current) {
+      total.current = null;
+      refusals.current = [];
+      run.current = current;
+    }
     let goal = current.sent + sendingTotal(entries);
     const controller = new AbortController();
     sending.current = controller;
@@ -71,6 +75,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
     try {
       const sender = { upload: uploadNotes, run: current.id, projectId, signal: controller.signal, onSent: onChunk, onRefused: onLeftOut };
       await sendInChunks(visitType, entries, sender);
+      run.current = null;
       return { complete: true, sent: total.current, refused: refusals.current };
     } catch (caught) {
       setError(messageOf(caught));
