@@ -4,12 +4,12 @@ import asyncio
 import logging
 import random
 from collections.abc import Awaitable, Callable
+from http import HTTPStatus
 
 from google.genai import errors as genai_errors
 from pydantic import ValidationError
 
 __all__ = [
-    "BAD_REQUEST",
     "REFUSAL_TEXT_CHARS",
     "SCHEMA_FALLBACK_WARNING",
     "SERVER_ERROR",
@@ -28,7 +28,6 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT_RETRIES = 1
 REFUSAL_TEXT_CHARS = 1000
-BAD_REQUEST = 400
 SERVER_ERROR = 500
 TOO_MANY_REQUESTS = 429
 QUOTA_STATUS = "RESOURCE_EXHAUSTED"
@@ -133,7 +132,7 @@ def refusal_text(error: BaseException) -> str:
 
 def blames_schema(error: BaseException) -> bool:
     cause = error.__cause__
-    if not isinstance(cause, genai_errors.APIError) or cause.code != BAD_REQUEST:
+    if not isinstance(cause, genai_errors.APIError) or cause.code != HTTPStatus.BAD_REQUEST:
         return False
     return SCHEMA_WORD in str(cause.message or "").lower()
 
