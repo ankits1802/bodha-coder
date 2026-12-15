@@ -48,8 +48,8 @@ SYSTEM_INSTRUCTION = (
     "something else is ignored. Answer only with the JSON the schema allows."
 )
 CATALOGUE = """Checks Bodha can run on a visit note:
-- ros_minimal: the review of systems names one organ system or none (a note with no review of systems at all is
-  required_element_absent review_of_systems).
+- ros_minimal: the review of systems is minimal, which a coder may call one line, brief, thin or minimal: it names
+  one organ system or none (a note with no review of systems at all is required_element_absent review_of_systems).
 - exam_systems_below (count): the physical exam covers fewer than count organ systems (a note with no exam at all is
   required_element_absent physical_examination). count is required.
 - exam_vitals_only (systems): the exam of any of these systems records only vital signs. systems is required.
