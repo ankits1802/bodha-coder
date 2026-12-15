@@ -15,7 +15,7 @@ from app.codes.billing_codes import Code
 from app.core.config import get_settings
 from app.models import Analysis, AnalysisFailure, Note, Suggestion, utcnow
 from app.services.code_sets import next_revision
-from app.services.finding import Finding
+from app.services.finding import VISIT_KIND, Finding
 
 __all__ = [
     "PROMPT_RECORD_VERSION",
@@ -23,6 +23,7 @@ __all__ = [
     "derive_analysis",
     "generation_settings",
     "keep_run_inputs",
+    "level_unread",
     "prompt_record",
     "record_failure",
     "save_findings",
@@ -31,6 +32,10 @@ __all__ = [
 
 PROMPT_RECORD_VERSION = 1
 JSON_TYPE = "application/json"
+
+
+def level_unread(analysis: Analysis | None) -> bool:
+    return analysis is not None and VISIT_KIND in (analysis.context or {}).get("failed_sections", ())
 
 
 def billed_context(codes: Sequence[Code | BilledCode]) -> list[dict[str, Any]]:

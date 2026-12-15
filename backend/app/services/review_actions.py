@@ -14,14 +14,13 @@ from app.core.plurals import counted
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
 from app.models.tables import AUDITED
 from app.services.analysis import latest_codes, next_revision, request_analysis
-from app.services.analysis_records import billed_context, derive_analysis, save_findings
+from app.services.analysis_records import billed_context, derive_analysis, level_unread, save_findings
 from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.billed_from_note import code_waiting_in_note
 from app.services.code_sets import EDITED_BY_PERSON
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
-from app.services.finding import VISIT_KIND
 from app.services.findings import Finding, build_findings
 from app.services.note_change_history import record_note_change
 from app.services.override_reasons import OverrideReason, departs_from_bodha, reason_text
@@ -241,7 +240,7 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
         return PROMPT_READ
     if await code_waiting_in_note(db, note.id):
         return NOTE_CODE_READ
-    if analysis is not None and VISIT_KIND in analysis.context.get("failed_sections", ()):
+    if level_unread(analysis):
         return LEVEL_READ
     raise Conflict("the payor has not changed since this note was read")
 

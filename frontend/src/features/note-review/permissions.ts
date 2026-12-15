@@ -55,12 +55,19 @@ export function reviewPermissions(role: Role | null | undefined, detail: NoteDet
   };
 }
 
-export type ReadAgainReason = "payer" | "prompt" | "billed";
+export type ReadAgainReason = "payer" | "prompt" | "billed" | "level";
+
+const VISIT_LEVEL_PART = "em";
+
+export function levelUnread(detail: Pick<NoteDetail, "analysis">): boolean {
+  return (detail.analysis?.failed_sections ?? []).includes(VISIT_LEVEL_PART);
+}
 
 export function readAgainReason(detail: Pick<NoteDetail, "analysis">): ReadAgainReason | null {
   if (detail.analysis?.payer_changed === true) return "payer";
   if (detail.analysis?.outdated === true) return "prompt";
-  return detail.analysis?.code_in_note === true ? "billed" : null;
+  if (detail.analysis?.code_in_note === true) return "billed";
+  return levelUnread(detail) ? "level" : null;
 }
 
 export function withPracticeLimits(permissions: ReviewPermissions, canAskProviders: boolean): ReviewPermissions {

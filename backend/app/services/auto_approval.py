@@ -5,9 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code, format_code_list
 from app.core.errors import Conflict
 from app.core.security import digest
-from app.models import CodeSet, Note, Provider, utcnow
+from app.models import Analysis, CodeSet, Note, Provider, utcnow
 from app.models.quality import AUDIT_AUTO_REASON
 from app.services import placement
+from app.services.analysis_records import level_unread
 from app.services.audit_guard import is_audit_note
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
@@ -72,9 +73,13 @@ async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
         return False
     if await kept_by_round(db, note) or await codes_edited(db, note.id, BILLED):
         return False
-    if await visit_code_from_note(db, note.id):
+    if await visit_code_from_note(db, note.id) or await _level_unread(db, note):
         return False
     return (await provider_eligibility(db, provider)).eligible
+
+
+async def _level_unread(db: AsyncSession, note: Note) -> bool:
+    return level_unread(await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None)
 
 
 async def _approve_automatically(db: AsyncSession, note: Note) -> None:

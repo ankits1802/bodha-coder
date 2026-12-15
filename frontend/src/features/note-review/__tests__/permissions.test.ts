@@ -50,6 +50,18 @@ describe("reviewPermissions", () => {
     expect(readAgainReason(detail("ready"))).toBeNull();
   });
 
+  it("offers to read a ready note again when its visit level was not read, after a payor, prompt or note code change", () => {
+    const unread = (status: NoteStatus, payer = false) =>
+      ({ ...detail(status), analysis: { payer_changed: payer, outdated: false, code_in_note: false, failed_sections: ["em"] } }) as unknown as NoteDetail;
+    const otherPart = { ...detail("ready"), analysis: { payer_changed: false, failed_sections: ["diagnoses"] } } as unknown as NoteDetail;
+    expect(readAgainReason(unread("ready"))).toBe("level");
+    expect(readAgainReason(unread("ready", true))).toBe("payer");
+    expect(readAgainReason(otherPart)).toBeNull();
+    expect(reviewPermissions("coder", unread("ready")).readAgain).toBe(true);
+    expect(reviewPermissions("biller", unread("ready")).readAgain).toBe(false);
+    expect(reviewPermissions("coder", unread("approved")).readAgain).toBe(false);
+  });
+
   it("offers to read a ready note again when its text states a visit code it was not given, after a payor or prompt change", () => {
     const withCode = (outdated: boolean) => ({ ...detail("ready"), analysis: { payer_changed: false, outdated, code_in_note: true } }) as unknown as NoteDetail;
     expect(readAgainReason(withCode(false))).toBe("billed");

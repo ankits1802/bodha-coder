@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/ui/BackLink";
 import type { BatchRef, EmAction, NoteDetail } from "@/lib/api/types";
 import { queueBatchPath } from "@/lib/paths";
-import { readAgainReason, type ReviewPermissions } from "../permissions";
+import { levelUnread, readAgainReason, type ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
 import { AuditLine } from "./AuditLine";
 import { NoteHeading } from "./NoteHeading";
@@ -32,6 +32,8 @@ export function BatchBackLink({ batch, projectId }: { batch: BatchRef; projectId
 }
 
 export function ReviewHeader({ detail, placeLabel, permissions, actions, onReload }: ReviewHeaderProps) {
+  const unread = detail.note.status === "ready" && levelUnread(detail);
+  const canReadAgain = permissions.retry || (unread && permissions.readAgain);
   return (
     <div data-usage-step="summary" className="flex flex-none flex-col gap-3.5 bg-surface px-4 pt-5 pb-4 sm:px-7">
       {detail.batch ? <BatchBackLink batch={detail.batch} projectId={detail.note.project?.id ?? null} /> : null}
@@ -51,10 +53,11 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, onReloa
       <StatusBanner
         note={detail.note}
         reason={detail.failure}
-        onRetry={permissions.retry ? () => void actions.retry() : null}
+        onRetry={canReadAgain ? () => void actions.retry() : null}
         retryPending={actions.pending}
         canRestore={permissions.restore}
         onRestored={onReload}
+        levelUnread={unread}
       />
       <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
       {detail.note.project ? <AuditLine project={detail.note.project} /> : null}

@@ -47,26 +47,8 @@ def build_findings(
     failed_sections: Collection[str] = (),
 ) -> list[Finding]:
     verdicts = {item.code.upper(): item for item in (report.code_review.items if report.code_review else [])}
-    findings: list[Finding] = []
-    timing: VisitTime | None = None
     place_code = encounter.place_code if encounter else None
-    if report.em is not None:
-        setting = telehealth_visit(report.em, billed, place_code)
-        em = visit_type_visit(setting, billed, encounter)
-        findings += visit_findings(
-            em,
-            billed,
-            report.code_review,
-            audit=report.audit,
-            templated_time=templated_time,
-            service_date=_service_date(encounter),
-            diagnoses=report.diagnoses or (),
-            encounter=encounter,
-        )
-        findings[0] = with_visit_type_reason(with_setting_reason(findings[0], report.em, setting), setting, em)
-        timing = additions.visit_time(em, findings[0])
-    elif VISIT_KIND in failed_sections:
-        findings.append(unread_visit(billed))
+    findings, timing = _visit_part(report, billed, encounter, templated_time=templated_time, unread=failed_sections)
     visit = findings[0] if report.em is not None else None
     findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
@@ -79,6 +61,32 @@ def build_findings(
     findings += [replace(item, detail={**item.detail, ALIGNED: True}) for item in audits]
     findings += mips_findings(section_data(report.mips))
     return with_why(findings)
+
+
+def _visit_part(
+    report: ReviewReport,
+    billed: tuple[Code, ...],
+    encounter: Encounter | None,
+    *,
+    templated_time: bool,
+    unread: Collection[str],
+) -> tuple[list[Finding], VisitTime | None]:
+    if report.em is None:
+        return ([unread_visit(billed)] if VISIT_KIND in unread else []), None
+    setting = telehealth_visit(report.em, billed, encounter.place_code if encounter else None)
+    em = visit_type_visit(setting, billed, encounter)
+    found = visit_findings(
+        em,
+        billed,
+        report.code_review,
+        audit=report.audit,
+        templated_time=templated_time,
+        service_date=_service_date(encounter),
+        diagnoses=report.diagnoses or (),
+        encounter=encounter,
+    )
+    found[0] = with_visit_type_reason(with_setting_reason(found[0], report.em, setting), setting, em)
+    return found, additions.visit_time(em, found[0])
 
 
 def suggested_claim(

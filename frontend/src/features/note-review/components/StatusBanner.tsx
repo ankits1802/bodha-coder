@@ -12,6 +12,7 @@ interface StatusBannerProps {
   retryPending: boolean;
   canRestore: boolean;
   onRestored: () => void;
+  levelUnread?: boolean;
 }
 
 const SETTLED: readonly NoteHeader["status"][] = ["approved", "exported", "audited"];
@@ -21,17 +22,17 @@ function returnedText(returned: ReturnView): string {
   return REVIEW_TEXT.returned(returned.note ? `${label} · ${returned.note}` : label, returned.by);
 }
 
-export function StatusBanner({ note, reason, onRetry, retryPending, canRestore, onRestored }: StatusBannerProps) {
+export function StatusBanner({ note, reason, onRetry, retryPending, canRestore, onRestored, levelUnread = false }: StatusBannerProps) {
   const words = REVIEW_TEXT.banner;
   if (note.voided) return <VoidedLine noteId={note.id} voided={note.voided} canRestore={canRestore} onRestored={onRestored} />;
   if (note.status === "queued" || note.status === "reading") return <InlineAlert tone="warn">{words.reading}</InlineAlert>;
   if (SETTLED.includes(note.status)) return null;
+  const action = onRetry ? (
+    <Button size="sm" onClick={onRetry} pending={retryPending}>
+      {words.retry}
+    </Button>
+  ) : null;
   if (note.status === "failed") {
-    const action = onRetry ? (
-      <Button size="sm" onClick={onRetry} pending={retryPending}>
-        {words.retry}
-      </Button>
-    ) : null;
     return (
       <InlineAlert tone="bad" action={action}>
         {reason ? words.failedBecause(reason) : words.failed}
@@ -40,5 +41,12 @@ export function StatusBanner({ note, reason, onRetry, retryPending, canRestore, 
   }
   if (note.flag_reason) return <InlineAlert tone="warn">{REVIEW_TEXT.flagged(note.flag_reason)}</InlineAlert>;
   if (note.returned) return <InlineAlert tone="warn">{returnedText(note.returned)}</InlineAlert>;
+  if (levelUnread) {
+    return (
+      <InlineAlert tone="warn" action={action}>
+        {words.levelUnread}
+      </InlineAlert>
+    );
+  }
   return null;
 }

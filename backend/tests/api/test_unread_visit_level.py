@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from sqlalchemy import select
 
-from app.ai.contracts import ReviewReport
+from app.ai.contracts import ModelClient, ReviewInputs, ReviewOutcome, ReviewReport, Section
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, Note, Suggestion
@@ -23,11 +25,19 @@ from tests.builders import (
     practice_with_provider,
     upload_note,
 )
-from tests.fakes import NOTE_TEXT, ScriptedReviewer
+from tests.fakes import NOTE_TEXT
 
 ADMIN_EMAIL = "admin@lakeside.example.com"
 UNREAD_HEADLINE = "Visit level not read"
-LEVEL_LOST = frozenset({"em"})
+LEVEL_LOST: frozenset[Section] = frozenset({"em"})
+
+
+@dataclass
+class LevelLostReviewer:
+    report: ReviewReport
+
+    async def __call__(self, client: ModelClient, inputs: ReviewInputs) -> ReviewOutcome:
+        return ReviewOutcome(report=self.report, prompt_version="test", failed_sections=LEVEL_LOST)
 
 
 def without_level(index: int) -> ReviewReport:
@@ -35,7 +45,7 @@ def without_level(index: int) -> ReviewReport:
 
 
 async def read_without_level(harness: Harness, icd_catalog, index: int) -> None:
-    reviewer = ScriptedReviewer(without_level(index), failed_sections=LEVEL_LOST)
+    reviewer = LevelLostReviewer(without_level(index))
     assert await process_one(analysis_deps(harness, icd_catalog, reviewer), get_settings()) is True
 
 
@@ -95,7 +105,7 @@ async def test_an_audit_note_whose_visit_level_was_not_read_goes_to_a_coder_and_
     assert (confirmed.status_code, confirmed.json()["message"]) == (409, UNCONFIRMED_REFUSAL)
 
 
-async def test_automatic_approval_never_takes_a_note_whose_visit_level_was_not_read(harness, icd_catalog, monkeypatch):
+async def auto_approving_practice(harness: Harness, icd_catalog, monkeypatch) -> tuple[Practice, str]:
     practice = await practice_with_provider(harness)
     matching = await read_note(harness, practice, icd_catalog, 1, matching_report())
     await seed_audit(matching, await user_id(ADMIN_EMAIL), ["match"] * 35)
@@ -106,6 +116,11 @@ async def test_automatic_approval_never_takes_a_note_whose_visit_level_was_not_r
     monkeypatch.setattr(auto_approval, "held_for_quality_check", lambda note_id: False)
     async with SessionFactory() as db:
         assert await auto_approve_eligible(db, await db.get_one(Note, matching)) is True
+    return practice, matching
+
+
+async def test_automatic_approval_never_takes_a_note_whose_visit_level_was_not_read(harness, icd_catalog, monkeypatch):
+    practice, _ = await auto_approving_practice(harness, icd_catalog, monkeypatch)
 
     note_id = await queue_note_without_level(harness, practice, icd_catalog, 2)
 
@@ -113,6 +128,22 @@ async def test_automatic_approval_never_takes_a_note_whose_visit_level_was_not_r
     assert (note.status, note.lane, note.headline) == ("ready", "coder", UNREAD_HEADLINE)
     async with SessionFactory() as db:
         assert await auto_approve_eligible(db, await db.get_one(Note, note_id)) is False
+
+
+async def test_a_matching_note_whose_reading_lost_the_visit_level_is_never_approved_by_bodha(
+    harness, icd_catalog, monkeypatch
+):
+    _, matching = await auto_approving_practice(harness, icd_catalog, monkeypatch)
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, matching)
+        analysis = await db.get_one(Analysis, note.current_analysis_id)
+        analysis.context = {**analysis.context, "failed_sections": ["em"]}
+        await db.commit()
+
+    async with SessionFactory() as db:
+        note = await db.get_one(Note, matching)
+        assert (note.lane, note.lane_reason) == ("approve", "matches")
+        assert await auto_approve_eligible(db, note) is False
 
 
 async def test_a_note_whose_visit_level_was_not_read_can_be_read_again(harness, icd_catalog):
