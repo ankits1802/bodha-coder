@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FilePreview, Provider } from "@/lib/api/types";
 import { afterPageOne, applyPreview, confirmed, edited, placed } from "../uploadEdits";
-import { countOnPageOne, entryStatus, includedEntries, newEntry, type References, type UploadEntry } from "../uploadEntries";
+import { countOnPageOne, entryStatus, includedEntries, newEntry, uploadDetails, type References, type UploadEntry } from "../uploadEntries";
 import { CODE_SETS, filePreview } from "./uploadFixtures";
 
 function pdf(name: string): File {
@@ -66,6 +66,18 @@ describe("applyPreview", () => {
     expect(chosen).toMatchObject({ providerId: "prov-3", billed: "99213", serviceDate: "2026-11-20" });
     const guess = readOne(entry("2", { providerId: "prov-1", guessed: ["providerId"] }), { provider_id: "prov-2" });
     expect(guess).toMatchObject({ providerId: "prov-2", guessed: [] });
+  });
+
+  it("counts a visit code written on page one as the file's codes and leaves it to the read to take from the note", () => {
+    const found = { provider_id: "prov-1", service_date: "2026-11-24", place_code: "11", place_read: true };
+    const read = readOne(entry("1"), { ...found, note_code: "99214" });
+    expect(read).toMatchObject({ billed: null, noteCode: "99214" });
+    expect(entryStatus(read)).toBe("ready");
+    expect(uploadDetails([read])[0]?.billed).toBeNull();
+    const named = readOne(entry("2"), { ...found, cpt: "99213", note_code: "99214" });
+    expect(uploadDetails([named])[0]?.billed).toBe("99213");
+    const cleared = { ...read, billed: "" };
+    expect(entryStatus(cleared)).toBe("noCodes");
   });
 
   it("leaves the visit type to the server unless someone chose one", () => {

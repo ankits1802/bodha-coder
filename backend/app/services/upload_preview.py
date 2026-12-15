@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import FilenameFacts, parse_note_filename
+from app.codes.note_codes import visit_code_in_note
 from app.codes.service_dates import service_date_gap
 from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
@@ -117,6 +118,7 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
     return {
         "file_name": page.file.name,
         "cpt": page.facts.cpt,
+        "note_code": _note_code(page.text),
         "duplicate": duplicate,
         "same_visits": same_visits,
         "provider_id": match.provider.value,
@@ -134,6 +136,11 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
         "to_check": match.to_check,
         "place_read": match.place_read,
     }
+
+
+def _note_code(text: str) -> str | None:
+    code = visit_code_in_note(text)
+    return code.as_text() if code else None
 
 
 def _named_visits(page: PageOne, found: list[SameVisit]) -> list[dict[str, str | None]]:

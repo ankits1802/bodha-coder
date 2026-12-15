@@ -70,6 +70,20 @@ describe("FileTable", () => {
     expect(screen.getByText("1 left out")).toBeInTheDocument();
   });
 
+  it("shows a visit code read from the note in the file's codes until someone types over it", async () => {
+    const fromNote: UploadEntry = { ...row(1), billed: null, noteCode: "99214" };
+    const onUpdate = vi.fn();
+    render(<FileTable entries={[fromNote, row(2)]} references={REFERENCES} reading={0} page={0} onPage={vi.fn()} {...ACTIONS} onUpdate={onUpdate} />);
+    const codes = screen.getByRole("textbox", { name: "Billed codes for visit-001.pdf" });
+    expect(codes).toHaveValue("99214");
+    const line = codes.closest("tr");
+    expect(line).toHaveTextContent("Read from note");
+    expect(line).toHaveTextContent("Ready");
+    expect(screen.getByText("visit-002.pdf").closest("tr")).not.toHaveTextContent("Read from note");
+    await userEvent.setup().type(codes, "5");
+    expect(onUpdate).toHaveBeenLastCalledWith("file-1", { billed: "992145" });
+  });
+
   it("shows no pager for one page of files", () => {
     render(<Paged entries={[row(1), row(2)]} />);
     expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();

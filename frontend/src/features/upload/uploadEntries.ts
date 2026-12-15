@@ -11,6 +11,7 @@ export interface UploadEntry {
   file: File;
   patientName: string | null;
   billed: string | null;
+  noteCode: string | null;
   visitType: string | null;
   visitTypeChosen: boolean;
   providerId: string;
@@ -71,6 +72,7 @@ export function newEntry(file: File, id: string): UploadEntry {
     file,
     patientName: null,
     billed: null,
+    noteCode: null,
     visitType: null,
     visitTypeChosen: false,
     providerId: "",
@@ -130,8 +132,16 @@ export function hasPlacement(entry: UploadEntry): boolean {
   return missingField(entry) === null;
 }
 
+export function billedText(entry: UploadEntry): string {
+  return entry.billed ?? entry.noteCode ?? "";
+}
+
+export function fromNote(entry: UploadEntry): boolean {
+  return entry.billed === null && entry.noteCode !== null;
+}
+
 export function invalidCodes(entry: UploadEntry): string[] {
-  return parseCodeList(entry.billed ?? "").invalid;
+  return parseCodeList(billedText(entry)).invalid;
 }
 
 export function needsConfirm(entry: UploadEntry): boolean {
@@ -159,7 +169,7 @@ export function entryStatus(entry: UploadEntry): EntryStatus {
   if (entry.duplicate && !entry.keep) return "duplicate";
   if (entry.serverDuplicate) return "uploaded";
   if (!entry.uploadAnyway && sameVisitOf(entry)) return "sameVisit";
-  const parsed = parseCodeList(entry.billed ?? "");
+  const parsed = parseCodeList(billedText(entry));
   if (parsed.invalid.length > 0) return "fix";
   if (entry.toCheck.length > 0 || !hasPlacement(entry)) return "check";
   return parsed.codes.length > 0 ? "ready" : "noCodes";

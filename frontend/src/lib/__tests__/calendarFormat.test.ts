@@ -10,23 +10,19 @@ describe("parseCalendarDay", () => {
     expect(parseCalendarDay("3 sep 2026")).toBe("2026-09-03");
   });
 
-  it("reads day-first numbers and ISO dates", () => {
-    expect(parseCalendarDay("27/11/2026")).toBe("2026-11-27");
-    expect(parseCalendarDay("3.2.2026")).toBe("2026-02-03");
-    expect(parseCalendarDay("3-2-2026")).toBe("2026-02-03");
-    expect(parseCalendarDay("2026-11-27")).toBe("2026-11-27");
-  });
-
-  it("reads numbers month-first only when that is the one reading that is a day", () => {
+  it("reads numbers month first, as US dates are written, and ISO dates", () => {
+    expect(parseCalendarDay("11/27/2026")).toBe("2026-11-27");
     expect(parseCalendarDay("06/30/2026")).toBe("2026-06-30");
-    expect(parseCalendarDay("12/25/2026")).toBe("2026-12-25");
-    expect(parseCalendarDay("03/04/2026")).toBe("2026-04-03");
-    expect(parseCalendarDay("02/30/2026")).toBeNull();
+    expect(parseCalendarDay("03/04/2026")).toBe("2026-03-04");
+    expect(parseCalendarDay("2.3.2026")).toBe("2026-02-03");
+    expect(parseCalendarDay("2-3-2026")).toBe("2026-02-03");
+    expect(parseCalendarDay("2026-11-27")).toBe("2026-11-27");
   });
 
   it("refuses days that do not exist and text it cannot read", () => {
     expect(parseCalendarDay("31 Feb 2026")).toBeNull();
-    expect(parseCalendarDay("29/02/2026")).toBeNull();
+    expect(parseCalendarDay("02/29/2026")).toBeNull();
+    expect(parseCalendarDay("27/11/2026")).toBeNull();
     expect(parseCalendarDay("13/13/2026")).toBeNull();
     expect(parseCalendarDay("27 Nov 26")).toBeNull();
     expect(parseCalendarDay("Nov 27 2026")).toBeNull();

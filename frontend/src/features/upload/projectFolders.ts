@@ -1,6 +1,6 @@
 import type { StatusTone } from "@/components/ui/StatusDot";
 import { parseCodeList } from "@/lib/validation";
-import { entryStatus, isReady, type UploadEntry } from "./uploadEntries";
+import { billedText, entryStatus, isReady, type UploadEntry } from "./uploadEntries";
 
 export const LOOSE_FILES = "";
 const MONTH_FOLDER = /^\d{4}[-/](0[1-9]|1[0-2])$/;
@@ -33,7 +33,7 @@ export function folderOf(file: File): string {
 
 export function inCodes(entry: UploadEntry, codes: readonly string[] | null): boolean {
   if (codes === null || entry.pageOne === "reading") return true;
-  const parsed = parseCodeList(entry.billed ?? "");
+  const parsed = parseCodeList(billedText(entry));
   if (parsed.codes.length === 0) return true;
   return parsed.invalid.length > 0 || parsed.codes.some((code) => codes.includes(code));
 }

@@ -3,7 +3,7 @@ import { Select } from "@/components/ui/Select";
 import { Td } from "@/components/ui/Table";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
-import { invalidCodes, type EntryEdit, type UploadEntry } from "../uploadEntries";
+import { billedText, fromNote, invalidCodes, type EntryEdit, type UploadEntry } from "../uploadEntries";
 import { fieldId } from "./rowFields";
 
 interface FileRowInputsProps {
@@ -24,11 +24,12 @@ export function FileRowInputs({ entry, name, onUpdate }: FileRowInputsProps) {
           aria-label={words.billedLabel(name)}
           aria-invalid={invalid.length > 0 ? true : undefined}
           aria-describedby={invalid.length > 0 ? errorId : undefined}
-          value={entry.billed ?? ""}
+          value={billedText(entry)}
           placeholder={words.optional}
           onChange={(event) => onUpdate(entry.id, { billed: event.target.value })}
           className="font-medium tabular-nums"
         />
+        {fromNote(entry) ? <span className="text-footnote text-secondary">{words.fromNote}</span> : null}
         {invalid.length > 0 ? (
           <span id={errorId} className="text-footnote break-words text-bad-text">
             {words.invalid(invalid.join(", "))}

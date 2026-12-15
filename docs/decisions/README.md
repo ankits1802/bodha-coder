@@ -132,6 +132,7 @@ line; their date is the commit that added them.
 | [0122](0122-review-queue-batches.md) | The review queue in batches: one upload run is one named batch | 2026-12-14 | current |
 | [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | current |
 | [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
+| [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, and typed dates read month first | 2026-12-15 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

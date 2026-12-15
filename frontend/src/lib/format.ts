@@ -152,16 +152,11 @@ function monthFromName(word: string): number | null {
   return index === -1 ? null : index + 1;
 }
 
-function numericDayParts(first: number, second: number, year: number): CalendarDate {
-  const months = MONTH_NAMES.length;
-  return second > months && first <= months ? { day: second, month: first, year } : { day: first, month: second, year };
-}
-
 function typedDayParts(text: string): CalendarDate | null {
   const iso = ISO_LIKE_DAY.exec(text);
   if (iso) return { year: Number(iso[1]), month: Number(iso[2]), day: Number(iso[3]) };
   const numeric = NUMERIC_DAY.exec(text);
-  if (numeric) return numericDayParts(Number(numeric[1]), Number(numeric[2]), Number(numeric[3]));
+  if (numeric) return { month: Number(numeric[1]), day: Number(numeric[2]), year: Number(numeric[3]) };
   const named = NAMED_DAY.exec(text);
   const month = named ? monthFromName(named[2] ?? "") : null;
   return named && month ? { day: Number(named[1]), month, year: Number(named[3]) } : null;

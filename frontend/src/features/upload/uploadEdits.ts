@@ -54,6 +54,7 @@ export function applyPreview(entries: UploadEntry[], ids: string[], previews: Fi
       ...previewPayer(entry, preview, read.providerId, references),
       patientName: entry.patientName ?? preview.patient_name,
       billed,
+      noteCode: preview.note_code,
       pageOne: "read",
       refusal: null,
       serverDuplicate: preview.duplicate,

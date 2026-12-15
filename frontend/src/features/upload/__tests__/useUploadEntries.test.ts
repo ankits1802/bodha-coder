@@ -20,6 +20,7 @@ const REFERENCES: References = {
 const READ: FilePreview = {
   file_name: "visit.pdf",
   cpt: "99213",
+  note_code: null,
   duplicate: false,
   same_visits: [],
   provider_id: "prov-1",

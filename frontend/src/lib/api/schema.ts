@@ -6150,6 +6150,7 @@ export interface components {
             cpt: string | null;
             duplicate: boolean;
             file_name: string;
+            note_code: string | null;
             overall: number;
             patient_name: string | null;
             payer_confidence: number;

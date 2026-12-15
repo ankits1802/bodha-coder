@@ -9398,6 +9398,17 @@
             "title": "File Name",
             "type": "string"
           },
+          "note_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Code"
+          },
           "overall": {
             "title": "Overall",
             "type": "number"
@@ -9492,6 +9503,7 @@
         "required": [
           "file_name",
           "cpt",
+          "note_code",
           "duplicate",
           "same_visits",
           "provider_id",

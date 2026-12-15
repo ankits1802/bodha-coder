@@ -68,6 +68,19 @@ async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(
     assert [row["duplicate"] for row in rows] == [False, False, False, False, False, True]
 
 
+async def test_page_one_gives_the_visit_code_the_note_states(harness):
+    practice = await practice_with_provider(harness)
+    parts = [
+        pdf_part("visit-003.pdf", lines_pdf(["CPT coded - 99214", *HADDAD_LINES])),
+        pdf_part("visit-004.pdf", lines_pdf(HADDAD_LINES)),
+        pdf_part("2026-11-22 - GRAY ANNA - 99213 - Visit.pdf", lines_pdf(["CPT coded - 99214-25", SURNAME_ONLY])),
+    ]
+
+    rows = await preview(harness, practice, parts)
+
+    assert [(row["cpt"], row["note_code"]) for row in rows] == [(None, "99214"), (None, None), ("99213", "99214-25")]
+
+
 async def test_previewing_reads_no_model_and_is_written_to_the_access_log(harness):
     practice = await practice_with_provider(harness)
 

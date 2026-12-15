@@ -1035,7 +1035,8 @@ upload**) to be taken there with the files.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
    the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the
-   patient. The rest fills itself where it can: a practice with one provider gives
+   patient. A visit code page one states (such as `CPT coded - 99214`) shows in **Billed codes** with **Read from
+   note** under it; leave it and Bodha takes it from the note, or type over it. The rest fills itself where it can: a practice with one provider gives
    every file that provider and its usual payor; a file page one says nothing about takes the provider,
    date or place that more than half the files read or were given and none contradicts (marked **Check**),
    else the provider's usual place (marked **Check** when most files read another place); and the visit

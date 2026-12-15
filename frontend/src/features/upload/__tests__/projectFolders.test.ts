@@ -14,6 +14,12 @@ function entry(path: string, changes: Partial<UploadEntry> = {}): UploadEntry {
 }
 
 describe("project folders", () => {
+  it("leaves out a file whose code read from the note is outside the project's codes", () => {
+    const outside = entry("Ortiz/2025-01/a.pdf", { billed: null, noteCode: "99214" });
+    const inside = entry("Ortiz/2025-01/b.pdf", { billed: null, noteCode: "99310" });
+    expect(sendable([outside, inside], ["99310"]).map((item) => item.id)).toEqual(["Ortiz/2025-01/b.pdf"]);
+  });
+
   it("names each file's folder by its path below the chosen folder and keeps loose files apart", () => {
     expect(folderOf(fileIn("Ortiz/2025-01/a.pdf"))).toBe("2025-01");
     expect(folderOf(fileIn("Ortiz/2025/12/a.pdf"))).toBe("2025/12");

@@ -12,7 +12,7 @@ describe("DatePicker field", () => {
     const onChange = vi.fn();
     render(<DateHarness onChange={onChange} />);
     const field = screen.getByRole("textbox", { name: "Day" });
-    fireEvent.change(field, { target: { value: "3/2/2026" } });
+    fireEvent.change(field, { target: { value: "2/3/2026" } });
     expect(onChange).toHaveBeenLastCalledWith("2026-02-03");
     fireEvent.blur(field);
     expect(field).toHaveValue("3 Feb 2026");

@@ -87,6 +87,7 @@ export const UPLOAD_TEXT = {
     removeLabel: (name: string) => `Remove ${name}`,
     automatic: "Automatic",
     optional: "Optional",
+    fromNote: "Read from note",
     invalid: (codes: string) => `Not valid codes: ${codes}`,
     sameAsAbove: "Same file as above",
     keep: "Keep",

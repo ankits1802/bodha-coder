@@ -38,6 +38,7 @@ class PreviewSameVisit(View):
 class FilePreview(View):
     file_name: str
     cpt: str | None
+    note_code: str | None
     duplicate: bool
     same_visits: list[PreviewSameVisit]
     provider_id: str | None
