@@ -5,12 +5,12 @@ from sqlalchemy import select
 from app.ai.contracts import BilledCode
 from app.codes.billing_codes import Code
 from app.core.db import SessionFactory
-from app.models import AddendumRequest, ApprovedClaim
+from app.models import AddendumRequest, ApprovedClaim, NoteText
 from app.services.code_sets import codes_edited
 from tests.api.review_helpers import approve, note_detail, turn_on_level_confirmation
 from tests.builders import DOCUMENTED, SERVICE_DAY, marisol_report, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
-from tests.scans import scanned_pdf
+from tests.scans import pictured_pdf, scanned_pdf
 
 STATED = f"{NOTE_TEXT} CPT coded: 99306"
 TWO_CODES = f"{NOTE_TEXT} CPT coded: 99306. Billing: 99309"
@@ -34,13 +34,13 @@ async def _edited(note_id: str) -> bool:
         return await codes_edited(db, note_id, "billed")
 
 
-async def _scanned_upload(harness, practice) -> None:
+async def _scanned_upload(harness, practice, pdf: bytes | None = None) -> None:
     details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
     uploaded = await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
         data={"visit_type": "Established patient", "details": json.dumps(details)},
-        files=[("files", ("scan.pdf", scanned_pdf([None]), "application/pdf"))],
+        files=[("files", ("scan.pdf", pdf or scanned_pdf([None]), "application/pdf"))],
     )
     assert uploaded.status_code == 200, uploaded.text
 
@@ -134,6 +134,34 @@ async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_agai
     inputs = again.calls[0]
     assert (inputs.note_text, inputs.billed_codes) == (STATED, (BilledCode("99306", "CPT"),))
     assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")
+
+
+async def test_a_text_note_with_a_scanned_page_keeps_the_page_read_and_the_code_written_on_it(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await _scanned_upload(harness, practice, pictured_pdf([NOTE_TEXT, None]))
+    read = f"{NOTE_TEXT}\nCPT coded: 99306"
+
+    first = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": read}))
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    inputs = first.calls[0]
+    assert inputs.pdf_layer is not None and inputs.pdf_layer.scanned == (2,)
+    assert ((inputs.note_text or "").strip(), inputs.billed_codes) == (NOTE_TEXT, ())
+    assert (detail["note"]["billed_source"], detail["note"]["visit_type"]) == ("note", "Initial visit")
+    again = (await read_next_note(harness, icd_catalog)).calls[0]
+    assert (again.note_text, again.pdf_layer, again.billed_codes) == (read, None, (BilledCode("99306", "CPT"),))
+
+
+async def test_a_text_note_whose_scanned_page_was_not_transcribed_keeps_its_text_layer(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    await _scanned_upload(harness, practice, pictured_pdf([NOTE_TEXT, None]))
+
+    await read_next_note(harness, icd_catalog)
+
+    note_id = await _only_note(harness, practice)
+    async with SessionFactory() as db:
+        texts = (await db.scalars(select(NoteText).where(NoteText.note_id == note_id))).all()
+    assert [(text.revision, text.source, text.text.strip()) for text in texts] == [(1, "document", NOTE_TEXT)]
 
 
 async def test_a_note_read_before_the_scan_offers_read_again_and_the_new_read_takes_the_written_code(

@@ -380,7 +380,7 @@ stateDiagram-v2
    Legacy `.doc`, password-protected, macro-enabled, malformed and over-large (unpacked) files are refused
    ([0068](decisions/0068-word-notes.md)).
 2. The worker claims the analysis, takes the note texts from the latest `document` revision onward
-   (or extracts the PDF text), attaches the original PDF so the model can read its layout while quoting only from the text (a scan with no text layer goes as the PDF alone), and calls `ai.review.review_note` with the
+   (or extracts the PDF text), attaches the original PDF so the model can read its layout and pictures while quoting only from the text (a scan with no text layer goes as the PDF alone and the model transcribes it; in a note with a text layer, each page with a picture and under 100 characters of text is named to the model, which transcribes those pages under `[Page N]` markers, its quotes may come from that transcription, and the transcription is set in place of those pages in the note text kept after the read, [0128](decisions/0128-pictures-and-scanned-pages-in-the-read.md)), and calls `ai.review.review_note` with the
    practice's enabled checks that its service tier includes, the setting from the place of service, the billed codes, the
    practice MIPS scope (the CMS measures on its list and the latest version of each measure it defined itself)
    and the note's payer as plan type and family, or none ([0059](decisions/0059-payer-known-when-the-note-is-read.md)).
@@ -392,8 +392,8 @@ stateDiagram-v2
    becomes a billed revision with reason `note` and no actor, and the visit type follows it as after a billed-code
    edit unless a person set it (`services.billed_from_note`), so the model is told the code and the visit type it
    gives. A note whose billed visit code was read this way is never approved automatically or sampled: a person
-   confirms it. This holds for every channel and every read. A scan with no text layer is scanned on the text the model
-   read, before the findings are built; when that moves the visit type the note is queued and read again (reason
+   confirms it. This holds for every channel and every read. A scan with no text layer, or a note with scanned pages, is scanned
+   on the text the model read, before the findings are built; when that moves the visit type the note is queued and read again (reason
    `visit_type`) instead of being placed. The note detail's `note.billed_source` says where the billed visit code
    came from (`upload`, `note`, `edited` by a person, or `none`) {D}.
    It commits before the call, so no connection or transaction is held while the model reads. After the answer, a new

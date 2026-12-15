@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 
 from app.ai.contracts import ReviewInputs
+from app.ai.page_transcripts import scanned_pages
 from app.ai.parts import Part
 from app.ai.prompts.audit import AUDIT_TASK
 from app.ai.prompts.cdi import CDI_TASK
@@ -13,7 +14,7 @@ from app.ai.prompts.diagnoses import DIAGNOSES_TASK
 from app.ai.prompts.em import EM_TASK
 from app.ai.prompts.hcc import HCC_TASK
 from app.ai.prompts.mips import render_mips_task
-from app.ai.prompts.patient import EXTRACTED_TEXT_TASK, PATIENT_TASK
+from app.ai.prompts.patient import EXTRACTED_TEXT_TASK, PATIENT_TASK, render_scanned_pages_task
 
 __all__ = ["render_review_prompt"]
 
@@ -90,7 +91,7 @@ def render_review_prompt(inputs: ReviewInputs, parts: Sequence[Part]) -> str:
         _HEAD.replace("{count}", count)
         + render_context(inputs)
         + render_practice_rules(inputs.practice_rules)
-        + render_note(note_text_to_review(inputs), with_pdf=bool(inputs.pdf))
+        + render_note(note_text_to_review(inputs), with_pdf=bool(inputs.pdf), scanned=_transcribed(inputs, parts))
         + tasks
         + _output_format(parts, count)
     )
@@ -98,8 +99,20 @@ def render_review_prompt(inputs: ReviewInputs, parts: Sequence[Part]) -> str:
 
 def _task_block(part: Part, inputs: ReviewInputs) -> str:
     header = _TASK_HEADER.replace("{name}", part).replace("{title}", _TITLES[part])
-    text = render_mips_task(inputs.mips_scope) if part == "mips" else _FIXED_TASKS[part]
-    return header + text
+    return header + _task_text(part, inputs)
+
+
+def _transcribed(inputs: ReviewInputs, parts: Sequence[Part]) -> tuple[int, ...]:
+    return scanned_pages(inputs) if "extracted_text" in parts else ()
+
+
+def _task_text(part: Part, inputs: ReviewInputs) -> str:
+    if part == "mips":
+        return render_mips_task(inputs.mips_scope)
+    scanned = scanned_pages(inputs)
+    if part == "extracted_text" and scanned:
+        return render_scanned_pages_task(scanned)
+    return _FIXED_TASKS[part]
 
 
 def _output_format(parts: Sequence[Part], count: str) -> str:

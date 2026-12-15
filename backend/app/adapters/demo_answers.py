@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any, Literal, get_args
 
 from app.ai.contracts import MEAT_ELEMENT_NAMES
+from app.ai.page_transcripts import page_marker
 
 __all__ = ["DEMO_OUTCOMES", "BilledLine", "DemoCodeBook", "DemoOutcome", "DemoRequest", "demo_bundle"]
 
@@ -69,6 +70,7 @@ class DemoRequest:
     note: str
     billed: tuple[BilledLine, ...]
     service_date: date
+    scanned: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -90,7 +92,7 @@ def demo_bundle(parts: Sequence[str], request: DemoRequest, codes: DemoCodeBook)
     names = {line.code: codes.icd_name(line.code, request.service_date) or line.code for line in _diagnoses_of(request)}
     answers: dict[str, Callable[[], Any]] = {
         "patient": lambda: _patient(request.note),
-        "extracted_text": lambda: request.note or SCAN_TRANSCRIPT,
+        "extracted_text": lambda: _transcript(request),
         "em": lambda: _em(visit, request.note, list(names.values())),
         "diagnoses": lambda: _diagnoses(request, names),
         "code_review": lambda: _code_review(visit, request),
@@ -100,6 +102,12 @@ def demo_bundle(parts: Sequence[str], request: DemoRequest, codes: DemoCodeBook)
         "hcc": lambda: {"suspected": []},
     }
     return {part: answers[part]() for part in parts if part in answers}
+
+
+def _transcript(request: DemoRequest) -> str:
+    if not request.scanned:
+        return request.note or SCAN_TRANSCRIPT
+    return "\n".join(f"{page_marker(number)}\n{SCAN_TRANSCRIPT}" for number in request.scanned)
 
 
 def _diagnoses_of(request: DemoRequest) -> list[BilledLine]:

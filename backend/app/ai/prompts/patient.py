@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-__all__ = ["EXTRACTED_TEXT_TASK", "PATIENT_TASK"]
+from collections.abc import Sequence
+
+from app.ai.page_transcripts import page_markers
+
+__all__ = ["EXTRACTED_TEXT_TASK", "PATIENT_TASK", "render_scanned_pages_task"]
 
 PATIENT_TASK = """
 Return the patient facts exactly as the note states them:
@@ -15,7 +19,22 @@ Return the patient facts exactly as the note states them:
 
 EXTRACTED_TEXT_TASK = """
 Transcribe the full readable text of the attached PDF, verbatim and in reading order: every heading, label, line
-and value on every page, without summarising, correcting, reordering or leaving anything out. Separate sections and
-pages with line breaks. Transcribe text only: do not describe images, and add nothing that is not on the page.
-Every other task reviews the note this text records, and its evidence quotes must appear in this text exactly.
+and value on every page, handwriting and the words written in pictures, diagrams and stamps included, without
+summarising, correcting, reordering or leaving anything out. Separate sections and pages with line breaks.
+Transcribe text only: do not describe pictures, and add nothing that is not on the page. Every other task reviews
+the note this text records, and its evidence quotes must appear in this text exactly.
 """
+
+_SCANNED_PAGES_TASK = """
+These pages of the attached PDF are pictures with no text layer, so the text between <clinical_note> and
+</clinical_note> lacks them: {markers}. Transcribe each of these pages and nothing else, verbatim and in reading
+order: every heading, label, line and value, handwriting and the words written in pictures, diagrams and stamps
+included, without summarising, correcting, reordering or leaving anything out. Start each page with a line of its
+own that reads exactly its marker as listed above, even when the page has no words. Transcribe text only: do not
+describe pictures, and add nothing that is not on the page. Other tasks may quote evidence from this transcription;
+their quotes must appear in it exactly.
+"""
+
+
+def render_scanned_pages_task(pages: Sequence[int]) -> str:
+    return _SCANNED_PAGES_TASK.replace("{markers}", page_markers(pages))

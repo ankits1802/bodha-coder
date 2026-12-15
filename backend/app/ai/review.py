@@ -24,13 +24,14 @@ from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
 from app.ai.mips import MipsReview, empty_mips, scope_allows_nothing, scoped_mips
 from app.ai.opportunities import listed_opportunities
+from app.ai.page_transcripts import scanned_pages, with_transcribed_pages
 from app.ai.parts import SECTION_ORDER, TOP_UP_OPTIONAL, Part, in_part_order
 from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
 from app.ai.prompts.frame import render_review_prompt
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.12.4"
+PROMPT_VERSION = "2026.12.5"
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,7 @@ def _model_parts(inputs: ReviewInputs) -> tuple[Part, ...]:
         parts.discard("code_review")
     if scope_allows_nothing(inputs.mips_scope):
         parts.discard("mips")
-    if note_text_to_review(inputs) is None and _pdf_for(inputs) is not None:
+    if _pdf_for(inputs) is not None and (note_text_to_review(inputs) is None or scanned_pages(inputs)):
         parts.add("extracted_text")
     if parts:
         parts.add("patient")
@@ -120,10 +121,10 @@ def _parsed_parts(reply: ModelReply, parts: Sequence[Part], inputs: ReviewInputs
 
 
 def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
-    read_text = note_text_to_review(inputs) or valid.get("extracted_text")
+    read_text = _read_text(inputs, valid.get("extracted_text"))
     return ReviewReport(
         patient=valid.get("patient") or PatientFacts(),
-        extracted_text=valid.get("extracted_text"),
+        extracted_text=read_text if "extracted_text" in valid else None,
         em=verified_em(valid["em"], read_text) if "em" in valid else None,
         diagnoses=verified_diagnoses(valid["diagnoses"], read_text) if "diagnoses" in valid else None,
         code_review=_code_review(valid, inputs),
@@ -132,6 +133,13 @@ def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
         mips=_mips(valid, inputs),
         hcc=_hcc(valid, inputs),
     )
+
+
+def _read_text(inputs: ReviewInputs, transcript: str | None) -> str | None:
+    note_text = note_text_to_review(inputs)
+    if inputs.pdf_layer is None or note_text is None or transcript is None:
+        return note_text or transcript
+    return with_transcribed_pages(inputs.pdf_layer, transcript)
 
 
 def _code_review(valid: Mapping[Part, Any], inputs: ReviewInputs) -> CodeReview | None:

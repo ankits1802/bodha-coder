@@ -41,6 +41,16 @@ class BilledCode:
 
 
 @dataclass(frozen=True)
+class PdfLayer:
+    pages: tuple[str, ...]
+    scanned: tuple[int, ...] = ()
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.pages).strip()
+
+
+@dataclass(frozen=True)
 class PracticeRules:
     common_codes: str = ""
     modifier_rules: str = ""
@@ -66,6 +76,7 @@ class ReviewInputs:
     mips_scope: MipsScope | None = None
     payer: Payer | None = None
     practice_rules: PracticeRules | None = None
+    pdf_layer: PdfLayer | None = None
 
 
 @dataclass(frozen=True)

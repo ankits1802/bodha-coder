@@ -11,9 +11,7 @@ from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, analysis_response_key
-from app.adapters.pdf_text import read_pdf_text
 from app.ai.contracts import BilledCode, ModelClient, ReviewInputs, ReviewOutcome
-from app.ai.prompts.context import labelled_addendum
 from app.ai.prompts.payer import payer_record
 from app.codes.billing_codes import Code
 from app.codes.em import require_visit_rules
@@ -32,7 +30,7 @@ from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
 from app.services.mips_lists import practice_mips_scope
 from app.services.model_spend import add_spend
-from app.services.note_texts import current_texts, note_texts
+from app.services.note_source import NoteSource, note_source, text_to_keep
 from app.services.passage_index import index_note
 from app.services.pattern_findings import AUDIT_SECTION, outside_ai_findings, pattern_findings
 from app.services.payers import review_payer
@@ -121,14 +119,6 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
 
 
 @dataclass(frozen=True)
-class NoteSource:
-    text: str | None
-    pdf: bytes
-    revision: int | None
-    document: str | None = None
-
-
-@dataclass(frozen=True)
 class ReadInputs:
     note: Note
     practice: Practice
@@ -144,7 +134,7 @@ async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     require_visit_rules(note.service_date)
     release = deps.icd.for_service_date(note.service_date)
     practice = await db.get_one(Practice, note.practice_id)
-    source = await _note_source(db, note, deps.store)
+    source = await note_source(db, note, deps.store)
     billing = await billed_with_note_code(db, note, await latest_codes(db, note.id, "billed"), source.document)
     billed = billing.codes
     inputs = await _inputs(db, note, practice, billed, source)
@@ -201,15 +191,16 @@ async def _keep_read(
     await record_chart_read(db, note, read.practice, analysis)
     await keep_run_inputs(deps.store, analysis, note, outcome)
     billing = NoteBilling(read.billed)
-    if source.text is None and outcome.report.extracted_text:
+    kept = text_to_keep(source, outcome.report)
+    if kept is not None:
         revision = await next_revision(db, NoteText, note.id)
-        db.add(NoteText(note_id=note.id, revision=revision, source="document", text=outcome.report.extracted_text))
+        db.add(NoteText(note_id=note.id, revision=revision, source="document", text=kept))
         analysis.text_revision = revision
-        billing = await billed_with_note_code(db, note, read.billed, outcome.report.extracted_text)
+        billing = await billed_with_note_code(db, note, read.billed, kept)
     _adopt_patient(note, outcome)
     await index_note(db, note)
     await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes)
-    text = source.text or outcome.report.extracted_text
+    text = kept or source.text
     await evaluate_read_note(db, note, text, billing.codes, (analysis.report or {}).get("audit"))
     await lock_visit(db, note)
     await _place_kept_read(db, note, billing)
@@ -253,25 +244,6 @@ async def _read_again_for_visit_type(db: AsyncSession, note: Note) -> None:
     await request_analysis(db, note, reason=VISIT_TYPE_READ)
 
 
-async def _note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteSource:
-    texts = await note_texts(db, note.id)
-    current = current_texts(texts)
-    pdf = await store.get(note.file_key)
-    if current and current[0].text.strip():
-        written = current[0].text if current[0].source == "document" else None
-        return NoteSource("\n\n".join(_labelled(text) for text in current), pdf, current[-1].revision, written)
-    document = read_pdf_text(pdf)
-    if not document.has_text_layer:
-        return NoteSource(None, pdf, current[-1].revision if current else None)
-    revision = texts[-1].revision + 1 if texts else 1
-    db.add(NoteText(note_id=note.id, revision=revision, source="document", text=document.text))
-    return NoteSource(document.text, pdf, revision, document.text)
-
-
-def _labelled(text: NoteText) -> str:
-    return text.text if text.source == "document" else labelled_addendum(text.revision, text.text)
-
-
 async def _inputs(
     db: AsyncSession, note: Note, practice: Practice, billed: tuple[Code, ...], source: NoteSource
 ) -> ReviewInputs:
@@ -290,6 +262,7 @@ async def _inputs(
         billed_codes=tuple(BilledCode(code.code, code.type, code.modifiers, code.units) for code in billed),
         note_text=source.text,
         pdf=source.pdf,
+        pdf_layer=source.layer,
         mips_scope=await practice_mips_scope(db, practice.id),
         payer=review_payer(practice, note.payer),
         practice_rules=practice_rules(practice),

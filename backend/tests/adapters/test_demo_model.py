@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -8,7 +9,7 @@ from pydantic import ValidationError
 from app.adapters.demo_answers import DemoCodeBook
 from app.adapters.demo_model import DEMO_MODEL, DemoModelClient, demo_outcome, demo_tokens
 from app.adapters.gemini import GeminiClient
-from app.ai.contracts import BilledCode, ReviewInputs, ReviewReport
+from app.ai.contracts import BilledCode, PdfLayer, ReviewInputs, ReviewReport
 from app.ai.errors import ModelRequestRejected
 from app.ai.prompts.context import ADDENDUM_HEADING_PATTERN, labelled_addendum
 from app.ai.review import review_note
@@ -141,6 +142,12 @@ async def test_a_scan_is_read_from_the_pdf_checksum(client):
     report = await reviewed(client, inputs(None, pdf=b"abc"))
     assert report.extracted_text == "Scanned visit note."
     assert report.em is not None and report.em.code == "99213"
+
+
+async def test_a_page_without_a_text_layer_is_transcribed_under_its_marker(client):
+    review = replace(inputs(REYES, pdf=b"abc"), pdf_layer=PdfLayer((REYES, ""), (2,)))
+    report = await reviewed(client, review)
+    assert report.extracted_text == f"{REYES}\nScanned visit note."
 
 
 async def test_a_call_without_a_schema_is_refused(client):

@@ -3,7 +3,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from io import BytesIO
 
+from PIL import Image
 from pypdf import PdfReader, PdfWriter
+from reportlab.lib.pagesizes import LETTER
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 
 from app.adapters.ocr import OcrWord, PageLines
 from tests.fakes import text_pdf
@@ -53,3 +57,16 @@ def ocr_lines(lines: Sequence[str]) -> PageLines:
         tuple(OcrWord(text=word, left=0.1, top=0.1 + row * 0.03, width=0.05, height=0.02) for word in line.split())
         for row, line in enumerate(lines)
     )
+
+
+def pictured_pdf(pages: Sequence[str | None]) -> bytes:
+    written = BytesIO()
+    canvas = Canvas(written, pagesize=LETTER)
+    for text in pages:
+        if text is None:
+            canvas.drawImage(ImageReader(Image.new("L", (40, 40), 128)), 40, 400, width=200, height=200)
+        for index, line in enumerate((text or "").splitlines()):
+            canvas.drawString(40, 740 - index * 14, line)
+        canvas.showPage()
+    canvas.save()
+    return written.getvalue()

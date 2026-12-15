@@ -9,6 +9,7 @@ from typing import Any
 from app.adapters.demo_answers import DEMO_OUTCOMES, BilledLine, DemoCodeBook, DemoOutcome, DemoRequest, demo_bundle
 from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRequestRejected
+from app.ai.page_transcripts import marked_pages
 from app.ai.prompts.context import ADDENDUM_HEADING_PATTERN, CONTEXT_HEADING
 
 __all__ = [
@@ -76,7 +77,8 @@ def read_request(prompt: str, pdf: bytes | None) -> DemoRequest:
     document, *addenda = ADDENDUM_HEADING_PATTERN.split(text, maxsplit=1)
     outcome: DemoOutcome = "matches" if addenda else demo_outcome(document.encode() if document.strip() else pdf or b"")
     billed = tuple(BilledLine(item["code"], item["type"]) for item in context["billedCodes"])
-    return DemoRequest(outcome, text, billed, date.fromisoformat(context["dateOfService"]))
+    scanned = marked_pages(prompt.replace(found[0], "") if found else prompt)
+    return DemoRequest(outcome, text, billed, date.fromisoformat(context["dateOfService"]), scanned)
 
 
 def _encounter(prompt: str) -> dict[str, Any]:

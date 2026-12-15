@@ -341,6 +341,12 @@ says "This PDF is a scan, so highlights show in Text view". Bodha reads the firs
 them the view says which were not read, for example "Scanned pages 21–48 not read for highlights", and their
 quotes stay in the list. If the PDF cannot be shown, the note opens as text.
 
+Bodha reads the PDF itself as well as its words, so handwriting, tables and pictures are read too. A scanned
+page inside a typed note (a faxed page, a signed form) is read word for word, its words are added to **Text**
+where the page falls, and findings can quote them. A picture alone (a wound photo, a marked body diagram) never
+sets a code: what it shows counts only when the provider wrote it, and at most it is raised as something to
+document. Words in a picture on a typed page are read but cannot be quoted.
+
 The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **History** at the end of the row:
 
 - **Overview** starts, while anything waits, with **Needs a decision**: one line for each item to

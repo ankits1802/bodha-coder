@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 
 import pytest
 
-from app.ai.contracts import CodeReview, ModelReply, PatientFacts
+from app.ai.contracts import CodeReview, ModelReply, PatientFacts, PdfLayer
 from app.ai.errors import ModelRateLimited, ModelTooLong, ModelUnavailable, spent_replies
 from app.ai.review import review_note
 from tests.ai.answers import NOTE, PDF, as_text, em_answer, full_answer, patient_answer, review_inputs
@@ -21,7 +22,7 @@ async def test_a_full_valid_bundle_yields_a_report_from_one_call() -> None:
 
     assert len(client.calls) == 1
     assert client.calls[0].requested_parts() == EVERY_PART
-    assert outcome.prompt_version == "2026.12.4"
+    assert outcome.prompt_version == "2026.12.5"
     assert outcome.failed_sections == frozenset()
     assert [reply.model for reply in outcome.replies] == ["fake-gemini"]
     report = outcome.report
@@ -233,6 +234,46 @@ async def test_e_text_path_sends_the_pdf_for_layout_and_quotes_from_the_text() -
     assert "extracted_text" not in client.calls[0].requested_parts()
     assert "<clinical_note>\n" + NOTE + "\n</clinical_note>" in client.calls[0].prompt
     assert report.extracted_text is None
+
+
+async def test_e_pages_without_a_text_layer_are_transcribed_in_place_and_their_quotes_are_kept() -> None:
+    answer = full_answer(extracted_text="[Page 2]\nObesity, BMI 41. Counseled on diet.")
+    answer["em"]["problems"].append(
+        {
+            "name": "Obesity",
+            "category": "stable_chronic",
+            "status": "",
+            "assessment_quote": "Obesity, BMI 41",
+            "plan_quote": "Counseled on diet",
+        }
+    )
+    client = FakeModelClient([as_text(answer)])
+    inputs = replace(review_inputs(note_text=NOTE, pdf=PDF), pdf_layer=PdfLayer((NOTE, ""), (2,)))
+
+    report = (await review_note(client, inputs)).report
+
+    prompt = client.calls[0].prompt
+    assert "extracted_text" in client.calls[0].requested_parts()
+    assert "so the text above lacks\nthem: [Page 2]." in prompt
+    assert "Start each page with a line of its\nown that reads exactly its marker" in prompt
+    assert "Transcribe the full readable text" not in prompt
+    assert report.extracted_text == f"{NOTE}\nObesity, BMI 41. Counseled on diet."
+    assert report.em is not None and [item.name for item in report.em.problems][-1] == "Obesity"
+    assert report.em.unverified == []
+
+
+async def test_e_every_read_with_a_pdf_takes_words_in_pictures_but_never_a_code_from_a_picture_alone() -> None:
+    client = FakeModelClient([as_text(full_answer(extracted_text="Follow-up visit.")), as_text(full_answer())])
+
+    await review_note(client, review_inputs(note_text=None, pdf=PDF))
+    await review_note(client, review_inputs(note_text=NOTE, pdf=PDF))
+
+    rule = "Words written in a picture are documentation like any other words."
+    assert all(rule in call.prompt for call in client.calls)
+    assert all(
+        "never take a diagnosis, its site, side, stage, size or severity" in call.prompt for call in client.calls
+    )
+    assert "handwriting and the words written in pictures, diagrams and stamps" in client.calls[0].prompt
 
 
 async def test_e_text_without_a_pdf_has_no_layout_instruction() -> None:
