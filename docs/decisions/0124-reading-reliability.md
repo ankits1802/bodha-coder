@@ -124,3 +124,47 @@ of `gemini.py`), `backend/app/adapters/gemini.py`, `backend/app/ai/contracts.py`
 `backend/app/services/audit_rows.py`, `backend/app/services/audit_notes.py`; tests in
 `tests/ai/test_gemini_failures.py`, `tests/ai/test_answer_format_limits.py`, `tests/ai/test_gemini_adapter.py`,
 `tests/api/test_failed_reads.py`, `tests/api/test_audit_queries.py`.
+
+## Amended 2026-12-15
+
+A review of reading found four more faults. Each is fixed here.
+
+- **A read without its visit level counted as a matching note.** When the E/M part of a read failed, the rest of the
+  read was kept with no visit finding, so the note could be placed as Level correct, approved automatically, and an
+  audit note counted as Level correct. Now `findings.build_findings(..., failed_sections=)` adds a `review` visit
+  finding for such a read (`visit_level.unread_visit`): titled "Visit level not read", it keeps the billed code with
+  `detail.level_unread` and has no level group. The note goes to a coder headed "Visit level not read"
+  (`routing._change_headline`), and approving it is refused until the billed level is kept with a reason (the
+  `review` rule of `approval.is_unconfirmed`). `auto_approval` also refuses any note whose current read lists `em`
+  in `failed_sections` (`analysis_records.level_unread`), which covers notes read before this change; those notes
+  keep their old findings until they are read again. Read again offers itself for such a ready note
+  (`review_actions._read_again_reason`, reason `visit level`), and the note screen shows "Bodha could not read the
+  visit level." with Read again above the findings. Editing the billed codes keeps the finding.
+- **The schema fallback hid real refusals.** Any 400, and a 500 after its tries, was sent again without the schema,
+  and a request the SDK refused before sending was treated the same way. Now only an HTTP 400 whose message names
+  the schema is sent again without it (`gemini_failures.blames_schema`). Any other 400 fails the call as
+  `ModelRequestRejected`, and a 500 after its tries fails it as `ModelUnavailable`. An SDK `ValueError` or pydantic
+  `ValidationError` is logged as an error and raised. The log line names the fields and error types, never their
+  values (`refusal_text`). The fallback's warning starts with `SCHEMA_FALLBACK_WARNING`, and the watch module counts
+  it in the `SchemaFallbacks` metric (one log metric filter per api, worker and reader log group; the app module
+  now outputs `log_groups`). The `schema-fallback` alarm notifies the alerts topic on the first one in five minutes.
+  No plan or apply was run.
+- **The signature check could outlast the request.** It used the reading client's 180 s calls and three tries
+  inside an API request that the load balancer cuts at 60 s. `image_models.build_image_model` now builds a Gemini
+  client with no retries and bounds the whole check at `IN_REQUEST_MODEL_SECONDS` (45 s, `BoundedImageModel`).
+  Past that, the check raises `ModelUnavailable` ("The image check took longer than 45 s."), which the capture
+  already answers as unavailable.
+- **A read cut off lost its spend.** When `AI_JOB_TIMEOUT_SECONDS` cancelled a read, the tokens of the calls already
+  answered were not recorded. The worker now reads through `ai.metering.MeteredClient`, which keeps every reply, and
+  `_record_spent` takes those replies, else the replies the error carries. The tokens of the call that was cancelled
+  in flight are still unknown, since Gemini never answered it.
+
+Code: `backend/app/adapters/gemini.py`, `gemini_failures.py`, `image_models.py`, `backend/app/ai/metering.py`,
+`backend/app/core/config.py`, `backend/app/worker.py`, `backend/app/services/finding.py`, `visit_level.py`,
+`findings.py`, `routing.py`, `analysis.py`, `analysis_records.py`, `review_actions.py`, `auto_approval.py`,
+`infra/tofu/modules/watch/main.tf`, `infra/tofu/modules/app/interface.tf`, `infra/tofu/envs/production/main.tf`;
+frontend `features/note-review/permissions.ts`, `strings.ts`, `components/StatusBanner.tsx`, `ReviewHeader.tsx`.
+Tests: `tests/ai/test_gemini_adapter.py`, `tests/ai/test_gemini_failures.py`, `tests/adapters/test_image_models.py`,
+`tests/infra/test_watch_alarms.py`, `tests/api/test_paid_model_output.py` (a read cut at its limit keeps the spend
+of its finished call), `tests/api/test_unread_visit_level.py`; frontend `permissions.test.ts`,
+`levelUnreadBanner.test.tsx`.

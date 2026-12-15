@@ -13,7 +13,7 @@ session in the incident record.
 | Worker | log group `/bodha-staging/worker` (reads and every scheduled job) |
 | Reader | log group `/bodha-staging/reader` (reads only, [0111](decisions/0111-parallel-reading.md)) |
 | Web, migrations, bootstrap | log groups `/bodha-staging/web`, `/bodha-staging/migrate`, `/bodha-staging/bootstrap` |
-| Alarms | the `bodha-staging-alerts` topic emails `alert_email`; the `bodha-staging` CloudWatch dashboard; `bodha-staging-costly-note` when a reading takes a note's model cost past 20 cents (Costly notes, below) |
+| Alarms | the `bodha-staging-alerts` topic emails `alert_email`; the `bodha-staging` CloudWatch dashboard; `bodha-staging-costly-note` when a reading takes a note's model cost past 20 cents (Costly notes, below); `bodha-staging-schema-fallback` when Gemini refuses the answer format (below) |
 | Queue | metrics `BodhaCoder/QueuedAnalyses` and `BodhaCoder/RunningAnalyses` (statistic Maximum) |
 | Load balancer | ALB metrics per target group: `HTTPCode_Target_5XX_Count`, `TargetResponseTime`, `UnHealthyHostCount` |
 | Readiness | `curl -fsS https://www.bodhaai.co/api/health/ready` |
@@ -163,12 +163,17 @@ The limits ([0124](decisions/0124-reading-reliability.md)):
 
 ## Gemini refuses the answer format
 
-Symptoms: the worker and reader logs show, on every read or on some,
+Symptoms: the `bodha-staging-schema-fallback` alarm emails the alerts topic (metric `BodhaCoder/SchemaFallbacks`,
+counted from the api, worker and reader log groups), and those logs show
 `Gemini schema-constrained call failed (HTTP 400 INVALID_ARGUMENT: <Gemini's message>); retrying once without the
 schema` (logger `app.adapters.gemini`, warning). The line carries the HTTP code, Gemini's status and Gemini's
-message on one line (at most 1,000 characters), never the prompt or the note. Reads still finish: the call is sent
-once more without the response schema, and that call's entry in `analyses.generation` has `schema_applied`
-false. The refused call costs time, not tokens.
+message on one line (at most 1,000 characters), never the prompt or the note. Only a 400 whose message names the
+schema is sent again: reads still finish, the call goes once more without the response schema, and that call's
+entry in `analyses.generation` has `schema_applied` false. The refused call costs time, not tokens. Any other 400
+fails the call ("Gemini rejected generate_content (HTTP 400)"), a 500 after its tries fails it as unavailable (the
+read is tried again as its next attempt), and a request the SDK refuses before sending logs `Gemini
+generate_content was refused by the SDK before it was sent (…)` as an error with the fields and error types and
+fails the call: that is a fault in `ai/bundle.bundle_schema` or the adapter, fixed by a release.
 
 1. Count the reads that ran without the schema, by day:
 
@@ -193,7 +198,8 @@ false. The refused call costs time, not tokens.
    empty`) is a rule of Google's structured output that `ai/bundle.bundle_schema` breaks: fix the schema, add the
    rule to `tests/ai/test_answer_format_limits.py`, release. A message about the schema's size or states is its
    complexity: fewer enum values, optional properties or nesting levels in the parts it names.
-3. On HTTP 500 the line reads the same with the server's status; when it persists, follow the Gemini status page.
+3. The alarm clears itself after five minutes with no fallback. Failed reads of the other kinds show their reason
+   in the Failed list; Read again once the cause is fixed.
 
 ## Demo model backend
 

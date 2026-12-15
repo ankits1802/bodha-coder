@@ -479,7 +479,9 @@ When the note needs something only the provider can say, see [Asking the provide
 When it looks risky, **Flag for compliance** with a reason sends it to the Compliance list.
 
 An approved note shows **Approved** with **Reopen** until it is exported. A note Bodha could not read
-shows **Read again**.
+shows **Read again**. A note read without its visit level shows **Bodha could not read the visit level.** with
+**Read again** above its findings, goes to a coder headed **Visit level not read** and is never approved
+automatically; read it again, or keep the billed level with a reason.
 
 **Audit risk** can hold copied text: "This assessment and plan also appears in 8 other patients' notes by
 Elena Varga since 3 Nov 2026" when the provider used the same passage for three or more patients within
@@ -645,9 +647,12 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    described under [Uploading notes](#uploading-notes)). Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
-   billed outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
+   billed only outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
    rules) are counted and
-   left out. A file already in the Review queue can still be read into a project,
+   left out. A file with no billed codes goes in and is listed under **To check**, where you can type its code; once
+   read, a note whose written visit code is outside the project's codes is set aside, voided by Bodha with the reason
+   "billed outside the project's codes", counted under the project's progress bar, and an admin can **Restore** it.
+   A file already in the Review queue can still be read into a project,
    and a file a project holds can still be uploaded to the Review queue. Rows that need a date, a place or a code
    fixed appear under **To check**, followed by the files left out with what you can do about them (**Keep** a
    copy, **Upload anyway** a same visit, correct a date with no code set). A folder of year folders (`2025/12`,
@@ -676,9 +681,11 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    stay, and the address moves to the project's **Upload more**, so leaving or reloading finds that project instead
    of making a second one.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
-   page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**),
-   **Upload complete** first shows how many notes are being read and each refused file with the reason;
-   **Open project** then opens the project.
+   page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**)
+   or leaves files out as billed outside the project's codes, **Upload complete** first shows how many notes are
+   being read, each refused file with the reason and the files left out; **Open project** then opens the project.
+   If the project is closed while you upload, the page says **This project is closed.** and the button to start is
+   off.
 4. **Review** on the project page opens the project's own review queue: **Ready to confirm**, **Needs a coder**,
    **Compliance**, and the **Level correct** and **Billed lower** samples. Draw a sample, mark each sampled note
    **Bodha is right** or **Not right**, and when the sample passes **Confirm** the round; a billed-lower round
@@ -693,7 +700,11 @@ correct**, **Billed higher**, **Billed lower**, **Claims to revert** (the Medica
 between the billed level and the audited level, else Bodha's, for the notes billed higher, from the 2023 to 2027 fee
 schedules, a 2024 note at the rate of its day (the rate rose on 9 March 2024); a note dated before 2023, or a code
 Medicare does not price such as a consultation, is counted as not priced) and **Coder agreement**. Once a note is
-audited, its audited level decides its outcome. Notes Bodha could not read are counted under the progress bar; open the row for each reason
+audited, its audited level decides its outcome. An audited level in another visit family than the billed code (a
+99306 confirmed for a billed 99309) is **Billed lower** when Medicare pays it more on the note's day and place, and
+**Billed higher** when it pays the same or less; when either price is unknown it is **Billed higher** and not priced.
+A note whose visit level Bodha could not read is never **Level correct**: it goes to a coder headed **Visit level not
+read**. Notes Bodha could not read are counted under the progress bar; open the row for each reason
 and how many notes it holds. A project with such notes and none left to read shows **Not all read**, not
 **Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
 **Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
@@ -1140,7 +1151,8 @@ in the sidebar.
 ### Search, Assigned to you and keyboard shortcuts
 
 - **Search** (or Ctrl+K, or /) finds any note by patient, provider, file name or code, including approved
-  and exported ones. It is there for everyone who can open notes. Typing a word such as appearance, theme,
+  and exported ones. It is there for everyone who can open notes; bulk audit notes are found only by admins, coders
+  and compliance, and a note's project is named without a link for anyone who cannot open the project. Typing a word such as appearance, theme,
   dark or text size also offers **Appearance** above the notes. **Help** has an **Appearance** section too.
 - **Assigned to you**, on Today and on the **Training** page, lists blind audits and training sets you are
   asked to code. **Code** opens the next note; training then shows **How you compared** with the final

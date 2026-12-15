@@ -392,3 +392,54 @@ levels, HQ spend splits each project from regular work (the gap noted above), an
 report and every intake channel close the items left under Not done. Its review fixes also cover Claims to revert for
 unpriced codes, provider days, query figures, HQ's Waiting, templates, the 99310 baseline and margin, patients seen
 often and coder imports.
+
+## Amended 2026-12-15
+
+A review of bulk audit found these faults. Each is fixed here.
+
+- **A read without its visit level was audited as Level correct.** Such a note now gets a `review` visit finding,
+  "Visit level not read", and goes to a coder. It has no level group and no Bodha level, so it is never Level correct
+  or a billed-lower sample, and confirming it needs the billed level kept with a reason. See
+  [0124](0124-reading-reliability.md), Amended 2026-12-15.
+- **A project of some codes dropped files silently.** The screen and the server left out every file with no billed
+  codes, as if it were outside the codes. Now:
+  - A file with no billed codes goes in (`audit_projects.may_be_in_scope`). The screen lists it under To check
+    without holding the upload back, where the coder can type its code. A file whose billed codes are all outside
+    the project's is still left out at upload.
+  - The server's `UploadResult.outside_codes` is shown on Upload complete ("Billed outside the project's codes, left
+    out: …") before the project opens.
+  - The scope is judged again after the read, on the billed codes after any fill from the note
+    (`audit_scope.set_aside_outside_codes`, called from `analysis._keep_read` after the findings and rules). A note
+    whose codes are all outside is voided by Bodha: no user, reason "billed outside the project's codes", back to
+    `ready` when an admin restores it (restoring now places a ready note that has no lane). A note that still has
+    no codes stays.
+  - `AuditProjectDetail.outside_codes` counts those notes, and the progress shows "N notes billed outside the
+    project's codes, set aside".
+- **An audited level in another visit family was always Billed higher.** The outcome now compares the Medicare
+  prices of the two codes on the note's fee period and place (`audit_prices.level_price` over a table of every E/M
+  price on each price day, so the notes table, the figures and the workbook agree). The audited level is billed
+  lower when it pays more, and billed higher when it pays the same or less; Claims to revert counts the latter as
+  for any billed-higher note. When either price is unknown (a consultation code, a year without a fee schedule, a
+  place in neither setting), the note is billed higher and counted as not priced. For example, on 11 June 2025 at
+  place 11, 99306 is 5.42 RVUs × 32.3465 = $175.32 and 99309 is 3.22 × 32.3465 = $104.16. So 99306 confirmed for a
+  billed 99309 is billed lower by $71.16, and the reverse is billed higher with $71.16 to revert.
+- **Two confirms could race.** `review_actions.note_for(..., locked=True)` takes the note's row lock and reloads it
+  in `open_note`, `retry` and `reopen`; `reopen_many` locks its notes in id order and `retry_failed` the notes it
+  takes. A second confirm now
+  waits, then finds the note audited (409), so one verdict is written. An upload holds the project with a shared
+  row lock (`open_project(..., held=True)`), so closing a project waits for uploads in flight and an upload after
+  it gets 409.
+- **Small leaks.** Search finds audit notes only for `AUDIT_REVIEWERS` (`search._reachable`). The note's project
+  line links to the project only for roles that can open it (the audit area or the review area); for others it is
+  plain text. A file sent to a project closed during the upload gets 409 `project_closed` (`ProjectClosed`), and the
+  screen then says "This project is closed." and turns Start off.
+
+No migration. Code: `backend/app/services/audit_scope.py` (new), `audit_prices.py` (new), `audit_rows.py`,
+`audit_projects.py`, `audit_uploads.py`, `audit_views.py`, `analysis.py`, `note_voids.py`, `note_view.py`,
+`search.py`, `review_actions.py`, `backend/app/core/errors.py`, `backend/app/api/responses/audits.py`; frontend
+`features/upload/projectFolders.ts`, `useProjectUpload.ts`, `useUploadSending.ts`, `components/UploadDone.tsx`,
+`ProjectUploadWorkspace.tsx`, `features/audit/components/ProjectFigures.tsx`,
+`features/note-review/components/AuditLine.tsx`. Tests: `tests/api/test_audit_code_scope.py`,
+`test_audit_other_family.py`, `test_confirm_locks.py`, `test_search.py`, `test_audit_projects.py`,
+`tests/services/test_audit_prices.py`, `test_audit_rules.py`; frontend `projectFolders.test.ts`,
+`ProjectUploadDone.test.tsx`, `ProjectProgress.test.tsx`, `auditLimits.test.tsx`, `useUploadSending.test.tsx`.
