@@ -7,6 +7,7 @@ import { queueBatchPath } from "@/lib/paths";
 import { levelUnread, readAgainReason, type ReviewPermissions } from "../permissions";
 import type { ReviewActions } from "../useReviewActions";
 import { AuditLine } from "./AuditLine";
+import { CompactReviewHeader } from "./CompactReviewHeader";
 import { NoteHeading } from "./NoteHeading";
 import { NoteTools } from "./NoteTools";
 import { SampleBar } from "./SampleBar";
@@ -17,6 +18,8 @@ interface ReviewHeaderProps {
   placeLabel: string;
   permissions: ReviewPermissions;
   actions: ReviewActions;
+  compact: boolean;
+  onExpand: () => void;
   onReload: () => void;
 }
 
@@ -31,9 +34,21 @@ export function BatchBackLink({ batch, projectId }: { batch: BatchRef; projectId
   return <BackLink href={queueBatchPath(batch.id, view)}>{batch.name}</BackLink>;
 }
 
-export function ReviewHeader({ detail, placeLabel, permissions, actions, onReload }: ReviewHeaderProps) {
+export function ReviewHeader({ detail, placeLabel, permissions, actions, compact, onExpand, onReload }: ReviewHeaderProps) {
   const unread = detail.note.status === "ready" && levelUnread(detail);
   const canReadAgain = permissions.retry || (unread && permissions.readAgain);
+  const banner = (
+    <StatusBanner
+      note={detail.note}
+      reason={detail.failure}
+      onRetry={canReadAgain ? () => void actions.retry() : null}
+      retryPending={actions.pending}
+      canRestore={permissions.restore}
+      onRestored={onReload}
+      levelUnread={unread}
+    />
+  );
+  if (compact) return <CompactReviewHeader note={detail.note} emAction={emActionOf(detail)} banner={banner} onExpand={onExpand} />;
   return (
     <div data-usage-step="summary" className="flex flex-none flex-col gap-3.5 bg-surface px-4 pt-5 pb-4 sm:px-7">
       {detail.batch ? <BatchBackLink batch={detail.batch} projectId={detail.note.project?.id ?? null} /> : null}
@@ -50,15 +65,7 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, onReloa
           onChanged={onReload}
         />
       </div>
-      <StatusBanner
-        note={detail.note}
-        reason={detail.failure}
-        onRetry={canReadAgain ? () => void actions.retry() : null}
-        retryPending={actions.pending}
-        canRestore={permissions.restore}
-        onRestored={onReload}
-        levelUnread={unread}
-      />
+      {banner}
       <SampleBar detail={detail} canCheck={permissions.approve} onChecked={onReload} />
       {detail.note.project ? <AuditLine project={detail.note.project} /> : null}
     </div>

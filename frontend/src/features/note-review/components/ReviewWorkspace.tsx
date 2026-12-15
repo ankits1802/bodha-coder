@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import type { NoteDetail } from "@/lib/api/types";
 import { ASK_OPEN, ASK_PARAM } from "@/lib/paths";
@@ -18,6 +18,7 @@ import { useOverridePrompt } from "../useOverridePrompt";
 import { QuoteFocusContext, useFocusedQuote } from "../quoteFocus";
 import { useNoteEntries } from "../useNoteEntries";
 import { useReviewShortcuts } from "../useReviewShortcuts";
+import { useCompactHeader } from "../useCompactHeader";
 import { ClaimBar } from "./ClaimBar";
 import { NotePanel } from "./NotePanel";
 import { ReviewDialogs, type OpenDialog } from "./ReviewDialogs";
@@ -60,6 +61,9 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const fixes = useFixChoices(detail.note.id, onReplace);
   const included = includedFixes(noteFixes(detail));
   const { previous, next } = neighbours;
+  const top = useRef<HTMLDivElement>(null);
+  const panes = useRef<HTMLDivElement>(null);
+  const header = useCompactHeader(panes, top);
   const openAsk = permissions.ask ? () => setDialog("ask") : null;
 
   function closeDialog(): void {
@@ -78,8 +82,18 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
     <CommentsContext value={comments}>
       <QuoteFocusContext value={quotes.api}>
         <SectionsContext value={sections}>
-          <ReviewHeader detail={detail} placeLabel={props.placeLabel} permissions={permissions} actions={actions} onReload={onReload} />
-          <div className="flex flex-col border-t border-separator lg:min-h-0 lg:flex-1 lg:flex-row">
+          <div ref={top} className="contents">
+            <ReviewHeader
+              detail={detail}
+              placeLabel={props.placeLabel}
+              permissions={permissions}
+              actions={actions}
+              compact={header.compact}
+              onExpand={header.expand}
+              onReload={onReload}
+            />
+          </div>
+          <div ref={panes} className="flex flex-col border-t border-separator lg:min-h-0 lg:flex-1 lg:flex-row">
             <NotePanel
               texts={detail.texts}
               findings={detail.findings}

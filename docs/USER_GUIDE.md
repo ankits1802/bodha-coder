@@ -323,7 +323,8 @@ in each colour and opens the queue on that colour's sample panel (compliance see
 The note opens with a header naming the patient, the visit and where the note stands, the **Visit note** on
 the left, its sentences marked **Supported**, **Needs detail** or **Not supported**, and the findings on the
 right. The note and the findings scroll on their own, so neither loses its place; on a narrow screen they
-stack. Every marked sentence belongs to a finding in the tab you are on. Click a mark (or Tab to it and press
+stack. As you scroll either one, the header folds to a single line with the patient's name and where the note
+stands; it opens again when you scroll back to the top, or with **Show note details**. Every marked sentence belongs to a finding in the tab you are on. Click a mark (or Tab to it and press
 Enter) to open the finding beside the words, with **Show in findings** to jump to it; a folded row opens by
 itself. The other way round, each finding lists its **Evidence in the note**, tinted as in the note; click a
 quote to mark it in the note.

@@ -33,6 +33,7 @@ export const REVIEW_TEXT = {
   auditedToast: (patient: string) => `Audited ${patient}`,
   undo: "Undo",
   patientUnknown: "Patient not read yet",
+  showHeader: "Show note details",
   seen: (day: string) => `Seen ${day}`,
   due: (left: string) => `Due in ${left}`,
   overdue: "Overdue",
