@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
-import { RulesEditor } from "@/components/shared/project-rules/RulesEditor";
+import { RulesPanel } from "@/components/shared/project-rules/RulesEditor";
 import { RulesRow } from "@/components/shared/project-rules/RulesRow";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
+import { approvedCount, useProjectRules } from "@/components/shared/project-rules/useProjectRules";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Drawer } from "@/components/ui/Drawer";
 import { InlineAlert } from "@/components/ui/InlineAlert";
@@ -25,8 +26,8 @@ import { useNoProviders } from "./useNoProviders";
 function useRulesDrawer(prepare: () => Promise<string | null>) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [approved, setApproved] = useState(0);
   const [needsProject, setNeedsProject] = useState(false);
+  const rules = useProjectRules(projectId);
 
   async function show(): Promise<void> {
     const id = projectId ?? (await prepare());
@@ -36,12 +37,12 @@ function useRulesDrawer(prepare: () => Promise<string | null>) {
     setOpen(true);
   }
 
-  const row = <RulesRow approved={approved} needsProject={needsProject} onOpen={() => void show()} />;
+  const row = <RulesRow approved={approvedCount(rules)} needsProject={needsProject} onOpen={() => void show()} />;
   const drawer = (
     <Drawer open={open} onClose={() => setOpen(false)} title={RULE_TEXT.title} closeLabel={RULE_TEXT.close}>
       {projectId ? (
         <div className="flex flex-col gap-4 p-5">
-          <RulesEditor projectId={projectId} onChange={(rules) => setApproved(rules.approved)} />
+          <RulesPanel state={rules} />
         </div>
       ) : null}
     </Drawer>

@@ -33,7 +33,8 @@ function ShareFlag({ share }: { share: ProjectShare }) {
 }
 
 function RuleFlag({ rule, others }: { rule: ProjectRule; others: readonly ProjectRule[] }) {
-  const facts = ruleChips(rule, others).join(" · ");
+  const unchecked = rule.unchecked > 0 ? [RULE_TEXT.unchecked(rule.unchecked)] : [];
+  const facts = [...ruleChips(rule, others), ...unchecked].join(" · ");
   return <FlagCard title={ruleTitle(rule)} tone={rule.hits > 0 ? "warn" : "ok"} value={RULE_TEXT.hits(rule.hits)} facts={facts}>{null}</FlagCard>;
 }
 

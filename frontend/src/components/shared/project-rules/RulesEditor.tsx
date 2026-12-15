@@ -40,6 +40,7 @@ function RuleList({ data, state }: { data: ProjectRules; state: ProjectRulesStat
           rule={rule}
           others={data.rules}
           pending={state.pending === rule.id}
+          busy={state.pending !== null}
           onApprove={() => void state.approve(rule.id)}
           onEdit={(params) => state.edit(rule.id, params)}
           onRemove={() => void state.remove(rule.id)}
@@ -50,12 +51,18 @@ function RuleList({ data, state }: { data: ProjectRules; state: ProjectRulesStat
   );
 }
 
-export function RulesEditor({ projectId, onChange }: { projectId: string; onChange?: (rules: ProjectRules) => void }) {
-  const state = useProjectRules(projectId, onChange);
+export function RulesPanel({ state }: { state: ProjectRulesState }) {
   const summary = state.rules.state.status === "success" ? words.summary(state.rules.state.data.approved, state.rules.state.data.proposed) : "";
   return (
     <>
-      <RuleAsk pending={state.pending === DRAFTING} onDraft={state.draft} />
+      <RuleAsk
+        text={state.request}
+        pending={state.pending === DRAFTING}
+        busy={state.pending !== null}
+        onText={state.write}
+        onHeard={state.hear}
+        onDraft={() => void state.draft()}
+      />
       {state.error ? <InlineAlert tone="bad">{state.error}</InlineAlert> : null}
       <Panel aria-label={words.listTitle}>
         <PanelHeader title={words.listTitle} actions={summary ? <span className="text-subhead text-secondary">{summary}</span> : undefined} />
@@ -65,4 +72,8 @@ export function RulesEditor({ projectId, onChange }: { projectId: string; onChan
       </Panel>
     </>
   );
+}
+
+export function RulesEditor({ projectId }: { projectId: string }) {
+  return <RulesPanel state={useProjectRules(projectId)} />;
 }

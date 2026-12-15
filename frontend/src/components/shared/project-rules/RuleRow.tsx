@@ -15,30 +15,42 @@ interface RuleRowProps {
   rule: ProjectRule;
   others: readonly ProjectRule[];
   pending: boolean;
+  busy: boolean;
   onApprove: () => void;
   onEdit: (params: RuleParams) => Promise<boolean>;
   onRemove: () => void;
 }
 
-function Standing({ rule, pending, onApprove }: { rule: ProjectRule; pending: boolean; onApprove: () => void }) {
-  if (rule.status !== "approved") {
+function Standing({ rule, pending, busy, onApprove }: { rule: ProjectRule; pending: boolean; busy: boolean; onApprove: () => void }) {
+  if (rule.status === "approved") {
     return (
-      <Button size="sm" pending={pending} onClick={onApprove}>
-        {words.approve}
-      </Button>
+      <span className="flex items-center gap-1.5 text-subhead text-ok-text">
+        <CheckMark />
+        {words.approved}
+      </span>
     );
   }
+  if (rule.part_of.length > 0) return <span className="text-subhead text-secondary">{words.partOf}</span>;
   return (
-    <span className="flex items-center gap-1.5 text-subhead text-ok-text">
-      <CheckMark />
-      {words.approved}
+    <Button size="sm" pending={pending} disabled={busy && !pending} onClick={onApprove}>
+      {words.approve}
+    </Button>
+  );
+}
+
+function Counts({ rule }: { rule: ProjectRule }) {
+  if (rule.status !== "approved") return null;
+  return (
+    <span className="flex flex-col items-end text-subhead text-secondary tabular-nums">
+      <span>{words.hits(rule.hits)}</span>
+      {rule.unchecked > 0 ? <span className="text-footnote">{words.unchecked(rule.unchecked)}</span> : null}
     </span>
   );
 }
 
-export function RuleRow({ rule, others, pending, onApprove, onEdit, onRemove }: RuleRowProps) {
+export function RuleRow({ rule, others, pending, busy, onApprove, onEdit, onRemove }: RuleRowProps) {
   const [editing, setEditing] = useState(false);
-  const title = ruleTitle(rule);
+  const idle = busy && !pending;
 
   async function save(params: RuleParams): Promise<void> {
     if (await onEdit(params)) setEditing(false);
@@ -48,7 +60,7 @@ export function RuleRow({ rule, others, pending, onApprove, onEdit, onRemove }: 
     <li className="flex flex-col border-t border-hairline px-4.5 py-3.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
-          <span className="text-headline font-semibold">{title}</span>
+          <span className="text-headline font-semibold">{ruleTitle(rule)}</span>
           <span className="flex flex-wrap gap-1.5">
             {ruleChips(rule, others).map((chip) => (
               <CodeChip key={chip} code={chip} />
@@ -57,19 +69,21 @@ export function RuleRow({ rule, others, pending, onApprove, onEdit, onRemove }: 
           <span className="text-footnote text-secondary">{rule.source}</span>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-1.5">
-          {rule.status === "approved" ? <span className="text-subhead text-secondary tabular-nums">{words.hits(rule.hits)}</span> : null}
-          <Standing rule={rule} pending={pending} onApprove={onApprove} />
+          <Counts rule={rule} />
+          <Standing rule={rule} pending={pending} busy={busy} onApprove={onApprove} />
           {editable(rule) ? (
-            <Button size="sm" variant="plain" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            <Button size="sm" variant="plain" disabled={idle} aria-expanded={editing} onClick={() => setEditing(!editing)}>
               {words.edit}
             </Button>
           ) : null}
-          <Button size="sm" variant="plain" onClick={onRemove}>
-            {words.remove}
-          </Button>
+          {rule.part_of.length === 0 ? (
+            <Button size="sm" variant="plain" disabled={idle} onClick={onRemove}>
+              {words.remove}
+            </Button>
+          ) : null}
         </div>
       </div>
-      {editing ? <RuleParamsForm rule={rule} pending={pending} onSave={(params) => void save(params)} onCancel={() => setEditing(false)} /> : null}
+      {editing ? <RuleParamsForm rule={rule} pending={pending} blocked={idle} onSave={(params) => void save(params)} onCancel={() => setEditing(false)} /> : null}
     </li>
   );
 }

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { createAuditProject } from "@/lib/api/audits";
 import { messageOf } from "@/lib/api/errors";
 import type { NewAuditProject } from "@/lib/api/types";
+import { auditUploadPath } from "@/lib/paths";
 import { draftProblems, projectBody, type DraftProblem, type ProjectDraft } from "./projectDraft";
 
 export interface NewProject {
@@ -24,7 +25,9 @@ export function useNewProject(initial: ProjectDraft): NewProject {
 
   async function create(body: NewAuditProject): Promise<string | null> {
     try {
-      return (await createAuditProject(body)).id;
+      const { id } = await createAuditProject(body);
+      window.history.replaceState(null, "", auditUploadPath(id));
+      return id;
     } catch (caught) {
       creating.current = null;
       setLocked(false);

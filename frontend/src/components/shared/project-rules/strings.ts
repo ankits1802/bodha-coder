@@ -42,7 +42,16 @@ const REASONS: Record<UnmappedPart["reason"], string> = {
   not_recorded: "A note doesn't record it in a way Bodha can check",
   outside_records: "It needs records outside the note",
   no_check: "Bodha has no check for this yet",
+  incomplete: "Bodha could not turn all of it into rules, so it proposed none of them; say it again more plainly",
+  not_sent: "Not sent: Bodha reads 20 sentences at a time; send it again",
 };
+
+const DICTATION_PROBLEMS = {
+  blocked: "Bodha can't use the microphone. Allow it for this site and try again.",
+  silent: "No speech was heard. Try again.",
+  no_microphone: "No microphone was found.",
+  stopped: "Dictation stopped. Try again.",
+} as const;
 
 export const RULE_TEXT = {
   title: "Rules",
@@ -60,6 +69,11 @@ export const RULE_TEXT = {
     [approved > 0 ? `${formatCount(approved)} approved` : null, proposed > 0 ? `${formatCount(proposed)} to approve` : null].filter(Boolean).join(" · "),
   approved: "Approved",
   approve: "Approve",
+  partOf: "Part of a combined rule",
+  unchecked: (count: number) => `Not checked on ${notes(count)}`,
+  tooLong: (limit: number) => `At most ${formatCount(limit)} characters; shorten it to turn it into rules`,
+  dictation: DICTATION_PROBLEMS,
+  rulesFailed: "Rules could not load",
   edit: "Edit",
   remove: "Remove",
   save: "Save",

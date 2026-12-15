@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 interface SpeechAlternative {
   transcript: string;
@@ -22,7 +22,7 @@ export interface SpeechRecognizer {
   lang: string;
   onresult: ((event: SpeechEvent) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
   start(): void;
   stop(): void;
 }
@@ -30,6 +30,15 @@ export interface SpeechRecognizer {
 type RecognizerClass = new () => SpeechRecognizer;
 
 const DICTATION_LANGUAGE = "en-US";
+
+export type DictationProblem = "blocked" | "silent" | "no_microphone" | "stopped";
+
+const PROBLEMS: Record<string, DictationProblem> = {
+  "not-allowed": "blocked",
+  "service-not-allowed": "blocked",
+  "no-speech": "silent",
+  "audio-capture": "no_microphone",
+};
 
 export function recognizerClass(): RecognizerClass | null {
   if (typeof window === "undefined") return null;
@@ -42,6 +51,7 @@ const noChange = () => () => undefined;
 export interface Dictation {
   supported: boolean;
   listening: boolean;
+  problem: DictationProblem | null;
   toggle: () => void;
 }
 
@@ -58,7 +68,10 @@ function heard(event: SpeechEvent): string {
 export function useDictation(onWords: (words: string) => void): Dictation {
   const supported = useSyncExternalStore(noChange, () => recognizerClass() !== null, () => false);
   const [listening, setListening] = useState(false);
+  const [problem, setProblem] = useState<DictationProblem | null>(null);
   const recognizer = useRef<SpeechRecognizer | null>(null);
+
+  useEffect(() => () => recognizer.current?.stop(), []);
 
   function start(): void {
     const Recognizer = recognizerClass();
@@ -72,8 +85,12 @@ export function useDictation(onWords: (words: string) => void): Dictation {
       if (words) onWords(words);
     };
     next.onend = () => setListening(false);
-    next.onerror = () => setListening(false);
+    next.onerror = (event) => {
+      setListening(false);
+      if (event.error !== "aborted") setProblem(PROBLEMS[event.error] ?? "stopped");
+    };
     recognizer.current = next;
+    setProblem(null);
     next.start();
     setListening(true);
   }
@@ -87,5 +104,5 @@ export function useDictation(onWords: (words: string) => void): Dictation {
     start();
   }
 
-  return { supported, listening, toggle };
+  return { supported, listening, problem, toggle };
 }

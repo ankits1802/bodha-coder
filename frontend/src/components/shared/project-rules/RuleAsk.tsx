@@ -1,19 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { InlineAlert } from "@/components/ui/InlineAlert";
 import { TextArea } from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
 import { RULE_TEXT } from "./strings";
 import { useDictation } from "./useDictation";
 
 const words = RULE_TEXT;
-const REQUEST_LIMIT = 2000;
+export const REQUEST_LIMIT = 2000;
 
 interface RuleAskProps {
+  text: string;
   pending: boolean;
-  onDraft: (text: string) => Promise<boolean>;
+  busy: boolean;
+  onText: (text: string) => void;
+  onHeard: (words: string) => void;
+  onDraft: () => void;
 }
 
 function MicGlyph() {
@@ -25,22 +29,17 @@ function MicGlyph() {
   );
 }
 
-export function RuleAsk({ pending, onDraft }: RuleAskProps) {
-  const [text, setText] = useState("");
-  const dictation = useDictation((heard) => setText((current) => (current.trim() ? `${current.trim()} ${heard}` : heard).slice(0, REQUEST_LIMIT)));
-
-  async function turn(): Promise<void> {
-    if (!text.trim()) return;
-    if (await onDraft(text.trim())) setText("");
-  }
+export function RuleAsk({ text, pending, busy, onText, onHeard, onDraft }: RuleAskProps) {
+  const dictation = useDictation(onHeard);
+  const tooLong = text.length > REQUEST_LIMIT;
 
   return (
     <Panel inset="card" className="flex flex-col gap-3">
-      <Field label={words.ask}>
-        {(control) => <TextArea {...control} rows={3} maxLength={REQUEST_LIMIT} value={text} onChange={(event) => setText(event.target.value)} />}
+      <Field label={words.ask} error={tooLong ? words.tooLong(REQUEST_LIMIT) : null}>
+        {(control) => <TextArea {...control} rows={3} value={text} onChange={(event) => onText(event.target.value)} />}
       </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <Button pending={pending} disabled={!text.trim()} onClick={() => void turn()}>
+        <Button pending={pending} disabled={!text.trim() || tooLong || (busy && !pending)} onClick={onDraft}>
           {words.turn}
         </Button>
         {dictation.supported ? (
@@ -50,6 +49,7 @@ export function RuleAsk({ pending, onDraft }: RuleAskProps) {
           </Button>
         ) : null}
       </div>
+      {dictation.problem ? <InlineAlert tone="warn">{words.dictation[dictation.problem]}</InlineAlert> : null}
     </Panel>
   );
 }

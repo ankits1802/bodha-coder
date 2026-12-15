@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
+import { RULE_TEXT } from "@/components/shared/project-rules/strings";
+import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -29,6 +31,19 @@ function ImportOutcome({ result }: { result: CoderImport | null }) {
   return <InlineAlert tone={result.matched > 0 ? "ok" : "warn"}>{AUDIT_TEXT.coder.imported(result.matched, result.rows, result.invalid)}</InlineAlert>;
 }
 
+function RulesFailed({ onRetry }: { onRetry: () => void }) {
+  const retry = (
+    <Button size="sm" onClick={onRetry}>
+      {RULE_TEXT.retry}
+    </Button>
+  );
+  return (
+    <InlineAlert tone="bad" action={retry}>
+      {RULE_TEXT.rulesFailed}
+    </InlineAlert>
+  );
+}
+
 function Review({ projectId, version }: { projectId: string; version: number }) {
   const review = useRemote(`audit-review:${projectId}:${version}`, () => getAuditProjectReview(projectId));
   return <RemoteView state={review.state} text={REVIEW_TEXT} onRetry={review.reload}>{(data) => <ProjectReview review={data} />}</RemoteView>;
@@ -49,6 +64,7 @@ function ProjectBody({ project, version, onChanged }: { project: AuditProjectDet
         }}
       />
       <ImportOutcome result={imported} />
+      {loaded.state.status === "error" ? <RulesFailed onRetry={loaded.reload} /> : null}
       <ProjectProgress project={project} />
       <Review projectId={project.id} version={version} />
       <ProjectFigures project={project} />

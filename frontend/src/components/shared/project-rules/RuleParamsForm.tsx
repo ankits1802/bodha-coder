@@ -16,6 +16,7 @@ const ELEMENT_OPTIONS = (Object.keys(words.elements) as RequiredElementKey[]).ma
 interface RuleParamsFormProps {
   rule: ProjectRule;
   pending: boolean;
+  blocked: boolean;
   onSave: (params: RuleParams) => void;
   onCancel: () => void;
 }
@@ -71,7 +72,7 @@ function Fields({ rule, params, codes, onChange, onCodes }: FieldsProps) {
   );
 }
 
-export function RuleParamsForm({ rule, pending, onSave, onCancel }: RuleParamsFormProps) {
+export function RuleParamsForm({ rule, pending, blocked, onSave, onCancel }: RuleParamsFormProps) {
   const [params, setParams] = useState<RuleParams>(rule.params);
   const [codes, setCodes] = useState((rule.params.codes ?? []).join(", "));
   const chosen = rule.kind === "billed_code_in" ? { codes: parseCodeList(codes).codes } : params;
@@ -79,7 +80,7 @@ export function RuleParamsForm({ rule, pending, onSave, onCancel }: RuleParamsFo
     <div className="flex flex-col gap-3 pt-3">
       <Fields rule={rule} params={params} codes={codes} onChange={setParams} onCodes={setCodes} />
       <div className="flex gap-2">
-        <Button size="sm" pending={pending} onClick={() => onSave(chosen)}>
+        <Button size="sm" pending={pending} disabled={blocked} onClick={() => onSave(chosen)}>
           {words.save}
         </Button>
         <Button size="sm" variant="plain" onClick={onCancel}>
