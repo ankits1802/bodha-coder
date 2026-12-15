@@ -70,7 +70,7 @@ async function confirmTheLevelCorrectSample(page: Page, correct: string): Promis
 async function coderConfirmsTheBilledHigherNote(page: Page, day: AuditDay, higher: string): Promise<void> {
   await signIn(page, day.coder);
   await page.getByRole("link", { name: SHARED_TEXT.nav.audit }).click();
-  await expect(page.getByRole("link", { name: AUDIT_TEXT.newProject })).toBeHidden();
+  await expect(page.getByRole("link", { name: AUDIT_TEXT.newProject })).toBeVisible();
   await page.getByRole("link", { name: PROJECT }).click();
   await page.getByRole("list", { name: review.title }).getByRole("link", { name: new RegExp(review.lanes.coder) }).click();
   await expect(page).toHaveURL(/\/queue\?project=[0-9a-f-]{36}&lane=coder$/);

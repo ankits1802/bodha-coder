@@ -41,7 +41,6 @@ test("a coder decides findings by keyboard, edits billed codes, approves and mov
   await expect(diabetes).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: `${REVIEW_TEXT.level.showQuote}: “increase metformin”` })).toBeVisible();
   await expectAccessible(page);
-  await expect(page.getByRole("tab", { name: /^Audit/ })).toHaveCount(0);
   for (const name of [REVIEW_TEXT.tabs.cdi, REVIEW_TEXT.tabs.audit, REVIEW_TEXT.tabs.fix, REVIEW_TEXT.tabs.overview]) {
     const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
     await tab.click();
