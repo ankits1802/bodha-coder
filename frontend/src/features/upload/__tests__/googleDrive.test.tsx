@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportError } from "@/lib/errorReports/client";
 import { ProjectFiles } from "../components/ProjectFiles";
 import { useGoogleDrive } from "../useGoogleDrive";
-import { DOCX, FOLDER, MAX_FILE_MB, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
+import { DOCX, GOOGLE_DOC, MAX_FILE_MB, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
@@ -12,6 +12,7 @@ const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
 const WORD_NOTE = "2026-10-06 - SYNTHETIC PATIENT - 99309";
 const DOWNLOAD_PDF = "https://www.googleapis.com/drive/v3/files/pdf-1?alt=media&supportsAllDrives=true";
 const DOWNLOAD_DOCX = "https://www.googleapis.com/drive/v3/files/docx-1?alt=media&supportsAllDrives=true";
+const EXPORT_DOC = "https://www.googleapis.com/drive/v3/files/doc-1/export?mimeType=application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document";
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -25,7 +26,7 @@ afterEach(() => {
 });
 
 describe("Google Drive on the upload screen", () => {
-  it("asks Google for a drive.file token, opens the Picker on notes, fetches each pick and hands the files on", async () => {
+  it("asks Google for a drive.file token, opens the Picker on every file with only notes selectable, fetches each pick and hands the files on", async () => {
     const google = installGoogle({ picked: pickedDocs({ id: "pdf-1", name: NOTE, mimeType: PDF }, { id: "docx-1", name: WORD_NOTE, mimeType: DOCX }) });
     answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF-1.7 synthetic"), [DOWNLOAD_DOCX]: () => bytes("PK synthetic") });
     const onFiles = vi.fn();
@@ -44,12 +45,19 @@ describe("Google Drive on the upload screen", () => {
     ]);
     const builder = google.builders[0];
     if (!builder) throw new Error("the Picker was never built");
-    expect(builder.calls).toEqual({ appId: "123456789012", developerKey: "synthetic-picker-key", token: TOKEN, origin: window.location.origin });
+    expect(builder.calls).toEqual({
+      appId: "123456789012",
+      developerKey: "synthetic-picker-key",
+      token: TOKEN,
+      origin: window.location.origin,
+      title: "Choose visit notes",
+      selectable: `${PDF},${DOCX},${GOOGLE_DOC}`,
+    });
     expect(builder.features).toEqual(["multiselectEnabled"]);
-    const kinds = `${PDF},${DOCX},${FOLDER}`;
     expect(builder.views.map((view) => view.calls)).toEqual([
-      { viewId: "all", includeFolders: true, selectFolder: false, mimeTypes: kinds, mode: "list" },
-      { viewId: "all", includeFolders: true, selectFolder: false, mimeTypes: kinds, mode: "list", enableDrives: true },
+      { viewId: "all", mode: "list", label: "My Drive", parent: "root", includeFolders: true, selectFolder: false },
+      { viewId: "all", mode: "list", label: "Shared with me", ownedByMe: false },
+      { viewId: "all", mode: "list", label: "Shared drives", enableDrives: true, includeFolders: true, selectFolder: false },
     ]);
     expect(requestedUrls().sort()).toEqual([DOWNLOAD_DOCX, DOWNLOAD_PDF]);
     for (const [, init] of fetchMock.mock.calls) {
@@ -59,6 +67,32 @@ describe("Google Drive on the upload screen", () => {
     expect(reportError).not.toHaveBeenCalled();
   });
 
+  it("brings a Google Docs note in as a Word file exported from Drive", async () => {
+    installGoogle({ picked: pickedDocs({ id: "doc-1", name: "SYNTHETIC visit 12-14", mimeType: GOOGLE_DOC }) });
+    answerWith({ [EXPORT_DOC]: () => bytes("PK synthetic") });
+    const onFiles = vi.fn();
+    render(<Harness picker={PICKER} onFiles={onFiles} />);
+
+    await pressDrive();
+
+    await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
+    const files: File[] = onFiles.mock.calls[0]?.[0] ?? [];
+    expect(files.map((file) => [file.name, file.type, file.size])).toEqual([["SYNTHETIC visit 12-14.docx", DOCX, 12]]);
+    expect(requestedUrls()).toEqual([EXPORT_DOC]);
+  });
+
+  it("keeps the page from scrolling under the Picker until it is closed", async () => {
+    document.documentElement.style.overflow = "";
+    const google = installGoogle({ picked: null });
+    render(<Harness picker={PICKER} onFiles={vi.fn()} />);
+
+    await pressDrive();
+
+    await waitFor(() => expect(google.builders[0]?.shown).toBe(true));
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    google.builders[0]?.answer({ action: "cancel" });
+    await waitFor(() => expect(document.documentElement.style.overflow).toBe(""));
+  });
 });
 
 describe("Google Drive without its settings", () => {

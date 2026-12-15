@@ -1,5 +1,5 @@
 import { DriveRequestError, downloadItem } from "@/lib/googleDrive/driveFiles";
-import { openPicker, requestDriveToken, type DriveItem, type OpenPicker, type PickerSettings } from "@/lib/googleDrive/googlePicker";
+import { GOOGLE_DOC_TYPE, openPicker, requestDriveToken, type DriveItem, type OpenPicker, type PickerSettings } from "@/lib/googleDrive/googlePicker";
 import type { GoogleNamespace } from "@/lib/googleDrive/googleScripts";
 import { DOCX_SUFFIX, DOCX_TYPE, PDF_SUFFIX, PDF_TYPE, isNoteType } from "@/lib/noteFiles";
 import { reportDriveFailures } from "./driveReports";
@@ -57,6 +57,7 @@ function isDriveTransient(error: unknown): boolean {
 export const DRIVE_RETRIES: RetryPolicy = { delays: [1_000, 2_000, 4_000], isTransient: isDriveTransient };
 
 function skipReason(item: DriveItem, maxFileMb: number): SkipReason | null {
+  if (item.mimeType === GOOGLE_DOC_TYPE) return null;
   if (item.mimeType.startsWith(GOOGLE_FILE_PREFIX)) return "googleFile";
   if (!isNoteType(item.name, item.mimeType)) return "notNote";
   return item.sizeBytes !== null && isOverLimit(item.sizeBytes, maxFileMb) ? "tooLarge" : null;
@@ -127,7 +128,7 @@ async function downloadAll(token: string, notes: DriveItem[], onProgress: DriveP
 export async function importFromDrive(google: GoogleNamespace, settings: PickerSettings, maxFileMb: number, steps: DriveSteps): Promise<DriveImport | null> {
   const token = await requestDriveToken(google, settings.client_id);
   if (!token) return null;
-  const picker = openPicker(google, settings, token);
+  const picker = openPicker(google, settings, token, UPLOAD_TEXT.drive.picker);
   steps.shown(picker);
   const picked = await picker.picked;
   if (!picked || picked.length === 0) return null;

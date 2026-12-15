@@ -1,4 +1,5 @@
-import type { DriveItem } from "./googlePicker";
+import { DOCX_TYPE } from "@/lib/noteFiles";
+import { GOOGLE_DOC_TYPE, type DriveItem } from "./googlePicker";
 
 export const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_ID = /^[A-Za-z0-9_-]+$/;
@@ -52,8 +53,18 @@ async function driveGet(url: URL, token: string): Promise<Response> {
   return response;
 }
 
-export async function downloadItem(token: string, item: DriveItem): Promise<ArrayBuffer> {
-  const url = new URL(`${DRIVE_FILES_URL}/${encodeURIComponent(driveId(item.id))}`);
+function itemUrl(item: DriveItem): URL {
+  const file = `${DRIVE_FILES_URL}/${encodeURIComponent(driveId(item.id))}`;
+  if (item.mimeType === GOOGLE_DOC_TYPE) {
+    const url = new URL(`${file}/export`);
+    url.search = new URLSearchParams({ mimeType: DOCX_TYPE }).toString();
+    return url;
+  }
+  const url = new URL(file);
   url.search = new URLSearchParams({ alt: "media", supportsAllDrives: "true" }).toString();
-  return (await driveGet(url, token)).arrayBuffer();
+  return url;
+}
+
+export async function downloadItem(token: string, item: DriveItem): Promise<ArrayBuffer> {
+  return (await driveGet(itemUrl(item), token)).arrayBuffer();
 }

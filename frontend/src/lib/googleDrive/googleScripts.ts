@@ -26,8 +26,10 @@ export interface TokenClientConfig {
 export interface DocsView {
   setIncludeFolders(included: boolean): DocsView;
   setSelectFolderEnabled(enabled: boolean): DocsView;
-  setMimeTypes(mimeTypes: string): DocsView;
   setEnableDrives(enabled: boolean): DocsView;
+  setOwnedByMe(owned: boolean): DocsView;
+  setParent(parentId: string): DocsView;
+  setLabel(label: string): DocsView;
   setMode(mode: string): DocsView;
 }
 
@@ -45,6 +47,8 @@ export interface PickerBuilder {
   setDeveloperKey(key: string): PickerBuilder;
   setOAuthToken(token: string): PickerBuilder;
   setOrigin(origin: string): PickerBuilder;
+  setTitle(title: string): PickerBuilder;
+  setSelectableMimeTypes(mimeTypes: string): PickerBuilder;
   setCallback(callback: (response: PickerResponse) => void): PickerBuilder;
   build(): ShownPicker;
 }

@@ -1024,11 +1024,12 @@ upload**) to be taken there with the files.
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
    When your practice has Google Drive set up, **Google Drive** sits beside **Choose files**: sign in to Google
    in the window that opens, allow Bodha to open the files you pick, then open the folder that holds the notes
-   and select them (several at once, in My Drive or a shared drive; a folder itself cannot be picked, because
-   Google gives Bodha only the files you select) and choose **Select**. Bodha fetches them in your browser
-   ("Fetching 12 of 48 from Google Drive") and adds them as if you had chosen them; Google Docs, anything that is
-   not PDF or Word and files over the upload limit are skipped with the reason, and a file Google would not give
-   is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
+   under **My Drive**, **Shared with me** or **Shared drives** and select them (several at once; a folder itself
+   cannot be picked, because Google gives Bodha only the files you select) and choose **Select**. Every file in a
+   folder is listed, and only PDF, Word and Google Docs files can be selected; the rest are greyed out. Bodha
+   fetches them in your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word
+   file, and adds them as if you had chosen them; files over the upload limit are skipped with the reason, and a
+   file Google would not give is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
    those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
    Drive** again.
 2. Bodha reads page one of each file and fills in what it finds (**Read from note**): patient, provider,

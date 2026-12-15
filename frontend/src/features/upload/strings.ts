@@ -167,15 +167,22 @@ export const UPLOAD_TEXT = {
   drive: {
     button: "Google Drive",
     picked: "Google Drive",
+    picker: {
+      title: "Choose visit notes",
+      myDrive: "My Drive",
+      sharedWithMe: "Shared with me",
+      sharedDrives: "Shared drives",
+    },
     progressLabel: "Notes fetched from Google Drive",
     progress: (done: number, total: number) => `Fetching ${formatCount(done)} of ${formatCount(total)} from Google Drive`,
     line: (name: string, reason: string) => `${name} · ${reason}`,
     skip: {
-      googleFile: "Google Docs file, not PDF or Word",
-      notNote: "Not PDF or Word",
+      googleFile: "Google file, not a document",
+      notNote: "Not PDF, Word or Google Docs",
       tooLarge: "Too large to upload",
     },
-    skippedCount: (count: number) => (count === 1 ? "1 file from Google Drive was skipped, not PDF or Word." : `${files(count)} from Google Drive were skipped, not PDF or Word.`),
+    skippedCount: (count: number) =>
+      count === 1 ? "1 file from Google Drive was skipped, not PDF, Word or Google Docs." : `${files(count)} from Google Drive were skipped, not PDF, Word or Google Docs.`,
     tooLargeCount: (count: number) => (count === 1 ? "1 file from Google Drive was too large to upload." : `${files(count)} from Google Drive were too large to upload.`),
     fail: {
       refused: "Google Drive refused access",

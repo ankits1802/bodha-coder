@@ -1,8 +1,10 @@
 import { NOTE_TYPES } from "@/lib/noteFiles";
-import type { DocsView, GoogleNamespace, PickerNamespace, PickerResponse, TokenResponse } from "./googleScripts";
+import type { DocsView, GoogleNamespace, PickerNamespace, PickerResponse, ShownPicker, TokenResponse } from "./googleScripts";
 
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-export const FOLDER_TYPE = "application/vnd.google-apps.folder";
+export const GOOGLE_DOC_TYPE = "application/vnd.google-apps.document";
+export const PICKABLE_TYPES = [...NOTE_TYPES, GOOGLE_DOC_TYPE] as const;
+const MY_DRIVE = "root";
 const POPUP_CLOSED = "popup_closed";
 const SIZE_FIELD = "sizeBytes";
 const DIGITS = /^\d+$/;
@@ -11,6 +13,13 @@ export interface PickerSettings {
   client_id: string;
   api_key: string;
   app_id: string;
+}
+
+export interface PickerWords {
+  title: string;
+  myDrive: string;
+  sharedWithMe: string;
+  sharedDrives: string;
 }
 
 export interface DriveItem {
@@ -80,23 +89,46 @@ function pickedItems(picker: PickerNamespace, response: PickerResponse): DriveIt
   return Array.isArray(documents) ? documents.map((document) => itemOf(picker, document)) : [];
 }
 
-function notesView(picker: PickerNamespace, sharedDrives: boolean): DocsView {
-  const view = new picker.DocsView(picker.ViewId.DOCS)
-    .setIncludeFolders(true)
-    .setSelectFolderEnabled(false)
-    .setMimeTypes([...NOTE_TYPES, FOLDER_TYPE].join(","))
-    .setMode(picker.DocsViewMode.LIST);
-  return sharedDrives ? view.setEnableDrives(true) : view;
+function listView(picker: PickerNamespace, label: string): DocsView {
+  return new picker.DocsView(picker.ViewId.DOCS).setMode(picker.DocsViewMode.LIST).setLabel(label);
 }
 
-export function openPicker(google: GoogleNamespace, settings: PickerSettings, token: string): OpenPicker {
+function driveViews(picker: PickerNamespace, words: PickerWords): DocsView[] {
+  return [
+    listView(picker, words.myDrive).setParent(MY_DRIVE).setIncludeFolders(true).setSelectFolderEnabled(false),
+    listView(picker, words.sharedWithMe).setOwnedByMe(false),
+    listView(picker, words.sharedDrives).setEnableDrives(true).setIncludeFolders(true).setSelectFolderEnabled(false),
+  ];
+}
+
+function holdPageScroll(): () => void {
+  const page = document.documentElement;
+  const before = page.style.overflow;
+  page.style.overflow = "hidden";
+  let held = true;
+  return () => {
+    if (held) page.style.overflow = before;
+    held = false;
+  };
+}
+
+export function openPicker(google: GoogleNamespace, settings: PickerSettings, token: string, words: PickerWords): OpenPicker {
   const { picker } = google;
-  let settle: (items: DriveItem[] | null) => void = () => undefined;
-  let fail: (error: unknown) => void = () => undefined;
+  const releaseScroll = holdPageScroll();
+  let resolvePicked: (items: DriveItem[] | null) => void = () => undefined;
+  let rejectPicked: (error: unknown) => void = () => undefined;
   const picked = new Promise<DriveItem[] | null>((resolve, reject) => {
-    settle = resolve;
-    fail = reject;
+    resolvePicked = resolve;
+    rejectPicked = reject;
   });
+  const settle = (items: DriveItem[] | null) => {
+    releaseScroll();
+    resolvePicked(items);
+  };
+  const fail = (error: unknown) => {
+    releaseScroll();
+    rejectPicked(error);
+  };
   const answer = (response: PickerResponse) => {
     const action = response[picker.Response.ACTION];
     if (action === picker.Action.PICKED) {
@@ -108,17 +140,23 @@ export function openPicker(google: GoogleNamespace, settings: PickerSettings, to
     } else if (action === picker.Action.CANCEL) settle(null);
     else if (action === picker.Action.ERROR) fail(new GooglePickerError("The Google Picker failed"));
   };
-  const shown = new picker.PickerBuilder()
+  const builder = new picker.PickerBuilder()
     .setAppId(settings.app_id)
     .setDeveloperKey(settings.api_key)
     .setOAuthToken(token)
     .setOrigin(window.location.origin)
-    .enableFeature(picker.Feature.MULTISELECT_ENABLED)
-    .addView(notesView(picker, false))
-    .addView(notesView(picker, true))
-    .setCallback(answer)
-    .build();
-  shown.setVisible(true);
+    .setTitle(words.title)
+    .setSelectableMimeTypes(PICKABLE_TYPES.join(","))
+    .enableFeature(picker.Feature.MULTISELECT_ENABLED);
+  for (const view of driveViews(picker, words)) builder.addView(view);
+  let shown: ShownPicker;
+  try {
+    shown = builder.setCallback(answer).build();
+    shown.setVisible(true);
+  } catch (error) {
+    releaseScroll();
+    throw error;
+  }
   return {
     picked,
     close: () => {

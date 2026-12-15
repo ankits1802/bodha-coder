@@ -29,11 +29,11 @@ afterEach(() => {
 });
 
 describe("what a Google Drive pick brings back", () => {
-  it("skips what is not a PDF or Word note, or is over the upload limit, before fetching anything, and names each with its reason", async () => {
+  it("skips what is not a PDF, Word or Google Docs note, or is over the upload limit, before fetching anything, and names each with its reason", async () => {
     installGoogle({
       picked: pickedDocs(
         { id: "pdf-1", name: NOTE, mimeType: PDF, sizeBytes: LIMIT_BYTES },
-        { id: "doc-1", name: "Care plan", mimeType: "application/vnd.google-apps.document" },
+        { id: "sheet-1", name: "Census", mimeType: "application/vnd.google-apps.spreadsheet" },
         { id: "xlsx-1", name: "Facility census Oct.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
         { id: "scan-1", name: "scan.pdf", mimeType: PDF, sizeBytes: LIMIT_BYTES + 1 },
         { id: "fax-1", name: "fax.pdf", mimeType: PDF, sizeBytes: String(LIMIT_BYTES + 1) },
@@ -48,8 +48,8 @@ describe("what a Google Drive pick brings back", () => {
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
     expect(handedOn(onFiles).map((file) => file.name)).toEqual([NOTE]);
     expect(requestedUrls()).toEqual([DOWNLOAD_PDF]);
-    expect(screen.getByText("Care plan · Google Docs file, not PDF or Word")).toBeInTheDocument();
-    expect(screen.getByText("Facility census Oct.xlsx · Not PDF or Word")).toBeInTheDocument();
+    expect(screen.getByText("Census · Google file, not a document")).toBeInTheDocument();
+    expect(screen.getByText("Facility census Oct.xlsx · Not PDF, Word or Google Docs")).toBeInTheDocument();
     expect(screen.getByText("scan.pdf · Too large to upload")).toBeInTheDocument();
     expect(screen.getByText("fax.pdf · Too large to upload")).toBeInTheDocument();
   });
@@ -61,7 +61,7 @@ describe("what a Google Drive pick brings back", () => {
 
     await pressDrive();
 
-    expect(await screen.findByText("6 files from Google Drive were skipped, not PDF or Word.")).toBeInTheDocument();
+    expect(await screen.findByText("6 files from Google Drive were skipped, not PDF, Word or Google Docs.")).toBeInTheDocument();
     expect(screen.getByText("1 file from Google Drive was too large to upload.")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

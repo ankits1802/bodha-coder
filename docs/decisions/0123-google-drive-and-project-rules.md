@@ -214,6 +214,26 @@ defers; and `ros_minimal` reads "Review of systems names one system or none" and
 most one system, never on a note without one, which `required_element_absent` checks. Hits already stored keep
 the earlier judgement until the project is judged again.
 
+### Google Drive after its first live open, 15 December
+
+The owner opened the Picker on production for the first time and found that folders known to hold documents looked
+empty, and that the Picker's top edge sat above the window.
+
+- **Every file shows; only notes can be selected.** Each view had `setMimeTypes` limited to PDF, Word and folders, so
+  a folder of Google Docs (a Meet folder's notes, or Word files Drive converted on upload), scans or anything else
+  listed nothing. The views now set no MIME types, so a folder lists all it holds, and the builder's
+  `setSelectableMimeTypes` allows PDF, Word and Google Docs, so the rest show greyed out.
+- **Google Docs come in as Word.** A picked Google Docs file is fetched with `files.export` as Word (`drive.file`
+  covers a file the user picked; Drive exports up to 10 MB), named with `.docx`, and read like any Word note. Other
+  Google files are still skipped, now as "Google file, not a document".
+- **Three labelled tabs.** My Drive (`setParent('root')`, folders included), Shared with me (`setOwnedByMe(false)`,
+  which the reference says not to combine with `setIncludeFolders`) and Shared drives (`setEnableDrives(true)`,
+  folders included), each in list mode, with the title Choose visit notes. `setLabel`, `setParent`, `setOwnedByMe`,
+  `setTitle` and `setSelectableMimeTypes` were checked on the live `google.picker` the same day.
+- **The page holds still.** Google places the Picker for the window as it opens and leaves it there; the upload page
+  scrolled under it by 157 px, carrying its top out of sight. The page's own scrolling is now off from the moment
+  the Picker is built until it answers, is closed, or fails to build.
+
 ### Project rules after the review of 15 December
 
 Context: a clinical customer's rules failed silently, and an adversarial review of project rules found combined rules

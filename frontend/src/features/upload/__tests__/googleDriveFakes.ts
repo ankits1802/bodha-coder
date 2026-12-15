@@ -5,7 +5,7 @@ export const TOKEN = "synthetic-drive-token";
 export const PICKER = { client_id: "1234-synthetic.apps.googleusercontent.com", api_key: "synthetic-picker-key", app_id: "123456789012" };
 export const PDF = "application/pdf";
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-export const FOLDER = "application/vnd.google-apps.folder";
+export const GOOGLE_DOC = "application/vnd.google-apps.document";
 export const MAX_FILE_MB = 50;
 
 export type TokenAnswer = { response: TokenResponse } | { error: string };
@@ -49,8 +49,10 @@ function fakePicker(google: FakeGoogle, scripted: PickerResponse | null) {
     }
     setIncludeFolders = (value: boolean) => this.record("includeFolders", value);
     setSelectFolderEnabled = (value: boolean) => this.record("selectFolder", value);
-    setMimeTypes = (value: string) => this.record("mimeTypes", value);
     setEnableDrives = (value: boolean) => this.record("enableDrives", value);
+    setOwnedByMe = (value: boolean) => this.record("ownedByMe", value);
+    setParent = (value: string) => this.record("parent", value);
+    setLabel = (value: string) => this.record("label", value);
     setMode = (value: string) => this.record("mode", value);
     private record(name: string, value: unknown): this {
       this.calls[name] = value;
@@ -73,6 +75,8 @@ function fakePicker(google: FakeGoogle, scripted: PickerResponse | null) {
     setDeveloperKey = (value: string) => this.chain(() => (this.calls.developerKey = value));
     setOAuthToken = (value: string) => this.chain(() => (this.calls.token = value));
     setOrigin = (value: string) => this.chain(() => (this.calls.origin = value));
+    setTitle = (value: string) => this.chain(() => (this.calls.title = value));
+    setSelectableMimeTypes = (value: string) => this.chain(() => (this.calls.selectable = value));
     setCallback = (callback: (response: PickerResponse) => void) => this.chain(() => (this.callback = callback));
     answer = (response: PickerResponse) => this.callback?.(response);
     build = () => ({
