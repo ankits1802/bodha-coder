@@ -14130,6 +14130,7 @@
             "enum": [
               "upload",
               "note",
+              "edited",
               "none"
             ],
             "title": "Billed Source",

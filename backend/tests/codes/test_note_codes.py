@@ -40,10 +40,10 @@ def test_a_labelled_visit_code_in_the_note_is_the_billed_visit_code(text, code):
     assert visit_code_in_note(f"{BODY}\n{text}\n{BODY}") == code
 
 
-def test_a_bare_code_in_the_signature_block_at_the_end_is_the_billed_visit_code():
-    assert visit_code_in_note(f"{BODY}\nElectronically signed by Jane Roe, MD\n99306") == Code("99306", "CPT")
+def test_an_unlabelled_code_closing_the_note_counts_only_after_a_signature_on_its_own_line():
     assert visit_code_in_note(f"{BODY}\nJane Roe, MD 99310") == Code("99310", "CPT")
-    assert visit_code_in_note(f"{BODY}\n99305 Initial nursing facility care") == Code("99305", "CPT")
+    assert visit_code_in_note(f"{BODY}\nElectronically signed by Jane Roe, MD\n99306") is None
+    assert visit_code_in_note(f"{BODY}\n99305 Initial nursing facility care") is None
 
 
 def test_a_code_on_the_line_under_its_label_is_stated():
@@ -104,3 +104,43 @@ def test_only_visit_modifiers_written_with_the_code_are_kept():
 def test_stated_codes_carry_their_quote_from_the_label():
     found = stated_visit_codes(f"{BODY}\nLevel of service: CPT 99310, high complexity.")
     assert [(item.code, item.quote) for item in found] == [("99310", "Level of service: CPT 99310")]
+
+
+NOT_THE_VISIT_CODE = (
+    "Seen at visit 99213 last week",
+    "Next visit 99309",
+    "Visit No: 99213",
+    "Code status: Full code Bed: 99213",
+    "Billing address: PO Box 99204",
+    "Billing address: 12 Main St Spokane 99204",
+    "Billing: [ ] 99309",
+    "CPT code from last visit: 99213",
+    "Billing: 99213 two weeks ago",
+    "Spokane, WA\n99204",
+    "Fax: (509) 555-1212\n99204",
+    "Zip code\n99204",
+    "Last visit code\n99213",
+    "Billing: [ ]\n99309",
+)
+
+
+@pytest.mark.parametrize("text", NOT_THE_VISIT_CODE)
+def test_a_number_that_is_not_the_billed_visit_code_is_never_stated_in_the_body_or_at_the_end(text):
+    for note in (f"{BODY}\n{text}\n{BODY}", f"{BODY}\n{text}"):
+        assert stated_visit_codes(note) == ()
+        assert visit_code_in_note(note) is None
+
+
+def test_a_letterhead_zip_code_in_a_short_note_is_not_the_billed_visit_code():
+    note = "Northside Clinic\nSpokane, WA\n99204\nChief complaint: cough.\nPlan: fluids.\nJane Roe, MD"
+    assert visit_code_in_note(note) is None
+
+
+def test_a_code_the_note_does_not_state_still_stops_a_different_stated_code_being_taken():
+    assert visit_code_in_note(f"Next visit 99309\n{BODY}\nCPT: 99308") is None
+    assert visit_code_in_note(f"Billing: [ ] 99309\n{BODY}\nCPT: 99308") is None
+    assert visit_code_in_note(f"Next visit 99308\n{BODY}\nCPT: 99308") == Code("99308", "CPT")
+
+
+def test_a_checked_box_before_a_labelled_code_still_states_it():
+    assert visit_code_in_note(f"{BODY}\nBilling: [x] 99309") == Code("99309", "CPT")

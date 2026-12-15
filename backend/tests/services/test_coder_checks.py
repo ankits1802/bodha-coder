@@ -31,6 +31,21 @@ def test_a_note_that_states_the_billed_code_or_no_visit_code_raises_nothing():
     assert stated_code_finding("Springfield, WA 99205. Plan as above.", _billed("99309")) is None
 
 
+def test_a_number_the_note_does_not_state_as_its_visit_code_never_contradicts_the_claim():
+    body = "Subsequent nursing facility visit. Assessment and plan as above."
+    for line in (
+        "Next visit 99310",
+        "Seen at visit 99310 last week",
+        "Visit No: 99310",
+        "Code status: Full code Bed: 99310",
+        "Billing address: PO Box 99310",
+        "Billing: [ ] 99310",
+        "Fax: (509) 555-1212\n99310",
+    ):
+        assert stated_code_finding(f"{body}\n{line}", _billed("99309, I10")) is None
+    assert stated_code_finding(f"{body}\nBilling: 99310", _billed("99309, I10")) is not None
+
+
 def _planning(units: dict[str, int]) -> EmReview:
     return EmReview(
         code="99309", add_on_codes=[AddOnSuggestion(code=code, units=count) for code, count in units.items()]

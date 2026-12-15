@@ -6835,7 +6835,7 @@ export interface components {
         NoteHeader: {
             assigned_to: string | null;
             assignee_name: string | null;
-            billed_source: "upload" | "note" | "none";
+            billed_source: "upload" | "note" | "edited" | "none";
             due_at: string;
             file_name: string;
             flag_reason: string | null;

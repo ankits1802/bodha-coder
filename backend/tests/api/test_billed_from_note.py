@@ -1,16 +1,23 @@
 import json
 
+from sqlalchemy import select
+
 from app.ai.contracts import BilledCode
+from app.codes.billing_codes import Code
 from app.core.db import SessionFactory
+from app.models import AddendumRequest, ApprovedClaim
 from app.services.code_sets import codes_edited
-from tests.api.review_helpers import note_detail
+from tests.api.review_helpers import approve, note_detail, turn_on_level_confirmation
 from tests.builders import DOCUMENTED, SERVICE_DAY, marisol_report, practice_with_provider, read_next_note, upload_note
-from tests.fakes import NOTE_TEXT
+from tests.fakes import NOTE_TEXT, text_pdf
 from tests.scans import scanned_pdf
 
 STATED = f"{NOTE_TEXT} CPT coded: 99306"
 TWO_CODES = f"{NOTE_TEXT} CPT coded: 99306. Billing: 99309"
 NOTE_CODE = [{"code": "99306", "type": "CPT", "modifiers": [], "units": 1}]
+AMENDED = f"{NOTE_TEXT} CPT coded: 99305"
+OFFICE_STATED = f"{NOTE_TEXT} CPT coded: 99214"
+BILLED_HIGHER_STATED = f"{NOTE_TEXT} CPT coded: 99215"
 
 
 async def _only_note(harness, practice) -> str:
@@ -25,6 +32,17 @@ def _billed_sets(detail: dict) -> list[tuple]:
 async def _edited(note_id: str) -> bool:
     async with SessionFactory() as db:
         return await codes_edited(db, note_id, "billed")
+
+
+async def _scanned_upload(harness, practice) -> None:
+    details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
+    uploaded = await harness.client.post(
+        "/api/uploads",
+        headers=practice.admin,
+        data={"visit_type": "Established patient", "details": json.dumps(details)},
+        files=[("files", ("scan.pdf", scanned_pdf([None]), "application/pdf"))],
+    )
+    assert uploaded.status_code == 200, uploaded.text
 
 
 async def test_a_note_uploaded_without_billed_codes_takes_the_visit_code_written_in_it(harness, icd_catalog):
@@ -70,7 +88,7 @@ async def test_a_note_with_no_written_code_or_two_different_ones_has_no_billed_v
     assert [row[:2] for row in _billed_sets(detail)] == [(1, "upload")]
 
 
-async def test_a_coders_billed_codes_count_as_uploaded_and_a_removed_code_is_not_filled_again(harness, icd_catalog):
+async def test_a_coders_billed_codes_are_marked_as_entered_and_a_removed_code_is_not_filled_again(harness, icd_catalog):
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
     await read_next_note(harness, icd_catalog)
@@ -79,7 +97,7 @@ async def test_a_coders_billed_codes_count_as_uploaded_and_a_removed_code_is_not
 
     added = await harness.client.put(url, headers=practice.admin, json={"codes": "99305, I10", "reason": DOCUMENTED})
     assert added.status_code == 200, added.text
-    assert added.json()["note"]["billed_source"] == "upload"
+    assert added.json()["note"]["billed_source"] == "edited"
     removed = await harness.client.put(url, headers=practice.admin, json={"codes": "I10", "reason": DOCUMENTED})
     assert removed.status_code == 200, removed.text
     assert removed.json()["note"]["billed_source"] == "none"
@@ -101,14 +119,7 @@ async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_agai
     harness, icd_catalog
 ):
     practice = await practice_with_provider(harness)
-    details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
-    uploaded = await harness.client.post(
-        "/api/uploads",
-        headers=practice.admin,
-        data={"visit_type": "Established patient", "details": json.dumps(details)},
-        files=[("files", ("scan.pdf", scanned_pdf([None]), "application/pdf"))],
-    )
-    assert uploaded.status_code == 200, uploaded.text
+    await _scanned_upload(harness, practice)
 
     first = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": STATED}))
     note_id = await _only_note(harness, practice)
@@ -155,3 +166,79 @@ async def test_a_note_with_two_written_codes_is_not_offered_a_read_again_for_the
     assert (await note_detail(harness, practice, note_id))["analysis"]["code_in_note"] is False
     refused = await harness.client.post(f"/api/notes/{note_id}/retry", headers=practice.admin)
     assert refused.status_code == 409
+
+
+async def test_a_procedure_billed_at_upload_wins_over_a_visit_code_in_the_note(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="20610")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert reviewer.calls[0].billed_codes == (BilledCode("20610", "CPT"),)
+    assert [row[:2] for row in _billed_sets(detail)] == [(1, "upload")]
+    assert (detail["note"]["billed_source"], detail["analysis"]["code_in_note"]) == ("none", False)
+
+
+async def test_replacing_the_pdf_withdraws_the_code_read_from_the_old_one_and_reads_the_new_one(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
+    await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+
+    replaced = await harness.client.post(
+        f"/api/notes/{note_id}/document",
+        headers=practice.admin,
+        files={"file": ("amended.pdf", text_pdf(AMENDED), "application/pdf")},
+    )
+    assert replaced.status_code == 200, replaced.text
+    withdrawn = await note_detail(harness, practice, note_id)
+    assert _billed_sets(withdrawn)[1:] == [(2, "note", NOTE_CODE, None), (3, "document", [], None)]
+    assert withdrawn["note"]["billed_source"] == "none"
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    after = await note_detail(harness, practice, note_id)
+
+    amended_code = [{"code": "99305", "type": "CPT", "modifiers": [], "units": 1}]
+    assert reviewer.calls[0].billed_codes == (BilledCode("99305", "CPT"),)
+    assert _billed_sets(after)[3:] == [(4, "note", amended_code, None)]
+    assert after["note"]["billed_source"] == "note"
+    assert await _edited(note_id) is False
+
+
+async def test_project_rules_of_a_scanned_note_see_the_visit_code_read_from_its_text(harness, icd_catalog, monkeypatch):
+    seen: list[tuple[Code, ...]] = []
+
+    async def evaluate(db, note, text, billed, audit):
+        seen.append(tuple(billed))
+
+    monkeypatch.setattr("app.services.analysis.evaluate_read_note", evaluate)
+    practice = await practice_with_provider(harness)
+    await _scanned_upload(harness, practice)
+
+    report = marisol_report().model_copy(update={"extracted_text": OFFICE_STATED})
+    await read_next_note(harness, icd_catalog, report)
+
+    assert seen == [(Code("99214", "CPT"),)]
+
+
+async def test_a_lower_level_than_the_code_read_from_the_note_asks_the_provider_to_accept_the_lower_level(
+    harness, icd_catalog
+):
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=BILLED_HIGHER_STATED, billed="")).status_code == 200
+    await read_next_note(harness, icd_catalog)
+    note_id = await _only_note(harness, practice)
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
+
+    approved = await approve(harness, practice, note_id)
+    assert approved.status_code == 200, approved.text
+
+    async with SessionFactory() as db:
+        request = await db.scalar(
+            select(AddendumRequest).where(AddendumRequest.note_id == note_id, AddendumRequest.purpose == "level_change")
+        )
+        snapshot = await db.get_one(ApprovedClaim, request.approved_claim_id)
+    assert [item["code"] for item in snapshot.content["billed_original"]] == ["99215"]
+    assert snapshot.content["em"]["code"] == "99214"
+    assert request.questions[0]["direction"] == "lower"

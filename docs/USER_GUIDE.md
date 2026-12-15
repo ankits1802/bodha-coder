@@ -398,9 +398,11 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   condition, as on CDI, then Bodha's own questions). A
   section with nothing in it is left out, and each opens as you scroll to it and stays open (at once when
   Reduce motion is on). Beside the heading, **Coded by provider** shows the billed visit code (red when billed
-  higher) and where it came from, with **Suggested** and the difference; when neither the upload nor the note
-  has a visit code it says **No visit code on the upload or in the note** with **Add billed code**, which
-  opens **Billed codes** on **CDI**. Each item is worded for the provider as a request ("Please document the provider signature if it applies to this visit.") with where it
+  higher) and where it came from (**From the upload**, **Read from the note** or **Entered by a coder**), with
+  **Suggested** and the difference; when neither the upload nor the note has a visit code it says **No visit
+  code on the upload or in the note** with **Add billed code**, which opens **Billed codes** on **CDI**. When
+  the note states a visit code Bodha has not taken yet it says **The note states a visit code; read again**,
+  beside **Read again for the code in the note**. A claim that bills only a procedure shows no card. Each item is worded for the provider as a request ("Please document the provider signature if it applies to this visit.") with where it
   comes from under it. Everything is included until you press **Leave out** beside an item; nothing here has
   to be decided, and what you leave out stays left out when you come back or send other questions. A question
   compliance sent back shows **Include** and **Leave out** until you choose. Open an item to see its reason and
@@ -443,18 +445,23 @@ which check brought it down: the verified decision making, the verified total ti
 2. When the practice checks CDI, **Suggested assessment and plan** (**Written by Bodha**), under **Notes for
    the provider** on **To fix**, is the note's assessment and plan rewritten from what the note says, each
    missing detail in brackets, with **Copy**. It is there to teach; Bodha never sends it to the provider.
-3. **Billed codes**, **Edit** corrects what was billed (with a reason); when the new visit code belongs to
+3. When the upload has no billed codes, Bodha takes the visit code the note states ("CPT coded: 99214", or a
+   code after the provider's signature); it never takes a number after a record, bed or address word, an
+   unchecked box, or a code for another visit, and never guesses between two codes. A code read from the note
+   is never approved by Bodha on its own or sampled in a round: a person confirms it. Replacing the PDF reads the
+   new note for its code again.
+4. **Billed codes**, **Edit** corrects what was billed (with a reason); when the new visit code belongs to
    another visit type (an initial instead of a subsequent visit, say) Bodha changes the visit type and reads the
    note again, unless someone chose the visit type by hand. **Comment** starts a thread on a
    finding or the note, and naming a colleague tells them in their Inbox. **History** shows every reading,
    code revision, decision, question and export.
-4. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
-   payor** (when the payor changed after the read) or **Read again** (when Bodha's reading has improved since
-   this note was read), **Original Word file** (only for a note that arrived
+5. The note's tools: **Assign to me** or **Unassign**, **Visit type**, **Payor**, **Read again with this
+   payor** (when the payor changed after the read), **Read again** (when Bodha's reading has improved since
+   this note was read) or **Read again for the code in the note**, **Original Word file** (only for a note that arrived
    as `.docx`: the file as it was sent), **Defense packet** (a PDF of the evidence for an audit) and
    **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
    PDF** (for an amended note).
-5. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
+6. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
 
 **Claim checks** lists what a payor will not pay as billed: NCCI pairs and units, the payor's own rules, an initial nursing facility visit already billed in the same stay (with the subsequent code to bill unless the resident was readmitted), two visits for one patient on one day, an initial nursing facility visit with another visit the same day, a visit code that does not fit the place of service, transitional care billed with its own visit, a manifestation diagnosis listed first and Excludes1 pairs. A resident seen by video is coded in the nursing facility family, not as an office visit. Prolonged time is checked for every visit code that has one: 99417 and 99418 for most payors, G2212, G0316, G0317 and G0318 for Medicare.

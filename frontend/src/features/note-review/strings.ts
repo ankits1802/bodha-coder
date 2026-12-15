@@ -1,6 +1,7 @@
 import type {
   AttestationAnswer,
   AttestationRecord,
+  BilledSource,
   Choice,
   ExportFormat,
   NoteChangeField,
@@ -57,7 +58,7 @@ export const REVIEW_TEXT = {
   shortTabs: { overview: "Overview", cdi: "CDI", audit: "Audit", fix: "To fix" },
   nothingHere: "Nothing here.",
   noDetail: "No further detail",
-  billedSource: { upload: "From the upload", note: "Read from the note" },
+  billedSource: { upload: "From the upload", note: "Read from the note", edited: "Entered by a coder" } satisfies Record<Exclude<BilledSource, "none">, string>,
   hero: {
     suggested: "Suggested code",
     billedCode: "Billed code",
@@ -102,6 +103,7 @@ export const REVIEW_TEXT = {
     code: {
       label: "Visit code",
       none: "No visit code on the upload or in the note",
+      inNote: "The note states a visit code; read again",
       add: "Add billed code",
     },
     about: {
@@ -354,7 +356,7 @@ export const REVIEW_TEXT = {
     finalKind: "Final claim",
     by: (name: string) => `by ${name}`,
     system: "Bodha",
-    reason: { upload: "Uploaded", retry: "Read again", payer: "Read again with the payor", prompt: "Read again with the current prompt", "billed code in note": "Read again for the code in the note", visit_type: "Visit type changed", addendum: "After addendum", billed_codes: "Billed codes changed", repeat_visits: "Repeat visits checked again", edited: "Edited", approved: "Approved" } as Record<string, string>,
+    reason: { upload: "Uploaded", retry: "Read again", payer: "Read again with the payor", prompt: "Read again with the current prompt", "billed code in note": "Read again for the code in the note", note: "Read from the note", document: "PDF replaced", visit_type: "Visit type changed", addendum: "After addendum", billed_codes: "Billed codes changed", repeat_visits: "Repeat visits checked again", edited: "Edited", approved: "Approved" } as Record<string, string>,
     analysisStatus: { queued: "Waiting", running: "Reading", succeeded: "Done", failed: "Failed", superseded: "Replaced" },
     none: "Nothing yet.",
     chose: (choice: string) => `Chose ${choice}`,

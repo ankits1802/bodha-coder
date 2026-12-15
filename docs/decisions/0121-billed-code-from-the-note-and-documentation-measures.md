@@ -151,3 +151,67 @@ subsequent). 99309 under Initial gives 99305, 99307 gives 99304, 99213 under New
 - Tests: `backend/tests/codes/test_note_codes.py`, `test_documentation.py`, `test_visit_type_families.py`,
   `test_code_libraries.py`; `tests/services/test_chosen_visit_types.py`; `tests/api/test_billed_from_note.py`,
   `test_note_documentation.py`.
+
+## Amended 2026-12-15
+
+An adversarial review after the release found that a code Bodha took from the note could be approved with no
+person looking, and that the scanner took numbers that were not the billed code. A code read from text is a guess
+about billing, so the rule is now that a person confirms it, the scanner refuses what it cannot be sure of, and the
+upload always wins.
+
+- **A person confirms a code read from the note.** The model is given the filled code as billed, so its
+  agreement is not independent, and a filled code that equals Bodha's level is placed as Matches the note.
+  `billed_from_note.visit_code_from_note` (the note's `billed_source` is `note`) now keeps the note from automatic
+  approval (`auto_approval._eligible_but_for_the_visit`) and from sampling (`placement._kept_from_sampling`), so a
+  round never approves it unseen. `codes_edited` still means a person's edit, because the refill depends on it.
+  Notes Bodha approved automatically from a filled code between 14 and 15 December are not reopened by this
+  change.
+- **The scanner refuses more.**
+  - `visit` is no longer a label. "Seen at visit 99213 last week" and "Next visit 99309" named another visit,
+    and "visit code" and "visit level" still read through `code` and `level`.
+  - A closing line counts only with a label or a signature on that line (`Jane Roe, MD 99310`,
+    `Electronically signed: 99309`). A code that merely starts or stands alone on one of the last 12 lines no
+    longer counts. That line was a ZIP code ("Spokane, WA" then "99204"), a fax number's next line, a street
+    number, or, in a note of 12 lines or fewer, the letterhead. "Electronically signed by Jane Roe, MD" then
+    "99306" and "99305 Initial nursing facility care" now give no code; the test says so.
+  - A code is written but never stated when the word right before it is `no`, `number`, `num`, `nbr`, `bed`,
+    `unit`, `pager`, `box`, `suite`, `ste`, `apt`, `full code` or `code status` (so "Visit No: 99213" and "Code
+    status: Full code Bed: 99213"); when `address`, `addr`, `street`, `avenue`, `blvd`, `boulevard`, `suite`, `PO
+    box`, `zip` or `postal` stands anywhere earlier on its line ("Billing address: PO Box 99204"); when an unchecked
+    box (`[ ]`, `( )`, `☐`, `□`) stands right before it ("Billing: [ ] 99309"); and when `next`, `last`, `prior`,
+    `previous`, `preceding`, `earlier`, `upcoming`, `future`, `ago`, `yesterday` or `tomorrow` stands between its
+    label and the code or in its own clause after it ("CPT code from last visit: 99213", "Billing: 99213 two
+    weeks ago").
+  - A line under a label counts only when that label line passes the same screens ("Zip code" then "99204",
+    "Last visit code" then "99213" and "Billing: [ ]" then "99309" give none).
+  - A refused code is still written, so it stops a different stated code from being taken, and a refusal never
+    makes a fill happen that did not before. `stated_codes` reads the same scanner, so "Note documents 99204;
+    claim bills 99309" no longer comes from a number the note does not state.
+- **The upload always wins.** `with_note_visit_code` fills only when the billed set is empty. A claim uploaded
+  with a procedure alone (20610) keeps it and is not offered Read again for the code in the note
+  (`code_waiting_in_note` asks the same question as the fill).
+- **The provider's level request counts the code read from the note as billed.** A snapshot's `billed_original`
+  is `code_sets.received_revision`: the upload with Bodha's own later revisions (reason `note`, and `document`
+  below), before any person's edit. It used to be revision 1, the empty upload, so a note that said 99309 and was
+  approved at 99308 asked the provider to approve a raise instead of accepting a lower level. Snapshots written
+  before keep what they stored.
+- **A replaced PDF is scanned again.** When the PDF is replaced and the latest billed revision is reason `note`,
+  `billed_from_note.withdraw_note_fill` writes a new billed revision, reason `document`, no actor, holding the
+  codes from before the fill (append-only: nothing is updated or deleted). The next read scans the new text. A
+  person's edit is never withdrawn. A visit type the withdrawn code set stays as it was until another code moves
+  it or a person changes it.
+- **Project rules see the filled code** of a scanned note: `analysis._keep_read` passes the codes after the fill.
+- **`billed_source` gains `edited`.** The source is that of the revision that first carried the latest billed
+  visit code, followed back while the visit code is the same: `note` (Bodha read it from the note), `edited` (a
+  person typed it in the billed codes editor; "Entered by a coder"), else `upload`; `none` when the latest set
+  has no visit code. A diagnosis added beside an uploaded 99214 keeps "From the upload".
+- **The To fix card agrees with Read again.** With no billed visit code it says "The note states a visit code;
+  read again" when `analysis.code_in_note` is true, else "No visit code on the upload or in the note". A claim
+  that bills a procedure and no visit code shows no warning card.
+- History names the new revisions: reason `note` reads "Read from the note", `document` reads "PDF replaced".
+- No migration. The API's `BilledSource` gains `edited` (`frontend/openapi.json` and `src/lib/api/schema.ts`
+  regenerated).
+- Tests: `backend/tests/codes/test_note_codes.py`, `tests/services/test_billed_from_note.py`,
+  `tests/services/test_coder_checks.py`, `tests/api/test_billed_from_note.py`,
+  `tests/api/test_raise_never_auto_approved.py`; `frontend/src/features/note-review/__tests__/ProviderCodeCard.test.tsx`
+  and `FixLayout.test.tsx`.

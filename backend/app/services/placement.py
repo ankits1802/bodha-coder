@@ -12,6 +12,7 @@ from app.services.audit_guard import is_audit_note
 from app.services.audit_wording import aligned_findings
 from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
+from app.services.billed_from_note import visit_code_from_note
 from app.services.code_sets import codes_edited, latest_codes
 from app.services.estimates import impact_cents
 from app.services.findings import Finding
@@ -137,5 +138,7 @@ async def refresh_placements(db: AsyncSession, notes: Sequence[Note]) -> None:
 
 async def _kept_from_sampling(db: AsyncSession, note: Note) -> bool:
     if await kept_by_provider(db, note.id) or await codes_edited(db, note.id, "billed"):
+        return True
+    if await visit_code_from_note(db, note.id):
         return True
     return await sampling_closed(db, note)

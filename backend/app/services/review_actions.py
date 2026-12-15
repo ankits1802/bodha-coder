@@ -18,6 +18,7 @@ from app.services.analysis_records import billed_context, derive_analysis, save_
 from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.billed_from_note import code_waiting_in_note
+from app.services.code_sets import EDITED_BY_PERSON
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
 from app.services.findings import Finding, build_findings
@@ -174,7 +175,7 @@ async def update_billed(
             kind="billed",
             revision=await next_revision(db, CodeSet, note.id, kind="billed"),
             codes=[code.as_json() for code in parsed.codes],
-            reason="edited",
+            reason=EDITED_BY_PERSON,
             actor_id=actor.user.id,
             actor_role=actor.role,
             override_reason=reason.reason,

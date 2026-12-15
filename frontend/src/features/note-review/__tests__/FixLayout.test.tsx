@@ -87,7 +87,8 @@ describe("To fix in the order the provider reads it", () => {
   });
 
   it("offers to add the billed code when neither the upload nor the note has one, and opens Billed codes on CDI", async () => {
-    const user = renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "none" } as never });
+    const history = { ...noteDetail([]).history, code_sets: [] };
+    const user = renderPanel(undefined, { note: { ...noteDetail([]).note, billed_source: "none" } as never, history: history as never });
     expect(screen.queryByRole("group", { name: "Visit code" })).not.toBeInTheDocument();
     expect(screen.getByText("No visit code on the upload or in the note")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add billed code" }));

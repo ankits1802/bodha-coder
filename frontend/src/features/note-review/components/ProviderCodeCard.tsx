@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import type { BilledSource, Finding, NoteDetail } from "@/lib/api/types";
 import { formatMoneyChange } from "@/lib/format";
-import { lacksBilledCode, sourceCaption } from "../billedCode";
+import { missingVisitCode, sourceCaption, type MissingVisitCode } from "../billedCode";
 import { REVIEW_TEXT } from "../strings";
 import { isConfirmed, visitLevel } from "../visitLevel";
 import { SectionLabel } from "./SectionLabel";
@@ -20,11 +20,11 @@ function CodeColumn({ label, code, caption, tone }: { label: string; code: strin
   );
 }
 
-function MissingCode({ onAdd }: { onAdd: (() => void) | null }) {
+function MissingCode({ missing, onAdd }: { missing: MissingVisitCode; onAdd: (() => void) | null }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-2 rounded-panel bg-warn-surface px-4.5 py-3.5">
       <p className="m-0 text-caption font-semibold tracking-[0.06em] text-warn-text uppercase">{HERO.codedBy}</p>
-      <p className="m-0 font-semibold text-label">{WORDS.none}</p>
+      <p className="m-0 font-semibold text-label">{WORDS[missing]}</p>
       {onAdd ? (
         <Button size="sm" onClick={onAdd}>
           {WORDS.add}
@@ -55,9 +55,12 @@ function hasBilledCode(em: Finding | undefined): em is Finding & { code_before: 
   return em !== undefined && em.code_before !== null;
 }
 
-export function ProviderCodeCard({ detail, onAdd }: { detail: Pick<NoteDetail, "note" | "findings">; onAdd: (() => void) | null }) {
+type CardDetail = Pick<NoteDetail, "note" | "findings" | "analysis" | "history">;
+
+export function ProviderCodeCard({ detail, onAdd }: { detail: CardDetail; onAdd: (() => void) | null }) {
   const source = detail.note.billed_source ?? null;
-  if (lacksBilledCode(source)) return <MissingCode onAdd={onAdd} />;
+  const missing = missingVisitCode(detail);
+  if (missing) return <MissingCode missing={missing} onAdd={onAdd} />;
   const em = detail.findings.find((finding) => finding.kind === "em");
   return hasBilledCode(em) ? <CodeCard em={em} source={source} /> : null;
 }

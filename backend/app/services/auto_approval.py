@@ -12,6 +12,7 @@ from app.services.audit_guard import is_audit_note
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.autonomy import provider_eligibility
+from app.services.billed_from_note import visit_code_from_note
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import codes_edited, latest_codes, next_revision
 from app.services.finding import SEVERE_AUDIT, Finding, is_pattern_risk
@@ -70,6 +71,8 @@ async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
     if not await _clean_findings(db, note) or await placement.awaiting_provider(db, note.id):
         return False
     if await kept_by_round(db, note) or await codes_edited(db, note.id, BILLED):
+        return False
+    if await visit_code_from_note(db, note.id):
         return False
     return (await provider_eligibility(db, provider)).eligible
 

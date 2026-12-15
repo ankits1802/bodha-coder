@@ -15,7 +15,7 @@ from app.core.deps import Actor
 from app.models import SNAPSHOT_SCHEMA_VERSION, Analysis, ApprovedClaim, CodeSet, Decision, Note, utcnow
 from app.services.audit_guard import refuse_audit_note
 from app.services.claim_pointers import POINTER_LETTERS, resolved_pointers
-from app.services.code_sets import next_revision
+from app.services.code_sets import next_revision, received_revision
 from app.services.finding import Finding
 from app.services.memberships import member_names
 from app.services.note_texts import current_texts, note_texts
@@ -166,7 +166,7 @@ async def _billed_history(db: AsyncSession, note_id: str) -> BilledHistory:
     )
     if not rows:
         return BilledHistory((), (), 0)
-    original, latest = rows[0], rows[-1]
+    original, latest = received_revision(rows), rows[-1]
     return BilledHistory(
         tuple(Code.from_json(item) for item in original.codes),
         tuple(Code.from_json(item) for item in latest.codes),

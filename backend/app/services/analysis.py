@@ -214,7 +214,7 @@ async def _keep_read(
     drafted = await outside_ai_findings(db, note, analysis, source.pdf)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
     text = source.text or outcome.report.extracted_text
-    await evaluate_read_note(db, note, text, read.billed, (analysis.report or {}).get("audit"))
+    await evaluate_read_note(db, note, text, billing.codes, (analysis.report or {}).get("audit"))
     await lock_visit(db, note)
     if billing.retyped:
         await _read_again_for_visit_type(db, note)

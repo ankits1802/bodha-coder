@@ -9,10 +9,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code
 from app.models import CodeSet
 
-__all__ = ["FILLED_FROM_NOTE", "codes_edited", "latest_codes", "latest_codes_for", "next_revision", "original_codes"]
+__all__ = [
+    "BODHA_REVISIONS",
+    "DOCUMENT_REPLACED",
+    "EDITED_BY_PERSON",
+    "FILLED_FROM_NOTE",
+    "codes_edited",
+    "latest_codes",
+    "latest_codes_for",
+    "next_revision",
+    "original_codes",
+    "received_revision",
+]
 
 FIRST_REVISION = 1
 FILLED_FROM_NOTE = "note"
+DOCUMENT_REPLACED = "document"
+EDITED_BY_PERSON = "edited"
+BODHA_REVISIONS = (FILLED_FROM_NOTE, DOCUMENT_REPLACED)
 
 
 async def next_revision(db: AsyncSession, model: type[Any], note_id: str, **filters: str) -> int:
@@ -35,9 +49,18 @@ async def codes_edited(db: AsyncSession, note_id: str, kind: str) -> bool:
         CodeSet.note_id == note_id,
         CodeSet.kind == kind,
         CodeSet.revision > FIRST_REVISION,
-        CodeSet.reason != FILLED_FROM_NOTE,
+        CodeSet.reason.not_in(BODHA_REVISIONS),
     )
     return bool(await db.scalar(select(edited.exists())))
+
+
+def received_revision(rows: Sequence[CodeSet]) -> CodeSet:
+    received = rows[0]
+    for row in rows[1:]:
+        if row.reason not in BODHA_REVISIONS:
+            break
+        received = row
+    return received
 
 
 async def latest_codes_for(db: AsyncSession, kind: str, note_ids: Sequence[str]) -> dict[str, tuple[Code, ...]]:
