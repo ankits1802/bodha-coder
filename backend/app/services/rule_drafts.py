@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.contracts import ModelClient, ModelReply
@@ -95,6 +95,7 @@ def _fingerprint(text: str) -> str:
 
 
 async def _earlier_draft(db: AsyncSession, project_id: str, text: str) -> AuditRuleDraft | None:
+    removed = exists().where(AuditProjectRule.draft_id == AuditRuleDraft.id, AuditProjectRule.status == RULE_REMOVED)
     return await db.scalar(
         select(AuditRuleDraft)
         .where(
@@ -102,6 +103,7 @@ async def _earlier_draft(db: AsyncSession, project_id: str, text: str) -> AuditR
             AuditRuleDraft.text == text,
             AuditRuleDraft.created_at >= utcnow() - REPEAT_WINDOW,
             ~AuditRuleDraft.answer.has_key(REPEAT_OF),
+            ~removed,
         )
         .order_by(AuditRuleDraft.created_at.desc())
         .limit(1)

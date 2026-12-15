@@ -103,7 +103,8 @@ async def test_a_closed_project_shows_its_rules_and_refuses_every_change(harness
     practice = await practice_with_provider(harness)
     project = await project_id(harness, practice)
     [rule] = (await drafted(harness, practice, project, text_model, "Flag 99310 visits.", rules=[COMBINED[0]]))["rules"]
-    await harness.client.post(f"/api/audits/{project}/close", headers=practice.admin)
+    closed = await harness.client.post(f"/api/audits/{project}/close", headers=practice.admin)
+    assert closed.status_code == 200, closed.text
     path = f"{rules_path(project)}/{rule['id']}"
 
     changes = [

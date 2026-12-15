@@ -72,12 +72,12 @@ export function RuleRow({ rule, others, pending, busy, onApprove, onEdit, onRemo
           <Counts rule={rule} />
           <Standing rule={rule} pending={pending} busy={busy} onApprove={onApprove} />
           {editable(rule) ? (
-            <Button size="sm" variant="plain" disabled={idle} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            <Button size="sm" variant="plain" disabled={busy} aria-expanded={editing} onClick={() => setEditing(!editing)}>
               {words.edit}
             </Button>
           ) : null}
           {rule.part_of.length === 0 ? (
-            <Button size="sm" variant="plain" disabled={idle} onClick={onRemove}>
+            <Button size="sm" variant="plain" disabled={busy} onClick={onRemove}>
               {words.remove}
             </Button>
           ) : null}

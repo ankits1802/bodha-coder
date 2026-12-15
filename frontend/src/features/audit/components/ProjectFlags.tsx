@@ -2,6 +2,7 @@ import { monthLabel } from "@/components/shared/month-picker/months";
 import { MonthShares, STANDING_TONES, SeenOftenList } from "@/components/shared/visit-patterns/VisitPatterns";
 import { VISIT_PATTERN_TEXT } from "@/components/shared/visit-patterns/strings";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import type { StatusTone } from "@/components/ui/StatusDot";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { ruleChips, ruleTitle } from "@/components/shared/project-rules/ruleWords";
 import type { ProjectFlags as Flags, ProjectRule, ProjectShare } from "@/lib/api/types";
@@ -32,10 +33,15 @@ function ShareFlag({ share }: { share: ProjectShare }) {
   );
 }
 
+function ruleTone(rule: ProjectRule): StatusTone {
+  if (rule.hits > 0) return "warn";
+  return rule.unchecked > 0 ? "neutral" : "ok";
+}
+
 function RuleFlag({ rule, others }: { rule: ProjectRule; others: readonly ProjectRule[] }) {
   const unchecked = rule.unchecked > 0 ? [RULE_TEXT.unchecked(rule.unchecked)] : [];
   const facts = [...ruleChips(rule, others), ...unchecked].join(" · ");
-  return <FlagCard title={ruleTitle(rule)} tone={rule.hits > 0 ? "warn" : "ok"} value={RULE_TEXT.hits(rule.hits)} facts={facts}>{null}</FlagCard>;
+  return <FlagCard title={ruleTitle(rule)} tone={ruleTone(rule)} value={RULE_TEXT.hits(rule.hits)} facts={facts}>{null}</FlagCard>;
 }
 
 export function ProjectFlags({ flags, rules = [] }: { flags: Flags; rules?: readonly ProjectRule[] }) {

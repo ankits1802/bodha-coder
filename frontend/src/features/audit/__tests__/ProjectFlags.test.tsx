@@ -43,13 +43,15 @@ describe("a project's flags", () => {
     const rules = [
       { id: "r1", kind: "exam_systems_below" as const, params: { count: 3 }, source, status: "approved" as const, hits: 12, ...checked },
       { id: "r2", kind: "ros_minimal" as const, params: {}, source, status: "proposed" as const, hits: 0, ...checked },
-      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 1, unchecked: 4, part_of: [] },
+      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [] },
     ];
     render(<ProjectFlags flags={FLAGS} rules={rules} />);
     expect(screen.getByText("Exam covers fewer than 3 organ systems")).toBeInTheDocument();
     expect(screen.getByText("12 notes")).toBeInTheDocument();
     expect(screen.getByText("Physical examination · Systems < 3")).toBeInTheDocument();
     expect(screen.getByText("Required element · Signature absent · Not checked on 4 notes")).toBeInTheDocument();
+    expect(screen.getByText("Signature is missing").querySelector("[aria-hidden='true']")).toHaveClass("bg-neutral");
+    expect(screen.getByText("Exam covers fewer than 3 organ systems").querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
     expect(screen.queryByText("Review of systems names one system or none")).not.toBeInTheDocument();
   });
 
