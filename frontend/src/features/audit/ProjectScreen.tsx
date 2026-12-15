@@ -21,7 +21,7 @@ import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectNotes } from "./components/ProjectNotes";
 import { ProjectReview } from "./components/ProjectReview";
 import { AUDIT_TEXT } from "./strings";
-import { useWhileReading } from "./useWhileReading";
+import { useWhileReading } from "@/hooks/useWhileReading";
 
 const REMOTE_TEXT = { loading: AUDIT_TEXT.project.loading, empty: AUDIT_TEXT.empty, retry: AUDIT_TEXT.retry };
 const REVIEW_TEXT = { loading: AUDIT_TEXT.review.loading, empty: AUDIT_TEXT.empty, retry: AUDIT_TEXT.retry };

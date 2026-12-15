@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { batchCounts } from "@/components/shared/batchProgress";
 import { BatchVoidOutcome } from "@/components/shared/batch-void/BatchVoidOutcome";
 import { VoidBatchDialog } from "@/components/shared/batch-void/VoidBatchDialog";
 import { SHARED_TEXT } from "@/components/shared/strings";
@@ -10,6 +11,7 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { usePlaceNames } from "@/hooks/usePlaceNames";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
+import { useWhileReading } from "@/hooks/useWhileReading";
 import type { UploadedBatch, VoidedBatch } from "@/lib/api/types";
 import { getUploadHistory } from "@/lib/api/uploads";
 import { canDo, canReach } from "@/lib/roles";
@@ -30,6 +32,7 @@ export function RecentUploads({ refresh }: { refresh: number }) {
   const [voiding, setVoiding] = useState<UploadedBatch | null>(null);
   const [outcome, setOutcome] = useState<VoidedBatch | null>(null);
   const page = history.state.status === "success" ? history.state.data : null;
+  useWhileReading(page?.items.some((batch) => batchCounts(batch).pending > 0) ?? false, history.reload);
   const pager = page ? (
     <Pager
       offset={page.offset}

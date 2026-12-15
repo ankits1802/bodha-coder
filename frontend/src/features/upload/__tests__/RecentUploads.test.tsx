@@ -3,6 +3,7 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BatchPage, UploadedBatch } from "@/lib/api/types";
 import { getPlaces, getUploadHistory } from "@/lib/api/uploads";
+import { READING_POLL_MS } from "@/hooks/useWhileReading";
 import { clearSession, setSession } from "@/lib/session/store";
 import { CODER } from "@/features/queue/__tests__/fixtures";
 import { RecentUploads } from "../components/RecentUploads";
@@ -107,6 +108,26 @@ describe("RecentUploads", () => {
     vi.mocked(getUploadHistory).mockResolvedValue(page([], 0));
     render(<RecentUploads refresh={0} />);
     expect(await screen.findByText("No uploads yet")).toBeInTheDocument();
+  });
+
+  it("asks again every few seconds while an upload is being read and stops once it is read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(getUploadHistory).mockReset();
+      vi.mocked(getUploadHistory)
+        .mockResolvedValueOnce(page([{ ...BATCH, counts: { reading: 1 } }], 1))
+        .mockResolvedValue(page([{ ...BATCH, counts: { ready: 1 } }], 1));
+      render(<RecentUploads refresh={0} />);
+      expect(await screen.findByText("1 being read")).toBeInTheDocument();
+
+      await vi.advanceTimersByTimeAsync(READING_POLL_MS);
+
+      expect(await screen.findByText("Read")).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(READING_POLL_MS * 3);
+      expect(getUploadHistory).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
