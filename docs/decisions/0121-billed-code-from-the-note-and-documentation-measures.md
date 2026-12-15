@@ -247,6 +247,7 @@ names hold a slash; and "Exam: N systems" showed in warn colour for any exam, ev
 - **Labels.** Added: Gen, Const, Ophth, ENMT, Cardio, Pulm, Extremity, Extr, MS, Derm, Heme, Endo, Immuno and
   Allergy/immunology. General no longer needs a colon ("General NAD"); MS and Heme do. A compound label
   ("HEENT/Neck:") names each of its systems. The vocabulary moved to `codes/documentation_terms.py`.
+- **Findings without a label** count their system since [0125](0125-note-codes-at-upload-and-month-first-dates.md).
 - **Splitting.** Clauses break at commas and semicolons as well as at a full stop followed by a space or a
   capital, and before any system label followed by a colon in mid-line, so a prose exam ("General NAD, lungs
   clear, heart RRR") or one the OCR joined onto one line counts each system. A clause that is only vital signs

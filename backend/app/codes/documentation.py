@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from app.codes.documentation_terms import (
     EXAM,
+    EXAM_FINDINGS,
     EXAM_SYSTEMS,
     HEADERS,
     NEEDS_SEPARATOR,
@@ -52,6 +53,7 @@ def _lookup(groups: Mapping[str, tuple[str, ...]]) -> dict[str, str]:
 _KIND_OF = _lookup(HEADERS)
 _LABEL_OF = _lookup(SYSTEM_LABELS)
 _SYMPTOM_OF = _lookup(ROS_SYMPTOMS)
+_FINDING_OF = _lookup(EXAM_FINDINGS)
 _LABELS = _alternation(_LABEL_OF)
 _HEADER = re.compile(
     rf"^\s*(?P<bullet>[-*•#]+\s*)?(?P<name>{_alternation(_KIND_OF)})\s*(?:\([^)]{{0,40}}\)\s*)?"
@@ -64,6 +66,11 @@ _SYSTEM = re.compile(
 _LABEL = re.compile(_LABELS, re.IGNORECASE)
 _LABEL_WITH_COLON = re.compile(rf"(?<!\S)(?=(?:{_LABELS})\s*:)", re.IGNORECASE)
 _SYMPTOM = re.compile(rf"\b(?:{_alternation(_SYMPTOM_OF)})\b", re.IGNORECASE)
+_FINDING = re.compile(rf"(?<![\w&])(?:{_alternation(_FINDING_OF)})(?![\w&])", re.IGNORECASE)
+_VITAL_NAME = re.compile(r"^(?:heart|respiratory|resp)\s+rate\s*(?::|\d)", re.IGNORECASE)
+_SAID_NOT_EXAMINED = re.compile(
+    rf"\b(?:{_alternation(term for term in NOT_EXAMINED if term not in ('na', 'n/a'))})\b", re.IGNORECASE
+)
 _NOT_EXAMINED = re.compile(rf"^[\s:.,;\-–—]*(?:exam(?:ination)?\s+)?(?:{_alternation(NOT_EXAMINED)})\b", re.IGNORECASE)
 _OTHER_LABEL = re.compile(r"^[A-Za-z][A-Za-z /&()]{0,30}:")
 _BULLET = re.compile(r"^[\s\-*•]+")
@@ -72,8 +79,8 @@ _LETTER_OR_DIGIT = re.compile(r"[A-Za-z0-9]")
 _FILLER = re.compile(r"[\s,;:.]+|\band\b", re.IGNORECASE)
 _VITAL = re.compile(
     r"\b(?:bp|blood pressure)\s*:?\s*\d{2,3}\s*/\s*\d{2,3}(?:\s*mm\s*hg)?"
-    r"|\b(?:hr|heart rate|pulse|p)\s*:?\s*\d{2,3}(?:\s*(?:bpm|/min))?"
-    r"|\b(?:rr|respiratory rate|respirations|resp|r)\s*:?\s*\d{1,2}(?:\s*/min)?"
+    r"|\b(?:hr|heart rate|pulse|p)\s*:?\s*\d{2,3}(?:\s*(?:bpm|beats\s*(?:/|per)\s*min(?:ute)?|/min))?"
+    r"|\b(?:rr|respiratory rate|respirations|resp|r)\s*:?\s*\d{1,2}(?:\s*(?:breaths\s*(?:/|per)\s*min(?:ute)?|/min))?"
     r"|\b(?:spo2|sao2|o2 sat(?:uration)?|sat(?:uration)?|pulse ox(?:imetry)?)\s*:?\s*\d{2,3}\s*%?"
     r"(?:\s*on\s+(?:ra|room air|\d+\s*l(?:pm)?(?:\s*nc)?))?"
     r"|\b(?:t|temp(?:erature)?)\s*:?\s*\d{2,3}(?:\.\d+)?\s*°?\s*[fc]?\b"
@@ -110,7 +117,7 @@ class DocumentationMeasures:
 def measure_documentation(text: str) -> DocumentationMeasures:
     sections = list(_sections(text.splitlines()))
     ros, exam = _section_lines(sections, ROS), _section_lines(sections, EXAM)
-    examined = _examined(_entries(_clauses(exam or [])))
+    examined = _examined(_with_findings(_entries(_clauses(exam or []))))
     systems = tuple(dict.fromkeys(system for system, _ in examined))
     return DocumentationMeasures(
         _ros_systems(ros) if ros is not None else None,
@@ -166,26 +173,46 @@ def _line_clauses(line: str) -> Iterator[str]:
                 yield cleaned
 
 
-def _entries(clauses: Iterable[str]) -> list[tuple[str, str]]:
+def _entries(clauses: Iterable[str]) -> list[tuple[tuple[str, ...], str]]:
     entries: list[tuple[tuple[str, ...], list[str]]] = []
     current: list[str] | None = None
     for clause in clauses:
-        opened = None if _vitals_only(clause) else _systems_of(clause)
-        if opened is not None:
-            current = [opened[1]]
-            entries.append((opened[0], current))
-            continue
-        if _OTHER_LABEL.match(clause):
-            current = None
-        elif current is not None:
-            current.append(clause)
-    joined = [(systems, " ".join(parts)) for systems, parts in entries]
-    return [(system, content) for systems, content in joined if _LETTER_OR_DIGIT.search(content) for system in systems]
+        current = _take(clause, current, entries)
+    return [(systems, " ".join(parts)) for systems, parts in entries]
+
+
+def _take(clause: str, current: list[str] | None, entries: list[tuple[tuple[str, ...], list[str]]]) -> list[str] | None:
+    vitals = _vitals_only(clause)
+    opened = None if vitals else _systems_of(clause)
+    if opened is not None:
+        entries.append((opened[0], [opened[1]]))
+        return entries[-1][1]
+    if _OTHER_LABEL.match(clause):
+        return None
+    if current is not None:
+        current.append(clause)
+    elif not vitals:
+        entries.append(((), [clause]))
+    return current
+
+
+def _labelled(entries: Iterable[tuple[tuple[str, ...], str]]) -> list[tuple[str, str]]:
+    return [(system, content) for systems, content in entries if _LETTER_OR_DIGIT.search(content) for system in systems]
+
+
+def _with_findings(entries: Iterable[tuple[tuple[str, ...], str]]) -> list[tuple[str, str]]:
+    return _labelled((systems or _findings(content), content) for systems, content in entries)
+
+
+def _findings(clause: str) -> tuple[str, ...]:
+    if _SAID_NOT_EXAMINED.search(clause):
+        return ()
+    return tuple(dict.fromkeys(_FINDING_OF[_normal(term)] for term in _FINDING.findall(clause)))
 
 
 def _systems_of(clause: str) -> tuple[tuple[str, ...], str] | None:
     found = _SYSTEM.match(clause)
-    if found is None:
+    if found is None or _VITAL_NAME.match(clause):
         return None
     labels = [_normal(label) for label in _LABEL.findall(found["labels"])]
     content = found["content"]
@@ -199,7 +226,7 @@ def _examined(entries: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
 
 
 def _ros_systems(lines: Sequence[str]) -> tuple[str, ...]:
-    named = {system for system, _ in _examined(_entries(_clauses(lines)))}
+    named = {system for system, _ in _examined(_labelled(_entries(_clauses(lines))))}
     described = {_SYMPTOM_OF[_normal(term)] for term in _SYMPTOM.findall("\n".join(lines))}
     return tuple(system for system in EXAM_SYSTEMS if system in named | described)
 

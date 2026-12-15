@@ -1,4 +1,4 @@
-# 0125 Visit codes a note states, from the upload table on, and typed dates read month first
+# 0125 Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label
 
 Date: 2026-12-15
 
@@ -25,7 +25,23 @@ The same day the owner asked that dates typed as numbers be read the way US prac
 - **Typed dates are read month first.** `parseCalendarDay` reads `03/04/2026` as 4 March and refuses `27/11/2026`;
   ISO and written dates (`27 Nov 2026`) read as before, and the app still writes dates as `27 Nov 2026`.
 
+- **Exam findings written without a label count their system.** A prose exam ("No distress. Mildly prolonged
+  expiration, no wheeze or crackles. Heart regular. No edema.") counted one system, so a project rule on fewer than
+  four exam systems flagged a three-system exam. This extends 0121's exam systems: a sentence of the exam that no
+  system label opens and that follows no labelled system now counts the system of each finding it names
+  (`EXAM_FINDINGS` in `codes/documentation_terms.py`: distress constitutional, PERRL eyes, supple neck, crackles
+  respiratory, murmur and edema cardiovascular, bowel sounds gastrointestinal, CVA tenderness genitourinary, range
+  of motion musculoskeletal, rash skin, alert and oriented neurological, mood psychiatric, lymphadenopathy
+  hematologic/lymphatic, and so on). A sentence that says a part was deferred or not assessed adds nothing. Under a
+  label nothing changes: "HEENT: PERRLA" is still one system and "Extremities: no edema" still musculoskeletal.
+- **Heart rate is a vital sign.** Scanned notes write their vitals inside the exam as "Heart Rate: 72 Beats/Min",
+  which read as a heart exam, so a note whose exam held only vitals showed "Exam: 1 system". "Heart rate" or
+  "respiratory rate" followed by a colon or a number no longer opens a system, and beats or breaths per minute are
+  read as part of a vital sign, so "Cardiovascular: HR 72 beats/min" counts as vitals only.
+
 ## What follows
 
 A visit code stated only on a later page still fills at read time, not in the upload table. A coder who typed
-day-first dates must now type them month first.
+day-first dates must now type them month first. The note screen measures the exam each time it is shown, so its exam
+count changes for every note at the release; a project's rule hits on exam systems change when the note is read
+again or the project's rules are checked again (a rule approved, edited or removed).
