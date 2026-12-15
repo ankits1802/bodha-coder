@@ -39,8 +39,8 @@ function Meter({ row, steps }: { row: LevelRow; steps: string[] }) {
   const shown = stepOf(steps, row.shown);
   const needed = stepOf(steps, row.needed);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,11rem)] md:gap-x-5">
-      <dt className="col-span-2 text-body font-medium md:col-span-1">{REVIEW_TEXT.level.elements[row.element]}</dt>
+    <div className="col-span-full grid grid-cols-subgrid items-center gap-y-1.5">
+      <dt className="col-span-2 text-body font-medium @md:col-span-1">{REVIEW_TEXT.level.elements[row.element]}</dt>
       <dd aria-hidden="true" className="m-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((step, index) => (
           <Step key={step} state={stepState(index, shown, needed)} />
@@ -53,10 +53,12 @@ function Meter({ row, steps }: { row: LevelRow; steps: string[] }) {
 
 export function LevelMeters({ rows, steps }: { rows: LevelRow[]; steps: string[] }) {
   return (
-    <dl className="m-0 flex flex-col gap-4">
-      {rows.map((row) => (
-        <Meter key={row.element} row={row} steps={steps} />
-      ))}
-    </dl>
+    <div className="@container">
+      <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 @md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] @md:gap-x-5">
+        {rows.map((row) => (
+          <Meter key={row.element} row={row} steps={steps} />
+        ))}
+      </dl>
+    </div>
   );
 }
