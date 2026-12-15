@@ -58,6 +58,7 @@ describe("the queue in batches", () => {
     vi.mocked(getQueue).mockReset();
     router.replace.mockReset();
     search.value = "";
+    window.localStorage.clear();
   });
 
   it("heads each batch with its counts, opens the newest one with notes to review and asks for its rows only", async () => {

@@ -25,7 +25,7 @@ describe("BeingRead", () => {
   });
 
   it("opens a bulk audit upload's batch in its project's queue", () => {
-    render(<BeingRead batches={[{ ...LATEST, project_id: "project-1" }]} more={null} placeNames={{ "11": "Office" }} canUpload canOpenQueue />);
+    render(<BeingRead batches={[{ ...LATEST, project_id: "project-1", counts: { failed: 1, ready: 1 } }]} more={null} placeNames={{ "11": "Office" }} canUpload canOpenQueue />);
     expect(within(screen.getByRole("list")).getByRole("link")).toHaveAttribute("href", "/queue?project=project-1&batch=run-9");
   });
 
