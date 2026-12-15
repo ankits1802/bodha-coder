@@ -11,7 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.em import is_accept_only
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest
 from app.services.addendum_text import asked_sentence
-from app.services.fix_items import FINDING, MISSING, NECESSITY, SPECIFICITY, fix_rank, fix_section
+from app.services.fix_items import (
+    FINDING,
+    MISSING,
+    NECESSITY,
+    SPECIFICITY,
+    FixListing,
+    fix_rank,
+    fix_section,
+    question_detail,
+    question_listing,
+)
 from app.services.level_questions import LEVEL_QUESTION_PREFIX, LEVEL_SUPPORT_KEY
 from app.services.provider_levels import RAISE, LevelPair, level_rows, request_change, stored_direction
 from app.services.written_questions import plain_for_provider
@@ -74,6 +84,8 @@ class ProviderFix:
     text: str | None
     element: str | None
     section: str
+    detail: str | None = None
+    listing: FixListing | None = None
 
 
 @dataclass(frozen=True)
@@ -101,14 +113,16 @@ async def fix_lines(db: AsyncSession, request: AddendumRequest) -> list[Provider
 
 
 def ordered_questions[T: Mapping[str, Any]](questions: Sequence[T]) -> list[T]:
-    return sorted(questions, key=lambda question: fix_rank(fix_section(question.get("fix_group"))))
+    return sorted(questions, key=_question_rank)
 
 
 def question_fix(question: Mapping[str, Any]) -> ProviderFix:
     item = question_item(question)
     text = " ".join(str(question.get("text") or "").split())
     section = fix_section(question.get("fix_group"))
-    return ProviderFix(item.kind, text if plain_for_provider(text) else None, item.element, section)
+    if not plain_for_provider(text):
+        return ProviderFix(item.kind, None, item.element, section)
+    return ProviderFix(item.kind, text, item.element, section, question_detail(question), question_listing(question))
 
 
 def level_items(direction: str | None, change: LevelPair, rows: Sequence[Mapping[str, Any]]) -> list[MissingItem]:
@@ -162,3 +176,7 @@ def by_kind(items: Sequence[MissingItem]) -> list[MissingKind]:
         for kind in MISSING_KINDS
         if counts[kind]
     ]
+
+
+def _question_rank(question: Mapping[str, Any]) -> tuple[int, bool]:
+    return fix_rank(fix_section(question.get("fix_group"))), question_listing(question) is None

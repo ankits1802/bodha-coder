@@ -394,9 +394,17 @@
             "title": "Context",
             "type": "array"
           },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "listing": {
+            "$ref": "#/components/schemas/FixListing",
+            "title": "Listing"
           },
           "options": {
             "items": {
@@ -9753,6 +9761,17 @@
             "title": "Asked",
             "type": "boolean"
           },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
           "finding_key": {
             "anyOf": [
               {
@@ -9782,6 +9801,27 @@
             "title": "Left Out",
             "type": "boolean"
           },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FixListing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Detail"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -9796,6 +9836,25 @@
           "left_out"
         ],
         "title": "FixItem",
+        "type": "object"
+      },
+      "FixListing": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lead",
+          "label"
+        ],
+        "title": "FixListing",
         "type": "object"
       },
       "FlagBody": {
@@ -18327,6 +18386,17 @@
       "ProviderFix": {
         "additionalProperties": false,
         "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
           "element": {
             "anyOf": [
               {
@@ -18354,6 +18424,16 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FixListing"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "section": {
             "enum": [

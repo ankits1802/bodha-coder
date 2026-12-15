@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
@@ -110,6 +110,9 @@ async def _fixes(
             "group": state.item.group,
             "text": state.item.text,
             "finding_key": state.item.finding_key,
+            "detail": state.item.detail,
+            "provider_detail": state.item.provider_detail,
+            "listing": asdict(state.item.listing) if state.item.listing else None,
             "asked": state.asked,
             "left_out": state.left_out,
         }

@@ -131,6 +131,7 @@ export type SameVisitNote = Schemas["SameVisitNote"];
 export type NoteProject = Schemas["NoteProject"];
 export type FixItem = Schemas["FixItem"];
 export type FixGroup = FixItem["group"];
+export type FixListing = Schemas["FixListing"];
 export type BilledSource = NoteHeader["billed_source"];
 export type NoteDocumentation = NonNullable<NoteDetail["documentation"]>;
 export type VisitLadder = Schemas["VisitLadder"];

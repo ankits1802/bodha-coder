@@ -155,3 +155,47 @@ Overview, and that the provider's addendum could read in another order than What
   `useReveal.test.tsx`, `useFindingFocus.test.tsx`, `ReviewPanel.test.tsx`, `CdiTab.test.tsx`,
   `features/respond/__tests__/fixes.test.tsx`; `backend/tests/services/test_provider_missing.py`,
   `test_provider_mail.py`, `tests/api/test_fix_items_view.py`.
+
+On the call of 15 December Dr A K asked for two more changes to what the provider is asked, and the owner
+approved both for To fix, the provider's page and the request alike, so the three keep matching as
+decided on 14 December: the Medical necessity item should say what Bodha found weak, and Specificity and
+Findings should stop repeating their sentence for each item.
+
+- **What is weak, under Medical necessity.** `FixItem.detail` is the note of the audit's Medical necessity
+  standard (the first `cmsCDICompliance` row whose standard names medical necessity), else the No medical
+  necessity risk's reasoning: the reading CDI's Medical necessity shows (`cdiView.medicalNecessity`). Only the
+  `necessity` item carries it, never a MEAT item. The coder sees it under the sentence on the row, not read in
+  the row's name, and first when the row opens. The provider gets it only when `plain_for_provider` allows
+  (`FixItem.provider_detail`), else the sentence alone. It is stored on the sent question as `detail`, a record
+  of what was sent, and read back through `fix_items.question_detail`, which checks it again, for What to fix
+  (`ProviderFix.detail`), the question card (`AddendumQuestion.detail`) and the defense packet's question
+  column (`fix_items.asked_words`). The ask dialog shows it under the item's field as its description; it is
+  not part of the words the coder edits.
+- **One sentence per section.** Specificity reads "Please document any further detail you can confirm about
+  these diagnoses:" over each gap's quote, and Findings "Please review and document, if they apply to this
+  visit:" over each finding's title. `fix_items.fix_listing(group, text, topic)` gives the sentence and the
+  subject only while an item's words are exactly the sentence Bodha wrote for that subject (`GAP_TEXT`,
+  `FINDING_TEXT`). It is the one rule behind `FixItem.listing`, `ProviderFix.listing` and
+  `AddendumQuestion.listing`, so it reads stored requests as they are: an item sent in Bodha's words is listed
+  whenever it was sent, and one edited in the dialog, or a gap whose quote cannot be shown (`GAP_PLAIN`), keeps
+  its own words. Listed items come first in their section (`fix_items` and `provider_missing.ordered_questions`
+  sort on it after the section), and the browser groups items in a row that share a sentence
+  (`components/shared/fixListing`, `fixRuns`) on To fix, What to fix and the question cards, so the sentence is
+  said once. One item is the sentence over a one-item list, on all three.
+- **What does not change.** Item keys, `text`, `topic`, `fix_identity`, `written_key` and `asked_keys` are as
+  before, and each item is still its own stored question with its own `fix_key`, answer and Asked record:
+  grouping is presentation only, so nothing already sent comes back. Each item keeps its own Leave out toggle,
+  named by its whole sentence; the ask dialog keeps one field per item with its whole sentence; the coder's Sent
+  to the provider list and the defense packet keep each question's own words. The addendum preview and the
+  signed addendum stay one "subject: answer" line per answer, built only from the provider's answers, so
+  neither a section's sentence nor what Bodha found weak goes into the note. The email still lists kinds.
+- Rejected: one written question per section (it would change the keys and lose each item's answer and Asked
+  record), and storing the section's sentence on each question (the rule reads the stored words, so requests
+  already sent read the same way with nothing stored twice).
+- API: `FixListing` (`lead`, `label`) is new; `FixItem` gains `detail`, `provider_detail` and `listing`,
+  `ProviderFix` gains `detail` and `listing`, and `AddendumQuestion` gains `detail` and `listing`, left out when
+  absent; all are optional. `FixItem` and `FixListing` live in `api/responses/fixes.py`. No migration.
+- Tests: `backend/tests/services/test_fix_wording.py`, `test_provider_missing.py`, `tests/api/test_fix_items_view.py`;
+  `frontend/src/components/shared/__tests__/fixListing.test.ts`, `features/note-review/__tests__/FixListing.test.tsx`,
+  `askRequest.test.ts`, `AskProviderDialog.test.tsx`, `features/respond/__tests__/fixes.test.tsx`,
+  `QuestionList.test.tsx`; the journeys `ask-provider` and `provider-account` and the demo `provider-dashboard`.

@@ -13,6 +13,7 @@ export interface WrittenDraft {
   text: string;
   quote?: string | null;
   fixKey?: string;
+  detail?: string;
 }
 
 type WrittenItem = string | WrittenQuestionInput;
@@ -23,8 +24,13 @@ export interface AskOptions {
   prefilled?: readonly FixItem[];
 }
 
+function fixDraft(item: FixItem): WrittenDraft {
+  const draft = { id: `fix-${item.key}`, text: item.text, fixKey: item.key };
+  return item.provider_detail ? { ...draft, detail: item.provider_detail } : draft;
+}
+
 export function initialWritten(questions: Finding[], fixes: readonly FixItem[]): WrittenDraft[] {
-  if (fixes.length > 0) return fixes.slice(0, MAX_WRITTEN).map((item) => ({ id: `fix-${item.key}`, text: item.text, fixKey: item.key }));
+  if (fixes.length > 0) return fixes.slice(0, MAX_WRITTEN).map(fixDraft);
   return questions.length === 0 ? [{ id: "written-0", text: "" }] : [];
 }
 

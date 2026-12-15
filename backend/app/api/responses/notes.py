@@ -2,6 +2,7 @@ from typing import Any, Literal
 
 from app.api.responses.audits import NoteProject
 from app.api.responses.base import Channel, NoteStatus, Omittable, RequestStatus, TextSource, View
+from app.api.responses.fixes import FixItem, FixListing
 from app.api.responses.review_records import (
     AttestationRecord,
     NoteExportRecord,
@@ -38,7 +39,6 @@ __all__ = [
     "ExamMeasure",
     "Finding",
     "FindingAction",
-    "FixItem",
     "LadderLevel",
     "MipsScope",
     "NoteChangeRecord",
@@ -297,6 +297,8 @@ class AddendumQuestion(View):
     section: str | None = None
     context: list[str]
     options: list[str]
+    detail: Omittable[str] = None
+    listing: Omittable[FixListing] = None
 
 
 class AddendumAnswer(View):
@@ -334,15 +336,6 @@ class NoteSample(View):
     round_id: str
     level_group: Literal[SAMPLED_GROUPS]
     result: SampleResult | None
-
-
-class FixItem(View):
-    key: str
-    group: Literal["finding", "specificity", "necessity", "missing"]
-    text: str
-    finding_key: str | None
-    asked: bool
-    left_out: bool
 
 
 class SameVisitNote(View):

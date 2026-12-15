@@ -42,6 +42,19 @@ describe("the ask request", () => {
     expect(initialWritten([STAGE], [])).toEqual([]);
   });
 
+  it("carries the weakness the provider may read under an item, and never one kept for the coder", () => {
+    const necessity = { ...GAP, key: "necessity", group: "necessity", text: "Please document the reason for this visit." } as const;
+    const weak = "Vital signs are missing despite the diagnoses.";
+    expect(initialWritten([], [{ ...necessity, detail: weak, provider_detail: weak }])).toEqual([
+      { id: "fix-necessity", text: "Please document the reason for this visit.", fixKey: "necessity", detail: weak },
+    ]);
+    expect(initialWritten([], [{ ...necessity, detail: "The claim cannot be defended.", provider_detail: null }])).toEqual([
+      { id: "fix-necessity", text: "Please document the reason for this visit.", fixKey: "necessity" },
+    ]);
+    const body = askBody([], {}, initialWritten([], [{ ...necessity, detail: weak, provider_detail: weak }]), OPTIONS);
+    expect(body.written).toEqual([{ text: "Please document the reason for this visit.", fix_key: "necessity" }]);
+  });
+
   it("prefills at most ten items to fix and says how many wait", () => {
     const fixes = Array.from({ length: 13 }, (_, index) => ({ ...GAP, key: `gap-${index}` }));
     expect(initialWritten([], fixes)).toHaveLength(MAX_WRITTEN);

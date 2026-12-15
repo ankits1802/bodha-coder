@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Input";
 import { Select, type SelectOption } from "@/components/ui/Select";
@@ -28,6 +28,7 @@ export function WrittenQuestionList({ written, quotes, offset, showErrors, onCha
   const remove = (id: string) => onChange(written.filter((draft) => draft.id !== id));
   const last = useRef<HTMLTextAreaElement>(null);
   const shown = useRef(written.length);
+  const detailId = useId();
 
   useEffect(() => {
     if (written.length > shown.current) last.current?.focus();
@@ -40,16 +41,23 @@ export function WrittenQuestionList({ written, quotes, offset, showErrors, onCha
         <ol className="m-0 list-none overflow-hidden rounded-panel bg-surface p-0 shadow-panel">
           {written.map((draft, index) => {
             const empty = draft.text.trim() === "";
+            const describedBy = draft.detail ? `${detailId}-${draft.id}` : undefined;
             return (
               <li key={draft.id} className="flex flex-col gap-2 border-t border-hairline px-4 py-3.5 first:border-t-0">
                 <TextArea
                   aria-label={words.wording(offset + index + 1)}
+                  aria-describedby={describedBy}
                   aria-invalid={showErrors && empty ? true : undefined}
                   value={draft.text}
                   ref={index === written.length - 1 ? last : undefined}
                   onChange={(event) => edit(draft.id, { text: event.target.value })}
                   rows={2}
                 />
+                {describedBy ? (
+                  <p id={describedBy} className="m-0 px-1 text-subhead text-secondary">
+                    {draft.detail}
+                  </p>
+                ) : null}
                 {quotes.length > 0 ? (
                   <Select
                     label={words.quote(offset + index + 1)}

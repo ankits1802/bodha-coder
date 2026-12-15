@@ -412,7 +412,12 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   code on the upload or in the note** with **Add billed code**, which opens **Billed codes** on **CDI**. When
   the note states a visit code Bodha has not taken yet it says **The note states a visit code; read again**,
   beside **Read again for the code in the note**. A claim that bills only a procedure shows no card. Each item is worded for the provider as a request ("Please document the provider signature if it applies to this visit.") with where it
-  comes from under it. Everything is included until you press **Leave out** beside an item; nothing here has
+  comes from under it. **Specificity** and **Findings** say their request once ("Please document any further
+  detail you can confirm about these diagnoses:", "Please review and document, if they apply to this visit:")
+  and list each diagnosis's words or each finding under it, each with its own **Leave out**; the provider's
+  page lists them the same way. Under **Medical necessity** the request is followed by what Bodha found weak in
+  the note, as CDI shows it; it goes to the provider with the item unless it speaks of billing, codes or
+  audits, and then the provider gets the request alone. Everything is included until you press **Leave out** beside an item; nothing here has
   to be decided, and what you leave out stays left out when you come back or send other questions. A question
   compliance sent back shows **Include** and **Leave out** until you choose. Open an item to see its reason and
   quotes. **Ask for addendum** sends what is included, and the requests already sent follow under **Sent to the
@@ -520,7 +525,8 @@ opens it.
    includes. Leave out on **To fix** whatever should not go.
 2. In the dialog, edit each question's wording and untick any you do not want to send. The other items from
    **To fix** are already written as questions, in words for the provider without codes, levels or money, at
-   most ten at a time (the dialog says how many more wait for the next request); edit or remove them. An item
+   most ten at a time (the dialog says how many more wait for the next request); edit or remove them. Under the
+   medical necessity item the dialog shows what Bodha found weak, which goes with it. An item
    you edit still counts as asked; one you remove is left out. **Add a question** lets you write more, up to ten
    written questions in all (a note with
    nothing to send opens with one ready to write); the provider answers those in their own words. Under each one you may pick a **quote from the
@@ -931,7 +937,9 @@ notes, and no money, audit risk or reviewers' notes.
   the practice's coder reads it (what is missing from the note, medical necessity, diagnosis detail, the
   note's findings, then the practice's other questions), then the questions in that same order (folded
   under **Questions · 2 to answer**; open them to answer), the addendum preview, your
-  signature and **Sign and add to note**. On a phone the note comes first. A visit level request also lists, for **Problems**,
+  signature and **Sign and add to note**. Diagnosis details and points to review sit under one request each,
+  the request said once with each diagnosis or point listed under it, and medical necessity says what is weak
+  in the note under its request. On a phone the note comes first. A visit level request also lists, for **Problems**,
   **Data**, **Risk** and **Time**, what the billed level needs, what the note shows, **Met** or **Short**, and
   the quotes.
 - Instead of the link email you get a short one: "3 visit notes need you at Sunrise SNF" with the deadline,
@@ -968,7 +976,9 @@ flowchart LR
 2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What to
    fix**: each thing the practice asks you to look at, in the words it sent, with its kind under it (**Visit
    level**, **Medical necessity**, **Diagnosis detail** or **Question**); for a visit level, in plain words
-   what the note does not yet show. It never names a code or money. Open **Your note** (or **Open PDF** for
+   what the note does not yet show. Diagnosis details and points to review are asked once, with each diagnosis
+   or point listed under the request, and medical necessity says under its request what is weak in the note.
+   The questions below follow the same layout, one numbered answer for each diagnosis or point. It never names a code or money. Open **Your note** (or **Open PDF** for
    the original) and open **Questions** to read them; each quotes the part of the note it is about, and some
    say which section of the note the answer belongs in.
 3. Answer each question, with an optional **Comment**. Choosing **Other** asks for **Your answer**. A question

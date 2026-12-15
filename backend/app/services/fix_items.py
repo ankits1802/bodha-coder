@@ -10,10 +10,12 @@ from app.services.written_questions import plain_for_provider, written_key
 
 __all__ = [
     "FINDING",
+    "FINDING_LEAD",
     "FIX_GROUPS",
     "FIX_CHOICE_WORDS",
     "FIX_ORDER",
     "FIX_PREFIX",
+    "GAP_LEAD",
     "MEAT_PREFIX",
     "MISSING",
     "NECESSITY",
@@ -23,11 +25,16 @@ __all__ = [
     "REQUIRED_PREFIX",
     "SPECIFICITY",
     "FixItem",
+    "FixListing",
+    "asked_words",
     "fix_identity",
+    "fix_listing",
     "fix_rank",
     "fix_section",
     "fix_subject",
     "fix_items",
+    "question_detail",
+    "question_listing",
 ]
 
 MISSING = "missing"
@@ -52,12 +59,21 @@ SUSPECTED_PREFIX = "hcc:"
 NECESSITY_TEXT = "Please document the reason for this visit and the clinical need for the care you provided."
 NECESSITY_TOPIC = "Reason for the visit"
 MEAT_TEXT = "Please document whether {name} was monitored, evaluated, assessed or treated at this visit, and how."
-GAP_TEXT = "Please document any further detail you can confirm about “{quote}”."
+GAP_TEXT = "Please document any further detail you can confirm about “{topic}”."
+GAP_LEAD = "Please document any further detail you can confirm about these diagnoses:"
 GAP_PLAIN = "Please document any further detail you can confirm about the diagnoses in this note."
 GAP_TOPIC = "Diagnosis detail"
-FINDING_TEXT = "Please review and document, if it applies to this visit: {title}."
+FINDING_TEXT = "Please review and document, if it applies to this visit: {topic}."
+FINDING_LEAD = "Please review and document, if they apply to this visit:"
+LISTED_WORDING = {SPECIFICITY: (GAP_TEXT, GAP_LEAD), FINDING: (FINDING_TEXT, FINDING_LEAD)}
 REQUIRED_TEXT = "Please document the {element} if it applies to this visit."
 EARLIER_REQUIRED_TEXT = "Not found in the note: {element}."
+
+
+@dataclass(frozen=True)
+class FixListing:
+    lead: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -68,6 +84,7 @@ class FixItem:
     finding_key: str | None
     topic: str
     earlier_text: str | None = None
+    detail: str | None = None
 
     @property
     def written_key(self) -> str:
@@ -81,6 +98,14 @@ class FixItem:
     def asked_keys(self) -> tuple[str, ...]:
         earlier = (written_key(self.earlier_text),) if self.earlier_text else ()
         return (self.identity, self.written_key, *earlier)
+
+    @property
+    def listing(self) -> FixListing | None:
+        return fix_listing(self.group, self.text, self.topic)
+
+    @property
+    def provider_detail(self) -> str | None:
+        return _plain_words(self.detail)
 
 
 def fix_section(group: object) -> str:
@@ -96,6 +121,27 @@ def fix_identity(key: str) -> str:
     if len(whole) <= IDENTITY_LENGTH:
         return whole
     return f"{whole[: IDENTITY_LENGTH - IDENTITY_DIGITS - 1]}~{digest(key)[:IDENTITY_DIGITS]}"
+
+
+def fix_listing(group: object, text: object, topic: object) -> FixListing | None:
+    wording = LISTED_WORDING.get(str(group))
+    label = _spaced(topic)
+    if wording is None or not label:
+        return None
+    template, lead = wording
+    return FixListing(lead, label) if _spaced(text) == template.format(topic=label) else None
+
+
+def question_listing(question: Mapping[str, Any]) -> FixListing | None:
+    return fix_listing(question.get("fix_group"), question.get("text"), question.get("topic"))
+
+
+def question_detail(question: Mapping[str, Any]) -> str | None:
+    return _plain_words(question.get("detail"))
+
+
+def asked_words(question: Mapping[str, Any]) -> str:
+    return " ".join(part for part in (_spaced(question.get("text")), question_detail(question)) if part)
 
 
 def fix_subject(identity: str, titles: Mapping[str, str]) -> str | None:
@@ -114,12 +160,12 @@ def fix_items(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> l
     items = [
         *_titled(findings, "audit_finding", FINDING),
         *_gaps(findings),
-        *_necessity(findings),
+        *_necessity(findings, audit),
         *_meat(findings),
         *_required(audit),
     ]
     kept = _unique(item for item in items if plain_for_provider(item.text))
-    return sorted(kept, key=lambda item: fix_rank(item.group))
+    return sorted(kept, key=lambda item: (fix_rank(item.group), item.listing is None))
 
 
 def _titled(findings: Sequence[Finding], kind: str, group: str) -> list[FixItem]:
@@ -129,7 +175,7 @@ def _titled(findings: Sequence[Finding], kind: str, group: str) -> list[FixItem]
 def _finding_item(finding: Finding, group: str) -> FixItem:
     earlier = " ".join(finding.title.split())
     title = earlier.rstrip(".")
-    return FixItem(finding.key, group, FINDING_TEXT.format(title=title), finding.key, title, earlier)
+    return FixItem(finding.key, group, FINDING_TEXT.format(topic=title), finding.key, title, earlier)
 
 
 def _gaps(findings: Sequence[Finding]) -> list[FixItem]:
@@ -138,17 +184,33 @@ def _gaps(findings: Sequence[Finding]) -> list[FixItem]:
 
 def _gap_item(gap: Finding) -> FixItem:
     quote = next((" ".join(quote.split()).rstrip(".") for quote in gap.evidence if quote.strip()), "")
-    worded = GAP_TEXT.format(quote=quote) if quote else ""
+    worded = GAP_TEXT.format(topic=quote) if quote else ""
     if plain_for_provider(worded):
         return FixItem(gap.key, SPECIFICITY, worded, gap.key, quote)
     return FixItem(gap.key, SPECIFICITY, GAP_PLAIN, gap.key, GAP_TOPIC)
 
 
-def _necessity(findings: Sequence[Finding]) -> list[FixItem]:
+def _necessity(findings: Sequence[Finding], audit: Mapping[str, Any] | None) -> list[FixItem]:
     risk = next(
         (item for item in findings if item.kind == "audit_risk" and MEDICAL_NECESSITY in item.title.casefold()), None
     )
-    return [FixItem(NECESSITY_KEY, NECESSITY, NECESSITY_TEXT, risk.key, NECESSITY_TOPIC)] if risk else []
+    if risk is None:
+        return []
+    detail = _necessity_note(audit) or _spaced(risk.reasoning) or None
+    return [FixItem(NECESSITY_KEY, NECESSITY, NECESSITY_TEXT, risk.key, NECESSITY_TOPIC, detail=detail)]
+
+
+def _necessity_note(audit: Mapping[str, Any] | None) -> str:
+    rows = (audit or {}).get("cmsCDICompliance") or []
+    standard = next(
+        (
+            row
+            for row in rows
+            if isinstance(row, Mapping) and MEDICAL_NECESSITY in str(row.get("standard") or "").casefold()
+        ),
+        None,
+    )
+    return _spaced(standard.get("note")) if standard else ""
 
 
 def _meat(findings: Sequence[Finding]) -> list[FixItem]:
@@ -197,3 +259,12 @@ def _unique(items: Iterable[FixItem]) -> list[FixItem]:
         seen.add(item.written_key)
         kept.append(item)
     return kept
+
+
+def _plain_words(value: object) -> str | None:
+    words = _spaced(value)
+    return words if words and plain_for_provider(words) else None
+
+
+def _spaced(value: object) -> str:
+    return " ".join(str(value or "").split())

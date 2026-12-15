@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { listedWords } from "@/components/shared/fixListing";
 import { Field } from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/Input";
 import { RadioOption } from "@/components/ui/RadioOption";
@@ -17,9 +18,12 @@ import {
 } from "./answers";
 import { RESPOND_TEXT } from "./strings";
 
+const CARD = "m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-inset py-4.5 first:border-t-0";
+
 interface QuestionCardProps {
   number: number;
   question: AddendumQuestion;
+  describedBy?: string;
   draft: AnswerDraft;
   onChange: (draft: AnswerDraft) => void;
 }
@@ -52,6 +56,18 @@ function OpenAnswer({ question, draft, onChange }: Pick<QuestionCardProps, "ques
   );
 }
 
+function QuestionTop({ number, question }: Pick<QuestionCardProps, "number" | "question">) {
+  return (
+    <>
+      <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
+        {number}. {listedWords(question, question.text)}
+      </legend>
+      {question.detail ? <p className="m-0 text-body text-label-soft">{question.detail}</p> : null}
+      <QuestionContext question={question} />
+    </>
+  );
+}
+
 function QuestionContext({ question }: { question: AddendumQuestion }) {
   return (
     <>
@@ -65,26 +81,20 @@ function QuestionContext({ question }: { question: AddendumQuestion }) {
   );
 }
 
-export function QuestionCard({ number, question, draft, onChange }: QuestionCardProps) {
+export function QuestionCard({ number, question, describedBy, draft, onChange }: QuestionCardProps) {
   const name = useId();
   const other = draft.choice === OTHER_ANSWER;
   if (isOpenQuestion(question)) {
     return (
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-inset py-4.5 first:border-t-0">
-        <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
-          {number}. {question.text}
-        </legend>
-        <QuestionContext question={question} />
+      <fieldset aria-describedby={describedBy} className={CARD}>
+        <QuestionTop number={number} question={question} />
         <OpenAnswer question={question} draft={draft} onChange={onChange} />
       </fieldset>
     );
   }
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-hairline px-inset py-4.5 first:border-t-0">
-      <legend className="float-left mb-1 w-full p-0 text-body-lg font-semibold">
-        {number}. {question.text}
-      </legend>
-      <QuestionContext question={question} />
+    <fieldset aria-describedby={describedBy} className={CARD}>
+      <QuestionTop number={number} question={question} />
       <div className="mt-1 flex flex-col gap-2">
         {question.options.map((option) => (
           <RadioOption

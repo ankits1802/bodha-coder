@@ -42,7 +42,7 @@ from app.services.defense_layout import (
 from app.services.defense_records import packet_records
 from app.services.estimates import claim_estimate
 from app.services.finding import VISIT_KIND, Finding
-from app.services.fix_items import FIX_CHOICE_WORDS, fix_subject
+from app.services.fix_items import FIX_CHOICE_WORDS, asked_words, fix_subject
 from app.services.memberships import member_names
 from app.services.override_reasons import reason_text
 from app.services.placement import SETTLED_STATUSES, current_findings
@@ -248,7 +248,7 @@ def _answers(request: AddendumRequest) -> tuple[tuple[str, str], ...]:
     for question in request.questions:
         answer = answers.get(question["key"])
         reply = " · ".join(part for part in (answer.get("choice"), answer.get("comment")) if part) if answer else "—"
-        rows.append((question["text"], reply))
+        rows.append((asked_words(question), reply))
     return tuple(rows)
 
 

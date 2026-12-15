@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { fixRuns } from "@/components/shared/fixListing";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { FixGroup, FixSection as Section } from "@/lib/api/types";
+import type { FixGroup, FixItem, FixSection as Section } from "@/lib/api/types";
 import { medicalNecessity, meatRows } from "../cdiView";
 import { fixesIn, noteFixes } from "../fixChoices";
 import { hasProviderNotes, providerNotes } from "../fixSections";
@@ -16,6 +17,16 @@ import { QuestionCard } from "./QuestionCard";
 
 function ItemList({ children }: { children: ReactNode }) {
   return <ul className="m-0 list-none border-b border-hairline p-0 [&>li:first-child>div]:border-t-0">{children}</ul>;
+}
+
+function ItemRun({ lead, children }: { lead: string | null; children: ReactNode }) {
+  if (lead === null) return <ItemList>{children}</ItemList>;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="m-0 px-1 text-body text-label">{lead}</p>
+      <ItemList>{children}</ItemList>
+    </div>
+  );
 }
 
 function NecessityMet({ detail }: Pick<ReviewTabProps, "detail">) {
@@ -32,13 +43,16 @@ function ItemsSection({ section, props }: { section: FixGroup; props: ReviewTabP
   const { detail, fixes, permissions } = props;
   const shown = fixesIn(noteFixes(detail), section);
   if (shown.length === 0) return section === "necessity" ? <NecessityMet detail={detail} /> : null;
+  const row = (item: FixItem) => (
+    <FixRow key={item.key} item={item} detail={detail} busy={fixes.savingKey === item.key} onToggle={permissions.ask ? () => fixes.toggle(item) : null} />
+  );
   return (
     <FixSection section={section} aside={shown.length}>
-      <ItemList>
-        {shown.map((item) => (
-          <FixRow key={item.key} item={item} detail={detail} busy={fixes.savingKey === item.key} onToggle={permissions.ask ? () => fixes.toggle(item) : null} />
-        ))}
-      </ItemList>
+      {fixRuns(shown, (item) => item.listing).map((run) => (
+        <ItemRun key={run.items[0].key} lead={run.lead}>
+          {run.items.map(row)}
+        </ItemRun>
+      ))}
     </FixSection>
   );
 }

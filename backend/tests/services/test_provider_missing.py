@@ -1,6 +1,6 @@
 import pytest
 
-from app.services.fix_items import FINDING, FIX_ORDER, MISSING, NECESSITY, QUESTIONS, SPECIFICITY
+from app.services.fix_items import FINDING, FIX_ORDER, MISSING, NECESSITY, QUESTIONS, SPECIFICITY, FixListing
 from app.services.provider_missing import (
     DIAGNOSIS,
     MEDICAL_NECESSITY,
@@ -229,3 +229,59 @@ def test_each_to_fix_group_is_counted_apart_in_the_order_to_fix_lists_it():
         MissingKind(REVIEW_FINDING, 1, ()),
         MissingKind(OTHER, 1, ()),
     ]
+
+
+GAP_LEAD = "Please document any further detail you can confirm about these diagnoses:"
+FINDING_LEAD = "Please review and document, if they apply to this visit:"
+WEAK_PLAN = "The plan relies on a non-specific 'continue'."
+SENT_GAP = {
+    "key": "written:g",
+    "text": "Please document any further detail you can confirm about “CKD”.",
+    "topic": "CKD",
+    "fix_key": "gap-1",
+    "fix_group": "specificity",
+}
+SENT_FINDING = {
+    "key": "written:f",
+    "text": "Please review and document, if it applies to this visit: Falls not addressed.",
+    "topic": "Falls not addressed",
+    "fix_key": "finding:0",
+    "fix_group": "finding",
+}
+SENT_NECESSITY = {
+    "key": "written:n",
+    "text": "Please document the reason for this visit and the clinical need for the care you provided.",
+    "topic": "Reason for the visit",
+    "fix_key": "necessity",
+    "fix_group": "necessity",
+    "detail": WEAK_PLAN,
+}
+
+
+def test_a_sent_gap_and_finding_are_listed_under_their_sections_sentence_and_keep_their_own_words():
+    gap, finding = question_fix(SENT_GAP), question_fix(SENT_FINDING)
+
+    assert (gap.text, gap.listing) == (SENT_GAP["text"], FixListing(GAP_LEAD, "CKD"))
+    assert (finding.text, finding.listing) == (SENT_FINDING["text"], FixListing(FINDING_LEAD, "Falls not addressed"))
+    assert (gap.detail, finding.detail) == (None, None)
+
+
+def test_a_sent_item_in_edited_words_is_not_listed_and_reads_as_written():
+    edited = {**SENT_GAP, "text": "Please document the stage of the CKD."}
+
+    assert question_fix(edited) == ProviderFix(DIAGNOSIS, "Please document the stage of the CKD.", None, SPECIFICITY)
+
+
+def test_the_medical_necessity_line_carries_its_detail_unless_the_detail_names_billing_words():
+    assert question_fix(SENT_NECESSITY) == ProviderFix(
+        MEDICAL_NECESSITY, SENT_NECESSITY["text"], None, NECESSITY, WEAK_PLAN, None
+    )
+    billed = {**SENT_NECESSITY, "detail": "The billed visit lacks a reason."}
+    assert question_fix(billed).detail is None
+
+
+def test_within_a_section_the_listed_items_come_before_one_in_its_own_words():
+    plain = {**SENT_GAP, "key": "written:p", "text": "Please document the stage of the CKD."}
+    asked = [OTHER_QUESTION, plain, SENT_FINDING, SENT_GAP]
+
+    assert [item["key"] for item in ordered_questions(asked)] == ["written:g", "written:p", "written:f", "written:abc"]

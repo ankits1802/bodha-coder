@@ -1,3 +1,4 @@
+import { listedWords } from "@/components/shared/fixListing";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { FixItem, NoteDetail } from "@/lib/api/types";
@@ -29,11 +30,14 @@ function Required({ item, detail }: Pick<FixRowProps, "item" | "detail">) {
 function Reason({ item, detail }: Pick<FixRowProps, "item" | "detail">) {
   if (item.key.startsWith(REQUIRED_PREFIX)) return <Required item={item} detail={detail} />;
   const finding = detail.findings.find((candidate) => candidate.key === item.finding_key);
-  if (!finding) return <NoDetail />;
+  const said = item.detail ? <p className="m-0 text-body text-label-soft">{item.detail}</p> : null;
+  if (!finding) return said ?? <NoDetail />;
+  const shownTitle = finding.title !== item.text && finding.title !== listedWords(item, item.text);
   return (
     <>
-      {finding.title !== item.text ? <p className="m-0 font-medium">{finding.title}</p> : null}
-      {finding.reasoning ? <p className="m-0 text-body text-label-soft">{finding.reasoning}</p> : null}
+      {shownTitle ? <p className="m-0 font-medium">{finding.title}</p> : null}
+      {said}
+      {finding.reasoning && finding.reasoning !== item.detail ? <p className="m-0 text-body text-label-soft">{finding.reasoning}</p> : null}
       <QuoteList quotes={finding.evidence} tone={markTone(finding)} />
     </>
   );
@@ -42,7 +46,12 @@ function Reason({ item, detail }: Pick<FixRowProps, "item" | "detail">) {
 function Title({ item, muted }: { item: FixItem; muted: boolean }) {
   return (
     <span className="flex flex-col gap-1">
-      <span className={`font-medium ${muted ? "text-secondary" : "text-label"}`}>{item.text}</span>{" "}
+      <span className={`font-medium ${muted ? "text-secondary" : "text-label"}`}>{listedWords(item, item.text)}</span>{" "}
+      {item.detail ? (
+        <span aria-hidden="true" className={`text-body ${muted ? "text-secondary" : "text-label-soft"}`}>
+          {item.detail}
+        </span>
+      ) : null}
       <span className="text-subhead text-secondary">{WORDS.about[fixSource(item)]}</span>
     </span>
   );

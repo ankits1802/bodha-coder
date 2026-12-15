@@ -1,6 +1,7 @@
 from typing import Literal
 
 from app.api.responses.base import RequestStatus, View
+from app.api.responses.fixes import FixListing
 from app.api.responses.notes import AddendumAnswer, AddendumQuestion, TextRevision
 from app.api.responses.review_records import RequestPurpose
 from app.api.responses.signatures import SignatureView
@@ -84,6 +85,8 @@ class ProviderFix(View):
     text: str | None
     element: Literal["problems", "data", "risk"] | None
     section: FixSection
+    detail: str | None = None
+    listing: FixListing | None = None
 
 
 class DraftView(View):

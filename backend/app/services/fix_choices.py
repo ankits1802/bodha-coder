@@ -105,7 +105,8 @@ def fix_questions(
 
 
 def _with_fix(question: dict[str, Any], item: FixItem) -> dict[str, Any]:
-    return {**question, "topic": item.topic, "fix_key": item.key, "fix_group": item.group}
+    detail = {"detail": item.provider_detail} if item.provider_detail else {}
+    return {**question, "topic": item.topic, "fix_key": item.key, "fix_group": item.group, **detail}
 
 
 async def _open_items(db: AsyncSession, note: Note, keys: Iterable[str]) -> list[FixItem]:

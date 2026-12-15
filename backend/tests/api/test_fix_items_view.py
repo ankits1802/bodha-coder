@@ -1,7 +1,7 @@
 import json
 import re
 
-from app.ai.audit import AuditChecklistOutput, AuditFinding, RequiredElement, RiskArea
+from app.ai.audit import AuditChecklistOutput, AuditFinding, CMSCDICompliance, RequiredElement, RiskArea
 from tests.api.return_helpers import compliance_member
 from tests.api.review_helpers import note_detail, provider_requests, provider_session, sign_answers
 from tests.builders import marisol_report, reviewed_note
@@ -12,14 +12,29 @@ UNSIGNED = "Please document the provider signature if it applies to this visit."
 UNSIGNED_BEFORE_0118 = "Not found in the note: Provider signature."
 RISK_LABEL = "Exam cloned from the last visit"
 CODE = re.compile(r"\b(?:\d{4}[0-9FTU]|[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4})?)\b")
+NECESSITY_WORDS = "Please document the reason for this visit and the clinical need for the care you provided."
+FINDING_LEAD = "Please review and document, if they apply to this visit:"
+WEAK = (
+    "Medical documentation is weak. Vital signs are missing despite the diagnoses; "
+    "the plan relies on a non-specific 'continue'."
+)
+UNDEFENDED = "The plan relies on a non-specific 'continue' and the claim cannot be defended."
+LISTED_FINDING = {"lead": FINDING_LEAD, "label": UNADDRESSED_TITLE}
+NO_NECESSITY = RiskArea(
+    id="risk-necessity", risk="No medical necessity", severity="High", recommendation="Document the visit's reason."
+)
 
 
-def _report():
+def _necessity(note: str) -> CMSCDICompliance:
+    return CMSCDICompliance(standard="Medical necessity", compliant=False, note=note)
+
+
+def _report(compliance: tuple[CMSCDICompliance, ...] = (), risks: tuple[RiskArea, ...] = ()):
     audit = AuditChecklistOutput(
         requiredElements=[RequiredElement(element="Provider signature", present=False)],
         codingCompliance=[],
-        cmsCDICompliance=[],
-        riskAreas=[RiskArea(id="risk-cloned", risk=RISK_LABEL, severity="High")],
+        cmsCDICompliance=list(compliance),
+        riskAreas=[RiskArea(id="risk-cloned", risk=RISK_LABEL, severity="High"), *risks],
         overallComplianceScore=70,
         auditSummary="Unsigned.",
         findings=[
@@ -96,6 +111,8 @@ async def test_an_item_sent_in_edited_words_is_asked_and_one_removed_from_the_di
     [question] = request["questions"]
     assert (question["text"], question["topic"]) == (edited, UNADDRESSED_TITLE)
     assert question["options"] == ["Other", "Doesn't apply"]
+    assert "listing" not in question
+    assert [line["listing"] for line in request["fixes"]] == [None]
 
 
 async def test_the_same_item_is_never_asked_twice_even_in_other_words(harness, icd_catalog):
@@ -198,3 +215,63 @@ async def test_the_addendum_reads_the_answers_in_the_order_to_fix_lists_them_how
     assert draft.json()["preview"].splitlines()[1:] == expected
     assert signed.status_code == 200, signed.text
     assert (await note_detail(harness, practice, note_id))["texts"][-1]["text"].splitlines()[1:] == expected
+
+
+async def test_to_fix_lists_the_findings_under_one_sentence_and_the_weakness_under_medical_necessity(
+    harness, icd_catalog
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report((_necessity(WEAK),), (NO_NECESSITY,)))
+
+    fixes = (await note_detail(harness, practice, note_id))["fixes"]
+
+    shown = [(item["group"], item["text"], item["detail"], item["provider_detail"], item["listing"]) for item in fixes]
+    assert shown == [
+        ("missing", UNSIGNED, None, None, None),
+        ("necessity", NECESSITY_WORDS, WEAK, WEAK, None),
+        ("finding", UNADDRESSED, None, None, LISTED_FINDING),
+    ]
+
+
+async def test_the_provider_reads_the_same_layout_and_each_item_sent_stays_asked_under_its_own_key(
+    harness, icd_catalog
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report((_necessity(WEAK),), (NO_NECESSITY,)))
+    fixes = (await note_detail(harness, practice, note_id))["fixes"]
+
+    sent = await _send_fixes(harness, practice, note_id, [(item["key"], item["text"]) for item in fixes])
+
+    assert sent.status_code == 200, sent.text
+    after = (await note_detail(harness, practice, note_id))["fixes"]
+    assert [(item["key"], item["asked"]) for item in after] == [(item["key"], True) for item in fixes]
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+    assert [(line["section"], line["text"], line["detail"], line["listing"]) for line in request["fixes"]] == [
+        ("missing", UNSIGNED, None, None),
+        ("necessity", NECESSITY_WORDS, WEAK, None),
+        ("finding", UNADDRESSED, None, LISTED_FINDING),
+    ]
+    assert [(item["text"], item.get("detail"), item.get("listing")) for item in request["questions"]] == [
+        (UNSIGNED, None, None),
+        (NECESSITY_WORDS, WEAK, None),
+        (UNADDRESSED, None, LISTED_FINDING),
+    ]
+
+
+async def test_a_weakness_in_billing_words_stays_with_the_coder_and_the_provider_reads_the_sentence_alone(
+    harness, icd_catalog
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog, _report((_necessity(UNDEFENDED),), (NO_NECESSITY,)))
+    fixes = (await note_detail(harness, practice, note_id))["fixes"]
+    [necessity] = [item for item in fixes if item["group"] == "necessity"]
+    assert (necessity["detail"], necessity["provider_detail"]) == (UNDEFENDED, None)
+
+    sent = await _send_fixes(harness, practice, note_id, [(necessity["key"], necessity["text"])])
+
+    assert sent.status_code == 200, sent.text
+    provider = await provider_session(harness, harness.messenger.last_fragment())
+    [request] = await provider_requests(harness, provider)
+    [line] = request["fixes"]
+    [question] = request["questions"]
+    assert (line["text"], line["detail"], question["text"]) == (NECESSITY_WORDS, None, NECESSITY_WORDS)
+    assert "detail" not in question
+    assert UNDEFENDED not in json.dumps(request)

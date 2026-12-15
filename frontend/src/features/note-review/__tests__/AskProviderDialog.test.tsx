@@ -76,6 +76,15 @@ describe("the ask dialog with items to fix", () => {
     });
   });
 
+  it("shows what is weak under the medical necessity item, sent with it and not edited in the question", () => {
+    const weak = "Vital signs are missing despite the diagnoses.";
+    const necessity: FixItem = { ...SIGNATURE, key: "necessity", group: "necessity", text: "Please document the reason for this visit.", detail: weak, provider_detail: weak };
+    const { dialog } = renderDialog([necessity]);
+    const wording = within(dialog).getByRole("textbox", { name: "Question 1 wording" });
+    expect(wording).toHaveValue("Please document the reason for this visit.");
+    expect(wording).toHaveAccessibleDescription(weak);
+  });
+
   it("prefills at most ten items, says how many wait, and can send at once", async () => {
     const { user, dialog } = renderDialog(items(12));
     expect(within(dialog).getAllByRole("textbox", { name: /^Question \d+ wording$/ })).toHaveLength(10);

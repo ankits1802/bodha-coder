@@ -17,8 +17,10 @@ interface ProviderAccountDay {
 }
 
 const ATTESTATION = "This is clinically accurate";
-const GAP_WORDS = "Please document any further detail you can confirm about";
 const FINDING_WORDS = "Please review and document, if it applies to this visit";
+const GAP_LEAD = "Please document any further detail you can confirm about these diagnoses:";
+const FINDING_LEAD = "Please review and document, if they apply to this visit:";
+const FINDING_TITLE = "Reason for the follow-up interval not stated";
 
 test("a provider signs in, answers an item, marks one as not applying and reaches nothing else", async ({ page }) => {
   const day = await seed<ProviderAccountDay>("provider-account-day");
@@ -40,16 +42,19 @@ test("a provider signs in, answers an item, marks one as not applying and reache
   await expect(note.getByRole("region", { name: NOTE_PDF_TEXT.pdf.pages }).getByRole("img", { name: /^Page 1 of / })).toBeVisible();
   await expect(note.getByText(NOTE_PDF_TEXT.pdf.failed)).toHaveCount(0);
   const fixes = visit.getByRole("region", { name: RESPOND_TEXT.fixes.title });
-  await expect(fixes.getByRole("listitem")).toHaveCount(3);
-  await expect(fixes).toContainText(FINDING_WORDS);
+  await expect(fixes.getByRole("list").first().locator(":scope > li")).toHaveCount(3);
+  await expect(fixes).toContainText(GAP_LEAD);
+  await expect(fixes).toContainText(FINDING_LEAD);
+  await expect(fixes).toContainText(FINDING_TITLE);
+  await expect(fixes).not.toContainText(FINDING_WORDS);
   await expectAccessible(page);
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await visit
-    .getByRole("group", { name: new RegExp(FINDING_WORDS) })
+    .getByRole("group", { name: `2. ${FINDING_TITLE}` })
     .getByRole("textbox", { name: RESPOND_TEXT.otherAnswer })
     .fill("Recheck the A1c and blood pressure at the follow-up visit.");
-  await visit.getByRole("group", { name: new RegExp(GAP_WORDS) }).getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
+  await visit.getByRole("group", { name: /^1\. / }).getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
   await expect(visit.getByRole("button", { name: `${RESPOND_TEXT.questions} · ${RESPOND_TEXT.questionsLeft(0)}` })).toBeVisible();
   await expect(visit.getByRole("region", { name: RESPOND_TEXT.previewTitle })).toContainText("Recheck the A1c");
   await page.getByRole("radio", { name: SIGNATURE_TEXT.modes.typed }).click();

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -20,6 +20,7 @@ from app.services.audit_guard import refuse_audit_note
 from app.services.audit_log import record_access
 from app.services.compliance_queries import clear_for_provider, refuse_query_sender
 from app.services.fix_choices import FixInput, fix_questions, leave_out, sent_fixes
+from app.services.fix_items import question_detail, question_listing
 from app.services.note_texts import current_texts, note_texts
 from app.services.note_voids import refuse_voided
 from app.services.placement import current_decisions, current_findings, refresh_placement
@@ -59,7 +60,14 @@ def shown_questions(questions: Sequence[dict[str, Any]]) -> list[dict[str, Any]]
 
 def _shown(question: dict[str, Any]) -> dict[str, Any]:
     shown = {field: question[field] for field in SHOWN_QUESTION_FIELDS if field in question}
-    return {**shown, "options": answer_options(question)}
+    detail = question_detail(question)
+    listing = question_listing(question)
+    return {
+        **shown,
+        "options": answer_options(question),
+        **({"detail": detail} if detail else {}),
+        **({"listing": asdict(listing)} if listing else {}),
+    }
 
 
 @dataclass(frozen=True)

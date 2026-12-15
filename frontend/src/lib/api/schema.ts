@@ -4825,7 +4825,9 @@ export interface components {
         };
         AddendumQuestion: {
             context: string[];
+            detail?: string;
             key: string;
+            listing?: components["schemas"]["FixListing"];
             options: string[];
             section?: string | null;
             text: string;
@@ -6194,11 +6196,18 @@ export interface components {
         };
         FixItem: {
             asked: boolean;
+            detail?: string | null;
             finding_key: string | null;
             group: "finding" | "specificity" | "necessity" | "missing";
             key: string;
             left_out: boolean;
+            listing?: components["schemas"]["FixListing"] | null;
+            provider_detail?: string | null;
             text: string;
+        };
+        FixListing: {
+            label: string;
+            lead: string;
         };
         FlagBody: {
             reason: string;
@@ -7472,8 +7481,10 @@ export interface components {
             provider_name: string;
         };
         ProviderFix: {
+            detail?: string | null;
             element: ("problems" | "data" | "risk") | null;
             kind: "visit_level" | "missing" | "medical_necessity" | "diagnosis" | "finding" | "other";
+            listing?: components["schemas"]["FixListing"] | null;
             section: "missing" | "necessity" | "specificity" | "finding" | "notes" | "questions";
             text: string | null;
         };

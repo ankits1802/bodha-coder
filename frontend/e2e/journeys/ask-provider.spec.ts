@@ -19,6 +19,9 @@ interface ProviderDay {
 const ATTESTATION = "This is clinically accurate";
 const GAP_WORDS = "Please document any further detail you can confirm about";
 const FINDING_WORDS = "Please review and document, if it applies to this visit";
+const GAP_LEAD = "Please document any further detail you can confirm about these diagnoses:";
+const FINDING_LEAD = "Please review and document, if they apply to this visit:";
+const FINDING_TITLE = "Reason for the follow-up interval not stated";
 const MATCHES_HEADLINE = "Matches the note";
 const CODE = new RegExp("\\b(\\d{6})\\b");
 const SHORT_SCREEN = { width: 390, height: 520 };
@@ -37,6 +40,9 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await findings.scrollIntoViewIfNeeded();
   await expect(findings.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.groups.finding}`) })).toHaveAttribute("aria-expanded", "true");
   await expect(findings).toBeVisible();
+  await expect(specificity.getByText(GAP_LEAD, { exact: true })).toBeVisible();
+  await expect(findings.getByText(FINDING_LEAD, { exact: true })).toBeVisible();
+  await expect(findings.getByRole("heading", { level: 4, name: new RegExp(`^${FINDING_TITLE}`) })).toBeVisible();
   const leaveGap = page.getByRole("button", { name: new RegExp(`^${REVIEW_TEXT.fix.leaveOutLabel(GAP_WORDS)}`) });
   await leaveGap.click();
   await expect(leaveGap).toHaveAttribute("aria-pressed", "true");
@@ -86,16 +92,19 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();
-  const whatToFix = visit.getByRole("region", { name: RESPOND_TEXT.fixes.title }).getByRole("listitem");
-  await expect(whatToFix).toHaveCount(3);
-  await expect(whatToFix.nth(0)).toContainText(GAP_WORDS);
-  await expect(whatToFix.nth(1)).toContainText(FINDING_WORDS);
+  const whatToFix = visit.getByRole("region", { name: RESPOND_TEXT.fixes.title });
+  const lines = whatToFix.getByRole("list").first().locator(":scope > li");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(0)).toContainText(GAP_LEAD);
+  await expect(lines.nth(1)).toContainText(FINDING_LEAD);
+  await expect(lines.nth(1).getByRole("listitem")).toHaveText([FINDING_TITLE]);
+  await expect(whatToFix).not.toContainText(FINDING_WORDS);
   await expectAccessible(provider);
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
-  const finding = visit.getByRole("group", { name: new RegExp(FINDING_WORDS) });
+  const finding = visit.getByRole("group", { name: `2. ${FINDING_TITLE}` });
   await finding.getByRole("textbox", { name: RESPOND_TEXT.otherAnswer }).fill("Recheck the A1c and blood pressure at the follow-up visit.");
-  const gap = visit.getByRole("group", { name: new RegExp(GAP_WORDS) });
+  const gap = visit.getByRole("group", { name: /^1\. / });
   await gap.getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
   await expect(gap.getByRole("textbox", { name: new RegExp(`^${RESPOND_TEXT.reason} ?, ${RESPOND_TEXT.optional}$`) })).toBeVisible();
   await expect(visit.getByRole("button", { name: `${RESPOND_TEXT.questions} · ${RESPOND_TEXT.questionsLeft(0)}` })).toBeVisible();

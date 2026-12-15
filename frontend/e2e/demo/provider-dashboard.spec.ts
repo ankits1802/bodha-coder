@@ -11,8 +11,7 @@ interface ProviderAccountDay {
 }
 
 const ATTESTATION = "This is clinically accurate";
-const GAP_WORDS = "Please document any further detail you can confirm about";
-const FINDING_WORDS = "Please review and document, if it applies to this visit";
+const FINDING_TITLE = "Reason for the follow-up interval not stated";
 const BEAT_MS = 1_800;
 
 async function beat(page: Page, times = 1): Promise<void> {
@@ -32,18 +31,18 @@ test("the provider dashboard, from sign-in to a signed addendum", async ({ page 
   await beat(page, 2);
   const fixes = visit.getByRole("region", { name: RESPOND_TEXT.fixes.title });
   await fixes.scrollIntoViewIfNeeded();
-  await expect(fixes.getByRole("listitem")).toHaveCount(3);
+  await expect(fixes.getByRole("list").first().locator(":scope > li")).toHaveCount(3);
   await beat(page, 2);
 
   await visit.getByRole("button", { name: new RegExp(`^${RESPOND_TEXT.questions} · `) }).click();
   await beat(page);
   await visit.getByRole("radio", { name: "Controlled", exact: true }).check({ force: true });
   await beat(page);
-  const finding = visit.getByRole("group", { name: new RegExp(FINDING_WORDS) });
+  const finding = visit.getByRole("group", { name: `2. ${FINDING_TITLE}` });
   await finding.scrollIntoViewIfNeeded();
   await finding.getByRole("textbox", { name: RESPOND_TEXT.otherAnswer }).pressSequentially("Recheck the A1c and blood pressure at the follow-up visit.", { delay: 30 });
   await beat(page);
-  const gap = visit.getByRole("group", { name: new RegExp(GAP_WORDS) });
+  const gap = visit.getByRole("group", { name: /^1\. / });
   await gap.scrollIntoViewIfNeeded();
   await gap.getByRole("checkbox", { name: RESPOND_TEXT.notApplicable }).check();
   await beat(page, 2);
