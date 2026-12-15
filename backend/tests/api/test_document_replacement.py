@@ -6,6 +6,7 @@ from app.services import records
 from app.services.records import HELD_ELSEWHERE
 from tests.builders import marisol_report, read_next_note, reviewed_note, upload_note
 from tests.fakes import NOTE_TEXT, text_pdf
+from tests.scans import pictured_pdf
 
 AMENDED = "Amended after review. " + NOTE_TEXT
 SCAN = text_pdf("Signed scan")
@@ -68,6 +69,21 @@ async def test_a_scanned_replacement_is_read_from_the_pdf_and_its_text_kept(harn
     assert changed.status_code == 200, changed.text
     again = await read_next_note(harness, icd_catalog)
     assert (again.calls[-1].note_text, again.calls[-1].pdf) == (EXTRACTED, SCAN)
+
+
+async def test_a_replacement_with_a_scanned_page_waits_for_the_read_to_keep_its_text(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    mixed = pictured_pdf([AMENDED, None])
+    assert (await _replace(harness, practice, note_id, mixed)).status_code == 200
+    assert (await _texts(note_id))[-1] == (2, "document", "")
+
+    read = f"{AMENDED}\nWound 2 x 3 cm, dressing changed."
+    reviewer = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": read}))
+
+    inputs = reviewer.calls[-1]
+    assert inputs.pdf_layer is not None and inputs.pdf_layer.scanned == (2,)
+    assert (inputs.note_text or "").strip() == AMENDED
+    assert (await _texts(note_id))[-1] == (3, "document", read)
 
 
 async def test_a_replacement_waiting_to_be_read_supersedes_the_queued_read(harness, icd_catalog):

@@ -22,6 +22,14 @@ def test_words_before_the_first_marker_go_with_that_page_and_a_page_the_pdf_lack
     )
 
 
+def test_a_page_whose_own_text_is_in_its_transcription_is_not_written_twice():
+    layer = PdfLayer(("Office visit.", "Electronically signed by Elena Varga, MD"), (2,))
+    transcript = "[Page 2]\nPlan reviewed.\nElectronically  signed by Elena Varga, MD"
+    assert with_transcribed_pages(layer, transcript) == (
+        "Office visit.\nPlan reviewed.\nElectronically  signed by Elena Varga, MD"
+    )
+
+
 def test_a_transcript_without_markers_follows_the_text_layer():
     assert with_transcribed_pages(LAYER, " A1c 9.1 \n") == (
         "Office visit. Type 2 diabetes.\n\nElectronically signed\nFax 4 of 4\nA1c 9.1"

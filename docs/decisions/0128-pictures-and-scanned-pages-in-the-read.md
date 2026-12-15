@@ -27,14 +27,17 @@ and notes that mix typed and scanned pages. Three limits stood:
 - **Scanned pages in a typed note.** `pdf_pages.pdf_layer` names the pages with a picture and under
   `MIN_TEXT_LAYER_CHARS` (100) of text. A blank page, or a short typed page such as a signature line, has no
   picture and is not named, so a typed PDF reads exactly as before. For a note with named pages:
-  - the model transcribes only those pages, each under a `[Page N]` marker line (TASK "extracted_text"
-    scoped to them, so an empty page still answers with its marker), and may quote from that transcription;
-  - `page_transcripts.with_transcribed_pages` sets each page's words after that page's own text; a transcript
-    without markers follows the whole text, and a page the PDF lacks goes last;
+  - the model transcribes only those pages, each under a `[Page N]` marker line counted by the page's place in
+    the file, not a number printed on it (TASK "extracted_text" scoped to them, so an empty page still answers
+    with its marker), and may quote from that transcription;
+  - `page_transcripts.with_transcribed_pages` sets each page's words after that page's own text, or in its place
+    when the words already hold it (a logo with a signature line is not written twice); a transcript without
+    markers follows the whole text, and a page the PDF lacks goes last;
   - the evidence checks run against that text, it is kept as the note's document text after the read, and the
     visit code it states is filled as for a scan ([0125](0125-note-codes-at-upload-and-month-first-dates.md));
   - nothing is stored before the call, so a failed read asks again; when the transcription fails the text
-    layer is kept.
+    layer is kept. A replaced PDF with such pages stores an empty document text, as a scan does, so its read
+    looks at the PDF.
 - `PROMPT_VERSION` 2026.12.5. Notes read with an earlier prompt can be read again from the note, as before.
 
 ## Consequences

@@ -4,6 +4,7 @@ import re
 from collections.abc import Sequence
 
 from app.ai.contracts import PdfLayer, ReviewInputs
+from app.core.quotes import folded_text
 
 __all__ = ["marked_pages", "page_marker", "page_markers", "scanned_pages", "with_transcribed_pages"]
 
@@ -49,7 +50,9 @@ def _by_page(transcript: str) -> dict[int, str] | None:
 
 
 def _with_words(text: str, words: str) -> str:
-    return _joined(text, words) if words else text
+    if not words:
+        return text
+    return words if folded_text(text) in folded_text(words) else _joined(text, words)
 
 
 def _joined(*parts: str) -> str:

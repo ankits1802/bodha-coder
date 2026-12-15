@@ -262,6 +262,18 @@ async def test_e_pages_without_a_text_layer_are_transcribed_in_place_and_their_q
     assert report.em.unverified == []
 
 
+async def test_e_a_scanned_page_never_transcribed_leaves_the_text_layer_and_fails_no_section() -> None:
+    client = FakeModelClient([as_text(full_answer()), as_text({})])
+    inputs = replace(review_inputs(note_text=NOTE, pdf=PDF), pdf_layer=PdfLayer((NOTE, ""), (2,)))
+
+    outcome = await review_note(client, inputs)
+
+    assert [call.requested_parts() for call in client.calls][1] == {"extracted_text"}
+    assert "them: [Page 2]." in client.calls[1].prompt
+    assert (outcome.report.extracted_text, outcome.failed_sections) == (None, frozenset())
+    assert outcome.report.em is not None and outcome.report.em.unverified == []
+
+
 async def test_e_every_read_with_a_pdf_takes_words_in_pictures_but_never_a_code_from_a_picture_alone() -> None:
     client = FakeModelClient([as_text(full_answer(extracted_text="Follow-up visit.")), as_text(full_answer())])
 

@@ -12,7 +12,7 @@ from app.ai.prompts.context import labelled_addendum
 from app.models import Note, NoteText
 from app.services.note_texts import current_texts, note_texts
 
-__all__ = ["NoteSource", "note_source", "text_to_keep"]
+__all__ = ["NoteSource", "layer_text_to_store", "note_source", "text_to_keep"]
 
 
 @dataclass(frozen=True)
@@ -34,11 +34,15 @@ async def note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteS
     layer = pdf_layer(pdf)
     if len(layer.text) < MIN_TEXT_LAYER_CHARS:
         return NoteSource(None, pdf, current[-1].revision if current else None)
-    if layer.scanned:
+    if not layer_text_to_store(layer):
         return NoteSource(layer.text, pdf, None, layer.text, layer)
     revision = texts[-1].revision + 1 if texts else 1
     db.add(NoteText(note_id=note.id, revision=revision, source="document", text=layer.text))
     return NoteSource(layer.text, pdf, revision, layer.text)
+
+
+def layer_text_to_store(layer: PdfLayer) -> str:
+    return layer.text if len(layer.text) >= MIN_TEXT_LAYER_CHARS and not layer.scanned else ""
 
 
 def text_to_keep(source: NoteSource, report: ReviewReport) -> str | None:
