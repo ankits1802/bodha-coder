@@ -98,6 +98,13 @@ describe("voiding a batch from Recent uploads", () => {
     expect(screen.getByText("1 note is already exported and was not voided")).toBeInTheDocument();
   });
 
+  it("dates the upload on the practice's day, as its batch is named", async () => {
+    vi.mocked(getUploadHistory).mockResolvedValue({ items: [{ ...BATCH, created_at: "2026-12-10T03:30:00Z" }], total: 1, offset: 0, page_size: 50 });
+    const { dialog } = await openVoidDialog();
+
+    expect(dialog).toHaveTextContent("Elena Varga · 12 notes · uploaded 9 Dec by Casey Coder");
+  });
+
   it("says so when the batch was already voided", async () => {
     vi.mocked(voidBatch).mockResolvedValue({ batch_id: "batch-2", voided: [], already_voided: ["note-1"], refused: [] });
     const { user, dialog } = await openVoidDialog();

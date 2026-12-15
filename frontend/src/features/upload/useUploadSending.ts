@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { messageOf } from "@/lib/api/errors";
 import type { UploadResult } from "@/lib/api/types";
 import { uploadNotes } from "@/lib/api/uploads";
-import { isoDateInZone } from "@/lib/dates";
+import { practiceDay } from "@/lib/dates";
 import { reportWorking } from "@/lib/session/idle";
 import { useSession } from "@/lib/session/useSession";
 import type { UploadEntry } from "./uploadEntries";
@@ -30,8 +30,6 @@ export interface UploadSending {
   clear: () => void;
 }
 
-const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: (id: string, reason: string) => void): UploadSending {
   const [progress, setProgress] = useState<SendProgress | null>(null);
   const [sent, setSent] = useState<UploadResult | null>(null);
@@ -40,7 +38,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   const refusals = useRef<RefusedFile[]>([]);
   const run = useRef<SendRun | null>(null);
   const sending = useRef<AbortController | null>(null);
-  const zone = useSession().user?.practice?.time_zone ?? DEVICE_ZONE;
+  const zone = useSession().user?.practice?.time_zone;
 
   useEffect(() => () => sending.current?.abort(), []);
 
@@ -54,7 +52,7 @@ export function useUploadSending(onSent: (ids: Set<string>) => void, onRefused: 
   }
 
   async function send(visitType: string, entries: UploadEntry[], projectId: string | null = null): Promise<SendOutcome> {
-    const current = runOn(run.current, isoDateInZone(new Date(), zone), () => crypto.randomUUID());
+    const current = runOn(run.current, practiceDay(new Date(), zone), () => crypto.randomUUID());
     if (current !== run.current) {
       total.current = null;
       refusals.current = [];

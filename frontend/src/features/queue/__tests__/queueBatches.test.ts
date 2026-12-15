@@ -16,13 +16,13 @@ describe("which batch is open", () => {
   it("opens no batch and says the named one is missing when the filters no longer list it", () => {
     expect(openBatch("run-gone", [READING, BATCH])).toEqual({ id: null, missing: true });
     expect(openBatch("earlier", [READING])).toEqual({ id: null, missing: true });
+    expect(openBatch("run-gone", [])).toEqual({ id: null, missing: true });
   });
 
   it("with no batch named, opens the newest batch with a note ready, else the newest batch, else none", () => {
     expect(openBatch("", [READING, BATCH, EARLIER])).toEqual({ id: "run-1", missing: false });
     expect(openBatch("", [READING])).toEqual({ id: "run-3", missing: false });
     expect(openBatch("", [])).toEqual({ id: null, missing: false });
-    expect(openBatch("run-gone", [])).toEqual({ id: null, missing: false });
   });
 });
 

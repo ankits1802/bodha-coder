@@ -42,6 +42,10 @@ export function isoDateInZone(moment: Date, timeZone: string): string {
   return toIsoDate({ year: value("year"), month: value("month"), day: value("day") });
 }
 
+export function practiceDay(moment: Date, timeZone: string | null | undefined): string {
+  return timeZone ? isoDateInZone(moment, timeZone) : localIsoDate(moment);
+}
+
 export function localDateFromIso(text: string): Date | null {
   const parsed = parseIsoDate(text);
   return parsed ? new Date(parsed.year, parsed.month - 1, parsed.day) : null;

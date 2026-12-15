@@ -66,7 +66,7 @@ export function RecentUploads({ refresh }: { refresh: number }) {
           />
         )}
       </RemoteView>
-      {voiding ? <VoidBatchDialog batch={voidableUpload(voiding)} onClose={() => setVoiding(null)} onVoided={voided} /> : null}
+      {voiding ? <VoidBatchDialog batch={voidableUpload(voiding, user?.practice?.time_zone)} onClose={() => setVoiding(null)} onVoided={voided} /> : null}
     </Panel>
   );
 }

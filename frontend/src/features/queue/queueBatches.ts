@@ -22,7 +22,7 @@ export interface OpenBatch {
 
 export function openBatch(chosen: string, batches: readonly QueueBatch[]): OpenBatch {
   if (batches.some((batch) => batch.id === chosen)) return { id: chosen, missing: false };
-  if (chosen && batches.length > 0) return { id: null, missing: true };
+  if (chosen) return { id: null, missing: true };
   return { id: (batches.find((batch) => batch.ready > 0) ?? batches[0])?.id ?? null, missing: false };
 }
 

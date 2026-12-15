@@ -89,7 +89,7 @@ A review of the batches found these, each now changed:
   before @, so "Dr. Casey Lin" makes "Casey's batch · 14 Dec". A person's second upload of a project and practice
   day is "Casey's batch · 14 Dec · 2" (`upload_places`, by upload time among that person's uploads with notes).
   `QueueBatch.uploaded_at` became `uploaded_on`, the practice day the name uses, so the void dialog's day matches
-  the name wherever the browser is.
+  the name wherever the browser is; Recent uploads' void dialog dates the upload on the practice's day too.
 - **A rename refuses invisible names.** A control character, or a name with no letter, number, punctuation or
   symbol (only zero-width characters), is refused with 422 and says why; a joined emoji is kept.
 - **A browser upload starts a new run** once a send finishes, and when a stopped send is sent again on another

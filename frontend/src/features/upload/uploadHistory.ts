@@ -2,7 +2,8 @@ import type { VoidableBatch } from "@/components/shared/batch-void/VoidBatchDial
 import { batchCounts } from "@/components/shared/batchProgress";
 import type { StatusTone } from "@/components/ui/StatusDot";
 import type { UploadedBatch } from "@/lib/api/types";
-import { formatCalendarDay, formatCount, formatInstantDay } from "@/lib/format";
+import { practiceDay } from "@/lib/dates";
+import { formatCalendarDay, formatCount } from "@/lib/format";
 import { queueBatchPath } from "@/lib/paths";
 import { UPLOAD_TEXT } from "./strings";
 
@@ -23,8 +24,9 @@ export function batchQueueHref(runId: string | null, projectId: string | null = 
   return queueBatchPath(runId, { project: projectId });
 }
 
-export function voidableUpload(batch: UploadedBatch): VoidableBatch {
+export function voidableUpload(batch: UploadedBatch, timeZone: string | null | undefined): VoidableBatch {
   const words = UPLOAD_TEXT.voidBatch;
-  const facts = words.facts(batch.provider_name, batchCounts(batch).total, formatInstantDay(batch.created_at), batch.uploaded_by);
+  const day = formatCalendarDay(practiceDay(new Date(batch.created_at), timeZone));
+  const facts = words.facts(batch.provider_name, batchCounts(batch).total, day, batch.uploaded_by);
   return { target: { kind: "upload", id: batch.id }, title: words.title(formatCalendarDay(batch.service_date)), facts };
 }
