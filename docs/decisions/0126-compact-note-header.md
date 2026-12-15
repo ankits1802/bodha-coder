@@ -11,21 +11,23 @@ scrolls.
 
 ## Decision
 
-- **When it folds.** When the Visit note, the findings or a scroller inside them (the PDF pages) scrolls down
-  more than 24 px and still has more than 240 px left to scroll, the patient header folds to one line.
+- **When it folds.** When the Visit note, the findings or the PDF pages inside the note scroll down more than
+  24 px, and that scroller has more room left to scroll than the whole header is tall, the patient header folds
+  to one line. The two panes carry `data-review-pane` (`PANE`), and only they and the PDF pages count: a comment
+  box, a list or the History drawer scrolling inside a pane changes nothing.
 - **What the line holds.** The patient's name (still the page's heading), age and sex, visit type, the status
   dot and the due dot, and a Show note details button. The status banner stays under it. The batch link, the
   note tools, the sample bar and the project line come back when the header unfolds. Provider, place and date
   are in the top bar, so the line does not repeat them.
-- **When it unfolds.** When the pane that was scrolled is back at the top, or on Show note details, which moves
-  the focus to the patient's name.
-- **No flicker.** The 240 px of room means a pane that would stop scrolling once the header folds never folds
-  it, so the header cannot jump between the two forms. A scroller that does not scroll down (a table scrolled
-  sideways) changes nothing.
+- **When it unfolds.** When the note, the PDF pages and the findings are all back at the top (switching tabs
+  while the note is scrolled keeps it folded), or on Show note details, which moves the focus to the patient's
+  name. The next scroll folds it again.
+- **No flicker.** Folding gives the pane at most the header's height, so a pane with more room than that is
+  still scrolled after the fold and cannot unfold the header again under the pointer.
 - **Wide screens only.** It folds only at 1,024 px and wider, where the panes scroll on their own. Narrower, the
   page scrolls as one and the header scrolls away with it.
-- **Focus.** It does not fold while the focus is in the header, so a keyboard user never loses the control they
-  are on.
+- **Focus.** It does not fold while the focus is on one of the header's controls, so a keyboard user never loses
+  the control they are on.
 
 ## Consequences
 

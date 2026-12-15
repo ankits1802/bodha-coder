@@ -24,6 +24,7 @@ import type { ReviewActions } from "../useReviewActions";
 import { useReveal } from "../useReveal";
 import { HistoryDrawer } from "./HistoryDrawer";
 import { ReviewTabBody } from "./ReviewTabBody";
+import { PANE } from "../useCompactHeader";
 import styles from "./review.module.css";
 
 interface ReviewPanelProps {
@@ -99,6 +100,7 @@ export function ReviewPanel(props: ReviewPanelProps) {
         onChange={(next) => onView(tabChanges(view, next))}
         headerClassName="flex flex-none items-center justify-between gap-3 px-4 pt-3.5 pb-2 sm:px-7"
         panelClassName={PANEL}
+        panelData={PANE}
         actions={history}
       >
         {decisions.error ? (

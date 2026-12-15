@@ -24,6 +24,7 @@ interface TabsProps<V extends string> {
   activation?: TabActivation;
   headerClassName?: string;
   panelClassName?: string;
+  panelData?: Record<`data-${string}`, string>;
   actions?: ReactNode;
   children: ReactNode;
 }
@@ -80,7 +81,7 @@ function TabLabel<V extends string>({ tab }: { tab: TabItem<V> }) {
 }
 
 export function Tabs<V extends string>(props: TabsProps<V>) {
-  const { label, tabs, value, onChange, activation = "automatic", headerClassName = "", panelClassName = "", actions, children } = props;
+  const { label, tabs, value, onChange, activation = "automatic", headerClassName = "", panelClassName = "", panelData, actions, children } = props;
   const prefix = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [scroller, edges] = useScrollEdges<HTMLDivElement>();
@@ -130,7 +131,7 @@ export function Tabs<V extends string>(props: TabsProps<V>) {
         </div>
         {actions}
       </div>
-      <div id={`${prefix}-panel`} role="tabpanel" aria-labelledby={`${prefix}-tab-${value}`} tabIndex={0} className={panelClassName || undefined}>
+      <div id={`${prefix}-panel`} role="tabpanel" aria-labelledby={`${prefix}-tab-${value}`} tabIndex={0} className={panelClassName || undefined} {...panelData}>
         {children}
       </div>
     </>

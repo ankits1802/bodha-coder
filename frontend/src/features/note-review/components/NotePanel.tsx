@@ -18,6 +18,7 @@ import { REVIEW_TEXT } from "../strings";
 import { FindingPeek, peekAt, type Peek } from "./FindingPeek";
 import { NoteLegend } from "./NoteLegend";
 import { NoteTexts } from "./NoteTexts";
+import { PANE } from "../useCompactHeader";
 
 export interface NotePdf {
   noteId: string;
@@ -97,7 +98,7 @@ export function NotePanel({ texts, findings, pdf, focused = null, shown, onShow 
           {pdf ? <SegmentedControl size="sm" label={NOTE_PDF_TEXT.noteView.label} value={view} segments={VIEWS} onChange={choice.choose} /> : null}
         </div>
       </div>
-      <div ref={body} tabIndex={0} className={BODY}>
+      <div ref={body} tabIndex={0} className={BODY} {...PANE}>
         {choice.failed ? (
           <div className="px-5 pt-3.5">
             <InlineAlert tone="bad">{NOTE_PDF_TEXT.pdf.failed}</InlineAlert>

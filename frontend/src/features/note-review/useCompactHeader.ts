@@ -4,15 +4,30 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { isWideScreen } from "@/lib/media";
 
 export const COMPACT_AFTER = 24;
-export const COMPACT_ROOM = 240;
+export const PANE = { "data-review-pane": "" } as const;
+const PANE_SCROLLERS = "[data-review-pane], [data-review-pane] [data-pdf-pages]";
 
 type PaneScroll = Pick<HTMLElement, "scrollTop" | "scrollHeight" | "clientHeight">;
 
-export function compactAfterScroll(pane: PaneScroll, compact: boolean): boolean {
-  const range = pane.scrollHeight - pane.clientHeight;
-  if (range <= 0) return compact;
-  if (pane.scrollTop <= 0) return false;
-  return compact || (pane.scrollTop > COMPACT_AFTER && range > COMPACT_ROOM);
+export interface PanesNow {
+  atTop: boolean;
+  room: number;
+}
+
+export function compactAfterScroll(pane: PaneScroll, compact: boolean, panes: PanesNow): boolean {
+  if (panes.atTop) return false;
+  if (compact) return true;
+  return pane.scrollTop > COMPACT_AFTER && pane.scrollHeight - pane.clientHeight > panes.room;
+}
+
+function panesNow(root: HTMLElement, header: HTMLElement | null): PanesNow {
+  const atTop = [...root.querySelectorAll<HTMLElement>(PANE_SCROLLERS)].every((pane) => pane.scrollTop <= 0);
+  return { atTop, room: header?.firstElementChild?.getBoundingClientRect().height ?? 0 };
+}
+
+function controlFocusedIn(header: HTMLElement | null): boolean {
+  const focused = document.activeElement;
+  return Boolean(header?.contains(focused)) && !(focused instanceof HTMLHeadingElement);
 }
 
 export function useCompactHeader(panes: RefObject<HTMLElement | null>, header: RefObject<HTMLElement | null>) {
@@ -24,8 +39,9 @@ export function useCompactHeader(panes: RefObject<HTMLElement | null>, header: R
     if (!root) return;
     const scrolled = (event: Event) => {
       const pane = event.target;
-      if (!(pane instanceof HTMLElement) || !isWideScreen() || header.current?.contains(document.activeElement)) return;
-      setCompact((now) => compactAfterScroll(pane, now));
+      if (!(pane instanceof HTMLElement) || !pane.matches(PANE_SCROLLERS) || !isWideScreen() || controlFocusedIn(header.current)) return;
+      const now = panesNow(root, header.current);
+      setCompact((was) => compactAfterScroll(pane, was, now));
     };
     root.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => root.removeEventListener("scroll", scrolled, { capture: true });
