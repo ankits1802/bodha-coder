@@ -17,10 +17,11 @@ interface QueueSectionListProps {
   text: RemoteText;
   actions: QueueSectionActions;
   onRetryRows: () => void;
+  footer: (page: QueuePage) => ReactNode;
   children: (page: QueuePage) => ReactNode;
 }
 
-export function QueueSectionList({ sections, openId, folded, rows, text, actions, onRetryRows, children }: QueueSectionListProps) {
+export function QueueSectionList({ sections, openId, folded, rows, text, actions, onRetryRows, footer, children }: QueueSectionListProps) {
   return (
     <Panel as="div" className="w-full">
       {sections.map((section) => (
@@ -35,6 +36,7 @@ export function QueueSectionList({ sections, openId, folded, rows, text, actions
           <RemoteView state={rows} text={text} isEmpty={(page) => page.items.length === 0} onRetry={onRetryRows}>
             {children}
           </RemoteView>
+          {rows.status === "success" ? footer(rows.data) : null}
         </FoldSection>
       ))}
     </Panel>
