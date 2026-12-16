@@ -196,7 +196,9 @@ export const REVIEW_TEXT = {
     states: { pass: "Pass", fail: "Not met", warn: "Warning" },
     rosMinimal: (count: number) => (count === 1 ? "ROS minimal · 1 system" : `ROS minimal · ${count} systems`),
     examSystems: (count: number) => (count === 1 ? "Exam: 1 system" : `Exam: ${count} systems`),
-    vitalsOnly: (system: string) => `${system} is vitals only`,
+    rosNotBySystem: "ROS not by system",
+    vitalsOnly: "Exam is vitals only",
+    examNotBySystem: "Exam not by system",
   },
   asking: {
     choices: "Answer choices",

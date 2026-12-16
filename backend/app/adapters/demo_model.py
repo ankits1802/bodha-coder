@@ -7,6 +7,7 @@ from datetime import date
 from typing import Any
 
 from app.adapters.demo_answers import DEMO_OUTCOMES, BilledLine, DemoCodeBook, DemoOutcome, DemoRequest, demo_bundle
+from app.adapters.demo_documentation import with_documentation
 from app.adapters.demo_rule_answers import RULE_CHECK_PARTS, with_rule_answers
 from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRequestRejected
@@ -50,7 +51,8 @@ class DemoModelClient:
             raise ModelRequestRejected("The demo model answers schema-bound review calls only.")
         parts = tuple(schema.get("properties", {}))
         request = read_request(prompt, pdf)
-        bundle = {} if parts == RULE_CHECK_PARTS else demo_bundle(parts, request, self._codes)
+        read = {} if parts == RULE_CHECK_PARTS else demo_bundle(parts, request, self._codes)
+        bundle = with_documentation(read, request.note)
         answer = json.dumps(with_rule_answers(bundle, parts, prompt, request.note))
         return ModelReply(
             text=answer, model=DEMO_MODEL, input_tokens=demo_tokens(prompt), output_tokens=demo_tokens(answer)

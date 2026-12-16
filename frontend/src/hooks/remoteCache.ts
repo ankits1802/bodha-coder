@@ -10,6 +10,7 @@ export const LOOKUP_SECONDS = 300;
 
 const entries = new Map<string, Entry>();
 const loading = new Map<string, Promise<unknown>>();
+const watchers = new Map<string, Set<() => void>>();
 
 subscribeSession(() => {
   if (getSession().user === null) {
@@ -32,14 +33,30 @@ export function keepRemote<T>(key: string, data: T, seconds: number, now = Date.
   entries.set(key, { data, expires: now + seconds * 1000 });
 }
 
+export function watchRemote(key: string, listener: () => void): () => void {
+  const listeners = watchers.get(key) ?? new Set<() => void>();
+  listeners.add(listener);
+  watchers.set(key, listeners);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && watchers.get(key) === listeners) watchers.delete(key);
+  };
+}
+
+function tell(key: string): void {
+  watchers.get(key)?.forEach((listener) => listener());
+}
+
 export function writeRemote<T>(key: string, data: T): void {
   const entry = entries.get(key);
   if (entry) entries.set(key, { ...entry, data });
+  tell(key);
 }
 
 export function editRemote<T>(key: string, edit: (data: T) => T): void {
   const entry = entries.get(key);
   if (entry) entries.set(key, { ...entry, data: edit(entry.data as T) });
+  tell(key);
 }
 
 export function forgetRemote(key: string): void {

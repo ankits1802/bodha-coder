@@ -386,9 +386,10 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   quotes and the table of what the billed level needs against what the note shows) and a **Comment** box for
   the note follow. **Audit readiness** closes the tab, open: the compliance score as a ring with the highest
   audit risk, the **Required elements** ticked or crossed (with **ROS minimal · 0 systems** beside a review of
-  systems that names one system or none, **Exam: 2 systems** beside an exam of one or two systems, and
-  **cardiovascular is vitals only** beside a system examined by vital signs alone, when Bodha read them; a
-  section Bodha could not find gets no note), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
+  systems that covers one organ system or none, **ROS not by system** beside a fuller one not written system by
+  system, **Exam: 2 systems** beside an exam of one or two systems, **Exam is vitals only** beside an exam of vital
+  signs alone and **Exam not by system** beside a fuller exam not written system by system, as Gemini judged them
+  when it read the note; a section the note does not have gets nothing), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
   checks** and **CMS documentation** folded with how many pass. The visit level check is Bodha's own line, and
   audit wording never states a level other than Bodha's or says upcoding or downcoding (it says billed higher
   or billed lower). The same section is also its own **Audit readiness** tab, between CDI and To fix; old links open that tab.
@@ -694,6 +695,10 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    but no longer changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
    stay, and the address moves to the project's **Upload more**, so leaving or reloading finds that project instead
    of making a second one.
+   Notes read before a question was approved or reworded have no answer to it yet. The Rules page then shows
+   **Check 1,240 read notes · about $12.40** at the top; nothing is asked until you press it. Bodha asks only those
+   notes, one small question set per note, after the notes waiting to be read, shows **Checking 312 of 1,240**
+   until it is done, and updates each note's flags as its answers come in. The cost is counted in model spend.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**)
    or leaves files out as billed outside the project's codes, **Upload complete** first shows how many notes are

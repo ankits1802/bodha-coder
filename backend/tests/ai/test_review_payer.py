@@ -27,7 +27,7 @@ def _context(prompt: str) -> dict:
 
 
 def test_the_prompt_version_moved_with_meat_by_element():
-    assert PROMPT_VERSION == "2026.12.5"
+    assert PROMPT_VERSION == "2026.12.6"
 
 
 async def test_an_unknown_payer_is_null_in_the_context_and_the_steps_apply_as_written():

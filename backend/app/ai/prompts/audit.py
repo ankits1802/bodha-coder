@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from app.ai.contracts import RuleQuestion
 from app.ai.prompts.audit_elements import REQUIRED_ELEMENTS
+from app.ai.prompts.ros_and_exam import ROS_AND_EXAM
 from app.ai.prompts.rule_questions import render_rule_questions
 from app.ai.prompts.targeting import SUGGESTED_TEXT_RULES, TARGETING_INSTRUCTION
 
@@ -204,8 +205,8 @@ _WORDS = """
 
 _OUTPUT = """
 # OUTPUT
-Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore
-and auditSummary.
+Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore,
+auditSummary, reviewOfSystems and examination.
 """
 
 _AFTER_REQUIRED_ELEMENTS = (
@@ -221,7 +222,7 @@ _AFTER_REQUIRED_ELEMENTS = (
 
 
 def render_audit_task(questions: Sequence[RuleQuestion]) -> str:
-    return _FRAMEWORK + REQUIRED_ELEMENTS + render_rule_questions(questions) + _AFTER_REQUIRED_ELEMENTS
+    return _FRAMEWORK + REQUIRED_ELEMENTS + ROS_AND_EXAM + render_rule_questions(questions) + _AFTER_REQUIRED_ELEMENTS
 
 
 AUDIT_TASK = render_audit_task(())

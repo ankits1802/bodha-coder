@@ -32,7 +32,7 @@ from app.ai.rule_questions import audit_answer_type, with_verified_rule_checks
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.12.5"
+PROMPT_VERSION = "2026.12.6"
 
 logger = logging.getLogger(__name__)
 

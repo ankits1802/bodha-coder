@@ -87,3 +87,11 @@ async def test_a_demo_read_without_questions_returns_no_rule_answers(client):
     report = (await review_note(client, replace(inputs(), rule_questions=()))).report
 
     assert report.audit is not None and report.audit.ruleChecks == []
+
+
+async def test_a_demo_read_judges_the_review_of_systems_and_the_exam(client):
+    audit = (await review_note(client, inputs())).report.audit
+
+    assert audit is not None and audit.reviewOfSystems is not None and audit.examination is not None
+    assert (audit.reviewOfSystems.systems, audit.reviewOfSystems.minimal) == ([], True)
+    assert audit.examination.systems == ["respiratory"]
