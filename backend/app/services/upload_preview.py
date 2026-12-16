@@ -92,6 +92,7 @@ async def preview_files(
         project_id,
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
+    await db.commit()
     answers = await _read(db, files, directory, readers, practice_id=actor.practice_id)
     pages = [_placement(file, answer, directory) for file, answer in zip(files, answers, strict=True)]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
@@ -118,7 +119,6 @@ async def _read(
     sent = [FileToRead(file.name, file.sha256, read) for file, read in zip(files, pages, strict=True)]
     lists = field_lists(directory.providers, directory.places, directory.payers)
     read = await read_files(db, readers.fields, practice_id, sent, lists, deadline=readers.deadline)
-    await db.commit()
     return [outcome.answer for outcome in read]
 
 

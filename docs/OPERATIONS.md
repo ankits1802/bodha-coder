@@ -920,6 +920,22 @@ is dropped and built again, and a valid one is kept. Its downgrade drops the ind
 `SELECT indisvalid, pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid =
 'ix_suggestions_analysis_kind'::regclass`.
 
+## Migration 0059: spend only grows
+
+0059 takes `input_tokens`, `output_tokens`, `cost_microusd` and `price_snapshot` out of the `bodha_write_once`
+trigger on `analyses` (`CREATE OR REPLACE TRIGGER`, the other columns, `model` among them, stay written once) and
+guards them with a new trigger, `bodha_spend_only_grows`: once set, the counts and the cost never go down or back to
+null, and the price snapshot keeps every model and price it holds and may only gain models. A read that failed after
+the model was paid records that spend on its analysis; before 0059 the attempt that then succeeded could not add to
+it, and the read failed for good with "Something went wrong while reading this note (...)" while the worker logged
+"analysis … failed unexpectedly" with "bodha: analyses.input_tokens is written once". It runs in one transaction
+under a 30-second lock timeout, changes no row and no grant, and follows 0058. Its downgrade puts the four columns
+back under `bodha_write_once` and drops the new trigger and its function.
+
+Reads that failed this way before the release stay failed; Read again on the failed notes
+(`review_actions.retry_failed`) reads them once more. To find them: `SELECT id, note_id, finished_at FROM analyses
+WHERE status = 'failed' AND input_tokens IS NOT NULL AND error LIKE 'Something went wrong while reading this note%'`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

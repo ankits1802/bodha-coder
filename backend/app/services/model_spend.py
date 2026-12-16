@@ -21,7 +21,7 @@ async def add_spend(
     added = costing.microusd if costing is not None else 0
     if costing is not None:
         analysis.cost_microusd = (analysis.cost_microusd or 0) + costing.microusd
-        analysis.price_snapshot = {**(analysis.price_snapshot or {}), **costing.snapshot}
+        analysis.price_snapshot = {**costing.snapshot, **(analysis.price_snapshot or {})}
     await alert_if_costly(db, note, analysis, added=added)
 
 

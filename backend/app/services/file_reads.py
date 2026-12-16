@@ -22,6 +22,7 @@ from app.ai.file_fields import (
     request_key,
 )
 from app.core.config import BACKGROUND_MODEL_SECONDS, get_settings
+from app.core.db import side_session
 from app.core.deadlines import Deadline
 from app.core.model_prices import PriceBook
 from app.models import Note, Practice
@@ -128,12 +129,12 @@ async def read_files(
     requests = [file_fields_request(text, lists) for text in texts]
     keys = [(file.sha256, request_key(request, reader.model)) for file, request in zip(files, requests, strict=True)]
     known = await _cached(db, practice_id, set(keys))
+    await db.commit()
     wanted = {key: index for index, key in enumerate(keys) if key not in known}
     gate = _gate(deadline)
     asked = await asyncio.gather(*(_ask(reader, gate, requests[index], texts[index]) for index in wanted.values()))
     fresh = dict(zip(wanted, asked, strict=True))
-    for key in wanted:
-        _record(db, reader.prices, (practice_id, key[0], key[1]), fresh[key])
+    await _keep_spend(db, reader.prices, practice_id, fresh)
     return [ReadOutcome(known[key], ANSWERED) if key in known else _outcome(fresh[key]) for key in keys]
 
 
@@ -282,9 +283,18 @@ def _outcome(asked: _Asked) -> ReadOutcome:
     return ReadOutcome(asked.answer, asked.state)
 
 
-def _record(db: AsyncSession, prices: PriceBook, keys: tuple[str, str, str], asked: _Asked) -> None:
-    if not asked.replies:
+async def _keep_spend(
+    db: AsyncSession, prices: PriceBook, practice_id: str, fresh: dict[tuple[str, str], _Asked]
+) -> None:
+    rows = [_row(prices, (practice_id, *key), asked) for key, asked in fresh.items() if asked.replies]
+    if not rows:
         return
+    async with side_session(db) as spend:
+        spend.add_all(rows)
+        await spend.commit()
+
+
+def _row(prices: PriceBook, keys: tuple[str, str, str], asked: _Asked) -> FileRead:
     practice_id, file_sha256, request_sha256 = keys
     costing = prices.costing(asked.replies)
     row = FileRead(
@@ -300,4 +310,4 @@ def _record(db: AsyncSession, prices: PriceBook, keys: tuple[str, str, str], ask
     )
     if asked.answer is not None:
         row.answer = asked.answer.model_dump(mode="json")
-    db.add(row)
+    return row

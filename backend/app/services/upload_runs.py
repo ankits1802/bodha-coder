@@ -36,6 +36,7 @@ __all__ = [
     "in_batch",
     "may_rename",
     "practice_run",
+    "refuse_other_run",
     "rename_run",
     "run_day",
     "run_of_batch",
@@ -75,9 +76,15 @@ async def upload_run(db: AsyncSession, owner: RunOwner, client_run: str | None) 
     }
     await db.execute(insert(UploadRun).values(**values).on_conflict_do_nothing(index_elements=["id"]))
     held = await db.scalar(select(UploadRun).where(UploadRun.id == run_id))
-    if held is None or _owner_of(held) != owner or held.channel != UPLOAD_CHANNEL:
+    if held is None or not _upload_of(held, owner):
         raise Invalid(NOT_THIS_UPLOAD)
     return run_id
+
+
+async def refuse_other_run(db: AsyncSession, owner: RunOwner, client_run: str | None) -> None:
+    held = await db.scalar(select(UploadRun).where(UploadRun.id == client_run)) if client_run else None
+    if held is not None and not _upload_of(held, owner):
+        raise Invalid(NOT_THIS_UPLOAD)
 
 
 async def system_run(db: AsyncSession, practice: Practice, channel: str) -> str:
@@ -215,3 +222,7 @@ def _owner_of(run: UploadRun) -> RunOwner | None:
     if run.created_by is None:
         return None
     return RunOwner(run.practice_id, run.created_by, run.project_id)
+
+
+def _upload_of(run: UploadRun, owner: RunOwner) -> bool:
+    return _owner_of(run) == owner and run.channel == UPLOAD_CHANNEL

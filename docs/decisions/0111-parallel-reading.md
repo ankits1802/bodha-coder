@@ -306,3 +306,5 @@ A review of this record on 13 December found the following. Each is fixed with a
 The reader scales between 0 and `reader_max` tasks on the queue instead of running one task, `reader_count` is gone,
 and the worker and the reader run on Fargate Spot. The connection budget above is unchanged at one reader; `reader_max`
 checks it against `database_max_connections`.
+
+Amendment (2026-12-17): the reads of a note's fields this read makes, before the review and from a kept transcription after it, hold no connection either: `file_reads.read_files` commits before it asks and keeps what each call spent in a session of its own ([0135](0135-gemini-reads-upload-fields.md)).
