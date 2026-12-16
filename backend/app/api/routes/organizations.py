@@ -13,7 +13,7 @@ from app.api.routes.billing import INSIGHT_PERIODS
 from app.api.service_bodies import PaymentChoiceBody, PayPalReturnBody
 from app.api.wiring import BillingProviders, Mail
 from app.core.deps import Actor, Db, current_actor, session_actor
-from app.core.errors import Invalid
+from app.core.errors import Invalid, Unauthorized
 from app.models import Organization
 from app.services import (
     organization_insights,
@@ -25,6 +25,7 @@ from app.services import (
 )
 
 router = APIRouter(prefix="/organizations/{organization_id}", tags=["organizations"], route_class=ExactRoute)
+TWO_STEP_FIRST = "sign in again with two-step verification"
 
 
 @dataclass(frozen=True)
@@ -36,13 +37,20 @@ class OrganizationSession:
 async def _organization_admin(
     organization_id: str, db: Db, actor: Annotated[Actor, Depends(current_actor)]
 ) -> OrganizationSession:
-    return OrganizationSession(actor, await organizations.organization_admin(db, actor.user, organization_id))
+    return await _administered(db, actor, organization_id)
 
 
 async def _billing_admin(
     organization_id: str, db: Db, actor: Annotated[Actor, Depends(session_actor)]
 ) -> OrganizationSession:
-    return OrganizationSession(actor, await organizations.organization_admin(db, actor.user, organization_id))
+    return await _administered(db, actor, organization_id)
+
+
+async def _administered(db: Db, actor: Actor, organization_id: str) -> OrganizationSession:
+    organization = await organizations.organization_admin(db, actor.user, organization_id)
+    if not actor.two_step:
+        raise Unauthorized(TWO_STEP_FIRST)
+    return OrganizationSession(actor, organization)
 
 
 OrganizationAdmin = Annotated[OrganizationSession, Depends(_organization_admin)]

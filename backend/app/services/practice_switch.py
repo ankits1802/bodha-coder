@@ -36,7 +36,8 @@ async def switch_practice(
     user.last_practice_id = practice_id
     await record_auth_event(db, "practice_switched", user, AuthEventFacts(client, practice_id=practice_id))
     await db.commit()
-    return Tokens(access_token_for(user, standing, signed_in_at=session.created_at), rotated, user, standing)
+    access = access_token_for(user, standing, signed_in_at=session.created_at, session_id=session.id)
+    return Tokens(access, rotated, user, standing)
 
 
 async def _current_session(db: AsyncSession, user: User, refresh: str | None) -> Session:

@@ -1,4 +1,4 @@
-from tests.api.organization_helpers import Group, organization_of_two
+from tests.api.organization_helpers import Group, organization_of_two, organization_path
 from tests.builders import PASSWORD, invite_member, sign_in
 
 OFFICE = "dana@lakeside.example.com"
@@ -33,3 +33,14 @@ async def test_a_session_without_two_step_is_not_renewed_once_its_person_becomes
     refreshed = await harness.client.post("/api/auth/refresh")
 
     assert (refreshed.status_code, refreshed.json()["message"]) == (401, "sign in again")
+
+
+async def test_organization_pages_need_a_session_that_passed_two_step(harness):
+    group = await organization_of_two(harness)
+    await invite_member(harness, group.lakeside, name="Dana Ruiz", email=OFFICE, role="viewer")
+    dana = await sign_in(harness.client, OFFICE)
+    await appoint(harness, group)
+
+    for path in (organization_path(group), organization_path(group, "/plan")):
+        opened = await harness.client.get(path, headers=dana)
+        assert (opened.status_code, opened.json()["message"]) == (401, "sign in again with two-step verification")

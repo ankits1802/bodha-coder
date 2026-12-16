@@ -24,6 +24,7 @@ from app.models import (
     Practice,
     PracticeMembership,
     Provider,
+    Session,
     User,
     utcnow,
 )
@@ -41,6 +42,7 @@ PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
 ROLE_CLAIM = "rol"
 SIGNED_IN_CLAIM = "sin"
+SESSION_CLAIM = "sid"
 PROVIDER_SESSION_LIMIT = timedelta(hours=12)
 SIGN_IN_AGAIN_TO_SIGN = "sign in again before signing: your sign-in is more than 12 hours old"
 
@@ -57,6 +59,7 @@ class Actor:
     billing_only_since: date | None = None
     membership: PracticeMembership | None = None
     signed_in_at: datetime | None = None
+    two_step: bool = False
 
     @property
     def role(self) -> str:
@@ -242,6 +245,7 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
         raise Unauthorized(SESSION_ENDED)
     if user.realm not in request_site(request).realms:
         raise Unauthorized(SESSION_ENDED)
+    session = await _live_session(db, user, claims)
     access = await practice_access(db, user, claims.get(PRACTICE_CLAIM))
     if access.role != claims.get(ROLE_CLAIM):
         raise Unauthorized(SESSION_ENDED)
@@ -252,7 +256,22 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
     ip = request.client.host if request.client else None
     since = billing_only_since(access.role, access.practice)
     agent = request.headers.get("user-agent")
-    return Actor(user, access.practice, ip, agent, since, access.membership, _signed_in_at(claims))
+    two_step = user.mfa_enabled or session.idp_two_step
+    return Actor(user, access.practice, ip, agent, since, access.membership, _signed_in_at(claims), two_step)
+
+
+async def _live_session(db: AsyncSession, user: User, claims: dict[str, object]) -> Session:
+    session_id = claims.get(SESSION_CLAIM)
+    session = await db.get(Session, session_id) if isinstance(session_id, str) else None
+    if (
+        session is None
+        or session.user_id != user.id
+        or session.revoked_at is not None
+        or session.expires_at < utcnow()
+        or session.practice_id != claims.get(PRACTICE_CLAIM)
+    ):
+        raise Unauthorized(SESSION_ENDED)
+    return session
 
 
 def _signed_in_at(claims: dict[str, object]) -> datetime | None:

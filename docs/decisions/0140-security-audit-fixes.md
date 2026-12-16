@@ -58,8 +58,20 @@ practice a session lands in: `services.two_step.two_step_required` is true for H
 `mfa_roles`, and any person with a live admin membership of an active organization. Sign-in asks for the code (or
 its setup) when it is true and the person has not passed two-step; a refresh of a session that passed neither
 Bodha's two-step nor the identity provider's (`idp_two_step`) answers 401 "sign in again"; a practice switch asks
-for the code. A person made an organization admin during a session without two-step keeps it at most until the
-next refresh, 15 minutes.
+for the code. The organization routes (`_organization_admin`, `_billing_admin`, and through them the
+organization's single sign-on and domain routes) also refuse, with 401 "sign in again with two-step verification",
+a session that passed neither, so a person made an organization admin during such a session cannot use the role
+before signing in again.
+
+### Access tokens are bound to their session
+
+An access token now carries its session's id (`sid`). `core.deps.session_actor` reads that session by primary key
+on every request, one more lookup beside the account and membership it already read, and answers 401 when the
+session is missing, signed out, revoked, expired, of another person, or now holds another practice than the token
+names. A tab whose session another tab switched to another practice, or signed out, can no longer act until it
+refreshes; what the refreshed tab then shows is the browser's part. `Actor.two_step` records whether the session
+passed two-step (`users.mfa_enabled`, or `sessions.idp_two_step`). Tokens issued before this change carry no
+session and answer 401 once, after which the client refreshes as it does when a token expires.
 
 ## Consequences
 
@@ -71,6 +83,6 @@ next refresh, 15 minutes.
 
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
 `backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
-`practice_switch.py`.
+`practice_switch.py`, `backend/app/api/routes/organizations.py`.
 Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
-`test_organization_admin_two_step.py`.
+`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`.

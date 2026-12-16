@@ -865,10 +865,14 @@ Decisions: [0015](decisions/0015-assignment-digests-and-provider-switch.md),
 
 ## Security
 
-Access tokens live in memory and carry a version, the active practice and the role in it; a password
-set or a two-step reset bumps the version and revokes refresh sessions, and every request re-reads the
-membership, so a block or removal in one practice ends access there at once and a role change answers
-401 until the client refreshes. Refresh tokens rotate on every use,
+Access tokens live in memory and carry a version, the active practice, the role in it and the session
+(`sid`); a password set or a two-step reset bumps the version and revokes refresh sessions, and every
+request re-reads the membership and the session by primary key, so a block or removal in one practice
+ends access there at once, a role change answers 401 until the client refreshes, and a token whose
+session was signed out, revoked or moved to another practice (a switch in another tab) answers 401 at
+once ([0140](decisions/0140-security-audit-fixes.md)). The organization routes also need a session that
+passed two-step, Bodha's or the identity provider's (`Actor.two_step`), else 401 "sign in again with
+two-step verification". Refresh tokens rotate on every use,
 are stored hashed, and expire after 7 days unused (`SESSION_IDLE_MINUTES`) or 30 days in all (`REFRESH_TOKEN_DAYS`); the browser signs out after the practice's chosen inactivity, 15 minutes to 7 days (7 days by default and for HQ; [0063](decisions/0063-longer-sign-in.md)); each answer to a request of an upload being sent or a page one being read counts as use (`WORKING_EVENT`, [0101](decisions/0101-large-uploads.md)). Two-step verification (TOTP) is required for HQ and
 for the roles each practice chooses (admins, compliance and providers by default, `practices.mfa_roles`). The sign-in hand-off to two-step lasts 5 minutes, or 15 while two-step is being set up; each sign-in attempt carries its own `attempt` value, and `core.security.mfa_setup_secret` derives the setup secret from that hand-off, so reopening the setup step shows the same QR code and a new sign-in a new one ([0087](decisions/0087-wider-screens-and-quicker-setup.md)). Every route states the roles it accepts; every practice query
 filters by the caller's practice. Route guards name staff roles (`core.roles.STAFF_ROLES` and narrower groups); a provider account reaches only its notes, its inbox and its own account ([0089](decisions/0089-provider-accounts.md)). Provider link sessions are a separate token type for one provider at one practice and the link they came from, valid two hours and renewed while the provider works, for at most 12 hours after the code.
