@@ -23,6 +23,7 @@ from app.api.responses.work import (
     TodayFigures,
     TodaySummary,
 )
+from app.api.search_bodies import TextSearchBody
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
 from app.core.plurals import counted
@@ -149,9 +150,9 @@ async def delete_view(view_id: str, db: Db, actor: Reader) -> None:
     await queue_views.delete_view(db, actor, view_id)
 
 
-@router.get("/search", response_model=SearchResults)
-async def find_notes(db: Db, actor: Reader, q: Annotated[str, Query(max_length=200)]) -> dict[str, Any]:
-    return {"items": await search_notes(db, actor, q), "limit": SEARCH_LIMIT}
+@router.post("/search", response_model=SearchResults)
+async def find_notes(body: TextSearchBody, db: Db, actor: Reader) -> dict[str, Any]:
+    return {"items": await search_notes(db, actor, body.q), "limit": SEARCH_LIMIT}
 
 
 @router.get("/compliance", response_model=ComplianceList)

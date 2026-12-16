@@ -39,7 +39,7 @@ STAFF_ROUTES = (
     ("GET", "/api/compliance"),
     ("GET", "/api/access-log"),
     ("GET", "/api/rounds/level_correct"),
-    ("GET", "/api/search"),
+    ("POST", "/api/search"),
     ("GET", "/api/auth/preferences"),
 )
 

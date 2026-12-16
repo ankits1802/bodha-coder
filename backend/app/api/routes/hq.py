@@ -33,6 +33,7 @@ from app.api.responses.hq import (
     PracticePurged,
     Renewal,
 )
+from app.api.search_bodies import TextSearchBody
 from app.api.service_bodies import ServiceTierBody
 from app.api.wiring import Mail, Store, client_of
 from app.core.deps import Actor, Db, require
@@ -77,9 +78,9 @@ async def practice_people(practice_id: str, db: Db, actor: HqActor) -> list[dict
     return await hq_practice.practice_people(db, practice_id)
 
 
-@router.get("/hq/search", response_model=HqSearchResults)
-async def search(db: Db, actor: HqActor, q: Annotated[str, Query(max_length=200)]) -> dict[str, Any]:
-    return await hq_practice.hq_search(db, q)
+@router.post("/hq/search", response_model=HqSearchResults)
+async def search(body: TextSearchBody, db: Db, actor: HqActor) -> dict[str, Any]:
+    return await hq_practice.hq_search(db, body.q)
 
 
 @router.post("/hq/practices", response_model=Created)

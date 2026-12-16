@@ -112,7 +112,6 @@ class FakeBodha:
             "/api/providers": self.providers,
             "/api/payers": self.payers,
             "/api/quality/eval-cases": {"items": [{"note_id": note_id} for note_id in sorted(self.marked)]},
-            "/api/search": {"items": self._search(request.url.params.get("q", ""))},
         }
         if method == "GET" and path in static:
             return httpx.Response(200, json=static[path])
@@ -128,6 +127,8 @@ class FakeBodha:
             return httpx.Response(200, json={"id": self.payers[-1]["id"]})
         if path == "/api/uploads":
             return self._upload(request)
+        if path == "/api/search":
+            return httpx.Response(200, json={"items": self._search(body["q"])})
         if path == "/api/quality/eval-cases":
             self.marked.add(body["note_id"])
             return httpx.Response(200, json={"id": "case-1", "note_id": body["note_id"]})

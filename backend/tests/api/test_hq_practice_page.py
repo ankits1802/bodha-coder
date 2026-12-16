@@ -65,8 +65,8 @@ async def test_search_finds_practices_by_name_and_people_by_email_with_every_pra
     pair = await two_practices(harness)
     hq = await hq_of(harness, pair.lakeside)
 
-    by_name = (await harness.client.get("/api/hq/search", headers=hq, params={"q": "river"})).json()
-    by_email = (await harness.client.get("/api/hq/search", headers=hq, params={"q": "sam@lake"})).json()
+    by_name = (await harness.client.post("/api/hq/search", headers=hq, json={"q": "river"})).json()
+    by_email = (await harness.client.post("/api/hq/search", headers=hq, json={"q": "sam@lake"})).json()
 
     assert [(row["id"], row["name"], row["status"]) for row in by_name["practices"]] == [
         (pair.riverbend.id, "Riverbend", "active")
@@ -89,11 +89,13 @@ async def test_search_escapes_wildcards_leaves_out_hq_accounts_and_is_for_hq_onl
     practice = await practice_with_provider(harness)
     hq = await hq_of(harness, practice)
 
-    wildcards = (await harness.client.get("/api/hq/search", headers=hq, params={"q": "%%"})).json()
-    hq_accounts = (await harness.client.get("/api/hq/search", headers=hq, params={"q": "hq-admin"})).json()
-    short = await harness.client.get("/api/hq/search", headers=hq, params={"q": "l"})
-    practice_side = await harness.client.get("/api/hq/search", headers=practice.admin, params={"q": "lake"})
+    wildcards = (await harness.client.post("/api/hq/search", headers=hq, json={"q": "%%"})).json()
+    hq_accounts = (await harness.client.post("/api/hq/search", headers=hq, json={"q": "hq-admin"})).json()
+    short = await harness.client.post("/api/hq/search", headers=hq, json={"q": "l"})
+    practice_side = await harness.client.post("/api/hq/search", headers=practice.admin, json={"q": "lake"})
 
     assert (wildcards["practices"], wildcards["people"]) == ([], [])
     assert hq_accounts["people"] == []
     assert (short.status_code, practice_side.status_code) == (422, 403)
+    in_address = await harness.client.get("/api/hq/search", headers=hq, params={"q": "lake"})
+    assert in_address.status_code == 405

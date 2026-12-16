@@ -35,7 +35,7 @@ async def test_hq_lists_an_organization_with_its_practices_admins_and_plan(harne
     rows = (await harness.client.get("/api/hq/organizations", headers=group.hq)).json()
     page = (await harness.client.get(f"/api/hq/organizations/{group.id}", headers=group.hq)).json()
     practices = {row["id"]: row for row in (await harness.client.get("/api/hq/practices", headers=group.hq)).json()}
-    found = (await harness.client.get("/api/hq/search", headers=group.hq, params={"q": "acme"})).json()
+    found = (await harness.client.post("/api/hq/search", headers=group.hq, json={"q": "acme"})).json()
 
     assert [(row["name"], row["practices"], row["combined_practices"], row["admins"]) for row in rows] == [
         (GROUP_NAME, 2, 1, 1)
