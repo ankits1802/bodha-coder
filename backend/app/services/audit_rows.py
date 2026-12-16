@@ -6,18 +6,20 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    ARRAY,
     ColumnElement,
+    Integer,
     Select,
+    String,
+    Subquery,
     and_,
     case,
-    column,
-    exists,
+    cast,
     func,
     literal,
     select,
-    true,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.selectable import CTE
@@ -27,8 +29,9 @@ from app.codes.em import EM_FAMILIES
 from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
 from app.models.quality import AuditCoderLevel
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.services.audit_prices import level_price, price_table, priced_on
-from app.services.audit_verdicts import audited_level
+from app.models.tables import AUDITED
+from app.services.audit_prices import price_match, price_table, priced_on
+from app.services.audit_verdicts import latest_visit_codes
 from app.services.estimates import estimate_difference
 from app.services.finding import VISIT_KIND
 from app.services.same_visits import READ_STATUSES
@@ -54,6 +57,8 @@ SUPPORTED_ACTIONS = ("lower", "raise", "replace", "add")
 BILLED = "billed"
 FAILED = "failed"
 MATERIALIZED = "MATERIALIZED"
+SCOPE, PLACE_TABLE, CODES = "audit_scope", "em_places", "codes"
+EM_LINE = "$[*] ? (@.code == $codes[*])"
 EM_CODES = tuple(sorted(level.code for family in EM_FAMILIES for level in family.levels))
 VISIT = and_(Suggestion.analysis_id == Note.current_analysis_id, Suggestion.kind == VISIT_KIND)
 EM_PLACES = {level.code: (family.id, index) for family in EM_FAMILIES for index, level in enumerate(family.levels)}
@@ -115,39 +120,50 @@ def level_difference(billed: str | None, bodha: str | None, place_code: str, day
 
 def audit_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
     base = _base_rows(*conditions).cte().prefix_with(MATERIALIZED)
-    return select(*base.c, _outcome_of(base).label("outcome"))
+    places, prices = _em_places(), price_table()
+    audited, billed = places.alias("audited_place"), places.alias("billed_place")
+    audited_price, billed_price = prices.alias("audited_price"), prices.alias("billed_price")
+    place, day = base.c.place_code, base.c.service_date
+    levels = (
+        base.outerjoin(audited, audited.c.code == base.c.audited)
+        .outerjoin(billed, billed.c.code == base.c.billed)
+        .outerjoin(audited_price, price_match(audited_price, base.c.audited, place, day))
+        .outerjoin(billed_price, price_match(billed_price, base.c.billed, place, day))
+    )
+    outcome = _outcome_of(base, (audited, billed), audited_price.c.amount - billed_price.c.amount)
+    return select(*base.c, outcome.label("outcome")).select_from(levels)
 
 
-def _outcome_of(base: CTE) -> Any:
+def _outcome_of(base: CTE, places: tuple[CTE, CTE], gain: ColumnElement[Decimal]) -> Any:
+    audited_place, billed_place = places
     group, billed, bodha, audited = base.c.level_group, base.c.billed, base.c.bodha, base.c.audited
-    same = _em_family(audited) == _em_family(billed)
+    same = audited_place.c.family == billed_place.c.family
     return case(
         (audited.is_(None), group),
-        (and_(same, _em_rank(audited) == _em_rank(billed)), literal(LEVEL_CORRECT)),
-        (and_(same, _em_rank(audited) < _em_rank(billed)), literal(BILLED_HIGHER)),
+        (and_(same, audited_place.c.rank == billed_place.c.rank), literal(LEVEL_CORRECT)),
+        (and_(same, audited_place.c.rank < billed_place.c.rank), literal(BILLED_HIGHER)),
         (same, literal(BILLED_LOWER)),
         (billed.is_(None), literal(BILLED_LOWER)),
         (audited == bodha, group),
-        (_gain(base) > 0, literal(BILLED_LOWER)),
+        (gain > 0, literal(BILLED_LOWER)),
         else_=literal(BILLED_HIGHER),
     )
 
 
-def _gain(base: CTE) -> ColumnElement[Decimal]:
-    prices = price_table()
-    place, day = base.c.place_code, base.c.service_date
-    return level_price(prices, base.c.audited, place, day) - level_price(prices, base.c.billed, place, day)
-
-
-def _em_family(code: ColumnElement) -> Any:
-    return case(*((code == item, literal(place[0])) for item, place in EM_PLACES.items()), else_=None)
-
-
-def _em_rank(code: ColumnElement) -> Any:
-    return case(*((code == item, literal(place[1])) for item, place in EM_PLACES.items()), else_=None)
+def _em_places() -> CTE:
+    codes = sorted(EM_PLACES)
+    return select(
+        func.unnest(literal(codes, ARRAY(String))).label("code"),
+        func.unnest(literal([EM_PLACES[code][0] for code in codes], ARRAY(String))).label("family"),
+        func.unnest(literal([EM_PLACES[code][1] for code in codes], ARRAY(Integer))).label("rank"),
+    ).cte(PLACE_TABLE)
 
 
 def _base_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
+    chosen = (Note.project_id.is_not(None), Note.status != VOIDED, *conditions)
+    scope = select(Note.id, Note.project_id, Note.status, Note.current_analysis_id).where(*chosen).cte(SCOPE)
+    billed_set, coder, modifier = _latest_billed_sets(scope), _latest_coder_levels(scope), _modifier_added(scope)
+    verdict = latest_visit_codes(select(scope.c.id).where(scope.c.status == AUDITED))
     return (
         select(
             Note.id.label("note_id"),
@@ -159,16 +175,20 @@ def _base_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
             Note.level_group,
             Note.place_code,
             Note.current_analysis_id.label("analysis_id"),
-            func.coalesce(Suggestion.code_before, _uploaded_level()).label("billed"),
+            func.coalesce(Suggestion.code_before, _first_em_code(billed_set.c.codes)).label("billed"),
             bodha_level().label("bodha"),
-            _coder_level().label("coder"),
+            coder.c.code.label("coder"),
             and_(Note.status.in_(READ_STATUSES), Note.current_analysis_id.is_not(None)).label("read"),
-            audited_level().label("audited"),
-            _modifier_missing().label("modifier_missing"),
+            case((Note.status == AUDITED, verdict.c.visit_code), else_=None).label("audited"),
+            modifier.c.analysis_id.is_not(None).label("modifier_missing"),
             Note.project_id,
         )
         .outerjoin(Suggestion, VISIT)
-        .where(Note.project_id.is_not(None), Note.status != VOIDED, *conditions)
+        .outerjoin(billed_set, billed_set.c.note_id == Note.id)
+        .outerjoin(coder, coder.c.note_id == Note.id)
+        .outerjoin(verdict, verdict.c.note_id == Note.id)
+        .outerjoin(modifier, modifier.c.analysis_id == Note.current_analysis_id)
+        .where(*chosen)
     )
 
 
@@ -229,49 +249,40 @@ def bodha_level() -> ColumnElement[str | None]:
     )
 
 
-def _modifier_missing() -> ColumnElement[bool]:
+def _modifier_added(scope: CTE) -> Subquery:
     added = aliased(Suggestion, name="modifier_finding")
-    found = exists().where(
-        added.analysis_id == Note.current_analysis_id,
-        added.kind == MODIFIER_KIND,
-        added.action == ADD,
-    )
-    return found.correlate(Note)
-
-
-def _coder_level() -> ColumnElement[str | None]:
     return (
-        select(AuditCoderLevel.code)
-        .where(AuditCoderLevel.project_id == Note.project_id, AuditCoderLevel.note_id == Note.id)
-        .order_by(AuditCoderLevel.created_at.desc(), AuditCoderLevel.id.desc())
-        .limit(1)
-        .correlate(Note)
-        .scalar_subquery()
+        select(added.analysis_id)
+        .where(
+            added.kind == MODIFIER_KIND, added.action == ADD, added.analysis_id.in_(select(scope.c.current_analysis_id))
+        )
+        .distinct()
+        .subquery("modifier_added")
     )
 
 
-def _uploaded_level() -> ColumnElement[str | None]:
-    latest = aliased(CodeSet)
-    newest = (
-        select(func.max(latest.revision))
-        .where(latest.note_id == Note.id, latest.kind == BILLED)
-        .correlate(Note)
-        .scalar_subquery()
-    )
-    line = (
-        func.jsonb_array_elements(CodeSet.codes)
-        .table_valued(column("value", JSONB), with_ordinality="position")
-        .render_derived(name="billed_line")
-        .lateral()
-    )
-    code = line.c.value["code"].astext
+def _latest_coder_levels(scope: CTE) -> Subquery:
+    in_project = and_(scope.c.id == AuditCoderLevel.note_id, scope.c.project_id == AuditCoderLevel.project_id)
     return (
-        select(code)
-        .select_from(CodeSet)
-        .join(line, true())
-        .where(CodeSet.note_id == Note.id, CodeSet.kind == BILLED, CodeSet.revision == newest, code.in_(EM_CODES))
-        .order_by(line.c.position)
-        .limit(1)
-        .correlate(Note)
-        .scalar_subquery()
+        select(AuditCoderLevel.note_id, AuditCoderLevel.code)
+        .join(scope, in_project)
+        .order_by(AuditCoderLevel.note_id, AuditCoderLevel.created_at.desc(), AuditCoderLevel.id.desc())
+        .distinct(AuditCoderLevel.note_id)
+        .subquery("coder_level")
     )
+
+
+def _latest_billed_sets(scope: CTE) -> Subquery:
+    return (
+        select(CodeSet.note_id, CodeSet.codes)
+        .where(CodeSet.kind == BILLED, CodeSet.note_id.in_(select(scope.c.id)))
+        .order_by(CodeSet.note_id, CodeSet.revision.desc())
+        .distinct(CodeSet.note_id)
+        .subquery("billed_set")
+    )
+
+
+def _first_em_code(codes: ColumnElement[Any]) -> ColumnElement[str | None]:
+    wanted = func.jsonb_build_object(CODES, literal(EM_CODES, ARRAY(String)))
+    line = func.jsonb_path_query_first(codes, cast(literal(EM_LINE), JSONPATH), wanted, type_=JSONB)
+    return line["code"].astext

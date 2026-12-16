@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, case, select
+from sqlalchemy import Select, Subquery, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, format_code_list
@@ -22,9 +22,9 @@ __all__ = [
     "AUDITED_HEADLINE",
     "NOT_AN_AUDIT_NOTE",
     "Verdict",
-    "audited_level",
     "current_verdict",
     "latest_verdicts",
+    "latest_visit_codes",
     "record_verdict",
     "verdict_detail",
     "verdict_view",
@@ -35,6 +35,7 @@ AUDITED_HEADLINE = "Audited"
 AUDITED_ACTION = "confirmed audit level"
 NOT_AN_AUDIT_NOTE = "only a note of a bulk audit takes an audit verdict"
 DETAIL_LENGTH = 300
+LATEST_VERDICT = "latest_verdict"
 
 
 @dataclass(frozen=True)
@@ -106,13 +107,11 @@ def verdict_view(row: AuditVerdict) -> dict[str, Any]:
     }
 
 
-def audited_level() -> ColumnElement[str | None]:
-    latest = (
-        select(AuditVerdict.visit_code)
-        .where(AuditVerdict.note_id == Note.id)
-        .order_by(AuditVerdict.created_at.desc(), AuditVerdict.id.desc())
-        .limit(1)
-        .correlate(Note)
-        .scalar_subquery()
+def latest_visit_codes(note_ids: Select[tuple[str]]) -> Subquery:
+    return (
+        select(AuditVerdict.note_id, AuditVerdict.visit_code)
+        .where(AuditVerdict.note_id.in_(note_ids))
+        .order_by(AuditVerdict.note_id, AuditVerdict.created_at.desc(), AuditVerdict.id.desc())
+        .distinct(AuditVerdict.note_id)
+        .subquery(LATEST_VERDICT)
     )
-    return case((Note.status == AUDITED, latest), else_=None)

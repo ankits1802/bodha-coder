@@ -19,7 +19,7 @@ from app.codes.fees import (
     fee_schedule_for,
 )
 
-__all__ = ["EmPrice", "em_prices", "level_price", "price_days", "price_table", "priced_on"]
+__all__ = ["EmPrice", "em_prices", "price_days", "price_match", "price_table", "priced_on"]
 
 SETTINGS: tuple[RateSetting, ...] = ("facility", "non_facility")
 EM_CODES = tuple(sorted(level.code for family in EM_FAMILIES for level in family.levels))
@@ -69,13 +69,12 @@ def price_table() -> CTE:
     ).cte(PRICE_TABLE)
 
 
-def level_price(
+def price_match(
     prices: CTE, code: ColumnElement[str | None], place_code: ColumnElement[str], service_date: ColumnElement[date]
-) -> ColumnElement[Decimal | None]:
-    found = select(prices.c.amount).where(
+) -> ColumnElement[bool]:
+    return and_(
         prices.c.code == code, prices.c.setting == _setting(place_code), prices.c.day == priced_on(service_date)
     )
-    return found.scalar_subquery()
 
 
 def _setting(place_code: ColumnElement[str]) -> ColumnElement[str | None]:
