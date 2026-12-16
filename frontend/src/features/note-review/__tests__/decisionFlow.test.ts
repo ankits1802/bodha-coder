@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QueuePage, QueueRow } from "@/lib/api/types";
-import { choiceFor, nextInOrder, shownChoice, stepInOrder, withChoice } from "../decisionFlow";
+import { choiceFor, nextInOrder, shownChoice, stepInOrder, withChoices } from "../decisionFlow";
 import { currentFindingKey } from "../useFindingFocus";
 import { neighboursIn, parseScope, withoutNote } from "../useNoteData";
 import { finding, noteDetail, queueTotals } from "./fixtures";
@@ -64,7 +64,7 @@ describe("choices from the keyboard", () => {
 
   it("shows a choice at once without touching the other findings", () => {
     const detail = noteDetail(FINDINGS);
-    const changed = withChoice(detail, "em", "keep");
+    const changed = withChoices(detail, { em: "keep" });
     expect(changed.findings.map((item) => item.choice)).toEqual(["add", "ask", "keep", "keep"]);
     expect(changed.findings[3]?.decided).toBe(true);
     expect(detail.findings[3]?.choice).toBe("accept");
@@ -73,7 +73,7 @@ describe("choices from the keyboard", () => {
   it("shows no choice on a finding compliance sent back until it is decided again", () => {
     const returned = finding({ ...EM, decide_again: true });
     expect(shownChoice(returned)).toBeNull();
-    const decided = withChoice(noteDetail([returned]), "em", "accept").findings[0];
+    const decided = withChoices(noteDetail([returned]), { em: "accept" }).findings[0];
     expect(decided && shownChoice(decided)).toBe("accept");
   });
 });

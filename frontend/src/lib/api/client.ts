@@ -1,4 +1,4 @@
-import { reloadPage } from "@/lib/openPage";
+import { reloadPage, replacePage } from "@/lib/openPage";
 import { clearSession, getAccessToken, getSession, keyOf, sameKey, setSession } from "@/lib/session/store";
 import { oneTabAtATime } from "@/lib/session/tabs";
 import { ApiError, errorFromResponse } from "./errors";
@@ -39,15 +39,8 @@ export function signInReturningHere(): string {
   return here.startsWith(SIGN_IN_PATH) || here === "/" ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(here)}`;
 }
 
-let sessionEndedHandler: () => void = () => {
-  window.location.replace(signInReturningHere());
-};
 let refreshing: Promise<boolean> | null = null;
 let scopedSignal: AbortSignal | undefined;
-
-export function onSessionEnded(handler: () => void): void {
-  sessionEndedHandler = handler;
-}
 
 export function withAbortSignal<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
   const outer = scopedSignal;
@@ -61,7 +54,7 @@ export function withAbortSignal<T>(signal: AbortSignal, start: () => Promise<T>)
 
 export function endSession(): void {
   clearSession();
-  sessionEndedHandler();
+  replacePage(signInReturningHere());
 }
 
 export function urlFor(path: string, query?: Record<string, QueryValue>): string {

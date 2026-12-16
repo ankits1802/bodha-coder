@@ -14,8 +14,6 @@ import { containsQuote, type HighlightTone, type Mark } from "@/lib/highlight";
 import { REVIEW_TEXT } from "./strings";
 
 export const CODE_KINDS: readonly FindingKind[] = ["em", "modifier", "code_review", "diagnosis"];
-const CHANGE_KINDS: readonly FindingKind[] = ["em", "diagnosis", "code_review", "modifier"];
-const CHANGE_ACTIONS: readonly FindingAction[] = ["lower", "raise", "replace", "add", "remove", "review"];
 export const SEVERITY_ORDER = ["Critical", "High", "Medium", "Low"];
 export const COMPLIANCE_SEVERITY = "Critical";
 
@@ -92,10 +90,6 @@ export function isCodeFinding(finding: Finding): boolean {
   return CODE_KINDS.includes(finding.kind) && !isRiskFinding(finding);
 }
 
-export function suspectedConditions(findings: Finding[]): Finding[] {
-  return findings.filter((item) => item.key.startsWith(SUSPECTED_PREFIX));
-}
-
 export type RiskStatus = "captured" | "missed" | "unsupported";
 const RISK_STATUSES: readonly RiskStatus[] = ["captured", "missed", "unsupported"];
 
@@ -161,10 +155,6 @@ export function measureStatus(finding: Finding): MeasureStatus | null {
 
 export function isQuestion(finding: Finding): boolean {
   return finding.kind === "cdi_query" || (finding.kind === "diagnosis" && finding.action === "ask");
-}
-
-export function codeChangeCount(findings: Finding[]): number {
-  return findings.filter((item) => CHANGE_KINDS.includes(item.kind) && CHANGE_ACTIONS.includes(item.action)).length;
 }
 
 const SEVERITY_TONES: Record<string, StatusTone> = { Critical: "bad", High: "bad", Medium: "warn", Low: "neutral" };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeChangeCount, formatRiskScore, isCodeFinding, measureStatus, riskSummary, suspectedConditions } from "../findings";
+import { formatRiskScore, isCodeFinding, measureStatus, riskSummary } from "../findings";
 import { finding } from "./fixtures";
 
 const summary = finding({
@@ -40,23 +40,16 @@ describe("risk adjustment findings", () => {
     expect(riskSummary([modifier])).toBeNull();
   });
 
-  it("keeps risk items out of the Codes tab and lists suspected conditions apart", () => {
+  it("keeps risk items out of the Codes tab", () => {
     expect([summary, suspected, modifier, addOn].filter(isCodeFinding).map((item) => item.key)).toEqual([
       "modifier:25",
       "addon:96127",
     ]);
-    expect(suspectedConditions([summary, suspected]).map((item) => item.key)).toEqual(["hcc:N18.32"]);
   });
 
   it("writes scores with three decimals", () => {
     expect(formatRiskScore(0.5)).toBe("0.500");
     expect(formatRiskScore(null)).toBe("—");
-  });
-});
-
-describe("code changes", () => {
-  it("counts modifier and add-on suggestions", () => {
-    expect(codeChangeCount([modifier, addOn, summary])).toBe(2);
   });
 });
 

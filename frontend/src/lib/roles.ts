@@ -137,10 +137,6 @@ export function canSearchPlatform(user: SessionUser | null | undefined): boolean
   return user != null && canUse(user.role, "hq");
 }
 
-export function isOrganizationAdmin(user: SessionUser | null | undefined, organizationId: string): boolean {
-  return user?.organizations?.some((choice) => choice.id === organizationId) ?? false;
-}
-
 export function isOrganizationOnly(user: SessionUser): boolean {
   return user.role === "organization";
 }

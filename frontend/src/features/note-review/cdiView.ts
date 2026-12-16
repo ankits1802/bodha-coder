@@ -73,10 +73,6 @@ export function meatRows(findings: Finding[]): MeatRow[] {
   return rows.map((row) => ({ ...row, elements: row.elements ?? MEAT_ELEMENTS.map((name) => meatElement(name, null)) }));
 }
 
-export function hasRatedElements(elements: MeatElement[] | null): elements is MeatElement[] {
-  return elements !== null && elements.some((element) => element.state !== "unrated");
-}
-
 function priorityRank(finding: Finding): number {
   const at = SEVERITY_ORDER.indexOf(finding.severity ?? "");
   return at < 0 ? SEVERITY_ORDER.length : at;
@@ -99,8 +95,4 @@ const PRIORITY_TONES: Record<string, StatusTone> = { Critical: "bad", High: "bad
 
 export function priorityTone(priority: string | null): StatusTone {
   return (priority && PRIORITY_TONES[priority]) || "neutral";
-}
-
-export function meatMissed(rows: MeatRow[]): number {
-  return rows.filter((row) => row.state === "not_met").length;
 }

@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/lib/api/auth";
-import { onSessionEnded, request } from "@/lib/api/client";
+import { request } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { User } from "@/lib/api/types";
+import { replacePage } from "@/lib/openPage";
 import { clearSession, getAccessToken, setSession } from "@/lib/session/store";
 import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
+
+vi.mock("@/lib/openPage", () => ({ reloadPage: vi.fn(), replacePage: vi.fn() }));
 
 const coder: User = {
   id: "u1",
@@ -27,19 +30,19 @@ function authorizationOf(call: unknown[] | undefined): string | null {
 
 describe("API client session handling", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  const ended = vi.fn();
+  const ended = vi.mocked(replacePage);
 
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
     ended.mockReset();
-    onSessionEnded(ended);
     setSession({ access_token: "old-token", user: coder });
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
     clearSession();
+    window.history.replaceState(null, "", "/");
   });
 
   it("refreshes once on 401 and retries with the new token", async () => {
@@ -57,7 +60,8 @@ describe("API client session handling", () => {
     expect(ended).not.toHaveBeenCalled();
   });
 
-  it("ends the session and redirects when the refresh is refused", async () => {
+  it("ends the session and goes to sign-in, returning to the page, when the refresh is refused", async () => {
+    window.history.replaceState(null, "", "/today?lane=coder");
     fetchMock
       .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "session expired" }))
       .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "sign in again" }));
@@ -66,6 +70,7 @@ describe("API client session handling", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(ended).toHaveBeenCalledTimes(1);
+    expect(ended).toHaveBeenCalledWith(`/sign-in?next=${encodeURIComponent("/today?lane=coder")}`);
     expect(getAccessToken()).toBeNull();
   });
 
