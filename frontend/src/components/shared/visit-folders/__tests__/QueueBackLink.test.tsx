@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueueBackLink } from "../QueueBackLink";
@@ -41,6 +41,15 @@ describe("the way back to a note's place in the queue", () => {
     search.value = "lane=approve&folders=upload";
     render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId="project-1" />);
     expect(screen.getByRole("link", { name: "Casey's batch · 14 Dec" })).toHaveAttribute("href", "/queue?lane=approve&project=project-1&folders=upload&batch=run-1");
+  });
+
+  it("leads a note from before batches back to its month, and to nothing when grouped by upload", () => {
+    render(<QueueBackLink batch={null} serviceDate="2026-11-25" projectId={null} />);
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folder=2026-11");
+    cleanup();
+    search.value = "folders=upload";
+    render(<QueueBackLink batch={null} serviceDate="2026-11-25" projectId={null} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("takes the project from the note, never from the address", () => {

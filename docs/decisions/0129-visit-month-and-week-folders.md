@@ -35,8 +35,8 @@ default.
   list opens the newest, with no alert: unlike a named batch, a month is not something someone sent to the person.
   Only the open folder's rows are asked for and paged.
 - **The way back.** Links from the queue to a note carry a grouping other than the default (`?folders=week`).
-  Note review's back link names the note's month or week and opens it (`/queue?folder=2026-11`), or under Upload its
-  batch as before (`/queue?folders=upload&batch=`). `queueBatchPath` without a grouping is unchanged, so Today, Recent
+  Note review's back link names the note's month or week and opens it (`/queue?folder=2026-11`), for a note of
+  Earlier notes too, or under Upload its batch as before (`/queue?folders=upload&batch=`). `queueBatchPath` without a grouping is unchanged, so Today, Recent
   uploads and Upload complete still open `/queue?batch=`: under the default grouping that is the Batch filter, and
   the batch's notes are shown in their months.
 - **Shared pieces.** `FoldSection` (`components/ui`) draws a batch and a folder alike; `components/shared/visit-folders`
@@ -46,6 +46,6 @@ default.
 
 - Next and previous in note review keep the lane, reason and project only; a note reached that way forgets a week or
   Upload grouping and its back link opens the note's month. Carrying the grouping belongs with note review.
-- The per-note lookups of `audit_rows` run for every note of a project's folders call, as they do for its figures.
-  A project of tens of thousands of notes may want `audit_coder_levels (project_id, note_id)` and the code set and
-  suggestion indexes checked under load.
+- No index was added. Besides the two date indexes, a project's folders call runs the per-note lookups of
+  `audit_rows`, which `ix_audit_coder_levels_project`, the unique keys of `code_sets (note_id, kind, revision)`,
+  `analyses (note_id, revision)` and `suggestions (analysis_id, key)` already serve, as they do for its figures.

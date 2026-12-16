@@ -69,6 +69,7 @@ describe("QueueScreen", () => {
 
   it("shows the empty state when no note waits", async () => {
     vi.mocked(getQueueBatches).mockResolvedValue([]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [] });
     vi.mocked(getQueue).mockResolvedValue(page([]));
     render(<QueueScreen />);
     expect(await screen.findByText("No notes here")).toBeInTheDocument();
