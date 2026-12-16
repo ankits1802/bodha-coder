@@ -13,6 +13,7 @@ from app.models.accounts import PROVIDER_ROLE
 from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import record_access, record_activity
 from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, enrol, membership_in, retire_legacy_link
+from app.services.rate_limits import hit_team_email
 from app.services.team import EMAIL_TAKEN, reset_two_step, send_added, send_invite
 from app.services.user_sessions import end_practice_sessions
 
@@ -91,6 +92,7 @@ async def live_provider_membership(db: AsyncSession, provider_id: str) -> Practi
 
 
 async def invite_provider(db: AsyncSession, messenger: Messenger, actor: Actor, provider_id: str) -> User:
+    await _count_email(db, actor, provider_id)
     provider = await _provider(db, actor, provider_id)
     if not provider.active:
         raise Conflict(INACTIVE)
@@ -111,6 +113,7 @@ async def invite_provider(db: AsyncSession, messenger: Messenger, actor: Actor, 
 
 
 async def resend_provider_invite(db: AsyncSession, messenger: Messenger, actor: Actor, provider_id: str) -> None:
+    await _count_email(db, actor, provider_id)
     provider = await _provider(db, actor, provider_id)
     membership = await live_provider_membership(db, provider.id)
     if membership is None:
@@ -149,6 +152,14 @@ async def end_provider_sign_in(db: AsyncSession, actor: Actor, provider: Provide
     await end_practice_sessions(db, person, provider.practice_id, reason=SIGN_IN_ENDED, client=actor.client)
     _record(db, actor, SIGN_IN_ENDED, provider)
     return True
+
+
+async def _count_email(db: AsyncSession, actor: Actor, provider_id: str) -> None:
+    email = await db.scalar(
+        select(Provider.email).where(Provider.id == provider_id, Provider.practice_id == actor.practice_id)
+    )
+    if email:
+        await hit_team_email(db, actor.practice_id, email)
 
 
 async def _provider(db: AsyncSession, actor: Actor, provider_id: str) -> Provider:

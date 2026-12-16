@@ -221,6 +221,9 @@ provider's usual payor; notes from the EHR take the provider's usual payor.
   **Admin & viewer**. Change a role in the **Role** column.
 - **More** for a person: **Activity**, **Reset two-step**, **Resend invite**, **Send password reset**,
   **Block**, **Unblock**, **Remove**.
+- A practice sends at most 100 invites, resent invites and password resets an hour, and one address gets at
+  most 10 of them a day; past that the page says "Too many attempts. Try again in N minutes." Provider sign-in
+  invites and an organization's **Add person** count the same way.
 - **Join requests** lists people who asked to join from your email domain: **Approve** (with a role) or
   **Decline**.
 - **Email domains**: claim your email domain, prove it with a DNS **TXT record** (**Check DNS**) or an

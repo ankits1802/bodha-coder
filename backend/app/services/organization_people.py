@@ -15,6 +15,7 @@ from app.services.audit_log import record_activity, record_practice_access
 from app.services.memberships import INVITED, active_members, enrol, membership_in
 from app.services.organizations import organization_practice
 from app.services.plan_limits import ensure_user_room
+from app.services.rate_limits import hit_team_email
 from app.services.team import EMAIL_TAKEN, MEMBER_ADDED, MEMBER_INVITED, send_invite
 
 __all__ = ["ACCESS_GRANTED", "Placement", "add_person", "grant_own_access"]
@@ -41,6 +42,7 @@ async def add_person(
     email: str,
     placements: list[Placement],
 ) -> User:
+    await hit_team_email(db, organization.id, email)
     address = await hold_email(db, email)
     practices = await _placed_practices(db, organization, placements)
     person = await account_by_email(db, address, (PRACTICE_REALM,))

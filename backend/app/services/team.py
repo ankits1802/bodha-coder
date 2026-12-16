@@ -28,6 +28,7 @@ from app.services.memberships import (
 )
 from app.services.password_reset import send_reset_email
 from app.services.plan_limits import ensure_user_room
+from app.services.rate_limits import hit_team_email
 from app.services.recovery_codes import clear_recovery_codes
 from app.services.sso_policy import signs_in_with_sso
 from app.services.two_step import forget_two_step
@@ -106,6 +107,7 @@ async def team(db: AsyncSession, actor: Actor) -> list[Member]:
 async def invite(db: AsyncSession, messenger: Messenger, actor: Actor, *, name: str, email: str, role: str) -> User:
     if role not in INVITABLE_ROLES:
         raise Forbidden("that role cannot be invited")
+    await hit_team_email(db, actor.practice_id, email)
     arrival = await bring_in(db, messenger, actor.own_practice, Newcomer(name, email, role), by=actor.user)
     action = MEMBER_INVITED if arrival.invited else MEMBER_ADDED
     record_access(db, actor, action, detail=f"{arrival.person.name} as {ROLE_TITLES.get(role, role)}")
@@ -275,6 +277,7 @@ async def send_password_reset(db: AsyncSession, messenger: Messenger, actor: Act
         raise Conflict("unblock this member before resetting their password")
     if await signs_in_with_sso(db, found.person):
         raise Conflict(SIGNS_IN_WITH_SSO)
+    await hit_team_email(db, actor.practice_id, found.person.email)
     await send_reset_email(db, messenger, found.person)
     record_activity(db, actor, "password reset sent", practice_id=actor.practice_id, detail=found.person.name)
     await db.commit()
@@ -284,5 +287,6 @@ async def resend_invite(db: AsyncSession, messenger: Messenger, actor: Actor, us
     found = await member(db, actor, user_id)
     if found.membership.status != INVITED or found.person.status != INVITED:
         raise Conflict("only pending invitations can be resent")
+    await hit_team_email(db, actor.practice_id, found.person.email)
     await send_invite(db, messenger, found.person, team_name=actor.own_practice.name)
     await db.commit()

@@ -86,6 +86,19 @@ blank, and the page says consumer accounts support only the claims marked there)
 accounts could end Microsoft sign-in for all of them. The app registration's optional claims `email` and
 `xms_edov` are in DEPLOY.md, and OPERATIONS.md says what to check when the message appears.
 
+### Emails that staff trigger are limited
+
+Team invites, resent invites, password resets an admin sends, provider sign-in invites and resends, and the email
+an organization admin's **Add person** sends each count against two `services.rate_limits` rules before anything
+else happens in the request: `TEAM_EMAILS_PER_SENDER`, 100 an hour for the sending practice (or organization),
+and `TEAM_EMAILS_PER_RECIPIENT`, 10 a day for the address. A refused request answers 429 "Too many attempts. Try
+again in N minutes." and sends nothing. A refused or failed request still counts, as every rule here does.
+Inviting and removing people over and over is limited by the same count, because each invite counts whether or
+not the person is removed afterwards. 100 an hour leaves room for a large practice's first day of invitations,
+which the invite dialog sends one by one; a practice that reaches it waits for the hour to pass. The longest window
+of any rule is now a day, so `rate_events` rows are purged after a day instead of an hour. HQ's emails are not
+limited.
+
 ### Free and disposable email domains
 
 A domain claim verified by a link to `admin@` (or the other admin mailboxes) of the domain offers joins and routes
@@ -116,6 +129,7 @@ lists is the remaining case, and the list is refreshed from upstream as it grows
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
 `backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
 `practice_switch.py`, `backend/app/api/routes/organizations.py`, `backend/app/adapters/oidc_providers.py`, `backend/app/services/email_domains.py` and its data in
-`backend/app/services/data/`, `tools/vendor_free_email_domains.py`.
+`backend/app/services/data/`, `tools/vendor_free_email_domains.py`, `rate_limits.py`, `team.py`, `provider_accounts.py`,
+`organization_people.py`.
 Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
-`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`.
+`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`, `test_team_email_limits.py`.
