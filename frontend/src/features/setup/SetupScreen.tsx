@@ -4,6 +4,7 @@ import { showToast } from "@/components/shared/toast/toastStore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { forgetPracticeLookups } from "@/hooks/practiceLookups";
 import { useAction } from "@/hooks/useAction";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { usePracticeSetup } from "@/hooks/usePracticeSetup";
@@ -66,7 +67,10 @@ export function SetupScreen() {
                 setup={data}
                 open={isSetupOpen(open) ? open : null}
                 onOpened={() => query.update({ open: null })}
-                onSaved={remote.reload}
+                onSaved={() => {
+                  forgetPracticeLookups();
+                  remote.reload();
+                }}
                 onSectionSaved={() => void sectionSaved()}
               />
             </div>

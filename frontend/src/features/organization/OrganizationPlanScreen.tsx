@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { isSubscribed } from "@/components/shared/plan-chooser/chooserModel";
 import { PlanChooser } from "@/components/shared/plan-chooser/PlanChooser";
 import { PLAN_CHOOSER_TEXT } from "@/components/shared/plan-chooser/strings";
 import { useCheckoutReturn } from "@/components/shared/plan-chooser/useCheckoutReturn";
@@ -27,7 +28,8 @@ export function OrganizationPlanScreen({ organizationId }: { organizationId: str
   const checkout = useQueryParams().get("checkout");
   const billingOnly = useSession().user?.billing_only === true;
   const actions = useMemo(() => organizationBilling(organizationId), [organizationId]);
-  useCheckoutReturn({ done: checkout === "done", billingOnly, reload: status.reload });
+  const subscribed = status.state.status === "success" && isSubscribed(status.state.data);
+  useCheckoutReturn({ done: checkout === "done", billingOnly, subscribed, reload: status.reload });
   const paypal = usePayPalReturn(actions.confirmPayPal);
 
   return (

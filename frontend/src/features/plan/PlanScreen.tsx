@@ -1,5 +1,6 @@
 "use client";
 
+import { isSubscribed } from "@/components/shared/plan-chooser/chooserModel";
 import { PlanChooser } from "@/components/shared/plan-chooser/PlanChooser";
 import { useCheckoutReturn } from "@/components/shared/plan-chooser/useCheckoutReturn";
 import { usePayPalReturn } from "@/components/shared/plan-chooser/usePayPalReturn";
@@ -7,6 +8,7 @@ import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageG
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { usePlanCatalog } from "@/hooks/usePlanCatalog";
 import { usePlanStatus } from "@/hooks/usePlanStatus";
 import { useQueryParams } from "@/hooks/useQueryParams";
@@ -23,7 +25,8 @@ export function PlanScreen() {
   const catalog = usePlanCatalog();
   const checkout = useQueryParams().get("checkout");
   const billingOnly = useSession().user?.billing_only === true;
-  useCheckoutReturn({ done: checkout === "done", billingOnly, reload: status.reload });
+  const subscribed = status.state.status === "success" && isSubscribed(status.state.data);
+  useCheckoutReturn({ done: checkout === "done", billingOnly, subscribed, reload: status.reload });
   const paypal = usePayPalReturn(PRACTICE_BILLING.confirmPayPal);
 
   return (
@@ -32,6 +35,11 @@ export function PlanScreen() {
       {billingOnly ? <InlineAlert tone="bad">{PLAN_TEXT.ended}</InlineAlert> : null}
       {checkout === "done" ? <InlineAlert tone="ok">{PLAN_TEXT.checkout.done}</InlineAlert> : null}
       {checkout === "cancelled" ? <InlineAlert tone="warn">{PLAN_TEXT.checkout.cancelled}</InlineAlert> : null}
+      {paypal.pending ? (
+        <p role="status" className="m-0">
+          <StatusDot tone="neutral">{PLAN_TEXT.checkout.confirmingPayPal}</StatusDot>
+        </p>
+      ) : null}
       {paypal.error ? <InlineAlert tone="bad">{paypal.error}</InlineAlert> : null}
       <RemoteView state={status.state} text={TEXT} onRetry={status.reload}>
         {(current) => (
