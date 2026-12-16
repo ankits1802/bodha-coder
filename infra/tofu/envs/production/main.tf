@@ -65,6 +65,7 @@ module "data" {
   database_class             = "db.t4g.micro"
   database_backup_days       = 35
   database_password_version  = var.database_password_version
+  runtime_password_version   = var.runtime_password_version
   hq_email                   = var.hq_email
   mail_from_address          = var.mail_from_address
   mail_domain                = var.domain_name
@@ -88,7 +89,6 @@ module "app" {
   bucket_arn                = module.data.bucket_arn
   kms_key_arn               = module.data.kms_key_arn
   signing_key_arn           = module.data.signing_key_arn
-  runtime_database          = var.runtime_database
   secret_arns               = module.data.secret_arns
   ses_identity_arns         = module.data.ses_identity_arns
   ses_configuration_set     = module.data.ses_configuration_set

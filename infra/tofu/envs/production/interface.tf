@@ -76,9 +76,9 @@ variable "billing" {
   }
 }
 
-variable "runtime_database" {
-  type    = bool
-  default = false
+variable "runtime_password_version" {
+  type    = number
+  default = 1
 }
 
 variable "admin_subdomain" {

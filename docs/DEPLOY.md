@@ -180,7 +180,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 | Network | two zones; tasks in public subnets with public IPs, inbound only from the load balancer; load balancer and database in private subnets; an S3 gateway endpoint; no NAT gateway, so outbound addresses change with each task | three zones, tasks in private subnets behind a NAT gateway per zone, interface endpoints |
 | Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api`, `web` and `worker` one task each on on-demand Fargate (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts the reader on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
 | Database | RDS PostgreSQL 17 `db.t4g.micro`, single zone, gp3 20 GB growing to 200 GB, backups kept 35 days, TLS forced, query values kept out of the logs, deletion protection | Multi-AZ `db.m7g.large` |
-| Database roles | `bodha_app` is the master user, owns the schema and migrates; `api` and `worker` connect as `bodha_runtime` once `runtime_database = true` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)), and as `bodha_app` until then | a separate master user; `bodha_runtime` always |
+| Database roles | `bodha_app` is the master user, owns the schema and migrates; `api`, `worker`, `reader` and `bootstrap` always connect as `bodha_runtime` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)) | a separate master user; `bodha_runtime` always |
 | Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending, `textract:DetectDocumentText` for scanned pages ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
 | Model | the Gemini Developer API (`GEMINI_BACKEND=developer`, secret `gemini-api-key`); the `gemini_backend` variable accepts only `developer` until Vertex AI credentials are wired | Vertex AI (Agreements, below) |
 | Records | documents bucket `bodha-staging-documents-<account>` with versioning and Object Lock (governance, 2557 days); monthly database snapshots in the `bodha-staging-records` vault, locked to 2557 days; a CloudTrail trail with S3 data events into its own Object Lock bucket; log groups kept 2557 days | the same, plus a copy in a separate backup account |
@@ -723,8 +723,8 @@ generated ones are written once during apply and never appear in a plan or the s
 
 | Secret | Holds | Read by |
 |---|---|---|
-| `database-url` | `bodha_app`, the schema owner (generated) | migrate as `DATABASE_URL` and `MIGRATION_DATABASE_URL`; api, worker and bootstrap until `runtime_database = true` |
-| `runtime-database-url` | `bodha_runtime` (generated) | api, worker and bootstrap as `DATABASE_URL` once `runtime_database = true` |
+| `database-url` | `bodha_app`, the schema owner (generated) | migrate only, as `DATABASE_URL` and `MIGRATION_DATABASE_URL` |
+| `runtime-database-url` | `bodha_runtime` (generated) | api, worker, reader and bootstrap as `DATABASE_URL` |
 | `runtime-database-password` | the `bodha_runtime` password (generated) | migrate, as `RUNTIME_DATABASE_PASSWORD` |
 | `secret-key` | `SECRET_KEY` (generated) | api, worker, migrate, bootstrap |
 | `mfa-encryption-key` | `MFA_ENCRYPTION_KEY` (generated) | api |
@@ -732,9 +732,9 @@ generated ones are written once during apply and never appear in a plan or the s
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
 | `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (generated) | api, once `google_picker_app_id` is set |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
-| `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
-| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
-| `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and bootstrap as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
+| `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, reader |
+| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, reader: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
+| `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and reader as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
 | `bootstrap-hq` | the first HQ account's email and generated password | the bootstrap task |
 
 The reference design adds `google-credentials` (the Vertex AI service account, read by the worker as

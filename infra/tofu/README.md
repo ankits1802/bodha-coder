@@ -89,13 +89,15 @@ provider, then invite owners with a one-off task running
 
 ## Runtime database role
 
-The api and worker connect as `bodha_runtime`, a role without DELETE on retained tables, no TRUNCATE
-and no schema rights; migrations connect as the master `bodha_app` through `MIGRATION_DATABASE_URL`.
-The migration that creates the role reads `RUNTIME_DATABASE_PASSWORD`, which only the migrate task
-receives. First rollout: apply with `runtime_database = false`, release the migration, then set
-`runtime_database = true`, apply and force a new deployment. Rotate by raising
-`runtime_password_version`, applying, running `python -m app.scripts.runtime_password` once on the
-migrate task definition (it alters the role to the new password), then forcing a new deployment.
+The api, worker, reader and bootstrap tasks always connect as `bodha_runtime`, a role without DELETE on retained
+tables, no TRUNCATE and no schema rights; migrations connect as the master `bodha_app` through
+`MIGRATION_DATABASE_URL`, and no setting points the app back at the master user. The migration that creates the role
+reads `RUNTIME_DATABASE_PASSWORD`, which only the migrate task receives. The migrate and bootstrap tasks get only the
+database URLs, `SECRET_KEY` and, for bootstrap, the first HQ account; no model or billing secret. Rotate by raising
+`runtime_password_version` (default 1) in `production.auto.tfvars`, applying, running
+`python -m app.scripts.runtime_password` once on the migrate task definition (it alters the role to the new
+password), then forcing a new deployment of `api`, `worker` and `reader`: the secrets keep their ARNs, so a restart
+reads the new values.
 
 ## Reader
 
