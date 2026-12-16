@@ -9,13 +9,13 @@ from app.core.deps import (
     PracticeAccess,
     active_membership,
     ensure_practice_open,
-    needs_two_step,
 )
 from app.core.errors import Forbidden, Unauthorized
 from app.core.security import digest, random_token
 from app.models import HQ_REALM, Practice, Session, User, utcnow
 from app.services.auth import SIGN_IN_AGAIN, MfaChallenge, Tokens, access_token_for, two_step_challenge
 from app.services.auth_events import AuthEventFacts, record_auth_event
+from app.services.two_step import two_step_required
 
 __all__ = ["NOT_A_MEMBER", "PRACTICE_CLOSED", "switch_practice"]
 
@@ -29,7 +29,7 @@ async def switch_practice(
 ) -> Tokens | MfaChallenge:
     session = await _current_session(db, user, refresh)
     standing = await _standing_in(db, user, practice_id)
-    if needs_two_step(standing) and not (user.mfa_enabled or session.idp_two_step):
+    if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
         return two_step_challenge(user, SWITCH_METHOD, standing)
     rotated = random_token()
     session.refresh_hash, session.last_used_at, session.practice_id = digest(rotated), utcnow(), practice_id

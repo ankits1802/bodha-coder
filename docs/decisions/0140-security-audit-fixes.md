@@ -51,6 +51,16 @@ cancels their open requests (each `cancelled provider request` in the access log
 active") and revokes their remembered devices. Answered requests are not changed; their link opens again only if
 the provider is made active again, and then asks for a code.
 
+### Organization admins always use two-step
+
+[0086](0086-organization-only-sign-in.md) requires two-step of organization admins. That now holds whatever
+practice a session lands in: `services.two_step.two_step_required` is true for HQ, a role in the practice's
+`mfa_roles`, and any person with a live admin membership of an active organization. Sign-in asks for the code (or
+its setup) when it is true and the person has not passed two-step; a refresh of a session that passed neither
+Bodha's two-step nor the identity provider's (`idp_two_step`) answers 401 "sign in again"; a practice switch asks
+for the code. A person made an organization admin during a session without two-step keeps it at most until the
+next refresh, 15 minutes.
+
 ## Consequences
 
 - Nobody opens the docs page on a deployed site; a developer runs the API with `APP_ENVIRONMENT=development` or
@@ -60,5 +70,7 @@ the provider is made active again, and then asks for a code.
 - `MAX_UPLOAD_MB` is read when the API starts, as before; the file routes' ceiling follows it after a restart.
 
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
-`backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`.
-Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`.
+`backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
+`practice_switch.py`.
+Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
+`test_organization_admin_two_step.py`.

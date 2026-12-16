@@ -18,7 +18,6 @@ from app.core.deps import (
     SIGNED_IN_CLAIM,
     Client,
     PracticeAccess,
-    needs_two_step,
     practice_access,
 )
 from app.core.errors import Invalid, Unauthorized
@@ -41,7 +40,7 @@ from app.services.memberships import accept_invitations, landing_access
 from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, MFA_PER_USER, hit
 from app.services.recovery_codes import replace_recovery_codes, use_recovery_code
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
-from app.services.two_step import accept_code, enrol_secret
+from app.services.two_step import accept_code, enrol_secret, two_step_required
 from app.services.user_sessions import end_all_sessions
 
 MFA_TOKEN_MINUTES = 5
@@ -137,7 +136,7 @@ async def sign_in_user(
     db: AsyncSession, user: User, *, method: str, client: Client, practice_id: str | None = None
 ) -> Tokens | MfaChallenge:
     standing = await _standing(db, user, practice_id)
-    if user.mfa_enabled or needs_two_step(standing):
+    if user.mfa_enabled or await two_step_required(db, user, standing):
         return two_step_challenge(user, method, standing)
     return await start_session(db, user, standing, method=method, client=client)
 
@@ -261,7 +260,7 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     if user.status != "active" or user.realm not in realms:
         raise Unauthorized(SIGN_IN_AGAIN)
     standing = await _standing(db, user, session.practice_id)
-    if needs_two_step(standing) and not (user.mfa_enabled or session.idp_two_step):
+    if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
         raise Unauthorized(SIGN_IN_AGAIN)
     rotated = random_token()
     session.refresh_hash, session.last_used_at, session.practice_id = digest(rotated), now, standing.practice_id

@@ -891,7 +891,9 @@ and the page answers **Your role can't open this page.**), search, use the Inbox
 An organization groups practices. Bodha HQ makes someone an organization admin by email. Someone new
 to Bodha gets an email to set a password. Someone who already has a role in a practice gets an email
 saying they are now an admin, and opens the organization from the account menu (your name at the bottom
-of the sidebar), where it is listed as the organization's name followed by **Organization**.
+of the sidebar), where it is listed as the organization's name followed by **Organization**. An organization
+admin always signs in with two-step verification, whatever their role in a practice; one who has not set it
+up is asked to at the next sign-in.
 
 An organization admin with no role in any practice, or whose practices are all closed, still signs in.
 They go straight to the organization, which the sidebar lists under **Organizations**. Two-step
@@ -1313,7 +1315,8 @@ account adds the practice.
 - When you belong to more than one, the practice's name under **Bodha Assure** at the top of the sidebar
   is a menu: choose another practice to switch. The account menu also lists each practice with your role
   there.
-- Switching may ask for your two-step code if the other practice requires it for your role.
+- Switching may ask for your two-step code if the other practice requires it for your role, or if you are an
+  organization admin.
 - **Leave** a practice from the account menu or your Account page. **New practice** starts another
   practice, on a free trial, with you as its admin (when self sign-up is available).
 
