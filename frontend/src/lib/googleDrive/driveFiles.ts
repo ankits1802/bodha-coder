@@ -1,16 +1,26 @@
 import { DOCX_TYPE } from "@/lib/noteFiles";
-import { GOOGLE_DOC_TYPE, type DriveItem } from "./googlePicker";
+import { GOOGLE_DOC_TYPE, isDriveId, sizeOf, textOf, type DriveItem } from "./driveItem";
+import type { TokenSource } from "./driveTokens";
 
 export const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
-const DRIVE_ID = /^[A-Za-z0-9_-]+$/;
+const LIST_FIELDS = "nextPageToken,files(id,name,mimeType,size)";
+const PAGE_SIZE = "1000";
+const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
 const RATE_LIMIT_REASONS: ReadonlySet<string> = new Set(["userRateLimitExceeded", "rateLimitExceeded"]);
+const EXPORT_LIMIT_REASON = "exportSizeLimitExceeded";
+
+export interface DrivePage {
+  items: DriveItem[];
+  next: string | null;
+}
 
 export class DriveRequestError extends Error {
   constructor(
     readonly status: number,
     readonly rateLimited: boolean,
+    readonly exportTooLarge: boolean = false,
   ) {
     super(`Google Drive answered ${status}`);
     this.name = "DriveRequestError";
@@ -18,7 +28,7 @@ export class DriveRequestError extends Error {
 }
 
 function driveId(id: string): string {
-  if (!DRIVE_ID.test(id)) throw new Error(`"${id}" is not a Google Drive id`);
+  if (!isDriveId(id)) throw new Error(`"${id}" is not a Google Drive id`);
   return id;
 }
 
@@ -36,10 +46,10 @@ function errorReasons(body: unknown): string[] {
   return errors.map((entry) => (entry as { reason?: unknown } | null)?.reason).filter((reason): reason is string => typeof reason === "string");
 }
 
-async function isRateLimited(response: Response): Promise<boolean> {
-  if (response.status === TOO_MANY_REQUESTS) return true;
-  if (response.status !== FORBIDDEN) return false;
-  return errorReasons(parsedBody(await response.text())).some((reason) => RATE_LIMIT_REASONS.has(reason));
+async function requestError(response: Response): Promise<DriveRequestError> {
+  const reasons = response.status === FORBIDDEN ? errorReasons(parsedBody(await response.text())) : [];
+  const rateLimited = response.status === TOO_MANY_REQUESTS || reasons.some((reason) => RATE_LIMIT_REASONS.has(reason));
+  return new DriveRequestError(response.status, rateLimited, reasons.includes(EXPORT_LIMIT_REASON));
 }
 
 async function driveGet(url: URL, token: string): Promise<Response> {
@@ -49,22 +59,59 @@ async function driveGet(url: URL, token: string): Promise<Response> {
     credentials: "omit",
     referrerPolicy: "no-referrer",
   });
-  if (!response.ok) throw new DriveRequestError(response.status, await isRateLimited(response));
+  if (!response.ok) throw await requestError(response);
   return response;
+}
+
+async function authorizedGet(url: URL, tokens: TokenSource): Promise<Response> {
+  const token = await tokens.token();
+  try {
+    return await driveGet(url, token);
+  } catch (error) {
+    if (!(error instanceof DriveRequestError) || error.status !== UNAUTHORIZED) throw error;
+    tokens.forget(token);
+    return driveGet(url, await tokens.token());
+  }
+}
+
+function withSearch(address: string, params: Record<string, string>): URL {
+  const url = new URL(address);
+  url.search = new URLSearchParams(params).toString();
+  return url;
 }
 
 function itemUrl(item: DriveItem): URL {
   const file = `${DRIVE_FILES_URL}/${encodeURIComponent(driveId(item.id))}`;
-  if (item.mimeType === GOOGLE_DOC_TYPE) {
-    const url = new URL(`${file}/export`);
-    url.search = new URLSearchParams({ mimeType: DOCX_TYPE }).toString();
-    return url;
-  }
-  const url = new URL(file);
-  url.search = new URLSearchParams({ alt: "media", supportsAllDrives: "true" }).toString();
-  return url;
+  if (item.mimeType === GOOGLE_DOC_TYPE) return withSearch(`${file}/export`, { mimeType: DOCX_TYPE });
+  return withSearch(file, { alt: "media", supportsAllDrives: "true" });
 }
 
-export async function downloadItem(token: string, item: DriveItem): Promise<ArrayBuffer> {
-  return (await driveGet(itemUrl(item), token)).arrayBuffer();
+export function folderListUrl(folderId: string, pageToken: string | null): URL {
+  const params: Record<string, string> = {
+    q: `'${driveId(folderId)}' in parents and trashed = false`,
+    fields: LIST_FIELDS,
+    pageSize: PAGE_SIZE,
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true",
+    corpora: "allDrives",
+  };
+  return withSearch(DRIVE_FILES_URL, pageToken ? { ...params, pageToken } : params);
+}
+
+function listedItem(file: unknown): DriveItem[] {
+  const fields = (file ?? {}) as Record<string, unknown>;
+  const id = textOf(fields.id);
+  const name = textOf(fields.name);
+  const mimeType = textOf(fields.mimeType);
+  return id && name && mimeType ? [{ id, name, mimeType, sizeBytes: sizeOf(fields.size) }] : [];
+}
+
+export async function downloadItem(tokens: TokenSource, item: DriveItem): Promise<ArrayBuffer> {
+  return (await authorizedGet(itemUrl(item), tokens)).arrayBuffer();
+}
+
+export async function listPage(tokens: TokenSource, folderId: string, pageToken: string | null): Promise<DrivePage> {
+  const body = (await (await authorizedGet(folderListUrl(folderId, pageToken), tokens)).json()) as { files?: unknown; nextPageToken?: unknown } | null;
+  const files = Array.isArray(body?.files) ? body.files : [];
+  return { items: files.flatMap(listedItem), next: textOf(body?.nextPageToken) };
 }
