@@ -34,7 +34,8 @@ serviceDate.disagrees: true when fileName starts with a date and the pages state
 place.code: the place of service, as the code from places that the file states by its two-digit code or by its
   name; empty when the file states none.
 patient: name as written, first name first when the file writes "LAST, FIRST"; birthDate as YYYY-MM-DD only when
-  the file states the date of birth. A provider's name is never the patient.
+  the file states the date of birth. A provider's name is never the patient, and neither is a visit type or a
+  document title in fileName (such as "Office Visit" or "Progress Note").
 billedCodes: each CPT or HCPCS code the file states was billed or coded for THIS visit, on a page (for example
   "CPT coded - 99214", "CPT codes code 99310", "Billing: 99306-25", "Level of service: 99310") or in fileName (a
   part of the name that is a code, as in "2026-11-22 - GRAY ANNA - 99213 - Visit.pdf" or "x - 99214.docx.pdf").

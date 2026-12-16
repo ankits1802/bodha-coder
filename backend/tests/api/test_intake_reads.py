@@ -63,6 +63,26 @@ async def test_intake_bills_a_code_written_in_the_file_name_and_not_one_only_on_
     assert billed == {checksum(named): ["99214"], checksum(unnamed): []}
 
 
+async def test_only_files_the_inbox_places_are_read(harness):
+    practice = await practice_with_provider(harness)
+    assert (await turn_on(harness, practice)).status_code == 200
+    inbox = f"practices/{practice.id}/inbox/"
+    store = FakeListingStore()
+    store.objects.update(
+        {
+            f"{inbox}varga/2026-11-20/{NOTE_NAME}": DROPPED_PDF,
+            f"{inbox}unknown/2026-11-20/other.pdf": text_pdf("Another note."),
+            f"{inbox}varga/2026-12-01/later.pdf": text_pdf("A later note."),
+            f"{inbox}loose.pdf": text_pdf("A loose note."),
+        }
+    )
+    model = FakeFileModel()
+
+    assert await poll(store, model) == 1
+
+    assert model.names == [NOTE_NAME]
+
+
 async def test_without_a_file_reader_intake_keeps_the_note_with_no_code_patient_or_payer_read(harness):
     practice = await practice_with_provider(harness)
     medicare = await add_payer(harness, practice, "Medicare Part B", "medicare")

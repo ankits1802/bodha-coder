@@ -103,8 +103,11 @@ async def test_the_demo_never_takes_a_listed_provider_in_the_file_name_as_the_pa
     answer = await demo_answer("2026-11-20 - Omar Haddad - 99309.pdf", ("Follow-up visit, stable.",))
     turned = await demo_answer("2026-11-20 - VARGA ELENA - 99309.pdf", ("Follow-up visit, stable.",))
 
+    titled = await demo_answer("2026-11-20 - Office Visit - 99309.pdf", ("Follow-up visit, stable.",))
+
     assert answer.patient.name == ""
     assert turned.patient.name == ""
+    assert titled.patient.name == ""
 
 
 async def test_the_demo_says_when_the_file_name_date_differs_from_the_page_and_stops_the_patient_at_the_next_label():

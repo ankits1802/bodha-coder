@@ -78,7 +78,8 @@ or filled it wrongly.
     patient name and the same-visit check come from the answer kept for the file, and a file sent without billed
     codes is billed the codes its file name holds, as before.
   - **Email intake** reads the attachments with their original names.
-  - **The watched folder** reads each new file with its original name before renaming it to its digest. The
+  - **The watched folder** reads each new file its folders place (a known provider folder and a valid date)
+    with its original name before renaming it to its digest; a file it will reject is not read. The
     renamed file no longer carries the code. The payor and the billed code come from the kept answer.
   - **The read of the note.** Before the read, it fills an empty billed visit code from the kept answer, or asks
     with the note's text when there is none. After the read, it asks once more with a transcription it keeps,

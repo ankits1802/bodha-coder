@@ -196,7 +196,7 @@ async def _poll_practice(
     stamp = Stamp(inbox, now, now.astimezone(zone_named(practice.time_zone)).date())
     keys = await store.list_keys(inbox)
     arriving = await _arrivals(store, inbox, keys)
-    await _read_arrivals(db, fields, practice, arriving)
+    await _read_arrivals(db, fields, practice, _placed(inbox, arriving, config, stamp.day))
     renamed = [await _rename(store, inbox, item) for item in arriving]
     arrived = sorted({*_named_arrivals(inbox, keys), *renamed})
     found = sort_inbox(inbox, arrived, config, stamp.day)
@@ -232,6 +232,12 @@ async def _rename(store: ListingStore, inbox: str, item: Arrival) -> str:
     target = f"{path.parent}/{arrival_name(path.name, item.data)}"
     await _move(store, inbox, item.key, target, item.data)
     return target
+
+
+def _placed(inbox: str, arriving: Sequence[Arrival], config: IntakeConfig, day: date) -> list[Arrival]:
+    found = sort_inbox(inbox, [item.key for item in arriving], config, day)
+    keys = {key for group in found.groups for key in group.keys}
+    return [item for item in arriving if item.key in keys]
 
 
 async def _read_arrivals(

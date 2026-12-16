@@ -24,6 +24,7 @@ CODE_WORDS = 3
 EDGES = ":,.;"
 NAME_MARKS = " ',.-"
 MIN_NAME_PARTS = 3
+DOCUMENT_WORDS = frozenset({"visit", "note", "progress", "consult", "encounter", "office", "follow-up"})
 
 
 class DemoFileReader:
@@ -103,10 +104,8 @@ def _named_patient(name: str, providers: list[dict[str, str]]) -> dict[str, str]
         return {}
     named = parts[1]
     clinicians = {frozenset(item.get("name", "").casefold().split()) for item in providers}
-    if (
-        not all(char.isalpha() or char in NAME_MARKS for char in named)
-        or frozenset(named.casefold().split()) in clinicians
-    ):
+    words = frozenset(named.casefold().split())
+    if not all(char.isalpha() or char in NAME_MARKS for char in named) or words in clinicians or words & DOCUMENT_WORDS:
         return {}
     return {"name": named, "quote": named}
 
