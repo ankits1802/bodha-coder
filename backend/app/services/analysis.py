@@ -334,7 +334,7 @@ async def _record_run(
     replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
     await deps.store.put(key, json.dumps({"replies": replies}).encode(), content_type="application/json")
     analysis.response_key = key
-    analysis.model = outcome.replies[-1].model if outcome.replies else analysis.model
+    analysis.model = analysis.model or (outcome.replies[-1].model if outcome.replies else None)
     analysis.prompt_version = outcome.prompt_version
     await add_spend(db, analysis, note, outcome.replies, deps.prices)
 

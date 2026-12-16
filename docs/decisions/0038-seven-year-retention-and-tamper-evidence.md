@@ -164,3 +164,5 @@ the filters used, never their values.
   millions of entries would need it streamed or run as a task.
 
 Amended by [0107](0107-batch-void-sample-presets-and-window-rows.md): an admin can void a whole batch at once with one of three reasons (`POST /api/batches/{id}/void`); each note is voided by the same rule and record, and a note the rule refuses (being read, an open provider request) is left as it is and reported.
+
+Amendment (2026-12-17): `analyses.input_tokens`, `output_tokens`, `cost_microusd` and `price_snapshot` are no longer written once. A read that fails after the model was paid records that spend, and the attempt that succeeds must add its own, which the written-once rule refused, so the read failed for good. Migration 0059 guards them with `bodha_spend_only_grows` instead: the counts and the cost never go down or back to null, and the price snapshot keeps every model and price it holds and only gains models. `model` and the other outcome columns stay written once ([OPERATIONS](../OPERATIONS.md#migration-0059-spend-only-grows)).
