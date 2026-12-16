@@ -31,13 +31,19 @@ export interface GoogleDrive {
 const IDLE: DriveRun = { kind: "idle" };
 const OPENING: DriveRun = { kind: "opening" };
 const CONSENT_AGAIN = "drive_consent_again";
+const ACCOUNT_IN_USE = "drive_account_in_use";
 
 function asksToConnectAgain(error: unknown): boolean {
   return isDriveDisconnected(error) || (error instanceof ApiError && error.code === CONSENT_AGAIN);
 }
 
+function isAccountInUse(error: unknown): boolean {
+  return error instanceof ApiError && error.code === ACCOUNT_IN_USE;
+}
+
 function problemOf(error: unknown): string {
   if (error instanceof GoogleWindowError) return UPLOAD_TEXT.drive.popup;
+  if (isAccountInUse(error)) return UPLOAD_TEXT.drive.accountInUse;
   return asksToConnectAgain(error) ? UPLOAD_TEXT.drive.reconnect : UPLOAD_TEXT.drive.unavailable;
 }
 
@@ -112,7 +118,7 @@ export function useGoogleDrive(settings: PickerSettings | null | undefined, maxF
   function fail(error: unknown): void {
     shownPicker.current = null;
     if (isDriveDisconnected(error)) connection.lost();
-    if (!asksToConnectAgain(error)) reportDriveFailures([error]);
+    if (!asksToConnectAgain(error) && !isAccountInUse(error)) reportDriveFailures([error]);
     setRun({ kind: "error", message: problemOf(error) });
   }
 

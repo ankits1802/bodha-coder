@@ -87,6 +87,20 @@ describe("connecting Google Drive once", () => {
     expect(reportError).not.toHaveBeenCalled();
   });
 
+  it("says the Google account is another person's when the server refuses it, without reporting it", async () => {
+    serveDrive({ connected: false });
+    vi.mocked(connectDrive).mockRejectedValue(new ApiError(409, "drive_account_in_use", "That Google account is connected by another person"));
+    const google = installGoogle({ picked: null });
+    render(<Harness picker={PICKER} onFiles={vi.fn()} />);
+
+    await pressDrive(words.connect);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(words.accountInUse);
+    expect(driveButton(words.connect)).toBeInTheDocument();
+    expect(google.builders).toEqual([]);
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
   it("asks to connect again when the server says Google ended the connection", async () => {
     vi.mocked(mintDriveToken).mockRejectedValue(new ApiError(409, "drive_not_connected", "Google Drive is not connected"));
     const google = installGoogle({ picked: null });

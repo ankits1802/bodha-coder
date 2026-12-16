@@ -1081,7 +1081,9 @@ upload**) to be taken there with the files.
    Google's 10 MB export limit is named, and a file Google would not give is named. A long pick does not stop after
    an hour. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick those
    files again. **Connect Google Drive again.** means Google ended the connection (you removed Bodha's access in
-   your Google account, or did not use it for six months): connect again. Cancelling changes nothing; if the Google
+   your Google account, or did not use it for six months): connect again. **That Google account is already connected
+   by another person.** means a colleague connected the same Google account to Bodha: connect your own Google
+   account. Cancelling changes nothing; if the Google
    window does not appear, allow pop-ups for this site and press the button again.
 2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. Gemini reads every page and the file name, and gives the exact words

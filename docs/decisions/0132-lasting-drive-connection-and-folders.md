@@ -30,9 +30,13 @@ reaches the server" and its 15 December amendment "A folder cannot be picked".
   shown, the `permissionId` names the account (`google_subject`).
 - **No lasting token.** Google sends a refresh token only on the first consent for this client. When none comes back:
   if this person already holds a live connection for the same Google account (in this or another practice), its
-  token is kept (sealed again); otherwise the new access token is revoked, which drops Google's grant, and the answer
-  is 409 `drive_consent_again`, so the next Connect shows Google's consent and returns a refresh token. Another
-  person's token is never borrowed.
+  token is kept (sealed again). Otherwise, if anyone else holds a live connection for that Google account (any person,
+  any practice), the answer is 409 `drive_account_in_use`, "That Google account is already connected by another
+  person", and nothing is revoked: revoking the new token would end Google's whole grant for this client and that
+  account, and with it the other person's refresh token. Only when no live row uses the account is the new access
+  token revoked, which drops Google's grant, and the answer is 409 `drive_consent_again`, so the next Connect shows
+  Google's consent and returns a refresh token. Another person's token is never borrowed. (Amended 16 December: the
+  first version revoked whenever this person held no row, which ended another person's connection to the same account.)
 - **Cross-site requests.** Google suggests an `X-Requested-With` header on the code endpoint for popup mode. Bodha's
   API takes the session from the `Authorization` header, which another site cannot send, so nothing more is needed.
 

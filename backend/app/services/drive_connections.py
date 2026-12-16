@@ -9,7 +9,7 @@ from app.adapters.google_drive_auth import DriveAccount, DriveAuthorizer, DriveG
 from app.core.config import GooglePicker, get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
-from app.core.errors import DriveConsentAgain, DriveNotConnected, Invalid, Unavailable
+from app.core.errors import DriveAccountInUse, DriveConsentAgain, DriveNotConnected, Invalid, Unavailable
 from app.core.secret_box import SecretBox
 from app.models import ACCESS_DETAIL_LENGTH, utcnow
 from app.models.drive import DISCONNECTED, DRIVE_SCOPE_LENGTH, REFUSED, REPLACED, DriveConnection
@@ -39,6 +39,7 @@ NOT_SET_UP = "Google Drive connections are not set up on this server yet"
 UNREADABLE = "this Google Drive connection cannot be read on this server; disconnect and connect it again"
 NOT_CONNECTED = "Google Drive is not connected; connect it again"
 CONSENT_AGAIN = "Google gave no lasting access; connect Google Drive again"
+ACCOUNT_IN_USE = "that Google account's Drive is already connected by another person; connect another Google account"
 SCOPE_REFUSED = "Google Drive access was not granted"
 
 
@@ -73,7 +74,10 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
     await hold_transaction_lock(db, LOCK_PREFIX + actor.user.id)
     sealed = await _sealed_token(db, actor, box, grant, account)
     if sealed is None:
+        in_use = await _subject_live(db, account.subject)
         await db.rollback()
+        if in_use:
+            raise DriveAccountInUse(ACCOUNT_IN_USE)
         await authorizer.revoke(grant.access_token)
         raise DriveConsentAgain(CONSENT_AGAIN)
     current = await _live(db, actor)
@@ -123,7 +127,7 @@ async def disconnect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuth
     if connection is None or connection.sealed_refresh_token is None:
         return _view(None)
     token = _opened(box, connection.sealed_refresh_token)
-    if token is not None and not await _shared(db, connection):
+    if token is not None and not await _subject_live(db, connection.google_subject, besides=connection.id):
         await authorizer.revoke(token)
     _end(connection, DISCONNECTED)
     record_access(db, actor, DRIVE_DISCONNECTED, detail=connection.google_email[:ACCESS_DETAIL_LENGTH])
@@ -179,10 +183,10 @@ async def _sealed_token(
     return box.seal(box.open(kept.sealed_refresh_token))
 
 
-async def _shared(db: AsyncSession, connection: DriveConnection) -> bool:
-    others = _live_query().where(
-        DriveConnection.google_subject == connection.google_subject, DriveConnection.id != connection.id
-    )
+async def _subject_live(db: AsyncSession, subject: str, *, besides: str | None = None) -> bool:
+    others = _live_query().where(DriveConnection.google_subject == subject)
+    if besides is not None:
+        others = others.where(DriveConnection.id != besides)
     return bool(await db.scalar(select(exists(others))))
 
 
