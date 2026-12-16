@@ -649,8 +649,9 @@ each charge; Bodha sends no invoice of its own yet.
 - Parameter group: `log_parameter_max_length=0` and `log_parameter_max_length_on_error=0`, and no
   `log_statement=all`, so query parameters (patient data) never reach the database logs.
   `log_min_duration_statement=1000` is safe with those set.
-  `jit=0`: compiling a plan cost seconds per call on the bulk audit lists and saves nothing on queries this size
-  ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)); a dynamic parameter, applied without a restart.
+  `jit=0`, RDS's `postgres17` default, set explicitly: compiling a plan cost seconds per call on the bulk audit lists
+  in CI's database and saves nothing on queries this size ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)).
+  A dynamic parameter, applied without a restart.
 - Connections ([0111](decisions/0111-parallel-reading.md)): each API process holds up to 15 (the default pool,
   5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its jobs: two shared
   job slots of two connections, and evaluation, queue metrics and stale read recovery with one each. No read holds one while the model reads. Production's `db.t4g.micro` has about 80

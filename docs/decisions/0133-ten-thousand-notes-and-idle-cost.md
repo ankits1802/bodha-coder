@@ -185,10 +185,10 @@ about 60 ms is the practice's 99310 share over its 30,000 regular notes. EXPLAIN
 job's project: folders 44 ms (cost 12,300), first page 52 ms (12,990), offset 5,000 60 ms (41,800), billed higher
 54 ms (12,300), detail figures 61 ms (12,960), no JIT in any.
 
-**For infra.** RDS leaves `jit` at Postgres's default, on. Nothing in Bodha gains from it; a list whose plan crosses
-500,000 again pays seconds for compilation. Setting `jit = 0` in the database's parameter group
-(`infra/tofu/modules/data/database.tf`; a dynamic parameter, no restart) makes that impossible, and the release
-sets it: the queries no longer need it, and no other list can fall into it as practices grow.
+**For infra.** Postgres's own default turns `jit` on, as in CI's database, where the lists crossed it. RDS's
+`postgres17` parameter family already defaults it to 0, so production was not slowed this way. The parameter group
+now sets `jit = 0` itself (`infra/tofu/modules/data/database.tf`; a dynamic parameter, no restart), so production
+keeps it off whatever the family default becomes; nothing in Bodha gains from it.
 
 ## What to expect
 
