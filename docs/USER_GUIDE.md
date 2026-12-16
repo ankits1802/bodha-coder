@@ -901,7 +901,10 @@ practice, use **Get access** or **Open** on **Practices**.
 The organization has five tabs.
 
 - **Practices**: each practice with its plan, **Combined billing**, users and active providers.
-  - Turn **Combined billing** on to bill a practice through the organization's plan.
+  - Turn **Combined billing** on to bill a practice through the organization's plan. Turned off while the
+    organization pays by subscription, the practice keeps the organization's plan to the end of the current
+    period and the organization is charged for the charts it reads until then; after that the practice pays
+    on its own.
   - **New practice** adds a practice (name, time zone, and agreement to the terms).
   - **Add person** invites someone with a role in one or more of the practices.
   - **Open** switches you into a practice where you have a role. **Get access** gives you a role in a

@@ -79,6 +79,7 @@ class Practice(IdMixin, Base):
     sample_pass_percent: Mapped[int] = mapped_column(SmallInteger, default=DEFAULT_PASS_PERCENT)
     organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"), index=True)
     combined_billing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    organization_pays_until: Mapped[date | None] = mapped_column(Date)
     service_tier: Mapped[str] = mapped_column(String(16), default=NEW_PRACTICE_TIER, server_default=NEW_TIER_SQL)
     chart_rate_cents: Mapped[int | None] = mapped_column(Integer)
 
