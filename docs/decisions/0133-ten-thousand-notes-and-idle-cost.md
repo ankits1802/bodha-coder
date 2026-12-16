@@ -184,8 +184,8 @@ job's project: folders 44 ms (cost 12,300), first page 52 ms (12,990), offset 5,
 
 **For infra.** RDS leaves `jit` at Postgres's default, on. Nothing in Bodha gains from it; a list whose plan crosses
 500,000 again pays seconds for compilation. Setting `jit = 0` in the database's parameter group
-(`infra/tofu/modules/data/database.tf`; a dynamic parameter, no restart) would make that impossible. It is not done
-here: the parameter group is infra's, and the queries no longer need it.
+(`infra/tofu/modules/data/database.tf`; a dynamic parameter, no restart) makes that impossible, and the release
+sets it: the queries no longer need it, and no other list can fall into it as practices grow.
 
 ## What to expect
 

@@ -32,6 +32,11 @@ resource "aws_db_parameter_group" "this" {
     name  = "log_min_duration_statement"
     value = "1000"
   }
+
+  parameter {
+    name  = "jit"
+    value = "0"
+  }
 }
 
 resource "aws_db_instance" "this" {
