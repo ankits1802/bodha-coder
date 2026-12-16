@@ -747,6 +747,22 @@ everything Bodha loads (six ICD-10-CM releases with their conventions, five fee 
 model) 330 MB, about 360 MB resident, against 2 GB for the worker and reader and 1 GB for the API, which loads the ICD
 catalog at start and the rest on first use.
 
+## Refresh the CMS code sets
+
+`codes/data/cms_codes.tsv.gz` holds every HCPCS Level II code with its CMS add and termination dates, and the codes of
+the clinical laboratory fee schedule and the ASP drug pricing file ([0141](decisions/0141-code-sets-and-claim-lines.md)). Refresh
+it each quarter from the latest posted files: the alpha-numeric HCPCS file (HCPCS quarterly update page), the CLFS file
+(its download passes the AMA license page, as the fee schedule files do) and the ASP payment limit file. cms.gov refuses
+some clients; `curl -4` has worked. Download each zip into its own new empty folder, then from the repository root:
+
+```
+python -I tools/vendor_cms_codes.py --hcpcs <zip url> <page> --clfs <zip url> <page> --asp <zip url> <page> --retrieved-on <YYYY-MM-DD> --sources <hcpcs folder> <clfs folder> <asp folder>
+```
+
+The tool reads each zip from those folders (leave `--sources` out to download), keeps code numbers and dates and
+nothing else, and writes the artefact with its manifest. Until the next refresh, a code CMS adds in a later quarter is
+not confirmed, and a coder keeps it with a reason.
+
 ## Migration 0048: audit verdicts
 
 0048 creates `audit_verdicts` (append-only, with the trigger `bodha_verdict_scope` that refuses a verdict for a note

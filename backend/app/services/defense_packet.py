@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.object_store import ObjectStore
 from app.adapters.pdf_writer import render_pdf
 from app.codes.billing_codes import Code
-from app.codes.catalog_pfs import DATA_YEAR as PFS_CODE_YEAR
 from app.codes.catalog_pfs import MLN_EDITION
 from app.codes.icd import fiscal_year_for, release_for, release_name
 from app.core.deps import Actor
@@ -63,6 +62,11 @@ __all__ = [
 ]
 
 DECIDED_CHOICES = ("accept", "keep", "add")
+INFO_ACTION = "info"
+CODE_SETS_CHECKED = (
+    "CMS HCPCS Level II, clinical laboratory and Part B drug code files, and the physician fee schedule of the "
+    "date of service"
+)
 HISTORY_ACTIONS = (
     "accepted the approved visit level",
     "approved",
@@ -183,6 +187,7 @@ def _decided(
     for finding in findings:
         if (
             finding.kind not in CHANGE_KINDS
+            or finding.action == INFO_ACTION
             or finding.key == RISK_SUMMARY_KEY
             or choices[finding.key] not in DECIDED_CHOICES
         ):
@@ -197,7 +202,7 @@ def _decided(
 def _checks(note: Note, findings: list[Finding]) -> tuple[tuple[str, str], ...]:
     checks = [
         ("ICD-10-CM", f"{_icd_release(note.service_date)} (CDC) for the date of service"),
-        ("CPT and HCPCS", f"CMS physician fee schedule code list, {PFS_CODE_YEAR}"),
+        ("CPT and HCPCS", CODE_SETS_CHECKED),
         ("E/M levels", f"AMA CPT E/M descriptors; CMS MLN006764, {MLN_EDITION}"),
     ]
     risk = next((item for item in findings if item.key == RISK_SUMMARY_KEY), None)

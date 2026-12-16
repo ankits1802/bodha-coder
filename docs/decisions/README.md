@@ -61,7 +61,7 @@ line; their date is the commit that added them.
 | [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | current |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
-| [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md) |
+| [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md), [0141](0141-code-sets-and-claim-lines.md) |
 | [0055](0055-evaluations-score-claim-lines.md) | Evaluation runs score procedure lines, add-ons, units and place of service | 2026-11-28 | current |
 | [0056](0056-hq-plan-on-renewal-and-status-follows-plan.md) | HQ sets the plan with the renewal, and a practice's status follows its plan | 2026-11-28 | current |
 | [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | amended by [0086](0086-organization-only-sign-in.md) |
@@ -85,7 +85,7 @@ line; their date is the commit that added them.
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
-| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md), [0117](0117-engine-fixes-after-review.md), [0124](0124-reading-reliability.md) |
+| [0078](0078-evidence-locked-visit-levels.md) | Visit levels locked to verified, itemised evidence | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0110](0110-visit-level-fixes-of-12-december.md), [0117](0117-engine-fixes-after-review.md), [0124](0124-reading-reliability.md), [0141](0141-code-sets-and-claim-lines.md) |
 | [0079](0079-visit-level-card-and-why.md) | A visit-level card, gap questions, and a Why for every suggested code | 2026-12-04 | amended by [0087](0087-wider-screens-and-quicker-setup.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md) |
 | [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | amended by [0113](0113-bulk-audit.md) |
@@ -120,7 +120,7 @@ line; their date is the commit that added them.
 | [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md), [0121](0121-billed-code-from-the-note-and-documentation-measures.md) |
 | [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md), [0133](0133-ten-thousand-notes-and-idle-cost.md) |
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md), [0120](0120-note-review-14-dec.md) |
-| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0123](0123-google-drive-and-project-rules.md), [0124](0124-reading-reliability.md) |
+| [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0123](0123-google-drive-and-project-rules.md), [0124](0124-reading-reliability.md), [0141](0141-code-sets-and-claim-lines.md) |
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | amended by [0116](0116-project-notes-through-review.md) |
 | [0115](0115-one-build-for-each-repeated-piece.md) | One build for each repeated piece of a screen | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md) |
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
@@ -143,6 +143,7 @@ line; their date is the commit that added them.
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
+| [0141](0141-code-sets-and-claim-lines.md) | CMS code sets and rules by date of service, and the lines a claim keeps | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

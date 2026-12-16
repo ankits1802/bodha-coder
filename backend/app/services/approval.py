@@ -16,6 +16,7 @@ from app.models.review_rounds import AGREED, CHANGED
 from app.services.audit_guard import is_audit_note
 from app.services.audit_log import record_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
+from app.services.billed_code_checks import keeps_with_reason
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.code_sets import next_revision
 from app.services.compliance_queries import FLAGGER_REFUSED
@@ -60,7 +61,8 @@ __all__ = [
 APPROVED_REASON = "approved"
 ROUND_REASON = "round"
 UNCONFIRMED_REFUSAL = (
-    "fix the billed codes Bodha could not confirm before approving; a visit level can be kept with a reason"
+    "fix the billed codes Bodha could not confirm before approving; a visit level, or a code not in the CMS code "
+    "sets for the date, can be kept with a reason"
 )
 MISSING_REASONS = "choose a reason for each choice that departs from Bodha before approving"
 UNDECIDED_RETURN = "decide again on what compliance returned before approving"
@@ -213,7 +215,7 @@ def is_unconfirmed(finding: Finding, reasoned: Mapping[str, Reasoned]) -> bool:
         return False
     decided = reasoned.get(finding.key)
     kept = decided is not None and decided.choice == "keep" and decided.reason is not None
-    return not (finding.kind == VISIT_KIND and kept)
+    return not (kept and keeps_with_reason(finding))
 
 
 async def latest_reasoned(db: AsyncSession, note_id: str) -> dict[str, Reasoned]:

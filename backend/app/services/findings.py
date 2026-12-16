@@ -8,7 +8,7 @@ from typing import Any
 from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.ai.evidence import meat_states
-from app.codes.billing_codes import Code, is_known_cpt
+from app.codes.billing_codes import Code
 from app.codes.em import is_em_code
 from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
@@ -16,6 +16,7 @@ from app.codes.icd import IcdRelease, format_icd
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
+from app.services.billed_code_checks import is_cms_code, unconfirmed_code_finding, unpriced_code_finding
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
 from app.services.finding import VISIT_KIND, Encounter, Finding
 from app.services.finding_why import with_why
@@ -50,7 +51,8 @@ def build_findings(
     place_code = encounter.place_code if encounter else None
     findings, timing = _visit_part(report, billed, encounter, templated_time=templated_time, unread=failed_sections)
     visit = findings[0] if report.em is not None else None
-    findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
+    evidence = tuple(report.em.evidence) if report.em else ()
+    findings += cpt_findings(billed, verdicts, timing, evidence, service_date=_service_date(encounter))
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
     if report.diagnoses is not None:
         findings += diagnosis_findings(report.diagnoses, billed, icd)
@@ -135,31 +137,35 @@ def _service_date(encounter: Encounter | None) -> date | None:
 
 
 def cpt_findings(
-    billed: tuple[Code, ...], verdicts: dict[str, Any], timing: VisitTime | None = None, evidence: tuple[str, ...] = ()
+    billed: tuple[Code, ...],
+    verdicts: dict[str, Any],
+    timing: VisitTime | None = None,
+    evidence: tuple[str, ...] = (),
+    *,
+    service_date: date | None = None,
 ) -> list[Finding]:
     procedures = [code for code in billed if code.type == "CPT" and not is_em_code(code.code)]
-    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence) for code in procedures]
+    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence, service_date) for code in procedures]
     return [finding for finding in found if finding is not None]
 
 
 def _cpt_finding(
-    code: Code, verdict: CodeVerdict | None, timing: VisitTime | None, evidence: tuple[str, ...]
+    code: Code,
+    verdict: CodeVerdict | None,
+    timing: VisitTime | None,
+    evidence: tuple[str, ...],
+    service_date: date | None,
 ) -> Finding | None:
     prolonged = additions.prolonged_finding(code, timing, evidence) if timing is not None else None
     if prolonged is not None:
         return prolonged
-    if not is_known_cpt(code.code):
-        return Finding(
-            "code_review",
-            f"cpt:{code.code}",
-            "review",
-            "Not in the CMS fee schedule",
-            f"{code.code} is not a 2026 physician fee schedule code.",
-            code.code,
-        )
+    unconfirmed = unconfirmed_code_finding(code.code, service_date)
+    if unconfirmed is not None:
+        return unconfirmed
     if verdict is None or verdict.verdict == "keep":
-        return None
-    after = verdict.suggested_code if verdict.suggested_code and is_known_cpt(verdict.suggested_code) else None
+        return unpriced_code_finding(code.code, service_date)
+    suggested = (verdict.suggested_code or "").strip().upper()
+    after = suggested if suggested and is_cms_code(suggested, service_date) else None
     action = "remove" if verdict.verdict == "remove" else ("replace" if after else "review")
     return Finding(
         "code_review",

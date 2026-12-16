@@ -27,6 +27,7 @@ NCCI_MANUAL = "Medicare NCCI Policy Manual"
 MLN_EM_GUIDE = "MLN006764 Evaluation and Management Services Guide"
 CDC_ICD = "CDC NCHS ICD-10-CM code files"
 CMS_PFS = "CMS Physician Fee Schedule relative value files"
+CMS_HCPCS = "CMS HCPCS quarterly update"
 PRACTICE_SETUP = "The practice's coding rules in Setup"
 
 AMA_EM_URL = "https://www.ama-assn.org/practice-management/cpt/cpt-evaluation-and-management"
@@ -36,6 +37,7 @@ CMS_CLAIMS_CH12_URL = "https://www.cms.gov/regulations-and-guidance/guidance/man
 NCCI_MANUAL_URL = "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-policy-manual"
 MLN_EM_GUIDE_URL = "https://www.cms.gov/files/document/mln006764-evaluation-management-services.pdf"
 CMS_PFS_URL = "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files"
+CMS_HCPCS_URL = "https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system/quarterly-update"
 
 
 class UnknownRule(KeyError):
@@ -151,6 +153,7 @@ _FIXED = (
     ),
     RuleSource("addon.documented", "An add-on code needs its documented trigger", AMA_EM, "Add-on codes", AMA_EM_URL),
     RuleSource("cpt.fee_schedule", "Code on the CMS fee schedule list", CMS_PFS, "Relative value files", CMS_PFS_URL),
+    RuleSource("cpt.code_set", "A CMS code for the date of service", CMS_HCPCS, "Alpha-numeric file", CMS_HCPCS_URL),
     RuleSource("cpt.bundling", "Correct coding of services billed together", NCCI_MANUAL, "Chapter I", NCCI_MANUAL_URL),
     RuleSource("practice.listed", "A code the practice lists for checking", PRACTICE_SETUP, "Common codes", ""),
 )

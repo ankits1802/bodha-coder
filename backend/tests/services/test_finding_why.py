@@ -129,7 +129,11 @@ def test_a_visit_level_that_cannot_be_confirmed_says_what_would_confirm_it():
             ["practice.listed", "addon.documented"],
         ),
         (
-            Finding("code_review", "cpt:99199", "review", "Not in the CMS fee schedule", "", "99199"),
+            Finding("code_review", "cpt:99999", "review", "Not a CMS code for this date", "", "99999"),
+            ["cpt.code_set"],
+        ),
+        (
+            Finding("code_review", "cpt:J1100", "info", "Not priced on the physician fee schedule", "", "J1100"),
             ["cpt.fee_schedule"],
         ),
     ],

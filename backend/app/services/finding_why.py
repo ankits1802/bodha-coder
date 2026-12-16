@@ -23,6 +23,7 @@ ADD_ON_PREFIX = "addon:"
 LISTED_PREFIX = "listed:"
 BILLED_PREFIX = "cpt:"
 UNCERTAIN_STATUS = "suspected"
+CODE_SET_RULES = {"review": "cpt.code_set", "info": "cpt.fee_schedule"}
 TELEHEALTH_MODIFIERS = ("95", "93")
 DISTINCT_MODIFIERS = ("59", "XE", "XP", "XS", "XU")
 NOT_REACHED = "Above what the verified evidence supports"
@@ -174,8 +175,8 @@ def _code_rules(finding: Finding) -> list[str]:
         return ["addon.complexity"]
     if finding.key.startswith(ADD_ON_PREFIX):
         return ["addon.documented"]
-    if finding.action == "review":
-        return ["cpt.fee_schedule"]
+    if finding.action in CODE_SET_RULES:
+        return [CODE_SET_RULES[finding.action]]
     return ["cpt.bundling"] if finding.key.startswith(BILLED_PREFIX) else []
 
 

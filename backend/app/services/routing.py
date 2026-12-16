@@ -39,6 +39,7 @@ QUESTION_KINDS = ("cdi_query", "diagnosis")
 CHANGE_KINDS = (VISIT_KIND, "diagnosis", "code_review", "modifier")
 REPLACING_KINDS = (VISIT_KIND, "diagnosis", "code_review")
 ACCEPTING_CHOICES = ("accept", "add")
+INFO_ACTION = "info"
 RETURNED_LANE_REASON = "returned"
 SAME_VISIT_LANE_REASON = "same_visit"
 LEVEL_GROUP_OF = {"keep": LEVEL_CORRECT, "raise": BILLED_LOWER, "lower": BILLED_HIGHER, "replace": BILLED_HIGHER}
@@ -175,7 +176,11 @@ def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
 
 def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[str, str]) -> tuple[Code, ...]:
     accepted = [item for item in findings if choices[item.key] in ACCEPTING_CHOICES]
-    by_before = {item.code_before: item for item in findings if item.code_before and item.kind in REPLACING_KINDS}
+    by_before = {
+        item.code_before: item
+        for item in findings
+        if item.code_before and item.kind in REPLACING_KINDS and item.action != INFO_ACTION
+    }
     kept: list[Code] = []
     for code in billed:
         item = by_before.get(code.code)

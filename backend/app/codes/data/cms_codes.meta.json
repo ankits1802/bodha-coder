@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "retrievedOn": "2026-12-17",
+  "sources": {
+    "hcpcs": {
+      "sourcePage": "https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system/quarterly-update",
+      "sourceUrl": "https://www.cms.gov/files/zip/january-2027-alpha-numeric-hcpcs-file.zip",
+      "sourceZipBytes": 2579021,
+      "sourceZipSha256": "3431c598c98c8a0821c15e1eb558f4db5dc6adbb9a4382e7a5d1e389bf2106dd",
+      "sourceFile": "HCPC2027_JAN_ANWEB.txt",
+      "sourceFileSha256": "fa5c1ef0055495c0970e49027d7be2a4d86054e156ae82441055039c2754c96f",
+      "codes": 8929
+    },
+    "clfs": {
+      "sourcePage": "https://www.cms.gov/medicare/payment/fee-schedules/clinical-laboratory-fee-schedule-clfs/files/26clabq4",
+      "sourceUrl": "https://www.cms.gov/files/zip/26clabq4.zip",
+      "sourceZipBytes": 513605,
+      "sourceZipSha256": "d6d0de8539519cc52dd51faaff53e6fbc008d38a03c528b0e351658e31b688f3",
+      "sourceFile": "PUF_CLFS_CY2026_Q4V1.csv",
+      "sourceFileSha256": "fcfec34526c443902747deae74339aae6f8bc79f26b3239cc017c278bf730e0e",
+      "codes": 2117
+    },
+    "asp": {
+      "sourcePage": "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files",
+      "sourceUrl": "https://www.cms.gov/files/zip/january-2027-asp-drug-payment-limit-files-preliminary-file.zip",
+      "sourceZipBytes": 112801,
+      "sourceZipSha256": "4fe33e0bd574482619b5b7002f31808df8108609d8ac86ea7dd1f8e04b60509c",
+      "sourceFile": "section 508 version of January 2027 Medicare Part B Payment Limit File 120726.csv",
+      "sourceFileSha256": "481f541068957fe62192c55357a511acb07d1fa4808b5afc75590aca3561fab5",
+      "codes": 928
+    }
+  },
+  "transform": "Every HCPCS Level II procedure code of the alpha-numeric file (record identification code 3) with its added and termination dates; then each code of the clinical laboratory fee schedule and the Part B payment limit file that the HCPCS file does not list, with no dates. Code numbers only, no descriptors",
+  "artefact": "cms_codes.tsv.gz",
+  "artefactSha256": "229bcd999e5dd37046bc2f19d19695305fba1014faab4f1add1d933dded3a271",
+  "rows": 11036,
+  "datedCodes": 8929,
+  "terminatedCodes": 1364,
+  "undatedCodes": 2107
+}

@@ -1,0 +1,68 @@
+# 0141 CMS code sets and rules by date of service, and the lines a claim keeps
+
+Date: 2026-12-17
+
+## Context
+
+The engine review of 17 December found that drug, vaccine and lab codes blocked approval. Bodha checked each
+billed procedure code against `catalog_pfs`, the CY 2026 physician fee schedule list, whatever the date of service.
+That list leaves out drug codes (J1100), vaccine products (90686), vaccine administration (G0008) and lab codes
+(36415). Each became a `review` finding that only a change to the billed codes cleared
+([0078](0078-evidence-locked-visit-levels.md)). An ordinary Medicare flu shot visit, 99214-25, G2211, G0008, 90686
+and Z23, could not be approved.
+
+## Decision
+
+### CMS code sets
+
+- **Data.** The owner approved downloading CMS's free public code files from cms.gov only.
+  - `tools/vendor_cms_codes.py` builds `codes/data/cms_codes.tsv.gz` and its manifest `cms_codes.meta.json`, which
+    holds the SHA-256 of each source zip and source file.
+  - The artefact holds every procedure code of the HCPCS Level II alpha-numeric file (January 2027, record
+    identification code 3) with its CMS add and termination dates.
+  - It adds, undated, each code of the clinical laboratory fee schedule (26CLABQ4) and the ASP payment limit file
+    (January 2027, preliminary) that the HCPCS file does not list. Most are CPT lab codes such as 36415, or
+    proprietary laboratory codes such as 0001U.
+  - It holds code numbers and dates only: no descriptors, so no AMA CPT text. HCPCS short descriptions were not
+    needed.
+  - The RVU files were not downloaded again. The vendored fee schedule years already list every status, 94760
+    (status T) and 90686 (status X) among them.
+- **Rule.** `codes.cms_codes.code_standing(code, service_date)` decides whether a billed code is a CMS code for the
+  date of service:
+  - A code with a HCPCS row counts from its add date through its termination date. G2211 counts through
+    31 Dec 2026. J1030 counts through 31 Mar 2024. J0671 counts from 1 Apr 2027.
+  - A lab or drug code without dates always counts.
+  - A code with no row counts when the fee schedule of the date's year lists it under any status. A year outside
+    2023 to 2027 uses the nearest of them, and an undated check reads 2026.
+- **90686.** The owner expected the ASP file to cover vaccine products such as 90686. The January 2027 file does not
+  list it, and neither does the lab file. 90686, like every CPT vaccine product the fee schedule lists, counts
+  through its status X row in the fee schedule.
+- **Not priced is information.** A CMS code without a payable status and relative values (`is_priced`) gets an
+  `info` finding: "Not priced on the physician fee schedule", default keep. It never holds approval, never changes
+  the claim and is not counted in the estimate. The prolonged CPT codes 99417 and 99418 have their own check and
+  get no such finding.
+- **No CMS code may be kept with a reason.** A billed code in no CMS set for the date, or outside its CMS dates,
+  gets a `review` finding: "Not a CMS code for this date", with `detail.keep_with_reason`.
+  - The coder corrects the billed code, or keeps it with a reason.
+  - Approval accepts the kept code as it accepts a kept visit level (`approval.is_unconfirmed`,
+    `billed_code_checks.keeps_with_reason`).
+  - The finding's status line offers "Add reason" before anything is chosen. Adding the reason records keep.
+- **Suggested codes.** A replacement code the reading suggests must be a CMS code for the date. Add-on and
+  practice-listed codes, practice project rules and the codes a note states at upload still use the fee schedule
+  list (`is_known_cpt`).
+- **Defense packet.** The packet names the code sets checked, and leaves `info` findings out of the suggestions
+  decided.
+- **Limits.**
+  - Lab and drug codes carry no dates, because those files list only current codes.
+  - The artefact is one quarter's snapshot: a code CMS adds later is not confirmed until the next refresh
+    ([OPERATIONS.md](../OPERATIONS.md#refresh-the-cms-code-sets)).
+  - A note already read keeps its findings until it is read again or its billed codes change.
+
+## Amends
+
+- [0054](0054-prolonged-service-99417.md): the code list is now the CMS code sets for the date of service.
+  `KNOWN_CPT_CODES` remains for add-ons and listed codes.
+- [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
+  reason, like the visit level.
+- [0113](0113-bulk-audit.md): a billed procedure code is checked against the code sets of its date of service, not
+  the 2026 list.
