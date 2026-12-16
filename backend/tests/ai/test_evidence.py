@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from app.ai.contracts import EmReview
-from app.ai.evidence import verified_em
+from app.ai.contracts import DiagnosisFinding, EmReview
+from app.ai.evidence import stated_time, verified_diagnoses, verified_em
 from app.ai.review import PROMPT_VERSION, review_note
+from app.core.passages import StatedTime
 from tests.ai.answers import as_text, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
 
@@ -71,6 +72,37 @@ def test_time_counts_only_when_its_statement_is_in_the_note_and_names_the_minute
     assert (other.time_minutes, other.time_quote, other.unverified[-1].element) == (None, "", "time")
     absent = verified_em(_em(time_minutes=45, time_quote="I spent 45 minutes in total."), NOTE)
     assert absent.time_minutes is None
+
+
+def test_time_stated_without_a_minutes_word_does_not_count():
+    note = NOTE.replace("35 minutes.", "35.")
+
+    checked = verified_em(_em(time_minutes=35, time_quote="Total time on the date of service: 35."), note)
+
+    assert (checked.time_minutes, checked.time_quote, checked.unverified[-1].element) == (None, "", "time")
+
+
+def test_a_stored_time_statement_is_read_back_only_with_its_minutes_and_its_quote():
+    quote = "Total time on the date of service: 35 minutes."
+
+    assert stated_time({"em": {"time_minutes": 35, "time_quote": quote}}) == StatedTime(quote, 35)
+    assert stated_time({"em": {"time_minutes": 35, "time_quote": ""}}) is None
+    assert stated_time({"em": {"time_minutes": None, "time_quote": quote}}) is None
+    assert stated_time({"em": None}) is None
+    assert stated_time(None) is None
+
+
+def test_a_diagnosis_keeps_as_found_only_the_evidence_quotes_the_note_holds():
+    held = "Hypertension, above goal on lisinopril 10 mg"
+    diagnosis = DiagnosisFinding(
+        name="Hypertension", icd10="I10", status="supported", evidence=[held, "I50.22 is supported for review"]
+    )
+
+    [checked] = verified_diagnoses([diagnosis], NOTE)
+    [unheld] = verified_diagnoses([diagnosis.model_copy(update={"evidence": ["Chronic systolic heart failure"]})], NOTE)
+
+    assert (checked.found, unheld.found) == ([held], [])
+    assert verified_diagnoses([diagnosis], None)[0].found == []
 
 
 def test_without_note_text_nothing_is_verified():

@@ -8,12 +8,13 @@ from sqlalchemy import BigInteger, bindparam, case, delete, distinct, exists, fu
 from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.evidence import stated_time
 from app.core.config import get_settings
 from app.core.db import exclusive_job, hold_transaction_lock
 from app.core.fingerprints import Fingerprint, FingerprintKey, fingerprint, fingerprint_key, is_near, patient_key
-from app.core.passages import TIME, name_words, note_passages, time_statements
+from app.core.passages import TIME, StatedTime, name_words, note_passages, time_statements
 from app.core.passages import Passage as TextPassage
-from app.models import VOIDED, Note, NoteText, Passage, PassageCluster, PassageNote
+from app.models import VOIDED, Analysis, Note, NoteText, Passage, PassageCluster, PassageNote
 
 __all__ = [
     "LOCK_PREFIX",
@@ -88,8 +89,14 @@ async def index_note(db: AsyncSession, note: Note, *, refresh: bool = False) -> 
     indexed.text_revision = text.revision
     await db.flush()
     if fresh:
-        await _store(db, indexed, _fingerprinted(key, text.text, name_words(note.patient_name)))
+        stated = await _stated_time(db, note)
+        await _store(db, indexed, _fingerprinted(key, text.text, name_words(note.patient_name), stated))
     return indexed
+
+
+async def _stated_time(db: AsyncSession, note: Note) -> StatedTime | None:
+    analysis = await db.get(Analysis, note.current_analysis_id) if note.current_analysis_id else None
+    return stated_time(analysis.report if analysis is not None else None)
 
 
 async def prune_passages(db: AsyncSession, today: date) -> int:
@@ -104,8 +111,10 @@ async def prune_passages(db: AsyncSession, today: date) -> int:
     return sum(len(note_refs) for note_refs in stale.values())
 
 
-def _fingerprinted(key: FingerprintKey, text: str, drop: frozenset[str]) -> list[tuple[TextPassage, Fingerprint]]:
-    found = [*note_passages(text, drop), *time_statements(text, drop)]
+def _fingerprinted(
+    key: FingerprintKey, text: str, drop: frozenset[str], stated: StatedTime | None
+) -> list[tuple[TextPassage, Fingerprint]]:
+    found = [*note_passages(text, drop), *time_statements(text, stated, drop)]
     return [(passage, fingerprint(key, passage.words)) for passage in found]
 
 

@@ -35,7 +35,13 @@ VISITS = {
     "B": (date(2026, 11, 9), "Ben Cole"),
     "C": (date(2026, 11, 16), "Cara Lim"),
 }
-REPORT = ReviewReport(em=EmReview(code="99214", basis="Time", time_minutes=35, justification="Time documented."))
+WALKING = "Spend time walking 30 minutes daily."
+REPORT = ReviewReport(
+    em=EmReview(
+        code="99214", basis="Time", time_minutes=35, time_quote=TIME_STATEMENT, justification="Time documented."
+    )
+)
+UNTIMED = ReviewReport(em=EmReview(code="99214", justification="Moderate MDM documented."))
 MONTH = {"month": "2026-11"}
 COPIED = "/api/compliance/copied-text"
 REPEAT_SETTINGS = "/api/practice/repeat-visits"
@@ -49,7 +55,7 @@ SPREAD_VISITS = {
 }
 
 
-def _note(marker: str, day: date, patient: str) -> NoteFile:
+def _note(marker: str, day: date, patient: str, time_line: str = TIME_STATEMENT) -> NoteFile:
     lines = [
         "Lakeside Nursing Center progress note",
         f"Patient: {patient}",
@@ -59,14 +65,14 @@ def _note(marker: str, day: date, patient: str) -> NoteFile:
         "Assessment and plan:",
         *PLAN,
         "Orders:",
-        TIME_STATEMENT,
+        time_line,
         "Electronically signed by the attending provider",
     ]
     return NoteFile(f"{day.isoformat()} - {patient} - 99214 - Progress.pdf", lines_pdf(lines), "99214")
 
 
-async def _read(harness, icd_catalog, count: int) -> None:
-    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(REPORT))
+async def _read(harness, icd_catalog, count: int, report: ReviewReport = REPORT) -> None:
+    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(report))
     for _ in range(count):
         assert await process_one(deps, get_settings()) is True
 
@@ -133,6 +139,20 @@ async def test_the_engine_can_ask_whether_a_time_statement_is_a_template(harness
         assert await is_templated_time(db, ids["C"]) is True
         assert await is_templated_time(db, ids["A"]) is False
         assert await is_templated_time(db, "no-such-note") is False
+
+
+async def test_minutes_in_three_patients_notes_outside_a_time_statement_do_not_make_the_time_a_template(
+    harness, icd_catalog
+):
+    practice = await practice_with_provider(harness)
+    for marker in "ABC":
+        day, patient = VISITS[marker]
+        await upload_batch(harness, practice, practice.provider_id, day, [_note(marker, day, patient, WALKING)])
+    await _read(harness, icd_catalog, 3, UNTIMED)
+    ids = await note_ids_by_file(harness, practice)
+
+    async with SessionFactory() as db:
+        assert [await is_templated_time(db, note_id) for note_id in ids.values()] == [False, False, False]
 
 
 async def test_reading_a_note_again_does_not_index_it_twice(harness, icd_catalog):

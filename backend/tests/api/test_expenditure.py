@@ -3,11 +3,12 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.config import DEFAULT_GEMINI_MODEL
 from app.core.db import SessionFactory
+from app.models import Analysis
 from app.models.file_reads import FileRead
 from app.services.expenditure import month_to_date
 from tests.api.audit_helpers import PROJECT_NAME, file_for, project_id, upload_into
@@ -81,6 +82,21 @@ async def test_hq_sees_what_each_practice_and_provider_cost_over_utc_days(harnes
     ]
     assert (hillside["id"], figures_of(hillside)) == (hillside_id, figures(1, 1, 2_000_000, 0, 1.0, 1.0, 0))
     assert [provider["name"] for provider in hillside["providers"]] == ["Elena Varga"]
+
+
+async def test_spend_on_a_read_set_aside_without_a_finish_time_counts_on_the_day_it_started(harness):
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    note_id = (await note_ids_by_file(harness, practice))[FILE_NAME]
+    await record_runs(note_id, [Run("superseded", None, 40_000, 4_000, 30_000)])
+    async with SessionFactory() as db:
+        started = utc("2026-11-18T10:00:00")
+        await db.execute(update(Analysis).where(Analysis.note_id == note_id).values(started_at=started))
+        await db.commit()
+
+    report = (await harness.client.get(PATH, headers=await hq_headers(harness), params=NOVEMBER)).json()
+
+    assert figures_of(report["totals"]) == figures(1, 1, 40_000, 4_000, 0.03, 0.03, 0)
 
 
 async def test_one_practice_can_be_asked_for_alone(harness):

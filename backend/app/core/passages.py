@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
+from app.core.quotes import NoteQuotes, folded_text
 from app.models.passages import ASSESSMENT_PLAN, EXAM, HPI, PASSAGE_SECTIONS, ROS, SECTIONS, TIME
 
 __all__ = [
@@ -17,11 +18,13 @@ __all__ = [
     "SECTIONS",
     "TIME",
     "Passage",
+    "StatedTime",
     "TextSpan",
     "name_words",
     "normal_words",
     "note_paragraphs",
     "note_passages",
+    "states_minutes",
     "time_statements",
 ]
 
@@ -107,8 +110,7 @@ HEADING = re.compile(
 SIGNATURE = re.compile(r"^[ \t]*(?:" + "|".join(re.escape(name) for name in SIGNATURE_MARKERS) + r")\b", re.IGNORECASE)
 ITEM = re.compile(r"^[ \t]*(?:\d{1,2}[.)]|#\d{1,2}|[-\u2022*])[ \t]+")
 SENTENCE = re.compile(r".+?(?:[.!?](?=\s|$)|$)", re.DOTALL)
-MINUTES = re.compile(r"\b\d{1,3}\s*(?:minutes?|mins?)\b", re.IGNORECASE)
-TIME_WORDS = re.compile(r"\b(?:total|spent|time)\b", re.IGNORECASE)
+STATED_MINUTES = re.compile(r"\b(\d{1,4}) ?(?:minutes?|mins?)\b")
 LETTERS = re.compile(r"[^\W\d_]+")
 WORD_PARTS = re.compile(r"[^\W_]+")
 DIGIT = re.compile(r"\d")
@@ -157,6 +159,12 @@ class Passage:
     words: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class StatedTime:
+    quote: str
+    minutes: int
+
+
 def note_passages(text: str, drop: frozenset[str] = frozenset()) -> list[Passage]:
     found = []
     for span in note_paragraphs(text):
@@ -168,12 +176,19 @@ def note_passages(text: str, drop: frozenset[str] = frozenset()) -> list[Passage
     return found
 
 
-def time_statements(text: str, drop: frozenset[str] = frozenset()) -> list[Passage]:
+def states_minutes(text: str, minutes: int) -> bool:
+    return str(minutes) in STATED_MINUTES.findall(folded_text(text))
+
+
+def time_statements(text: str, stated: StatedTime | None, drop: frozenset[str] = frozenset()) -> list[Passage]:
+    if stated is None or not _checked(stated, text):
+        return []
+    pieces = _minute_pieces(stated)
     found = []
     for span in note_paragraphs(text):
         for start, end in _sentences(text, span):
             sentence = text[start:end]
-            if MINUTES.search(sentence) and TIME_WORDS.search(sentence):
+            if _holds_statement(sentence, stated.minutes, pieces):
                 found.append(Passage(TIME, start, end, normal_words(sentence, drop, keep_numbers=True)))
     return found
 
@@ -261,6 +276,20 @@ def _sentences(text: str, span: TextSpan) -> Iterator[tuple[int, int]]:
         end = found.start() + len(sentence.rstrip())
         if end > start:
             yield start, end
+
+
+def _checked(stated: StatedTime, text: str) -> bool:
+    return states_minutes(stated.quote, stated.minutes) and NoteQuotes(text).contains(stated.quote)
+
+
+def _minute_pieces(stated: StatedTime) -> tuple[str, ...]:
+    pieces = (found.group() for found in SENTENCE.finditer(stated.quote))
+    return tuple(f" {folded_text(piece)} " for piece in pieces if states_minutes(piece, stated.minutes))
+
+
+def _holds_statement(sentence: str, minutes: int, pieces: tuple[str, ...]) -> bool:
+    folded = f" {folded_text(sentence)} "
+    return states_minutes(sentence, minutes) and any(piece in folded or folded in piece for piece in pieces)
 
 
 def _dates_folded(words: Sequence[str]) -> tuple[str, ...]:

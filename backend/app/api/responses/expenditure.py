@@ -55,6 +55,19 @@ class FileReadSpend(View):
     unpriced_reads: int
 
 
+class CallSpend(View):
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    unpriced_calls: int
+
+
+class OtherCallSpend(View):
+    rule_drafts: CallSpend
+    evaluations: CallSpend
+
+
 class CostlyNote(View):
     note_id: str
     practice_id: str
@@ -81,4 +94,5 @@ class Expenditure(View):
     practices: list[PracticeSpend]
     unpriced_models: list[str]
     file_reads: FileReadSpend
+    other_calls: OtherCallSpend
     costly: CostlyNotes

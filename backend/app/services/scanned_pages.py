@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +17,20 @@ from app.models.notes import AUDITED
 from app.models.ocr_runs import OCR_NOT_NEEDED, OCR_READ, OCR_REFUSED
 from app.services.page_words import WORDS_TYPE, current_run, words_file
 
-__all__ = ["OCR_NOTE_STATUSES", "OCR_PAGE_CAP", "notes_awaiting_ocr", "read_scanned_pages"]
+__all__ = [
+    "OCR_ATTEMPTS",
+    "OCR_NOTE_STATUSES",
+    "OCR_PAGE_CAP",
+    "OCR_RETRY_AFTER",
+    "OcrAttempts",
+    "give_up_on_pages",
+    "notes_awaiting_ocr",
+    "read_scanned_pages",
+]
 
 OCR_PAGE_CAP = 20
+OCR_ATTEMPTS = 3
+OCR_RETRY_AFTER = timedelta(minutes=10)
 OCR_NOTE_STATUSES = ("ready", "approved", "exported", AUDITED)
 OCR_LOCK = "scanned page reading"
 
@@ -37,16 +49,52 @@ class PagesRead:
     skipped: tuple[int, ...]
 
 
-async def notes_awaiting_ocr(db: AsyncSession, *, limit: int) -> list[str]:
+@dataclass
+class OcrAttempts:
+    retry_after: timedelta = OCR_RETRY_AFTER
+    failures: dict[str, int] = field(default_factory=dict)
+    resting_until: dict[str, datetime] = field(default_factory=dict)
+
+    def resting(self, now: datetime) -> frozenset[str]:
+        return frozenset(note_id for note_id, until in self.resting_until.items() if now < until)
+
+    def failed(self, note_id: str, now: datetime) -> bool:
+        count = self.failures.get(note_id, 0) + 1
+        self.failures[note_id] = count
+        self.resting_until[note_id] = now + self.retry_after * 2 ** (count - 1)
+        return count >= OCR_ATTEMPTS
+
+    def paused(self, note_id: str, now: datetime) -> None:
+        self.resting_until[note_id] = now + self.retry_after
+
+    def forget(self, note_id: str) -> None:
+        self.failures.pop(note_id, None)
+        self.resting_until.pop(note_id, None)
+
+
+async def notes_awaiting_ocr(db: AsyncSession, *, limit: int, resting: frozenset[str] = frozenset()) -> list[str]:
     read = select(OcrRun.id).where(OcrRun.note_id == Note.id, OcrRun.file_sha256 == Note.file_sha256).exists()
     query = (
         select(Note.id)
         .join(Practice, Practice.id == Note.practice_id)
         .where(Note.status.in_(OCR_NOTE_STATUSES), Practice.status.not_in(CLOSED_STATUSES), ~read)
+        .where(Note.id.not_in(resting))
         .order_by(Note.created_at.desc(), Note.id)
         .limit(limit)
     )
     return list((await db.scalars(query)).all())
+
+
+async def give_up_on_pages(db: AsyncSession, note_id: str) -> None:
+    async with exclusive_job(db, f"{OCR_LOCK}:{note_id}") as held:
+        if not held:
+            return
+        note = await db.get_one(Note, note_id)
+        if await current_run(db, note) is not None:
+            return
+        run = OcrRun(id=new_id(), note_id=note.id, file_sha256=note.file_sha256, pages_read=0)
+        db.add(_ended(run, OCR_REFUSED))
+        await db.commit()
 
 
 async def read_scanned_pages(db: AsyncSession, store: ObjectStore, reader: PageReader, note_id: str) -> OcrRun | None:

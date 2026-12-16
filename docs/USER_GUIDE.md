@@ -372,7 +372,8 @@ Bodha reads the PDF itself as well as its words, so handwriting, tables and pict
 page inside a typed note (a faxed page, a signed form) is read word for word, its words are added to **Text**
 where the page falls, and findings can quote them. A picture alone (a wound photo, a marked body diagram) never
 sets a code: what it shows counts only when the provider wrote it, and at most it is raised as something to
-document. Words in a picture on a typed page are read but cannot be quoted.
+document. Words in a picture on a typed page are read but cannot be quoted. Bodha reads up to 120 scanned pages
+of a note before reviewing it; a longer scan is not reviewed and says how many scanned pages it has.
 
 The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **History** at the end of the row:
 
@@ -443,7 +444,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   **Skip**, and how many wait for a decision; J and K move through them. Then **Guidance** and **Claim checks** (**Same-day
   claims**, **Same day** and **Billed codes**), open, and the rows **Code linking**, **Risk adjustment** (only
   when the practice checks HCC; its suspected conditions are decided here), **Quality measures** and
-  **Supported codes**, open too.
+  **Supported codes**, open too. A visit outside 2026, the year of the CMS quality measures Bodha holds, is
+  not checked for them, and **Quality measures** says no CMS specification is loaded for that year.
 - **To fix** lists everything the provider could fix, in the order the provider reads it: **Missing from the
   note**, **Medical necessity** (**Met**, with nothing under it, when the visit is medically necessary),
   **Specificity**, **Findings**, **Notes for the provider** (each condition's MEAT sentence for teaching, and
@@ -537,7 +539,8 @@ automatically; read it again, or keep the billed level with a reason.
 Elena Varga since 3 Nov 2026" when the provider used the same passage for three or more patients within
 the practice's copied text window (see **Copied text window** under Repeat visits), "carried forward unchanged from the patient's 2 previous visits" when a history or assessment
 repeats across the patient's last three visits, and "This time statement appears word for word" when the
-same total-time sentence, minutes included, is in three patients' notes. The passage is marked in the
+same total-time statement, minutes included, is in three patients' notes; the statement is the one the review
+quoted, and only when the note holds the quote. The passage is marked in the
 note as **Needs detail**. Check that it describes this visit; the risk is High or Medium and never sends
 the note to Compliance by itself. These risks are labelled **Copied text**.
 
@@ -971,7 +974,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   days**, **This year**, or your own dates), with **Download CSV**. **Costly notes** below lists the notes read
   in the range whose readings together cost more than 20 cents, costliest first, with the practice, provider,
   the note's id, readings, tokens, cost and last read; a practice's and an organization's **Spend** tab show
-  their own. Bodha also emails the alerts address when a note passes 20 cents. Nothing is stopped or capped.
+  their own. Under **Model cost**, Bodha names what reading uploaded files, drafting rules and evaluation
+  cases cost on top. Bodha also emails the alerts address when a note passes 20 cents. Nothing is stopped or
+  capped.
 - **Usage**: time per task and stalls across practices for a period.
 - **Activity log** (the page is headed **Activity**): every HQ action, filtered by search, action and
   practice. The search looks through the whole log (who, the action, the detail and the practice's name)

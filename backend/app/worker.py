@@ -20,6 +20,7 @@ from app.adapters.demo_model import DemoModelClient
 from app.adapters.file_readers import build_file_reader, file_reader_model
 from app.adapters.gemini import GeminiClient
 from app.adapters.object_store import S3ObjectStore
+from app.adapters.ocr_readers import build_page_reader
 from app.ai.contracts import ModelClient, ModelReply
 from app.ai.errors import ModelRateLimited, ModelUnavailable, spent_replies
 from app.ai.metering import MeteredClient
@@ -57,6 +58,7 @@ from app.services.job_control import (
 )
 from app.services.model_spend import add_unfinished_spend
 from app.services.rule_check_runs import CheckFailure, claim_check, fail_check, hand_back_check, run_check
+from app.services.scanned_reads import reading_scans
 
 __all__ = [
     "POOL_BUSY_DELAY",
@@ -330,7 +332,8 @@ async def run() -> None:
     icd = await asyncio.to_thread(load_catalog)
     prices = PriceBook(settings.model_prices)
     fields = FieldReader(build_file_reader(settings), prices, file_reader_model(settings))
-    deps = AnalysisDeps(review_note, model_client(settings, icd), S3ObjectStore(settings), icd, prices, fields=fields)
+    review = reading_scans(review_note, build_page_reader(settings))
+    deps = AnalysisDeps(review, model_client(settings, icd), S3ObjectStore(settings), icd, prices, fields=fields)
     stopping = asyncio.Event()
     with suppress(NotImplementedError):
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stopping.set)

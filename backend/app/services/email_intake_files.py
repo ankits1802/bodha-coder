@@ -162,7 +162,8 @@ def plan_for(match: FileMatch, config: IntakeConfig) -> tuple[UploadPlan | None,
         return None, NO_SERVICE_DATE
     if gap := service_date_gap(match.service_date.value):
         return None, gap
-    place = match.place.value or config.place_code
+    checked = match.place.value if match.place.confidence >= CHECK_BELOW else None
+    place = checked or config.place_code
     if not place:
         return None, NO_PLACE
     return UploadPlan(match.provider.value, match.service_date.value, place, config.visit_type), None

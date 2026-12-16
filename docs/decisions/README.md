@@ -90,7 +90,7 @@ line; their date is the commit that added them.
 | [0080](0080-coding-rule-fixes.md) | Coding rule fixes: telehealth families, prolonged time, stays, same-day visits, places and conventions | 2026-12-04 | amended by [0109](0109-same-visit-duplicates.md), [0141](0141-code-sets-and-claim-lines.md) |
 | [0081](0081-medicare-2027-changes.md) | Medicare changes from 2027-01-01 | 2026-12-04 | amended by [0113](0113-bulk-audit.md) |
 | [0082](0082-provider-requests-that-respect-the-provider.md) | Provider requests that respect the provider: stable links, one email a day, one sitting, remembered devices | 2026-12-04 | amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0089](0089-provider-accounts.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0094](0094-owner-calls-of-6-december.md), [0106](0106-whats-missing-for-the-provider.md), [0113](0113-bulk-audit.md) |
-| [0083](0083-copied-text-across-notes.md) | Copied text across notes: passage fingerprints, patterns on Compliance and the same-day clone check | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0099](0099-copied-text-window-follows-repeat-visits.md) |
+| [0083](0083-copied-text-across-notes.md) | Copied text across notes: passage fingerprints, patterns on Compliance and the same-day clone check | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0099](0099-copied-text-window-follows-repeat-visits.md), [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0084](0084-morning-email-names-what-needs-help.md) | The morning email names what needs an admin's help | 2026-12-04 | amended by [0086](0086-organization-only-sign-in.md), [0088](0088-colour-groups-sampling-and-provider-level-steps.md), [0098](0098-today-checks-and-least-certain-samples.md), [0100](0100-notes-from-outside-ai-tools.md) |
 | [0085](0085-release-notes-to-hq.md) | Release notes reach the HQ team once per release | 2026-12-05 | amended by [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) |
 | [0086](0086-organization-only-sign-in.md) | Organization admins sign in without a practice, and HQ can invite one by email | 2026-12-05 | current |
@@ -103,7 +103,7 @@ line; their date is the commit that added them.
 | [0093](0093-provider-answers-round-agreement-and-remind-all.md) | Provider answers in the records and Insights, round agreement on Quality, and Remind all | 2026-12-06 | amended by [0098](0098-today-checks-and-least-certain-samples.md) |
 | [0094](0094-owner-calls-of-6-december.md) | The open product calls of 6 December, and evidence on the right | 2026-12-06 | amended by [0095](0095-two-plans.md), [0104](0104-note-review-in-four-tabs.md), [0145](0145-upload-audit-hq-and-setup-fixes.md) |
 | [0095](0095-two-plans.md) | Two plans: Complete at 50 cents per chart, and Enterprise at a rate arranged with Bodha | 2026-12-06 | amended by [0143](0143-migration-lock-and-foreign-key-indexes.md) |
-| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | amended by [0097](0097-original-pdf-on-the-provider-note-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
+| [0096](0096-highlights-on-scanned-pdfs.md) | Highlights on scanned PDFs, from the words Textract reads | 2026-12-06 | amended by [0097](0097-original-pdf-on-the-provider-note-page.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0097](0097-original-pdf-on-the-provider-note-page.md) | The original PDF on the provider's note page | 2026-12-06 | current |
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
@@ -124,7 +124,7 @@ line; their date is the commit that added them.
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | amended by [0116](0116-project-notes-through-review.md) |
 | [0115](0115-one-build-for-each-repeated-piece.md) | One build for each repeated piece of a screen | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md) |
 | [0116](0116-project-notes-through-review.md) | Bulk audit notes go through the regular review and end in an audit verdict, never a claim | 2026-12-13 | current |
-| [0117](0117-engine-fixes-after-review.md) | Engine fixes after review: no level raised without evidence, the coders' rows behind one setting, and paid model output kept | 2026-12-13 | current |
+| [0117](0117-engine-fixes-after-review.md) | Engine fixes after review: no level raised without evidence, the coders' rows behind one setting, and paid model output kept | 2026-12-13 | amended by [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0118](0118-review-and-provider-fixes.md) | Review and provider fixes: Doesn't apply, Leave out kept on the server, Read again after a prompt change, and the second design pass | 2026-12-13 | amended by [0119](0119-screenshot-review-fixes.md), [0120](0120-note-review-14-dec.md) |
 | [0119](0119-screenshot-review-fixes.md) | Screenshot review fixes: plan standing from the server, edges that scroll, one panel inset and plain words in the logs | 2026-12-14 | current |
 | [0120](0120-note-review-14-dec.md) | Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers | 2026-12-14 | current |
@@ -135,13 +135,13 @@ line; their date is the commit that added them.
 | [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label | 2026-12-15 | amended by [0134](0134-rules-answered-by-the-model.md) and [0135](0135-gemini-reads-upload-fields.md) |
 | [0126](0126-compact-note-header.md) | The note header folds to one line while the note or the findings scroll | 2026-12-16 | current |
 | [0127](0127-every-page-and-scans-before-upload.md) | Every page, and scanned pages, are read before upload | 2026-12-16 | amended by [0135](0135-gemini-reads-upload-fields.md) |
-| [0128](0128-pictures-and-scanned-pages-in-the-read.md) | Pictures and scanned pages in the read | 2026-12-16 | current |
+| [0128](0128-pictures-and-scanned-pages-in-the-read.md) | Pictures and scanned pages in the read | 2026-12-16 | amended by [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0129](0129-visit-month-and-week-folders.md) | Visit month and visit week folders in the queue and in a bulk audit project | 2026-12-16 | current |
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
 | [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | amended by [0134](0134-rules-answered-by-the-model.md), [0143](0143-migration-lock-and-foreign-key-indexes.md) |
 | [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) |
-| [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
+| [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | amended by [0149](0149-model-fixes-after-the-december-audit.md) |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
@@ -152,6 +152,7 @@ line; their date is the commit that added them.
 | [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) | A release needs every CI job passed on its commit, fails when ECS rolls a service back, and carries the whole task definition | 2026-12-17 | current |
 | [0147](0147-infrastructure-fixes-of-17-december.md) | Deploy role pinned to main, PHI isolation in the shared account, HSTS, HTTPS to the load balancer, a verified database certificate, a recorded break-glass session, and staged switches for each | 2026-12-17 | current |
 | [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached | 2026-12-17 | current |
+| [0149](0149-model-fixes-after-the-december-audit.md) | Model reads, page reading and model spend after the December audit | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

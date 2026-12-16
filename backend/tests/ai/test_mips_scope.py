@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import date
+
 from app.ai.review import review_note
 from app.codes.mips_scope import MipsScope
-from tests.ai.answers import as_text, eye_exam_measure, mips_answer, patient_answer, review_inputs
+from tests.ai.answers import as_text, eye_exam_measure, full_answer, mips_answer, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
 
 BLOOD_PRESSURE = {
@@ -83,3 +86,27 @@ async def test_d_a_scope_that_allows_nothing_skips_the_model() -> None:
     assert outcome.report.mips.eligibleMeasures == []
     assert outcome.report.mips.scope is not None
     assert (outcome.report.mips.scope.measureIds, outcome.report.mips.scope.omitted) == ([], 0)
+
+
+async def test_d_a_visit_outside_the_cms_performance_year_skips_the_model_and_says_no_specification_is_loaded() -> None:
+    client = FakeModelClient([])
+
+    outcome = await review_note(client, replace(review_inputs(sections=("mips",)), service_date=date(2025, 6, 10)))
+
+    assert client.calls == []
+    assert outcome.report.mips is not None
+    assert (
+        outcome.report.mips.eligibleMeasures,
+        outcome.report.mips.fallbackMessage,
+        outcome.report.mips.noSpecificationFor,
+    ) == ([], "MIPS: no CMS specification is loaded for 2025, so no measure was checked.", 2025)
+
+
+async def test_d_a_2027_visit_is_read_without_the_mips_task() -> None:
+    client = FakeModelClient([as_text(full_answer())])
+
+    outcome = await review_note(client, replace(review_inputs(), service_date=date(2027, 1, 4)))
+
+    assert len(client.calls) == 1
+    assert "mips" not in client.calls[0].requested_parts()
+    assert outcome.report.mips is not None and outcome.report.mips.noSpecificationFor == 2027

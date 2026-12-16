@@ -211,8 +211,9 @@ Rules:
 - AI: only on an initial nursing facility visit (99304-99306) or an initial hospital inpatient or observation visit
   (99221-99223), only for a Medicare or Medicare Advantage payer, and only when the note's own words show that the
   billing physician (never a nurse practitioner or physician assistant) is the attending, the admitting physician or
-  the physician of record. Quote those words in evidence. Never for a consultant, another specialist or a
-  subsequent visit, and never when the payer is not known.
+  the physician of record. Copy those words verbatim into principal_physician_quote and quote them in evidence. Words
+  that name another physician as the attending, the admitting physician or the physician of record do not count.
+  Never for a consultant, another specialist or a subsequent visit, and never when the payer is not known.
 - 59 or XE, XP, XS, XU: a procedure that is distinct from another one billed the same day (a separate encounter,
   practitioner, structure or non-overlapping service). Prefer the X modifier that names the reason.
 - Never a modifier the note does not support, and never one only to bypass an edit.
@@ -225,6 +226,8 @@ _OUTPUT = """
 - basis: "MDM" or "Time"
 {EVIDENCE}- time_minutes: the documented total time on the date of service as a whole number, or null
 - time_quote: the verbatim total-time statement, "" when time_minutes is null
+- principal_physician_quote: the note's own words that show the billing physician is the attending, the admitting
+  physician or the physician of record, copied verbatim; "" when the note does not show it
 - justification: "[number of problems with acuity], [specific data reviewed], [risk level]. Meets [2 or 3] of 3
   MDM elements at [level]." For a time-based code, add the total time and the code's time.
 - evidence: the verbatim quotes from the note you relied on for the level

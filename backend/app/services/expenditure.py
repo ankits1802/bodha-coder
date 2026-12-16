@@ -13,7 +13,7 @@ from app.core.errors import Invalid, NotFound
 from app.core.model_prices import usd_from_microusd
 from app.models import Analysis, Note, Organization, Practice, Provider
 from app.models.file_reads import FileRead
-from app.models.quality import AuditProject
+from app.models.quality import AuditProject, AuditRuleDraft, EvalRun
 from app.models.rule_answers import AuditRuleCheck
 from app.services.plans import PER_CHART
 from app.services.service_tiers import TIER_RATES_CENTS
@@ -42,7 +42,7 @@ def _model_calls() -> Subquery:
     reads = select(
         Analysis.id,
         Analysis.note_id,
-        Analysis.finished_at,
+        func.coalesce(Analysis.finished_at, Analysis.started_at, Analysis.requested_at).label("spent_at"),
         Analysis.model,
         Analysis.input_tokens,
         Analysis.output_tokens,
@@ -52,7 +52,9 @@ def _model_calls() -> Subquery:
     checks = select(
         AuditRuleCheck.id,
         AuditRuleCheck.note_id,
-        AuditRuleCheck.finished_at,
+        func.coalesce(AuditRuleCheck.finished_at, AuditRuleCheck.started_at, AuditRuleCheck.requested_at).label(
+            "spent_at"
+        ),
         AuditRuleCheck.model,
         AuditRuleCheck.input_tokens,
         AuditRuleCheck.output_tokens,
@@ -102,16 +104,18 @@ class SpendScope:
 
 async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendScope) -> dict[str, Any]:
     since, until = range_bounds(start, end)
-    conditions = [CALLS.c.finished_at >= since, CALLS.c.finished_at < until]
+    conditions = [CALLS.c.spent_at >= since, CALLS.c.spent_at < until]
     reads = [FileRead.created_at >= since, FileRead.created_at < until]
     listed = await _practices(db, scope)
+    scoped: list[str] | None = None
     if scope.practice_id is not None or scope.organization_id is not None:
         if scope.organization_id is not None and await db.get(Organization, scope.organization_id) is None:
             raise NotFound("organization not found")
         if scope.practice_id is not None and not listed:
             raise NotFound("practice not found")
-        conditions.append(Note.practice_id.in_([practice.id for practice in listed]))
-        reads.append(FileRead.practice_id.in_([practice.id for practice in listed]))
+        scoped = [practice.id for practice in listed]
+        conditions.append(Note.practice_id.in_(scoped))
+        reads.append(FileRead.practice_id.in_(scoped))
     return {
         "from": start.isoformat(),
         "to": end.isoformat(),
@@ -119,6 +123,56 @@ async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendS
         **spend_report(await _spend_rows(db, conditions), listed),
         "unpriced_models": await _unpriced_models(db, conditions),
         "file_reads": await _file_read_spend(db, reads),
+        "other_calls": await _other_calls(db, (since, until), scoped),
+    }
+
+
+async def _other_calls(db: AsyncSession, bounds: tuple[datetime, datetime], scoped: list[str] | None) -> dict[str, Any]:
+    drafted = AuditRuleDraft.created_at
+    finished = func.coalesce(EvalRun.finished_at, EvalRun.created_at)
+    drafts = [drafted >= bounds[0], drafted < bounds[1]]
+    runs = [finished >= bounds[0], finished < bounds[1]]
+    if scoped is not None:
+        drafts.append(AuditRuleDraft.practice_id.in_(scoped))
+        runs.append(EvalRun.practice_id.in_(scoped))
+    return {"rule_drafts": await _draft_spend(db, drafts), "evaluations": await _evaluation_spend(db, runs)}
+
+
+async def _draft_spend(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> dict[str, Any]:
+    query = select(
+        func.count(AuditRuleDraft.id),
+        func.coalesce(func.sum(AuditRuleDraft.input_tokens), 0),
+        func.coalesce(func.sum(AuditRuleDraft.output_tokens), 0),
+        func.coalesce(func.sum(AuditRuleDraft.cost_microusd), 0),
+        func.count(AuditRuleDraft.id).filter(AuditRuleDraft.cost_microusd.is_(None)),
+    ).where(*conditions)
+    calls, input_tokens, output_tokens, cost, unpriced = (int(value) for value in (await db.execute(query)).one())
+    return _call_spend(calls, input_tokens, output_tokens, cost, unpriced)
+
+
+async def _evaluation_spend(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> dict[str, Any]:
+    runs = await db.scalars(select(EvalRun.results).where(*conditions))
+    cases = [case for results in runs for case in results or [] if isinstance(case, dict) and _spent(case)]
+    return _call_spend(
+        len(cases),
+        sum(int(case.get("input_tokens") or 0) for case in cases),
+        sum(int(case.get("output_tokens") or 0) for case in cases),
+        sum(int(case.get("cost_microusd") or 0) for case in cases),
+        sum(case.get("cost_microusd") is None for case in cases),
+    )
+
+
+def _spent(case: dict[str, Any]) -> bool:
+    return bool(case.get("input_tokens") or case.get("output_tokens"))
+
+
+def _call_spend(calls: int, input_tokens: int, output_tokens: int, cost: int, unpriced: int) -> dict[str, Any]:
+    return {
+        "calls": calls,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "cost_usd": usd_from_microusd(cost),
+        "unpriced_calls": unpriced,
     }
 
 
@@ -145,7 +199,7 @@ async def month_to_date(db: AsyncSession, today: date) -> dict[str, Any]:
 
 
 async def spend_since(db: AsyncSession, since: datetime) -> dict[str, Any]:
-    return spend_figures(await _spend_rows(db, [CALLS.c.finished_at >= since]))
+    return spend_figures(await _spend_rows(db, [CALLS.c.spent_at >= since]))
 
 
 def spend_report(rows: list[SpendRow], practices: Sequence[PracticeRef] = ()) -> dict[str, Any]:

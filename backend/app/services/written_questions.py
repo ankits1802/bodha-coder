@@ -43,8 +43,8 @@ MONEY_WORDS = re.compile(
 )
 CPT_CODE = re.compile(r"\b\d{4}[0-9FTU]\b")
 HCPCS_CODE = re.compile(r"\b[A-V]\d{4}\b")
-ICD_CODE = re.compile(r"\b[A-TV-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4})?\b")
-NOT_CODES = frozenset(("B12", "T10", "T11", "T12"))
+ICD_CODE = re.compile(r"\b[A-Z]\d[0-9AB](?:\.[0-9A-TV-Z]{1,4}|[0-9A-TV-Z]{1,4})?\b")
+NOT_CODES = frozenset(("B12", "T10", "T11", "T12", "U100", "U200", "U300", "U500"))
 LABEL_WORDS = re.compile(
     r"\b(?:visit levels?|levels? of service|(?:high|low|moderate|higher|lower)[- ]level|"
     r"levels?[- ]?(?:[1-5]|i{1,3}v?|v)(?![.,]?\d)|up-?cod\w*|down-?cod\w*|over-?cod\w*|under-?cod\w*|"

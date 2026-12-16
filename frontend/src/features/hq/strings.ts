@@ -17,6 +17,13 @@ import type { HqConfirmKind } from "./team/hqTeamModel";
 
 type AuditProblem = NonNullable<AuditChain["problem"]>;
 
+function counted(count: number, noun: string): string {
+  if (count === 0) {
+    return "";
+  }
+  return count === 1 ? `1 ${noun}` : `${formatCount(count)} ${noun}s`;
+}
+
 export const HQ_TEXT = {
   retry: "Try again",
   adminInvite: {
@@ -480,6 +487,8 @@ export const HQ_TEXT = {
       `${count} without a price${models.length > 0 ? ` · ${models.join(", ")}` : ""}`,
     fileReads: (cost: string, reads: number) =>
       `${cost} more reading ${reads === 1 ? "1 uploaded file" : `${formatCount(reads)} uploaded files`}`,
+    otherCalls: (cost: string, drafts: number, cases: number) =>
+      `${cost} more on ${[counted(drafts, "rule draft"), counted(cases, "evaluation case")].filter(Boolean).join(" and ")}`,
     tableLabel: "Spend by practice and provider",
     work: {
       label: "Spend by work",

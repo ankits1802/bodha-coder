@@ -4,10 +4,12 @@ from app.core.passages import (
     HPI,
     ROS,
     TIME,
+    StatedTime,
     name_words,
     normal_words,
     note_paragraphs,
     note_passages,
+    states_minutes,
     time_statements,
 )
 
@@ -92,10 +94,10 @@ def test_time_statements_keep_their_numbers():
     assert words == ("total", "time", "spent", "35", "minutes")
 
 
-def test_a_time_statement_is_a_sentence_with_minutes_and_a_word_about_time_spent():
+def test_the_time_statement_is_the_sentence_holding_the_checked_quote():
     text = "Plan: continue care.\nI spent a total of 35 minutes on the date of the visit. Follow up in 30 days.\n"
 
-    found = time_statements(text)
+    found = time_statements(text, StatedTime("spent a total of 35 minutes", 35))
 
     assert [(passage.section, text[passage.start : passage.end]) for passage in found] == [
         (TIME, "I spent a total of 35 minutes on the date of the visit.")
@@ -115,6 +117,47 @@ def test_a_time_statement_is_a_sentence_with_minutes_and_a_word_about_time_spent
         "the",
         "visit",
     )
+
+
+def test_a_sentence_with_minutes_that_is_not_the_quoted_statement_is_not_a_time_statement():
+    text = "Plan: Spend time walking 30 minutes daily.\nTotal time 45 minutes.\n"
+
+    found = time_statements(text, StatedTime("Total time 45 minutes.", 45))
+
+    assert [text[passage.start : passage.end] for passage in found] == ["Total time 45 minutes."]
+    assert found[0].words == ("total", "time", "45", "minutes")
+
+
+def test_a_hyphenated_minutes_statement_is_a_time_statement():
+    text = "Assessment and plan: stable.\n30-minute visit for diabetes follow-up.\n"
+
+    found = time_statements(text, StatedTime("30-minute visit", 30))
+
+    assert [text[passage.start : passage.end] for passage in found] == ["30-minute visit for diabetes follow-up."]
+
+
+def test_a_quote_that_takes_in_a_heading_still_finds_the_sentence_after_it():
+    text = "Plan: 40 minutes total.\n"
+
+    found = time_statements(text, StatedTime("Plan: 40 minutes total.", 40))
+
+    assert [text[passage.start : passage.end] for passage in found] == ["40 minutes total."]
+
+
+def test_no_time_statement_without_a_quote_in_the_note_that_states_the_minutes():
+    text = "Plan: continue care.\nTotal time: 45. Return in 30 days.\n"
+
+    assert time_statements(text, None) == []
+    assert time_statements(text, StatedTime("Total time: 45.", 45)) == []
+    assert time_statements(text, StatedTime("Total time 45 minutes.", 45)) == []
+    assert time_statements(text, StatedTime("Total time: 45.", 30)) == []
+
+
+def test_minutes_are_stated_only_as_the_number_with_a_minutes_word():
+    assert [states_minutes(text, 25) for text in ("25 min", "25-minute", "25mins", "25 minutes")] == [True] * 4
+    assert [states_minutes(text, 25) for text in ("25", "125 minutes", "25 hours", "twenty-five minutes")] == [
+        False
+    ] * 4
 
 
 def test_name_words_are_the_letters_of_each_name_part_without_initials():

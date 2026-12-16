@@ -59,6 +59,8 @@ export const COSTLY_HILLSIDE: CostlyNote = {
   last_read_at: "2026-11-06T08:00:00Z",
 };
 
+export const NO_CALLS = { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_calls: 0 };
+
 export const NOVEMBER_SPEND: HqExpenditure = {
   from: "2026-11-01",
   to: "2026-11-28",
@@ -67,6 +69,7 @@ export const NOVEMBER_SPEND: HqExpenditure = {
   practices: [LAKESIDE, HILLSIDE],
   unpriced_models: ["gemini-unlisted"],
   file_reads: { reads: 180, input_tokens: 540_000, output_tokens: 54_000, cost_usd: 0.43, unpriced_reads: 0 },
+  other_calls: { rule_drafts: NO_CALLS, evaluations: NO_CALLS },
   costly: { threshold_usd: 0.2, total: 1, items: [COSTLY_HILLSIDE] },
 };
 

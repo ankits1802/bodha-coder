@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -11,6 +10,7 @@ from app.ai.rule_questions import UNREADABLE_ANSWER
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, utcnow
+from app.models import Practice as PracticeRow
 from app.models.rule_answers import AuditRuleCheck
 from app.schedule import recover_stale_once
 from app.services.expenditure import spend_since
@@ -174,17 +174,37 @@ async def test_a_check_refused_for_quota_keeps_its_attempts_and_fails_once_the_r
     assert len(deps.client.calls) == 2
 
 
-async def test_the_estimate_follows_the_recorded_spend_of_answered_checks(harness, icd_catalog, text_model):
+async def _checked_then_asked_again(harness, icd_catalog, text_model) -> tuple[Practice, str]:
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
     await start_checks_as_shown(harness, practice, project)
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
     for _ in notes:
         await check_one(deps, get_settings(), pause=RateLimitPause())
     await question_rule(harness, practice, project, text_model, EXAM_QUESTION)
+    return practice, project
+
+
+async def test_checks_recorded_on_another_model_do_not_set_the_estimate_and_the_first_one_counts_thinking(
+    harness, icd_catalog, text_model
+):
+    practice, project = await _checked_then_asked_again(harness, icd_catalog, text_model)
 
     estimate = await estimate_checks(harness, practice, project)
 
-    assert (estimate["notes"], estimate["cents"]) == (2, math.ceil(2 * CHECK_MICROUSD * 100 / 1_000_000))
+    assert (estimate["notes"], estimate["cents"]) == (2, 6)
+
+
+async def test_the_estimate_prices_this_project_s_text_with_the_answer_tokens_recorded_on_the_same_model(
+    harness, icd_catalog, text_model
+):
+    practice, project = await _checked_then_asked_again(harness, icd_catalog, text_model)
+    async with SessionFactory() as db:
+        await db.execute(update(AuditRuleCheck).values(model=get_settings().gemini_model, output_tokens=30_000))
+        await db.commit()
+
+    estimate = await estimate_checks(harness, practice, project)
+
+    assert (estimate["notes"], estimate["cents"]) == (2, 37)
 
 
 async def test_a_closed_audit_starts_no_check_and_a_stale_check_is_queued_again(harness, icd_catalog, text_model):
@@ -256,3 +276,42 @@ async def test_a_check_whose_answer_cannot_be_read_twice_fails_for_good_with_bot
     assert (ended.status, ended.attempts, ended.error) == ("failed", 1, UNREADABLE_ANSWER)
     assert (ended.input_tokens, ended.output_tokens, ended.cost_microusd) == (200, 100, 2 * CHECK_MICROUSD)
     assert len(deps.client.calls) == 2
+
+
+async def _checks_started(harness, icd_catalog, text_model, practice: Practice) -> str:
+    project = await project_id(harness, practice)
+    for index in (1, 2):
+        await read_into(harness, practice, icd_catalog, project, index, report=answered())
+    rule = await question_rule(harness, practice, project, text_model, ROS_QUESTION)
+    await _started(harness, practice, project, rule)
+    return project
+
+
+async def test_a_practice_that_starts_checks_later_is_served_before_the_first_practice_s_queue_is_done(
+    harness, icd_catalog, text_model
+):
+    lakeside = await practice_with_provider(harness)
+    first = await _checks_started(harness, icd_catalog, text_model, lakeside)
+    hillside = await practice_with_provider(harness, name="Hillside", admin_email="admin@hillside.example.com")
+    second = await _checks_started(harness, icd_catalog, text_model, hillside)
+
+    async with SessionFactory() as db:
+        running = await claim_check(db)
+    async with SessionFactory() as db:
+        following = await claim_check(db)
+
+    assert running is not None and following is not None
+    assert (running.project_id, following.project_id) == (first, second)
+
+
+async def test_a_closed_practice_s_queued_checks_never_reach_the_model(harness, icd_catalog, text_model):
+    practice, project, _, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
+    await _started(harness, practice, project, rule)
+    async with SessionFactory() as db:
+        await db.execute(update(PracticeRow).where(PracticeRow.id == practice.id).values(status="closed"))
+        await db.commit()
+    deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
+
+    assert await check_one(deps, get_settings(), pause=RateLimitPause()) is False
+    assert deps.client.calls == []
+    assert [check.status for check in await project_checks(project)] == ["queued", "queued"]

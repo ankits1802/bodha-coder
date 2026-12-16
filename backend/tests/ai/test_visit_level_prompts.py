@@ -1,5 +1,6 @@
 import re
 
+from app.ai.contracts import EmReview
 from app.ai.prompts.audit import AUDIT_TASK
 from app.ai.prompts.cdi import CDI_TASK
 from app.ai.prompts.em import EM_TASK
@@ -89,3 +90,11 @@ def test_a_date_of_service_before_2024_reads_the_cpt_2023_nursing_facility_times
     )
     assert "For a dateOfService before 2024-01-01: 99418 with 99306 at 60 minutes." in task
     assert "99306: High MDM, 50 minutes" in task
+
+
+def test_modifier_ai_asks_for_the_note_s_own_words_about_the_billing_physician_in_their_own_field():
+    task = _flat(EM_TASK)
+    assert "Copy those words verbatim into principal_physician_quote and quote them in evidence." in task
+    assert "Words that name another physician as the attending, the admitting physician or the physician of" in task
+    assert "- principal_physician_quote: the note's own words that show the billing physician is the attending" in task
+    assert "principal_physician_quote" in EmReview.model_json_schema()["properties"]

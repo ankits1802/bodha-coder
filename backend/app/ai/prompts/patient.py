@@ -21,19 +21,18 @@ EXTRACTED_TEXT_TASK = """
 Transcribe the full readable text of the attached PDF, verbatim and in reading order: every heading, label, line
 and value on every page, handwriting and the words written in pictures, diagrams and stamps included, without
 summarising, correcting, reordering or leaving anything out. Separate sections and pages with line breaks.
-Transcribe text only: do not describe pictures, and add nothing that is not on the page. Every other task reviews
-the note this text records, and its evidence quotes must appear in this text exactly.
+Transcribe text only: do not describe pictures, and add nothing that is not on the page. The review of this note
+quotes its evidence from this text, so every word must be on the page.
 """
 
 _SCANNED_PAGES_TASK = """
-These pages of the attached PDF are pictures with no text layer, so the text between <clinical_note> and
-</clinical_note> lacks them: {markers}. Transcribe each of these pages and nothing else, verbatim and in reading
-order: every heading, label, line and value, handwriting and the words written in pictures, diagrams and stamps
-included, without summarising, correcting, reordering or leaving anything out. Start each page with a line of its
-own that reads exactly its marker as listed above, even when the page has no words. A marker counts pages by their
-place in the PDF file, the file's first page being page 1, whatever page number is printed on them. Transcribe text
-only: do not describe pictures, and add nothing that is not on the page. Other tasks may quote evidence from this
-transcription; their quotes must appear in it exactly.
+These pages of the attached PDF are pictures with no text layer: {markers}. Transcribe each of these pages and
+nothing else, verbatim and in reading order: every heading, label, line and value, handwriting and the words written
+in pictures, diagrams and stamps included, without summarising, correcting, reordering or leaving anything out. Start
+each page with a line of its own that reads exactly its marker as listed above, even when the page has no words. A
+marker counts pages by their place in the PDF file, the file's first page being page 1, whatever page number is
+printed on them. Transcribe text only: do not describe pictures, and add nothing that is not on the page. The review
+of this note quotes its evidence from this transcription, so every word must be on the page.
 """
 
 

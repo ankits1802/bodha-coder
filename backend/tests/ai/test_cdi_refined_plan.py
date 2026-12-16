@@ -30,6 +30,7 @@ def test_an_answer_from_before_the_refined_plan_reads_with_none():
     [
         "1. Hypertension, follow up; supports 99214.",
         "1. Type 2 diabetes (E11.65), increase metformin.",
+        "1. COVID-19 (U07.1), isolate for five days.",
         "1. Hypertension: a $45 visit.",
         "1. Hypertension: documented for reimbursement.",
         "1. Hypertension: supports a higher level of service.",

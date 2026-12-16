@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, field_validator, model_validator
 
 from app.ai.practice_mips import PracticeMeasureMark, split_practice_answers, with_practice_measures
+from app.codes.cms_mips_2026 import PERFORMANCE_YEAR
 from app.codes.mips_reporting_codes import attach_reporting_codes, restrict_to_scope
 from app.codes.mips_scope import MipsScope
 
@@ -12,6 +14,8 @@ __all__ = [
     "MACRO_PLACEHOLDER",
     "MEASURE_STATUSES",
     "NO_MEASURE_IN_SCOPE",
+    "NO_SPECIFICATION",
+    "NO_SPECIFICATION_REASON",
     "EligibleMeasure",
     "MeasureStatus",
     "MIPSQualityMeasuresOutput",
@@ -21,11 +25,18 @@ __all__ = [
     "ReportingCode",
     "ReportingCodes",
     "empty_mips",
+    "has_specification",
     "scope_allows_nothing",
     "scoped_mips",
+    "unspecified_mips",
 ]
 
 NO_MEASURE_IN_SCOPE = "MIPS: this practice's measure list names no current measure, so no measure was checked."
+NO_SPECIFICATION = "MIPS: no CMS specification is loaded for {year}, so no measure was checked."
+NO_SPECIFICATION_REASON = (
+    "Bodha holds the CMS quality measure specifications for {loaded} only, and their measures and reporting codes "
+    "apply to visits in that year. No measure was checked for this visit."
+)
 MACRO_PLACEHOLDER = "[PLACEHOLDER:"
 
 MeasureStatus = Literal["met", "missing", "not_applicable"]
@@ -101,6 +112,7 @@ class MipsReview(BaseModel):
     eligibleMeasures: list[MipsMeasure]
     fallbackMessage: str | None = None
     scope: MipsScopeRecord | None = None
+    noSpecificationFor: int | None = None
 
 
 def scope_allows_nothing(scope: MipsScope | None) -> bool:
@@ -116,3 +128,12 @@ def scoped_mips(answer: MIPSQualityMeasuresOutput, scope: MipsScope | None) -> M
 
 def empty_mips(scope: MipsScope | None) -> MipsReview:
     return scoped_mips(MIPSQualityMeasuresOutput(eligibleMeasures=[], fallbackMessage=NO_MEASURE_IN_SCOPE), scope)
+
+
+def has_specification(service_date: date) -> bool:
+    return service_date.year == PERFORMANCE_YEAR
+
+
+def unspecified_mips(service_date: date) -> MipsReview:
+    year = service_date.year
+    return MipsReview(eligibleMeasures=[], fallbackMessage=NO_SPECIFICATION.format(year=year), noSpecificationFor=year)

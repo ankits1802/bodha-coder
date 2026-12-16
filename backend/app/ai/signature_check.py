@@ -83,6 +83,8 @@ class ImageModel(Protocol):
 class SignatureVerdict:
     answer: SignatureCheckAnswer
     model: str
+    input_tokens: int = 0
+    output_tokens: int = 0
 
     @property
     def refusal(self) -> str | None:
@@ -95,7 +97,8 @@ class SignatureVerdict:
         return None
 
     def record(self) -> dict[str, Any]:
-        return {"version": SIGNATURE_CHECK_VERSION, "model": self.model, **self.answer.model_dump()}
+        spent = {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
+        return {"version": SIGNATURE_CHECK_VERSION, "model": self.model, **spent, **self.answer.model_dump()}
 
 
 async def check_signature_image(model: ImageModel, png: bytes) -> SignatureVerdict:
@@ -105,5 +108,5 @@ async def check_signature_image(model: ImageModel, png: bytes) -> SignatureVerdi
     try:
         answer = SignatureCheckAnswer.model_validate(parse_json_loose(reply.text))
     except (ValueError, ValidationError) as error:
-        raise ModelRefused(UNREADABLE) from error
-    return SignatureVerdict(answer, reply.model)
+        raise ModelRefused(UNREADABLE, spent=(reply,)) from error
+    return SignatureVerdict(answer, reply.model, reply.input_tokens, reply.output_tokens)

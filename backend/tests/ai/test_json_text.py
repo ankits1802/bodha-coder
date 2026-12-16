@@ -15,6 +15,23 @@ def test_c_an_object_with_prose_around_it_is_recovered() -> None:
     assert parse_json_loose(text) == {"em": {"code": "99213"}}
 
 
+def test_c_a_fence_inside_a_string_value_does_not_replace_the_reply() -> None:
+    shown = "The page shows ```json {}``` in a box."
+    reply = '{"extracted_text": "' + shown + '", "em": {"code": "99213"}}'
+
+    assert parse_json_loose(reply) == {"extracted_text": shown, "em": {"code": "99213"}}
+
+
+def test_c_a_fence_wrapping_the_whole_reply_keeps_the_fences_inside_its_strings() -> None:
+    reply = '```json\n{"quote": "```{}```", "em": {"code": "99214"}}\n```'
+
+    assert parse_json_loose(reply) == {"quote": "```{}```", "em": {"code": "99214"}}
+
+
+def test_c_a_fenced_object_after_prose_is_recovered() -> None:
+    assert parse_json_loose('Here it is:\n```json\n{"em": {"code": "99213"}}\n```') == {"em": {"code": "99213"}}
+
+
 def test_c_a_truncated_object_is_rejected() -> None:
     with pytest.raises(ValueError):
         parse_json_loose('{"em": {"code": "99213"}, "cdi": {"overallCDIScore": 7')
