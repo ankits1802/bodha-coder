@@ -432,8 +432,9 @@ stateDiagram-v2
    suggests in place of a billed one must be a CMS code for the date of service, and an add-on on the
    CMS fee schedule list or an E/M family; every modifier must be in the allowed set for its code;
     otherwise the suggestion is marked for review. A billed procedure code that is no CMS code for the date
-    of service (`codes.cms_codes.code_standing`, see Code sets) is a `review` finding the coder corrects or
-    keeps with a reason, like the visit level; a CMS code the fee schedule does not price, such as a drug,
+    of service (`codes.cms_codes.code_standing`, see Code sets), or that the reading questions without a CMS
+    code to put in its place, is a `review` finding the coder corrects or keeps with a reason, like the visit
+    level; a CMS code the fee schedule does not price, such as a drug,
     lab or vaccine code, is an `info` finding that stays on the claim
     (`services.billed_code_checks`, [0141](decisions/0141-code-sets-and-claim-lines.md)). At place of service 02 or 10 an office answer for a visit
     billed in a nursing facility, hospital or home family is first recoded in that family

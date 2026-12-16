@@ -47,6 +47,15 @@ and Z23, could not be approved.
   - Approval accepts the kept code as it accepts a kept visit level (`approval.is_unconfirmed`,
     `billed_code_checks.keeps_with_reason`).
   - The finding's status line offers "Add reason" before anything is chosen. Adding the reason records keep.
+- **A procedure the reading questions may be kept with a reason too.** A billed procedure the reading would lower,
+  raise or replace, with no CMS code for the date to put in its place, was a `review` finding that only a change to
+  the billed codes cleared.
+  - It now takes the same path (`billed_code_checks.with_keep_reason`): its reasoning ends "Correct the billed
+    code, or keep it with a reason." and it carries `detail.keep_with_reason`.
+  - Kept with a reason, it lets approval proceed, and the reason is written to the access log and the claim
+    snapshot like every override.
+  - Its Why panel names the correct-coding rule, as for the reading's other verdicts on a billed code, not the
+    code sets.
 - **Suggested codes.** A replacement code the reading suggests must be a CMS code for the date. Add-on and
   practice-listed codes, practice project rules and the codes a note states at upload still use the fee schedule
   list (`is_known_cpt`).
@@ -121,8 +130,8 @@ and Z23, could not be approved.
 - [0019](0019-ncci-edits-and-payer-rules.md): `telehealth_place` applies from 2024-01-01.
 - [0054](0054-prolonged-service-99417.md): the code list is now the CMS code sets for the date of service.
   `KNOWN_CPT_CODES` remains for add-ons and listed codes.
-- [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
-  reason, like the visit level.
+- [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date, or a procedure the
+  reading questions without a CMS replacement, may be kept with a reason, like the visit level.
 - [0080](0080-coding-rule-fixes.md): its CPT 2024 nursing facility times apply from 2024-01-01.
 - [0108](0108-meat-by-element.md): the elements now decide whether a supported diagnosis that is not billed is
   added or asked about.

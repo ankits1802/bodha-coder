@@ -9,6 +9,7 @@ from app.codes.mdm import ELEMENTS
 from app.codes.payer_rules import COMPLEXITY_ADD_ON
 from app.codes.prolonged import PROLONGED_CODES
 from app.codes.rule_sources import mdm_rule, rule_source
+from app.services.billed_code_checks import UNCONFIRMED_CODE_TITLE, UNPRICED_TITLE
 from app.services.em_evidence import EvidenceCount
 from app.services.finding import VISIT_KIND, Finding
 from app.services.level_card import level_gaps
@@ -24,7 +25,7 @@ LISTED_PREFIX = "listed:"
 BILLED_PREFIX = "cpt:"
 UNCERTAIN_STATUS = "suspected"
 SUPPORTED_STATUS = "supported"
-CODE_SET_RULES = {"review": "cpt.code_set", "info": "cpt.fee_schedule"}
+CODE_SET_RULES = {UNCONFIRMED_CODE_TITLE: "cpt.code_set", UNPRICED_TITLE: "cpt.fee_schedule"}
 TELEHEALTH_MODIFIERS = ("95", "93")
 DISTINCT_MODIFIERS = ("59", "XE", "XP", "XS", "XU")
 NOT_REACHED = "Above what the verified evidence supports"
@@ -182,8 +183,8 @@ def _code_rules(finding: Finding) -> list[str]:
         return ["addon.complexity"]
     if finding.key.startswith(ADD_ON_PREFIX):
         return ["addon.documented"]
-    if finding.action in CODE_SET_RULES:
-        return [CODE_SET_RULES[finding.action]]
+    if finding.title in CODE_SET_RULES:
+        return [CODE_SET_RULES[finding.title]]
     return ["cpt.bundling"] if finding.key.startswith(BILLED_PREFIX) else []
 
 

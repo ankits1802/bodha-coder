@@ -136,6 +136,12 @@ def test_a_visit_level_that_cannot_be_confirmed_says_what_would_confirm_it():
             Finding("code_review", "cpt:J1100", "info", "Not priced on the physician fee schedule", "", "J1100"),
             ["cpt.fee_schedule"],
         ),
+        (
+            Finding(
+                "code_review", "cpt:93000", "review", "Procedure code", "", "93000", detail={"keep_with_reason": True}
+            ),
+            ["cpt.bundling"],
+        ),
     ],
 )
 def test_every_suggested_code_names_the_rule_it_rests_on(finding, rules):

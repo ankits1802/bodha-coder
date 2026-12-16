@@ -61,8 +61,8 @@ __all__ = [
 APPROVED_REASON = "approved"
 ROUND_REASON = "round"
 UNCONFIRMED_REFUSAL = (
-    "fix the billed codes Bodha could not confirm before approving; a visit level, or a code not in the CMS code "
-    "sets for the date, can be kept with a reason"
+    "fix the billed codes Bodha could not confirm before approving; a visit level or a procedure code can be kept "
+    "with a reason"
 )
 MISSING_REASONS = "choose a reason for each choice that departs from Bodha before approving"
 UNDECIDED_RETURN = "decide again on what compliance returned before approving"
