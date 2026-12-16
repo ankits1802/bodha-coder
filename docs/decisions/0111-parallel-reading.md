@@ -300,3 +300,9 @@ A review of this record on 13 December found the following. Each is fixed with a
     the announced 1 before it clicks.
   - The findings on file sizes, PDFs, the code sets an upload can use and automatic assignment are recorded in
     [0114](0114-note-size-assignment-and-cost-alert.md).
+
+## Amended 2026-12-16 by [0133](0133-ten-thousand-notes-and-idle-cost.md)
+
+The reader scales between 0 and `reader_max` tasks on the queue instead of running one task, `reader_count` is gone,
+and the worker and the reader run on Fargate Spot. The connection budget above is unchanged at one reader; `reader_max`
+checks it against `database_max_connections`.

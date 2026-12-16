@@ -1,9 +1,9 @@
 locals {
+  reading_capacity = var.spot_reading ? "FARGATE_SPOT" : "FARGATE"
   services = {
-    api    = { group = var.security_groups.api, target = aws_lb_target_group.api.arn, port = 8000 }
-    worker = { group = var.security_groups.worker, target = null, port = null }
-    reader = { group = var.security_groups.worker, target = null, port = null }
-    web    = { group = var.security_groups.web, target = aws_lb_target_group.web.arn, port = 3000 }
+    api    = { group = var.security_groups.api, target = aws_lb_target_group.api.arn, port = 8000, capacity = "FARGATE" }
+    worker = { group = var.security_groups.worker, target = null, port = null, capacity = local.reading_capacity }
+    web    = { group = var.security_groups.web, target = aws_lb_target_group.web.arn, port = 3000, capacity = "FARGATE" }
   }
 }
 
@@ -36,7 +36,7 @@ resource "aws_ecs_service" "this" {
   force_new_deployment               = true
 
   capacity_provider_strategy {
-    capacity_provider = "FARGATE"
+    capacity_provider = each.value.capacity
     weight            = 1
   }
 
@@ -66,4 +66,44 @@ resource "aws_ecs_service" "this" {
   }
 
   depends_on = [aws_ecs_cluster_capacity_providers.this, aws_lb_listener_rule.api]
+}
+
+resource "aws_ecs_service" "reader" {
+  name                               = "reader"
+  cluster                            = aws_ecs_cluster.this.id
+  task_definition                    = aws_ecs_task_definition.this["reader"].arn
+  desired_count                      = 0
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
+  availability_zone_rebalancing      = "DISABLED"
+  enable_execute_command             = false
+  propagate_tags                     = "SERVICE"
+  force_new_deployment               = true
+
+  capacity_provider_strategy {
+    capacity_provider = local.reading_capacity
+    weight            = 1
+  }
+
+  network_configuration {
+    subnets          = var.public_subnet_ids
+    security_groups  = [var.security_groups.worker]
+    assign_public_ip = true
+  }
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition, desired_count]
+  }
+
+  depends_on = [aws_ecs_cluster_capacity_providers.this]
+}
+
+moved {
+  from = aws_ecs_service.this["reader"]
+  to   = aws_ecs_service.reader
 }
