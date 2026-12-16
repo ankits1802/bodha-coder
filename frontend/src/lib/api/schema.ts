@@ -5450,6 +5450,13 @@ export interface components {
         BulkReopenBody: {
             note_ids: string[];
         };
+        CallSpend: {
+            calls: number;
+            cost_usd: number;
+            input_tokens: number;
+            output_tokens: number;
+            unpriced_calls: number;
+        };
         CancelRequestBody: {
             request_id?: string | null;
         };
@@ -6201,6 +6208,7 @@ export interface components {
         EvalCaseResult: {
             agreement?: components["schemas"]["ElementComparison"];
             case_id: string;
+            cost_microusd?: number | null;
             error?: string;
             expected: components["schemas"]["ExpectedClaim"];
             input_tokens?: number;
@@ -6299,6 +6307,7 @@ export interface components {
             costly: components["schemas"]["CostlyNotes"];
             file_reads: components["schemas"]["FileReadSpend"];
             from: string;
+            other_calls: components["schemas"]["OtherCallSpend"];
             practices: components["schemas"]["PracticeSpend"][];
             time_zone: "UTC";
             to: string;
@@ -7281,6 +7290,10 @@ export interface components {
         OrganizationUpdateBody: {
             name?: string | null;
             plan?: ("trial" | "per_chart" | "enterprise") | null;
+        };
+        OtherCallSpend: {
+            evaluations: components["schemas"]["CallSpend"];
+            rule_drafts: components["schemas"]["CallSpend"];
         };
         Outcomes: {
             billed_too_high: number;
