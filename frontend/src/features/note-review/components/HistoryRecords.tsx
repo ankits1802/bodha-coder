@@ -6,6 +6,7 @@ import { useAction } from "@/hooks/useAction";
 import { downloadExport } from "@/lib/api/billing";
 import type { AttestationRecord, NoteExportRecord, SnapshotRecord } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
+import { FORMAT_WORDS } from "@/lib/format";
 import { REVIEW_TEXT } from "../strings";
 import { HistoryEntry, HistoryList, joinMeta } from "./HistoryEntry";
 
@@ -22,7 +23,7 @@ export function SnapshotHistory({ snapshots }: { snapshots: SnapshotRecord[] }) 
           meta={joinMeta([
             words.approvedBy(snapshot.approver_name, snapshot.approver_role),
             words.billedWas(snapshot.billed.join(", ")),
-            words.provenance(snapshot.model ?? "—", snapshot.prompt_version ?? "—"),
+            words.provenance(snapshot.model ?? FORMAT_WORDS.empty, snapshot.prompt_version ?? FORMAT_WORDS.empty),
             words.sha(snapshot.document_sha256),
           ])}
         >

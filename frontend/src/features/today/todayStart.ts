@@ -1,4 +1,6 @@
+import { urlFor } from "@/lib/api/client";
 import type { QueueRow, Role, TodaySummary } from "@/lib/api/types";
+import { notePath } from "@/lib/paths";
 
 export type StartKind = "review" | "questions" | "compliance" | "billing";
 
@@ -20,7 +22,7 @@ const FIXED: Readonly<Record<Exclude<StartKind, "review">, string>> = {
 };
 
 function noteStart(row: QueueRow): TodayStart {
-  return { kind: "review", href: `/notes/${encodeURIComponent(row.id)}?lane=${START_LANE}`, noteId: row.id };
+  return { kind: "review", href: urlFor(notePath(row.id), { lane: START_LANE }), noteId: row.id };
 }
 
 function fixedStart(kind: Exclude<StartKind, "review">): TodayStart {

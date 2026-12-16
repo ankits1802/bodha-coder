@@ -322,7 +322,6 @@ export const REVIEW_TEXT = {
     requestStatus: { sent: "Waiting for answer", answered: "Answered", expired: "Expired", cancelled: "Cancelled" },
     sentOn: (when: string) => `Sent ${when}`,
     answeredOn: (when: string) => `Answered ${when}`,
-    other: "Other",
   },
   wording: {
     current: "In the note",

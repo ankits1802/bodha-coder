@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { useAction } from "@/hooks/useAction";
+import { urlFor } from "@/lib/api/client";
 import { decideCompliance } from "@/lib/api/notes";
-import { complianceAskPath } from "@/lib/paths";
+import { complianceAskPath, notePath } from "@/lib/paths";
 import { useSession } from "@/lib/session/useSession";
 import type { CaseFacts } from "../complianceKinds";
 import { COMPLIANCE_TEXT } from "../strings";
@@ -38,7 +39,7 @@ export function CaseActions({ noteId, facts, canDecide, onDecided }: CaseActions
     <div className="flex flex-col gap-3 border-t border-hairline bg-footer-panel px-inset py-3.5">
       {decide.error && !keeping ? <InlineAlert tone="bad">{decide.error}</InlineAlert> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <ButtonLink href={`/notes/${encodeURIComponent(noteId)}?lane=compliance`} variant="plain">
+        <ButtonLink href={urlFor(notePath(noteId), { lane: "compliance" })} variant="plain">
           {COMPLIANCE_TEXT.openNote}
         </ButtonLink>
         <span className="flex-1" />

@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/Input";
 import { RadioOption } from "@/components/ui/RadioOption";
 import type { AddendumQuestion } from "@/lib/api/types";
+import { OTHER_ANSWER } from "@/lib/questionAnswers";
 import {
   isNotApplicable,
   isOpenQuestion,
@@ -13,7 +14,6 @@ import {
   needsComment,
   offersNotApplicable,
   openAnswer,
-  OTHER_ANSWER,
   type AnswerDraft,
 } from "./answers";
 import { RESPOND_TEXT } from "./strings";
