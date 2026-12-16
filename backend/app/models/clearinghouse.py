@@ -33,6 +33,7 @@ RELATIONSHIPS = ("18", "01", "19", "G8")
 PATIENT_SEXES = ("F", "M", "U")
 SELF_RELATIONSHIP = "18"
 CLAIM_REF_LENGTH = 20
+POLL_ERROR_LENGTH = 300
 SFTP_COMPLETE = (
     "transport <> 'sftp' OR (host IS NOT NULL AND port IS NOT NULL AND username IS NOT NULL AND auth_kind IS NOT NULL"
     " AND secret IS NOT NULL AND host_key_sha256 IS NOT NULL AND outbound_folder IS NOT NULL"
@@ -79,6 +80,9 @@ class ClearinghouseConnection(LedgerMixin, Base):
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     retired_at: Mapped[datetime | None] = timestamp()
     retired_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    polled_at: Mapped[datetime | None] = timestamp()
+    poll_error: Mapped[str | None] = mapped_column(String(POLL_ERROR_LENGTH))
+    read_failures: Mapped[dict[str, int]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
 
 
 class ClaimDetail(LedgerMixin, Base):

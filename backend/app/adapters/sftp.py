@@ -9,10 +9,12 @@ import ipaddress
 import posixpath
 import socket
 import stat
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+import threading
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from contextlib import AbstractAsyncContextManager, ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import islice
 from typing import Protocol
 
 import paramiko
@@ -20,7 +22,11 @@ import paramiko
 from app.core.errors import Invalid, Unavailable
 
 __all__ = [
+    "MAX_LISTED",
+    "SESSION_SECONDS",
+    "TOO_SLOW",
     "FileLink",
+    "Inbox",
     "LinkRefused",
     "ParamikoLink",
     "RemoteFile",
@@ -34,6 +40,18 @@ NOT_PUBLIC = "the clearinghouse host must resolve to public internet addresses o
 WRONG_HOST_KEY = "the clearinghouse host key does not match the one saved at setup; check it with the clearinghouse"
 UNREADABLE_KEY = "the private key could not be read; paste an unencrypted OpenSSH or PEM private key"
 KEY_CLASSES: tuple[type[paramiko.PKey], ...] = (paramiko.Ed25519Key, paramiko.ECDSAKey, paramiko.RSAKey)
+SESSION_SECONDS = 120
+READ_CHUNK = 32768
+MAX_LISTED = 20000
+TOO_SLOW = "the clearinghouse took too long to answer"
+TOO_MANY = f"the response folder holds more than {MAX_LISTED} files"
+CONNECTION_FAILED = "the connection to the clearinghouse failed"
+FAILURES: tuple[tuple[type[BaseException], str], ...] = (
+    (paramiko.AuthenticationException, "the clearinghouse refused the user name, password or key"),
+    (PermissionError, "the clearinghouse refused access to a folder"),
+    (FileNotFoundError, "a clearinghouse folder or file does not exist"),
+    (TimeoutError, "the clearinghouse did not answer in time"),
+)
 
 
 class LinkRefused(Unavailable):
@@ -57,6 +75,12 @@ class RemoteFile:
     modified: datetime
 
 
+class Inbox(Protocol):
+    async def listing(self) -> list[RemoteFile]: ...
+
+    async def read(self, name: str, *, limit: int) -> bytes | None: ...
+
+
 class FileLink(Protocol):
     async def host_key(self, host: str, port: int) -> str: ...
 
@@ -64,11 +88,29 @@ class FileLink(Protocol):
 
     async def upload(self, target: SftpTarget, folder: str, name: str, data: bytes) -> None: ...
 
-    async def listing(self, target: SftpTarget, folder: str) -> list[RemoteFile]: ...
+    def inbox(self, target: SftpTarget, folder: str) -> AbstractAsyncContextManager[Inbox]: ...
 
-    async def download(
-        self, target: SftpTarget, folder: str, names: Sequence[str], *, limit: int
-    ) -> list[tuple[str, bytes]]: ...
+
+@dataclass(frozen=True)
+class _Session:
+    client: paramiko.SFTPClient
+    expired: threading.Event
+
+
+@dataclass(frozen=True)
+class _RemoteFolder:
+    session: _Session
+    folder: str
+
+    async def listing(self) -> list[RemoteFile]:
+        return await asyncio.to_thread(self._run, _list_files, self.folder)
+
+    async def read(self, name: str, *, limit: int) -> bytes | None:
+        return await asyncio.to_thread(self._run, _read_file, posixpath.join(self.folder, name), limit)
+
+    def _run[T](self, action: Callable[..., T], *args: object) -> T:
+        with _refused(self.session.expired):
+            return action(self.session.client, *args)
 
 
 def host_key_fingerprint(key_bytes: bytes) -> str:
@@ -81,8 +123,9 @@ def check_private_key(text: str) -> None:
 
 
 class ParamikoLink:
-    def __init__(self, *, timeout_seconds: int) -> None:
+    def __init__(self, *, timeout_seconds: int, session_seconds: float = SESSION_SECONDS) -> None:
         self._timeout = timeout_seconds
+        self._session_seconds = session_seconds
 
     async def host_key(self, host: str, port: int) -> str:
         return await asyncio.to_thread(self._fingerprint, host, port)
@@ -93,51 +136,33 @@ class ParamikoLink:
     async def upload(self, target: SftpTarget, folder: str, name: str, data: bytes) -> None:
         await asyncio.to_thread(self._upload, target, posixpath.join(folder, name), data)
 
-    async def listing(self, target: SftpTarget, folder: str) -> list[RemoteFile]:
-        return await asyncio.to_thread(self._listing, target, folder)
-
-    async def download(
-        self, target: SftpTarget, folder: str, names: Sequence[str], *, limit: int
-    ) -> list[tuple[str, bytes]]:
-        return await asyncio.to_thread(self._download, target, folder, tuple(names), limit)
+    @asynccontextmanager
+    async def inbox(self, target: SftpTarget, folder: str) -> AsyncIterator[Inbox]:
+        stack = ExitStack()
+        session = await asyncio.to_thread(stack.enter_context, self._session(target))
+        try:
+            yield _RemoteFolder(session, folder)
+        finally:
+            await asyncio.to_thread(stack.close)
 
     def _fingerprint(self, host: str, port: int) -> str:
-        with _refused(), self._transport(host, port) as transport:
+        expired = threading.Event()
+        with _refused(expired), self._transport(host, port, expired) as transport:
             return host_key_fingerprint(transport.get_remote_server_key().asbytes())
 
     def _check(self, target: SftpTarget, folders: tuple[str, ...]) -> None:
-        with self._session(target) as client:
+        with self._session(target) as session:
             for folder in folders:
-                client.listdir(folder)
+                session.client.listdir(folder)
 
     def _upload(self, target: SftpTarget, path: str, data: bytes) -> None:
-        with self._session(target) as client:
-            client.putfo(io.BytesIO(data), path, file_size=len(data), confirm=False)
-
-    def _listing(self, target: SftpTarget, folder: str) -> list[RemoteFile]:
-        with self._session(target) as client:
-            entries = client.listdir_attr(folder)
-        return [
-            RemoteFile(entry.filename, entry.st_size or 0, datetime.fromtimestamp(entry.st_mtime or 0, UTC))
-            for entry in entries
-            if entry.st_mode is not None and stat.S_ISREG(entry.st_mode)
-        ]
-
-    def _download(self, target: SftpTarget, folder: str, names: tuple[str, ...], limit: int) -> list[tuple[str, bytes]]:
-        found: list[tuple[str, bytes]] = []
-        with self._session(target) as client:
-            for name in names:
-                path = posixpath.join(folder, name)
-                if (client.stat(path).st_size or 0) > limit:
-                    continue
-                buffer = io.BytesIO()
-                client.getfo(path, buffer)
-                found.append((name, buffer.getvalue()))
-        return found
+        with self._session(target) as session:
+            session.client.putfo(io.BytesIO(data), path, file_size=len(data), confirm=False)
 
     @contextmanager
-    def _session(self, target: SftpTarget) -> Iterator[paramiko.SFTPClient]:
-        with _refused(), self._transport(target.host, target.port) as transport:
+    def _session(self, target: SftpTarget) -> Iterator[_Session]:
+        expired = threading.Event()
+        with _refused(expired), self._transport(target.host, target.port, expired) as transport:
             seen = host_key_fingerprint(transport.get_remote_server_key().asbytes())
             if not hmac.compare_digest(seen, target.host_key_sha256):
                 raise LinkRefused(WRONG_HOST_KEY)
@@ -147,19 +172,49 @@ class ParamikoLink:
                 raise LinkRefused("the clearinghouse did not open a file session")
             client.get_channel().settimeout(self._timeout)
             with client:
-                yield client
+                yield _Session(client, expired)
 
     @contextmanager
-    def _transport(self, host: str, port: int) -> Iterator[paramiko.Transport]:
+    def _transport(self, host: str, port: int, expired: threading.Event) -> Iterator[paramiko.Transport]:
         address = _public_address(host, port)
         sock = socket.create_connection(address, timeout=self._timeout)
         transport = paramiko.Transport(sock)
         transport.banner_timeout = transport.handshake_timeout = transport.auth_timeout = self._timeout
+        deadline = threading.Timer(self._session_seconds, _expire, (transport, expired))
+        deadline.daemon = True
+        deadline.start()
         try:
             transport.start_client(timeout=self._timeout)
             yield transport
         finally:
+            deadline.cancel()
             transport.close()
+
+
+def _expire(transport: paramiko.Transport, expired: threading.Event) -> None:
+    expired.set()
+    transport.close()
+
+
+def _list_files(client: paramiko.SFTPClient, folder: str) -> list[RemoteFile]:
+    entries = list(islice(client.listdir_iter(folder), MAX_LISTED + 1))
+    if len(entries) > MAX_LISTED:
+        raise LinkRefused(TOO_MANY)
+    return [
+        RemoteFile(entry.filename, entry.st_size or 0, datetime.fromtimestamp(entry.st_mtime or 0, UTC))
+        for entry in entries
+        if entry.st_mode is not None and stat.S_ISREG(entry.st_mode)
+    ]
+
+
+def _read_file(client: paramiko.SFTPClient, path: str, limit: int) -> bytes | None:
+    received = bytearray()
+    with client.open(path, "rb") as handle:
+        while chunk := handle.read(READ_CHUNK):
+            received += chunk
+            if len(received) > limit:
+                return None
+    return bytes(received)
 
 
 def _authenticate(transport: paramiko.Transport, target: SftpTarget) -> None:
@@ -192,16 +247,14 @@ def _public_address(host: str, port: int) -> tuple[str, int]:
 
 
 @contextmanager
-def _refused() -> Iterator[None]:
+def _refused(expired: threading.Event) -> Iterator[None]:
     try:
         yield
-    except paramiko.AuthenticationException as error:
-        raise LinkRefused("the clearinghouse refused the user name, password or key") from error
-    except PermissionError as error:
-        raise LinkRefused("the clearinghouse refused access to a folder") from error
-    except FileNotFoundError as error:
-        raise LinkRefused("a clearinghouse folder or file does not exist") from error
-    except TimeoutError as error:
-        raise LinkRefused("the clearinghouse did not answer in time") from error
     except (paramiko.SSHException, EOFError, OSError) as error:
-        raise LinkRefused("the connection to the clearinghouse failed") from error
+        raise LinkRefused(_reason(error, expired)) from error
+
+
+def _reason(error: BaseException, expired: threading.Event) -> str:
+    if expired.is_set():
+        return TOO_SLOW
+    return next((text for kind, text in FAILURES if isinstance(error, kind)), CONNECTION_FAILED)

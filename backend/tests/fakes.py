@@ -5,7 +5,8 @@ import json
 import re
 import struct
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -298,15 +299,18 @@ class FakeFileLink:
         self._refuse()
         self.uploads.append((folder, name, data))
 
-    async def listing(self, target: SftpTarget, folder: str) -> list[RemoteFile]:
+    @asynccontextmanager
+    async def inbox(self, target: SftpTarget, folder: str) -> AsyncIterator[FakeFileLink]:
         self._refuse()
+        yield self
+
+    async def listing(self) -> list[RemoteFile]:
         return [RemoteFile(name, len(data), datetime.now(UTC)) for name, data in self.inbound.items()]
 
-    async def download(
-        self, target: SftpTarget, folder: str, names: Sequence[str], *, limit: int
-    ) -> list[tuple[str, bytes]]:
-        self.downloads += names
-        return [(name, self.inbound[name]) for name in names]
+    async def read(self, name: str, *, limit: int) -> bytes | None:
+        self.downloads.append(name)
+        data = self.inbound[name]
+        return data if len(data) <= limit else None
 
     def _refuse(self) -> None:
         if self.refusal is not None:

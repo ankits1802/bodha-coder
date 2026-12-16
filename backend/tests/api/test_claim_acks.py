@@ -1,9 +1,12 @@
+import asyncio
+
 import pytest
 from sqlalchemy import select
 
 from app.adapters.sftp import LinkRefused
 from app.core.db import SessionFactory
 from app.models import ClaimAck, ClaimAckFile
+from app.services.claim_acks import AckOrigin, ingest_ack_file
 from tests.acknowledgments import ACCEPTED_CLAIM, REJECTED_CLAIM, REJECTED_PROVIDER, ack_277, ack_999
 from tests.api.claim_helpers import access_entries, billing_row, ok, only_submission, poll, ready_claim
 
@@ -85,6 +88,28 @@ async def test_a_billing_provider_rejection_returns_the_claims_billed_under_it_t
     row = await billing_row(harness, practice, note_id)
     assert (row["claim"]["status"], row["exported_at"]) == ("rejected", None)
     assert row["claim"]["reasons"] == [{"code": "A3:562:85", "text": "returned as unprocessable (status 562)"}]
+
+
+async def test_the_same_response_read_twice_at_once_is_recorded_once_and_then_as_a_duplicate(harness, icd_catalog):
+    practice, _, _ = await _sent(harness, icd_catalog)
+    data, origin = ack_999(1, accepted=False), AckOrigin(practice.id, "sftp")
+
+    async def second_reading() -> None:
+        async with SessionFactory() as db:
+            await ingest_ack_file(db, harness.store, origin, data)
+            await db.commit()
+
+    async with SessionFactory() as db:
+        await ingest_ack_file(db, harness.store, origin, data)
+        racing = asyncio.create_task(second_reading())
+        await asyncio.sleep(0.3)
+        assert not racing.done()
+        await db.commit()
+    await racing
+
+    async with SessionFactory() as db:
+        files = await db.scalars(select(ClaimAckFile.kind).where(ClaimAckFile.practice_id == practice.id))
+        assert sorted(files) == ["999", "duplicate"]
 
 
 async def test_a_biller_can_upload_a_response_by_hand_once(harness, icd_catalog):

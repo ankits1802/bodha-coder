@@ -240,4 +240,6 @@ def _connection_view(row: ClearinghouseConnection) -> dict[str, Any]:
         "outbound_folder": row.outbound_folder,
         "inbound_folder": row.inbound_folder,
         "saved_at": row.created_at.isoformat(),
+        "polled_at": row.polled_at.isoformat() if row.polled_at else None,
+        "poll_error": row.poll_error,
     }

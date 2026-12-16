@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, claim_ack_key
 from app.core.config import get_settings
+from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.core.roles import BILLERS
@@ -42,6 +44,7 @@ ACK_UPLOADED = "uploaded a clearinghouse response"
 CLAIM_REJECTED = "claim rejected by the clearinghouse"
 CONTENT_TYPE = "application/edi-x12"
 REJECTION_KIND = "claim_rejected"
+CONTROL_NUMBER = re.compile(r"[0-9]{1,9}")
 READERS: dict[str, Callable[[bytes], list[Any]]] = {"999": parse_999, "277": parse_277ca}
 
 
@@ -106,6 +109,7 @@ async def ingest_ack_file(db: AsyncSession, store: ObjectStore, origin: AckOrigi
         file_bytes=len(data),
         uploaded_by=origin.uploader.user.id if origin.uploader else None,
     )
+    await hold_transaction_lock(db, f"claim-acks:{origin.practice_id}")
     earlier = await db.scalar(
         select(ClaimAckFile.file_key)
         .where(ClaimAckFile.practice_id == origin.practice_id, ClaimAckFile.file_sha256 == checksum)
@@ -125,7 +129,12 @@ async def _store_and_read(
         db.add(row)
         return AckTally("duplicate")
     row.file_key = claim_ack_key(row.practice_id, row.id)
+    tally = await _read(db, store, row, data)
     await store.put(row.file_key, data, content_type=CONTENT_TYPE)
+    return tally
+
+
+async def _read(db: AsyncSession, store: ObjectStore, row: ClaimAckFile, data: bytes) -> AckTally:
     try:
         code = first_transaction_code(decoded(data))
         parsed = READERS[code](data) if code in READERS else None
@@ -231,7 +240,7 @@ def _ack(db: AsyncSession, row: ClaimAckFile, kind: str, level: str, outcome: st
 
 
 async def _submission_by_control(db: AsyncSession, practice_id: str, group: GroupAck) -> ClaimSubmission | None:
-    if not group.group_control.isdigit():
+    if CONTROL_NUMBER.fullmatch(group.group_control) is None or int(group.group_control) < 1:
         return None
     rows = list(
         await db.scalars(

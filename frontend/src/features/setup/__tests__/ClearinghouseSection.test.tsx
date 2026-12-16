@@ -32,6 +32,8 @@ const SAVED: ClearinghouseConnection = {
   outbound_folder: "/inbound",
   inbound_folder: "/outbound",
   saved_at: "2026-11-27T10:00:00Z",
+  polled_at: null,
+  poll_error: null,
 };
 
 function view(connection: ClearinghouseConnection | null, encryptionReady = true): ClearinghouseView {
@@ -97,6 +99,13 @@ describe("clearinghouse connection", () => {
       password: "correct horse",
       host_key_sha256: FINGERPRINT,
     });
+  });
+
+  it("shows when responses were last checked and what stopped the last check", async () => {
+    const refused = "the clearinghouse refused the user name, password or key";
+    vi.mocked(getClearinghouse).mockResolvedValue(view({ ...SAVED, polled_at: "2026-12-17T15:10:00Z", poll_error: refused }));
+    render(<ClearinghouseSection />);
+    expect(await screen.findByText(new RegExp(`^Responses checked .+: ${refused}$`))).toBeInTheDocument();
   });
 
   it("asks only for the envelope identifiers when claims are uploaded to a portal", async () => {

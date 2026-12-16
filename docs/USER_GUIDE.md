@@ -176,10 +176,11 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   not checked. Coders and compliance see the practice's rules in each audit but cannot change them here.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
-  sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
-  **Practice details** (legal name, EIN, group NPI, street, city, state, ZIP+4, phone and billing
-  contact), give each payor its payor ID, add a charge for every code you bill, and give each provider an
-  NPI. Billing lists what each claim still needs.
+  sign-in, **Read host key**, then **Test connection** and **Save**. Once saved, **Responses checked**
+  shows when Bodha last looked for clearinghouse responses and, if something went wrong, what it was.
+  Before the first claim file, fill in **Practice details** (legal name, EIN, group NPI, street, city,
+  state, ZIP+4, phone and billing contact), give each payor its payor ID, add a charge for every code you
+  bill, and give each provider an NPI. Billing lists what each claim still needs.
 - **Automatic intake** has two ways for notes to arrive without anyone opening Upload notes:
   - **Email**: **Get an address**, add **Allowed senders** (an address or a whole domain; a public mail
     domain such as gmail.com can only be allowed address by address), and **Send a test**. Every message
