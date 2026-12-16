@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
 import { Td } from "@/components/ui/Table";
+import { usePracticeToday } from "@/hooks/usePracticeToday";
 import { UPLOAD_TEXT } from "../strings";
 import type { Placement, References, UploadEntry } from "../uploadEntries";
 import { placeOptions, providerOptions } from "./placementOptions";
@@ -17,6 +18,7 @@ interface FilePlacementCellsProps {
 
 export function FilePlacementCells({ entry, name, references, onPlace, children }: FilePlacementCellsProps) {
   const words = UPLOAD_TEXT.row;
+  const today = usePracticeToday();
   return (
     <>
       <Td className="align-top">
@@ -36,6 +38,8 @@ export function FilePlacementCells({ entry, name, references, onPlace, children 
             id={fieldId(entry.id, "serviceDate")}
             label={words.dateLabel(name)}
             value={entry.serviceDate || null}
+            max={today}
+            today={today}
             onChange={(day) => onPlace(entry.id, { serviceDate: day ?? "" })}
           />
         </div>

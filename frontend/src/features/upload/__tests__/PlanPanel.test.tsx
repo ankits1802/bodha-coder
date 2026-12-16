@@ -1,10 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Provider } from "@/lib/api/types";
 import { PlanPanel } from "../components/PlanPanel";
 import { newEntry, type References } from "../uploadEntries";
 import { CODE_SETS } from "./uploadFixtures";
+
+vi.mock("@/hooks/usePracticeToday", () => ({ usePracticeToday: () => "2026-11-30" }));
 
 const REFERENCES: References = {
   providers: [{ id: "prov-1", name: "Elena Varga", credential: "MD", payer: null } as Provider],
@@ -45,5 +47,21 @@ describe("PlanPanel", () => {
       />,
     );
     expect(screen.queryByRole("combobox", { name: /Payer for all/ })).not.toBeInTheDocument();
+  });
+
+  it("refuses a date of service after the practice's today and takes today itself", () => {
+    const onPlace = vi.fn();
+    render(
+      <PlanPanel entries={entries()} references={REFERENCES} visitType="Established patient" onPlace={onPlace} onPayer={vi.fn()} onVisitType={vi.fn()} />,
+    );
+    const field = screen.getByRole("textbox", { name: "Date of service for all" });
+
+    fireEvent.change(field, { target: { value: "1 Dec 2026" } });
+    fireEvent.blur(field);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(onPlace).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: "30 Nov 2026" } });
+    expect(onPlace).toHaveBeenLastCalledWith({ serviceDate: "2026-11-30" });
   });
 });

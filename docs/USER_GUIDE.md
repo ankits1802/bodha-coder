@@ -1123,7 +1123,9 @@ upload**) to be taken there with the files.
    billed as initial gets a different-family suggestion. The place is never assumed before the file is read,
    and choosing a provider never replaces a place the note gave or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
-   **Payor for all** (recommended, never required) and **Visit type** in one go.
+   **Payor for all** (recommended, never required) and **Visit type** in one go. A date of service, here or on a
+   row, cannot be after your practice's today: the calendar stops there, a later date typed in is marked, and
+   Bodha refuses an upload that names one.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
    **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
    file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Same visit** (a note of the
