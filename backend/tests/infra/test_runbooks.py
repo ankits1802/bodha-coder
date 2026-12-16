@@ -22,3 +22,10 @@ def test_tofu_task_definition_changes_roll_out_by_running_the_deploy_again() -> 
     for path in RUNBOOKS:
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"(?i)\b(?:release \(or force|force a new\s+deployment\.)", text), path.name
+
+
+def test_undoing_pgaudit_drops_the_extension_before_the_library_leaves_the_preload() -> None:
+    operations = (ROOT / "docs" / "OPERATIONS.md").read_text(encoding="utf-8")
+    undo = operations[operations.index("To undo pgaudit") :]
+
+    assert undo.index("drop extension pgaudit;") < undo.index("`shared_preload_libraries` back")

@@ -74,8 +74,9 @@ alter role bodha_breakglass set pgaudit.log = 'all';
 
 At the `\password` prompt paste the value of `bodha/staging/break-glass-database-password` (psql sends only its
 hash). `bodha_breakglass` holds what `bodha_runtime` may do and nothing more, and cannot turn its own auditing off.
-To undo pgaudit, set `shared_preload_libraries` back to `pg_stat_statements` in `modules/data/database.tf`, apply
-and reboot again.
+To undo pgaudit, first run `drop extension pgaudit;` as `bodha_app` in a break-glass session, because the
+extension's event triggers call the preloaded library; then set `shared_preload_libraries` back to
+`pg_stat_statements` in `modules/data/database.tf`, apply and reboot again.
 
 ## Production canary
 
