@@ -105,7 +105,7 @@ The `reader` service runs beside the worker: the worker's image, command, networ
 reader starts when notes have waited two minutes and stops after 15 minutes with nothing queued or being read
 (`modules/app/scaling.tf`, [0133](../../docs/decisions/0133-ten-thousand-notes-and-idle-cost.md)). OpenTofu ignores
 the reader's task count, which the scaling owns; the `moved` block in `modules/app/services.tf` keeps the existing
-service when it leaves the `for_each`. The worker and the reader run on Fargate Spot unless `spot_reading = false`.
+service when it leaves the `for_each`. The reader runs on Fargate Spot unless `spot_reading = false`; the worker always runs on on-demand Fargate.
 
 `database_max_connections` (default 80) is the database's `SHOW max_connections`; it must be at least 75 and puts
 the connection alarm at 80% of it. `reader_max` refuses more readers than it holds: two api tasks during a release

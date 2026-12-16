@@ -2,7 +2,7 @@ locals {
   reading_capacity = var.spot_reading ? "FARGATE_SPOT" : "FARGATE"
   services = {
     api    = { group = var.security_groups.api, target = aws_lb_target_group.api.arn, port = 8000, capacity = "FARGATE" }
-    worker = { group = var.security_groups.worker, target = null, port = null, capacity = local.reading_capacity }
+    worker = { group = var.security_groups.worker, target = null, port = null, capacity = "FARGATE" }
     web    = { group = var.security_groups.web, target = aws_lb_target_group.web.arn, port = 3000, capacity = "FARGATE" }
   }
 }

@@ -230,14 +230,50 @@ resource "aws_cloudtrail" "this" {
   is_multi_region_trail         = false
   enable_log_file_validation    = true
 
-  event_selector {
-    read_write_type                  = "All"
-    include_management_events        = true
-    exclude_management_event_sources = ["kms.amazonaws.com"]
+  advanced_event_selector {
+    name = "Management events except AWS KMS"
 
-    data_resource {
-      type   = "AWS::S3::Object"
-      values = ["${aws_s3_bucket.documents.arn}/"]
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Management"]
+    }
+
+    field_selector {
+      field      = "eventSource"
+      not_equals = ["kms.amazonaws.com"]
+    }
+  }
+
+  advanced_event_selector {
+    name = "Management writes, AWS KMS included"
+
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Management"]
+    }
+
+    field_selector {
+      field  = "readOnly"
+      equals = ["false"]
+    }
+  }
+
+  advanced_event_selector {
+    name = "Documents bucket objects"
+
+    field_selector {
+      field  = "eventCategory"
+      equals = ["Data"]
+    }
+
+    field_selector {
+      field  = "resources.type"
+      equals = ["AWS::S3::Object"]
+    }
+
+    field_selector {
+      field       = "resources.ARN"
+      starts_with = ["${aws_s3_bucket.documents.arn}/"]
     }
   }
 

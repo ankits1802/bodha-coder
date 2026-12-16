@@ -61,8 +61,11 @@ and 16 ms after, and it runs twice a read inside the passage lock.
 
 ### Reading on Fargate Spot
 
-`worker` and `reader` use the `FARGATE_SPOT` capacity provider (`spot_reading`, default true); `api` and `web` stay
-on `FARGATE`. Spot sends SIGTERM two minutes before it takes a task back. The worker already handles that: the
+`reader` uses the `FARGATE_SPOT` capacity provider (`spot_reading`, default true); `api`, `web` and `worker` stay
+on `FARGATE`. The worker went to Spot with the reader first and came back before release: it alone publishes the
+queue metrics the reader scales on, recovers stale reads, sends mail, charges and reports chart reads, and ECS has no
+on-demand fallback when Spot has no capacity, so one shortage would stop all of that and leave no signal to start a
+reader. Spot sends SIGTERM two minutes before it takes a task back. The reading loop already handles that: the
 container runs Python as PID 1, `stopTimeout` is 120 seconds, the signal cancels every read, and each cancelled read
 is handed back to the queue without spending an attempt (`worker._hand_back`); a read left running by a task that
 died is queued again by the stale-read recovery after twice `AI_JOB_TIMEOUT_SECONDS`. Both services keep stop-first
@@ -195,22 +198,21 @@ about $77. Fargate Spot is priced up to 70% under on-demand and moves with deman
 
 | Service | Before | After |
 |---|---|---|
-| `worker`, always on, Spot | $24.92 | $10.03 to $14.29 |
+| `worker`, always on, on-demand | $24.92 | $24.92 |
 | `reader`, Spot, about 90 hours a month of reading | $24.92 | $1.24 to $1.76 |
 | `reader`, Spot, reading around the clock | $24.92 | $10.03 to $14.29 |
 
-On an ordinary month that saves about $34 to $39, close to half of the four services' compute and addresses; a
-month of reading around the clock still saves about $21 to $30. The scaling alarms and policies cost cents.
+On an ordinary month that saves about $23, close to a third of the four services' compute and addresses; a month of
+reading around the clock still saves about $11 to $15. The scaling alarms and policies cost cents.
 
 ## Risks
 
-- **No on-demand fallback.** ECS does not move a Spot service to on-demand when Spot has no capacity. The worker is
-  the only task that publishes the queue metrics, recovers stale reads, sends mail, charges and reports chart reads,
-  so a worker that cannot start stops all of those until Spot returns. Service events show it; apply with
-  `spot_reading = false` to move both reading services back.
-- **Interruptions are more frequent than deploys.** Each one restarts reads in flight (handed back, no attempt
-  spent) and pauses scheduled jobs for a minute or two. A job cut off part way is exposed exactly as it is to a
-  stop-first deploy today, only more often.
+- **No on-demand fallback for the reader.** ECS does not move a Spot service to on-demand when Spot has no capacity.
+  A reader that cannot start leaves the worker reading alone, 16 at a time, until Spot returns. Service events show
+  it; apply with `spot_reading = false` to move the reader back.
+- **Interruptions are more frequent than deploys.** Each one restarts the reader's reads in flight (handed back, no
+  attempt spent), exactly as a stop-first deploy does today, only more often. Scheduled jobs run on the worker and
+  are not interrupted.
 - **Two narrow windows leave a read running.** A SIGTERM that lands while the claim commits (before the read's
   `try`), or while a failed read's failure is being recorded, leaves its analysis `running`; the stale-read
   recovery queues it again after 40 minutes. Each window is one database round trip.
@@ -235,4 +237,4 @@ month of reading around the clock still saves about $21 to $30. The scaling alar
 ## Amends
 
 - [0111](0111-parallel-reading.md): the reader now scales between 0 and `reader_max` instead of running one task,
-  `reader_count` is gone, and the worker and the reader run on Fargate Spot.
+  `reader_count` is gone, and the reader runs on Fargate Spot.

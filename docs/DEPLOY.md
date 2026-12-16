@@ -178,7 +178,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 |---|---|---|
 | Front door | CloudFront for `www.bodhaai.co` and `admin.bodhaai.co` (one ACM certificate, TLS 1.2 or later, HTTP/2 and 3), reaching an internal load balancer on port 80 through a VPC origin; `/_next/static/*` cached, every other path uncached with all viewer headers forwarded; `/api/*` to `api`, the rest to `web` | public load balancer with HTTPS and AWS WAF |
 | Network | two zones; tasks in public subnets with public IPs, inbound only from the load balancer; load balancer and database in private subnets; an S3 gateway endpoint; no NAT gateway, so outbound addresses change with each task | three zones, tasks in private subnets behind a NAT gateway per zone, interface endpoints |
-| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api` and `web` one task each on on-demand Fargate and `worker` one task on Fargate Spot (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts both reading services back on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
+| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api`, `web` and `worker` one task each on on-demand Fargate (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts the reader on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
 | Database | RDS PostgreSQL 17 `db.t4g.micro`, single zone, gp3 20 GB growing to 200 GB, backups kept 35 days, TLS forced, query values kept out of the logs, deletion protection | Multi-AZ `db.m7g.large` |
 | Database roles | `bodha_app` is the master user, owns the schema and migrates; `api` and `worker` connect as `bodha_runtime` once `runtime_database = true` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)), and as `bodha_app` until then | a separate master user; `bodha_runtime` always |
 | Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending, `textract:DetectDocumentText` for scanned pages ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
@@ -757,10 +757,13 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
   `/aws/lambda/bodha-staging-ses-intake`, kept seven years (2557 days); the reference also encrypts them
   with KMS. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
   period (7 to 10 years) and hash-chained.
-- CloudTrail records management events for the account except KMS calls, and data events for the documents
-  bucket, to a separate locked log bucket kept seven years. KMS calls are left out because the account's
-  other trail, `chartmate-audit`, already records every management event, KMS included; a second copy is
-  billed per event and cost about $32 a month, almost all of it another application's KMS decrypts.
+- CloudTrail records management events for the account except KMS reads, and data events for the documents
+  bucket, to a separate locked log bucket kept seven years. KMS writes (key policy changes, grants, scheduled key
+  deletion) stay in; KMS reads (`Decrypt`, `Encrypt`, `GenerateDataKey`) are left out because the account's other
+  trail, `chartmate-audit`, already records every management event, KMS included; a second copy is billed per event
+  and cost about $32 a month, almost all of it another application's KMS decrypts. Three advanced event selectors
+  express it: management events from every source but KMS, management writes from every source, and the documents
+  bucket's objects.
 - Metric filters: `{ $.logger = "bodha.access" && $.status >= 500 }` on the API group and
   `{ $.level = "ERROR" }` on the worker and reader groups.
 - Alarms, all to one SNS topic for the on-call rota (alarm text names metrics, never data):
@@ -814,9 +817,10 @@ does catch is handed back on SIGTERM and the worker reads it. A new reader on Fa
 `reader_max = 0` removes the two policies and alarms and keeps the scaling target with a maximum of 0, so Application
 Auto Scaling stops any reader still running and none starts.
 
-The worker and the reader run on Fargate Spot (`spot_reading`, default true). Spot gives a task SIGTERM and two
-minutes; `stopTimeout` is 120 seconds, and a stopped task hands its reads back at once. ECS does not fall back to
-on-demand when Spot has no capacity: if the worker cannot start (service events show it), apply with
+The reader runs on Fargate Spot (`spot_reading`, default true); the worker stays on on-demand Fargate, because it
+alone sends mail, runs the scheduled jobs and publishes the queue metrics the reader scales on. Spot gives a task
+SIGTERM and two minutes; `stopTimeout` is 120 seconds, and a stopped task hands its reads back at once. ECS does not
+fall back to on-demand when Spot has no capacity: if the reader cannot start (service events show it), apply with
 `spot_reading = false`.
 
 In the reference fleet, with Container Insights on, the reader can instead scale with target tracking on queued
