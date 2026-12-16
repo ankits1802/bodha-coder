@@ -26,7 +26,7 @@ from app.models import Note, Practice
 from app.models.file_reads import FILE_READ_MODEL_LENGTH, FileRead
 from app.services.practice_directory import practice_lists
 
-__all__ = ["FieldReader", "FileToRead", "note_answer", "read_files", "stored_answer", "text_answer"]
+__all__ = ["FieldReader", "FileToRead", "note_answer", "read_files", "stored_answer", "text_answer", "unread_digests"]
 
 logger = logging.getLogger("bodha.file_reads")
 
@@ -92,6 +92,19 @@ async def stored_answer(db: AsyncSession, practice_id: str, file_sha256: str) ->
         .limit(1)
     )
     return FileFieldsAnswer.model_validate(answer) if answer else None
+
+
+async def unread_digests(db: AsyncSession, practice_id: str, digests: Collection[str]) -> set[str]:
+    if not digests:
+        return set()
+    read = await db.scalars(
+        select(FileRead.file_sha256).where(
+            FileRead.practice_id == practice_id,
+            FileRead.file_sha256.in_(sorted(digests)),
+            FileRead.answer.is_not(None),
+        )
+    )
+    return set(digests) - set(read.all())
 
 
 async def note_answer(

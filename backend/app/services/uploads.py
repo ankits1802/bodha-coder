@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -20,10 +21,11 @@ from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, P
 from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
-from app.services.file_reads import stored_answer
+from app.services.file_reads import FieldReader, FileToRead, read_files, stored_answer, unread_digests
 from app.services.held_files import held_digests, unless_held
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, page_texts, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
+from app.services.practice_directory import practice_lists
 from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import SeenPatient, seen_patient
 from app.services.upload_results import UploadResult, combined_results
@@ -128,14 +130,31 @@ async def create_upload(
     *,
     run: str | None = None,
     project_id: str | None = None,
+    fields: FieldReader | None = None,
 ) -> UploadResult:
     run_id = await upload_run(db, RunOwner(actor.practice_id, actor.user.id, project_id), run)
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
+    await _read_unread_fields(db, fields, actor.own_practice, [file for _, files in received for file in files])
     result = await _store_batches(db, store, uploader, received, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
     return replace(result, run_id=run_id)
+
+
+async def _read_unread_fields(
+    db: AsyncSession, fields: FieldReader | None, practice: Practice, files: list[UploadFile]
+) -> None:
+    if fields is None:
+        return
+    unread = await unread_digests(db, practice.id, {file_digest(file) for file in files})
+    sent = [
+        FileToRead(file.name, file_digest(file), await asyncio.to_thread(page_texts, file.data))
+        for file in files
+        if file_digest(file) in unread
+    ]
+    if sent:
+        await read_files(db, fields, practice.id, sent, await practice_lists(db, practice))
 
 
 async def create_intake_upload(

@@ -41,7 +41,7 @@ class DemoFileReader:
 
 
 def demo_file_fields(file: dict[str, Any]) -> dict[str, Any]:
-    text, name = "\n".join(file.get("pages", [])), str(file.get("fileName", ""))
+    text, name = " ".join(" ".join(file.get("pages", [])).split()), str(file.get("fileName", ""))
     return {
         "provider": _provider(text, file.get("providers", [])),
         "serviceDate": _service_date(text, name),

@@ -9,6 +9,7 @@ from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
 from app.services.audit_projects import may_be_in_scope, open_project
+from app.services.file_reads import FieldReader
 from app.services.upload_results import UploadResult
 from app.services.uploads import FilePlacement, UploadFile, billed_codes_for, create_upload, grouped_files
 
@@ -25,6 +26,7 @@ class ProjectUploadRequest:
     default: FilePlacement
     visit_type: str
     run: str | None = None
+    fields: FieldReader | None = None
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ async def upload_into_project(
         return ProjectUpload(UploadResult([], [], []), outside)
     default = replace(chosen.default, provider_id=project.provider_id)
     planned = grouped_files(kept, default, chosen.visit_type)
-    result = await create_upload(db, store, actor, planned, run=chosen.run, project_id=project.id)
+    result = await create_upload(db, store, actor, planned, run=chosen.run, project_id=project.id, fields=chosen.fields)
     return ProjectUpload(result, outside)
 
 

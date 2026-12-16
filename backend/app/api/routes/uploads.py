@@ -116,6 +116,7 @@ async def upload(
     db: Db,
     store: Store,
     actor: Uploader,
+    fields: Fields,
     visit_type: Annotated[str, Form(max_length=40)],
     details: Annotated[str, Form()],
     files: Annotated[list[UploadFile], File()],
@@ -130,11 +131,11 @@ async def upload(
     default = uploads.FilePlacement(provider_id, service_date, place_code)
     run = str(upload_run) if upload_run else None
     if project_id is not None:
-        request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run)
+        request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run, fields)
         found = await audit_uploads.upload_into_project(db, store, actor, request)
         return _result_view(found.result, found.outside_codes)
     planned = uploads.grouped_files(chosen, default, visit_type)
-    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run), [])
+    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run, fields=fields), [])
 
 
 def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:
