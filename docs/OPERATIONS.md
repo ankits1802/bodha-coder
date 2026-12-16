@@ -892,6 +892,17 @@ After the last try the file is refused as "Bodha could not read the file; send i
 waiting: `SELECT practice_id, changes, created_at FROM activity WHERE action = 'email intake read later' AND
 created_at > now() - interval '2 hours'`.
 
+## Migration 0058: suggestion kind index
+
+0058 builds `ix_suggestions_analysis_kind` on `suggestions (analysis_id, kind) INCLUDE (code_before, code_after,
+action)` `CONCURRENTLY`, outside a transaction, so writes go on while it builds; it follows 0057. The bulk audit
+lists read a note's visit finding and its added modifiers from this index alone instead of the wide `suggestions`
+rows ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md#bulk-audit-lists-at-10000-notes)). It changes no
+row and no grant. If it stops part way (a cancelled task), run the release again: an index a failed build left invalid
+is dropped and built again, and a valid one is kept. Its downgrade drops the index `CONCURRENTLY`. To check it:
+`SELECT indisvalid, pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid =
+'ix_suggestions_analysis_kind'::regclass`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

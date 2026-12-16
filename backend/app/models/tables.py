@@ -55,6 +55,7 @@ SUGGESTION_KINDS = (
     "audit_finding",
     "mips",
 )
+SUGGESTION_KIND_INCLUDED = ["code_before", "code_after", "action"]
 CHOICES = ("accept", "keep", "ask", "add", "skip")
 CODE_SET_KINDS = ("billed", "final")
 LANE_REASONS = (
@@ -341,7 +342,11 @@ class Analysis(LedgerMixin, Base):
 
 class Suggestion(LedgerMixin, Base):
     __tablename__ = "suggestions"
-    __table_args__ = (UniqueConstraint("analysis_id", "key"), one_of("kind", SUGGESTION_KINDS))
+    __table_args__ = (
+        UniqueConstraint("analysis_id", "key"),
+        one_of("kind", SUGGESTION_KINDS),
+        Index("ix_suggestions_analysis_kind", "analysis_id", "kind", postgresql_include=SUGGESTION_KIND_INCLUDED),
+    )
     analysis_id: Mapped[str] = mapped_column(ForeignKey("analyses.id"))
     note_id: Mapped[str] = mapped_column(ForeignKey("notes.id"), index=True)
     kind: Mapped[str] = mapped_column(String(16))

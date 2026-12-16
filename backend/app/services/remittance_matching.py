@@ -11,6 +11,7 @@ from app.services.audit_guard import outside_audits
 from app.services.remittance_835 import ClaimPayment, ServicePayment
 
 __all__ = [
+    "MIN_NAME_TOKENS",
     "matching_note",
     "name_tokens",
     "same_patient",
