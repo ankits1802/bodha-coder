@@ -351,8 +351,8 @@ Not done:
   payment year 2023, 2024 or 2025 and its risk summary says not available, as a 2025 note's already did. Those payment
   years used the 2020 CMS-HCC model (V24), alone or blended with V28, so they need the V24 software and the blend of
   each year's rate announcement, not a run of `tools/vendor_hcc.py`.
-- **U codes.** Resolved by [0145](0145-upload-audit-hq-and-setup-fixes.md): `is_icd_shaped` and the client's
-  `parseCodeList` take the U category, so a billed U07.1 (COVID-19, valid in every release) reads as a code.
+- **U codes.** `is_icd_shaped` takes no U category, so a billed U07.1 (COVID-19, frequent in these years and valid in
+  every release) is listed as not a code. It applies to every year.
 - **RVU27A.** CMS has since replaced the zip at the 2027 manifest's URL (4,075,970 bytes, "RELEASED 12/08/2026",
   17,425 codes). The vendored file still matches its manifest; re-vendoring 2027 is its own change.
 - **April 1, 2027.** CDC announced 2 new codes from 2027-04-01, and CMS posted the files on 2026-12-04
