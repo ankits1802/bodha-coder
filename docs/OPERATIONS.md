@@ -130,8 +130,8 @@ the queue-stuck alarm may fire while every read is paused.
    per minute).
 2. Restore credits, or raise the quota. Reading 32 notes at once needs about 20 requests a minute plus
    top-ups. Until the quota is raised, the pauses keep reads inside it on their own; to stop the refusals,
-   set `reader_max = 0`, apply, and set the reader's count to 0 (`aws ecs update-service --cluster bodha-staging
-   --service reader --desired-count 0`); the worker alone reads 16 at once.
+   set `reader_max = 0` and apply: the scaling target stays with a maximum of 0, so Application Auto Scaling stops
+   every reader; the worker alone reads 16 at once.
 3. When calls succeed again, notes that were still queued are read on their own. Failed notes are
    retried from each practice's queue (the Failed filter, then Retry), which records who retried
    them. Tell affected practices through HQ.
@@ -535,7 +535,7 @@ browser downloads the picked files itself.
 | `GOOGLE_PICKER_APP_ID` | the Cloud project number, digits only | tfvars `google_picker_app_id`; empty leaves Drive off |
 | `GOOGLE_CLIENT_SECRET` | the sign-in client's secret; the API exchanges each connection's code with it | Secrets Manager `bodha/staging/google-client-secret`, put by hand (already read by the api task once `google_client_id` is set) |
 | `DRIVE_TOKEN_ENCRYPTION_KEY` | Fernet keys, comma-separated for rotation, that seal each refresh token | a generated secret `bodha/staging/drive-token-encryption-key` for the api task; not in tofu yet, see below |
-| `GOOGLE_DRIVE_REDIRECT_URI` | optional; the `redirect_uri` of the code exchange. Empty means the scheme and host of `APP_URL` (`https://www.bodhaai.co`), Google's documented value for a popup; set `postmessage` only if the first connection fails with `redirect_uri_mismatch` | api task environment |
+| `GOOGLE_DRIVE_REDIRECT_URI` | optional; the `redirect_uri` of the code exchange. Empty means the scheme and host of `APP_URL` (`https://www.bodhaai.co`), Google's documented value for a popup; set `postmessage` only if the first connection fails with `redirect_uri_mismatch` | tfvars `google_drive_redirect_uri`, put in the api task's environment when not empty |
 
 In the Google Cloud console, in the project that owns the sign-in OAuth client:
 
@@ -578,7 +578,10 @@ Check on the first pick from `https://www.bodhaai.co/upload`: Connect Google Dri
 the screen then reads "Connected as …"; the Picker lists PDF and Word files and lets folders be picked; a picked
 folder lists its files ("Listing … files…"); and the browser console shows no Content Security Policy refusal. A
 connection refused with `redirect_uri_mismatch` reads "Google refused the Drive redirect address" in the API's 422
-answer: set `GOOGLE_DRIVE_REDIRECT_URI=postmessage` and redeploy the api. A failure
+answer: set `google_drive_redirect_uri = "postmessage"` in `production.auto.tfvars` and apply. Apply registers a new
+api task definition with `GOOGLE_DRIVE_REDIRECT_URI`; the next release runs it, or run it at once with `aws ecs
+update-service --cluster bodha-staging --service api --task-definition bodha-staging-api` (the family's newest
+revision). A failure
 reaches the error reports named `GoogleDrive <type> [status]` (for example `GoogleDrive DriveRequestError 403`), with
 no file name or token.
 

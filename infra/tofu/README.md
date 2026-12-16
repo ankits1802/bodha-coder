@@ -54,6 +54,8 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
 
 Create the Secrets Manager entry `bodha/staging/google-picker-api-key` by hand first (a plain string; tofu only
 reads it), then set `google_picker_app_id` to the Cloud project number and apply. Empty leaves Google Drive off.
+`google_drive_redirect_uri` (empty by default) puts `GOOGLE_DRIVE_REDIRECT_URI` in the api task when set; set it to
+`postmessage` only if the first connection answers `redirect_uri_mismatch`.
 The console steps: "Google Drive: set up the Picker" in `docs/OPERATIONS.md`.
 
 ## Billing
@@ -108,8 +110,11 @@ service when it leaves the `for_each`. The worker and the reader run on Fargate 
 `database_max_connections` (default 80) is the database's `SHOW max_connections`; it must be at least 75 and puts
 the connection alarm at 80% of it. `reader_max` refuses more readers than it holds: two api tasks during a release
 (30), the worker (23), 16 a reader, one break-glass session and the 5 RDS reserves, so 79 or 80 allows one reader.
-On a new stack, keep `-var reader_max=0` until one release has put a real image on the reader's task definition:
-the first one OpenTofu registers carries the `bootstrap` placeholder tag.
+`reader_max = 0` means no reader: the scaling target stays, with a maximum of 0, so Application Auto Scaling stops a
+reader that is running, and the two policies and alarms are removed (the `moved` block in `modules/app/scaling.tf`
+keeps the target that existed while it had a `count`). On a new stack, keep `-var reader_max=0` until one release
+has put a real image on the reader's task definition: the first one OpenTofu registers carries the `bootstrap`
+placeholder tag.
 
 ## Retention
 

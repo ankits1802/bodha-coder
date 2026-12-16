@@ -4,7 +4,6 @@ locals {
 }
 
 resource "aws_appautoscaling_target" "reader" {
-  count              = local.reader_scaling
   service_namespace  = "ecs"
   resource_id        = "service/${aws_ecs_cluster.this.name}/${aws_ecs_service.reader.name}"
   scalable_dimension = "ecs:service:DesiredCount"
@@ -12,13 +11,18 @@ resource "aws_appautoscaling_target" "reader" {
   max_capacity       = var.reader_max
 }
 
+moved {
+  from = aws_appautoscaling_target.reader[0]
+  to   = aws_appautoscaling_target.reader
+}
+
 resource "aws_appautoscaling_policy" "reader_out" {
   count              = local.reader_scaling
   name               = "${var.name}-reader-out"
   policy_type        = "StepScaling"
-  service_namespace  = aws_appautoscaling_target.reader[0].service_namespace
-  resource_id        = aws_appautoscaling_target.reader[0].resource_id
-  scalable_dimension = aws_appautoscaling_target.reader[0].scalable_dimension
+  service_namespace  = aws_appautoscaling_target.reader.service_namespace
+  resource_id        = aws_appautoscaling_target.reader.resource_id
+  scalable_dimension = aws_appautoscaling_target.reader.scalable_dimension
 
   step_scaling_policy_configuration {
     adjustment_type         = "ChangeInCapacity"
@@ -36,9 +40,9 @@ resource "aws_appautoscaling_policy" "reader_in" {
   count              = local.reader_scaling
   name               = "${var.name}-reader-in"
   policy_type        = "StepScaling"
-  service_namespace  = aws_appautoscaling_target.reader[0].service_namespace
-  resource_id        = aws_appautoscaling_target.reader[0].resource_id
-  scalable_dimension = aws_appautoscaling_target.reader[0].scalable_dimension
+  service_namespace  = aws_appautoscaling_target.reader.service_namespace
+  resource_id        = aws_appautoscaling_target.reader.resource_id
+  scalable_dimension = aws_appautoscaling_target.reader.scalable_dimension
 
   step_scaling_policy_configuration {
     adjustment_type         = "ExactCapacity"

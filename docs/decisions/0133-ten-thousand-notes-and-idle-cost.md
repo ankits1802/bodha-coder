@@ -83,6 +83,11 @@ Missing data triggers neither. Container Insights stays off, so the reference re
 `RunningTaskCount` was not used. The `reader-down` alarm is removed, because 0 readers is now normal; `queue-stuck`
 and `worker-silent` still watch reading, and the worker reads on its own while the reader is at 0.
 
+`reader_max = 0` means no reader. The scaling target is kept at every `reader_max`, so at 0 its maximum is 0 and
+Application Auto Scaling, which places the count inside a changed range, stops a reader still running; only the two
+policies and their alarms go. (Amended 16 December: removing the target as well left a running reader running for
+ever, since OpenTofu ignores the reader's count.)
+
 `reader_max` replaces `reader_count`. Its validation holds the connection arithmetic of
 [0111](0111-parallel-reading.md): during a release two api tasks hold 30, the worker 23 and each reader 16, plus one
 break-glass session and the 5 RDS reserves, so readers ≤ (`database_max_connections` − 59) ÷ 16. At 79 or 80 that is

@@ -21,8 +21,9 @@ reaches the server" and its 15 December amendment "A folder cannot be picked".
   mode it is "the exact origin of the calling page (e.g. https://www.example.com) without a path or trailing slash",
   the default the library itself sends. The value `postmessage` appears only in the older `oauth2client` and community
   code. So `Settings.drive_redirect_uri` is the scheme and host of `APP_URL` (`https://www.bodhaai.co`), and
-  `GOOGLE_DRIVE_REDIRECT_URI` overrides it (for example with `postmessage`) without a release if the first live
-  connection answers `redirect_uri_mismatch`, which the adapter names apart from every other refusal.
+  `GOOGLE_DRIVE_REDIRECT_URI` overrides it (for example with `postmessage`) without a code change if the first live
+  connection answers `redirect_uri_mismatch`, which the adapter names apart from every other refusal. OpenTofu's
+  `google_drive_redirect_uri` (empty by default) puts it in the api task's environment.
 - **The exchange.** `POST /api/drive/connection {code}` sends the code, the client id, `GOOGLE_CLIENT_SECRET` and
   the redirect address to `https://oauth2.googleapis.com/token`. A grant without `drive.file` is refused (422). The
   Google account is read with the new access token from Drive's `about.get`
@@ -131,6 +132,7 @@ of the moment; the four download lanes ask before each file, so a run of thousan
   connects again; once it is **In production**, a token lasts until it is revoked or unused for 6 months. Publishing
   the app is the owner's step.
 - To check on the first live connection: the exchange succeeds with the page's origin (else set
-  `GOOGLE_DRIVE_REDIRECT_URI=postmessage`), what a picked folder lists, and a run that crosses the hour.
+  `google_drive_redirect_uri = "postmessage"` in `production.auto.tfvars` and apply, which puts
+  `GOOGLE_DRIVE_REDIRECT_URI` in the api task), what a picked folder lists, and a run that crosses the hour.
 - Downloaded notes are still held in the browser's memory until sent; a folder of many thousands of notes is better
   sent in several picks.

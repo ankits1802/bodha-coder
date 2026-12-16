@@ -58,6 +58,7 @@ locals {
   identity_secrets     = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_SECRET", valueFrom = var.secret_arns[provider.secret] } if provider.id != ""]
   picker_on            = var.google_picker_app_id != ""
   picker_environment   = local.picker_on ? [{ name = "GOOGLE_PICKER_APP_ID", value = var.google_picker_app_id }] : []
+  drive_environment    = var.google_drive_redirect_uri == "" ? [] : [{ name = "GOOGLE_DRIVE_REDIRECT_URI", value = var.google_drive_redirect_uri }]
   picker_secrets       = local.picker_on ? [{ name = "GOOGLE_PICKER_API_KEY", valueFrom = var.secret_arns["google-picker-api-key"] }] : []
   base_secrets = concat([
     { name = "SECRET_KEY", valueFrom = var.secret_arns["secret-key"] },
@@ -93,7 +94,7 @@ locals {
       role    = aws_iam_role.app.arn
       port    = 8000
       stop    = 30
-      environment = concat(local.shared_environment, local.identity_environment, local.picker_environment, [
+      environment = concat(local.shared_environment, local.identity_environment, local.picker_environment, local.drive_environment, [
         { name = "FORWARDED_ALLOW_IPS", value = var.vpc_cidr },
         { name = "WEB_CONCURRENCY", value = "1" },
       ])

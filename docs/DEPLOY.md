@@ -298,7 +298,7 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `YAHOO_CLIENT_ID` | yes | | | plain |
 | `GOOGLE_PICKER_APP_ID` (the Cloud project number; tfvar `google_picker_app_id`, empty leaves Google Drive off) and `GOOGLE_PICKER_API_KEY` (secret `bodha/staging/google-picker-api-key`, made by hand; [OPERATIONS](OPERATIONS.md#google-drive-set-up-the-picker)) | yes | | | plain, secret |
 | `DRIVE_TOKEN_ENCRYPTION_KEY` (Fernet keys, comma-separated for rotation, that seal each person's Google Drive refresh token; empty, or no `GOOGLE_CLIENT_SECRET`, leaves Google Drive off, [0132](decisions/0132-lasting-drive-connection-and-folders.md)) | yes | | | secret |
-| `GOOGLE_DRIVE_REDIRECT_URI` (optional; the code exchange's `redirect_uri`, default the scheme and host of `APP_URL`; `postmessage` if Google answers `redirect_uri_mismatch`) | yes | | | plain |
+| `GOOGLE_DRIVE_REDIRECT_URI` (optional; the code exchange's `redirect_uri`, default the scheme and host of `APP_URL`; `postmessage` if Google answers `redirect_uri_mismatch`; tfvars `google_drive_redirect_uri`) | yes | | | plain |
 | `SELF_SIGNUP_ENABLED`, `TRIAL_DAYS`, `TRIAL_SEATS`, `TERMS_URL`, `BAA_URL`, `PRIVACY_URL`, `AGREEMENT_VERSION` | yes | | | plain |
 | `S3_BUCKET`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION=` (empty) | yes | yes | | plain |
 | `SIGNING_KEY_ID` (the ARN of the `ECC_NIST_P256` `SIGN_VERIFY` KMS key that seals signed records) | yes | | | plain |
@@ -809,7 +809,8 @@ Insights stays off):
 Missing data counts as neither, so readers neither start nor stop while the worker is not reporting. The reader
 stops only when nothing is queued or being read anywhere, so a scale-in never cuts off a paid model call; a read it
 does catch is handed back on SIGTERM and the worker reads it. A new reader on Fargate Spot starts in about a minute.
-`reader_max = 0` removes the scaling (the reader then keeps whatever count it has).
+`reader_max = 0` removes the two policies and alarms and keeps the scaling target with a maximum of 0, so Application
+Auto Scaling stops any reader still running and none starts.
 
 The worker and the reader run on Fargate Spot (`spot_reading`, default true). Spot gives a task SIGTERM and two
 minutes; `stopTimeout` is 120 seconds, and a stopped task hands its reads back at once. ECS does not fall back to
@@ -893,8 +894,7 @@ release back: add columns and tables first, remove them a release later. Roll ba
 the previous task definition revisions; the schema is never downgraded automatically. Never roll the worker
 back by releasing a commit from before [0111](decisions/0111-parallel-reading.md): `release.sh` would put
 that code on today's task definition, with `AI_WORKERS=16`, and that code holds a connection through every
-model call. Set `reader_max = 0` and apply first, set the reader's count to 0 (`aws ecs update-service --cluster
-bodha-staging --service reader --desired-count 0`), then redeploy the worker's earlier revision. The first HQ
+model call. Set `reader_max = 0` and apply first, which stops every reader, then redeploy the worker's earlier revision. The first HQ
 account is created once with the same image and `python -m app.scripts.bootstrap_hq` as a one-off
 task reading `bootstrap-hq`; further HQ owners are invited with `python -m app.scripts.invite_hq` or on
 `/hq/team`. Migration 0010 gives `user_identities.realm` the default `practice` so the release before it
