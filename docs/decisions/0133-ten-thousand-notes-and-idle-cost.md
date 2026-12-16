@@ -51,7 +51,9 @@ time stays the model's arithmetic: 10,000 × 100 s ÷ 32 reads at once, about ni
 The window, provider, patient and scope rules of a copied passage now run as one `GROUP BY` per read, which returns
 for each cluster the notes, the patients, the other patients and the first date among them. Only the patient's own
 visits are still loaded, for the carried-forward run. `note_signals` takes that spread; the window edges are tested
-against the database in `tests/api/test_copied_text.py`.
+against the database in `tests/api/test_copied_text.py`. On a local Postgres 17 copy of the three tables holding a
+10,000-note project with three shared passages, the last read's check took 91 ms before (15,000 rows into Python)
+and 16 ms after, and it runs twice a read inside the passage lock.
 
 ### Reading on Fargate Spot
 
@@ -120,8 +122,10 @@ month of reading around the clock still saves about $21 to $30. The scaling alar
 ## Not done
 
 - **Other costs that grow with a project, not changed here.** `passage_index.passage_candidates` reads every
-  passage in the practice that shares a fingerprint band, and `_mark_templates` counts the providers of every
-  touched cluster, both inside the passage lock; the claim query (`job_control.fair_candidates` and its fallback)
+  passage in the practice that shares a fingerprint band before `DISTINCT ON` keeps one a print: 118 ms a read at
+  10,000 notes on the same local copy, once a read inside the passage lock. Removing it needs one indexed row a
+  distinct print per cluster, a change to the passage index to make with its own tests. `_mark_templates` counts the
+  providers of every touched cluster, also inside the lock; the claim query (`job_control.fair_candidates` and its fallback)
   sorts every queued analysis on every claim; `same_visits.visit_held` reads each same-day note's whole analysis
   report for a patient name. Each is a database scan of thousands of rows at 10,000 notes, not a Python load; the
   load job shows whether they need work.
