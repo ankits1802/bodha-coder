@@ -791,6 +791,25 @@ To see a project's rules and their hits: `SELECT r.kind, r.status, count(h.id) F
 audit_rule_hits h ON h.rule_id = r.id WHERE r.project_id = :id GROUP BY r.id`; draft costs:
 `SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id`.
 
+## Migration 0052: practice rules
+
+0052 creates `audit_practice_rules` (never deleted; the kind, the sentence, the draft and who made it written once)
+and `audit_rule_jobs`, lets `audit_rule_drafts.project_id` be null for a practice's drafts, and gives
+`audit_project_rules` `practice_rule_id` (unique per project), `excluded_by`, `excluded_at` and the status `excluded`
+([0130](decisions/0130-practice-rules.md)). Triggers refuse a practice rule whose draft is not a practice draft of
+its practice, a copy whose practice rule is of another practice or draft, and a job whose project is not of its
+practice; `practice_rule_id` is written once. The runtime role gets `SELECT, INSERT` and `UPDATE` of the settings,
+status and who and when on practice rules, `UPDATE` of `excluded_by` and `excluded_at` on project rules, and
+`SELECT, INSERT, DELETE` on jobs. The practice purge deletes jobs and practice rules after the copies and before the
+drafts. It runs in one transaction under a 30-second lock timeout and follows 0051. Its downgrade stops with
+"practice rules, their drafts, copies or jobs exist" once any of them exists.
+
+A practice rule change writes one `audit_rule_jobs` row per open project it changed; the worker's shared job
+`project rule re-checks` judges those projects again and deletes the rows. A row older than a few minutes means the
+job is failing for that project (the worker logs "re-checking the rules of project … failed"):
+`SELECT project_id, count(*), min(created_at) FROM audit_rule_jobs GROUP BY project_id`. A practice's draft costs:
+`SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id AND project_id IS NULL`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice
