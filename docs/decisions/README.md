@@ -130,12 +130,13 @@ line; their date is the commit that added them.
 | [0120](0120-note-review-14-dec.md) | Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers | 2026-12-14 | current |
 | [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | current |
 | [0122](0122-review-queue-batches.md) | The review queue in batches: one upload run is one named batch | 2026-12-14 | current |
-| [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | current |
+| [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | amended by [0131](0131-system-wise-checks-and-note-rules.md) |
 | [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
 | [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label | 2026-12-15 | current |
 | [0126](0126-compact-note-header.md) | The note header folds to one line while the note or the findings scroll | 2026-12-16 | current |
 | [0127](0127-every-page-and-scans-before-upload.md) | Every page, and scanned pages, are read before upload | 2026-12-16 | current |
 | [0128](0128-pictures-and-scanned-pages-in-the-read.md) | Pictures and scanned pages in the read | 2026-12-16 | current |
+| [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

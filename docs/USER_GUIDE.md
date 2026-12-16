@@ -384,7 +384,12 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   a billed code Bodha could not confirm and the visit code the note states when the claim bills another,
   saying how many wait), **Evidence in the note** (the
   quotes and the table of what the billed level needs against what the note shows) and a **Comment** box for
-  the note follow. **Audit readiness** closes the tab, open: the compliance score as a ring with the highest
+  the note follow. A note of a bulk audit project with approved rules then shows **Rules**: each rule with
+  **Flagged** (a red dot), **Not checked**, **Met** (a tick) or **Doesn't apply** (the visit is outside the rule's
+  billed codes), in that order, and under a rule the words of the note its answer rests on, with **Show in note**
+  to mark them in the note. A flagged rule is also listed under **Needs a decision**, after the items that hold
+  approval; it does not hold approval or mark a tab, and clicking it scrolls to **Rules**. **Audit readiness**
+  closes the tab, open: the compliance score as a ring with the highest
   audit risk, the **Required elements** ticked or crossed (with **ROS minimal · 0 systems** beside a review of
   systems that names one system or none, **Exam: 2 systems** beside an exam of one or two systems, and
   **cardiovascular is vitals only** beside a system examined by vital signs alone, when Bodha read them; a
@@ -673,25 +678,25 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
    **Rules** (on the form, or **Rules** on the project page) tells Bodha what to look for in this project's notes.
-   Type or **Dictate** what you are looking for ("Look for notes where the review of systems is minimal and the
-   cardiovascular exam is only vital signs") and press **Turn into rules**. Bodha turns it into checks from a fixed
-   list (a review of systems that names one system or none, fewer exam systems than a number, an exam of a system
-   that is only vital signs, billed codes, a missing required element, or several of these together), each shown
-   with your own sentence, and lists anything it cannot check with the reason ("A note doesn't record it in a way
-   Bodha can check"). A note whose review of systems or exam Bodha cannot find is never flagged by the first two;
-   a missing required element is the check for that. When Bodha cannot turn all of a sentence into rules it
-   proposes none of that sentence's rules and says so, so a rule never checks less than you asked; say it again
-   more plainly. Bodha reads 20 sentences at a time and lists the rest as not sent. Sending the same words again
-   within two minutes shows the rules already proposed instead of new copies, unless you removed one of them.
-   Dictation says why it stopped (a blocked microphone, no speech heard), and words past 2,000 characters are kept
-   in the box with a note to shorten them. **Approve** each rule you want, **Edit** its settings or **Remove** it;
-   while one of these runs the others are disabled. A rule that is a part of a combined rule reads **Part of a
-   combined rule**: approve the combined rule, which flags a note only when every part holds; editing a part changes
-   the combined rule too, and a part is removed only after its combined rule. Approved rules are checked on every
-   note as it is read; each one gets a card under **Flags** with how many notes it flags, and **Rule** in **Notes**
-   shows those notes. A rule of a missing element also says how many notes it could not check ("Not checked on 3
-   notes"), because the audit of that kind of note does not look for the element. A closed project shows its rules
-   but no longer changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
+   Type or **Dictate** what you are looking for ("Look for system wise ROS and physical exam") and press **Turn
+   into rules**. Bodha turns it into yes or no questions about each note, phrased so that yes flags the note ("Is
+   the review of systems missing or not documented system by system?" and "Is the physical exam missing or not
+   documented system by system?"), or into a missing required element. Each question shows the billed codes it is
+   limited to when you named them ("Flag 99214 visits where the exam covers fewer than four systems" asks only of
+   visits billed 99214), and each rule shows your own words. Anything that needs records outside the note, such as
+   claims across visits, is listed with the reason "It needs records outside the note". When Bodha cannot turn some
+   of your words into rules it proposes none from those words and says so, so a rule never checks less than you
+   asked; say them again more plainly. Sending the same words again within two minutes shows the rules already
+   proposed instead of new copies, unless you removed one of them. Dictation says why it stopped (a blocked
+   microphone, no speech heard), and words past 2,000 characters are kept in the box with a note to shorten them.
+   **Approve** each rule you want, **Edit** its question and billed codes (or its element) or **Remove** it; while
+   one of these runs the others are disabled. Bodha answers every approved question as it reads a note, and quotes
+   the words its answer rests on. Each approved rule gets a card under **Flags** with how many notes it flags, and
+   **Rule** in **Notes** shows those notes. A rule also says how many notes it could not check ("Not checked on 3
+   notes"): a question not yet answered on a note, or an element the audit of that kind of note does not look for.
+   Combined rules and billed-code rules made before 16 December still show and are checked as before; the earlier
+   checks of the review of systems and the exam became questions. A closed project shows its rules but no longer
+   changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
    stay, and the address moves to the project's **Upload more**, so leaving or reloading finds that project instead
    of making a second one.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
