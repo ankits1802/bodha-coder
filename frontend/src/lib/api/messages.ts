@@ -2,6 +2,7 @@ export const API_MESSAGES = {
   network: "Can't reach Bodha Assure. Check your connection and try again.",
   signInAgain: "Sign in again",
   unexpected: "Something went wrong. Try again.",
+  popupBlocked: "Allow pop-ups for Bodha Assure to open the PDF.",
   byStatus: {
     400: "That request was not accepted.",
     401: "Sign in again",

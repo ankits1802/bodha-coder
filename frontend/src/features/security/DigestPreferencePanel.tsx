@@ -10,14 +10,7 @@ import { getPreferences, savePreferences } from "@/lib/api/account";
 import type { Preferences, PreferencesChange } from "@/lib/api/types";
 import { canUse } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
-
-const DIGEST_TEXT = {
-  title: "Email",
-  summary: "Email me a daily summary",
-  requestUpdates: "Email me when a provider answers or a request expires",
-  loading: "Loading email settings",
-  retry: "Try again",
-} as const;
+import { DIGEST_TEXT } from "./strings";
 
 const REMOTE_TEXT = { loading: DIGEST_TEXT.loading, empty: "", retry: DIGEST_TEXT.retry };
 

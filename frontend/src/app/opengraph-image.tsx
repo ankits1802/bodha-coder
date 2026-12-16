@@ -18,8 +18,8 @@ export default function OpenGraphImage() {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: 88, background: "#FAFAF8", color: "#1D1D1F" }}>
         <div style={{ fontSize: 34, fontWeight: 600 }}>{SHARED_TEXT.brand}</div>
         <div style={{ display: "flex", flexWrap: "wrap", marginTop: 30, fontSize: 92, fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1.02 }}>
-          <span>Bill the level you can&nbsp;</span>
-          <span style={{ background: "rgba(52,199,89,0.22)", borderBottom: "7px solid #34C759" }}>defend.</span>
+          <span>{SHARED_TEXT.meta.shareLead}&nbsp;</span>
+          <span style={{ background: "rgba(52,199,89,0.22)", borderBottom: "7px solid #34C759" }}>{SHARED_TEXT.meta.shareStress}</span>
         </div>
         <div style={{ display: "flex", gap: 16, marginTop: 56 }}>
           {CODES.map((item) => (
