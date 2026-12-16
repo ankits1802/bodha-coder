@@ -33,7 +33,9 @@ __all__ = [
     "RelativeValues",
     "SAME_DAY_REDUCTION",
     "SAME_DAY_REDUCTION_FROM",
+    "UNDATED_YEAR",
     "ZERO_DAY_GLOBAL",
+    "closest_fee_schedule",
     "conversion_factor_changes",
     "fee_schedule_for",
     "pays_more",
@@ -205,6 +207,12 @@ def rate_setting_for(place_code: str) -> RateSetting | None:
 def fee_schedule_for(service_date: date) -> FeeSchedule | None:
     year = str(service_date.year)
     return _schedule(year).on(service_date) if year in CALENDAR_YEARS else None
+
+
+def closest_fee_schedule(service_date: date | None) -> FeeSchedule:
+    if service_date is None:
+        return _schedule(UNDATED_YEAR)
+    return _schedule(min(max(str(service_date.year), CALENDAR_YEARS[0]), CALENDAR_YEARS[-1]))
 
 
 @cache

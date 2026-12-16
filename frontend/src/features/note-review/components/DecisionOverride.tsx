@@ -6,6 +6,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { TextButton } from "@/components/ui/TextButton";
 import type { Finding, OverrideChoice } from "@/lib/api/types";
 import { EMPTY_OVERRIDE, toOverride } from "../overrideReasons";
+import { keepsWithReason } from "../reviewList";
 import { REVIEW_TEXT } from "../strings";
 import { OverrideReasonPicker } from "./OverrideReasonPicker";
 
@@ -63,7 +64,7 @@ export function OverrideStatus({ finding, editable, onAdd }: OverrideStatusProps
     const said = finding.override.note ? `${label} · ${finding.override.note}` : label;
     return <span className="text-footnote text-secondary">{WORDS.given(said)}</span>;
   }
-  if (!finding.override_needed) return null;
+  if (!finding.override_needed && !keepsWithReason(finding)) return null;
   return (
     <span className="flex flex-wrap items-center gap-3">
       <StatusDot tone="warn">{WORDS.needed}</StatusDot>

@@ -66,7 +66,7 @@ def visit_ladder_for(billed: str | None, suggested: str | None) -> dict[str, Any
 
 
 def reaches(count: EvidenceCount, code: str) -> bool:
-    supported = highest_supported(code, mdm=count.mdm, minutes=count.minutes)
+    supported = highest_supported(code, mdm=count.mdm, minutes=count.minutes, service_date=count.service_date)
     return supported is not None and lower_em(code, supported) == code
 
 
@@ -85,7 +85,7 @@ def level_rows(count: EvidenceCount, code: str | None, *, timed: bool = False) -
         }
         for element in ELEMENTS
     ]
-    minutes = minutes_needed(code) if code else None
+    minutes = minutes_needed(code, service_date=count.service_date) if code else None
     time_met = None if minutes is None else count.minutes is not None and count.minutes >= minutes
     shown = {"element": TIME_ELEMENT, "needed": minutes, "shown": count.minutes, "met": time_met, "component": None}
     return [*rows, {**shown, "quotes": list(count.quotes_for(TIME_ELEMENT))}]
@@ -96,7 +96,7 @@ def level_gaps(count: EvidenceCount, code: str | None) -> list[dict[str, Any]]:
         return []
     needed = needed_mdm(code)
     options = _mdm_options(count, needed) if needed else []
-    minutes = minutes_needed(code)
+    minutes = minutes_needed(code, service_date=count.service_date)
     if minutes is not None:
         need = TIME_NEED.format(minutes=minutes) if minutes else ANY_TIME_NEED
         options.append({"elements": [TIME_ELEMENT], "needs": [need]})

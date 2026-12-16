@@ -82,6 +82,12 @@ describe("a visit level Bodha could not confirm", () => {
     const code = finding({ key: "dx:R69", action: "review", code_before: "R69", allowed: ["keep"] });
     expect(isBlocking({ ...code, choice: "keep", override: { reason: "documentation", note: null } }, detail)).toBe(true);
   });
+
+  it("lets a billed code CMS does not list for the date be kept with a reason", () => {
+    const code = finding({ kind: "code_review", key: "cpt:99999", action: "review", code_before: "99999", choice: "accept", allowed: ["keep"], detail: { keep_with_reason: true } });
+    expect(isBlocking(code, detail)).toBe(true);
+    expect(isBlocking({ ...code, choice: "keep", override: { reason: "documentation", note: null } }, detail)).toBe(false);
+  });
 });
 
 describe("tabs in the address", () => {

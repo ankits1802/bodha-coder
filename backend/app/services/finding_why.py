@@ -23,6 +23,8 @@ ADD_ON_PREFIX = "addon:"
 LISTED_PREFIX = "listed:"
 BILLED_PREFIX = "cpt:"
 UNCERTAIN_STATUS = "suspected"
+SUPPORTED_STATUS = "supported"
+CODE_SET_RULES = {"review": "cpt.code_set", "info": "cpt.fee_schedule"}
 TELEHEALTH_MODIFIERS = ("95", "93")
 DISTINCT_MODIFIERS = ("59", "XE", "XP", "XS", "XU")
 NOT_REACHED = "Above what the verified evidence supports"
@@ -151,9 +153,15 @@ def _diagnosis_rules(finding: Finding) -> list[str]:
         return ["icd.specificity"]
     if finding.action == "ask" and finding.detail.get("status") == UNCERTAIN_STATUS:
         return ["icd.uncertain"]
+    if _asked_for_unverified_meat(finding):
+        return ["icd.coexisting"]
     if finding.action == "ask" and not finding.key.startswith(SUSPECTED_PREFIX):
         return ["icd.specificity"]
     return ["icd.coexisting"]
+
+
+def _asked_for_unverified_meat(finding: Finding) -> bool:
+    return finding.action == "ask" and finding.detail.get("status") == SUPPORTED_STATUS
 
 
 def _modifier_rules(modifier: str) -> list[str]:
@@ -174,8 +182,8 @@ def _code_rules(finding: Finding) -> list[str]:
         return ["addon.complexity"]
     if finding.key.startswith(ADD_ON_PREFIX):
         return ["addon.documented"]
-    if finding.action == "review":
-        return ["cpt.fee_schedule"]
+    if finding.action in CODE_SET_RULES:
+        return [CODE_SET_RULES[finding.action]]
     return ["cpt.bundling"] if finding.key.startswith(BILLED_PREFIX) else []
 
 
@@ -188,7 +196,7 @@ def _alternatives(finding: Finding) -> list[dict[str, str]]:
 def _changes(finding: Finding) -> list[str]:
     if finding.kind != "diagnosis":
         return []
-    if finding.action == "remove":
+    if finding.action == "remove" or _asked_for_unverified_meat(finding):
         return [MEAT_NEEDS]
     suggestion = str(finding.detail.get("suggestion") or "").strip()
     return [suggestion] if suggestion and finding.action == "ask" else []

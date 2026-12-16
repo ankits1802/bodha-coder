@@ -79,3 +79,13 @@ def test_modifier_ai_has_its_conditions_in_the_general_step_and_the_payer_step_p
     assert "only for a Medicare or Medicare Advantage payer" in task
     assert "(never a nurse practitioner or physician assistant)" in task
     assert "AI under the conditions of STEP 5" in _flat(PAYER_STEP)
+
+
+def test_a_date_of_service_before_2024_reads_the_cpt_2023_nursing_facility_times():
+    task = _flat(EM_TASK)
+    assert (
+        "For a dateOfService before 2024-01-01, these CPT 2023 times replace the table's: 99306 45 minutes, "
+        "99307 10-14 minutes, 99308 15-29 minutes." in task
+    )
+    assert "For a dateOfService before 2024-01-01: 99418 with 99306 at 60 minutes." in task
+    assert "99306: High MDM, 50 minutes" in task

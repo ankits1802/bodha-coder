@@ -17,6 +17,7 @@ export type ReviewGroups = Record<ReviewCategory, ReviewRow[]> & { supported: Fi
 const SUSPECTED_PREFIX = "hcc:";
 const VISIT_KIND = "em";
 const DECIDING_STATUS = "ready";
+const KEEP_WITH_REASON = "keep_with_reason";
 const AUDIT_KINDS: readonly string[] = ["audit_risk", "audit_finding"];
 const CODE_CATEGORIES: readonly ReviewCategory[] = ["changes", "documented"];
 const CATEGORIES: readonly ReviewCategory[] = ["questions", "changes", "documented", "audit", "hcc"];
@@ -37,8 +38,13 @@ export function isFixedInBilledCodes(finding: Finding): boolean {
   return finding.kind !== VISIT_KIND && finding.action === "review" && finding.code_before !== null;
 }
 
+export function keepsWithReason(finding: Finding): boolean {
+  if (finding.action !== "review" || finding.code_before === null) return false;
+  return finding.kind === VISIT_KIND || finding.detail[KEEP_WITH_REASON] === true;
+}
+
 function isKeptWithReason(finding: Finding): boolean {
-  return finding.kind === VISIT_KIND && finding.choice === "keep" && finding.override !== null;
+  return keepsWithReason(finding) && finding.choice === "keep" && finding.override !== null;
 }
 
 export function isBlocking(finding: Finding, detail: Pick<NoteDetail, "note">): boolean {

@@ -8,6 +8,7 @@ from app.codes.icd import load_catalog
 from app.services.findings import build_findings
 from app.services.routing import choices_for, claim, has_diagnosis_codes, place
 from tests.em_reports import em_at
+from tests.verified_meat import verified_meat
 
 CPT_ONLY = (Code("99214", "CPT"),)
 
@@ -23,7 +24,10 @@ def _findings(icd, *diagnoses: DiagnosisFinding):
 
 
 def _supported(code: str, name: str) -> DiagnosisFinding:
-    return DiagnosisFinding(name=name, icd10=code, status="supported", meat="Treated today.", evidence=[name])
+    elements = verified_meat(name, treat="Treated today.")
+    return DiagnosisFinding(
+        name=name, icd10=code, status="supported", meat="Treated today.", evidence=[name], meat_elements=elements
+    )
 
 
 def test_a_billed_list_without_icd_codes_has_no_diagnoses():

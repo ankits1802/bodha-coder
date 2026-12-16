@@ -2,9 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from types import MappingProxyType
 
+from app.codes.visit_times import cpt_2023_times
+
 __all__ = [
+    "CPT_2023_FIRST_UNIT_MINUTES",
     "CPT_PROLONGED",
     "FACILITY_PROLONGED",
     "FIRST_UNIT_MINUTES",
@@ -18,6 +22,7 @@ __all__ = [
     "PROLONGED_CODES",
     "PROLONGED_STEP_MINUTES",
     "VisitTime",
+    "first_unit_minutes",
     "prolonged_code_for",
     "prolonged_problem",
     "prolonged_units",
@@ -45,6 +50,9 @@ FIRST_UNIT_MINUTES: Mapping[str, Mapping[str, int]] = MappingProxyType(
         MEDICARE_HOME_PROLONGED: MappingProxyType({"99345": 140, "99350": 110}),
     }
 )
+CPT_2023_FIRST_UNIT_MINUTES: Mapping[str, Mapping[str, int]] = MappingProxyType(
+    {FACILITY_PROLONGED: MappingProxyType({"99306": 60})}
+)
 PROLONGED_CODES = frozenset(FIRST_UNIT_MINUTES)
 CPT_PROLONGED = frozenset({OFFICE_PROLONGED, FACILITY_PROLONGED})
 MEDICARE_PROLONGED = PROLONGED_CODES - CPT_PROLONGED
@@ -56,6 +64,7 @@ class VisitTime:
     code: str | None
     by_time: bool
     minutes: int | None
+    service_date: date | None = None
 
 
 def prolonged_code_for(visit: str | None, *, medicare: bool) -> str | None:
@@ -63,15 +72,20 @@ def prolonged_code_for(visit: str | None, *, medicare: bool) -> str | None:
     return next((code for code in sorted(codes) if (visit or "") in FIRST_UNIT_MINUTES[code]), None)
 
 
-def prolonged_units(add_on: str, visit: str | None, minutes: int | None) -> int:
-    start = FIRST_UNIT_MINUTES.get(add_on, {}).get(visit or "")
+def first_unit_minutes(add_on: str, visit: str | None, *, service_date: date | None = None) -> int | None:
+    earlier = CPT_2023_FIRST_UNIT_MINUTES.get(add_on, {}).get(visit or "") if cpt_2023_times(service_date) else None
+    return earlier if earlier is not None else FIRST_UNIT_MINUTES.get(add_on, {}).get(visit or "")
+
+
+def prolonged_units(add_on: str, visit: str | None, minutes: int | None, *, service_date: date | None = None) -> int:
+    start = first_unit_minutes(add_on, visit, service_date=service_date)
     if start is None or minutes is None or minutes < start:
         return 0
     return (minutes - start) // PROLONGED_STEP_MINUTES + 1
 
 
 def prolonged_units_due(add_on: str, visit: VisitTime) -> int:
-    return prolonged_units(add_on, visit.code, visit.minutes) if visit.by_time else 0
+    return prolonged_units(add_on, visit.code, visit.minutes, service_date=visit.service_date) if visit.by_time else 0
 
 
 def prolonged_problem(add_on: str, units: int, visit: VisitTime) -> str | None:
@@ -82,9 +96,10 @@ def prolonged_problem(add_on: str, units: int, visit: VisitTime) -> str | None:
         return f"{add_on} is reported only with {_either(tuple(starts))}, not with {visit.code or 'no visit code'}."
     if not visit.by_time or visit.minutes is None:
         return f"{add_on} needs a visit level chosen by documented total time, not by medical decision making."
-    due = prolonged_units(add_on, visit.code, visit.minutes)
+    due = prolonged_units(add_on, visit.code, visit.minutes, service_date=visit.service_date)
     if due == 0:
-        return f"{visit.minutes} minutes is short of the {starts[visit.code]} minutes {add_on} needs with {visit.code}."
+        start = first_unit_minutes(add_on, visit.code, service_date=visit.service_date)
+        return f"{visit.minutes} minutes is short of the {start} minutes {add_on} needs with {visit.code}."
     if units != due:
         return f"{visit.minutes} minutes with {visit.code} is {_units(due)} of {add_on}, not {units}."
     return None

@@ -6,7 +6,8 @@ from app.ai.prompts.em_mdm import EVIDENCE_OUTPUT, MDM_STEP
 from app.ai.prompts.payer import PAYER_STEP, render_prolonged
 from app.codes.em import EM_FAMILIES, MDM_LEVELS, EmFamily, EmLevel
 from app.codes.modifiers import PROCEDURE_MODIFIERS, VISIT_MODIFIERS
-from app.codes.prolonged import CPT_PROLONGED
+from app.codes.prolonged import CPT_2023_FIRST_UNIT_MINUTES, CPT_PROLONGED
+from app.codes.visit_times import CPT_2023_MINUTES
 
 __all__ = ["EM_TASK", "render_em_families", "render_modifier_list"]
 
@@ -67,6 +68,7 @@ _STEP_1_TAIL = """
   marks an audio-only visit and 95 an audio-video visit where the payer needs it (STEP 6).
 
 Notes on the table:
+- For a dateOfService before 2024-01-01, these CPT 2023 times replace the table's: {cpt_2023_times}.
 - The lowest initial nursing facility code (99304) and the lowest initial, subsequent and same-day inpatient or
   observation codes (99221, 99231, 99234) cover straightforward or low MDM. The lowest subsequent nursing facility
   code (99307) covers straightforward MDM only; low MDM is 99308.
@@ -166,6 +168,7 @@ Advance care planning:
 
 Prolonged service (each additional 15 minutes of total time, commercial and other non-Medicare payers):
 {cpt_prolonged}
+- For a dateOfService before 2024-01-01: {cpt_2023_prolonged}.
 - Trigger: the code is one of those visit codes with basis "Time" and a documented total time on the date at or
   past its threshold. Never with another code, and never when the level rests on MDM. Medicare uses its own codes
   instead (STEP 6).
@@ -264,6 +267,17 @@ def _family_line(family: EmFamily) -> str:
     return f"  {family.label}: " + "; ".join(levels)
 
 
+def _cpt_2023_times() -> str:
+    return ", ".join(f"{code} {minutes} minutes" for code, minutes in CPT_2023_MINUTES.items())
+
+
+def _cpt_2023_prolonged() -> str:
+    starts = [
+        (add_on, visit, minutes) for add_on, by in CPT_2023_FIRST_UNIT_MINUTES.items() for visit, minutes in by.items()
+    ]
+    return ", ".join(f"{add_on} with {visit} at {minutes} minutes" for add_on, visit, minutes in starts)
+
+
 def render_modifier_list(modifiers: Mapping[str, str]) -> str:
     return "\n".join(f"- {modifier}: {meaning}" for modifier, meaning in modifiers.items())
 
@@ -281,11 +295,13 @@ EM_TASK = (
     _INTRO
     + _STEP_1_HEAD
     + render_em_families()
-    + _STEP_1_TAIL
+    + _STEP_1_TAIL.replace("{cpt_2023_times}", _cpt_2023_times())
     + _STEP_1A
     + MDM_STEP
     + _STEP_3
-    + _STEP_4.replace("{cpt_prolonged}", render_prolonged(CPT_PROLONGED))
+    + _STEP_4.replace("{cpt_prolonged}", render_prolonged(CPT_PROLONGED)).replace(
+        "{cpt_2023_prolonged}", _cpt_2023_prolonged()
+    )
     + _STEP_5_HEAD
     + render_modifier_list(VISIT_MODIFIERS)
     + _STEP_5_MIDDLE

@@ -8,16 +8,18 @@ from typing import Any
 from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.ai.evidence import meat_states
-from app.codes.billing_codes import Code, is_known_cpt
+from app.codes.billing_codes import Code
 from app.codes.em import is_em_code
 from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
+from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
+from app.services.billed_code_checks import is_cms_code, unconfirmed_code_finding, unpriced_code_finding
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
-from app.services.finding import VISIT_KIND, Encounter, Finding
+from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat, is_procedure
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
@@ -36,6 +38,14 @@ __all__ = [
     "visit_findings",
 ]
 
+SUPPORTED = "supported"
+BESIDE_PROCEDURE_KEY = "beside_procedure"
+BESIDE_PROCEDURE = "A procedure is billed without a visit code, so the coder decides; accepting adds {added}."
+UNVERIFIED_MEAT = (
+    "Bodha could not find this condition assessed, with its monitoring, evaluation or treatment, in the note's own "
+    "words, so it asks before adding it."
+)
+
 
 def build_findings(
     report: ReviewReport,
@@ -50,7 +60,8 @@ def build_findings(
     place_code = encounter.place_code if encounter else None
     findings, timing = _visit_part(report, billed, encounter, templated_time=templated_time, unread=failed_sections)
     visit = findings[0] if report.em is not None else None
-    findings += cpt_findings(billed, verdicts, timing, tuple(report.em.evidence) if report.em else ())
+    evidence = tuple(report.em.evidence) if report.em else ()
+    findings += cpt_findings(billed, verdicts, timing, evidence, service_date=_service_date(encounter))
     findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
     if report.diagnoses is not None:
         findings += diagnosis_findings(report.diagnoses, billed, icd)
@@ -73,7 +84,9 @@ def _visit_part(
 ) -> tuple[list[Finding], VisitTime | None]:
     if report.em is None:
         return ([unread_visit(billed)] if VISIT_KIND in unread else []), None
-    setting = telehealth_visit(report.em, billed, encounter.place_code if encounter else None)
+    service_date = _service_date(encounter)
+    place_code = encounter.place_code if encounter else None
+    setting = telehealth_visit(report.em, billed, place_code, service_date=service_date)
     em = visit_type_visit(setting, billed, encounter)
     found = visit_findings(
         em,
@@ -81,12 +94,12 @@ def _visit_part(
         report.code_review,
         audit=report.audit,
         templated_time=templated_time,
-        service_date=_service_date(encounter),
+        service_date=service_date,
         diagnoses=report.diagnoses or (),
         encounter=encounter,
     )
     found[0] = with_visit_type_reason(with_setting_reason(found[0], report.em, setting), setting, em)
-    return found, additions.visit_time(em, found[0])
+    return found, additions.visit_time(em, found[0], service_date=service_date)
 
 
 def suggested_claim(
@@ -115,8 +128,9 @@ def visit_findings(
 ) -> list[Finding]:
     conventions = encounter.practice_coders if encounter else True
     counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
-    visit = held_if_paid_more(em_finding(em, billed, review, audit=audit, **counting), service_date)
-    add_ons = additions.add_on_findings(em, billed, visit)
+    visit = em_finding(em, billed, review, audit=audit, service_date=service_date, **counting)
+    visit = held_beside_procedure(held_if_paid_more(visit, service_date), billed)
+    add_ons = additions.add_on_findings(em, billed, visit, service_date=service_date)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
     return [visit, *modifiers, *add_ons, *([planning] if planning else []), *level_questions(visit)]
@@ -130,36 +144,53 @@ def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
     return replace(visit, default_choice="keep", detail={**visit.detail, "pays_more": True})
 
 
+def held_beside_procedure(visit: Finding, billed: tuple[Code, ...]) -> Finding:
+    if visit.action != "add" or not any(is_procedure(code) for code in billed) or not visit.code_after:
+        return visit
+    added = f"{visit.code_after}-{SEPARATE_VISIT_MODIFIER}"
+    reasoning = " ".join(part for part in (visit.reasoning, BESIDE_PROCEDURE.format(added=added)) if part)
+    detail = {**visit.detail, BESIDE_PROCEDURE_KEY: True}
+    return replace(visit, reasoning=reasoning, default_choice="keep", detail=detail)
+
+
 def _service_date(encounter: Encounter | None) -> date | None:
     return encounter.service_date if encounter else None
 
 
 def cpt_findings(
-    billed: tuple[Code, ...], verdicts: dict[str, Any], timing: VisitTime | None = None, evidence: tuple[str, ...] = ()
+    billed: tuple[Code, ...],
+    verdicts: dict[str, Any],
+    timing: VisitTime | None = None,
+    evidence: tuple[str, ...] = (),
+    *,
+    service_date: date | None = None,
 ) -> list[Finding]:
-    procedures = [code for code in billed if code.type == "CPT" and not is_em_code(code.code)]
-    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence) for code in procedures]
+    procedures: dict[str, Code] = {}
+    for code in billed:
+        if code.type == "CPT" and not is_em_code(code.code):
+            procedures.setdefault(code.code, code)
+    lines = procedures.values()
+    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence, service_date) for code in lines]
     return [finding for finding in found if finding is not None]
 
 
 def _cpt_finding(
-    code: Code, verdict: CodeVerdict | None, timing: VisitTime | None, evidence: tuple[str, ...]
+    code: Code,
+    verdict: CodeVerdict | None,
+    timing: VisitTime | None,
+    evidence: tuple[str, ...],
+    service_date: date | None,
 ) -> Finding | None:
     prolonged = additions.prolonged_finding(code, timing, evidence) if timing is not None else None
     if prolonged is not None:
         return prolonged
-    if not is_known_cpt(code.code):
-        return Finding(
-            "code_review",
-            f"cpt:{code.code}",
-            "review",
-            "Not in the CMS fee schedule",
-            f"{code.code} is not a 2026 physician fee schedule code.",
-            code.code,
-        )
+    unconfirmed = unconfirmed_code_finding(code.code, service_date)
+    if unconfirmed is not None:
+        return unconfirmed
     if verdict is None or verdict.verdict == "keep":
-        return None
-    after = verdict.suggested_code if verdict.suggested_code and is_known_cpt(verdict.suggested_code) else None
+        return unpriced_code_finding(code.code, service_date)
+    suggested = (verdict.suggested_code or "").strip().upper()
+    after = suggested if suggested and is_cms_code(suggested, service_date) else None
     action = "remove" if verdict.verdict == "remove" else ("replace" if after else "review")
     return Finding(
         "code_review",
@@ -265,19 +296,22 @@ def _unbilled_diagnosis(code: str, dx: DiagnosisFinding, icd: IcdRelease) -> lis
     entry = icd.get(code)
     if dx.status == "unsupported" or entry is None or not entry.billable:
         return []
-    action, choice = ("add", "add") if dx.status == "supported" else ("ask", "ask")
+    detail = _diagnosis_detail(dx)
+    unverified = dx.status == SUPPORTED and not has_verified_meat(detail)
+    action = "add" if dx.status == SUPPORTED and not unverified else "ask"
+    reasoning = " ".join(part for part in (UNVERIFIED_MEAT if unverified else "", dx.meat or dx.suggestion) if part)
     return [
         Finding(
             "diagnosis",
             f"dx:{code}",
             action,
             dx.name,
-            dx.meat or dx.suggestion,
+            reasoning,
             None,
             code,
             tuple(dx.evidence),
-            detail=_diagnosis_detail(dx),
-            default_choice=choice,
+            detail=detail,
+            default_choice=action,
         )
     ]
 

@@ -378,8 +378,10 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   critical audit risk while compliance holds the note, and every code change nobody has decided yet, which
   approving would otherwise accept as Bodha proposed it), with where it lives. Click one to open its tab and
   row with the item in focus; a critical audit risk scrolls down to **Audit readiness** on the same page, and
-  a billed code Bodha could not confirm opens **Billed codes** on **CDI**, since only editing the billed codes
-  clears it. A tab holding such an item carries a small orange dot. When another note Bodha has
+  a billed code Bodha could not confirm opens **Billed codes** on **CDI**, where you correct it. A code that is
+  no CMS code for the date of service can instead be kept: press **Add reason** on its row under **Changes**.
+  A drug, lab or vaccine code the physician fee schedule does not price is shown for information and never
+  holds approval. A tab holding such an item carries a small orange dot. When another note Bodha has
   read is the same visit (the same provider and date of service, and the same patient in both readings and both
   names), the card first says **Same visit as** and names that note, with a link to it. A note that is being read
   again (a replaced PDF, a provider's addendum, **Read again**) does not count until Bodha has read it; then both
@@ -389,7 +391,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   decision clears both notes and is kept in **History** with who made it and why. Then it leads with the
   **Suggested code** in large figures and, beside it, **Coded by provider**: the code the provider billed, where
   it came from (**From the upload** or **Read from the note**) and the estimated difference. A visit with no
-  billed visit code says **No billed visit code**. One line gives the verdict: **Level correct** (green), **Billed higher** than the
+  billed visit code says **No billed visit code**; when the claim bills a procedure, the suggested visit is not
+  added until you accept it, and accepting adds it with modifier 25. One line gives the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
   rests on. **Why 99309** follows: Bodha's reasoning in one sentence, then one row for each table of the
   decision-making grid, named as your coders name them (**Number and Complexity of Problems Addressed**,
@@ -428,8 +431,10 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   Monitor, Evaluate, Assess and Treat (a tick when the note documents it and Bodha found the quote in the
   note, a cross when it is not documented, an orange dash when the quote could not be found in the note, so
   it does not count), and **Met** or **Not met**. Click a condition to see the sentence Bodha wrote and each
-  element's quote; click a quote to mark it in the note. The marks never change the diagnosis Bodha
-  suggests. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
+  element's quote; click a quote to mark it in the note. The marks never change a billed diagnosis's
+  suggestion; a documented diagnosis the claim does not bill is offered with **Add** only when Assess and one
+  of Monitor, Evaluate or Treat have a tick, and otherwise becomes a question for the provider, so Bodha
+  never adds or approves it on its own. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
   each with its priority, opening to the code change, the quote and the wording. Then **Documented, not
   billed**: the codes the note documents and the claim does not bill (diagnoses, add-on codes) with **Add** or
   **Skip**, and how many wait for a decision; J and K move through them. Then **Guidance** and **Claim checks** (**Same-day

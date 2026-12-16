@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DecisionOverride } from "../components/DecisionOverride";
+import { DecisionOverride, OverrideStatus } from "../components/DecisionOverride";
 import { overrideProblem, reasonForKey, toOverride } from "../overrideReasons";
+import type { Decisions } from "../useDecisions";
+import { useOverridePrompt } from "../useOverridePrompt";
+import { finding } from "./fixtures";
 
 function renderPicker() {
   const onConfirm = vi.fn();
@@ -81,5 +84,40 @@ describe("reason picker", () => {
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+const UNLISTED = finding({ kind: "code_review", key: "cpt:99999", action: "review", code_before: "99999", choice: "accept", allowed: ["keep"], detail: { keep_with_reason: true } });
+
+describe("reason status", () => {
+  it("offers a reason on a billed code CMS does not list for the date before anything is chosen", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    render(<OverrideStatus finding={UNLISTED} editable onAdd={onAdd} />);
+
+    await user.click(screen.getByRole("button", { name: "Add reason" }));
+
+    expect(screen.getByText("Reason needed")).toBeInTheDocument();
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers nothing on an unconfirmed diagnosis, which is fixed in the billed codes", () => {
+    const code = finding({ key: "dx:R69", action: "review", code_before: "R69", choice: "accept", allowed: ["keep"] });
+    const { container } = render(<OverrideStatus finding={code} editable onAdd={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("adding a reason", () => {
+  it("keeps a billed code CMS does not list with the reason given", () => {
+    const choose = vi.fn();
+    const decisions: Decisions = { choose, acceptAll: vi.fn(), idle: vi.fn(), savingKey: null, error: null };
+    const { result } = renderHook(() => useOverridePrompt(decisions));
+
+    act(() => result.current.addReason(UNLISTED));
+    expect(result.current.pending).toEqual({ finding: UNLISTED, choice: "keep" });
+    act(() => result.current.confirm({ reason: "documentation", note: null }));
+
+    expect(choose).toHaveBeenCalledWith(UNLISTED, "keep", { reason: "documentation", note: null });
   });
 });

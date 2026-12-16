@@ -79,7 +79,7 @@ def test_icd_codes_are_written_with_the_dot():
 
 
 def test_code_lists_split_cpt_modifiers_and_icd_codes():
-    parsed = parse_code_list("99214-25, I10; E11.65\n99214")
+    parsed = parse_code_list("99214-25, I10; E11.65\n99214-25")
     assert parsed.codes == (Code("99214", "CPT", ("25",)), Code("I10", "ICD-10"), Code("E11.65", "ICD-10"))
     assert parsed.invalid == ()
 

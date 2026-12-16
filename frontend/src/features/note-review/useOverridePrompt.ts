@@ -3,7 +3,10 @@
 import { useState } from "react";
 import type { Choice, Finding, OverrideChoice } from "@/lib/api/types";
 import { departsWith } from "./overrideReasons";
+import { keepsWithReason } from "./reviewList";
 import type { Decisions } from "./useDecisions";
+
+const KEEP: Choice = "keep";
 
 export interface PendingOverride {
   finding: Finding;
@@ -39,7 +42,7 @@ export function useOverridePrompt(decisions: Decisions): OverridePrompt {
   return {
     pending,
     request,
-    addReason: (finding) => setPending({ finding, choice: finding.choice }),
+    addReason: (finding) => setPending({ finding, choice: keepsWithReason(finding) ? KEEP : finding.choice }),
     confirm,
     cancel: () => setPending(null),
   };
