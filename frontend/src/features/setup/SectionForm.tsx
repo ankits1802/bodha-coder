@@ -71,7 +71,7 @@ export function SectionForm({ sectionKey, section, onSaved }: SectionFormProps) 
               {SETUP_TEXT.saved}
             </span>
           ) : null}
-          <Button type="submit" variant="primary" pending={save.pending} disabled={!dirty}>
+          <Button type="submit" pending={save.pending} disabled={!dirty}>
             {SETUP_TEXT.save}
           </Button>
         </div>
