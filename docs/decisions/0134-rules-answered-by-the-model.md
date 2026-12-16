@@ -53,8 +53,10 @@ patterns over the note text, which the owner's rule forbids.
   `GET /api/audits/{id}/rules/checks` also answers. All three are for `AUDITORS`; starting a closed project is 409. A start, a change to a
   project's rules and the insert of a project's drafted rules hold the project row `FOR SHARE`
   (`open_project(..., held=True)`), as an upload does, so none of them commits after a close that ran beside it;
-  a start writes `started project rule checks` to the access log. The Rules page header shows the primary button
-  **Check 1,240 read notes · about $12.40** and, while a run is active, **Checking 312 of 1,240**.
+  a start writes `started project rule checks` to the access log. The Rules page header of an open project shows the
+  primary button **Check 1,240 read notes · about $12.40** and, while a run is active, **Checking 312 of 1,240**;
+  when a run ends it loads the estimate and the rules' counts again. A closed project's page shows neither and asks
+  for no estimate.
 - **Which notes.** `rule_answers.notes_to_check`: the project's read notes (a current analysis, not voided) with no
   answer to at least one asked question and no queued or running check already holding that question. A question
   limited to billed codes counts a note only when the note's latest billed codes hold one of them
@@ -147,8 +149,11 @@ review of systems and the exam under their headings ("ROS:", "Review of systems:
   `codes/organ_systems.py`, `models/rule_answers.py`, `services/rule_answers.py`, `rule_check_runs.py`,
   `rule_check_requests.py`, `documentation_view.py`, `api/routes/rule_check_runs.py`,
   `adapters/demo_rule_answers.py`, `demo_documentation.py`; `frontend/src/components/shared/project-rules/RuleChecks.tsx`,
-  `useRuleChecks.ts`, `checkStrings.ts`, `lib/api/ruleChecks.ts`, `hooks/remoteCache.ts` (`watchRemote`).
+  `useRuleChecks.ts`, `checkStrings.ts`, `lib/api/ruleChecks.ts`, `hooks/remoteCache.ts` (`watchRemote`),
+  `features/audit/RulesScreen.tsx`.
 - Tests: `backend/tests/ai/test_rule_questions.py`, `test_ros_and_exam.py`, `tests/api/test_rule_answers.py`,
   `test_rule_check_runs.py`, `test_note_documentation.py`, `tests/services/test_documentation_view.py`,
   `tests/adapters/test_demo_rule_answers.py`, `test_demo_documentation.py`,
-  `tests/migrations/test_0055_rule_answers.py`; `RuleChecks.test.tsx`, `auditView.test.ts`.
+  `test_rule_check_scope.py`, `test_rule_check_closing.py`, `test_rule_check_estimates.py`, `test_rule_change_locks.py`,
+  `tests/services/test_shown_estimates.py`, `tests/migrations/test_0055_rule_answers.py`; `RuleChecks.test.tsx`,
+  `RulesScreen.test.tsx`, `auditView.test.ts`.

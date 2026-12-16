@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { watchRemote } from "@/hooks/remoteCache";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
@@ -22,13 +22,14 @@ export interface RuleChecksState {
 
 function useWhenFinished(running: boolean, finished: () => void): void {
   const was = useRef(running);
+  const end = useEffectEvent(finished);
   useEffect(() => {
-    if (was.current && !running) finished();
+    if (was.current && !running) end();
     was.current = running;
-  }, [running, finished]);
+  }, [running]);
 }
 
-export function useRuleChecks(projectId: string): RuleChecksState {
+export function useRuleChecks(projectId: string, onFinished?: () => void): RuleChecksState {
   const estimate = useRemote(`rule-check-estimate:${projectId}`, () => estimateRuleChecks(projectId));
   const progress = useRemote(`rule-checks:${projectId}`, () => getRuleChecks(projectId));
   const reestimate = estimate.reload;
@@ -45,7 +46,10 @@ export function useRuleChecks(projectId: string): RuleChecksState {
   const running = counted !== null && counted.total > 0;
 
   useWhileReading(running, progress.reload);
-  useWhenFinished(running, reestimate);
+  useWhenFinished(running, () => {
+    reestimate();
+    onFinished?.();
+  });
   useEffect(() => watchRemote(rulesKey(projectId), reestimate), [projectId, reestimate]);
 
   async function start(): Promise<void> {
