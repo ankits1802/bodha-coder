@@ -98,7 +98,7 @@ def _yahoo_issuers(claims: Claims, tenant: str) -> tuple[str, ...]:
 
 
 def _yahoo_email(claims: Claims, tenant: str) -> str:
-    if not _email(claims) or ("email_verified" in claims and claims["email_verified"] is not True):
+    if claims.get("email_verified") is not True or not _email(claims):
         raise UnverifiedEmail("this Yahoo account has no verified email")
     return _email(claims)
 

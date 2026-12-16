@@ -33,7 +33,7 @@ line; their date is the commit that added them.
 | [0023](0023-demo-model-backend.md) | Demo model backend | 2026-11-27 | current |
 | [0024](0024-ergonomics-pass.md) | Fewer steps and less waiting for the people who work notes all day | 2026-11-27 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0025](0025-staging-on-aws.md) | Staging on AWS with OpenTofu | 2026-11-27 | amended by [0048](0048-vercel-retired.md) |
-| [0026](0026-self-serve-sign-up.md) | Self-serve sign-up and more sign-in services | 2026-11-27 | amended by [0033](0033-hq-on-its-own-host.md), [0037](0037-multi-practice-membership.md), [0044](0044-organizations-and-domain-join.md), [0048](0048-vercel-retired.md) |
+| [0026](0026-self-serve-sign-up.md) | Self-serve sign-up and more sign-in services | 2026-11-27 | amended by [0033](0033-hq-on-its-own-host.md), [0037](0037-multi-practice-membership.md), [0044](0044-organizations-and-domain-join.md), [0048](0048-vercel-retired.md), [0140](0140-security-audit-fixes.md) |
 | [0027](0027-own-select-and-date-picker.md) | Our own select and date picker | 2026-11-27 | current |
 | [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
 | [0029](0029-nonce-content-security-policy.md) | A nonce for every page's scripts | 2026-11-27 | amended by [0090](0090-original-pdf-in-note-review.md) |

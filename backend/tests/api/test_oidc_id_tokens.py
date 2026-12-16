@@ -150,12 +150,10 @@ async def test_a_valid_yahoo_id_token_signed_with_es256_is_accepted():
     assert identity == ProviderIdentity("yahoo", "1077", "lee@yahoo.example.com", "Lee Wong")
 
 
-async def test_a_yahoo_token_without_the_verified_flag_is_accepted():
-    assert provider(YAHOO, key=EC_KEY).identity_from(yahoo_token(email_verified=None), nonce=NONCE).subject == "1077"
-
-
-@pytest.mark.parametrize("changes", [{"email_verified": False}, {"email": None}])
-async def test_a_yahoo_token_without_a_verified_email_is_refused(changes):
+@pytest.mark.parametrize(
+    "changes", [{"email_verified": False}, {"email_verified": None}, {"email_verified": "true"}, {"email": None}]
+)
+async def test_a_yahoo_token_is_trusted_only_when_it_says_the_email_is_verified(changes):
     with pytest.raises(UnverifiedEmail, match="this Yahoo account has no verified email"):
         provider(YAHOO, key=EC_KEY).identity_from(yahoo_token(**changes), nonce=NONCE)
 

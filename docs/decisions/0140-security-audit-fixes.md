@@ -73,6 +73,19 @@ refreshes; what the refreshed tab then shows is the browser's part. `Actor.two_s
 passed two-step (`users.mfa_enabled`, or `sessions.idp_two_step`). Tokens issued before this change carry no
 session and answer 401 once, after which the client refreshes as it does when a token expires.
 
+### Sign-in services vouch for the email
+
+[0026](0026-self-serve-sign-up.md) trusted a Yahoo email unless Yahoo said it was unverified. A Yahoo ID token now
+counts only with `email_verified` true, the rule Google tokens already follow; a token without the claim is
+refused with "This Yahoo account has no verified email".
+
+Microsoft keeps its rule: a work or school account's email counts only with `xms_edov` true, and a personal
+Microsoft account (tenant `9188040d-6c67-4c5b-b112-36a304b66dad`) is trusted by its tenant. Microsoft's
+optional-claims reference does not list `xms_edov` among the claims personal accounts carry (its user type is
+blank, and the page says consumer accounts support only the claims marked there), so requiring it of personal
+accounts could end Microsoft sign-in for all of them. The app registration's optional claims `email` and
+`xms_edov` are in DEPLOY.md, and OPERATIONS.md says what to check when the message appears.
+
 ## Consequences
 
 - Nobody opens the docs page on a deployed site; a developer runs the API with `APP_ENVIRONMENT=development` or
@@ -83,6 +96,6 @@ session and answer 401 once, after which the client refreshes as it does when a 
 
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
 `backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
-`practice_switch.py`, `backend/app/api/routes/organizations.py`.
+`practice_switch.py`, `backend/app/api/routes/organizations.py`, `backend/app/adapters/oidc_providers.py`.
 Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
-`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`.
+`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`.
