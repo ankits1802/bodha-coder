@@ -258,6 +258,7 @@ class DiagnosisFinding(BaseModel):
     meat: str = ""
     evidence: list[str] = Field(default_factory=list)
     suggestion: str = ""
+    found: SkipJsonSchema[list[str] | None] = None
 
 
 class CodeVerdict(BaseModel):

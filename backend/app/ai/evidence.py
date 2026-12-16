@@ -43,7 +43,7 @@ def verified_em(em: EmReview, note_text: str | None) -> EmReview:
 
 def verified_diagnoses(diagnoses: list[DiagnosisFinding], note_text: str | None) -> list[DiagnosisFinding]:
     quotes = NoteQuotes(note_text or "")
-    return [_with_checked_meat(diagnosis, quotes) for diagnosis in diagnoses]
+    return [_with_found_evidence(_with_checked_meat(diagnosis, quotes), quotes) for diagnosis in diagnoses]
 
 
 def meat_states(elements: MeatElements) -> dict[str, dict[str, str]]:
@@ -106,6 +106,10 @@ def _time(em: EmReview, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> t
         UnverifiedQuote(element="time", item=f"{em.time_minutes} minutes", field="time_quote", quote=em.time_quote)
     )
     return None, ""
+
+
+def _with_found_evidence(diagnosis: DiagnosisFinding, quotes: NoteQuotes) -> DiagnosisFinding:
+    return diagnosis.model_copy(update={"found": [quote for quote in diagnosis.evidence if quotes.contains(quote)]})
 
 
 def _with_checked_meat(diagnosis: DiagnosisFinding, quotes: NoteQuotes) -> DiagnosisFinding:
