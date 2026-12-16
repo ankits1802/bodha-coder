@@ -64,6 +64,7 @@ SUBSCRIPTION_EVENTS = (
     "customer.subscription.deleted",
 )
 INVOICE_PAYMENTS = {"invoice.paid": PAYMENT_SUCCEEDED, "invoice.payment_failed": PAYMENT_FAILED}
+UNPAID_INVOICE = "open"
 HANDLED_EVENTS = (CHECKOUT_COMPLETED, *SUBSCRIPTION_EVENTS, *INVOICE_PAYMENTS)
 STRIPE_STATUSES = {
     "active": "active",
@@ -83,6 +84,8 @@ class StripeApi(Protocol):
     async def create_portal_session(self, params: dict[str, Any]) -> dict[str, Any]: ...
 
     async def retrieve_subscription(self, subscription_id: str) -> dict[str, Any]: ...
+
+    async def retrieve_invoice(self, invoice_id: str) -> dict[str, Any]: ...
 
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]: ...
 
@@ -113,6 +116,9 @@ class StripeSdk:
 
     async def retrieve_subscription(self, subscription_id: str) -> dict[str, Any]:
         return await _plain(self._client.v1.subscriptions.retrieve_async(subscription_id))
+
+    async def retrieve_invoice(self, invoice_id: str) -> dict[str, Any]:
+        return await _plain(self._client.v1.invoices.retrieve_async(invoice_id))
 
     async def update_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]:
         return await _plain(self._client.v1.subscriptions.update_async(subscription_id, params))
@@ -202,11 +208,22 @@ class StripeBilling:
         except (stripe.SignatureVerificationError, ValueError) as error:
             raise WebhookRefused() from error
         kind = str(event["type"])
-        subscription_id = event_subscription_id(kind, event["data"]["object"])
-        return ProcessorEvent(str(event["id"]), kind, subscription_id, INVOICE_PAYMENTS.get(kind))
+        found = event["data"]["object"]
+        subscription_id = event_subscription_id(kind, found)
+        payment = await self._payment(kind, object_id(found.get("id")), subscription_id)
+        return ProcessorEvent(str(event["id"]), kind, subscription_id, payment)
 
     async def subscription(self, subscription_id: str) -> ProcessorSubscription:
         return subscription_state(await self._api.retrieve_subscription(subscription_id))
+
+    async def _payment(self, kind: str, invoice_id: str | None, subscription_id: str | None) -> str | None:
+        payment = INVOICE_PAYMENTS.get(kind)
+        if payment != PAYMENT_FAILED or invoice_id is None or subscription_id is None:
+            return payment
+        if (await self._api.retrieve_invoice(invoice_id)).get("status") != UNPAID_INVOICE:
+            return None
+        latest = object_id((await self._api.retrieve_subscription(subscription_id)).get("latest_invoice"))
+        return payment if latest == invoice_id else None
 
 
 def chart_key(price: ChartPrice) -> str:
