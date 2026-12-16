@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import CheckConstraint
 
 from app.models import NOTE_CHANGE_FIELDS, Base
-from app.models.tables import LANE_REASONS
+from app.models.notes import LANE_REASONS
 from app.services.routing import SAME_VISIT_LANE_REASON
 from app.services.same_visits import SEPARATE_VISITS
 

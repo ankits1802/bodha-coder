@@ -7,9 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.models import Note
+from app.models.notes import AUDITED
 from app.models.quality import AuditProject
 from app.models.review_rounds import SAMPLED_GROUPS, ReviewRound, RoundNote
-from app.models.tables import AUDITED
 from app.services.audit_projects import project_to_review
 from app.services.review_rounds import open_round, percent_for, waiting_count
 from app.services.visit_level_shares import provider_names

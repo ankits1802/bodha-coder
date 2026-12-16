@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import Actor
 from app.core.plurals import counted
 from app.models import Note
+from app.models.notes import AUDITED
 from app.models.quality import AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.models.tables import AUDITED
 from app.services.audit_log import record_access
 from app.services.audit_notes import MISSING_MODIFIER, note_outcome, visit_whys
 from app.services.audit_projects import project_for

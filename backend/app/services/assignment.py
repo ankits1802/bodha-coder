@@ -7,7 +7,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Forbidden, Invalid, NotFound
 from app.core.roles import ADMINS, NOTE_READERS
 from app.models import Note, User
-from app.models.tables import QUEUE_STATUSES
+from app.models.notes import QUEUE_STATUSES
 from app.services.audit_log import record_access
 from app.services.memberships import ACTIVE, membership_in
 from app.services.note_change_history import record_note_change

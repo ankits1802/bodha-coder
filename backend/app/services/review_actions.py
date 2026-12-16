@@ -12,7 +12,7 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.core.plurals import counted
 from app.models import LEVEL_CHANGE_PURPOSE, AddendumRequest, Analysis, CodeSet, Decision, Note, utcnow
-from app.models.tables import AUDITED
+from app.models.notes import AUDITED
 from app.services.analysis import latest_codes, next_revision, request_analysis
 from app.services.analysis_records import billed_context, derive_analysis, level_unread, save_findings
 from app.services.audit_guard import in_scope

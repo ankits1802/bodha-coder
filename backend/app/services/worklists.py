@@ -20,8 +20,8 @@ from app.models import (
     User,
     utcnow,
 )
+from app.models.notes import QUEUE_STATUSES
 from app.models.review_rounds import LEVEL_GROUPS
-from app.models.tables import QUEUE_STATUSES
 from app.services.audit_guard import in_scope, outside_audits
 from app.services.batch_progress import recent_batches
 from app.services.queue_facts import page_facts

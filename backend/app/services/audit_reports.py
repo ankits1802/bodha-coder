@@ -12,9 +12,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Analysis, Note, utcnow
+from app.models.notes import AUDITED
 from app.models.quality import AUDIT_CLOSED, AuditProject
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.models.tables import AUDITED
 from app.services.audit_guard import outside_audits
 from app.services.audit_rows import VisitGroup
 from app.services.estimates import money

@@ -2,8 +2,8 @@ from typing import Literal
 
 from app.api.responses.base import Lane, NoteStatus, View
 from app.api.responses.rounds import SampledGroup
+from app.models.notes import LANE_REASONS
 from app.models.review_rounds import LEVEL_GROUPS
-from app.models.tables import LANE_REASONS
 from app.services.queue_views import BUILTIN_KEYS
 from app.services.worklists import QUEUE_SORTS
 

@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import VOIDED, AddendumRequest, Decision, Note, ProviderAttestation, Suggestion
+from app.models.notes import AUDITED
 from app.models.review_rounds import CHANGED
-from app.models.tables import AUDITED
 from app.services.audit_guard import is_audit_note
 from app.services.audit_wording import aligned_findings
 from app.services.auto_approval import approve_if_eligible

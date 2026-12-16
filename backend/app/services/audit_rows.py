@@ -29,9 +29,9 @@ from sqlalchemy.sql.selectable import CTE
 from app.codes.billing_codes import Code
 from app.codes.em import EM_FAMILIES
 from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
+from app.models.notes import AUDITED
 from app.models.quality import AuditCoderLevel
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
-from app.models.tables import AUDITED
 from app.services.audit_prices import inline_array, price_match, price_table, priced_on
 from app.services.audit_verdicts import latest_visit_codes
 from app.services.estimates import estimate_difference

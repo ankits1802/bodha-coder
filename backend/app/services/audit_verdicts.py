@@ -11,8 +11,8 @@ from app.codes.billing_codes import Code, format_code_list
 from app.codes.em import is_em_code
 from app.core.errors import Conflict
 from app.models import Note
+from app.models.notes import AUDITED
 from app.models.quality import AuditVerdict
-from app.models.tables import AUDITED
 from app.services.audit_guard import is_audit_note
 from app.services.claim_snapshots import Approver, decision_records
 from app.services.finding import Finding

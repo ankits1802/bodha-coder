@@ -21,7 +21,7 @@ from app.models import (
     TOUR_OUTCOMES,
     TOUR_VERSION_LIMIT,
 )
-from app.models.tables import LANE_REASONS
+from app.models.notes import LANE_REASONS
 from app.services.approval import COMPLIANCE_DECISIONS
 from app.services.auto_assignment import MAX_CHOSEN_CODERS
 from app.services.batch_voids import BATCH_VOID_REASONS

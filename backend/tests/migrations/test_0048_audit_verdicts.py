@@ -6,8 +6,8 @@ import pytest
 
 from app.models import Base
 from app.models.ehr import DOCUMENT_REASONS
+from app.models.notes import NOTE_STATUSES
 from app.models.quality import AUDIT_VERDICT_REASONS
-from app.models.tables import NOTE_STATUSES
 
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 MIGRATION = VERSIONS / "0048_audit_verdicts.py"

@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 
 from app.models import Base
-from app.models.tables import DECIDER_PRESENT
+from app.models.notes import DECIDER_PRESENT
 from app.services.finding import CODE_CHANGE_ACTIONS
 from app.services.routing import CHANGE_KINDS, QUESTION_KINDS
 

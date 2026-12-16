@@ -12,7 +12,7 @@ from app.core.db import hold_transaction_lock
 from app.core.errors import Invalid
 from app.core.roles import CODER_ROLE
 from app.models import Note, NoteChange, Practice, User
-from app.models.tables import QUEUE_STATUSES
+from app.models.notes import QUEUE_STATUSES
 from app.services.assignment import ASSIGNED, ASSIGNEE_FIELD
 from app.services.audit_guard import in_scope
 from app.services.audit_log import SystemActor, record_system_access

@@ -28,7 +28,6 @@ from app.models.billing import (
     CHART_SEND_DETAIL_LENGTH,
     CHART_SEND_OUTCOMES,
     METERED_PROCESSORS,
-    MONTHLY_CHARGE_PROCESSORS,
     PAYPAL_ATTEMPT_OUTCOMES,
     PAYPAL_DETAIL_LENGTH,
     SUBSCRIPTION_STATUSES,
@@ -41,7 +40,6 @@ from app.models.billing import (
     Subscription,
 )
 from app.models.clearinghouse import (
-    ACK_FILE_KINDS,
     ACK_OUTCOMES,
     AUTH_KINDS,
     CLAIM_REF_LENGTH,
@@ -62,7 +60,6 @@ from app.models.clearinghouse import (
 from app.models.ehr import (
     DOCUMENT_OUTCOMES,
     DOCUMENT_REASONS,
-    EHR_CHANGES,
     EHR_CLIENT_ID_LENGTH,
     EHR_KEY_ALGORITHMS,
     EHR_SCOPES_LENGTH,
@@ -75,8 +72,6 @@ from app.models.ehr import (
     EhrPullRun,
 )
 from app.models.email_intake import (
-    LOCAL_PART_LENGTH,
-    MESSAGE_KEY_LENGTH,
     MESSAGE_OUTCOMES,
     REFUSAL_REASONS,
     SENDER_KINDS,
@@ -87,11 +82,26 @@ from app.models.email_intake import (
     IntakeTest,
 )
 from app.models.marketing import DemoRequest
+from app.models.notes import (
+    ANALYSIS_STATUSES,
+    CHOICES,
+    CODE_SET_KINDS,
+    LANES,
+    NOTE_STATUSES,
+    SUGGESTION_KINDS,
+    VOIDED,
+    Analysis,
+    Batch,
+    CodeSet,
+    Decision,
+    Note,
+    NoteText,
+    Suggestion,
+)
 from app.models.ocr_runs import OcrRun
 from app.models.organizations import (
     DOMAIN_LENGTH,
     JOIN_MODES,
-    JOIN_REQUEST_STATUSES,
     ORGANIZATION_CLOSED_STATUSES,
     ORGANIZATION_ROLES,
     ORGANIZATION_STATUSES,
@@ -101,7 +111,7 @@ from app.models.organizations import (
     Organization,
     OrganizationMembership,
 )
-from app.models.passages import PASSAGE_SECTIONS, SECTIONS, Passage, PassageCluster, PassageNote
+from app.models.passages import SECTIONS, Passage, PassageCluster, PassageNote
 from app.models.practice_measures import (
     MEASURE_IDENTIFIER_LENGTH,
     MEASURE_NAME_LENGTH,
@@ -140,7 +150,7 @@ from app.models.review_audit import (
     ReviewCommentRemoval,
 )
 from app.models.rule_answers import AuditRuleAnswer, AuditRuleCheck
-from app.models.service_tiers import MAX_CHART_RATE_CENTS, NEW_PRACTICE_TIER, SERVICE_TIERS
+from app.models.service_tiers import MAX_CHART_RATE_CENTS, SERVICE_TIERS
 from app.models.signatures import (
     SEAL_SCHEMA_VERSION,
     SIGNATURE_SOURCES,
@@ -152,9 +162,7 @@ from app.models.signatures import (
     SigningEvent,
 )
 from app.models.single_sign_on import (
-    ASSERTION_KEY_LENGTH,
     SSO_ATTRIBUTE_LENGTH,
-    SSO_AUTHOR_LENGTH,
     SSO_ENTITY_ID_LENGTH,
     SSO_NEW_PERSON_ROLES,
     SSO_URL_LENGTH,
@@ -165,32 +173,17 @@ from app.models.single_sign_on import (
 from app.models.tables import (
     ACCESS_LOG_MAX_YEARS,
     ACCESS_LOG_MIN_YEARS,
-    ANALYSIS_STATUSES,
-    CHOICES,
     CLOSED_STATUSES,
-    CODE_SET_KINDS,
     DEFAULT_CHECKS,
-    DEFAULT_TIME_ZONE,
     HQ_REALM,
-    LANES,
-    NOTE_STATUSES,
     PRACTICE_REALM,
     PRACTICE_STATUSES,
     REALMS,
     ROLES,
-    SUGGESTION_KINDS,
-    VOIDED,
-    Analysis,
-    Batch,
-    CodeSet,
-    Decision,
-    Note,
-    NoteText,
     PlaceOfService,
     Practice,
     Provider,
     Session,
-    Suggestion,
     User,
     UserIdentity,
 )
@@ -203,10 +196,8 @@ __all__ = [
     "CHART_SEND_DETAIL_LENGTH",
     "CHART_SEND_OUTCOMES",
     "METERED_PROCESSORS",
-    "MONTHLY_CHARGE_PROCESSORS",
     "PAYPAL_ATTEMPT_OUTCOMES",
     "PAYPAL_DETAIL_LENGTH",
-    "ACK_FILE_KINDS",
     "ACK_OUTCOMES",
     "AUTH_KINDS",
     "CLAIM_REF_LENGTH",
@@ -218,7 +209,6 @@ __all__ = [
     "USAGES",
     "ACCESS_DETAIL_LENGTH",
     "ACCESS_LOG_MAX_YEARS",
-    "ASSERTION_KEY_LENGTH",
     "ACCESS_LOG_MIN_YEARS",
     "ANALYSIS_STATUSES",
     "ATTESTATION_ANSWERS",
@@ -231,11 +221,9 @@ __all__ = [
     "CODE_SET_KINDS",
     "COMMENT_LENGTH",
     "DEFAULT_CHECKS",
-    "DEFAULT_TIME_ZONE",
     "DOCUMENT_OUTCOMES",
     "DOCUMENT_REASONS",
     "DOMAIN_LENGTH",
-    "EHR_CHANGES",
     "EHR_CLIENT_ID_LENGTH",
     "EHR_KEY_ALGORITHMS",
     "EHR_SCOPES_LENGTH",
@@ -244,28 +232,23 @@ __all__ = [
     "HQ_REALM",
     "INBOX_KINDS",
     "JOIN_MODES",
-    "JOIN_REQUEST_STATUSES",
     "LANES",
     "MAX_CHART_RATE_CENTS",
     "NOTE_CHANGE_FIELDS",
     "LEVEL_CHANGE_PURPOSE",
-    "LOCAL_PART_LENGTH",
     "MEASURE_IDENTIFIER_LENGTH",
     "MEASURE_NAME_LENGTH",
     "MEASURE_SCOPE_LENGTH",
     "MEASURE_TO_MEET_LENGTH",
     "MEMBERSHIP_STATUSES",
-    "MESSAGE_KEY_LENGTH",
     "MESSAGE_OUTCOMES",
     "MOTION_CHOICES",
-    "NEW_PRACTICE_TIER",
     "NOTE_STATUSES",
     "ORGANIZATION_CLOSED_STATUSES",
     "ORGANIZATION_ROLES",
     "ORGANIZATION_STATUSES",
     "OVERRIDE_NOTE_LENGTH",
     "OVERRIDE_REASONS",
-    "PASSAGE_SECTIONS",
     "PRACTICE_MEMBER_ROLES",
     "PRACTICE_REALM",
     "PRACTICE_STATUSES",
@@ -288,7 +271,6 @@ __all__ = [
     "SIGNING_EVENTS",
     "SNAPSHOT_SCHEMA_VERSION",
     "SSO_ATTRIBUTE_LENGTH",
-    "SSO_AUTHOR_LENGTH",
     "SSO_ENTITY_ID_LENGTH",
     "SERVICE_TIERS",
     "SSO_NEW_PERSON_ROLES",
