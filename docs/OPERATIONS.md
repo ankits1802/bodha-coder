@@ -458,7 +458,23 @@ Work from the outside in. Never open a stored message to find out: the records s
 3. Storage: `aws s3 ls s3://<inbound bucket>/ses-inbound/` (the bucket in `EMAIL_INTAKE_BUCKET`, `bodha-staging-mail-inbound-<account>`) lists messages not yet handled; unread objects expire after 14 days. A message without its
    `.json` envelope means the function did not run or failed: read its log group (and the function's
    errors metric). An envelope that stays more than a few minutes means the worker failed on it: search
-   the worker log for `email intake message <message id> failed`; the worker retries it every minute.
+   the worker log for `email intake message <message id> failed`. Each failure is also an
+   `email intake failed` activity entry with no practice, giving the error's type; the worker tries the
+   message again 10 minutes later, 6 times at most, and the sixth entry says Bodha left it unread:
+
+   ```
+   select detail, created_at from activity where action = 'email intake failed'
+   and changes @> '[{"field": "message", "after": "<message id>"}]' order by created_at;
+   ```
+
+   To have a message that was left unread taken in once the cause is fixed, within 14 days of its arrival,
+   give it a new message id; the activity log is append-only, so a new id is what starts the count again.
+   Copy the message first, then the envelope with its `message_id` changed to the new id:
+   `aws s3 cp s3://<inbound bucket>/ses-inbound/<message id> s3://<inbound bucket>/ses-inbound/<message id>-r1`,
+   `aws s3 cp s3://<inbound bucket>/ses-inbound/<message id>.json envelope.json`, set `message_id` in
+   `envelope.json` to `<message id>-r1`, `aws s3 cp envelope.json s3://<inbound bucket>/ses-inbound/<message id>-r1.json`,
+   then delete `envelope.json` and the two old objects. The copy kept under `ses-retained/<message id>` stays;
+   the new id gets its own.
    `AMAZON_SES_SETUP_NOTIFICATION` is the test object SES writes when the rule is created and stays.
 4. Worker: `EMAIL_INTAKE_DOMAIN` must be set on the worker task, or it skips email intake, and `EMAIL_INTAKE_BUCKET` must name the inbound bucket, or it looks in the documents bucket.
 5. Records: the message's row in Received (or, for an address no practice holds, in SQL) gives the

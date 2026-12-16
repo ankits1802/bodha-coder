@@ -45,6 +45,11 @@ standard library, records one `intake_messages` row per address it was sent to, 
 message and envelope from the inbound bucket. A message that fails is logged and left for the next poll; one bad message must not stop the
 others, and the error log reaches the alarms and error tracking.
 
+Amended by [0137](0137-intake-mail-kept-once-and-failures-bounded.md) (2026-12-17): the copy is written only when
+`ses-retained/<message id>` is not there yet, since every poll added a version locked for seven years, and a message
+that fails is tried again 10 minutes later, 6 times at most, each failure an `email intake failed` activity entry;
+after the sixth it is left unread in the inbound bucket.
+
 **Refusals, in order.** Unknown address (recorded without a practice or sender), a test message (below),
 a retired address, a practice that is not open, a failed spam or virus scan, DMARC not `PASS`, a sender
 not on the list, no PDF, more than 50 files. DMARC is required because the `From` address is what the
