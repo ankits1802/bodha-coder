@@ -127,3 +127,5 @@ claims and their submission to the customer.
 - `CLEARINGHOUSE_ENCRYPTION_KEY` is a new Secrets Manager secret made by OpenTofu and given to `api` and
   `worker`; its rotation is in `docs/OPERATIONS.md`. A clearinghouse that allows SFTP only from listed
   addresses needs the NAT gateways' Elastic IPs.
+
+Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): the provider's last name, first name and suffix are their own settings (NM103, NM104, NM107) and the display name is never split; a claim lists `provider.name` as missing until the last and first name are set.

@@ -51,14 +51,14 @@ line; their date is the commit that added them.
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
-| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md) |
+| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | amended by [0137](0137-intake-mail-kept-once-and-failures-bounded.md) |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md) |
 | [0050](0050-browser-journeys-and-production-canary.md) | Browser journeys in CI and a nightly production canary | 2026-11-28 | current |
-| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | current |
+| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
 | [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md) |
@@ -145,6 +145,7 @@ line; their date is the commit that added them.
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
+| [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

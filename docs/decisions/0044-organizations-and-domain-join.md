@@ -152,3 +152,5 @@ managed as one organization with one combined pool, and colleagues to join by th
   records through the VPC resolver.
 
 Amended by [0089](0089-provider-accounts.md): "Get access" and adding people across practices accept staff roles only, never the provider role.
+
+Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): while the organization pays through a live subscription and the practice has none of its own, a practice that leaves keeps `organization_pays_until`, the copied renewal day, and the charts it reads until then are billed to the organization; HQ taking a practice out of its organization ends its plan that day.
