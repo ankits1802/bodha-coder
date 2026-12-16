@@ -1,7 +1,8 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/PageHeader";
-import { isOrganizationOnly } from "@/lib/roles";
+import { InvitationsPanel } from "@/features/invitations/InvitationsPanel";
+import { hasNoPractice } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { AppearancePanel } from "./AppearancePanel";
 import { DevicesPanel } from "./DevicesPanel";
@@ -16,8 +17,9 @@ export function SecurityScreen() {
   return (
     <>
       <PageHeader title={SECURITY_TEXT.accountTitle} />
+      <InvitationsPanel />
       <AppearancePanel />
-      {user && !isOrganizationOnly(user) ? <PracticesPanel user={user} /> : null}
+      {user && !hasNoPractice(user) ? <PracticesPanel user={user} /> : null}
       <SignaturePanel />
       <DevicesPanel />
       <RecoveryCodesPanel />

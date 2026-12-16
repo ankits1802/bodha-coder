@@ -9,6 +9,8 @@ __all__ = [
     "Appearance",
     "CheckTiers",
     "Checks",
+    "Invitation",
+    "InvitationList",
     "MfaChallenge",
     "MfaEnrolment",
     "OrganizationChoice",
@@ -72,6 +74,16 @@ class OrganizationChoice(View):
     id: str
     name: str
     role: Literal[ORGANIZATION_ROLES]
+
+
+class Invitation(View):
+    practice_id: str
+    practice_name: str
+    role: PracticeRole
+
+
+class InvitationList(View):
+    invitations: list[Invitation]
 
 
 class User(View):

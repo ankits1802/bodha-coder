@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
 
 from app.api.bodies import NewPracticeBody, SwitchPracticeBody
-from app.api.responses.auth import MfaChallenge, SignedIn
+from app.api.responses.auth import InvitationList, MfaChallenge, SignedIn
 from app.api.responses.base import ExactRoute
 from app.api.wiring import RefreshCookie, sign_in_body
 from app.core.deps import Actor, Db, session_actor
@@ -39,6 +40,26 @@ async def add_practice(
     practice_id = await signup.start_another_practice(db, actor.user, form, actor.client)
     result = await practice_switch.switch_practice(db, actor.user, refresh_token, practice_id, client=actor.client)
     return await sign_in_body(db, response, result)
+
+
+@router.get("/invitations", response_model=InvitationList)
+async def invitations(db: Db, actor: Me) -> dict[str, Any]:
+    found = await memberships.pending_invitations(db, actor.user)
+    return {"invitations": [asdict(invitation) for invitation in found]}
+
+
+@router.post("/invitations/{practice_id}/accept", response_model=SignedIn | MfaChallenge)
+async def accept(
+    practice_id: str, response: Response, db: Db, actor: Me, refresh_token: RefreshCookie = None
+) -> dict[str, Any]:
+    await memberships.accept_invitation(db, actor.user, practice_id, client=actor.client)
+    result = await practice_switch.switch_practice(db, actor.user, refresh_token, practice_id, client=actor.client)
+    return await sign_in_body(db, response, result)
+
+
+@router.post("/invitations/{practice_id}/decline", status_code=204)
+async def decline(practice_id: str, db: Db, actor: Me) -> None:
+    await memberships.decline_invitation(db, actor.user, practice_id)
 
 
 @router.post("/practices/{practice_id}/leave", status_code=204)

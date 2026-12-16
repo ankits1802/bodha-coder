@@ -116,6 +116,11 @@ async def test_a_person_is_added_to_several_practices_with_a_role_in_each_and_on
     )
     assert [to for to, _ in harness.messenger.sent].count(PAT) == 1
     await accept_invite(harness)
+    assert (await membership_of(person_id, group.lakeside.id)).status == "active"
+    assert (await membership_of(person_id, group.riverbend.id)).status == "invited"
+    pat = await signed_in(harness, PAT)
+    accepted = await harness.client.post(f"/api/auth/invitations/{group.riverbend.id}/accept", headers=pat.headers)
+    assert accepted.status_code == 200, accepted.text
     async with SessionFactory() as db:
         statuses = await db.scalars(select(PracticeMembership.status).where(PracticeMembership.user_id == person_id))
         assert set(statuses.all()) == {"active"}

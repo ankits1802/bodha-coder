@@ -48,7 +48,7 @@ async def appoint_admin(
         outcome = await _promote(db, actor, practice, Member(person, current))
     else:
         newcomer = Newcomer(appointment.name, appointment.email, ADMIN_ROLE)
-        arrival = await bring_in(db, messenger, practice, newcomer, by=actor.user)
+        arrival = await bring_in(db, messenger, practice, newcomer, by=actor.user, consent=False)
         person, outcome = arrival.person, INVITED_OUTCOME if arrival.invited else ADDED_OUTCOME
     detail = f"{person.name}: {appointment.reason}"
     record_activity(db, actor, APPOINTED, practice_id=practice.id, detail=detail)

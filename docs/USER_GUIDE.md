@@ -125,7 +125,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
   inactive ones are listed last. The **Sign-in** column offers **Invite to sign in** for an active provider
   with an email: they get an email to set a password and then sign in to see their own notes
-  ([Provider signed in](#provider-signed-in)). The column then shows **Invited** with **Resend invite**, or
+  ([Provider signed in](#provider-signed-in)); a provider who already has an account accepts on their
+  Account page instead. The column then shows **Invited** with **Resend invite**, or
   **Signs in** with **Reset two-step** (they set it up again at their next sign-in); **Remove sign-in**
   (confirmed) ends it. When the provider's email was changed after the invite, the column also shows
   **Different sign-in email** with the address they sign in with, where their reminders go once they
@@ -215,12 +216,16 @@ provider's usual payor; notes from the EHR take the provider's usual payor.
 ### Settings, Team
 
 - **Invite** opens **Invite your team**: a name, email and role for each person, **Add person** for more,
-  then **Send invites**. A person who already has a Bodha Assure account is added to your practice and
-  told by email; anyone else gets an invite to choose a password. The subtitle shows seats used.
+  then **Send invites**. A person who already has a Bodha Assure account gets an email to accept or
+  decline on their Account page; anyone else gets an invite to choose a password, and choosing it joins
+  your practice. Until a person joins, the list shows **Invited** with the name you typed and no two-step
+  status or last activity; an account that already exists keeps its own name once it joins. The subtitle
+  shows seats used.
 - **Show** filters the list: **Everyone**, **Coders**, **Specialists**, **Compliance**, **Billers**,
   **Admin & viewer**. Change a role in the **Role** column.
 - **More** for a person: **Activity**, **Reset two-step**, **Resend invite**, **Send password reset**,
-  **Block**, **Unblock**, **Remove**.
+  **Block**, **Unblock**, **Remove**. Someone still **Invited** has only **Activity**, **Resend invite** and
+  **Remove**.
 - A practice sends at most 100 invites, resent invites and password resets an hour, and one address gets at
   most 10 of them a day; past that the page says "Too many attempts. Try again in N minutes." Provider sign-in
   invites and an organization's **Add person** count the same way.
@@ -909,7 +914,9 @@ The organization has five tabs.
 - **Practices**: each practice with its plan, **Combined billing**, users and active providers.
   - Turn **Combined billing** on to bill a practice through the organization's plan.
   - **New practice** adds a practice (name, time zone, and agreement to the terms).
-  - **Add person** invites someone with a role in one or more of the practices.
+  - **Add person** invites someone with a role in one or more of the practices. Someone new joins the
+    first of them by choosing a password and accepts the others on their Account page; someone with an
+    account accepts each on their Account page.
   - **Open** switches you into a practice where you have a role. **Get access** gives you a role in a
     practice where you have none: choose the role, give a reason, and the practice's admins are told by
     email.
@@ -980,8 +987,8 @@ The account menu has **Take the tour** and **Sign out**. HQ has no Help page.
 
 ## Provider signed in
 
-A provider the practice invited from **Settings**, **Setup**, **Providers** sets a password from the email,
-sets up two-step (the practice asks for it unless it turned it off) and signs in at www.bodhaai.co. The
+A provider the practice invited from **Settings**, **Setup**, **Providers** sets a password from the email
+(or, with an account already, accepts under **Invitations** on the Account page), sets up two-step (the practice asks for it unless it turned it off) and signs in at www.bodhaai.co. The
 sidebar holds **My notes** and **Inbox**; the account menu holds **Account**, **Appearance** and **Sign out**.
 Nothing else of the practice opens: no queue, upload, billing, insights or settings, no other provider's
 notes, and no money, audit risk or reviewers' notes.
@@ -1261,6 +1268,8 @@ in the sidebar.
 Choose your name at the bottom of the sidebar, then **Account**, or **Appearance** to go straight to the
 theme. It holds:
 
+- **Invitations**, first when a practice has invited you: each practice with the role it offers, **Accept**
+  (you switch into it, after your two-step code if it asks for one) or **Decline**.
 - **Practices**: the practices you belong to, **Leave** one, or **New practice**.
 - **Signature** (for admins, coders, CDI specialists and compliance): **Add signature** by drawing,
   typing or uploading a photo, then **Adopt signature**. Approvals and compliance decisions are signed
@@ -1295,8 +1304,11 @@ device remembers them for the sign-in page. HQ finds Appearance on its **Securit
   **Set up two-step verification** shows a QR code to scan (the same code until you sign in again, and
   you have 15 minutes), then **Save your recovery codes**. If you lose
   your phone, **Use a recovery code**; if you lose both, ask an admin to **Reset two-step**.
-- A new team member opens the invite email, chooses a password (**Set password**) and is signed in. A new
-  practice starts from **Start a free trial**.
+- A new team member opens the invite email, chooses a password (**Set password**) and is signed in to the
+  practice that sent that email. Invitations from other practices wait on the Account page. Someone who
+  signs in with Google, Microsoft or Yahoo before choosing a password joins nothing yet: the Account page
+  shows their invitations to accept. Single sign-on accepts the invitation of the practice that claimed
+  the email's domain. A new practice starts from **Start a free trial**.
 
 If sign-in says **Your practice's plan has ended.**, ask your admin to choose a plan. If it says **Your
 practice has no free seat. Ask an admin.**, an admin needs to free or add a seat.
@@ -1313,7 +1325,8 @@ sessions at once. HQ always stays signed in for 7 days without use.
 ### Working in several practices
 
 One account can belong to several practices, with a different role in each. An invite to an existing
-account adds the practice.
+account waits under **Invitations** on the Account page until you accept it; the practice sees your
+account only after that.
 
 - When you belong to more than one, the practice's name under **Bodha Assure** at the top of the sidebar
   is a menu: choose another practice to switch. The account menu also lists each practice with your role

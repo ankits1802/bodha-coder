@@ -12,11 +12,11 @@ from app.core.roles import ADMINS, INVITABLE_ROLES, ROLE_TITLES
 from app.models import PRACTICE_REALM, Organization, Practice, PracticeMembership, User
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_activity, record_practice_access
-from app.services.memberships import INVITED, active_members, enrol, membership_in
+from app.services.memberships import INVITED, active_members, enrol, invite_to, membership_in
 from app.services.organizations import organization_practice
 from app.services.plan_limits import ensure_user_room
 from app.services.rate_limits import hit_team_email
-from app.services.team import EMAIL_TAKEN, MEMBER_ADDED, MEMBER_INVITED, send_invite
+from app.services.team import EMAIL_TAKEN, INVITATIONS_PATH, MEMBER_INVITED, send_invite
 
 __all__ = ["ACCESS_GRANTED", "Placement", "add_person", "grant_own_access"]
 
@@ -51,19 +51,19 @@ async def add_person(
     for practice in practices:
         await _refuse_member(db, person, practice, ALREADY_THERE)
         await ensure_user_room(db, practice)
+    typed = name.strip()
     if person is None:
-        person = User(email=address, name=name.strip(), role=placements[0].role, status=INVITED)
+        person = User(email=address, name=typed, role=placements[0].role, status=INVITED)
         db.add(person)
         await db.flush()
     for practice, placement in zip(practices, placements, strict=True):
-        await enrol(db, person, practice.id, placement.role, invited_by=actor.user.id)
-        action = MEMBER_INVITED if person.status == INVITED else MEMBER_ADDED
-        detail = f"{person.name} as {ROLE_TITLES.get(placement.role, placement.role)}, from {organization.name}"
-        record_practice_access(db, practice.id, actor.user, action, detail=detail, client=actor.client)
+        await invite_to(db, person, practice.id, placement.role, invited_by=actor.user.id, invited_name=typed)
+        detail = f"{typed} as {ROLE_TITLES.get(placement.role, placement.role)}, from {organization.name}"
+        record_practice_access(db, practice.id, actor.user, MEMBER_INVITED, detail=detail, client=actor.client)
     if person.status == INVITED:
-        await send_invite(db, messenger, person, team_name=organization.name)
+        await send_invite(db, messenger, person, team_name=organization.name, practice_id=practices[0].id)
     else:
-        await _send_added(messenger, person, [practice.name for practice in practices])
+        await _send_invited(messenger, person, [practice.name for practice in practices])
     await db.commit()
     return person
 
@@ -90,13 +90,14 @@ async def _refuse_member(db: AsyncSession, person: User | None, practice: Practi
         raise Conflict(message.format(name=practice.name))
 
 
-async def _send_added(messenger: Messenger, person: User, practice_names: list[str]) -> None:
+async def _send_invited(messenger: Messenger, person: User, practice_names: list[str]) -> None:
     listed = ", ".join(practice_names)
     await messenger.email(
         person.email,
-        subject=f"You've been added to {listed}",
+        subject=f"{listed} invited you to Bodha Assure",
         body=(
-            f"{person.name}, you have been added to {listed} on Bodha Assure. Sign in: {get_settings().app_url}/sign-in"
+            f"{person.name}, {listed} invited you to join on Bodha Assure. "
+            f"Sign in to accept or decline: {get_settings().app_url}{INVITATIONS_PATH}"
         ),
     )
 

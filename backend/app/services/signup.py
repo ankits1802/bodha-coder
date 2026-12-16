@@ -133,7 +133,7 @@ async def start_email_trial(
     )
     created.practice.signup = _signup_record(created, EMAIL_METHOD, client.ip)
     await _seal_agreement(db, signer, created, client)
-    await send_invite(db, messenger, created.admin, team_name=created.practice.name)
+    await send_invite(db, messenger, created.admin, team_name=created.practice.name, practice_id=created.practice.id)
     _record_signup(db, created, EMAIL_METHOD, client)
     await db.commit()
 
@@ -181,7 +181,7 @@ async def complete_identity_signup(
         created = await _identity_practice(db, identity, form)
     else:
         await _refuse_used(db, person, pending)
-        await admit(db, person, identity, client)
+        await admit(db, person, identity)
         created = await _trial_practice_for(db, person, form.practice_name, form.time_zone)
     created.practice.signup = _signup_record(created, identity.provider, client.ip)
     await _seal_agreement(db, signer, created, client)

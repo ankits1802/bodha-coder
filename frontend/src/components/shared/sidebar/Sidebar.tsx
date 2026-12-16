@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@/lib/api/types";
-import { canReach, canSearch, canSearchPlatform, homeFor, isOrganizationOnly } from "@/lib/roles";
+import { canReach, canSearch, canSearchPlatform, homeFor, isInvitee, isOrganizationOnly } from "@/lib/roles";
 import { openOverlay } from "../overlays";
 import { SHARED_TEXT } from "../strings";
 import { AccountMenu } from "./AccountMenu";
@@ -29,7 +29,7 @@ function countFor(item: NavItem, counts: NavCounts): number | undefined {
 function placeName(user: User): string {
   if (user.practice) return user.practice.name;
   if (isOrganizationOnly(user)) return (user.organizations ?? []).map((choice) => choice.name).join(", ");
-  return SHARED_TEXT.platformAdministration;
+  return isInvitee(user) ? "" : SHARED_TEXT.platformAdministration;
 }
 
 function Header({ user, collapsed, onToggle, onNavigate }: SidebarProps) {

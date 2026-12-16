@@ -10,6 +10,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   viewer: "Viewer",
   provider: "Provider",
   organization: "Organization admin",
+  invitee: "Invited",
 };
 
 export const LEVEL_GROUPS: readonly LevelGroup[] = ["level_correct", "billed_lower", "billed_higher"];

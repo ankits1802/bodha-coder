@@ -227,7 +227,7 @@ async def create_practice(
     created = await _practice_with_admin(db, draft, AdminDraft(admin_name, admin_email, "invited"))
     practice = created.practice
     if created.admin.status == "invited":
-        await send_invite(db, messenger, created.admin, team_name=practice.name)
+        await send_invite(db, messenger, created.admin, team_name=practice.name, practice_id=practice.id)
     else:
         await send_added(messenger, created.admin, practice_name=practice.name)
     record_activity(
@@ -358,7 +358,7 @@ async def send_admin_link(db: AsyncSession, messenger: Messenger, actor: Actor, 
         raise Conflict("the practice admin is blocked")
     if admin.status == "invited":
         record_activity(db, actor, "admin invite resent", practice_id=practice.id, detail=admin.name)
-        await send_invite(db, messenger, admin, team_name=practice.name)
+        await send_invite(db, messenger, admin, team_name=practice.name, practice_id=practice.id)
         await db.commit()
         return "invite"
     if admin.status == "active":

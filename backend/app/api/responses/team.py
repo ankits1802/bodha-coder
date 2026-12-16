@@ -13,7 +13,7 @@ class TeamMember(View):
     email: str
     role: Role
     status: MemberStatus
-    mfa_enabled: bool
+    mfa_enabled: bool | None
     last_active_at: str | None
 
 

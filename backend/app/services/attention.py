@@ -206,7 +206,12 @@ def _failed_pulls(practice_id: str, now: datetime) -> tuple[ColumnElement[bool],
 def _expired_invites(practice_id: str, now: datetime) -> tuple[ColumnElement[bool], ...]:
     latest_invite = (
         select(func.max(UserToken.expires_at))
-        .where(UserToken.user_id == PracticeMembership.user_id, UserToken.purpose == INVITE_PURPOSE)
+        .where(
+            UserToken.user_id == PracticeMembership.user_id,
+            UserToken.purpose == INVITE_PURPOSE,
+            UserToken.used_at.is_(None),
+            or_(UserToken.practice_id.is_(None), UserToken.practice_id == PracticeMembership.practice_id),
+        )
         .correlate(PracticeMembership)
         .scalar_subquery()
     )

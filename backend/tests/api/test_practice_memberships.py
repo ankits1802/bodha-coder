@@ -4,6 +4,7 @@ from tests.api.membership_helpers import (
     access_log,
     bearer,
     end_plan,
+    invited_by_riverbend,
     me,
     membership_of,
     signed_in,
@@ -16,7 +17,8 @@ from tests.builders import PASSWORD, create_hq_user, practice_with_provider, sig
 async def test_one_person_holds_a_role_in_two_practices_and_switches_between_them(harness):
     both = await two_practices(harness)
     to, body = harness.messenger.sent[-1]
-    assert to == SAM and "added to Riverbend" in body and "/sign-in" in body and "/set-password" not in body
+    assert to == SAM and "Riverbend invited you" in body and "/account#invitations" in body
+    assert "/set-password" not in body and "Samuel" not in body
     assert (await upload_note(harness, both.lakeside)).status_code == 200
     sam = await signed_in(harness, SAM)
     first = await me(harness, sam.headers)
@@ -119,13 +121,13 @@ async def test_a_role_belongs_to_the_practice_and_a_change_reaches_the_session(h
     assert "member role changed" in entries
 
 
-async def test_inviting_an_existing_account_adds_a_membership_and_logs_it(harness):
-    both = await two_practices(harness)
+async def test_inviting_an_existing_account_leaves_an_invitation_and_logs_it(harness):
+    both = await invited_by_riverbend(harness)
     riverbend_admin = await sign_in(harness.client, RIVERBEND_ADMIN, secret_box=both.riverbend.secrets)
     entries = [(row["action"], row["detail"]) for row in await access_log(harness, riverbend_admin)]
-    assert ("member added", "Sam Patel as Coder") in entries
+    assert ("member invited", "Samuel as Coder") in entries
     membership = await membership_of(both.sam_id, both.riverbend.id)
-    assert (membership.status, membership.ended_at) == ("active", None)
+    assert (membership.status, membership.ended_at) == ("invited", None)
     again = await harness.client.post(
         "/api/team", headers=riverbend_admin, json={"name": "Sam", "email": SAM.upper(), "role": "viewer"}
     )

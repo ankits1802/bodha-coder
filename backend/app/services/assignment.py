@@ -9,7 +9,7 @@ from app.core.roles import ADMINS, NOTE_READERS
 from app.models import Note, User
 from app.models.notes import QUEUE_STATUSES
 from app.services.audit_log import record_access
-from app.services.memberships import ACTIVE, membership_in
+from app.services.memberships import ACTIVE, INVITED, membership_in
 from app.services.note_change_history import record_note_change
 
 ASSIGNED = "assigned"
@@ -40,7 +40,7 @@ async def _assignee(db: AsyncSession, actor: Actor, user_id: str | None) -> User
         raise Forbidden("you can assign notes only to yourself")
     user = await db.get(User, user_id)
     membership = await membership_in(db, user_id, actor.practice_id) if user is not None else None
-    if user is None or membership is None or membership.ended_at is not None:
+    if user is None or membership is None or membership.ended_at is not None or membership.status == INVITED:
         raise NotFound("person not found")
     if user.status != ACTIVE or membership.status != ACTIVE or membership.role not in NOTE_READERS:
         raise Invalid(f"{user.name} cannot be assigned notes")

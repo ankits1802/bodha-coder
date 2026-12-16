@@ -1,6 +1,6 @@
 from tests.api.billing_helpers import practice_on_plan
 from tests.api.provider_account_helpers import invite_to_sign_in, sign_in_path
-from tests.builders import practice_with_provider
+from tests.builders import accept_invite, practice_with_provider
 
 RITA = "rita@lakeside.example.com"
 A_DAY = (429, "Too many attempts. Try again in 1440 minutes.")
@@ -20,9 +20,10 @@ async def test_staff_send_one_address_at_most_ten_emails_a_day(harness):
     person = f"/api/team/{invited.json()['id']}"
     for _ in range(8):
         assert (await harness.client.post(f"{person}/resend-invite", headers=practice.admin)).status_code == 204
+    await accept_invite(harness)
     assert (await harness.client.post(f"{person}/reset-password", headers=practice.admin)).status_code == 204
 
-    refused = await harness.client.post(f"{person}/resend-invite", headers=practice.admin)
+    refused = await harness.client.post(f"{person}/reset-password", headers=practice.admin)
 
     assert (refused.status_code, refused.json()["message"]) == A_DAY
     assert [to for to, _ in harness.messenger.sent].count(RITA) == 10

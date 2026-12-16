@@ -37,7 +37,7 @@ from app.models import PRACTICE_REALM, Session, User, UserToken, new_id, utcnow
 from app.services.account_lookup import account_by_email, normal_email
 from app.services.audit_log import AGENT_LENGTH
 from app.services.auth_events import SIGN_IN_FAILED, SIGNED_IN, AuthEventFacts, record_auth_event
-from app.services.memberships import accept_invitations, landing_access
+from app.services.memberships import accept_linked_invitation, landing_access, name_on_first_use
 from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, MFA_PER_USER, hit
 from app.services.recovery_codes import replace_recovery_codes, use_recovery_code
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
@@ -286,13 +286,14 @@ async def logout(db: AsyncSession, refresh: str | None, *, client: Client) -> No
     await db.commit()
 
 
-async def issue_user_token(db: AsyncSession, user: User, purpose: str) -> str:
+async def issue_user_token(db: AsyncSession, user: User, purpose: str, *, practice_id: str | None = None) -> str:
     token = random_token()
     db.add(
         UserToken(
             user_id=user.id,
             purpose=purpose,
             token_hash=digest(token),
+            practice_id=practice_id,
             expires_at=utcnow() + timedelta(hours=TOKEN_HOURS[purpose]),
         )
     )
@@ -320,7 +321,10 @@ async def _store_password(db: AsyncSession, token: str, password: str, realms: t
         raise Unauthorized("this account is blocked")
     if user.realm == PRACTICE_REALM:
         await ensure_password_allowed(db, user.email, user)
-    await accept_invitations(db, user, client)
+    if row.purpose == INVITE_PURPOSE and row.practice_id is not None:
+        await accept_linked_invitation(db, user, row.practice_id, client=client)
+    else:
+        await name_on_first_use(db, user, None)
     user.password_hash, user.status, row.used_at = hash_password(password), "active", utcnow()
     await record_auth_event(db, PASSWORD_EVENTS[row.purpose], user, AuthEventFacts(client))
     await end_all_sessions(db, user, reason=PASSWORD_CHANGED, client=client)

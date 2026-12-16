@@ -118,6 +118,39 @@ claims working until re-verified needs a new column and a re-verification flow. 
 mailbox route remains for domains whose admin mailboxes belong to the domain's owner; a service missing from both
 lists is the remaining case, and the list is refreshed from upstream as it grows.
 
+### Practices invite; people accept
+
+[0037](0037-multi-practice-membership.md) added an existing account to a practice at once. Adding a person to a
+practice now always makes an `invited` membership (`memberships.invite_to`), and only the person makes it
+`active`:
+
+- An existing account, active or still pending, is emailed to accept or decline on its Account page. `GET
+  /api/auth/invitations` lists the open invitations of open practices; `POST /api/auth/invitations/{practice_id}/accept`
+  makes that one membership active and switches into the practice, asking for two-step when the practice does;
+  `.../decline` ends it. The practice's access log records a decline as the system, with the name the inviter
+  typed and the role, and no address or device.
+- A set-password link names the practice that sent it (`user_tokens.practice_id`). Choosing a password accepts
+  that invitation alone and signs in there; invitations from other practices stay pending. Migration 0064 binds
+  each unused link of a person invited by exactly one practice to that practice; a link it cannot bind accepts
+  nothing, and the person accepts on the Account page.
+- Google, Microsoft and Yahoo sign-ins accept no invitation. Single sign-on accepts the invitation of the practice
+  whose verified domain routed the sign-in, also for an account that is already active, since that practice's
+  identity provider vouches for the person; no other.
+- A person whose only standing is invitations signs in to an `invitee` session (`core.deps.INVITEE_ACCESS`), which
+  opens the account routes and nothing of a practice. An organization admin keeps the organization session.
+- The practice sees the name its inviter typed (`practice_memberships.invited_name`) until the person joins. An
+  account that already exists keeps its own name. A pending account takes its name from the sign-in service, else
+  from the invitation its link accepts, else from the one name its inviters typed, else from its email.
+- Until the person joins, the practice's Team list shows no two-step status or last activity (`mfa_enabled` and
+  `last_active_at` are null), resetting their two-step or password answers 409 "this person has not accepted the
+  invitation yet", blocking answers 409 (the invitation is removed instead), notes cannot be assigned to them (404,
+  as for a stranger), their sign-in events are not copied to its access log, the invitation does not count as
+  another practice when the practice they work in resets their two-step, and a link they used before never
+  marks the invitation as expired.
+- Provider sign-in invites and approved join requests follow the same rule. HQ creating a practice with its
+  admin, HQ appointing a practice admin and an organization admin's own **Get access** still add the person at
+  once (`memberships.enrol`): HQ or the person themselves acts, not another practice.
+
 ## Consequences
 
 - Nobody opens the docs page on a deployed site; a developer runs the API with `APP_ENVIRONMENT=development` or
@@ -125,11 +158,18 @@ lists is the remaining case, and the list is refreshed from upstream as it grows
 - A route that comes to take a larger body names its ceiling in its decorator, from the limit its validation
   applies; without one it keeps the 1 MB default.
 - `MAX_UPLOAD_MB` is read when the API starts, as before; the file routes' ceiling follows it after a restart.
+- A person added to another practice works there only after accepting; seats still count the invitation.
+- A pending account invited by several practices before 0064 accepts each invitation on its Account page.
 
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
 `backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
 `practice_switch.py`, `backend/app/api/routes/organizations.py`, `backend/app/adapters/oidc_providers.py`, `backend/app/services/email_domains.py` and its data in
 `backend/app/services/data/`, `tools/vendor_free_email_domains.py`, `rate_limits.py`, `team.py`, `provider_accounts.py`,
-`organization_people.py`.
+`organization_people.py`, `memberships.py`, `identity_sign_in.py`, `sso_sign_in.py`, `assignment.py`, `attention.py`,
+`auth_events.py`, `backend/app/api/routes/memberships.py`, `team.py`,
+`backend/alembic/versions/0064_invitations_per_practice.py`, `frontend/src/features/invitations/`,
+`frontend/src/lib/api/invitations.ts`, `frontend/src/lib/roles.ts`.
 Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
-`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`, `test_team_email_limits.py`.
+`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`, `test_team_email_limits.py`,
+`test_practice_invitations.py`, `backend/tests/migrations/test_0064_invitations_per_practice.py`,
+`frontend/src/features/invitations/__tests__/InvitationsPanel.test.tsx`, `frontend/src/lib/__tests__/inviteeAccess.test.ts`.

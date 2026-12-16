@@ -12,9 +12,9 @@ from app.models import PRACTICE_REALM, PracticeMembership, Provider, User, utcno
 from app.models.accounts import PROVIDER_ROLE
 from app.services.account_lookup import account_by_email, email_in_use, hold_email, normal_email
 from app.services.audit_log import record_access, record_activity
-from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, enrol, membership_in, retire_legacy_link
+from app.services.memberships import ACTIVE, ACTIVE_MEMBER, INVITED, LIVE, invite_to, membership_in, retire_legacy_link
 from app.services.rate_limits import hit_team_email
-from app.services.team import EMAIL_TAKEN, reset_two_step, send_added, send_invite
+from app.services.team import EMAIL_TAKEN, NOT_JOINED, Member, reset_two_step, tell_newcomer
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -101,12 +101,16 @@ async def invite_provider(db: AsyncSession, messenger: Messenger, actor: Actor, 
     if await live_provider_membership(db, provider.id) is not None:
         raise Conflict(ALREADY_SIGNS_IN)
     person = await _account_for(db, provider)
-    await enrol(db, person, provider.practice_id, PROVIDER_ROLE, invited_by=actor.user.id, provider_id=provider.id)
-    practice_name = actor.own_practice.name
-    if person.status == INVITED:
-        await send_invite(db, messenger, person, team_name=practice_name)
-    else:
-        await send_added(messenger, person, practice_name=practice_name)
+    membership = await invite_to(
+        db,
+        person,
+        provider.practice_id,
+        PROVIDER_ROLE,
+        invited_by=actor.user.id,
+        invited_name=provider.name,
+        provider_id=provider.id,
+    )
+    await tell_newcomer(db, messenger, Member(person, membership), actor.own_practice.name)
     _record(db, actor, SIGN_IN_INVITED, provider)
     await db.commit()
     return person
@@ -119,9 +123,9 @@ async def resend_provider_invite(db: AsyncSession, messenger: Messenger, actor: 
     if membership is None:
         raise NotFound(NO_SIGN_IN)
     person = await db.get_one(User, membership.user_id)
-    if membership.status != INVITED or person.status != INVITED:
+    if membership.status != INVITED:
         raise Conflict(NOT_PENDING)
-    await send_invite(db, messenger, person, team_name=actor.own_practice.name)
+    await tell_newcomer(db, messenger, Member(person, membership), actor.own_practice.name)
     _record(db, actor, SIGN_IN_RESENT, provider)
     await db.commit()
 
@@ -131,6 +135,8 @@ async def reset_provider_two_step(db: AsyncSession, actor: Actor, provider_id: s
     membership = await live_provider_membership(db, provider.id)
     if membership is None:
         raise NotFound(NO_SIGN_IN)
+    if membership.status == INVITED:
+        raise Conflict(NOT_JOINED)
     record_access(db, actor, TWO_STEP_RESET, detail=provider.name)
     await reset_two_step(db, actor, await db.get_one(User, membership.user_id))
 

@@ -6,7 +6,7 @@ from fastapi.routing import APIRoute
 from pydantic import Field
 from pydantic.json_schema import SkipJsonSchema
 
-from app.core.roles import ORGANIZATION_ROLE, PRACTICE_ROLES, STAFF_ROLES
+from app.core.roles import INVITEE_ROLE, ORGANIZATION_ROLE, PRACTICE_ROLES, STAFF_ROLES
 from app.models import LANES, NOTE_STATUSES, ROLES
 from app.services.payers import PLAN_TYPES
 
@@ -41,7 +41,7 @@ T = TypeVar("T")
 NoteStatus = Literal[NOTE_STATUSES]
 Lane = Literal[LANES]
 Role = Literal[ROLES]
-SessionRole = Literal[(*ROLES, ORGANIZATION_ROLE)]
+SessionRole = Literal[(*ROLES, ORGANIZATION_ROLE, INVITEE_ROLE)]
 PracticeRole = Literal[PRACTICE_ROLES]
 StaffRole = Literal[STAFF_ROLES]
 Channel = Literal["email", "sms"]

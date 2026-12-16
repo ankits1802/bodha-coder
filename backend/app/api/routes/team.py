@@ -24,16 +24,22 @@ async def members(db: Db, actor: Admin) -> dict[str, Any]:
         "members": [
             {
                 "id": row.person.id,
-                "name": row.person.name,
+                "name": row.name,
                 "email": row.person.email,
                 "role": row.membership.role,
                 "status": row.membership.status,
-                "mfa_enabled": row.person.mfa_enabled,
-                "last_active_at": row.person.last_active_at.isoformat() if row.person.last_active_at else None,
+                **_since_joining(row),
             }
             for row in rows
         ],
     }
+
+
+def _since_joining(row: team.Member) -> dict[str, Any]:
+    if not row.joined:
+        return {"mfa_enabled": None, "last_active_at": None}
+    seen = row.person.last_active_at
+    return {"mfa_enabled": row.person.mfa_enabled, "last_active_at": seen.isoformat() if seen else None}
 
 
 @router.post("", response_model=Created)

@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from app.core.db import SessionFactory
 from app.models import Provider
 from tests.api.billing_helpers import add_provider, practice_on_plan, send_event, stripe_state
-from tests.builders import Practice
+from tests.builders import Practice, accept_invite
 
 CSV_HEADER = "name,credential,email\n"
 
@@ -73,6 +73,7 @@ async def test_a_paying_practice_follows_its_plan_rather_than_its_seats(harness)
 async def test_unblocking_a_member_counts_against_the_limit(harness):
     practice = await practice_on_plan(harness, "trial", seats=2)
     first = (await invite(harness, practice, 1)).json()["id"]
+    await accept_invite(harness)
     path = f"/api/team/{first}"
     assert (await harness.client.patch(path, headers=practice.admin, json={"blocked": True})).status_code == 204
     assert (await invite(harness, practice, 2)).status_code == 200
