@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
+from app.codes.billing_codes import Code, parse_code_list
 from app.codes.em import compare_em
 from app.codes.icd import (
     IcdReleaseUnavailable,
@@ -85,41 +85,6 @@ def test_code_lists_split_cpt_modifiers_and_icd_codes():
 
 def test_malformed_codes_are_reported_not_dropped():
     assert parse_code_list("9921, I10").invalid == ("9921",)
-
-
-def test_filenames_give_date_patient_and_visit_code():
-    facts = parse_note_filename("2026-11-25 - REYES MARISOL - 99215 - Progress.pdf")
-    assert facts.service_date == date(2026, 11, 25)
-    assert facts.patient_name == "Reyes Marisol"
-    assert facts.cpt == "99215"
-    assert facts.conventional
-
-
-def test_only_a_date_then_a_name_then_a_code_follows_the_file_name_convention():
-    assert parse_note_filename("2026-11-25 - REYES MARISOL - 99215.pdf").conventional
-    assert not parse_note_filename("REYES MARISOL - 2026-11-25 - 99215.pdf").conventional
-    assert not parse_note_filename("2026-11-25 - 99215 - REYES MARISOL.pdf").conventional
-    assert not parse_note_filename("2026-11-25 - REYES MARISOL.pdf").conventional
-    assert not parse_note_filename("scan_0042.pdf").conventional
-
-
-def test_a_word_note_name_and_its_checksum_name_keep_the_visit_code():
-    assert parse_note_filename("2026-11-25 - REYES MARISOL - 99215 - Progress.docx").cpt == "99215"
-    assert parse_note_filename(f"{'a' * 64} - 99214.DOCX").cpt == "99214"
-    assert parse_note_filename(f"{'a' * 64} - 99214.doc").cpt is None
-
-
-def test_a_word_note_saved_again_as_a_pdf_keeps_the_visit_code_of_its_name():
-    assert parse_note_filename("x - 1 - 99214.docx.pdf").cpt == "99214"
-    assert parse_note_filename("SYNTHETIC PATIENT - 2 - 99306.DOCX.PDF").cpt == "99306"
-    assert parse_note_filename("x - 1 - 99309.doc.pdf").cpt == "99309"
-    assert parse_note_filename("x - 1 - 99310.pdf.pdf").cpt == "99310"
-    assert parse_note_filename("x - 1 - 99214.pdf.doc").cpt is None
-
-
-def test_filenames_without_the_pattern_give_nothing():
-    facts = parse_note_filename("scan_0042.pdf")
-    assert (facts.service_date, facts.patient_name, facts.cpt) == (None, None, None)
 
 
 @pytest.mark.parametrize(

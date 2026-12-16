@@ -99,8 +99,11 @@ def _named_patient(name: str, providers: list[dict[str, str]]) -> dict[str, str]
     if len(parts) < MIN_NAME_PARTS or _iso_day(parts[0]) is None or not _is_code(parts[2].split(".")[0]):
         return {}
     named = parts[1]
-    clinicians = {item.get("name", "").casefold() for item in providers}
-    if not all(char.isalpha() or char in NAME_MARKS for char in named) or named.casefold() in clinicians:
+    clinicians = {frozenset(item.get("name", "").casefold().split()) for item in providers}
+    if (
+        not all(char.isalpha() or char in NAME_MARKS for char in named)
+        or frozenset(named.casefold().split()) in clinicians
+    ):
         return {}
     return {"name": named, "quote": named}
 

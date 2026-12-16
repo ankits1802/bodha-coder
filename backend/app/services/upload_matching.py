@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
 from app.ai.file_fields import (
     IN_NAME,
     ON_PAGE,
+    CodeAnswer,
     DateAnswer,
     FileFieldsAnswer,
-    Found,
     PatientAnswer,
     PlaceAnswer,
     ProviderAnswer,
@@ -128,11 +128,11 @@ def parsed_day(text: str) -> date | None:
 
 
 def stated_codes(answer: FileFieldsAnswer | None) -> tuple[WrittenCode, ...]:
-    return _codes(answer, ON_PAGE)
+    return _codes(answer, lambda item: item.found == ON_PAGE)
 
 
 def named_codes(answer: FileFieldsAnswer | None) -> tuple[WrittenCode, ...]:
-    return _codes(answer, IN_NAME)
+    return _codes(answer, lambda item: item.named)
 
 
 def named_codes_text(answer: FileFieldsAnswer | None) -> str | None:
@@ -193,10 +193,10 @@ def _birth_date(found: PatientAnswer, today: date) -> date | None:
     return day if day is not None and day <= today and found.quoted else None
 
 
-def _codes(answer: FileFieldsAnswer | None, where: Found) -> tuple[WrittenCode, ...]:
+def _codes(answer: FileFieldsAnswer | None, kept: Callable[[CodeAnswer], bool]) -> tuple[WrittenCode, ...]:
     if answer is None:
         return ()
-    found = [(item.code.strip().upper(), item) for item in answer.billedCodes if item.found == where]
+    found = [(item.code.strip().upper(), item) for item in answer.billedCodes if kept(item)]
     return tuple(
         WrittenCode(code, visit_modifiers(item.modifiers), item.quote) for code, item in found if is_known_cpt(code)
     )

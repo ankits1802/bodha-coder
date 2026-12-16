@@ -87,6 +87,7 @@ class PatientAnswer(Quoted):
 class CodeAnswer(Quoted):
     code: str = ""
     modifiers: list[str] = Field(default_factory=list)
+    named: SkipJsonSchema[bool] = False
 
 
 class PayerAnswer(Quoted):
@@ -207,7 +208,9 @@ def located(answer: FileFieldsAnswer, file: FileText) -> FileFieldsAnswer:
             "serviceDate": placed(answer.serviceDate),
             "place": placed(answer.place),
             "patient": placed(answer.patient),
-            "billedCodes": [placed(code) for code in answer.billedCodes],
+            "billedCodes": [
+                placed(code).model_copy(update={"named": name.contains(code.code)}) for code in answer.billedCodes
+            ],
             "payer": placed(answer.payer),
         }
     )

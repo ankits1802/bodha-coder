@@ -1,239 +1,281 @@
 from datetime import date
+from typing import Any
 
-import pytest
-
-from app.codes.billing_codes import FilenameFacts, parse_note_filename
+from app.ai.file_fields import FileFieldsAnswer, FileText, located
+from app.codes.billing_codes import Code
+from app.codes.note_codes import WrittenCode
 from app.services.upload_matching import (
     CHECK_BELOW,
+    LABELLED_PLACE,
+    MODEL_ONLY,
     ProviderRef,
     SeenPatient,
-    birth_date_in,
-    conventional_patient,
-    file_name_patient,
     match_file,
-    patient_in,
-    place_in,
-    provider_in,
+    named_codes,
+    named_codes_text,
+    note_visit_code,
     seen_patient,
-    service_date_in,
+    stated_codes,
 )
 
 TODAY = date(2026, 11, 28)
 VARGA = ProviderRef("p-varga", "Elena Varga", "1234567893", "11")
 HADDAD = ProviderRef("p-haddad", "Omar Haddad", None, "31")
-ELENA_RUIZ = ProviderRef("p-ruiz", "Elena Ruiz", None, None)
 PROVIDERS = [VARGA, HADDAD]
-PLACES = {
-    "11": "Office",
-    "31": "Skilled nursing facility",
-    "32": "Nursing facility",
-    "02": "Telehealth, other than home",
-}
-NO_FACTS = FilenameFacts(None, None, None)
-
-
-def test_an_npi_on_the_page_names_the_provider_with_the_highest_confidence():
-    found = provider_in("Signed by Dr. E. V. NPI: 1234567893", PROVIDERS)
-    assert (found.value, found.confidence) == ("p-varga", 0.99)
-
-
-def test_an_npi_with_a_wrong_check_digit_is_not_trusted():
-    assert provider_in("NPI 1234567890", PROVIDERS).value is None
-
-
-def test_a_full_name_matches_and_a_surname_alone_needs_a_check():
-    full = provider_in("Rendering provider: Omar Haddad, DO", PROVIDERS)
-    surname = provider_in("Seen by Dr. Haddad today", PROVIDERS)
-    assert (full.value, full.confidence) == ("p-haddad", 0.9)
-    assert (surname.value, surname.confidence) == ("p-haddad", 0.6)
-    assert surname.confidence < CHECK_BELOW
-
-
-def test_two_providers_whose_names_both_appear_are_not_trusted():
-    found = provider_in("Elena Varga and Omar Haddad co-signed", PROVIDERS)
-    assert found.confidence == 0.6
-
-
-def test_a_shared_first_name_alone_names_nobody():
-    assert provider_in("Elena called back", [VARGA, ELENA_RUIZ]).value is None
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Date of service: 11/24/2026", date(2026, 11, 24)),
-        ("DOS 2026-11-23", date(2026, 11, 23)),
-        ("Visit date: November 22, 2026", date(2026, 11, 22)),
-        ("Encounter date: 21 Nov 2026", date(2026, 11, 21)),
-        ("Service date: 11/20/26", date(2026, 11, 20)),
-    ],
+PLACES = {"11": "Office", "31": "Skilled nursing facility", "02": "Telehealth, other than home"}
+FILE_NAME = "2026-11-24 - QUILL ADA - 99214 - Progress.pdf"
+PAGE = (
+    "Patient: MARISOL REYES   DOB: 03/14/1959   Date of service: 11/24/2026   Place of service: 11\n"
+    "Provider: Elena Varga, MD   NPI: 1234567893\n"
+    "Assessment and plan: hypertension, continue lisinopril. CPT coded - 99213-25\n"
+    "Electronically signed: Omar Haddad, DO"
 )
-def test_a_labelled_date_of_service_is_read_in_the_usual_formats(text, expected):
-    found = service_date_in(text, None, today=TODAY)
-    assert (found.value, found.confidence) == (expected, 0.95)
 
 
-def test_the_page_and_the_file_name_agreeing_raise_confidence_and_disagreeing_ask_for_a_check():
-    agree = service_date_in("DOS: 11/24/2026", date(2026, 11, 24), today=TODAY)
-    disagree = service_date_in("DOS: 11/24/2026", date(2026, 11, 21), today=TODAY)
-    assert (agree.value, agree.confidence) == (date(2026, 11, 24), 0.99)
-    assert (disagree.value, disagree.confidence) == (date(2026, 11, 24), 0.6)
+def answered(fields: dict[str, Any], *, page: str = PAGE, name: str = FILE_NAME) -> FileFieldsAnswer:
+    return located(FileFieldsAnswer.model_validate(fields), FileText(name, (page,)))
 
 
-def test_a_birth_date_and_a_future_date_are_never_the_date_of_service():
-    text = "DOB: 03/14/1959 Next visit 12/30/2026 Seen 11/19/2026"
-    found = service_date_in(text, None, today=TODAY)
-    assert (found.value, found.confidence) == (date(2026, 11, 19), 0.5)
+def matched(fields: dict[str, Any], **file: str):
+    return match_file(answered(fields, **file), PROVIDERS, PLACES, today=TODAY)
 
 
-def test_without_any_date_the_file_name_date_is_used():
-    found = service_date_in("Follow up visit", date(2026, 11, 18), today=TODAY)
-    assert (found.value, found.confidence) == (date(2026, 11, 18), 0.85)
+def test_an_npi_quoted_from_the_page_names_its_listed_provider_with_the_highest_confidence():
+    found = matched({"provider": {"id": "p-varga", "npi": "1234567893", "quote": "NPI: 1234567893"}})
+
+    assert (found.provider.value, found.provider.confidence) == ("p-varga", 0.99)
 
 
-def test_a_labelled_place_wins_over_the_providers_usual_place():
-    by_code = place_in("POS: 31", PLACES, VARGA)
-    by_name = place_in("Place of service: Skilled nursing facility", PLACES, VARGA)
-    usual = place_in("Office visit", PLACES, VARGA)
-    assert (by_code.value, by_code.confidence) == ("31", 0.95)
-    assert (by_name.value, by_name.confidence) == ("31", 0.95)
-    assert (usual.value, usual.confidence) == ("11", 0.8)
+def test_an_npi_quoted_from_the_page_is_enough_when_the_model_names_no_id():
+    found = matched({"provider": {"npi": "1234567893", "quote": "NPI: 1234567893"}})
+
+    assert (found.provider.value, found.provider.confidence) == ("p-varga", 0.99)
 
 
-def test_an_inactive_or_unknown_place_is_not_chosen():
-    assert place_in("POS: 99", PLACES, ELENA_RUIZ).value is None
+def test_a_listed_id_with_its_words_found_on_the_page_is_trusted():
+    found = matched({"provider": {"id": "p-haddad", "name": "Omar Haddad", "quote": "signed: Omar Haddad, DO"}})
+
+    assert (found.provider.value, found.provider.confidence) == ("p-haddad", 0.9)
+    assert "provider" not in found.to_check
 
 
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Patient: REYES, MARISOL DOB: 03/14/1959", "Marisol Reyes"),
-        ("Patient name: Jonah Pike Age: 41", "Jonah Pike"),
-        ("Patient: anna gray MRN 5512", "Anna Gray"),
-    ],
-)
-def test_the_patient_name_is_read_after_its_label_and_stops_at_the_next_label(text, expected):
-    found = patient_in(text, None)
-    assert (found.value, found.confidence) == (expected, 0.9)
+def test_a_listed_id_without_words_found_in_the_file_is_only_the_model_s_suggestion():
+    found = matched({"provider": {"id": "p-haddad", "quote": "Attending: Dr. O. Haddad"}})
+
+    assert (found.provider.value, found.provider.confidence) == ("p-haddad", MODEL_ONLY)
+    assert "provider" in found.to_check
 
 
-def test_without_a_labelled_patient_the_file_name_patient_is_used():
-    found = patient_in("Patient with diabetes", "Reyes Marisol")
-    assert (found.value, found.confidence) == ("Reyes Marisol", 0.85)
+def test_an_npi_whose_quote_is_not_in_the_file_names_nobody_without_an_id():
+    found = matched({"provider": {"npi": "1234567893", "quote": "NPI 1234567893 (from memory)"}})
+
+    assert (found.provider.value, found.provider.confidence) == (None, 0.0)
 
 
-def test_a_whole_page_is_matched_and_its_confidence_is_the_weakest_of_provider_date_and_place():
-    text = "Patient: Jonah Pike\nDate of service: 11/24/2026\nSeen by Dr. Haddad"
-    found = match_file([text], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
+def test_an_npi_that_is_not_inside_its_own_quote_is_not_matched_by_npi():
+    found = matched({"provider": {"id": "p-varga", "npi": "1234567893", "quote": "Provider: Elena Varga, MD"}})
+
+    assert (found.provider.value, found.provider.confidence) == ("p-varga", 0.9)
+
+
+def test_an_id_outside_the_practice_list_names_nobody():
+    found = matched({"provider": {"id": "p-elsewhere", "quote": "signed: Omar Haddad, DO"}})
+
+    assert (found.provider.value, found.provider.confidence) == (None, 0.0)
+    assert "provider" in found.to_check
+
+
+def test_an_npi_of_one_provider_and_the_id_of_another_is_never_trusted():
+    found = matched({"provider": {"id": "p-haddad", "npi": "1234567893", "quote": "NPI: 1234567893"}})
+
+    assert found.provider.confidence == MODEL_ONLY
+    assert "provider" in found.to_check
+
+
+def test_a_date_quoted_from_the_page_is_trusted_more_than_one_from_the_file_name():
+    on_page = matched({"serviceDate": {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"}})
+    in_name = matched({"serviceDate": {"date": "2026-11-24", "quote": "2026-11-24"}}, page="Assessment and plan.")
+
+    assert (on_page.service_date.value, on_page.service_date.confidence) == (date(2026, 11, 24), 0.95)
+    assert (in_name.service_date.value, in_name.service_date.confidence) == (date(2026, 11, 24), 0.85)
+
+
+def test_a_date_without_a_found_quote_is_only_a_suggestion():
+    found = matched({"serviceDate": {"date": "2026-11-24", "quote": "Seen on the 24th"}})
+
+    assert (found.service_date.value, found.service_date.confidence) == (date(2026, 11, 24), MODEL_ONLY)
+    assert "service_date" in found.to_check
+
+
+def test_a_date_that_does_not_parse_is_no_date():
+    found = matched({"serviceDate": {"date": "24 November 2026", "quote": "Date of service: 11/24/2026"}})
+
+    assert (found.service_date.value, found.service_date.confidence) == (None, 0.0)
+
+
+def test_a_date_after_today_is_refused():
+    found = matched({"serviceDate": {"date": "2026-11-29", "quote": "Date of service: 11/24/2026"}})
+
+    assert (found.service_date.value, found.service_date.confidence) == (None, 0.0)
+    assert "service_date" in found.to_check
+
+
+def test_a_listed_place_quoted_from_the_page_is_read_from_the_note():
+    found = matched({"place": {"code": "11", "quote": "Place of service: 11"}})
+
+    assert (found.place.value, found.place.confidence) == ("11", LABELLED_PLACE)
+    assert found.place_read is True
+
+
+def test_a_place_outside_the_list_is_no_place():
+    found = matched({"place": {"code": "99", "quote": "Place of service: 11"}})
+
+    assert (found.place.value, found.place.confidence, found.place_read) == (None, 0.0, False)
+
+
+def test_without_a_read_place_the_provider_s_usual_place_is_used():
+    found = matched({"provider": {"id": "p-haddad", "quote": "signed: Omar Haddad, DO"}})
+
+    assert (found.place.value, found.place.confidence, found.place_read) == ("31", 0.8, False)
+    assert "place" not in found.to_check
+
+
+def test_a_listed_place_without_a_found_quote_and_no_provider_is_only_a_suggestion():
+    found = matched({"place": {"code": "02", "quote": "Telehealth visit by video"}})
+
+    assert (found.place.value, found.place.confidence) == ("02", MODEL_ONLY)
+
+
+def test_a_patient_written_in_capitals_is_shown_in_title_case_and_trusted_when_quoted():
+    found = matched({"patient": {"name": "MARISOL REYES", "quote": "Patient: MARISOL REYES"}})
+
+    assert (found.patient.value, found.patient.confidence) == ("Marisol Reyes", 0.9)
+
+
+def test_a_patient_in_mixed_case_keeps_its_spelling_and_without_a_quote_is_a_suggestion():
+    found = matched({"patient": {"name": "Ada  McQuill", "quote": "Resident: Ada McQuill"}})
+
+    assert (found.patient.value, found.patient.confidence) == ("Ada McQuill", MODEL_ONLY)
+
+
+def test_the_birth_date_counts_only_when_the_patient_is_quoted_and_it_is_not_after_today():
+    quoted = matched({"patient": {"name": "Marisol Reyes", "birthDate": "1959-03-14", "quote": "MARISOL REYES"}})
+    unquoted = matched({"patient": {"name": "Marisol Reyes", "birthDate": "1959-03-14", "quote": "Ms Reyes"}})
+    future = matched({"patient": {"name": "Marisol Reyes", "birthDate": "2027-01-01", "quote": "MARISOL REYES"}})
+
+    assert (quoted.birth_date, unquoted.birth_date, future.birth_date) == (date(1959, 3, 14), None, None)
+
+
+def test_a_file_that_could_not_be_read_leaves_every_field_empty_and_to_check():
+    found = match_file(None, PROVIDERS, PLACES, today=TODAY)
+
     assert (found.provider.value, found.service_date.value, found.place.value, found.patient.value) == (
-        "p-haddad",
-        date(2026, 11, 24),
-        "31",
-        "Jonah Pike",
-    )
-    assert (found.confidence, found.to_check, found.place_read) == (0.6, ["provider"], False)
-
-
-def test_only_a_place_the_page_labels_counts_as_read():
-    labelled = match_file(["Seen by Dr. Haddad. POS: 11"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    usual = match_file(["Seen by Dr. Haddad"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    blank = match_file(["Scanned page"], NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    assert [(found.place.value, found.place_read) for found in (labelled, usual, blank)] == [
-        ("11", True),
-        ("31", False),
-        (None, False),
-    ]
-    assert blank.to_check == ["provider", "service_date", "place"]
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Patient: REYES, MARISOL DOB: 03/14/1959 Date of service: 11/24/2026", date(1959, 3, 14)),
-        ("Date of birth: March 4, 1950", date(1950, 3, 4)),
-        ("D.O.B. 1960-02-01 Sex: F", date(1960, 2, 1)),
-        ("Date of service: 11/24/2026", None),
-        ("DOB: unknown", None),
-        ("DOB: 03/14/59", None),
-    ],
-)
-def test_the_birth_date_is_read_only_after_its_label(text, expected):
-    assert birth_date_in(text) == expected
-
-
-def test_the_patient_seen_is_the_labelled_name_with_its_birth_date_else_the_file_name_patient():
-    page = "Patient: REYES, MARISOL\nDOB: 03/14/1959\nDate of service: 11/24/2026"
-    assert seen_patient(page, "Pike Jonah") == SeenPatient("Marisol Reyes", date(1959, 3, 14))
-    assert seen_patient("Scanned page", "Pike Jonah") == SeenPatient("Pike Jonah", None)
-    assert seen_patient("", None) == SeenPatient(None, None)
-
-
-@pytest.mark.parametrize(
-    ("file_name", "named", "conventional"),
-    [
-        ("2026-11-25 - REYES MARISOL - 99215.pdf", "Reyes Marisol", "Reyes Marisol"),
-        ("2026-11-25 - REYES MARISOL - 99215 - Faxed.pdf", "Reyes Marisol", "Reyes Marisol"),
-        ("REYES MARISOL - 2026-11-25 - 99215.pdf", "Reyes Marisol", None),
-        ("2026-11-25 - 99215 - REYES MARISOL.pdf", "Reyes Marisol", None),
-        ("2026-11-25 - Office Visit - 99213.pdf", None, None),
-        ("2026-11-25 - PROGRESS NOTE - 99213.pdf", None, None),
-        ("2026-11-25 - Follow-up - 99213.pdf", None, None),
-        ("2026-11-25 - VARGA ELENA - 99213.pdf", None, None),
-        ("2026-11-25 - Elena Varga MD - 99213.pdf", None, None),
-        ("2026-11-25 - VARGA - 99213.pdf", None, None),
-        ("2026-11-25 - VARGA PETER - 99213.pdf", "Varga Peter", "Varga Peter"),
-        ("scan-0042.pdf", None, None),
-    ],
-)
-def test_a_file_name_names_a_patient_only_when_its_name_is_no_document_word_or_provider(file_name, named, conventional):
-    facts = parse_note_filename(file_name)
-    names = [VARGA.name, HADDAD.name]
-    assert (file_name_patient(facts, names), conventional_patient(facts, names)) == (named, conventional)
-
-
-def test_the_page_names_no_patient_from_a_file_named_for_the_document():
-    facts = parse_note_filename("2026-11-25 - Office Visit - 99213.pdf")
-    assert match_file(["Seen by Dr. Haddad"], facts, PROVIDERS, PLACES, today=TODAY).patient.value is None
-
-
-def test_later_pages_fill_only_what_page_one_leaves_empty_and_only_from_labels():
-    pages = [
-        "Progress note. Seen 11/02/2026 for a cough.",
-        "Vitals Date: 11/10/2026 Pulse 72",
-        "Patient: Jonah Pike\nDate of service: 11/24/2026\nElectronically signed by Omar Haddad, DO",
-    ]
-    found = match_file(pages, NO_FACTS, PROVIDERS, PLACES, today=TODAY)
-    assert (found.provider.value, found.service_date.value, found.place.value, found.patient.value) == (
-        "p-haddad",
-        date(2026, 11, 24),
-        "31",
-        "Jonah Pike",
-    )
-    assert (found.provider.confidence, found.service_date.confidence, found.to_check) == (0.6, 0.95, ["provider"])
-
-
-def test_page_one_wins_and_a_later_page_gives_a_provider_by_npi_but_never_an_unlabelled_date():
-    told = match_file(
-        [
-            "Date of service: 11/20/2026 Seen by Elena Varga, MD",
-            "Date of service: 11/24/2026 Omar Haddad, DO co-signed",
-        ],
-        NO_FACTS,
-        PROVIDERS,
-        PLACES,
-        today=TODAY,
-    )
-    by_npi = match_file(
-        ["Office visit", "Labs drawn 11/10/2026. NPI 1234567893"], NO_FACTS, PROVIDERS, PLACES, today=TODAY
-    )
-    assert (told.provider.value, told.provider.confidence, told.service_date.value) == (
-        "p-varga",
-        0.9,
-        date(2026, 11, 20),
-    )
-    assert (by_npi.provider.value, by_npi.provider.confidence, by_npi.service_date.value, by_npi.place.value) == (
-        "p-varga",
-        0.99,
         None,
-        "11",
+        None,
+        None,
+        None,
     )
+    assert found.to_check == ["provider", "service_date", "place"]
+    assert found.confidence == 0.0
+
+
+def test_a_fully_read_file_needs_no_check():
+    found = matched(
+        {
+            "provider": {"id": "p-varga", "npi": "1234567893", "quote": "NPI: 1234567893"},
+            "serviceDate": {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"},
+            "place": {"code": "11", "quote": "Place of service: 11"},
+        }
+    )
+
+    assert found.to_check == []
+    assert found.confidence == 0.95
+    assert found.confidence >= CHECK_BELOW
+
+
+def test_the_patient_seen_is_the_quoted_name_with_its_birth_date():
+    quoted = answered({"patient": {"name": "MARISOL REYES", "birthDate": "1959-03-14", "quote": "MARISOL REYES"}})
+    unquoted = answered({"patient": {"name": "Marisol Reyes", "quote": "Ms Reyes"}})
+
+    assert seen_patient(quoted, on=TODAY) == SeenPatient("Marisol Reyes", date(1959, 3, 14))
+    assert seen_patient(unquoted, on=TODAY) == SeenPatient(None, None)
+    assert seen_patient(None, on=TODAY) == SeenPatient(None, None)
+
+
+def test_codes_on_a_page_are_stated_and_codes_in_the_file_name_are_named():
+    answer = answered(
+        {
+            "billedCodes": [
+                {"code": "99213", "modifiers": ["25"], "quote": "CPT coded - 99213-25"},
+                {"code": "99214", "quote": "99214"},
+                {"code": "99215", "quote": "Billing: 99215"},
+            ]
+        }
+    )
+
+    assert stated_codes(answer) == (WrittenCode("99213", ("25",), "CPT coded - 99213-25"),)
+    assert named_codes(answer) == (WrittenCode("99214", (), "99214"),)
+
+
+def test_a_code_outside_the_cpt_catalogue_and_a_procedure_modifier_are_dropped():
+    answer = answered(
+        {
+            "billedCodes": [
+                {"code": "99999", "quote": "CPT coded - 99213-25"},
+                {"code": "93000", "modifiers": ["59"], "quote": "CPT coded - 99213-25"},
+            ]
+        }
+    )
+
+    assert stated_codes(answer) == (WrittenCode("93000", (), "CPT coded - 99213-25"),)
+
+
+def test_the_codes_in_the_file_name_are_joined_once_each():
+    answer = answered(
+        {
+            "billedCodes": [
+                {"code": "99214", "modifiers": ["25"], "quote": "99214"},
+                {"code": "99214", "modifiers": ["25"], "quote": "QUILL ADA - 99214"},
+                {"code": "93000", "quote": "93000"},
+                {"code": "96127", "quote": "Progress"},
+            ]
+        },
+        name="2026-11-24 - QUILL ADA - 99214 - 93000 - Progress.pdf",
+    )
+
+    assert named_codes_text(answer) == "99214-25, 93000"
+    assert named_codes_text(answered({})) is None
+    assert named_codes_text(None) is None
+
+
+def test_a_code_written_in_the_file_name_is_billed_even_when_its_quote_is_on_a_page():
+    page = f"{PAGE}\nCPT coded - 99214"
+    answer = answered({"billedCodes": [{"code": "99214", "quote": "CPT coded - 99214"}]}, page=page)
+
+    assert named_codes_text(answer) == "99214"
+    assert stated_codes(answer) == (WrittenCode("99214", (), "CPT coded - 99214"),)
+    assert note_visit_code(answer) == Code("99214", "CPT")
+
+
+def test_the_visit_code_of_the_note_comes_only_from_its_pages():
+    one = answered({"billedCodes": [{"code": "99213", "modifiers": ["25"], "quote": "CPT coded - 99213-25"}]})
+    named_only = answered({"billedCodes": [{"code": "99214", "quote": "99214"}]})
+
+    assert note_visit_code(one) == Code("99213", "CPT", ("25",))
+    assert note_visit_code(named_only) is None
+    assert note_visit_code(None) is None
+
+
+def test_two_different_visit_codes_on_the_pages_give_no_visit_code():
+    page = f"{PAGE}\nLevel of service: 99214"
+    answer = answered(
+        {
+            "billedCodes": [
+                {"code": "99213", "quote": "CPT coded - 99213-25"},
+                {"code": "99214", "quote": "Level of service: 99214"},
+            ]
+        },
+        page=page,
+    )
+
+    assert note_visit_code(answer) is None

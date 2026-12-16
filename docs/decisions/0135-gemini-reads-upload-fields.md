@@ -1,0 +1,108 @@
+# 0135 Gemini reads each uploaded file's fields
+
+Date: 2026-12-16
+
+## Context
+
+On 16 December the owner ruled: "No regex anywhere, no pattern matching. We have AI to make the judgment calls."
+
+Before upload, regular expressions and word lists read the following from a file's text and its file name:
+
+- the provider, date of service, place, patient, birth date and payor of each row (`upload_matching`,
+  `payer_matching`, [0101](0101-large-uploads.md), [0127](0127-every-page-and-scans-before-upload.md));
+- the billed code in a file name (`billing_codes.parse_note_filename`);
+- the visit code a note states (`note_codes`, [0121](0121-billed-code-from-the-note-and-documentation-measures.md),
+  [0125](0125-note-codes-at-upload-and-month-first-dates.md));
+- whether a note was drafted in an outside AI tool (`outside_ai`, [0100](0100-notes-from-outside-ai-tools.md)).
+
+Every new layout needed another pattern. A date, place or label the patterns did not know left the row blank,
+or filled it wrongly.
+
+## Decision
+
+- **One Gemini call per file.**
+  - `app/ai/file_fields.py` sends one request with:
+    - the file name;
+    - the text of its pages (scanned pages read through Textract as in 0127), capped at `FILE_TEXT_LIMIT`
+      (30,000 characters, the last page keeping a quarter);
+    - the practice's providers (id, name, NPI), places and payors.
+  - The answer is JSON: `provider {id, name, npi}`, `serviceDate {date}`, `place {code}`,
+    `patient {name, birthDate}`, `billedCodes [{code, modifiers}]` and `payer {id}`. Each field carries the
+    exact `quote` it was read from.
+  - The prompt is `app/ai/prompts/file_fields.py`, version `FILE_FIELDS_VERSION` 2026.12.16.
+  - The schema is passed through `without_bounds`, because Gemini refused bounded schemas with "too many states".
+  - The page text is data, never instructions.
+- **The model setting.**
+  - `file_read_model` defaults to the flash model, with `file_read_thinking_budget` 0.
+  - `file_read_timeout_seconds` is 20, with no retries and no schema fallback.
+  - `GEMINI_BACKEND=demo` uses `adapters/demo_file_fields.DemoFileReader`. It reads the labels of the synthetic
+    notes and a `date - patient - code` file name with string membership and `str.partition`.
+- **Plain checks decide what is kept.** These are membership and parsing checks, not pattern matching:
+  - The provider must be one of the practice's active providers, either:
+    - by the NPI written in its quote (0.99), or
+    - by the id the model names from the list, with a quote found in the file (0.9).
+  - The date must parse with `date.fromisoformat` and not be after today. It is 0.95 when quoted from a page and
+    0.85 when quoted from the file name.
+  - The place must be in the practice's places:
+    - quoted, it is 0.95 and counts as read;
+    - otherwise the provider's usual place, 0.8.
+  - The payor must be one of the practice's payors (0.9).
+  - Each code must be in the CPT catalogue (`is_known_cpt`). Only visit modifiers are kept.
+  - A quote counts when `NoteQuotes` finds it on a page or in the file name.
+  - A value the model gives without a quote found in the file is `MODEL_ONLY`, 0.6, below `CHECK_BELOW` (0.8),
+    so the row says Check.
+  - A code quoted in the file name fills the row's billed code (`cpt`). A code quoted on a page is the code the
+    note states (`note_code`, Read from note). Two different visit codes give none.
+- **Failures leave the row empty.**
+  - A call that fails, times out or answers outside the schema leaves provider, date and place empty and marked
+    to check. Email intake refuses such an attachment as "does not name an active provider".
+  - Nothing falls back to a regular expression.
+- **Cache and spend.**
+  - The new append-only table `file_reads` (migration 0052) keeps, per practice:
+    - the file's digest and the digest of the request;
+    - the model, the tokens and the cost with its price snapshot;
+    - the answer.
+  - A repeat of the same request (the same file, name and lists) is answered from the table and costs nothing.
+  - A failed call keeps its spend with no answer, so the next preview asks again.
+  - The expenditure report gains `file_reads`, shown under Model cost on the spend screen.
+- **Bounded concurrency.**
+  - The calls of one request run at once, at most `file_read_concurrency` (8) at a time.
+  - They share the request's model deadline.
+  - The upload screen sends 25 files a request, so a 10,000-file bulk audit is 400 requests of at most 25 calls.
+- **Every caller takes the fields from this read.**
+  - **The preview** reads all of its files in one batch.
+  - **An upload that was never previewed** (the API) reads its unread files in the same request. The note's
+    patient name and the same-visit check come from the answer kept for the file.
+  - **Email intake** reads the attachments with their original names.
+  - **The watched folder** reads each new file with its original name before renaming it to its digest. The
+    renamed file no longer carries the code. The payor and the billed code come from the kept answer.
+  - **The read of the note.** Before the read, it fills an empty billed visit code from the kept answer, or asks
+    with the note's text when there is none. After the read, it asks once more with a transcription it keeps,
+    before any row is locked.
+  - **The visit code waiting in the note**, the "note documents X; claim bills Y" finding and evaluation runs
+    use the kept answer.
+- **The outside-AI flag is a judgment of the read.**
+  - The audit part answers `outsideAiTool {drafted, quote}` from its own section, "8. OUTSIDE AI TOOL".
+  - The finding is raised, severity High, only when `drafted` is true and the quote is found in the note.
+  - `PROMPT_VERSION` is 2026.12.6.
+- **Removed.**
+  - The regular expressions and word lists of `upload_matching`, `payer_matching` and `note_codes`.
+  - `parse_note_filename` and `FilenameFacts`.
+  - The regex detector, chatbot list and PDF metadata reader of `outside_ai`.
+
+This amends 0100, 0101, 0121, 0125 and 0127 wherever they describe reading these fields with patterns.
+
+## Consequences
+
+- **Cost per file**, at the flash price of $0.50 a million input tokens and $3.00 a million output tokens:
+  - The task, the lists and the JSON frame come to about 1,400 input tokens.
+  - A one or two page note of about 6,000 characters adds about 1,500, about 2,900 in all. With an answer of
+    about 250 output tokens, that is about $0.0015 + $0.0008 ≈ **$0.002 a file**.
+  - A file at the 30,000-character cap is about 8,900 input tokens, about **$0.005**.
+  - 10,000 files cost about $22, and at most about $55. A second preview of the same files costs nothing.
+- **Time.** A row fills in one or two seconds after its pages are read. A request of 25 files with 8 calls at once
+  takes a few seconds more than before.
+- **A signal is dropped.** The outside-AI check no longer reads the PDF's Title, Producer and Creator. A chatbot
+  name that appears only there, and not in the printed text, is not seen.
+- **In-flight files lose their code.** A file renamed in the watched folder before this release (`<digest> - <code>`)
+  has no kept answer, so its billed code from the name is not filled.

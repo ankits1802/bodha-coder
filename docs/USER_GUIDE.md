@@ -513,13 +513,13 @@ provider never count. When an earlier visit is read later, or its billed codes c
 visits still waiting again, so the order the notes are read in does not matter; the note's history then shows
 **Repeat visits checked again**.
 
-**Audit risk** labelled **Outside AI tool** reads "Signs this note was drafted in an outside AI tool" when
-the note looks like it was written in a public AI chat tool such as ChatGPT: the page's printed header or footer,
-or the PDF's own title, names the tool or its web address (High), or the note has at least two of these
-together: markdown left in (`**bold**`, `###` headings, `---` lines, tables drawn with `|`), chat wording
-("Certainly! Here is...", "I hope this helps") and em dashes in a third or more of its lines (Medium). Em dashes
-alone are never enough. The lines that gave it away are marked in the note. It never sends the note to
-Compliance by itself; Compliance sees these notes by provider under **Copied text**.
+**Audit risk** labelled **Outside AI tool** reads "Signs this note was drafted in an outside AI tool" (High)
+when the read judges that the note was written in a public AI chat tool such as ChatGPT. A printed header or
+footer naming the tool or its web address counts, and so does the chat's own wording left in ("Certainly! Here
+is...", "I hope this helps"). Markdown or em dashes count only together with another sign. A note that only
+talks about AI, or comes from the EHR's own templates, dictation or scribe, does not count. The finding is
+raised only when the words that show it are found in the note, and those words are marked. It never sends
+the note to Compliance by itself; Compliance sees these notes by provider under **Copied text**.
 
 Copied text, repeat visits and outside AI tools belong to the audit feature under **Features**: with it off,
 Bodha raises none of them. A note with any of these risks is never approved by Bodha on its own or sampled in a
@@ -1040,14 +1040,21 @@ upload**) to be taken there with the files.
    those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
    Drive** again.
 2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
-   date of service, place and payor. Page one comes first; what page one leaves out is taken from a later page
-   only when the page labels it (such as `Date of service:` or `Place of service:`), gives an NPI, or names one
-   of your providers (then marked **Check**), and never from a bare date such as a lab or vital-sign date. A
-   scanned file's pages (the first five and the last) are read first, which takes a few seconds; if that
-   reading fails the row is left for you to fill in. A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills
-   the patient and billed code; a name such as `Office Visit` or the provider's own name is not taken as the
-   patient. A visit code the note states (such as `CPT coded - 99214`) shows in **Billed codes** with **Read from
-   note** under it; leave it and Bodha takes it from the note, or type over it. The rest fills itself where it can: a practice with one provider gives
+   date of service, place and payor. Gemini reads every page and the file name, and gives the exact words
+   behind each value. Bodha keeps a value only after checking it:
+   - the provider must be one of yours;
+   - the date must be a real date and not in the future;
+   - the place and payor must be in your lists;
+   - a code must be a real CPT code.
+
+   A value whose words are not found in the file is marked **Check**. Bodha never takes a bare date such as a
+   lab or vital-sign date as the date of service. A scanned file's pages (the first five and the last) are read
+   first, which takes a few seconds. If the reading fails or takes too long, the row is left for you to fill in.
+
+   A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills the patient and billed code. A name such as
+   `Office Visit`, or the provider's own name, is not taken as the patient. A visit code the note states (such as
+   `CPT coded - 99214`) shows in **Billed codes** with **Read from note** under it. Leave it and Bodha takes it
+   from the note, or type over it. Dropping the same files again does not read them again. The rest fills itself where it can: a practice with one provider gives
    every file that provider and its usual payor; a file the note says nothing about takes the provider,
    date or place that more than half the files read or were given and none contradicts (marked **Check**),
    else the provider's usual place (marked **Check** when most files read another place); and the visit

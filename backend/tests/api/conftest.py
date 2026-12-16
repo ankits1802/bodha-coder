@@ -24,7 +24,6 @@ from tests.ehr_fakes import FakeEhr
 from tests.fakes import (
     FakeBillingProvider,
     FakeFileLink,
-    FakeFileModel,
     FakeImageModel,
     FakeMessenger,
     FakeMetadataSource,
@@ -33,6 +32,7 @@ from tests.fakes import (
     FakeStore,
     FakeTxtResolver,
 )
+from tests.file_fakes import FakeFileModel
 
 BACKEND = Path(__file__).resolve().parents[2]
 KEPT_TABLES = ("places_of_service",)

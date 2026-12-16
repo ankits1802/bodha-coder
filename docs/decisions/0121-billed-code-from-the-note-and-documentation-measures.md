@@ -290,3 +290,7 @@ names hold a slash; and "Exam: N systems" showed in warn colour for any exam, ev
   `test_project_rules.py` (unknown exams, names with a slash, and the measures of real notes fed to the rules);
   `tests/api/test_note_documentation.py`; `frontend/src/features/note-review/__tests__/AuditSection.test.tsx`,
   `components/shared/project-rules/__tests__/ruleWords.test.ts`, `features/audit/__tests__/ProjectFlags.test.tsx`.
+
+## Amended 2026-12-16
+
+The code in a file name and the visit code a note states are read by the per-file Gemini call, not by `parse_note_filename` or the note-code patterns ([0135](0135-gemini-reads-upload-fields.md)).
