@@ -7637,8 +7637,11 @@ export interface components {
             credential: string;
             details: components["schemas"]["ProviderDetails"];
             email: string | null;
+            first_name: string | null;
             id: string;
+            last_name: string | null;
             name: string;
+            name_suffix: string | null;
             npi: string | null;
             payer: string | null;
             phone: string | null;
@@ -7670,7 +7673,10 @@ export interface components {
             credential: string;
             details?: components["schemas"]["ProviderDetailsBody"] | null;
             email?: string | null;
+            first_name?: string | null;
+            last_name?: string | null;
             name: string;
+            name_suffix?: string | null;
             npi?: string | null;
             payer?: string | null;
             phone?: string | null;
