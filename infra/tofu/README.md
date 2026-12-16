@@ -33,7 +33,9 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
    `tofu plan -out=review.tfplan`, review, `tofu apply review.tfplan`.
 3. Copy the `deploy` output into the CHARTMATE-APP repository variables
    (`gh variable set NAME --body VALUE --repo CHARTMATE-APP/bodha-coder`) and create its `production`
-   environment; the next push to `main` releases.
+   environment with a deployment branch rule that allows `main` only; the next push to `main` releases. The deploy
+   role trusts only a job in the `production` environment running on `refs/heads/main`, so a workflow run from any
+   other branch is refused by AWS even if the environment would let it in.
 4. Create the first HQ user once: run the `bodha-staging-bootstrap` task with the deploy subnets and
    security group; read the password with
    `aws secretsmanager get-secret-value --secret-id bodha/staging/bootstrap-hq`.

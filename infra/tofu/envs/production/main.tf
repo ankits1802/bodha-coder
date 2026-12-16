@@ -147,6 +147,7 @@ module "deploy" {
   name                  = local.name
   github_subject_prefix = var.github_subject_prefix
   github_environment    = local.environment
+  github_ref            = "refs/heads/main"
   cluster               = module.app.cluster
   repository_arns       = module.app.repository_arns
   service_arns          = module.app.service_arns

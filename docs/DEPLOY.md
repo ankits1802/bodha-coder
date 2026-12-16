@@ -187,7 +187,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 | Email | SES domain identity `bodhaai.co` (Easy DKIM, MAIL FROM `mail.bodhaai.co`), sender `no-reply@bodhaai.co`; email intake on `intake.bodhaai.co` ([infra/tofu/README.md](../infra/tofu/README.md#email-intake)) | the same |
 | Texts | off (`SMS_TRANSPORT=outbox`) until `sms_origination_number` is set | SNS with a registered number |
 | Watching | a Route 53 HTTPS health check of `/api/health/ready` from three regions; alarms to one SNS topic that emails `alert_email`: API 5xx above 10 in five minutes, unhealthy targets per target group, worker metrics missing, queue stuck (queued with nothing running), database CPU above 80%, connections above 80% of `database_max_connections` and free storage under 4 GiB, site down; a CloudWatch dashboard; a monthly budget with alerts at 80% and 100% | the alarm table below |
-| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP, through the `bodha-staging-deploy` role (GitHub OIDC, the `production` environment) | Releases, below |
+| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP, through the `bodha-staging-deploy` role (GitHub OIDC, trusted only for the `production` environment on `refs/heads/main`) | Releases, below |
 
 ### Agreements
 
@@ -880,7 +880,8 @@ flowchart TD
    commit is pushed to `main` of `CHARTMATE-APP/bodha-coder`.
 2. `deploy.yml` runs there only, and only once the `AWS_DEPLOY_ROLE_ARN` repository variable exists (the
    `deploy` output of OpenTofu sets it with the cluster, repositories, task family prefix, subnets and
-   security group). It assumes the deploy role through GitHub OIDC, with no stored AWS keys.
+   security group). It assumes the deploy role through GitHub OIDC, with no stored AWS keys; the role's trust
+   requires the `production` environment and the ref `refs/heads/main`, so a run on another branch is refused.
 3. It builds and pushes both images tagged with the commit SHA, unless ECR already holds them, so a
    re-run only releases. The web build takes `SITE_URL` from the repository variable.
 4. `infra/deploy/release.sh` copies each current task definition (OpenTofu owns the configuration, the

@@ -90,7 +90,8 @@ points at production or the canary accounts rather than the script.
 
    Optional environment variables `CANARY_SITE_URL` and `CANARY_ADMIN_URL` point it at other hosts
    (defaults `https://www.bodhaai.co` and `https://admin.bodhaai.co`). The environment must let the
-   default branch deploy, and it must not require a reviewer, or every night's run waits for one.
+   default branch deploy (its deployment branch rule allows `main` only), and it must not require a reviewer, or
+   every night's run waits for one.
 5. Run it once from Actions and check that both sign-ins pass.
 
 ### When it fails
