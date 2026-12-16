@@ -25,6 +25,7 @@ import { noteTotal } from "./queueBatches";
 import { isApprovable, nextToReview, noteHref, noteScopeOf } from "./queueRules";
 import { rowControls } from "./rowControls";
 import { QUEUE_TEXT } from "./strings";
+import { roundApprovable, sampledGroup, useGroupRound } from "./useGroupRound";
 import { useQueueActions } from "./useQueueActions";
 import { useQueueFilters } from "./useQueueFilters";
 import { useQueueSections } from "./useQueueSections";
@@ -55,6 +56,10 @@ function QueueContent({ user }: { user: User }) {
   const next = nextToReview(rows, sections.openId, sections.list);
   const nextHref = next ? reviewHref(next.id, next.section) : null;
   const selectedRows = rows.filter((row) => selection.selectedIds.includes(row.id));
+  const ticked = selectedRows.length > 0;
+  const sampled = sampledGroup(filters.group);
+  const round = useGroupRound(sampled, filters.projectId);
+  const roundReady = roundApprovable(round, canDo(user.role, "approve"));
   const controls = rowControls(user, actions, selection, (noteId) => reviewHref(noteId, sections.openId));
   const openDialog = () => {
     actions.clearDialogErrors();
@@ -81,7 +86,7 @@ function QueueContent({ user }: { user: User }) {
       approvable={approvable.length}
       approving={actions.approving}
       onApprove={() => void actions.approveSelected(approvable.map((row) => row.id))}
-      selecting={selectedRows.length > 0}
+      primary={!ticked && !roundReady}
     />
   );
 
@@ -90,8 +95,8 @@ function QueueContent({ user }: { user: User }) {
       <PageHeader title={QUEUE_TEXT.title} subtitle={listed ? QUEUE_TEXT.subtitle[filters.grouping](noteTotal(listed), listed.length) : undefined} actions={header} />
       {scoped ? null : <QueueViewsBar filters={filters} />}
       <QueueFiltersBar filters={filters} counts={page} batches={sections.batches} />
-      {filters.group === "level_correct" || filters.group === "billed_lower" ? (
-        <RoundPanel group={filters.group} projectId={filters.projectId} canAct={canDo(user.role, "approve")} onApproved={sections.reload} />
+      {sampled ? (
+        <RoundPanel group={sampled} projectId={filters.projectId} round={round} canAct={canDo(user.role, "approve")} primary={!ticked} onApproved={sections.reload} />
       ) : null}
       {actions.notice ? <InlineAlert tone="ok">{actions.notice}</InlineAlert> : null}
       {actions.error ? <InlineAlert tone="bad">{actions.error}</InlineAlert> : null}
@@ -105,7 +110,7 @@ function QueueContent({ user }: { user: User }) {
         actions={sectionActions}
         emptyAction={
           !scoped && canReach(user, "upload") ? (
-            <ButtonLink href="/upload" variant="primary">
+            <ButtonLink href="/upload" variant={roundReady ? "secondary" : "primary"}>
               {QUEUE_TEXT.upload}
             </ButtonLink>
           ) : undefined

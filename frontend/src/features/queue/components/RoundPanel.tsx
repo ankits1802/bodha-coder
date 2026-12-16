@@ -11,8 +11,8 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { useAction } from "@/hooks/useAction";
-import { useRemote } from "@/hooks/useRemote";
-import { approveRound, checkSample, drawRound, getGroupRound } from "@/lib/api/rounds";
+import type { Remote } from "@/hooks/useRemote";
+import { approveRound, checkSample, drawRound } from "@/lib/api/rounds";
 import type { GroupRound, RoundApproved, RoundSample, SampledGroup, SampleResult } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
 import { LEVEL_GROUP_LABELS } from "@/lib/labels";
@@ -24,7 +24,9 @@ const WORDS = QUEUE_TEXT.round;
 interface RoundPanelProps {
   group: SampledGroup;
   projectId: string;
+  round: Remote<GroupRound>;
   canAct: boolean;
+  primary: boolean;
   onApproved: () => void;
 }
 
@@ -65,9 +67,8 @@ function SampleRow({ sample, roundId, projectId, canAct, onChecked }: SampleRowP
   );
 }
 
-export function RoundPanel({ group, projectId, canAct, onApproved }: RoundPanelProps) {
+export function RoundPanel({ group, projectId, round: remote, canAct, primary, onApproved }: RoundPanelProps) {
   const scope = projectId || undefined;
-  const remote = useRemote(`round:${group}:${projectId}`, () => getGroupRound(group, scope));
   const draw = useAction(() => drawRound(group, scope));
   const approve = useAction((roundId: string) => approveRound(roundId));
   const [done, setDone] = useState<RoundApproved | null>(null);
@@ -102,7 +103,7 @@ export function RoundPanel({ group, projectId, canAct, onApproved }: RoundPanelP
                 </Button>
               ) : null}
               {canAct && view.round?.status === "approvable" ? (
-                <Button size="sm" variant="primary" pending={approve.pending} onClick={() => void finish(view.round?.id ?? "")}>
+                <Button size="sm" variant={primary ? "primary" : "secondary"} pending={approve.pending} onClick={() => void finish(view.round?.id ?? "")}>
                   {(scope ? WORDS.confirm : WORDS.approve)(view.round.next_page, view.round.notes)}
                 </Button>
               ) : null}
