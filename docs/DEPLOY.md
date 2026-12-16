@@ -889,6 +889,12 @@ flowchart TD
    (OpenTofu creates it); without it the release stops here, before the migrations, and changes nothing.
 5. It runs `migrate` as a one-off Fargate task in the task subnets with the worker's security group, waits
    for it to stop and reads its exit code. Anything but `0` stops the release before a service changes.
+   The task first takes the Postgres advisory lock `migrations`; a migrate task started while another holds it
+   stops at once, changing nothing, with "FAILED: another migration run holds the migration lock; this run
+   changed nothing" and exit code 255. Each migration then runs and commits in a transaction of its own, so a
+   failure leaves `alembic_version` at the last migration that committed, with that migration's changes in
+   place, and the next release starts at the one that failed
+   ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)).
 6. It updates `api`, `worker`, `reader` and `web` to the new revisions, leaving their task counts as they are (the
    reader's, 0 or more, is the autoscaler's),
    and waits for `aws ecs wait services-stable`; the deployment circuit breaker rolls back a revision whose
