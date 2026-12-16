@@ -14,6 +14,11 @@ lost or repeated work:
   Once one email had gone, the release counted as sent and the people whose send had failed never got it. The 17
   December notes go out the first time the new worker starts, so this release needs them to reach every active HQ
   member exactly once.
+- **Storage errors** failed reads for good. botocore's `ClientError` and `BotoCoreError` are not `OSError`s (only
+  its two timeout errors are), so a document store that kept answering 503, throttled or could not be reached after
+  botocore's 5 tries was logged as "failed unexpectedly" and the read failed permanently: before the model call at
+  the document fetch, or after it at the write of the replies or the prompt record, which also lost a paid answer.
+  `exists` already raised the core `Unavailable`, which no read retried either.
 
 ## Decision
 
@@ -39,10 +44,25 @@ lost or repeated work:
   answer is lost after SES took it does the same. A person whose address keeps failing is tried again every hour
   until the send goes or the person is made inactive.
 
+### Storage errors are tried again like a model outage
+
+- `S3ObjectStore.put`, `get` (the body read included) and `exists` raise one error, `StoreUnavailable` (an
+  `Unavailable`, "the document store did not answer"), for every `BotoCoreError` and every `ClientError` except a
+  missing (404) or refused (403) object, judged by the HTTP status. Those two keep botocore's error and still fail a
+  read for good, since trying again cannot find or open the object. `exists` still answers False for a missing one.
+- The worker tries a read or a rule check that meets any `Unavailable` again, as it does a model outage
+  (`retry_delay`: 30 s, 2 min, 10 min within `AI_MAX_ATTEMPTS`), and records "A storage or network error stopped
+  the read." A read that fails after the model answered keeps the spend of that answer, as every failed read does.
+
 ## Consequences
 
 - Every active HQ member gets each release once, across restarts, failed sends and errors partway; the HQ
   Activity page shows who got it and when.
 
-Code: `backend/app/services/release_notes.py`.
-Tests: `backend/tests/api/test_release_notes_delivery.py`.
+- A few minutes of S3 trouble queue reads again instead of failing them, and a paid answer whose write failed is
+  read again rather than lost; its first spend stays counted.
+
+Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
+`backend/app/services/job_control.py`.
+Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
+`backend/tests/api/test_storage_errors.py`.

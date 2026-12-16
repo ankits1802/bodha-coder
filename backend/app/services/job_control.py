@@ -17,6 +17,7 @@ from app.codes.em import VisitRulesUnavailable
 from app.codes.icd import IcdReleaseUnavailable
 from app.core.config import MEGABYTE
 from app.core.db import is_lock_conflict
+from app.core.errors import Unavailable
 from app.core.model_prices import PriceBook
 from app.models import Analysis, AnalysisFailure, Note, utcnow
 from app.services.model_spend import add_unfinished_spend
@@ -77,7 +78,7 @@ def failure_reason(error: Exception) -> str:
         return TIMED_OUT_REASON
     if isinstance(error, PERMANENT_FAILURES + (ModelUnavailable,)) and str(error):
         return str(error)
-    if isinstance(error, OSError):
+    if isinstance(error, (OSError, Unavailable)):
         return STORAGE_REASON
     return f"{UNEXPECTED_REASON} ({type(error).__name__})."
 

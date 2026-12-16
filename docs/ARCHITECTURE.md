@@ -343,7 +343,7 @@ note (Clearinghouse claims, below):
 stateDiagram-v2
     [*] --> Queued: upload, watched folder, email or EHR pull
     Queued --> Reading: worker claims the analysis
-    Reading --> Reading: timeout, model outage or a lock another change held, analysis queued again in 30 s, 2 or 10 min; over the model quota or no free connection, queued again without spending an attempt
+    Reading --> Reading: timeout, model outage, storage that did not answer or a lock another change held, analysis queued again in 30 s, 2 or 10 min; over the model quota or no free connection, queued again without spending an attempt
     Reading --> Failed: permanent error or attempts used up
     Failed --> Queued: Retry
     Reading --> Ready: review stored and placed

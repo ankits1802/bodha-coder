@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any, Protocol
 
 import boto3
@@ -114,7 +116,24 @@ def provider_signature_key(practice_id: str, signature_id: str) -> str:
 
 DELETE_BATCH = 1000
 MISSING_OBJECT_CODES = ("404", "NoSuchKey", "NotFound")
+MISSING_OR_REFUSED = frozenset({403, 404})
 STORE_UNANSWERED = "the document store did not answer"
+
+
+class StoreUnavailable(Unavailable):
+    pass
+
+
+@contextmanager
+def store_errors() -> Iterator[None]:
+    try:
+        yield
+    except ClientError as error:
+        if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") in MISSING_OR_REFUSED:
+            raise
+        raise StoreUnavailable(STORE_UNANSWERED) from error
+    except BotoCoreError as error:
+        raise StoreUnavailable(STORE_UNANSWERED) from error
 
 
 class S3ObjectStore:
@@ -132,13 +151,15 @@ class S3ObjectStore:
 
     async def put(self, key: str, data: bytes, *, content_type: str) -> None:
         extra = {"ServerSideEncryption": self._encryption} if self._encryption else {}
-        await asyncio.to_thread(
-            self._client.put_object, Bucket=self._bucket, Key=key, Body=data, ContentType=content_type, **extra
-        )
+        with store_errors():
+            await asyncio.to_thread(
+                self._client.put_object, Bucket=self._bucket, Key=key, Body=data, ContentType=content_type, **extra
+            )
 
     async def get(self, key: str) -> bytes:
-        response = await asyncio.to_thread(self._client.get_object, Bucket=self._bucket, Key=key)
-        return await asyncio.to_thread(response["Body"].read)
+        with store_errors():
+            response = await asyncio.to_thread(self._client.get_object, Bucket=self._bucket, Key=key)
+            return await asyncio.to_thread(response["Body"].read)
 
     async def signed_url(self, key: str, *, seconds: int) -> str:
         return await asyncio.to_thread(
@@ -154,9 +175,9 @@ class S3ObjectStore:
         except ClientError as error:
             if error.response.get("Error", {}).get("Code") in MISSING_OBJECT_CODES:
                 return False
-            raise Unavailable(STORE_UNANSWERED) from error
+            raise StoreUnavailable(STORE_UNANSWERED) from error
         except BotoCoreError as error:
-            raise Unavailable(STORE_UNANSWERED) from error
+            raise StoreUnavailable(STORE_UNANSWERED) from error
         return True
 
     async def check_bucket(self) -> None:

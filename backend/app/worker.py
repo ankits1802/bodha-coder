@@ -29,6 +29,7 @@ from app.codes.icd import IcdCatalog, load_catalog
 from app.core.config import Settings, get_settings
 from app.core.db import SessionFactory, is_lock_conflict
 from app.core.error_reports import start_error_reports
+from app.core.errors import Unavailable
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
 from app.models import Analysis, Note
@@ -157,7 +158,7 @@ def classify_failure(
     if isinstance(error, PoolTimeout):
         logger.warning("analysis %s found no free database connection; it is read again", analysis_id)
         return Failure(reason, None, postpone_by=POOL_BUSY_DELAY)
-    if isinstance(error, (ModelUnavailable, TimeoutError, OSError)):
+    if isinstance(error, (ModelUnavailable, Unavailable, TimeoutError, OSError)):
         return Failure(reason, retry_delay(attempts, settings.ai_max_attempts))
     if isinstance(error, DBAPIError):
         return Failure(reason, _database_retry(analysis_id, error, attempts, settings))
