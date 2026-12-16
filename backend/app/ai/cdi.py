@@ -34,7 +34,7 @@ MAX_QUERY_OPTIONS = 4
 
 _PRIORITIES = ("High", "Medium", "Low")
 REFINED_PLAN_REFUSED = re.compile(
-    r"\b99\d{3}\b|\b[A-TV-Z]\d[0-9A-Z]\.[0-9A-Z]{1,4}\b|\$\s*\d|reimburs|level of service|billing level",
+    r"\b99\d{3}\b|\b[A-Z]\d[0-9A-Z]\.[0-9A-Z]{1,4}\b|\$\s*\d|reimburs|level of service|billing level",
     re.IGNORECASE,
 )
 

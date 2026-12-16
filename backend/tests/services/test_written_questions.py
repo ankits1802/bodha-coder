@@ -80,6 +80,13 @@ def test_sendable_wording_is_exactly_what_a_written_question_accepts():
     assert leading_reason("Document the plan.") is None
 
 
+def test_a_question_naming_a_u_category_diagnosis_code_is_refused_but_insulin_strengths_are_not():
+    assert leading_reason("Does U07.1 still apply after the negative test?") == NO_CODES
+    assert leading_reason("Is U099 the right condition?") == NO_CODES
+    assert not sendable("Please confirm U09.9 for the long COVID symptoms.")
+    assert leading_reason("Is she still taking U500 insulin before meals?") is None
+
+
 def test_wording_for_the_provider_also_leaves_out_levels_billing_and_audit_words_but_not_clinical_ones():
     assert plain_for_provider("A prescribed medication is not addressed in the plan")
     assert plain_for_provider("Please document the A1c level today.")
