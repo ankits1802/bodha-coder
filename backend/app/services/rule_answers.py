@@ -200,6 +200,7 @@ async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, rul
             "status": CHECK_QUEUED,
             "requested_at": now,
             "attempts": 0,
+            "refusals": 0,
         }
         for note_id, note in pending.items()
     ]

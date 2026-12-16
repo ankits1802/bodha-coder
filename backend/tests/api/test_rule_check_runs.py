@@ -143,8 +143,32 @@ async def test_a_check_that_meets_the_quota_waits_and_pauses_the_reads(harness, 
 
     assert pause.strikes == 1 and pause.remaining() > 0
     waiting = [check for check in await project_checks(project) if check.error]
-    assert [(check.status, check.attempts) for check in waiting] == [("queued", 1)]
+    assert [(check.status, check.attempts, check.refusals) for check in waiting] == [("queued", 0, 1)]
     assert waiting[0].requested_at > utcnow()
+
+
+async def test_a_check_refused_for_quota_keeps_its_attempts_and_fails_once_the_refusals_run_out(
+    harness, icd_catalog, text_model
+):
+    practice, project, _, _ = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
+    await harness.client.post(_checks(project), headers=practice.admin)
+    refused = [ModelRateLimited("quota", status=429), ModelRateLimited("quota", status=429)]
+    deps = checking_deps(harness, icd_catalog, *refused)
+    settings = get_settings().model_copy(update={"ai_quota_refusals": 2})
+
+    assert await check_one(deps, settings, pause=RateLimitPause()) is True
+    [postponed] = [check for check in await project_checks(project) if check.error]
+    assert (postponed.status, postponed.attempts, postponed.refusals) == ("queued", 0, 1)
+    async with SessionFactory() as db:
+        due = update(AuditRuleCheck).where(AuditRuleCheck.id == postponed.id)
+        await db.execute(due.values(requested_at=utcnow() - timedelta(days=1)))
+        await db.commit()
+
+    assert await check_one(deps, settings, pause=RateLimitPause()) is True
+
+    [ended] = [check for check in await project_checks(project) if check.id == postponed.id]
+    assert (ended.status, ended.attempts, ended.refusals) == ("failed", 1, 1)
+    assert len(deps.client.calls) == 2
 
 
 async def test_the_estimate_follows_the_recorded_spend_of_answered_checks(harness, icd_catalog, text_model):

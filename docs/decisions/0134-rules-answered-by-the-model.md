@@ -66,8 +66,8 @@ patterns over the note text, which the owner's rule forbids.
   `RULE_CHECK_PROMPT_VERSION` 2026.12.1 and the prompt's SHA-256 are kept on the row. Quotes are checked as in a
   read. Under the project's rules lock the answers are stored and the hits worked out again; a note voided or read
   again meanwhile is `skipped`, its spend kept.
-- **Failures.** As a read's: a quota refusal postpones the check without spending an attempt (up to
-  `AI_QUOTA_REFUSALS`) and shares the reads' pause; another error retries after `retry_delay` up to
+- **Failures.** As a read's: a quota refusal postpones the check and gives back its attempt, counting it in the
+  check's `refusals` instead; the refusal that would reach `AI_QUOTA_REFUSALS` fails it. It shares the reads' pause; another error retries after `retry_delay` up to
   `AI_MAX_ATTEMPTS`, then `failed`, and the note is offered again by the next estimate. A check left running by a
   stopped worker goes back to the queue with the stale reads (`rule_check_runs.recover_stale_checks`).
 - **Spend.** Model, tokens, `cost_microusd` and the price snapshot are written on the check row, priced as reads
@@ -117,7 +117,7 @@ review of systems and the exam under their headings ("ROS:", "Review of systems:
 ## Data
 
 - Migration 0055 (after 0053; 0056 follows): `audit_rule_checks` (practice, project, note, run, rule ids, who,
-  status `queued`, `running`, `answered`, `skipped` or `failed`, attempts, times, error, model, prompt version and
+  status `queued`, `running`, `answered`, `skipped` or `failed`, attempts, quota refusals, times, error, model, prompt version and
   SHA-256, tokens, cost, price snapshot, the answer as kept) and `audit_rule_answers` (unique on rule and note;
   `CASCADE` from the rule; exactly one of `analysis_id` and `check_id`). Inserts are held to the project's practice
   by `bodha_rule_in_project()` and `bodha_hit_in_project()`. The runtime role may update only a check's run columns

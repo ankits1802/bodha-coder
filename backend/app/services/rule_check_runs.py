@@ -157,9 +157,16 @@ async def fail_check(
         return
     check = await db.get_one(AuditRuleCheck, check_id, populate_existing=True)
     add_check_spend(check, failure.spent, prices)
-    postpone = failure.postpone_by if check.attempts < failure.most_postpones else None
-    _end_attempt(check, failure.reason, postpone or failure.retry_in)
+    if failure.postpone_by is not None and check.refusals + 1 < failure.most_postpones:
+        _postpone(check, failure.reason, failure.postpone_by)
+    else:
+        _end_attempt(check, failure.reason, failure.retry_in)
     await db.commit()
+
+
+def _postpone(check: AuditRuleCheck, reason: str, retry_in: timedelta) -> None:
+    check.refusals, check.attempts = check.refusals + 1, max(0, check.attempts - 1)
+    _end_attempt(check, reason, retry_in)
 
 
 def _end_attempt(check: AuditRuleCheck, reason: str, retry_in: timedelta | None) -> None:
