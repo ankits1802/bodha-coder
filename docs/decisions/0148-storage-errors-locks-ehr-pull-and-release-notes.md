@@ -32,6 +32,9 @@ too long, or left patient documents behind:
   shared jobs, the morning's daily rounds among them, ran in one slot for as long as the pass lasted. Practices were
   taken in the order they were created, so a long pass always served the same ones first, and a run an unexpected
   error stopped was never finished.
+- **The watched folder's history.** Every minute the intake poll listed every key under each practice's inbox,
+  `processed/` and `rejected/` included, which hold every file intake ever kept or refused, and then dropped those
+  keys. The listing grew with the practice's history, page after page of S3 requests each minute.
 - **Note PDFs in the browser cache.** "Open PDF" (note review and the provider's request page) opens a signed S3
   link in a new tab. S3 sent no `Cache-Control`, so the browser could keep the PDF and show it again from its cache
   after the link expired and the person signed out, on a shared computer. Every PDF the API serves itself is
@@ -113,6 +116,14 @@ too long, or left patient documents behind:
   only the project's rules lock. `test_project_lock_order.py` checks that a close and a practice rule's approval,
   rewording and removal lock the project before they write the access log.
 
+### The intake poll lists only where files arrive
+
+- `ListingStore.list_level(prefix)` lists one level, with `Delimiter="/"`: the files directly under the prefix and
+  its folders. `intake_inbox.arrival_keys` lists the inbox that way, then lists each folder in it except
+  `processed/` and `rejected/` in full. Provider folders hold only files that wait, so the poll's listing follows
+  the work waiting, not the practice's history. Loose files at the inbox's top are still found and refused with
+  the layout reason.
+
 ### Note links tell the browser to keep no copy
 
 - `S3ObjectStore.signed_url` asks S3 to answer `Cache-Control: no-store, private` (`ResponseCacheControl`) beside
@@ -122,17 +133,21 @@ too long, or left patient documents behind:
 
 - Every active HQ member gets each release once, across restarts, failed sends and errors partway; the HQ
   Activity page shows who got it and when.
-
 - A few minutes of S3 trouble queue reads again instead of failing them, and a paid answer whose write failed is
   read again rather than lost; its first spend stays counted.
 - The final save of a read in a large audit no longer holds the project's rules lock while S3 answers.
 - However many practices pull from an EHR, the other shared jobs wait for the pull at most about 12 minutes, and
   every practice is pulled in turn.
+- A practice's intake poll lists the files waiting in its inbox, however many files it kept or refused before.
+- The browser keeps no copy of a note PDF opened from a signed link.
+- A bulk audit project's close and a practice rule change at the same moment wait for each other in one order.
 
 Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
 `backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`,
-`backend/app/services/ehr_pull.py`.
+`backend/app/services/ehr_pull.py`, `backend/app/adapters/object_listing.py`, `backend/app/services/intake_inbox.py`,
+`backend/app/services/intake_arrivals.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
 `backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`,
-`backend/tests/api/test_project_lock_order.py`.
+`backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`,
+`backend/tests/adapters/test_object_listing.py`.

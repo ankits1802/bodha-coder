@@ -4,7 +4,7 @@ import boto3
 import pytest
 from botocore.stub import Stubber
 
-from app.adapters.object_listing import S3ListingStore, StoredObject
+from app.adapters.object_listing import Level, S3ListingStore, StoredObject
 from app.core.config import get_settings
 
 BUCKET = "bodha-test"
@@ -56,6 +56,24 @@ async def test_folders_are_the_common_prefixes_under_a_folder():
         )
         assert await _store(client).list_folders("practices/") == ["practices/p-1/", "practices/p-2/"]
         stub.assert_no_pending_responses()
+
+
+async def test_one_level_holds_the_files_and_the_folders_right_under_a_folder():
+    client = _client()
+    inbox = f"{PREFIX}inbox/"
+    with Stubber(client) as stub:
+        stub.add_response(
+            "list_objects_v2",
+            {
+                "Contents": [{"Key": f"{inbox}loose.pdf", "LastModified": FIRST}],
+                "CommonPrefixes": [{"Prefix": f"{inbox}varga/"}, {"Prefix": f"{inbox}processed/"}],
+                "IsTruncated": False,
+            },
+            {"Bucket": BUCKET, "Prefix": inbox, "Delimiter": "/"},
+        )
+        level = await _store(client).list_level(inbox)
+        stub.assert_no_pending_responses()
+    assert level == Level((f"{inbox}loose.pdf",), (f"{inbox}processed/", f"{inbox}varga/"))
 
 
 @pytest.mark.parametrize("prefix", ["", "/", "practices"])

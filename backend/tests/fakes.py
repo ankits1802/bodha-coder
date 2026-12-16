@@ -26,6 +26,7 @@ from app.adapters.billing_contract import (
     WebhookRefused,
 )
 from app.adapters.mail_headers import MailSender
+from app.adapters.object_listing import Level
 from app.adapters.oidc import ProviderIdentity
 from app.adapters.oidc_providers import IdentityRefused, provider_label
 from app.adapters.sftp import LinkRefused, RemoteFile, SftpTarget
@@ -112,6 +113,10 @@ class FakeStore:
 class FakeListingStore(FakeStore):
     async def list_keys(self, prefix: str) -> list[str]:
         return sorted(key for key in self.objects if key.startswith(prefix))
+
+    async def list_level(self, prefix: str) -> Level:
+        below = sorted({key[len(prefix) :].partition("/")[:2] for key in self.objects if key.startswith(prefix)})
+        return Level(*(tuple(prefix + name + end for name, end in below if end == kind) for kind in ("", "/")))
 
 
 @dataclass
