@@ -3,9 +3,11 @@ import json
 import pytest
 from google.genai import _transformers
 
+from app.ai.audit import AuditWithRuleChecks
 from app.ai.bundle import _PART_TYPES, bundle_schema
 from app.ai.rule_drafts import draft_schema
-from app.ai.schema import without_bounds
+from app.ai.rule_questions import RuleCheckAnswer
+from app.ai.schema import gemini_schema, without_bounds
 from app.ai.signature_check import SIGNATURE_CHECK_SCHEMA
 
 
@@ -16,6 +18,8 @@ class DeveloperApi:
 FORMATS = {
     "rule draft": draft_schema(),
     "note reading with every part": bundle_schema(list(_PART_TYPES)),
+    "note reading that asks rule questions": bundle_schema(list(_PART_TYPES), audit=AuditWithRuleChecks),
+    "rule check": without_bounds(gemini_schema(RuleCheckAnswer)),
     "signature check": SIGNATURE_CHECK_SCHEMA,
 }
 

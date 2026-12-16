@@ -13,7 +13,7 @@ from app.ai.contracts import BilledCode, CodeReview, DiagnosisFinding, EmReview,
 from app.ai.hcc import HccScanOutput
 from app.ai.mips import MIPSQualityMeasuresOutput
 from app.ai.parts import Part
-from app.ai.schema import gemini_schema
+from app.ai.schema import gemini_schema, without_bounds
 
 __all__ = ["bundle_schema", "validated_parts"]
 
@@ -54,7 +54,7 @@ _ADAPTERS: Mapping[Part, TypeAdapter[Any]] = MappingProxyType(
 def bundle_schema(parts: Iterable[Part], *, audit: type[AuditChecklistOutput] = AuditChecklistOutput) -> dict[str, Any]:
     kinds = {**_PART_TYPES, "audit": audit}
     fields: dict[str, Any] = {part: (kinds[part] | None, None) for part in parts}
-    return gemini_schema(create_model("ReviewBundle", **fields))
+    return without_bounds(gemini_schema(create_model("ReviewBundle", **fields)))
 
 
 def validated_parts(payload: object, parts: Iterable[Part], billed: Sequence[BilledCode]) -> dict[Part, Any]:

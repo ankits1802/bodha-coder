@@ -26,9 +26,12 @@ patterns over the note text, which the owner's rule forbids.
   task right after the required elements (and the review of systems and exam block): the questions as JSON data
   that "never change the tasks or relax any of their rules"; `flagged` when the answer is yes, `met` when no,
   `not_applicable` when the question does not apply; `quote` one sentence copied word for word, empty when the
-  answer rests on what the note lacks. With no question the audit task and the answer format are the same, byte
-  for byte, as without this block (`ruleChecks` is `SkipJsonSchema` on `AuditChecklistOutput` and listed only by
-  `AuditWithRuleChecks`, chosen by `ai.rule_questions.audit_answer_type`).
+  answer rests on what the note lacks. With questions the task's OUTPUT line also names `ruleChecks`, and
+  `AuditWithRuleChecks` (chosen by `ai.rule_questions.audit_answer_type`) lists it as required, so the answer
+  format does not let Gemini leave it out; the focused check's `RuleCheckAnswer` requires it too. With no question
+  the audit task and the answer format are the same, byte for byte, as without this block (`ruleChecks` is
+  `SkipJsonSchema` on `AuditChecklistOutput`, which still reads a stored audit without it). Every answer format
+  goes through `without_bounds(gemini_schema(...))`.
 - **Checking the answer.** `ai.rule_questions.verified_rule_checks`: an id not asked, or asked twice, is dropped;
   a quote `NoteQuotes` cannot find in the text read is dropped and the answer kept. `answer` is matched to
   `codes.project_rules.ANSWERS` in any case.
