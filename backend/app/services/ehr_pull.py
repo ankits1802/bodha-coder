@@ -34,6 +34,7 @@ __all__ = [
     "MAX_DOCUMENTS",
     "MAX_PAGES",
     "PAGE_SIZE",
+    "PASS_SECONDS",
     "PULL_EVERY",
     "RUN_SECONDS",
     "SETTLE",
@@ -52,6 +53,8 @@ PAGE_SIZE = 50
 MAX_PAGES = 200
 MAX_DOCUMENTS = 200
 RUN_SECONDS = 600
+PASS_SECONDS = 120
+NEVER_PULLED = datetime.min.replace(tzinfo=UTC)
 CURSOR_CANDIDATES = 50
 FALLBACK_REASON = "server_error"
 KEY_REASON = "no_key"
@@ -108,13 +111,19 @@ class Window:
     seen: set[tuple[str, str]] = field(default_factory=set)
 
 
-async def poll_ehr_connections(db: AsyncSession, store: ObjectStore, http: OutboundHttp, now: datetime) -> int:
+async def poll_ehr_connections(
+    db: AsyncSession, store: ObjectStore, http: OutboundHttp, now: datetime, *, seconds: float = PASS_SECONDS
+) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
     if not ehr_ready():
         return 0
-    accepted = 0
-    for practice_id in await _due_practices(db, now):
+    accepted, ends = 0, time.monotonic() + seconds
+    due = await _due_practices(db, now)
+    for done, practice_id in enumerate(due):
+        if done and time.monotonic() >= ends:
+            logger.info("EHR pull pass ended after %d of %d practices; the rest go first next time", done, len(due))
+            break
         try:
             accepted += await _locked_pull(db, store, http, practice_id, now)
         except Exception:
@@ -143,6 +152,10 @@ async def pull_practice(
     except EhrKeyUnavailable:
         await db.rollback()
         ending = Ending("failed", KEY_REASON)
+    except Exception:
+        await db.rollback()
+        await _finish(db, run_id, Ending("failed", FALLBACK_REASON), tally)
+        raise
     await _finish(db, run_id, ending, tally)
     return tally.accepted
 
@@ -284,11 +297,12 @@ async def _due_practices(db: AsyncSession, now: datetime) -> list[str]:
         select(EhrPullRun.practice_id, func.max(EhrPullRun.created_at)).group_by(EhrPullRun.practice_id)
     )
     started = dict(last.tuples().all())
-    return [
+    due = [
         practice.id
         for practice in practices
         if accepts_intake(practice, now) and (practice.id not in started or started[practice.id] <= now - PULL_EVERY)
     ]
+    return sorted(due, key=lambda practice_id: started.get(practice_id, NEVER_PULLED))
 
 
 async def _directory(db: AsyncSession, practice: Practice, now: datetime) -> Directory:

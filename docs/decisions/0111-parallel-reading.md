@@ -266,6 +266,9 @@ A review of this record on 13 December found the following. Each is fixed with a
   three shared slots, which makes 9 connections and so needs the default pool (the api's too) and the worker's task
   pool raised before the release. Test: `tests/services/test_job_slots.py` holds every shared slot and shows the
   three still run.
+  Amended by [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) (2026-12-17): an EHR pull pass pulled
+  every due practice in turn, up to 10 minutes each, in one slot; it now starts no practice after two minutes, so it
+  holds its slot for at most two minutes plus one run.
 - **At most two large scans are read at once in a process.** Measured on 13 December with pypdf 7.1.1 and Python
   3.14 (`tracemalloc`, a synthetic 48-page scan of 38.9 MB): counting its pages peaks at 40 MB beyond the file,
   reading the text of every page at 41 MB, and a request body with the PDF inline in base64 at 182 MB. A 9.7 MB scan

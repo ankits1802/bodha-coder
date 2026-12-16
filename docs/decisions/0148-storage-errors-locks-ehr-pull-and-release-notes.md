@@ -2,7 +2,7 @@
 
 Date: 2026-12-17
 
-Amends [0085](0085-release-notes-to-hq.md).
+Amends [0085](0085-release-notes-to-hq.md) and [0111](0111-parallel-reading.md).
 
 ## Context
 
@@ -26,6 +26,11 @@ lost or repeated work:
   after it); an earlier change of this release fixed those (`file_reads.read_files` commits before it asks the
   model, noted on [0135](0135-gemini-reads-upload-fields.md) and tested by
   `test_a_note_read_holds_no_transaction_or_connection_while_its_fields_are_read`).
+- **The EHR pull's slot.** A pass pulled every due practice one after another, each run allowed 10 minutes, in one
+  of the two shared job slots ([0111](0111-parallel-reading.md)), so with several practices due the fifteen other
+  shared jobs, the morning's daily rounds among them, ran in one slot for as long as the pass lasted. Practices were
+  taken in the order they were created, so a long pass always served the same ones first, and a run an unexpected
+  error stopped was never finished.
 
 ## Decision
 
@@ -77,6 +82,19 @@ lost or repeated work:
   so a timeout short enough to help would end long jobs' locks; the database parameter group also belongs to the
   infrastructure, not to this change.
 
+### The EHR pull shares its slot for one run at most
+
+- A slot of its own was not possible: the worker's pool holds exactly the 7 connections `JOB_CONNECTIONS` counts
+  ([0111](0111-parallel-reading.md) rejected 9), and a third shared slot or an own slot needs that pool, its
+  defaults and the infrastructure raised together.
+- Instead a pass takes the due practices longest waiting first (never pulled before any other, by the start of
+  their last run, ties in the order created), always pulls the first, and starts no further practice once it has run
+  `PASS_SECONDS` (2 minutes). It holds the slot for at most those 2 minutes plus one run, which keeps its 10 minutes,
+  so a run stopped by time still says "Stopped after 10 minutes". The practices it left go first in the next pass,
+  a minute later.
+- A run an unexpected error stops is finished as `failed` with `server_error` ("EHR error" on the EHR panel), the
+  reason the pull already gives a failure it cannot name, and the error is raised on so the pass logs it.
+
 ## Consequences
 
 - Every active HQ member gets each release once, across restarts, failed sends and errors partway; the HQ
@@ -85,8 +103,12 @@ lost or repeated work:
 - A few minutes of S3 trouble queue reads again instead of failing them, and a paid answer whose write failed is
   read again rather than lost; its first spend stays counted.
 - The final save of a read in a large audit no longer holds the project's rules lock while S3 answers.
+- However many practices pull from an EHR, the other shared jobs wait for the pull at most about 12 minutes, and
+  every practice is pulled in turn.
 
 Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
-`backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`.
+`backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`,
+`backend/app/services/ehr_pull.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
-`backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`.
+`backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
+`backend/tests/api/test_ehr_pass.py`.
