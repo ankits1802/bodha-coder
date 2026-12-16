@@ -92,6 +92,18 @@ def test_an_npi_of_one_provider_and_the_id_of_another_is_never_trusted():
     assert "provider" in found.to_check
 
 
+def test_a_listed_provider_whose_stated_npi_is_not_the_one_on_file_is_only_a_suggestion():
+    other_npi = matched(
+        {"provider": {"id": "p-varga", "npi": "1003000126", "quote": "Provider: Elena Varga, MD"}},
+        page=f"{PAGE}\nNPI 1003000126",
+    )
+    none_on_file = matched({"provider": {"id": "p-haddad", "npi": "1003000126", "quote": "signed: Omar Haddad, DO"}})
+
+    assert (other_npi.provider.value, other_npi.provider.confidence) == ("p-varga", MODEL_ONLY)
+    assert (none_on_file.provider.value, none_on_file.provider.confidence) == ("p-haddad", MODEL_ONLY)
+    assert "provider" in other_npi.to_check and "provider" in none_on_file.to_check
+
+
 def test_a_date_quoted_from_the_page_is_trusted_more_than_one_from_the_file_name():
     on_page = matched({"serviceDate": {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"}})
     in_name = matched({"serviceDate": {"date": "2026-11-24", "quote": "2026-11-24"}}, page="Assessment and plan.")
@@ -105,6 +117,20 @@ def test_a_date_without_a_found_quote_is_only_a_suggestion():
 
     assert (found.service_date.value, found.service_date.confidence) == (date(2026, 11, 24), MODEL_ONLY)
     assert "service_date" in found.to_check
+
+
+def test_a_date_whose_quote_lacks_its_year_or_its_day_is_only_a_suggestion():
+    page = f"{PAGE}\nFollow-up: 11/25/2026\nVisit date: November 24th, 2026\nSeen 11/24"
+    other_day = matched({"serviceDate": {"date": "2026-11-24", "quote": "Follow-up: 11/25/2026"}}, page=page)
+    no_year = matched({"serviceDate": {"date": "2026-11-24", "quote": "Seen 11/24"}}, page=page)
+    written_out = matched(
+        {"serviceDate": {"date": "2026-11-24", "quote": "Visit date: November 24th, 2026"}}, page=page
+    )
+
+    assert (other_day.service_date.value, other_day.service_date.confidence) == (date(2026, 11, 24), MODEL_ONLY)
+    assert (no_year.service_date.value, no_year.service_date.confidence) == (date(2026, 11, 24), MODEL_ONLY)
+    assert "service_date" in other_day.to_check and "service_date" in no_year.to_check
+    assert (written_out.service_date.value, written_out.service_date.confidence) == (date(2026, 11, 24), 0.95)
 
 
 def test_a_date_that_does_not_parse_is_no_date():
@@ -221,13 +247,37 @@ def test_a_code_outside_the_cpt_catalogue_and_a_procedure_modifier_are_dropped()
     answer = answered(
         {
             "billedCodes": [
-                {"code": "99999", "quote": "CPT coded - 99213-25"},
-                {"code": "93000", "modifiers": ["59"], "quote": "CPT coded - 99213-25"},
+                {"code": "99999", "quote": "Code 99999"},
+                {"code": "93000", "modifiers": ["59"], "quote": "EKG 93000-59"},
             ]
-        }
+        },
+        page=f"{PAGE}\nCode 99999\nEKG 93000-59",
     )
 
-    assert stated_codes(answer) == (WrittenCode("93000", (), "CPT coded - 99213-25"),)
+    assert stated_codes(answer) == (WrittenCode("93000", (), "EKG 93000-59"),)
+
+
+def test_a_code_whose_quote_does_not_hold_it_is_neither_stated_nor_named():
+    answer = answered(
+        {
+            "billedCodes": [
+                {"code": "99215", "quote": "CPT coded - 99213-25"},
+                {"code": "99212", "quote": "QUILL ADA"},
+                {"code": "99213", "quote": "CPT coded - 99213-25"},
+            ]
+        },
+        name="2026-11-24 - QUILL ADA - 99212 - Progress.pdf",
+    )
+
+    assert stated_codes(answer) == (WrittenCode("99213", (), "CPT coded - 99213-25"),)
+    assert named_codes(answer) == ()
+    assert note_visit_code(answer) == Code("99213", "CPT")
+
+
+def test_a_code_inside_a_longer_number_of_the_file_name_is_not_named():
+    answer = answered({"billedCodes": [{"code": "99214", "quote": "992145"}]}, name="2026-11-24 - 992145 - Visit.pdf")
+
+    assert (answer.billedCodes[0].found, named_codes(answer)) == ("name", ())
 
 
 def test_the_codes_in_the_file_name_are_joined_once_each():

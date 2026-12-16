@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from string import digits
 
 from app.ai.file_fields import (
     IN_NAME,
@@ -16,6 +17,7 @@ from app.ai.file_fields import (
 )
 from app.codes.billing_codes import Code, is_known_cpt
 from app.codes.note_codes import WrittenCode, visit_code_of, visit_modifiers
+from app.core.quotes import folded_words
 
 __all__ = [
     "CHECK_BELOW",
@@ -129,11 +131,11 @@ def parsed_day(text: str) -> date | None:
 
 
 def stated_codes(answer: FileFieldsAnswer | None) -> tuple[WrittenCode, ...]:
-    return _codes(answer, lambda item: item.found == ON_PAGE)
+    return _codes(answer, lambda item: item.found == ON_PAGE and _quotes_code(item))
 
 
 def named_codes(answer: FileFieldsAnswer | None) -> tuple[WrittenCode, ...]:
-    return _codes(answer, lambda item: item.named)
+    return _codes(answer, lambda item: item.named and _quotes_code(item))
 
 
 def named_codes_text(answer: FileFieldsAnswer | None) -> str | None:
@@ -150,7 +152,7 @@ def _provider(found: ProviderAnswer, providers: Sequence[ProviderRef]) -> Matche
     by_npi = _by_npi(found, providers)
     if by_npi is not None and (listed is None or listed.id == by_npi.id):
         return Matched(by_npi.id, NPI_MATCH)
-    if listed is not None and by_npi is None and found.quoted:
+    if listed is not None and by_npi is None and found.quoted and not _npi_differs(found, listed):
         return Matched(listed.id, LISTED_PROVIDER)
     chosen = by_npi or listed
     return Matched(chosen.id, MODEL_ONLY) if chosen is not None else NOTHING
@@ -163,12 +165,19 @@ def _by_npi(found: ProviderAnswer, providers: Sequence[ProviderRef]) -> Provider
     return next((item for item in providers if item.npi == npi), None)
 
 
+def _npi_differs(found: ProviderAnswer, listed: ProviderRef) -> bool:
+    npi = found.npi.strip()
+    return bool(npi) and npi != (listed.npi or "").strip()
+
+
 def _service_date(found: DateAnswer, today: date) -> Matched[date]:
     day = parsed_day(found.date)
     if day is None or day > today:
         return NOTHING
     if found.disagrees:
         return Matched(day, DATES_DISAGREE)
+    if not _quotes_day(found.quote, day):
+        return Matched(day, MODEL_ONLY)
     if found.found == ON_PAGE:
         return Matched(day, DATE_ON_PAGE)
     return Matched(day, DATE_IN_NAME if found.found == IN_NAME else MODEL_ONLY)
@@ -194,6 +203,20 @@ def _patient(found: PatientAnswer) -> Matched[str]:
 def _birth_date(found: PatientAnswer, today: date) -> date | None:
     day = parsed_day(found.birthDate)
     return day if day is not None and day <= today and found.quoted else None
+
+
+def _quotes_day(quote: str, day: date) -> bool:
+    words = folded_words(quote)
+    numbers = {int(lead) for word in words if (lead := _leading_digits(word))}
+    return f"{day.year:04d}" in words and day.day in numbers
+
+
+def _leading_digits(word: str) -> str:
+    return word[: len(word) - len(word.lstrip(digits))]
+
+
+def _quotes_code(item: CodeAnswer) -> bool:
+    return item.code.strip().casefold() in folded_words(item.quote)
 
 
 def _codes(answer: FileFieldsAnswer | None, kept: Callable[[CodeAnswer], bool]) -> tuple[WrittenCode, ...]:
