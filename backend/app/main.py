@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -78,6 +79,21 @@ from app.core.logging import RequestLog, configure_logging
 
 configure_logging()
 NO_STORE = "no-store"
+API_DOCS_PATH = "/api/docs"
+API_SCHEMA_PATH = "/api/openapi.json"
+DOCS_ENVIRONMENTS = ("development",)
+
+
+@dataclass(frozen=True)
+class ApiDocs:
+    page: str | None
+    schema: str | None
+
+
+def api_docs(environment: str) -> ApiDocs:
+    if environment in DOCS_ENVIRONMENTS:
+        return ApiDocs(API_DOCS_PATH, API_SCHEMA_PATH)
+    return ApiDocs(None, None)
 
 
 @asynccontextmanager
@@ -106,9 +122,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.file_model.aclose()
 
 
-app = FastAPI(
-    title="Bodha Assure", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
-)
+docs = api_docs(get_settings().app_environment)
+app = FastAPI(title="Bodha Assure", lifespan=lifespan, docs_url=docs.page, redoc_url=None, openapi_url=docs.schema)
 
 for module in (
     health,
