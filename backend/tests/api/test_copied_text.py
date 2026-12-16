@@ -41,6 +41,7 @@ COPIED = "/api/compliance/copied-text"
 REPEAT_SETTINGS = "/api/practice/repeat-visits"
 SHORT_WINDOWS = [{"visits": 4, "days": 7}, {"visits": 6, "days": 30}]
 LONG_WINDOWS = [*SHORT_WINDOWS, {"visits": 10, "days": 120}]
+EDGE_DAY = date(2026, 11, 23)
 SPREAD_VISITS = {
     "A": (date(2026, 9, 1), "Ana Diaz"),
     "B": (date(2026, 10, 20), "Ben Cole"),
@@ -363,3 +364,27 @@ async def test_a_longer_repeat_visit_window_lengthens_the_copied_text_window_for
     assert (window, pattern["notes"], pattern["patients"], pattern["first_date"]) == (60, 3, 3, "2026-10-20")
     kept = _copied(await _note_detail(harness, practice, ids["D"]))["same_passage"]
     assert (kept["detail"]["patients"], kept["detail"]["window_days"]) == (4, 120)
+
+
+async def _spread_from(harness, icd_catalog, first_day: date) -> dict:
+    practice = await practice_with_provider(harness)
+    assert await _windows(harness, practice, SHORT_WINDOWS) == 60
+    visits = {"A": (first_day, "Ana Diaz"), "B": (date(2026, 10, 20), "Ben Cole"), "D": (EDGE_DAY, "Dan Ruiz")}
+    for marker, (day, patient) in visits.items():
+        await upload_batch(harness, practice, practice.provider_id, day, [_note(marker, day, patient)])
+        await _read(harness, icd_catalog, 1)
+    last = (await note_ids_by_file(harness, practice))[_note("D", EDGE_DAY, "Dan Ruiz").name]
+    return _copied(await _note_detail(harness, practice, last))
+
+
+async def test_the_window_counts_a_visit_on_its_first_day(harness, icd_catalog):
+    copied = await _spread_from(harness, icd_catalog, EDGE_DAY - timedelta(days=60))
+
+    detail = copied["same_passage"]["detail"]
+    assert (detail["notes"], detail["patients"], detail["since"]) == (3, 3, "2026-09-24")
+
+
+async def test_the_window_leaves_out_a_visit_the_day_before_it_starts(harness, icd_catalog):
+    copied = await _spread_from(harness, icd_catalog, EDGE_DAY - timedelta(days=61))
+
+    assert "same_passage" not in copied
