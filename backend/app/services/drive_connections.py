@@ -11,7 +11,7 @@ from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import DriveConsentAgain, DriveNotConnected, Invalid, Unavailable
 from app.core.secret_box import SecretBox
-from app.models import utcnow
+from app.models import ACCESS_DETAIL_LENGTH, utcnow
 from app.models.drive import DISCONNECTED, DRIVE_SCOPE_LENGTH, REFUSED, REPLACED, DriveConnection
 from app.services.audit_log import record_access
 
@@ -90,7 +90,7 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
         last_used_at=utcnow(),
     )
     db.add(connection)
-    record_access(db, actor, DRIVE_CONNECTED, detail=account.email)
+    record_access(db, actor, DRIVE_CONNECTED, detail=account.email[:ACCESS_DETAIL_LENGTH])
     await db.commit()
     return _view(connection)
 
@@ -122,10 +122,11 @@ async def disconnect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuth
     connection = await _live(db, actor)
     if connection is None or connection.sealed_refresh_token is None:
         return _view(None)
-    if not await _shared(db, connection):
-        await authorizer.revoke(box.open(connection.sealed_refresh_token))
+    token = _opened(box, connection.sealed_refresh_token)
+    if token is not None and not await _shared(db, connection):
+        await authorizer.revoke(token)
     _end(connection, DISCONNECTED)
-    record_access(db, actor, DRIVE_DISCONNECTED, detail=connection.google_email)
+    record_access(db, actor, DRIVE_DISCONNECTED, detail=connection.google_email[:ACCESS_DETAIL_LENGTH])
     await db.commit()
     return _view(None)
 
@@ -135,6 +136,13 @@ def _ready(authorizer: DriveAuthorizer) -> SecretBox:
     if not authorizer.enabled or not box.ready:
         raise Unavailable(NOT_SET_UP)
     return box
+
+
+def _opened(box: SecretBox, sealed: str) -> str | None:
+    try:
+        return box.open(sealed)
+    except DriveKeyUnavailable:
+        return None
 
 
 def _view(connection: DriveConnection | None) -> dict[str, Any]:
@@ -191,5 +199,5 @@ def _still_live(connection: DriveConnection) -> Update:
 async def _refused(db: AsyncSession, actor: Actor, connection: DriveConnection) -> None:
     ended = _still_live(connection).values(revoked_at=utcnow(), revoked_reason=REFUSED, sealed_refresh_token=None)
     await db.execute(ended)
-    record_access(db, actor, DRIVE_REFUSED, detail=connection.google_email)
+    record_access(db, actor, DRIVE_REFUSED, detail=connection.google_email[:ACCESS_DETAIL_LENGTH])
     await db.commit()

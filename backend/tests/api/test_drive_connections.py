@@ -150,6 +150,18 @@ async def test_disconnecting_one_practice_leaves_the_grant_another_practice_stil
     assert live == {both.lakeside.id}
 
 
+async def test_a_token_no_key_can_open_is_still_disconnected(harness, drive, monkeypatch):
+    practice = await practice_with_provider(harness)
+    await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
+    monkeypatch.setattr(get_settings(), "drive_token_encryption_key", Fernet.generate_key().decode())
+
+    answer = await harness.client.delete(CONNECTION, headers=practice.admin)
+
+    assert (answer.status_code, answer.json(), drive.revoked) == (200, DISCONNECTED, [])
+    [row] = await connections()
+    assert row.revoked_reason == "disconnected"
+
+
 async def test_connecting_again_replaces_the_live_connection(harness, drive):
     practice = await practice_with_provider(harness)
     await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
