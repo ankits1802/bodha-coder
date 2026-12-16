@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,12 +13,12 @@ from app.core.db import exclusive_job
 from app.core.errors import Unavailable
 from app.models import HQ_REALM, Activity, User
 from app.services.audit_log import record_activity
+from app.services.mail_ledger import mail_before_stopping, mailed_to, record_mailed
 
 __all__ = [
     "LOCK_PREFIX",
     "MAILED",
     "NOTES_DIR",
-    "RECIPIENT_FIELD",
     "SENT",
     "ReleaseNotes",
     "parse_notes",
@@ -33,7 +31,6 @@ NOTES_DIR = Path(__file__).resolve().parent.parent / "release_notes"
 NOTES_SUFFIX = ".txt"
 SENT = "release notes sent"
 MAILED = "release notes mailed"
-RECIPIENT_FIELD = "recipient"
 ACTIVE = "active"
 LOCK_PREFIX = "release-notes:"
 
@@ -78,12 +75,12 @@ async def _announce(db: AsyncSession, messenger: Messenger, note: ReleaseNotes) 
         await db.rollback()
         return 0
     people = await _hq_people(db)
-    mailed = await _mailed(db, note.release)
+    mailed = await mailed_to(db, MAILED, practice_id=None, detail=note.release)
     await db.commit()
     waiting = [person for person in people if person.id not in mailed]
     sent = 0
     for person in waiting:
-        sent += await _mail_before_stopping(db, messenger, note, person)
+        sent += await mail_before_stopping(_mail(db, messenger, note, person), label=f"release notes {note.release}")
     if people and sent == len(waiting):
         record_activity(db, None, SENT, practice_id=None, detail=f"{note.release}: {len(people)} of {len(people)}")
         await db.commit()
@@ -102,38 +99,12 @@ async def _hq_people(db: AsyncSession) -> list[Recipient]:
     return [Recipient(user_id, email) for user_id, email in (await db.execute(query)).all()]
 
 
-async def _mailed(db: AsyncSession, release: str) -> set[str]:
-    rows = await db.scalars(
-        select(Activity.changes).where(
-            Activity.practice_id.is_(None), Activity.action == MAILED, Activity.detail == release
-        )
-    )
-    return {
-        str(item["after"]) for changes in rows.all() for item in changes or [] if item.get("field") == RECIPIENT_FIELD
-    }
-
-
-async def _mail_before_stopping(db: AsyncSession, messenger: Messenger, note: ReleaseNotes, person: Recipient) -> int:
-    mailing = asyncio.ensure_future(_mail(db, messenger, note, person))
-    try:
-        return await asyncio.shield(mailing)
-    except asyncio.CancelledError:
-        await asyncio.wait([mailing])
-        if not mailing.cancelled() and mailing.exception() is not None:
-            logger.error("release notes %s: the mail in flight when the worker stopped failed", note.release)
-        raise
-
-
 async def _mail(db: AsyncSession, messenger: Messenger, note: ReleaseNotes, person: Recipient) -> int:
     try:
         await messenger.email(person.email, subject=note.subject, body=note.body)
     except Unavailable as error:
         logger.warning("release notes %s not sent to one HQ member: %s", note.release, error.message)
         return 0
-    record_activity(db, None, MAILED, practice_id=None, detail=note.release, changes=[_recipient(person.id)])
+    record_mailed(db, MAILED, practice_id=None, detail=note.release, user_id=person.id)
     await db.commit()
     return 1
-
-
-def _recipient(user_id: str) -> dict[str, Any]:
-    return {"field": RECIPIENT_FIELD, "before": None, "after": user_id}

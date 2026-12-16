@@ -26,6 +26,7 @@ from app.services.attention import (
 )
 from app.services.audit_guard import outside_audits
 from app.services.audit_log import record_activity
+from app.services.mail_ledger import mail_before_stopping, mailed_to, record_mailed
 from app.services.memberships import active_members
 from app.services.today_figures import LevelShare, level_share
 from app.services.worklists import LANE_NAMES, QUEUE_STATUSES, lane_counts
@@ -33,6 +34,7 @@ from app.services.worklists import LANE_NAMES, QUEUE_STATUSES, lane_counts
 logger = logging.getLogger("bodha.digests")
 DIGEST_TIME = time(7)
 DIGEST_SENT = "digest sent"
+DIGEST_MAILED = "digest mailed"
 PREFERENCE_CHANGED = "digest preference"
 HELP_HEADING = "Needs your help"
 LEVEL_SHARE_LABEL = "Level correct in the last 7 days"
@@ -69,7 +71,7 @@ async def send_due_digests(db: AsyncSession, messenger: Messenger, now: datetime
         raise ValueError("now needs a time zone")
     sent = 0
     for practice in await _due_practices(db, now):
-        if await _claim(db, practice):
+        if not await _sent_today(db, practice):
             sent += await _send_practice_digest(db, messenger, practice, now)
     await db.commit()
     return sent
@@ -135,10 +137,7 @@ async def _due_practices(db: AsyncSession, now: datetime) -> list[DigestPractice
     return due
 
 
-async def _claim(db: AsyncSession, practice: DigestPractice) -> bool:
-    lock = func.pg_try_advisory_xact_lock(func.hashtextextended(f"digest:{practice.id}", 0))
-    if not await db.scalar(select(lock)):
-        return False
+async def _sent_today(db: AsyncSession, practice: DigestPractice) -> bool:
     sent_before = await db.scalar(
         select(Activity.id)
         .where(
@@ -148,7 +147,7 @@ async def _claim(db: AsyncSession, practice: DigestPractice) -> bool:
         )
         .limit(1)
     )
-    return sent_before is None
+    return sent_before is not None
 
 
 async def _send_practice_digest(db: AsyncSession, messenger: Messenger, practice: DigestPractice, now: datetime) -> int:
@@ -158,18 +157,17 @@ async def _send_practice_digest(db: AsyncSession, messenger: Messenger, practice
     people = await _recipients(db, practice.id)
     inbox = await unread_admin_inbox(db, practice.id, [person.id for person in people if person.role == ADMIN_ROLE])
     share = await level_share(db, practice.id, start=now - SHARE_DAYS, end=now)
-    sent, escalated = 0, False
+    mailed = await mailed_to(db, DIGEST_MAILED, practice_id=practice.id, detail=practice.day.isoformat())
+    await db.commit()
+    sent = 0
     for person in people:
         help_items = items_for(person.role, {**counts, ADMIN_INBOX: inbox.get(person.id, 0)})
-        if not help_items and not person.wants_summary:
+        if person.id in mailed or (not help_items and not person.wants_summary):
             continue
         admin_share = share if person.role == ADMIN_ROLE else None
         parts = DigestParts(lanes, assigned.get(person.id, 0), help_items, person.wants_summary, admin_share)
-        delivered = await _send(messenger, person, digest_subject(practice, parts), digest_text(practice, parts))
-        sent += delivered
-        escalated = escalated or bool(delivered and any(item.key == PROVIDER_WAITS for item, _ in help_items))
-    if escalated:
-        await mark_escalated(db, practice.id, now=now)
+        mailing = _mail(db, messenger, practice, person, parts, now=now)
+        sent += await mail_before_stopping(mailing, label=f"daily summary for user {person.id}")
     record_activity(db, None, DIGEST_SENT, practice_id=practice.id, detail=practice.day.isoformat())
     await db.commit()
     return sent
@@ -198,10 +196,22 @@ async def _recipients(db: AsyncSession, practice_id: str) -> list[Recipient]:
     return [Recipient(user_id, email, role, bool(wants)) for user_id, email, role, wants in rows.all()]
 
 
-async def _send(messenger: Messenger, person: Recipient, subject: str, body: str) -> int:
+async def _mail(
+    db: AsyncSession,
+    messenger: Messenger,
+    practice: DigestPractice,
+    person: Recipient,
+    parts: DigestParts,
+    *,
+    now: datetime,
+) -> int:
     try:
-        await messenger.email(person.email, subject=subject, body=body)
+        await messenger.email(person.email, subject=digest_subject(practice, parts), body=digest_text(practice, parts))
     except Unavailable as error:
         logger.warning("daily summary for user %s not sent: %s", person.id, error.message)
         return 0
+    if any(item.key == PROVIDER_WAITS for item, _ in parts.help):
+        await mark_escalated(db, practice.id, now=now)
+    record_mailed(db, DIGEST_MAILED, practice_id=practice.id, detail=practice.day.isoformat(), user_id=person.id)
+    await db.commit()
     return 1

@@ -2,7 +2,7 @@
 
 Date: 2026-12-17
 
-Amends [0085](0085-release-notes-to-hq.md) and [0111](0111-parallel-reading.md).
+Amends [0015](0015-assignment-digests-and-provider-switch.md), [0085](0085-release-notes-to-hq.md) and [0111](0111-parallel-reading.md).
 
 ## Context
 
@@ -32,6 +32,10 @@ too long, or left patient documents behind:
   shared jobs, the morning's daily rounds among them, ran in one slot for as long as the pass lasted. Practices were
   taken in the order they were created, so a long pass always served the same ones first, and a run an unexpected
   error stopped was never finished.
+- **Daily summaries** ([0015](0015-assignment-digests-and-provider-switch.md)) had the release notes' fault: the
+  `digest sent` record was written after the last digest of a practice went out, so a deploy that stopped the
+  reminders job partway, or any error but a refused send, left no record and the next run mailed the practice's
+  digest to everyone again.
 - **The watched folder's history.** Every minute the intake poll listed every key under each practice's inbox,
   `processed/` and `rejected/` included, which hold every file intake ever kept or refused, and then dropped those
   keys. The listing grew with the practice's history, page after page of S3 requests each minute.
@@ -116,6 +120,18 @@ too long, or left patient documents behind:
   only the project's rules lock. `test_project_lock_order.py` checks that a close and a practice rule's approval,
   rewording and removal lock the project before they write the access log.
 
+### Daily summaries: one record per person too
+
+- Each digest that goes out is recorded at once, in its own commit, as a `digest mailed` activity entry (detail
+  the practice's local date, the recipient's user id in `changes`); a run skips the people recorded for the day,
+  and a stop waits for the mail in flight and its entry. `digest sent` still closes the practice's day. A send the
+  mail service refuses is logged and not tried again that day, as before.
+- `services.mail_ledger` holds what release notes and digests share: `record_mailed`, `mailed_to` and
+  `mail_before_stopping`.
+- The per-practice `digest:<practice>` transaction lock is gone: the first per-person commit released it. The
+  reminders job's `exclusive_job` lock already keeps one worker sending.
+- An escalation of provider requests is marked in the commit of the digest that named it, before its entry.
+
 ### The intake poll lists only where files arrive
 
 - `ListingStore.list_level(prefix)` lists one level, with `Delimiter="/"`: the files directly under the prefix and
@@ -138,16 +154,17 @@ too long, or left patient documents behind:
 - The final save of a read in a large audit no longer holds the project's rules lock while S3 answers.
 - However many practices pull from an EHR, the other shared jobs wait for the pull at most about 12 minutes, and
   every practice is pulled in turn.
+- Each reader gets one daily summary a day, across deploys and errors partway; the HQ Activity page shows who got it.
 - A practice's intake poll lists the files waiting in its inbox, however many files it kept or refused before.
 - The browser keeps no copy of a note PDF opened from a signed link.
 - A bulk audit project's close and a practice rule change at the same moment wait for each other in one order.
 
-Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
+Code: `backend/app/services/release_notes.py`, `backend/app/services/mail_ledger.py`, `backend/app/services/digests.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
 `backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`,
 `backend/app/services/ehr_pull.py`, `backend/app/adapters/object_listing.py`, `backend/app/services/intake_inbox.py`,
 `backend/app/services/intake_arrivals.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
 `backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`,
-`backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`,
+`backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`, `backend/tests/api/test_digest_delivery.py`,
 `backend/tests/adapters/test_object_listing.py`.

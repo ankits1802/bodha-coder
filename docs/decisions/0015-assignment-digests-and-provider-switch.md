@@ -27,3 +27,8 @@ the provider at the practice, so the switch between requests is gone.
 Amended by [0114](0114-note-size-assignment-and-cost-alert.md): with the practice's "Assign new notes to coders
 automatically" on, Bodha assigns a note that becomes ready to the active coder with the fewest open notes, never a
 compliance note and never over a person's assignment; the change is recorded like a manual one, by Bodha.
+
+Amended by [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) (2026-12-17): each digest is recorded as `digest mailed` as soon as it
+goes, and a later run that day skips the people recorded, so a stop or an error partway never mails anyone twice. The
+reminders job's lock keeps one worker sending; the per-practice advisory lock, released by the first of those commits,
+is gone.

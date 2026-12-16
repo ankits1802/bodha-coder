@@ -1,20 +1,19 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
 from app import schedule
-from app.adapters.mail_headers import MailSender
-from app.adapters.message_errors import MessageNotSent
 from app.core.db import SessionFactory, exclusive_job
 from app.core.security import hash_password
 from app.models import Activity, User
 from app.services.audit_log import record_activity
-from app.services.release_notes import LOCK_PREFIX, MAILED, RECIPIENT_FIELD, SENT, release_notes
+from app.services.mail_ledger import RECIPIENT_FIELD
+from app.services.release_notes import LOCK_PREFIX, MAILED, SENT, release_notes
+from tests.api.scripted_mail import ScriptedMail
 from tests.builders import PASSWORD, create_hq_user
 from tests.timing import promptly
 
@@ -25,29 +24,6 @@ TEAM = [ANA, BEN, CAL]
 BLOCKED = "bo@bodha.example.com"
 LATE = "dee@bodha.example.com"
 EVERYONE_HAS_IT = f"{RELEASE}: 3 of 3"
-
-
-@dataclass
-class ScriptedMail:
-    sent: list[str] = field(default_factory=list)
-    refused: set[str] = field(default_factory=set)
-    broken: set[str] = field(default_factory=set)
-    held: str | None = None
-    holding: asyncio.Event = field(default_factory=asyncio.Event)
-    let_go: asyncio.Event = field(default_factory=asyncio.Event)
-
-    async def email(self, to: str, *, subject: str, body: str, sender: MailSender | None = None) -> None:
-        if to in self.refused:
-            raise MessageNotSent("the email was not sent (Throttling)")
-        if to in self.broken:
-            raise RuntimeError("the mail adapter broke")
-        if to == self.held:
-            self.holding.set()
-            await self.let_go.wait()
-        self.sent.append(to)
-
-    async def sms(self, to: str, *, body: str) -> None:
-        raise AssertionError("release notes never go by text")
 
 
 @pytest.fixture
