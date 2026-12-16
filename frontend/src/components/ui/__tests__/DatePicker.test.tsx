@@ -33,6 +33,27 @@ describe("DatePicker field", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("says under the field, in words read with it, why a typed day cannot be used", () => {
+    render(<DateHarness min="2026-01-01" max={TODAY} />);
+    const field = screen.getByRole("textbox", { name: "Day" });
+    fireEvent.change(field, { target: { value: "31 Feb 2026" } });
+    fireEvent.blur(field);
+    expect(screen.getByText("Not a date")).toBeVisible();
+    expect(field).toHaveAccessibleDescription("Not a date");
+    fireEvent.change(field, { target: { value: "28 Nov 2026" } });
+    expect(screen.queryByText("Not a date")).not.toBeInTheDocument();
+    fireEvent.blur(field);
+    expect(field).toHaveAccessibleDescription("Choose a day from 1 Jan 2026 to 27 Nov 2026");
+  });
+
+  it("names only the end that bounds the field", () => {
+    render(<DateHarness max={TODAY} />);
+    const field = screen.getByRole("textbox", { name: "Day" });
+    fireEvent.change(field, { target: { value: "28 Nov 2026" } });
+    fireEvent.blur(field);
+    expect(screen.getByText("Choose a day on or before 27 Nov 2026")).toBeVisible();
+  });
+
   it("passes on null when the field is cleared", () => {
     const onChange = vi.fn();
     render(<DateHarness onChange={onChange} />);

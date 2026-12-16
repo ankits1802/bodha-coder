@@ -2,9 +2,10 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { localIsoDate } from "@/lib/dates";
+import { formatCalendarDay } from "@/lib/format";
 import { CalendarIcon } from "./date/CalendarIcon";
 import { CalendarPopover } from "./date/CalendarPopover";
-import { useDateText } from "./date/useDateText";
+import { useDateText, type DateProblem } from "./date/useDateText";
 import { fieldLabelId } from "./Field";
 import { FIELD_CLASSES, FILTER_CLASSES } from "./fieldStyles";
 import { UI_TEXT } from "./strings";
@@ -36,16 +37,23 @@ const INPUTS: Record<DatePickerVariant, string> = {
 };
 const BUTTONS: Record<DatePickerVariant, string> = { field: "right-1 size-7", filter: "right-0.5 size-6.5" };
 
+function problemText(problem: DateProblem, min?: string, max?: string): string {
+  const words = UI_TEXT.date;
+  return problem === "unread" ? words.unread : words.outside(min ? formatCalendarDay(min, "year") : null, max ? formatCalendarDay(max, "year") : null);
+}
+
 export function DatePicker(props: DatePickerProps) {
   const { value, onChange, min, max, label, id, name, disabled = false, variant = "field", className = "" } = props;
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const buttonId = useId();
+  const problemId = useId();
   const [localToday] = useState(() => localIsoDate());
   const float = useFloating(anchor, panel);
   const text = useDateText(value, onChange, min, max);
   const words = UI_TEXT.date;
+  const describedBy = [props["aria-describedby"], text.problem ? problemId : null].filter(Boolean).join(" ") || undefined;
   const naming = label
     ? { "aria-label": words.chooseFor(label) }
     : { "aria-label": words.choose, "aria-labelledby": id ? `${buttonId} ${fieldLabelId(id)}` : undefined };
@@ -73,47 +81,54 @@ export function DatePicker(props: DatePickerProps) {
   }
 
   return (
-    <div ref={anchor} className={`relative ${BOXES[variant]} ${className}`}>
-      <input
-        id={id}
-        type="text"
-        autoComplete="off"
-        aria-label={label}
-        placeholder={variant === "filter" ? label : undefined}
-        aria-describedby={props["aria-describedby"]}
-        aria-invalid={props["aria-invalid"] || text.invalid || undefined}
-        disabled={disabled}
-        value={text.shown}
-        onChange={(event) => text.type(event.target.value)}
-        onBlur={text.settle}
-        onKeyDown={onFieldKey}
-        className={`${INPUTS[variant]} tabular-nums`}
-      />
-      <button
-        ref={button}
-        id={buttonId}
-        type="button"
-        {...naming}
-        aria-haspopup="dialog"
-        aria-expanded={float.style !== null}
-        disabled={disabled}
-        onClick={() => (float.style ? float.hide() : float.show(CALENDAR_HEIGHT))}
-        className={`absolute inset-y-0 my-auto flex cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-fill-plain-hover disabled:cursor-not-allowed disabled:text-quaternary ${BUTTONS[variant]}`}
-      >
-        <CalendarIcon />
-      </button>
-      {name ? <input type="hidden" name={name} value={value ?? ""} /> : null}
-      {float.style ? (
-        <CalendarPopover
-          value={value}
-          today={props.today ?? localToday}
-          min={min}
-          max={max}
-          style={float.style}
-          panelRef={panel}
-          onPick={pick}
-          onClose={close}
+    <div className={`${BOXES[variant]} ${className}`}>
+      <div ref={anchor} className="relative">
+        <input
+          id={id}
+          type="text"
+          autoComplete="off"
+          aria-label={label}
+          placeholder={variant === "filter" ? label : undefined}
+          aria-describedby={describedBy}
+          aria-invalid={props["aria-invalid"] || text.problem !== null || undefined}
+          disabled={disabled}
+          value={text.shown}
+          onChange={(event) => text.type(event.target.value)}
+          onBlur={text.settle}
+          onKeyDown={onFieldKey}
+          className={`${INPUTS[variant]} tabular-nums`}
         />
+        <button
+          ref={button}
+          id={buttonId}
+          type="button"
+          {...naming}
+          aria-haspopup="dialog"
+          aria-expanded={float.style !== null}
+          disabled={disabled}
+          onClick={() => (float.style ? float.hide() : float.show(CALENDAR_HEIGHT))}
+          className={`absolute inset-y-0 my-auto flex cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-fill-plain-hover disabled:cursor-not-allowed disabled:text-quaternary ${BUTTONS[variant]}`}
+        >
+          <CalendarIcon />
+        </button>
+        {name ? <input type="hidden" name={name} value={value ?? ""} /> : null}
+        {float.style ? (
+          <CalendarPopover
+            value={value}
+            today={props.today ?? localToday}
+            min={min}
+            max={max}
+            style={float.style}
+            panelRef={panel}
+            onPick={pick}
+            onClose={close}
+          />
+        ) : null}
+      </div>
+      {text.problem ? (
+        <span id={problemId} className="mt-1.5 block text-footnote text-bad-text">
+          {problemText(text.problem, min, max)}
+        </span>
       ) : null}
     </div>
   );
