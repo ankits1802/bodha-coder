@@ -84,6 +84,6 @@ async def _rule_for(db: AsyncSession, actor: Actor, rule_id: str) -> AuditPracti
 
 
 async def _changed(db: AsyncSession, actor: Actor, rule: AuditPracticeRule, action: str) -> None:
-    record_access(db, actor, action, detail=f"practice rule {rule.id}")
     changed = await sync_open_projects(db, actor.practice_id, [rule.id], actor.user.id)
     request_reevaluation(db, actor.practice_id, changed)
+    record_access(db, actor, action, detail=f"practice rule {rule.id}")

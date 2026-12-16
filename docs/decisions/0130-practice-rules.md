@@ -102,3 +102,5 @@ is shown; nothing here starts it.
   0052 were released alone, its practice rules would need the same conversion.
 - HQ Spend and Costly notes still read analyses only, so practice drafts, like project drafts, are in
   `audit_rule_drafts` but not in those figures (0123).
+
+Amendment (2026-12-17): a practice change writes its access-log line after it has mirrored the rule into every open project, so after every project rules lock a reworded question takes. It wrote it first, and the flush before the copies were read took the practice's access-log chain lock, while a read takes a project's rules lock before it writes the access log: rewording a practice rule during a bulk audit read could deadlock.
