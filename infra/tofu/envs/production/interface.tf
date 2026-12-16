@@ -76,6 +76,10 @@ variable "billing" {
   }
 }
 
+variable "database_tls_verify" {
+  type = bool
+}
+
 variable "runtime_password_version" {
   type    = number
   default = 1

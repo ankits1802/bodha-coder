@@ -101,6 +101,14 @@ database URLs, `SECRET_KEY` and, for bootstrap, the first HQ account; no model o
 password), then forcing a new deployment of `api`, `worker` and `reader`: the secrets keep their ARNs, so a restart
 reads the new values.
 
+## Database certificate check
+
+`database_tls_verify` has no default: set it in `production.auto.tfvars`. `true` puts
+`DATABASE_CA_FILE=/app/rds-global-bundle.pem` on the api, worker, reader, migrate and bootstrap task definitions, and
+the app then checks the database's certificate and name against the RDS bundle in the image. Turn it on only after a
+release has put an image with the bundle on every service: set `true`, apply, then re-run `deploy.yml` for the
+current SHA, which copies the new task definitions. To undo, set `false`, apply and re-run the deploy.
+
 ## Reader
 
 The `reader` service runs beside the worker: the worker's image, command, network, roles and secrets with

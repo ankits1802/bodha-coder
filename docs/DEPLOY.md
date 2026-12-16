@@ -13,8 +13,11 @@ procedures are in [OPERATIONS.md](OPERATIONS.md); the load test is in
 
 The API image installs the dependencies pinned in `backend/pyproject.toml` from wheels only (the
 build fails rather than compile), then the app itself, in a build stage; the final stage holds the
-virtual environment, `alembic.ini`, `alembic/` and `docker-entrypoint.sh`, and no compiler or
-source tree. One image serves three roles:
+virtual environment, `alembic.ini`, `alembic/`, `docker-entrypoint.sh` and the RDS certificate authority bundle
+`/app/rds-global-bundle.pem`, and no compiler or source tree. The bundle is fetched at build from
+`https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem` and checked against the SHA-256 pinned in
+`backend/Dockerfile`; when AWS publishes a new bundle the build fails until that checksum is updated from a fresh
+download. One image serves three roles:
 
 | Command | Runs |
 |---|---|
@@ -282,6 +285,7 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `DATABASE_URL` (`postgresql+asyncpg://bodha_runtime:…@<endpoint>:5432/bodha?ssl=require`, the runtime role) | yes | yes | | secret |
 | `MIGRATION_DATABASE_URL` (`postgresql+asyncpg://bodha_app:…@<endpoint>:5432/bodha?ssl=require`, the schema owner; `DATABASE_URL` is used when unset) | | | yes | secret |
 | `RUNTIME_DATABASE_PASSWORD` (the `bodha_runtime` password; read only by migration 0015, which creates or updates the role) | | | yes | secret |
+| `DATABASE_CA_FILE` (the RDS bundle in the image, `/app/rds-global-bundle.pem`; set on every API-image task while `database_tls_verify = true`) | yes | yes | yes | plain |
 | `APP_VERSION` (the image tag, recorded on every analysis) | yes | yes | | plain |
 | `RETENTION_DAYS` (optional; days a closed practice's records are kept before HQ may purge them, and the floor of the access-log purge; default and minimum 2557) | yes | yes | | plain |
 | `SECRET_KEY` | yes | yes | yes | secret |
@@ -328,8 +332,10 @@ task role needs `kms:Sign`, `kms:Verify` and `kms:GetPublicKey` on that key and 
 bucket's default SSE-KMS key applies. The default `AES256` would store objects under SSE-S3 instead,
 and `aws:kms` without a key id would use the AWS managed key rather than the bucket's key. No
 `S3_ENDPOINT_URL`, `AWS_ENDPOINT_URL` or access keys on AWS: the task role supplies credentials.
-`ssl=require` encrypts the database connection; verifying the server certificate needs the RDS CA
-bundle in the image.
+`ssl=require` in the database URLs encrypts the connection. With `DATABASE_CA_FILE` set, the engine, the
+migrations and `app.scripts.runtime_password` also check the server's certificate against that bundle and its name
+against the endpoint (verify-full), whatever the URL says; a missing file stops the task at start. Blank, the URL
+alone decides, so the secrets need no change ([0147](decisions/0147-infrastructure-fixes-of-17-december.md)).
 
 ### Model prices
 

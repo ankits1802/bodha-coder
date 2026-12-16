@@ -27,7 +27,9 @@ locals {
     { name = "GEMINI_BACKEND", value = var.gemini_backend },
     { name = "EMAIL_INTAKE_DOMAIN", value = var.email_intake_domain },
     { name = "EMAIL_INTAKE_BUCKET", value = var.email_intake_bucket },
-  ], var.sms_origination_number == "" ? [] : [{ name = "SNS_ORIGINATION_NUMBER", value = var.sms_origination_number }], local.legal_links, local.billing_environment, [for item in local.mail : item if item.name != "MAIL_OUTBOX_DIR"])
+  ], var.sms_origination_number == "" ? [] : [{ name = "SNS_ORIGINATION_NUMBER", value = var.sms_origination_number }], local.legal_links, local.billing_environment, [for item in local.mail : item if item.name != "MAIL_OUTBOX_DIR"], local.database_tls_environment)
+  database_ca_file         = "/app/rds-global-bundle.pem"
+  database_tls_environment = var.database_tls_verify ? [{ name = "DATABASE_CA_FILE", value = local.database_ca_file }] : []
   error_report_secrets = {
     python = contains(keys(var.secret_arns), "sentry-dsn") ? [{ name = "SENTRY_DSN", valueFrom = var.secret_arns["sentry-dsn"] }] : []
     web    = contains(keys(var.secret_arns), "web-sentry-dsn") ? [{ name = "WEB_SENTRY_DSN", valueFrom = var.secret_arns["web-sentry-dsn"] }] : []

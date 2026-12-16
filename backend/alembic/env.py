@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
+from app.core.database_tls import tls_connect_args
 from app.models import Base
 
 
@@ -14,7 +15,8 @@ def run_with(connection: object) -> None:
 
 
 async def run_online() -> None:
-    engine = create_async_engine(get_settings().migration_url)
+    settings = get_settings()
+    engine = create_async_engine(settings.migration_url, connect_args=tls_connect_args(settings))
     async with engine.connect() as connection:
         await connection.run_sync(run_with)
     await engine.dispose()

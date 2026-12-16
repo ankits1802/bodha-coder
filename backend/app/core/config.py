@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     database_max_overflow: int = Field(default=10, ge=0, le=100)
     database_pool_timeout_seconds: float = Field(default=30, gt=0, le=300)
     migration_database_url: str | None = None
+    database_ca_file: str = ""
     app_version: str = Field(default="unversioned", min_length=1, max_length=64)
     retention_days: int = Field(default=RETENTION_FLOOR_DAYS, ge=RETENTION_FLOOR_DAYS)
     secret_key: str = Field(min_length=32)
