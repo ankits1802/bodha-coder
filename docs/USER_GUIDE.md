@@ -1163,7 +1163,8 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   the page with the next file to fix.
 - **Start reading** sends the notes 25 at a time, oldest date of service first, and the page shows **Sending
   notes** with how many are sent. Keep the page open until it finishes: your browser asks before you close
-  or reload it, and a link to another page asks **Stop sending notes and leave this page?** first. Leaving
+  or reload it, and a link to another page, **Back**, a note opened from search or the tour asks **Stop sending
+  notes and leave this page?** first. Leaving
   stops the sending; the notes already sent are being read. All the notes of one provider, date and place
   stay one batch. Reading files and sending count as using Bodha, so you are not signed out for
   inactivity while they run.
