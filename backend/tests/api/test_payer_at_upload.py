@@ -91,15 +91,23 @@ def _part(name: str, content: bytes) -> tuple[str, tuple[str, bytes, str]]:
     return ("files", (name, content, "application/pdf"))
 
 
-async def test_page_one_suggests_the_payer_and_applies_it_only_above_the_threshold(harness):
+async def test_the_read_suggests_a_listed_payer_and_applies_it_only_when_its_quote_is_found(harness, file_model):
     practice = await practice_with_provider(harness)
     medicare = await add_payer(harness, practice, "Medicare Part B", "medicare")
     aetna = await add_payer(harness, practice, "Aetna", "commercial")
+    file_model.answers.update(
+        {
+            "face-sheet.pdf": {"payer": {"id": medicare, "quote": "Insurance: Medicare Part B"}},
+            "mention.pdf": {"payer": {"id": aetna, "quote": ""}},
+            "unlisted.pdf": {"payer": {"id": "not-a-payer", "quote": "Insurance: Harbor Health"}},
+        }
+    )
     parts = [
         _part(
             "face-sheet.pdf", lines_pdf(["Patient: Reyes, Marisol", "Insurance: Medicare Part B", "MBI 1EG4-TE5-MK73"])
         ),
         _part("mention.pdf", lines_pdf(["Follow up visit", "Her Aetna card was scanned at the desk"])),
+        _part("unlisted.pdf", lines_pdf(["Follow up visit", "Insurance: Harbor Health"])),
         _part("blank.pdf", lines_pdf(["Follow up visit", "Stable"])),
     ]
 
@@ -111,5 +119,8 @@ async def test_page_one_suggests_the_payer_and_applies_it_only_above_the_thresho
         (medicare, 0.9, True),
         (aetna, 0.6, False),
         (None, 0.0, False),
+        (None, 0.0, False),
     ]
     assert "1EG4" not in previewed.text
+    sent = {file["fileName"]: [payer["id"] for payer in file["payers"]] for file in file_model.asked}
+    assert {medicare, aetna} <= set(sent["face-sheet.pdf"])

@@ -39,6 +39,7 @@ NPI_MATCH = 0.99
 LISTED_PROVIDER = 0.9
 DATE_ON_PAGE = 0.95
 DATE_IN_NAME = 0.85
+DATES_DISAGREE = 0.6
 LABELLED_PLACE = 0.95
 PROVIDER_PLACE = 0.8
 QUOTED_PATIENT = 0.9
@@ -166,6 +167,8 @@ def _service_date(found: DateAnswer, today: date) -> Matched[date]:
     day = parsed_day(found.date)
     if day is None or day > today:
         return NOTHING
+    if found.disagrees:
+        return Matched(day, DATES_DISAGREE)
     if found.found == ON_PAGE:
         return Matched(day, DATE_ON_PAGE)
     return Matched(day, DATE_IN_NAME if found.found == IN_NAME else MODEL_ONLY)

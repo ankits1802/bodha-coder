@@ -248,6 +248,13 @@ def test_the_codes_in_the_file_name_are_joined_once_each():
     assert named_codes_text(None) is None
 
 
+def test_a_page_date_the_model_says_the_file_name_contradicts_is_kept_to_check():
+    found = matched({"serviceDate": {"date": "2026-11-24", "disagrees": True, "quote": "Date of service: 11/24/2026"}})
+
+    assert (found.service_date.value, found.service_date.confidence) == (date(2026, 11, 24), 0.6)
+    assert "service_date" in found.to_check
+
+
 def test_a_code_written_in_the_file_name_is_billed_even_when_its_quote_is_on_a_page():
     page = f"{PAGE}\nCPT coded - 99214"
     answer = answered({"billedCodes": [{"code": "99214", "quote": "CPT coded - 99214"}]}, page=page)

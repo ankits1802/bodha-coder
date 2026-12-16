@@ -286,7 +286,7 @@ async def upload_note(
     *,
     file_name: str = FILE_NAME,
     body: str = NOTE_TEXT,
-    billed: str = BILLED,
+    billed: str | None = BILLED,
     day: str = SERVICE_DAY,
 ):
     return await harness.client.post(

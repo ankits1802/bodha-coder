@@ -26,7 +26,7 @@ or filled it wrongly.
     - the text of its pages (scanned pages read through Textract as in 0127), capped at `FILE_TEXT_LIMIT`
       (30,000 characters, the last page keeping a quarter);
     - the practice's providers (id, name, NPI), places and payors.
-  - The answer is JSON: `provider {id, name, npi}`, `serviceDate {date}`, `place {code}`,
+  - The answer is JSON: `provider {id, name, npi}`, `serviceDate {date, disagrees}`, `place {code}`,
     `patient {name, birthDate}`, `billedCodes [{code, modifiers}]` and `payer {id}`. Each field carries the
     exact `quote` it was read from.
   - The prompt is `app/ai/prompts/file_fields.py`, version `FILE_FIELDS_VERSION` 2026.12.16.
@@ -42,7 +42,8 @@ or filled it wrongly.
     - by the NPI written in its quote (0.99), or
     - by the id the model names from the list, with a quote found in the file (0.9).
   - The date must parse with `date.fromisoformat` and not be after today. It is 0.95 when quoted from a page and
-    0.85 when quoted from the file name.
+    0.85 when quoted from the file name. When the model says the file name starts with a different date than the
+    pages (`serviceDate.disagrees`), it is 0.6 (`DATES_DISAGREE`), to check, as before.
   - The place must be in the practice's places:
     - quoted, it is 0.95 and counts as read;
     - otherwise the provider's usual place, 0.8.
@@ -62,7 +63,9 @@ or filled it wrongly.
     - the file's digest and the digest of the request;
     - the model, the tokens and the cost with its price snapshot;
     - the answer.
-  - A repeat of the same request (the same file, name and lists) is answered from the table and costs nothing.
+  - A repeat of the same request for the same file digest (the same bytes, name and lists) is answered from the
+    table and costs nothing. Two files with the same name and text but different bytes are each read, so each
+    digest has its own answer.
   - A failed call keeps its spend with no answer, so the next preview asks again.
   - The expenditure report gains `file_reads`, shown under Model cost on the spend screen.
 - **Bounded concurrency.**
@@ -72,7 +75,8 @@ or filled it wrongly.
 - **Every caller takes the fields from this read.**
   - **The preview** reads all of its files in one batch.
   - **An upload that was never previewed** (the API) reads its unread files in the same request. The note's
-    patient name and the same-visit check come from the answer kept for the file.
+    patient name and the same-visit check come from the answer kept for the file, and a file sent without billed
+    codes is billed the codes its file name holds, as before.
   - **Email intake** reads the attachments with their original names.
   - **The watched folder** reads each new file with its original name before renaming it to its digest. The
     renamed file no longer carries the code. The payor and the billed code come from the kept answer.

@@ -15,6 +15,7 @@ DATE_LABEL = "Date of service:"
 PLACE_LABEL = "Place of service:"
 PATIENT_LABEL = "Patient:"
 BIRTH_LABEL = "DOB:"
+NEXT_LABELS = (BIRTH_LABEL, DATE_LABEL, PLACE_LABEL, "Sex:", "Provider:", "NPI:", "MRN:", "Insurance:")
 CODE_LABEL = "CPT coded"
 NAME_PARTS = " - "
 TYPED_DATE = "%m/%d/%Y"
@@ -64,13 +65,14 @@ def _provider(text: str, providers: list[dict[str, str]]) -> dict[str, str]:
     return {}
 
 
-def _service_date(text: str, name: str) -> dict[str, str]:
+def _service_date(text: str, name: str) -> dict[str, Any]:
     typed = _word_after(text, DATE_LABEL)
     day = _typed_day(typed)
-    if day is not None:
-        return {"date": day.isoformat(), "quote": f"{DATE_LABEL} {typed}"}
     first = name.split(NAME_PARTS)[0].strip()
     named = _iso_day(first)
+    if day is not None:
+        disagrees = named is not None and named != day
+        return {"date": day.isoformat(), "disagrees": disagrees, "quote": f"{DATE_LABEL} {typed}"}
     return {"date": named.isoformat(), "quote": first} if named is not None else {}
 
 
@@ -82,6 +84,7 @@ def _place(text: str, places: list[dict[str, str]]) -> dict[str, str]:
 
 def _patient(text: str) -> dict[str, str]:
     _, found, rest = text.partition(PATIENT_LABEL)
+    rest = rest[: min((rest.find(label) for label in NEXT_LABELS if label in rest), default=len(rest))]
     words: list[str] = []
     for word in rest.split():
         if word.endswith(":"):

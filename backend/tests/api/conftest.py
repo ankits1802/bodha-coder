@@ -19,6 +19,7 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.main import app
 from app.models import Base
+from tests.api.email_intake_helpers import DOMAIN
 from tests.builders import ADMIN_SITE, Harness, maintenance
 from tests.ehr_fakes import FakeEhr
 from tests.fakes import (
@@ -94,6 +95,12 @@ def ehr(harness: Harness, ehr_key: str) -> FakeEhr:
     fake = FakeEhr()
     app.state.outbound = fake.outbound()
     return fake
+
+
+@pytest.fixture
+def intake_domain(monkeypatch) -> str:
+    monkeypatch.setattr(get_settings(), "email_intake_domain", DOMAIN)
+    return DOMAIN
 
 
 @pytest.fixture

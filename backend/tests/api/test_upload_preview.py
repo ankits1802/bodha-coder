@@ -19,6 +19,12 @@ VARGA_PAGE = (
 HADDAD_LINES = ["Progress note", "Seen by Omar Haddad, DO", "Visit date: November 23, 2026", "Patient name: Jonah Pike"]
 SURNAME_ONLY = "Follow up visit. Dr. Varga reviewed the labs."
 DISAGREEING = "DOS: 11/20/2026 Elena Varga, MD"
+GRAY = "2026-11-22 - GRAY ANNA - 99213 - Visit.pdf"
+PIKE = "2026-11-21 - PIKE JONAH - 99214 - Visit.pdf"
+SYNTHETIC = (
+    "Patient: Mara Lindqvist DOB: 03/14/1959 Date of service: 11/24/2026 Place of service: 11 "
+    "Provider: Elena Varga, MD NPI: 1234567893 Follow-up of hypertension, stable."
+)
 
 
 def pdf_part(name: str, content: bytes) -> tuple[str, tuple[str, bytes, str]]:
@@ -42,16 +48,49 @@ def matched(row: dict) -> tuple:
     )
 
 
-async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(harness):
+def said(value: dict, quote: str) -> dict:
+    return {**value, "quote": quote}
+
+
+def answers(varga: str, haddad: str) -> dict:
+    return {
+        "visit-001.pdf": {
+            "provider": said({"id": varga, "name": "Elena Varga", "npi": "1234567893"}, "NPI 1234567893"),
+            "serviceDate": said({"date": "2026-11-24"}, "Date of service: 11/24/2026"),
+            "place": said({"code": "11"}, "Place of service: 11"),
+            "patient": said({"name": "Marisol Reyes", "birthDate": "1959-03-14"}, "REYES, MARISOL DOB: 03/14/1959"),
+        },
+        "visit-002.pdf": {
+            "provider": said({"id": haddad, "name": "Omar Haddad"}, "Seen by Omar Haddad, DO"),
+            "serviceDate": said({"date": "2026-11-23"}, "Visit date: November 23, 2026"),
+            "patient": said({"name": "Jonah Pike"}, "Patient name: Jonah Pike"),
+        },
+        GRAY: {
+            "provider": {"id": varga, "name": "Varga", "quote": ""},
+            "serviceDate": said({"date": "2026-11-22"}, "2026-11-22"),
+            "patient": said({"name": "GRAY ANNA"}, "GRAY ANNA"),
+            "billedCodes": [said({"code": "99213"}, "99213")],
+        },
+        PIKE: {
+            "provider": said({"id": varga, "name": "Elena Varga"}, "Elena Varga, MD"),
+            "serviceDate": said({"date": "2026-11-20", "disagrees": True}, "DOS: 11/20/2026"),
+            "patient": said({"name": "PIKE JONAH"}, "PIKE JONAH"),
+            "billedCodes": [said({"code": "99214"}, "99214")],
+        },
+    }
+
+
+async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(harness, file_model):
     practice = await practice_with_provider(harness)
     haddad = await add_provider(harness, practice, name="Omar Haddad", specialty=None)
     await upload_note(harness, practice)
+    file_model.answers.update(answers(practice.provider_id, haddad))
     parts = [
         pdf_part("visit-001.pdf", text_pdf(VARGA_PAGE)),
         pdf_part("visit-002.pdf", lines_pdf(HADDAD_LINES)),
-        pdf_part("2026-11-22 - GRAY ANNA - 99213 - Visit.pdf", text_pdf(SURNAME_ONLY)),
+        pdf_part(GRAY, text_pdf(SURNAME_ONLY)),
         pdf_part("scan-17.pdf", text_pdf("Scanned page")),
-        pdf_part("2026-11-21 - PIKE JONAH - 99214 - Visit.pdf", text_pdf(DISAGREEING)),
+        pdf_part(PIKE, text_pdf(DISAGREEING)),
         pdf_part("copy.pdf", text_pdf(NOTE_TEXT)),
     ]
 
@@ -67,11 +106,22 @@ async def test_page_one_names_provider_date_place_and_patient_with_a_confidence(
         (None, None, None, None, nothing_read, False),
     ]
     assert rows[0]["confidence"] == {"provider": 0.99, "service_date": 0.95, "place": 0.95, "patient": 0.9}
+    assert rows[2]["confidence"] == {"provider": 0.6, "service_date": 0.85, "place": 0.8, "patient": 0.9}
     assert [(row["overall"], row["cpt"]) for row in rows[:3]] == [(0.95, None), (0.8, None), (0.6, "99213")]
+    assert (rows[3]["overall"], rows[4]["cpt"]) == (0.0, "99214")
     assert [row["duplicate"] for row in rows] == [False, False, False, False, False, True]
 
 
-async def test_a_scanned_note_is_placed_by_the_words_read_off_its_pages(harness):
+async def test_a_synthetic_note_is_placed_by_the_demo_model_from_its_labels(harness):
+    practice = await practice_with_provider(harness)
+
+    [row] = await preview(harness, practice, [pdf_part("synthetic.pdf", text_pdf(SYNTHETIC))])
+
+    assert matched(row) == (practice.provider_id, "2026-11-24", "11", "Mara Lindqvist", [], True)
+    assert row["confidence"] == {"provider": 0.99, "service_date": 0.95, "place": 0.95, "patient": 0.9}
+
+
+async def test_a_scanned_note_is_placed_by_the_words_read_off_its_pages(harness, file_model):
     practice = await practice_with_provider(harness)
     signed = [
         "Visit date: 11/24/2026 Place of service: 11",
@@ -80,27 +130,54 @@ async def test_a_scanned_note_is_placed_by_the_words_read_off_its_pages(harness)
     ]
     reader = FakePageReader(ocr_lines(signed))
     app.state.page_reader = reader
+    file_model.answers["fax-0042.pdf"] = {
+        "provider": said({"id": practice.provider_id, "name": "Elena Varga"}, "Electronically signed by Elena Varga"),
+        "serviceDate": said({"date": "2026-11-24"}, "Visit date: 11/24/2026"),
+        "place": said({"code": "11"}, "Place of service: 11"),
+        "billedCodes": [said({"code": "99214"}, "CPT coded - 99214")],
+    }
 
     rows = await preview(harness, practice, [pdf_part("fax-0042.pdf", scanned_pdf([None, None]))])
 
     assert matched(rows[0]) == (practice.provider_id, "2026-11-24", "11", None, [], True)
     assert (rows[0]["note_code"], len(reader.pages)) == ("99214", 2)
+    assert [page.split("\n") for page in file_model.asked[0]["pages"]] == [signed, signed]
 
 
-async def test_page_one_gives_the_visit_code_the_note_states(harness):
+async def test_page_one_gives_the_visit_code_the_note_states(harness, file_model):
     practice = await practice_with_provider(harness)
+    file_model.answers.update(
+        {
+            "visit-003.pdf": {"billedCodes": [said({"code": "99214"}, "CPT coded - 99214")]},
+            GRAY: {
+                "billedCodes": [
+                    said({"code": "99213"}, "99213"),
+                    said({"code": "99214", "modifiers": ["25"]}, "CPT coded - 99214-25"),
+                ]
+            },
+            "visit-005.pdf": {
+                "billedCodes": [said({"code": "99214"}, "CPT coded - 99214"), said({"code": "99213"}, "Billing: 99213")]
+            },
+        }
+    )
     parts = [
         pdf_part("visit-003.pdf", lines_pdf(["CPT coded - 99214", *HADDAD_LINES])),
         pdf_part("visit-004.pdf", lines_pdf(HADDAD_LINES)),
-        pdf_part("2026-11-22 - GRAY ANNA - 99213 - Visit.pdf", lines_pdf(["CPT coded - 99214-25", SURNAME_ONLY])),
+        pdf_part(GRAY, lines_pdf(["CPT coded - 99214-25", SURNAME_ONLY])),
+        pdf_part("visit-005.pdf", lines_pdf(["CPT coded - 99214", "Billing: 99213", *HADDAD_LINES])),
     ]
 
     rows = await preview(harness, practice, parts)
 
-    assert [(row["cpt"], row["note_code"]) for row in rows] == [(None, "99214"), (None, None), ("99213", "99214-25")]
+    assert [(row["cpt"], row["note_code"]) for row in rows] == [
+        (None, "99214"),
+        (None, None),
+        ("99213", "99214-25"),
+        (None, None),
+    ]
 
 
-async def test_previewing_reads_no_model_and_is_written_to_the_access_log(harness):
+async def test_previewing_is_written_to_the_access_log(harness):
     practice = await practice_with_provider(harness)
 
     await preview(harness, practice, [pdf_part("visit-001.pdf", text_pdf(VARGA_PAGE))])

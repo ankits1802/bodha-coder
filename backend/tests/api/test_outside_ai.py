@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
+
+from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import EmReview, ReviewReport
+from app.ai.outside_ai import OutsideAiTool
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Note
@@ -13,7 +17,7 @@ from tests.batches import NoteFile, note_ids_by_file, pages_pdf, upload_batch
 from tests.builders import DOCUMENTED, Practice, analysis_deps, practice_with_provider
 from tests.fakes import ScriptedReviewer
 
-REPORT = ReviewReport(em=EmReview(code="99214", basis="Time", time_minutes=35, justification="Time documented."))
+EM = EmReview(code="99214", basis="Time", time_minutes=35, justification="Time documented.")
 DAY = date(2026, 11, 4)
 MONTH = {"month": "2026-11"}
 COPIED = "/api/compliance/copied-text"
@@ -30,22 +34,29 @@ NOTE = [
     "Total time spent on the date of the encounter was 35 minutes.",
     "Electronically signed by the attending provider",
 ]
-DASHED = [
-    "Dementia — advanced, dependent in all activities of daily living",
-    "Weight — down two pounds since the last visit",
-    "Appetite — fair, finger foods offered at every meal",
-    "Mood — calm with staff, no new behaviours reported",
-    "Skin — sacral wound healing, dressing changed daily",
-    "Plan — continue the current care plan and reassess",
-]
-MARKDOWN = ["### Assessment", "**Plan:** continue the current care plan", "---"]
-CANNED = ["Certainly! Here is a progress note for this visit:", "I hope this helps."]
+SHOWN = FOOTERS[0]
 
 
-async def _read_one(harness, icd_catalog, practice: Practice, pdf: bytes, marker: str) -> str:
-    note = NoteFile(f"{DAY.isoformat()} - Ana Diaz {marker} - 99214 - Progress.pdf", pdf, "99214")
+def _report(sign: OutsideAiTool) -> ReviewReport:
+    audit = AuditChecklistOutput(
+        requiredElements=[],
+        codingCompliance=[],
+        cmsCDICompliance=[],
+        riskAreas=[],
+        overallComplianceScore=100,
+        auditSummary="",
+        outsideAiTool=sign,
+    )
+    return ReviewReport(em=EM, audit=audit)
+
+
+DRAFTED = _report(OutsideAiTool(drafted=True, quote=SHOWN))
+
+
+async def _read_one(harness, icd_catalog, practice: Practice, pdf: bytes, report: ReviewReport) -> str:
+    note = NoteFile(f"{DAY.isoformat()} - Ana Diaz A - 99214 - Progress.pdf", pdf, "99214")
     await upload_batch(harness, practice, practice.provider_id, DAY, [note])
-    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(REPORT))
+    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(report))
     assert await process_one(deps, get_settings()) is True
     return (await note_ids_by_file(harness, practice))[note.name]
 
@@ -73,18 +84,18 @@ async def _sampleable(note_id: str) -> bool:
         return (await db.get_one(Note, note_id)).sampleable
 
 
-async def test_a_note_printed_from_a_chatbot_page_is_a_high_audit_risk_that_compliance_sees(harness, icd_catalog):
+async def test_a_note_the_read_finds_printed_from_a_chatbot_is_a_high_audit_risk_that_compliance_sees(
+    harness, icd_catalog
+):
     started = datetime.now(UTC) - timedelta(minutes=1)
     practice = await practice_with_provider(harness)
 
-    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), "A")
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), DRAFTED)
 
     [risk] = await _drafted(harness, practice, note_id)
     assert (risk["kind"], risk["action"], risk["severity"], risk["title"]) == ("audit_risk", "info", "High", TITLE)
-    assert risk["evidence"] == ["ChatGPT", *FOOTERS]
-    detail = risk["detail"]
-    assert (detail["source"], detail["signals"], detail["chatbots"]) == ("outside_ai", ["header_footer"], ["ChatGPT"])
-    assert detail["counts"]["header_footer"] == 3
+    assert risk["evidence"] == [SHOWN]
+    assert (risk["detail"]["source"], risk["detail"]["quote"]) == ("outside_ai", SHOWN)
     note = await harness.client.get(f"/api/notes/{note_id}", headers=practice.admin)
     assert note.json()["note"]["lane"] != "compliance"
     assert await _sampleable(note_id) is False
@@ -98,40 +109,37 @@ async def test_a_note_printed_from_a_chatbot_page_is_a_high_audit_risk_that_comp
         assert (await practice_attention(db, practice.id, now=datetime.now(UTC)))[OUTSIDE_AI] == 1
 
 
-async def test_a_pdf_titled_after_a_chatbot_is_a_high_audit_risk(harness, icd_catalog):
+@pytest.mark.parametrize("quote", ["Generated with ChatGPT for this visit", "", "GP"])
+async def test_a_drafted_answer_whose_quote_is_not_in_the_note_raises_nothing(harness, icd_catalog, quote):
     practice = await practice_with_provider(harness)
+    report = _report(OutsideAiTool(drafted=True, quote=quote))
 
-    note_id = await _read_one(harness, icd_catalog, practice, pages_pdf([NOTE], title="ChatGPT"), "A")
-
-    [risk] = await _drafted(harness, practice, note_id)
-    assert (risk["severity"], risk["evidence"]) == ("High", [])
-    assert (risk["detail"]["signals"], risk["detail"]["metadata_fields"]) == (["pdf_metadata"], ["Title"])
-
-
-async def test_em_dashes_in_nearly_every_line_alone_raise_nothing(harness, icd_catalog):
-    practice = await practice_with_provider(harness)
-
-    note_id = await _read_one(harness, icd_catalog, practice, pages_pdf([[*NOTE[:4], *DASHED, NOTE[6]]]), "A")
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), report)
 
     assert await _drafted(harness, practice, note_id) == []
 
 
-async def test_markdown_boilerplate_and_em_dashes_together_are_a_medium_audit_risk(harness, icd_catalog):
+async def test_a_read_that_finds_no_outside_tool_raises_nothing_even_when_it_quotes_the_note(harness, icd_catalog):
     practice = await practice_with_provider(harness)
-    lines = [NOTE[0], CANNED[0], *MARKDOWN, *NOTE[1:4], *DASHED, CANNED[1], NOTE[6]]
+    report = _report(OutsideAiTool(drafted=False, quote=SHOWN))
 
-    note_id = await _read_one(harness, icd_catalog, practice, pages_pdf([lines]), "A")
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), report)
 
-    [risk] = await _drafted(harness, practice, note_id)
-    assert risk["severity"] == "Medium"
-    assert risk["detail"]["signals"] == ["boilerplate", "markdown", "em_dashes"]
-    assert risk["evidence"] == [*CANNED, *MARKDOWN, *DASHED[:3]]
+    assert await _drafted(harness, practice, note_id) == []
+
+
+async def test_a_read_without_an_audit_answer_raises_nothing(harness, icd_catalog):
+    practice = await practice_with_provider(harness)
+
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), ReviewReport(em=EM))
+
+    assert await _drafted(harness, practice, note_id) == []
 
 
 async def test_editing_the_billed_codes_keeps_the_risk_and_it_counts_once(harness, icd_catalog):
     started = datetime.now(UTC) - timedelta(minutes=1)
     practice = await practice_with_provider(harness)
-    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), "A")
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), DRAFTED)
     [before] = await _drafted(harness, practice, note_id)
 
     edited = await harness.client.put(
@@ -149,7 +157,7 @@ async def test_with_the_audit_switch_off_nothing_is_raised(harness, icd_catalog)
     switched = await harness.client.put("/api/practice/checks", headers=practice.admin, json={"checks": AUDIT_OFF})
     assert switched.status_code == 204, switched.text
 
-    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), "A")
+    note_id = await _read_one(harness, icd_catalog, practice, _chat_page(), DRAFTED)
     edited = await harness.client.put(
         f"/api/notes/{note_id}/billed-codes", headers=practice.admin, json={"codes": "99214", "reason": DOCUMENTED}
     )

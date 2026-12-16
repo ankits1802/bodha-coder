@@ -30,6 +30,7 @@ serviceDate.date: the date of the visit (date of service, visit date, encounter 
   of birth, a lab, vital-sign, order, medication or next-visit date, or a print or signature date when the visit
   date is written elsewhere. Read a date written in numbers month first: 03/04/2026 is 4 March 2026. When the pages
   give no visit date and fileName starts with a date, take that date.
+serviceDate.disagrees: true when fileName starts with a date and the pages state a different visit date.
 place.code: the place of service, as the code from places that the file states by its two-digit code or by its
   name; empty when the file states none.
 patient: name as written, first name first when the file writes "LAST, FIRST"; birthDate as YYYY-MM-DD only when

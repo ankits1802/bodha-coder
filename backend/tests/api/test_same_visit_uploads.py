@@ -35,6 +35,42 @@ FAXED = "2026-11-25 - REYES MARISOL - 99215 - Faxed.pdf"
 VIEWER = "vera@lakeside.example.com"
 NAMED_FOR_THE_DOCUMENT = "2026-11-25 - Office Visit - 99213.pdf"
 NAMED_FOR_THE_PROVIDER = "2026-11-25 - VARGA ELENA - 99213.pdf"
+ON_THE_DAY = {"date": "2026-11-25", "quote": "Date of service: 11/25/2026"}
+DAY_BEFORE_DATE = {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"}
+
+
+def patient(name: str, quote: str, birth: str = "") -> dict:
+    return {"name": name, "birthDate": birth, "quote": quote}
+
+
+def reads(provider_id: str) -> dict[str, dict]:
+    varga = {"id": provider_id, "name": "Elena Varga", "npi": "1234567893", "quote": "NPI 1234567893"}
+    return {
+        FILE_NAME: {"patient": patient("REYES MARISOL", "REYES MARISOL")},
+        FAXED: {"patient": patient("REYES MARISOL", "REYES MARISOL")},
+        "rescan.pdf": {
+            "provider": varga,
+            "serviceDate": ON_THE_DAY,
+            "patient": patient("Marisol Reyes", "REYES, MARISOL"),
+        },
+        "pike.pdf": {
+            "provider": varga,
+            "serviceDate": ON_THE_DAY,
+            "patient": patient("Jonah Pike", "Patient: Jonah Pike"),
+        },
+        "day-before.pdf": {
+            "provider": varga,
+            "serviceDate": DAY_BEFORE_DATE,
+            "patient": patient("Marisol Reyes", "Patient: Marisol Reyes"),
+        },
+        "no-provider.pdf": {"serviceDate": ON_THE_DAY, "patient": patient("Marisol Reyes", "Patient: Marisol Reyes")},
+        "other-birth.pdf": {
+            "provider": varga,
+            "serviceDate": ON_THE_DAY,
+            "patient": patient("Marisol Reyes", "Patient: Marisol Reyes DOB: 01/02/1960", "1960-01-02"),
+        },
+        "haddad.pdf": {"serviceDate": ON_THE_DAY, "patient": patient("Marisol Reyes", "REYES, MARISOL")},
+    }
 
 
 def part(name: str, pdf: bytes) -> tuple[str, tuple[str, bytes, str]]:
@@ -70,8 +106,9 @@ async def nothing_held(db, practice_id, digests, *, project_id) -> set[str]:
     return set()
 
 
-async def test_the_preview_lists_notes_of_the_same_patient_on_the_same_day_with_their_provider(harness):
+async def test_the_preview_lists_notes_of_the_same_patient_on_the_same_day_with_their_provider(harness, file_model):
     practice = await practice_with_provider(harness)
+    file_model.answers.update(reads(practice.provider_id))
     held = await first_note(harness, practice)
     files = [
         part("rescan.pdf", RESCAN),
@@ -89,8 +126,9 @@ async def test_the_preview_lists_notes_of_the_same_patient_on_the_same_day_with_
     assert (rows[0]["provider_id"], rows[3]["provider_id"]) == (practice.provider_id, None)
 
 
-async def test_a_viewer_learns_only_that_the_row_is_a_same_visit(harness):
+async def test_a_viewer_learns_only_that_the_row_is_a_same_visit(harness, file_model):
     practice = await practice_with_provider(harness)
+    file_model.answers.update(reads(practice.provider_id))
     held = await first_note(harness, practice)
     await invite_member(harness, practice, name="Vera Lind", email=VIEWER, role="viewer")
     viewer = await sign_in(harness.client, VIEWER, secret_box=practice.secrets)
@@ -104,7 +142,7 @@ async def test_a_viewer_learns_only_that_the_row_is_a_same_visit(harness):
     assert held not in previewed.text and FILE_NAME not in previewed.text
 
 
-async def test_a_file_named_for_the_document_or_the_provider_names_no_patient_and_no_same_visit(harness):
+async def test_a_file_the_read_names_no_patient_for_has_no_patient_and_no_same_visit(harness, file_model):
     practice = await practice_with_provider(harness)
     for name in (NAMED_FOR_THE_DOCUMENT, NAMED_FOR_THE_PROVIDER):
         assert (await upload_note(harness, practice, file_name=name, body=f"{NOTE_TEXT} {name}")).status_code == 200
@@ -125,8 +163,9 @@ async def test_a_file_named_for_the_document_or_the_provider_names_no_patient_an
     assert list(names) == [None] * 4
 
 
-async def test_a_birth_date_both_sides_know_must_agree_for_a_same_visit(harness):
+async def test_a_birth_date_both_sides_know_must_agree_for_a_same_visit(harness, file_model):
     practice = await practice_with_provider(harness)
+    file_model.answers.update(reads(practice.provider_id))
     held = await first_note(harness, practice)
     async with SessionFactory() as db:
         await db.execute(update(Note).where(Note.id == held).values(patient_birth_date=date(1959, 3, 14)))
@@ -138,8 +177,11 @@ async def test_a_birth_date_both_sides_know_must_agree_for_a_same_visit(harness)
     assert [len(row["same_visits"]) for row in previewed.json()] == [0, 1]
 
 
-async def test_the_upload_leaves_out_a_same_visit_and_reports_it_unless_the_person_uploads_it_anyway(harness):
+async def test_the_upload_leaves_out_a_same_visit_and_reports_it_unless_the_person_uploads_it_anyway(
+    harness, file_model
+):
     practice = await practice_with_provider(harness)
+    file_model.answers.update(reads(practice.provider_id))
     await first_note(harness, practice)
     haddad = await add_provider(harness, practice, name="Omar Haddad", specialty=None)
     files = {"rescan.pdf": RESCAN, FAXED: text_pdf(f"{NOTE_TEXT} Faxed."), "pike.pdf": PIKE, "haddad.pdf": HADDAD_COPY}
@@ -183,6 +225,7 @@ async def test_intake_takes_a_same_visit_without_asking_and_the_reading_holds_it
     assert {(lane, reason) for _, lane, reason in lanes} == {("coder", "same_visit")}
 
 
+@pytest.mark.usefixtures("file_model")
 async def test_an_identical_file_stored_in_the_same_moment_is_already_uploaded_and_the_rest_kept(harness, monkeypatch):
     practice = await practice_with_provider(harness)
     await first_note(harness, practice)

@@ -1047,7 +1047,8 @@ upload**) to be taken there with the files.
    - the place and payor must be in your lists;
    - a code must be a real CPT code.
 
-   A value whose words are not found in the file is marked **Check**. Bodha never takes a bare date such as a
+   A value whose words are not found in the file is marked **Check**, and so is a date of service when the file
+   name starts with a different date than the pages. Bodha never takes a bare date such as a
    lab or vital-sign date as the date of service. A scanned file's pages (the first five and the last) are read
    first, which takes a few seconds. If the reading fails or takes too long, the row is left for you to fill in.
 

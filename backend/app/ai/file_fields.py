@@ -73,6 +73,7 @@ class ProviderAnswer(Quoted):
 
 class DateAnswer(Quoted):
     date: str = ""
+    disagrees: bool = False
 
 
 class PlaceAnswer(Quoted):

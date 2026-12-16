@@ -107,6 +107,16 @@ async def test_the_demo_never_takes_a_listed_provider_in_the_file_name_as_the_pa
     assert turned.patient.name == ""
 
 
+async def test_the_demo_says_when_the_file_name_date_differs_from_the_page_and_stops_the_patient_at_the_next_label():
+    page = "Patient: REYES, MARISOL Date of service: 11/25/2026 Place of service: 11"
+    differs = await demo_answer("2026-11-21 - REYES MARISOL - 99214.pdf", (page,))
+    agrees = await demo_answer("2026-11-25 - REYES MARISOL - 99214.pdf", (page,))
+
+    assert (differs.serviceDate.date, differs.serviceDate.disagrees) == ("2026-11-25", True)
+    assert agrees.serviceDate.disagrees is False
+    assert differs.patient.name == "REYES, MARISOL"
+
+
 async def test_the_demo_takes_no_patient_from_a_file_name_outside_the_convention():
     first = await demo_answer("REYES MARISOL - 2026-11-20 - 99309.pdf", ("Follow-up visit, stable.",))
     second = await demo_answer("scan_0042.pdf", ("Follow-up visit, stable.",))
