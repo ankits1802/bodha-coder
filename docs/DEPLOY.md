@@ -279,6 +279,7 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 | `worker` | the same S3 and KMS actions, `ses:SendEmail`, `sns:Publish`, `textract:DetectDocumentText` (on `*`; the action takes no resource) |
 | `migrate` | nothing beyond the database |
 | `web` | nothing |
+| `break-glass` | the four `ssmmessages` channel actions ECS Exec needs, and writing its own session log group |
 
 ### Configuration
 
@@ -751,6 +752,7 @@ generated ones are written once during apply and never appear in a plan or the s
 | `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, reader: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
 | `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and reader as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
 | `bootstrap-hq` | the first HQ account's email and generated password | the bootstrap task |
+| `break-glass-database-password` | the `bodha_breakglass` password (generated) | the break-glass task as `PGPASSWORD`; set on the role once with `\password` (OPERATIONS, Break-glass SQL, once) |
 
 The reference design adds `google-credentials` (the Vertex AI service account, read by the worker as
 `GOOGLE_CREDENTIALS_JSON`), which OpenTofu does not create yet.
