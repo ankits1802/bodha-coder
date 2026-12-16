@@ -36,6 +36,11 @@ too long, or left patient documents behind:
   link in a new tab. S3 sent no `Cache-Control`, so the browser could keep the PDF and show it again from its cache
   after the link expired and the person signed out, on a shared computer. Every PDF the API serves itself is
   already `no-store, private`.
+- **Closing a project against a practice rule change.** The second pass found that a practice rule change wrote
+  its access-log line, and so took the practice's access-log chain lock, before it shared each open project's row,
+  while a close holds the row and takes the chain lock at commit: the two could deadlock. An earlier change of this
+  release ([0130](0130-practice-rules.md)'s amendment) already writes that line after the copies, so this branch
+  does not deadlock; what was missing was one stated order and a test that keeps it.
 
 ## Decision
 
@@ -100,6 +105,14 @@ too long, or left patient documents behind:
 - A run an unexpected error stops is finished as `failed` with `server_error` ("EHR error" on the EHR panel), the
   reason the pull already gives a failure it cannot name, and the error is raised on so the pass logs it.
 
+### One lock order for a bulk audit project
+
+- Every path that locks a project takes its locks in this order: the practice's rules lock, the project row
+  (`FOR UPDATE` to close it, `FOR SHARE` to change its rules, start or run its checks or upload into it), the
+  project's rules lock, and the practice's access-log chain last, when its access-log line is written. A read takes
+  only the project's rules lock. `test_project_lock_order.py` checks that a close and a practice rule's approval,
+  rewording and removal lock the project before they write the access log.
+
 ### Note links tell the browser to keep no copy
 
 - `S3ObjectStore.signed_url` asks S3 to answer `Cache-Control: no-store, private` (`ResponseCacheControl`) beside
@@ -121,4 +134,5 @@ Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_stor
 `backend/app/services/ehr_pull.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
-`backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`.
+`backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`,
+`backend/tests/api/test_project_lock_order.py`.
