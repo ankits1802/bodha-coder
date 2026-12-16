@@ -22,10 +22,10 @@ from app.services.analysis import AnalysisDeps, Reviewer
 from app.services.file_reads import FieldReader
 from app.worker import process_one
 from tests.em_reports import marisol_visit
+from tests.fake_file_link import FakeFileLink
 from tests.fakes import (
     NOTE_TEXT,
     FakeBillingProvider,
-    FakeFileLink,
     FakeImageModel,
     FakeMessenger,
     FakeMetadataSource,

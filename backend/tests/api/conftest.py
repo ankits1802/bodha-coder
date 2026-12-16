@@ -22,9 +22,9 @@ from app.models import Base
 from tests.api.email_intake_helpers import DOMAIN
 from tests.builders import ADMIN_SITE, Harness, maintenance
 from tests.ehr_fakes import FakeEhr
+from tests.fake_file_link import FakeFileLink
 from tests.fakes import (
     FakeBillingProvider,
-    FakeFileLink,
     FakeImageModel,
     FakeMessenger,
     FakeMetadataSource,

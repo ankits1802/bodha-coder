@@ -10,7 +10,7 @@ from app.core.db import SessionFactory
 from app.models import ClearinghouseConnection
 from tests.api.claim_helpers import PORTAL, SFTP, access_entries, ok
 from tests.builders import practice_with_provider
-from tests.fakes import FAKE_HOST_KEY
+from tests.fake_file_link import FAKE_HOST_KEY
 
 pytestmark = pytest.mark.usefixtures("clearinghouse_key")
 BASE = "/api/practice/clearinghouse"

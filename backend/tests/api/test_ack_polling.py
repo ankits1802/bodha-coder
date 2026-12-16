@@ -15,7 +15,7 @@ from app.services.ack_polling import poll_acknowledgments
 from tests.acknowledgments import ack_999
 from tests.api.claim_helpers import SFTP, billing_row, ok, ready_claim
 from tests.builders import maintenance, practice_with_provider
-from tests.fakes import FakeFileLink
+from tests.fake_file_link import FakeFileLink
 
 pytestmark = pytest.mark.usefixtures("clearinghouse_key")
 SEND = "/api/billing/claim-submissions"

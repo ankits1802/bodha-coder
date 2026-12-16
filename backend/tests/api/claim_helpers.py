@@ -8,7 +8,8 @@ from app.core.db import SessionFactory
 from app.models import AccessLog, ClaimSubmission
 from app.services.ack_polling import poll_acknowledgments
 from tests.builders import DOCUMENTED, Harness, Practice, read_next_note, reviewed_note, upload_note
-from tests.fakes import FAKE_HOST_KEY, NOTE_TEXT
+from tests.fake_file_link import FAKE_HOST_KEY
+from tests.fakes import NOTE_TEXT
 
 BILLED = "99215, 96127x2, I10, E11.9, N18.30"
 ELENA = {
