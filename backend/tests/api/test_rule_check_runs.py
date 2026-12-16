@@ -22,17 +22,16 @@ from tests.api.rule_answer_helpers import (
     answered,
     check_reply,
     checking_deps,
+    checks_path,
+    estimate_checks,
     hit_pairs,
     project_checks,
     question_rule,
     read_into,
+    start_checks_as_shown,
     stored_answers,
 )
 from tests.builders import BILLED, Practice, practice_with_provider
-
-
-def _checks(project: str) -> str:
-    return f"/api/audits/{project}/rules/checks"
 
 
 async def _two_read_notes_then_a_question(harness, icd_catalog, text_model) -> tuple[Practice, str, list[str], str]:
@@ -52,32 +51,31 @@ async def test_an_approved_question_checks_no_read_note_until_the_check_is_start
     assert await check_one(deps, get_settings(), pause=RateLimitPause()) is False
     assert deps.client.calls == []
     assert await project_checks(project) == []
-    progress = await harness.client.get(_checks(project), headers=practice.admin)
+    progress = await harness.client.get(checks_path(project), headers=practice.admin)
     assert progress.json() == {"done": 0, "total": 0}
-    estimate = await harness.client.post(f"{_checks(project)}/estimate", headers=practice.admin)
-    assert estimate.status_code == 200, estimate.text
-    assert estimate.json()["notes"] == 2 and estimate.json()["cents"] >= 1
+    estimate = await estimate_checks(harness, practice, project)
+    assert estimate["notes"] == 2 and estimate["cents"] >= 1
     assert [await stored_answers(note) for note in notes] == [[], []]
 
 
-async def _started(harness, practice: Practice, project: str) -> None:
+async def _started(harness, practice: Practice, project: str, rule: str) -> None:
+    shown = await estimate_checks(harness, practice, project)
     for _ in range(2):
-        started = await harness.client.post(_checks(project), headers=practice.admin)
+        started = await harness.client.post(checks_path(project), headers=practice.admin, json=shown)
         assert started.status_code == 200, started.text
         assert started.json() == {"done": 0, "total": 2}
-    estimate = await harness.client.post(f"{_checks(project)}/estimate", headers=practice.admin)
-    assert estimate.json() == {"notes": 0, "cents": 0}
+    assert await estimate_checks(harness, practice, project) == {"notes": 0, "cents": 0, "rule_ids": [rule]}
 
 
 async def test_a_started_check_asks_each_read_note_once_and_stores_answers_and_hits(harness, icd_catalog, text_model):
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await _started(harness, practice, project)
+    await _started(harness, practice, project, rule)
     deps = checking_deps(
         harness, icd_catalog, check_reply((rule, "flagged", HELD_QUOTE)), check_reply((rule, "met", "invented"))
     )
 
     assert await check_one(deps, get_settings(), pause=RateLimitPause()) is True
-    middle = await harness.client.get(_checks(project), headers=practice.admin)
+    middle = await harness.client.get(checks_path(project), headers=practice.admin)
     assert middle.json() == {"done": 1, "total": 2}
     assert await check_one(deps, get_settings(), pause=RateLimitPause()) is True
     assert await check_one(deps, get_settings(), pause=RateLimitPause()) is False
@@ -91,14 +89,14 @@ async def test_a_started_check_asks_each_read_note_once_and_stores_answers_and_h
     ]
     flagged = next(note for note, rows in answers.items() if rows[0][1] == "flagged")
     assert await hit_pairs(project) == {(rule, flagged)}
-    done = await harness.client.get(_checks(project), headers=practice.admin)
+    done = await harness.client.get(checks_path(project), headers=practice.admin)
     assert done.json() == {"done": 0, "total": 0}
 
 
 async def test_every_rule_check_records_its_spend_and_counts_in_model_spend(harness, icd_catalog, text_model):
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
     since = utcnow()
-    await _started(harness, practice, project)
+    await _started(harness, practice, project, rule)
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
     for _ in notes:
         assert await check_one(deps, get_settings(), pause=RateLimitPause()) is True
@@ -117,7 +115,7 @@ async def test_every_rule_check_records_its_spend_and_counts_in_model_spend(harn
 
 async def test_a_read_waiting_in_the_queue_goes_before_any_rule_check(harness, icd_catalog, text_model):
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await harness.client.post(_checks(project), headers=practice.admin)
+    await start_checks_as_shown(harness, practice, project)
     uploaded = await upload_into(harness, practice, project, {file_for(3): BILLED})
     assert uploaded.status_code == 200, uploaded.text
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
@@ -135,7 +133,7 @@ async def test_a_read_waiting_in_the_queue_goes_before_any_rule_check(harness, i
 
 async def test_a_check_that_meets_the_quota_waits_and_pauses_the_reads(harness, icd_catalog, text_model):
     practice, project, _, _ = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await harness.client.post(_checks(project), headers=practice.admin)
+    await start_checks_as_shown(harness, practice, project)
     deps = checking_deps(harness, icd_catalog, ModelRateLimited("quota", status=429))
     pause = RateLimitPause()
 
@@ -143,26 +141,50 @@ async def test_a_check_that_meets_the_quota_waits_and_pauses_the_reads(harness, 
 
     assert pause.strikes == 1 and pause.remaining() > 0
     waiting = [check for check in await project_checks(project) if check.error]
-    assert [(check.status, check.attempts) for check in waiting] == [("queued", 1)]
+    assert [(check.status, check.attempts, check.refusals) for check in waiting] == [("queued", 0, 1)]
     assert waiting[0].requested_at > utcnow()
+
+
+async def test_a_check_refused_for_quota_keeps_its_attempts_and_fails_once_the_refusals_run_out(
+    harness, icd_catalog, text_model
+):
+    practice, project, _, _ = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
+    await start_checks_as_shown(harness, practice, project)
+    refused = [ModelRateLimited("quota", status=429), ModelRateLimited("quota", status=429)]
+    deps = checking_deps(harness, icd_catalog, *refused)
+    settings = get_settings().model_copy(update={"ai_quota_refusals": 2})
+
+    assert await check_one(deps, settings, pause=RateLimitPause()) is True
+    [postponed] = [check for check in await project_checks(project) if check.error]
+    assert (postponed.status, postponed.attempts, postponed.refusals) == ("queued", 0, 1)
+    async with SessionFactory() as db:
+        due = update(AuditRuleCheck).where(AuditRuleCheck.id == postponed.id)
+        await db.execute(due.values(requested_at=utcnow() - timedelta(days=1)))
+        await db.commit()
+
+    assert await check_one(deps, settings, pause=RateLimitPause()) is True
+
+    [ended] = [check for check in await project_checks(project) if check.id == postponed.id]
+    assert (ended.status, ended.attempts, ended.refusals) == ("failed", 1, 1)
+    assert len(deps.client.calls) == 2
 
 
 async def test_the_estimate_follows_the_recorded_spend_of_answered_checks(harness, icd_catalog, text_model):
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await harness.client.post(_checks(project), headers=practice.admin)
+    await start_checks_as_shown(harness, practice, project)
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
     for _ in notes:
         await check_one(deps, get_settings(), pause=RateLimitPause())
     await question_rule(harness, practice, project, text_model, EXAM_QUESTION)
 
-    estimate = await harness.client.post(f"{_checks(project)}/estimate", headers=practice.admin)
+    estimate = await estimate_checks(harness, practice, project)
 
-    assert estimate.json() == {"notes": 2, "cents": math.ceil(2 * CHECK_MICROUSD * 100 / 1_000_000)}
+    assert (estimate["notes"], estimate["cents"]) == (2, math.ceil(2 * CHECK_MICROUSD * 100 / 1_000_000))
 
 
 async def test_a_closed_audit_starts_no_check_and_a_stale_check_is_queued_again(harness, icd_catalog, text_model):
     practice, project, _, _ = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await harness.client.post(_checks(project), headers=practice.admin)
+    await start_checks_as_shown(harness, practice, project)
     async with SessionFactory() as db:
         await db.execute(
             update(AuditRuleCheck)
@@ -175,13 +197,13 @@ async def test_a_closed_audit_starts_no_check_and_a_stale_check_is_queued_again(
     assert {check.status for check in await project_checks(project)} == {"queued"}
     closed = await harness.client.post(f"/api/audits/{project}/close", headers=practice.admin)
     assert closed.status_code == 200, closed.text
-    refused = await harness.client.post(_checks(project), headers=practice.admin)
-    assert refused.status_code == 409
+    refused = await start_checks_as_shown(harness, practice, project)
+    assert (refused.status_code, refused.json()["error"]) == (409, "project_closed")
 
 
 async def test_a_reader_process_that_may_be_stopped_never_takes_a_rule_check(harness, icd_catalog, text_model):
     practice, project, _, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
-    await harness.client.post(_checks(project), headers=practice.admin)
+    await start_checks_as_shown(harness, practice, project)
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")))
     reader = get_settings().model_copy(update={"worker_role": READER})
 

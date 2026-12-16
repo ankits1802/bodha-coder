@@ -16,6 +16,7 @@ CODE_STATUS_EXTRAS = {
     "drive_account_in_use": 409,
     "drive_consent_again": 409,
     "drive_not_connected": 409,
+    "estimate_changed": 409,
     "plan_ended": 403,
     "project_closed": 409,
     "sign_in_again": 403,
@@ -61,6 +62,10 @@ class SignatureRequired(Conflict):
 
 class ProjectClosed(Conflict):
     code = "project_closed"
+
+
+class EstimateChanged(Conflict):
+    code = "estimate_changed"
 
 
 class DriveNotConnected(Conflict):

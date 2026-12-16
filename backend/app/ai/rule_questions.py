@@ -4,7 +4,7 @@ import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.ai.audit import AuditChecklistOutput, AuditWithRuleChecks, RuleCheck
 from app.ai.contracts import ModelClient, ModelReply, ReviewInputs, RuleQuestion
@@ -12,7 +12,7 @@ from app.ai.errors import ModelUnavailable
 from app.ai.json_text import parse_json_loose
 from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
 from app.ai.prompts.rule_questions import render_rule_check_prompt
-from app.ai.schema import gemini_schema
+from app.ai.schema import gemini_schema, without_bounds
 from app.codes.project_rules import ANSWERS, NOT_APPLICABLE
 from app.core.quotes import NoteQuotes
 
@@ -33,7 +33,7 @@ UNREADABLE_ANSWER = "The model's answer to the rule questions could not be read.
 
 
 class RuleCheckAnswer(BaseModel):
-    ruleChecks: list[RuleCheck] = Field(default_factory=list)
+    ruleChecks: list[RuleCheck]
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,8 @@ def with_verified_rule_checks(
 
 async def ask_rule_checks(client: ModelClient, inputs: ReviewInputs) -> RuleCheckOutcome:
     prompt = render_rule_check_prompt(inputs)
-    reply = await client.generate(prompt, schema=gemini_schema(RuleCheckAnswer), system=SYSTEM_INSTRUCTION)
+    schema = without_bounds(gemini_schema(RuleCheckAnswer))
+    reply = await client.generate(prompt, schema=schema, system=SYSTEM_INSTRUCTION)
     answer = _read_answer(reply)
     checks = verified_rule_checks(answer.ruleChecks, note_text_to_review(inputs), inputs.rule_questions)
     digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()

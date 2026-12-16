@@ -147,7 +147,7 @@ class AuditChecklistOutput(BaseModel):
 
 
 class AuditWithRuleChecks(AuditChecklistOutput):
-    ruleChecks: list[RuleCheck] = Field(default_factory=list)
+    ruleChecks: list[RuleCheck]
 
 
 def with_medical_necessity_risk(audit: AuditChecklistOutput) -> AuditChecklistOutput:

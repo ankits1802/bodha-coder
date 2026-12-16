@@ -2,8 +2,9 @@
 
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { RuleChecks } from "@/components/shared/project-rules/RuleChecks";
-import { RulesEditor } from "@/components/shared/project-rules/RulesEditor";
+import { AddPracticeRules, RulesPanel } from "@/components/shared/project-rules/RulesEditor";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
+import { useProjectRules } from "@/components/shared/project-rules/useProjectRules";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useRemote } from "@/hooks/useRemote";
@@ -16,7 +17,10 @@ export function RulesScreen({ projectId }: { projectId: string }) {
   const { user } = useSession();
   const allowed = canReach(user, "audit");
   const project = useRemote(`audit:${projectId}`, () => getAuditProject(projectId));
-  const name = project.state.status === "success" ? project.state.data.name : undefined;
+  const rules = useProjectRules(allowed ? projectId : null);
+  const loaded = project.state.status === "success" ? project.state.data : null;
+  const name = loaded?.name;
+  const checkable = allowed && loaded?.status === "open";
   const back = (
     <ButtonLink href={auditPath(projectId)} variant="plain" size="sm">
       {name ?? RULE_TEXT.back}
@@ -30,11 +34,11 @@ export function RulesScreen({ projectId }: { projectId: string }) {
         actions={
           <>
             {back}
-            {allowed ? <RuleChecks projectId={projectId} /> : null}
+            {checkable ? <RuleChecks projectId={projectId} onFinished={rules.rules.reload} /> : null}
           </>
         }
       />
-      <AreaGuard area="audit">{allowed ? <RulesEditor projectId={projectId} /> : null}</AreaGuard>
+      <AreaGuard area="audit">{allowed ? <RulesPanel state={rules} addLink={<AddPracticeRules />} /> : null}</AreaGuard>
     </>
   );
 }

@@ -666,6 +666,7 @@ export type CoderImport = Schemas["CoderImport"];
 export type NewAuditProject = Schemas["AuditProjectBody"];
 export type AuditProjectReview = Schemas["AuditProjectReview"];
 export type RuleCheckEstimate = Schemas["RuleCheckEstimate"];
+export type ShownRuleCheckEstimate = Schemas["ShownEstimateBody"];
 export type RuleCheckProgress = Schemas["RuleCheckProgress"];
 export type ProjectRef = Schemas["ProjectRef"];
 export type RoundSummary = Schemas["RoundSummary"];

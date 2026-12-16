@@ -210,6 +210,12 @@ Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findi
 auditSummary, reviewOfSystems, examination and outsideAiTool.
 """
 
+_OUTPUT_WITH_RULES = """
+# OUTPUT
+Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas, findings and ruleChecks arrays,
+overallComplianceScore, auditSummary, reviewOfSystems, examination and outsideAiTool.
+"""
+
 _AFTER_REQUIRED_ELEMENTS = (
     _CODING
     + _STANDARDS
@@ -219,12 +225,13 @@ _AFTER_REQUIRED_ELEMENTS = (
     + SUGGESTED_TEXT_RULES
     + OUTSIDE_AI_TASK
     + _WORDS
-    + _OUTPUT
 )
 
 
 def render_audit_task(questions: Sequence[RuleQuestion]) -> str:
-    return _FRAMEWORK + REQUIRED_ELEMENTS + ROS_AND_EXAM + render_rule_questions(questions) + _AFTER_REQUIRED_ELEMENTS
+    output = _OUTPUT_WITH_RULES if questions else _OUTPUT
+    asked = render_rule_questions(questions)
+    return _FRAMEWORK + REQUIRED_ELEMENTS + ROS_AND_EXAM + asked + _AFTER_REQUIRED_ELEMENTS + output
 
 
 AUDIT_TASK = render_audit_task(())

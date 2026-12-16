@@ -31,6 +31,6 @@ export function RuleChecksView({ state }: { state: RuleChecksState }) {
   );
 }
 
-export function RuleChecks({ projectId }: { projectId: string }) {
-  return <RuleChecksView state={useRuleChecks(projectId)} />;
+export function RuleChecks({ projectId, onFinished }: { projectId: string; onFinished?: () => void }) {
+  return <RuleChecksView state={useRuleChecks(projectId, onFinished)} />;
 }

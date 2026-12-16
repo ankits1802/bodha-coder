@@ -14,6 +14,7 @@ from app.core.roles import AUDIT_REVIEWERS, AUDITORS
 from app.models import Provider, utcnow
 from app.models.quality import AUDIT_CLOSED, AUDIT_NAME_LENGTH, AUDIT_OPEN, AuditProject
 from app.services.audit_log import record_access
+from app.services.rule_answers import cancel_queued_checks
 from app.services.rule_copies import copy_into_project
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "checked_codes",
     "close_project",
     "create_project",
+    "held_open",
     "may_be_in_scope",
     "open_project",
     "practice_projects",
@@ -129,9 +131,15 @@ async def close_project(db: AsyncSession, actor: Actor, project_id: str) -> Audi
     if project.status == AUDIT_CLOSED:
         return project
     project.status, project.closed_at, project.closed_by = AUDIT_CLOSED, utcnow(), actor.user.id
+    await cancel_queued_checks(db, project.id)
     record_access(db, actor, CLOSED, detail=f"project {project.id}")
     await db.commit()
     return project
+
+
+async def held_open(db: AsyncSession, project_id: str) -> bool:
+    query = select(AuditProject.status).where(AuditProject.id == project_id).with_for_update(read=True)
+    return await db.scalar(query) == AUDIT_OPEN
 
 
 async def practice_projects(db: AsyncSession, practice_id: str) -> list[AuditProject]:

@@ -78,8 +78,10 @@ drafting points of its 15 December review.
   `["99214"]`.
 - **Folded parts.** A proposed part folded into a converted combination, and named by no other live combination, is
   removed.
-- **Hits.** Hits are deleted for converted rules, removed parts, and combinations whose parts changed kind. They come
-  back as notes are answered; until then those rules show Not checked.
+- **Hits.** In an open project, hits are deleted for converted rules, removed parts, and combinations whose parts
+  changed kind. They come back as notes are answered; until then those rules show Not checked. A closed project keeps
+  them, since none of its notes can be checked again: a note with a kept hit shows Flagged, the others Not checked, and
+  the project offers no paid check. A rule's Not checked count leaves out the notes it flags.
 - **Running it.** `kind` is written once, so the conversion runs with `bodha.maintenance` on. A downgrade refuses
   while custom rules exist.
 
@@ -92,7 +94,8 @@ the rules lock's transaction it:
 - loads each page's billed codes and answers;
 - inserts hits 1,000 rows per statement with `ON CONFLICT DO NOTHING`.
 
-It selects columns, not entities, so it holds one page in memory. `unchecked_counts` reads the same pages.
+It selects columns, not entities, so it holds one page in memory. `unchecked_counts` reads the same pages, and leaves
+out a note the rule has a hit on, as the note itself shows Flagged.
 
 ## A note's rules
 

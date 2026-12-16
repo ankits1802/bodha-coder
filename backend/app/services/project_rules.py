@@ -160,7 +160,7 @@ async def _copy_for(
 async def _rule_for(
     db: AsyncSession, actor: Actor, project_id: str, rule_id: str
 ) -> tuple[AuditProject, AuditProjectRule]:
-    project = await open_project(db, actor, project_id)
+    project = await open_project(db, actor, project_id, held=True)
     await hold_rules_lock(db, project.id)
     rule = await db.get(AuditProjectRule, rule_id, with_for_update=True)
     if rule is None or rule.project_id != project.id:

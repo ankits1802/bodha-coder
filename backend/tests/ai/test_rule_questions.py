@@ -5,13 +5,15 @@ from dataclasses import replace
 
 import pytest
 
-from app.ai.audit import AuditChecklistOutput, RuleCheck
+from app.ai.audit import AuditChecklistOutput, AuditWithRuleChecks, RuleCheck
+from app.ai.bundle import bundle_schema
 from app.ai.contracts import ReviewReport, RuleQuestion
 from app.ai.errors import ModelUnavailable
 from app.ai.prompts.audit import AUDIT_TASK, render_audit_task
 from app.ai.prompts.rule_questions import RULES_HEADING, render_rule_questions
 from app.ai.review import review_note
-from app.ai.rule_questions import ask_rule_checks, verified_rule_checks
+from app.ai.rule_questions import RuleCheckAnswer, ask_rule_checks, verified_rule_checks
+from app.ai.schema import gemini_schema
 from tests.ai.answers import METFORMIN_PLAN, NOTE, as_text, audit_answer, full_answer, review_inputs
 from tests.fakes import FakeModelClient
 
@@ -19,6 +21,14 @@ ROS = RuleQuestion("rule-ros", "Is the review of systems just one line?")
 EXAM = RuleQuestion("rule-exam", "Is the physical exam missing or not documented system by system?")
 QUESTIONS = (ROS, EXAM)
 UNHELD_QUOTE = "Review of systems negative in twelve systems."
+PLAIN_OUTPUT = (
+    "Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, "
+    "overallComplianceScore,\nauditSummary, reviewOfSystems, examination and outsideAiTool.\n"
+)
+RULED_OUTPUT = (
+    "Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas, findings and ruleChecks arrays,\n"
+    "overallComplianceScore, auditSummary, reviewOfSystems, examination and outsideAiTool.\n"
+)
 
 
 def _with_rules(*checks: dict[str, str]) -> str:
@@ -45,14 +55,29 @@ async def test_a_note_without_project_rules_sends_the_same_prompt_and_format_les
     block = render_rule_questions(QUESTIONS)
     assert RULES_HEADING not in plain.prompt and "ruleChecks" not in json.dumps(plain.schema)
     assert ruled.prompt.count(block) == 1
-    assert ruled.prompt.replace(block, "") == plain.prompt
+    assert ruled.prompt.replace(block, "").replace(RULED_OUTPUT, PLAIN_OUTPUT) == plain.prompt
     assert ruled.prompt.index(block) < ruled.prompt.index("# 2. CODING COMPLIANCE")
     assert '"ruleId": "rule-ros"' in block and EXAM.question in block
     audit_format = ruled.schema["$defs"]["AuditWithRuleChecks"]
-    assert set(audit_format["properties"]) - set(plain.schema["$defs"]["AuditChecklistOutput"]["properties"]) == {
-        "ruleChecks"
-    }
+    plain_format = plain.schema["$defs"]["AuditChecklistOutput"]
+    assert set(audit_format["properties"]) - set(plain_format["properties"]) == {"ruleChecks"}
+    assert set(audit_format["required"]) - set(plain_format["required"]) == {"ruleChecks"}
     assert ruled.schema["$defs"]["RuleCheck"]["properties"]["answer"]["enum"] == ["flagged", "met", "not_applicable"]
+
+
+def test_the_output_line_names_rule_checks_only_when_the_audit_asks_questions():
+    assert AUDIT_TASK.endswith("# OUTPUT\n" + PLAIN_OUTPUT)
+    assert "ruleChecks" not in AUDIT_TASK
+    assert render_audit_task(QUESTIONS).endswith("# OUTPUT\n" + RULED_OUTPUT)
+
+
+def test_a_rule_answer_format_requires_rule_checks_and_a_plain_audit_format_never_names_them():
+    ruled = bundle_schema(["audit"], audit=AuditWithRuleChecks)
+    plain = bundle_schema(["audit"])
+
+    assert "ruleChecks" in ruled["$defs"]["AuditWithRuleChecks"]["required"]
+    assert "ruleChecks" not in json.dumps(plain)
+    assert gemini_schema(RuleCheckAnswer)["required"] == ["ruleChecks"]
 
 
 async def test_rule_answers_keep_their_answer_and_drop_a_quote_the_note_does_not_hold():
@@ -99,8 +124,9 @@ async def test_a_focused_check_sends_the_note_and_the_questions_alone_and_verifi
     assert len(outcome.prompt_sha256) == 64
 
 
-async def test_an_unreadable_focused_answer_is_a_retryable_failure_that_carries_its_spend():
-    client = FakeModelClient(["not json at all"])
+@pytest.mark.parametrize("answer", ["not json at all", "{}"])
+async def test_an_unreadable_focused_answer_is_a_retryable_failure_that_carries_its_spend(answer):
+    client = FakeModelClient([answer])
 
     with pytest.raises(ModelUnavailable) as raised:
         await ask_rule_checks(client, replace(review_inputs(), rule_questions=QUESTIONS))

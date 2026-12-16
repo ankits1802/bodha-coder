@@ -4,36 +4,44 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import delete, exists, func, select, true
+from sqlalchemy import delete, exists, func, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.audit import RuleCheck
 from app.ai.contracts import RuleQuestion
-from app.codes.project_rules import CUSTOM, RuleSpec, rule_part_ids
+from app.codes.project_rules import CUSTOM, RuleSpec, in_code_scope, rule_part_ids
 from app.core.deps import Actor
 from app.models import VOIDED, Note, new_id, utcnow
 from app.models.quality import RULE_APPROVED, RULE_REMOVED, AuditProjectRule
-from app.models.rule_answers import CHECK_QUEUED, CHECK_RUNNING, AuditRuleAnswer, AuditRuleCheck
+from app.models.rule_answers import CHECK_QUEUED, CHECK_RUNNING, CHECK_SKIPPED, AuditRuleAnswer, AuditRuleCheck
+from app.services.code_sets import latest_codes_for
 
 __all__ = [
     "ACTIVE_CHECKS",
+    "CLOSED_BEFORE_CHECK",
     "NoteToCheck",
     "answers_for_notes",
+    "billed_code_sets",
+    "cancel_queued_checks",
     "forget_answers",
     "notes_to_check",
     "queue_rule_checks",
     "quotes_for_note",
     "reworded",
     "rule_questions",
+    "rule_specs",
     "store_check_answers",
     "store_read_answers",
 ]
 
 ANSWER_CONSTRAINT = "uq_audit_rule_answers_rule_note"
 ACTIVE_CHECKS = (CHECK_QUEUED, CHECK_RUNNING)
+CLOSED_BEFORE_CHECK = "the project was closed before this note was checked"
 QUESTION = "question"
+CODES = "codes"
 ROWS_PER_INSERT = 1000
+NOTES_PER_LOOKUP = 1000
 
 
 @dataclass
@@ -85,9 +93,12 @@ async def quotes_for_note(db: AsyncSession, note_id: str) -> dict[str, str | Non
 async def store_read_answers(
     db: AsyncSession, note: Note, analysis_id: str, asked: Sequence[RuleQuestion], checks: Sequence[RuleCheck]
 ) -> None:
-    if note.project_id is None:
+    if note.project_id is None or not asked:
         return
-    await db.execute(delete(AuditRuleAnswer).where(AuditRuleAnswer.note_id == note.id))
+    asked_ids = [question.id for question in asked]
+    await db.execute(
+        delete(AuditRuleAnswer).where(AuditRuleAnswer.note_id == note.id, AuditRuleAnswer.rule_id.in_(asked_ids))
+    )
     kept = await _still_worded(db, note.project_id, asked, checks)
     if kept:
         rows = _answer_rows(note.practice_id, note.project_id, note.id, kept, analysis_id=analysis_id)
@@ -149,13 +160,34 @@ def _answer_rows(
 
 
 async def notes_to_check(db: AsyncSession, project_id: str, rule_ids: Collection[str]) -> dict[str, NoteToCheck]:
+    specs = await rule_specs(db, project_id, rule_ids)
+    if not specs:
+        return {}
+    unanswered = await _unanswered(db, project_id, list(specs))
+    return await _within_codes(db, unanswered, specs)
+
+
+async def rule_specs(db: AsyncSession, project_id: str, rule_ids: Collection[str]) -> dict[str, RuleSpec]:
     if not rule_ids:
         return {}
-    rules = (
-        select(AuditProjectRule.id.label("rule_id"))
-        .where(AuditProjectRule.project_id == project_id, AuditProjectRule.id.in_(list(rule_ids)))
-        .subquery()
+    rows = await db.execute(
+        select(AuditProjectRule.id, AuditProjectRule.kind, AuditProjectRule.params).where(
+            AuditProjectRule.project_id == project_id, AuditProjectRule.id.in_(list(rule_ids))
+        )
     )
+    return {rule_id: RuleSpec(rule_id, kind, dict(params)) for rule_id, kind, params in rows.tuples()}
+
+
+async def billed_code_sets(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, frozenset[str]]:
+    found: dict[str, frozenset[str]] = {}
+    for start in range(0, len(note_ids), NOTES_PER_LOOKUP):
+        billed = await latest_codes_for(db, "billed", note_ids[start : start + NOTES_PER_LOOKUP])
+        found.update({note_id: frozenset(code.code for code in codes) for note_id, codes in billed.items()})
+    return found
+
+
+async def _unanswered(db: AsyncSession, project_id: str, rule_ids: list[str]) -> dict[str, NoteToCheck]:
+    rules = select(AuditProjectRule.id.label("rule_id")).where(AuditProjectRule.id.in_(rule_ids)).subquery()
     answered = exists().where(AuditRuleAnswer.note_id == Note.id, AuditRuleAnswer.rule_id == rules.c.rule_id)
     asked = exists().where(
         AuditRuleCheck.note_id == Note.id,
@@ -180,9 +212,22 @@ async def notes_to_check(db: AsyncSession, project_id: str, rule_ids: Collection
     return found
 
 
-async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, rule_ids: Collection[str]) -> int:
-    asked = {question.id for question in await rule_questions(db, project_id)}
-    pending = await notes_to_check(db, project_id, [rule_id for rule_id in rule_ids if rule_id in asked])
+async def _within_codes(
+    db: AsyncSession, unanswered: Mapping[str, NoteToCheck], specs: Mapping[str, RuleSpec]
+) -> dict[str, NoteToCheck]:
+    scoped = {rule_id for rule_id, spec in specs.items() if spec.params.get(CODES)}
+    looked_up = [note_id for note_id, note in unanswered.items() if scoped.intersection(note.rule_ids)]
+    billed = await billed_code_sets(db, looked_up)
+    found: dict[str, NoteToCheck] = {}
+    for note_id, note in unanswered.items():
+        codes = billed.get(note_id, frozenset())
+        in_scope = [rule_id for rule_id in note.rule_ids if in_code_scope(specs[rule_id], codes)]
+        if in_scope:
+            found[note_id] = NoteToCheck(note.practice_id, in_scope)
+    return found
+
+
+async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, pending: Mapping[str, NoteToCheck]) -> int:
     run_id, now = new_id(), utcnow()
     rows = [
         {
@@ -197,9 +242,18 @@ async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, rul
             "status": CHECK_QUEUED,
             "requested_at": now,
             "attempts": 0,
+            "refusals": 0,
         }
         for note_id, note in pending.items()
     ]
     for start in range(0, len(rows), ROWS_PER_INSERT):
         await db.execute(insert(AuditRuleCheck).values(rows[start : start + ROWS_PER_INSERT]))
     return len(rows)
+
+
+async def cancel_queued_checks(db: AsyncSession, project_id: str) -> None:
+    await db.execute(
+        update(AuditRuleCheck)
+        .where(AuditRuleCheck.project_id == project_id, AuditRuleCheck.status == CHECK_QUEUED)
+        .values(status=CHECK_SKIPPED, finished_at=utcnow(), error=CLOSED_BEFORE_CHECK)
+    )

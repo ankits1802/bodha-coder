@@ -69,6 +69,7 @@ class AuditRuleCheck(IdMixin, Base):
     status: Mapped[str] = mapped_column(String(CHECK_STATUS_LENGTH), default=CHECK_QUEUED)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    refusals: Mapped[int] = mapped_column(Integer, default=0)
     started_at: Mapped[datetime | None] = timestamp()
     finished_at: Mapped[datetime | None] = timestamp()
     error: Mapped[str | None] = mapped_column(String(CHECK_ERROR_LENGTH))

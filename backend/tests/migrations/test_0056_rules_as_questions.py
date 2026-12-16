@@ -134,7 +134,37 @@ def test_rules_of_kinds_that_stay_are_left_alone():
     assert MIGRATION.conversion(rules) == MIGRATION.Conversion({}, [], [])
 
 
-def test_stored_rows_are_read_with_their_settings():
-    rows = [("r1", "exam_systems_below", '{"count": 4}', "approved")]
+def test_a_closed_project_keeps_the_hits_of_the_rules_it_converts():
+    rules = [
+        Rule("exam", "exam_systems_below", {"count": 4}, "approved", closed=True),
+        Rule("billed", "billed_code_in", {"codes": ["99214"]}, "proposed", closed=True),
+        Rule("thin-99214", "all_of", {"rule_ids": ["exam", "billed"]}, "approved", closed=True),
+        Rule("ros", "ros_minimal", {}, "approved"),
+    ]
 
-    assert MIGRATION.stored_rules(rows) == [Rule("r1", "exam_systems_below", {"count": 4}, "approved")]
+    found = MIGRATION.conversion(rules)
+
+    assert found.questions == {
+        "exam": {"question": FOUR_SYSTEMS, "codes": []},
+        "ros": {"question": ONE_LINE_ROS, "codes": []},
+        "thin-99214": {"question": FOUR_SYSTEMS, "codes": ["99214"]},
+    }
+    assert (found.retired_parts, found.stale_hits) == (["billed"], ["ros"])
+
+
+def test_only_closed_projects_still_convert_with_no_hits_to_forget():
+    rules = [Rule("ros", "ros_minimal", {}, "approved", closed=True)]
+
+    assert MIGRATION.conversion(rules) == MIGRATION.Conversion({"ros": {"question": ONE_LINE_ROS, "codes": []}}, [], [])
+
+
+def test_stored_rows_are_read_with_their_settings_and_whether_their_project_is_closed():
+    rows = [
+        ("r1", "exam_systems_below", '{"count": 4}', "approved", False),
+        ("r2", "ros_minimal", "{}", "approved", True),
+    ]
+
+    assert MIGRATION.stored_rules(rows) == [
+        Rule("r1", "exam_systems_below", {"count": 4}, "approved"),
+        Rule("r2", "ros_minimal", {}, "approved", True),
+    ]

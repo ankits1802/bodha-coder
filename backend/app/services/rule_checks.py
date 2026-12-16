@@ -144,10 +144,20 @@ async def unchecked_counts(db: AsyncSession, project_id: str, specs: ProjectSpec
     counts: dict[str, int] = defaultdict(int)
     async for notes in _read_note_pages(db, project_id):
         facts = await _facts_of(db, project_id, notes, kinds)
+        flagged = await _hits_by_note(db, [note.id for note in notes])
         for note in notes:
-            for rule_id in unchecked_rule_ids(rules, facts[note.id], specs.live):
+            for rule_id in set(unchecked_rule_ids(rules, facts[note.id], specs.live)) - flagged[note.id]:
                 counts[rule_id] += 1
     return dict(counts)
+
+
+async def _hits_by_note(db: AsyncSession, note_ids: Sequence[str]) -> defaultdict[str, set[str]]:
+    query = select(AuditRuleHit.note_id, AuditRuleHit.rule_id).where(AuditRuleHit.note_id.in_(note_ids))
+    rows = await db.execute(query)
+    found: defaultdict[str, set[str]] = defaultdict(set)
+    for note_id, rule_id in rows.tuples():
+        found[note_id].add(rule_id)
+    return found
 
 
 async def read_note_facts(db: AsyncSession, note: Note, kinds: Collection[str]) -> NoteFacts | None:

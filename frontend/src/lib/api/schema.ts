@@ -6163,7 +6163,7 @@ export interface components {
             senders: components["schemas"]["IntakeSenderView"][];
         };
         ErrorResponse: {
-            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
+            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_account_in_use" | "drive_consent_again" | "drive_not_connected" | "estimate_changed" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
             message: string;
         };
         EstimateLine: {
@@ -8225,6 +8225,7 @@ export interface components {
         RuleCheckEstimate: {
             cents: number | null;
             notes: number;
+            rule_ids: string[];
         };
         RuleCheckProgress: {
             done: number;
@@ -8398,6 +8399,11 @@ export interface components {
             providers: components["schemas"]["SetupSection"];
             reports: components["schemas"]["SetupSection"];
             software: components["schemas"]["SetupSection"];
+        };
+        ShownEstimateBody: {
+            cents: number | null;
+            notes: number;
+            rule_ids: string[];
         };
         SignBody: {
             attestation?: string | null;
@@ -9690,7 +9696,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShownEstimateBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {
