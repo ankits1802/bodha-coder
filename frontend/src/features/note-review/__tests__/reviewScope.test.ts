@@ -32,13 +32,13 @@ describe("the part of the queue a note was opened from", () => {
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "coder", folder: "2026-11-23", batch: "run-1" }));
   });
 
-  it("keeps the order of each folder apart", async () => {
+  it("asks for each folder's own order every time a note moves on", async () => {
     vi.mocked(getQueue).mockResolvedValue(ORDER);
 
     await reviewOrder(WEEK);
     await reviewOrder(NEXT_WEEK);
     await reviewOrder(WEEK);
 
-    expect(vi.mocked(getQueue).mock.calls.map(([query]) => query.folder)).toEqual(["2026-11-23", "2026-11-30"]);
+    expect(vi.mocked(getQueue).mock.calls.map(([query]) => query.folder)).toEqual(["2026-11-23", "2026-11-30", "2026-11-23"]);
   });
 });
