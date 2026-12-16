@@ -11,7 +11,7 @@ const words = QUEUE_TEXT.batches;
 export interface QueueSectionActions {
   grouping: QueueGrouping;
   canVoid: boolean;
-  reviewHref: (noteId: string) => string;
+  reviewHref: (noteId: string, sectionId: string) => string;
   onToggle: (sectionId: string) => void;
   onRename: (batch: QueueBatch) => void;
   onVoid: (batch: QueueBatch) => void;
@@ -31,7 +31,7 @@ export function SectionActions({ section, actions }: { section: QueueSection; ac
   return (
     <>
       {section.next_note_id ? (
-        <ButtonLink href={actions.reviewHref(section.next_note_id)} size="sm" aria-label={review.label(section.name)}>
+        <ButtonLink href={actions.reviewHref(section.next_note_id, section.id)} size="sm" aria-label={review.label(section.name)}>
           {review.text}
         </ButtonLink>
       ) : null}

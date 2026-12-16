@@ -8,7 +8,6 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { placeName, usePlaceNames } from "@/hooks/usePlaceNames";
 import { useUsageTask } from "@/hooks/useUsageTask";
 import { formatCalendarDay } from "@/lib/format";
-import { PROJECT_PARAM } from "@/lib/paths";
 import { useSession } from "@/lib/session/useSession";
 import { NoteSkeleton } from "./components/NoteSkeleton";
 import { ReviewTopBar } from "./components/ReviewTopBar";
@@ -95,7 +94,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
 
 export function NoteReviewScreen({ noteId }: { noteId: string }) {
   const searchParams = useSearchParams();
-  const scope = parseScope(searchParams.get("lane"), searchParams.get("reason"), searchParams.get(PROJECT_PARAM));
+  const scope = parseScope(searchParams);
   return (
     <AreaGuard area="queue">
       <NoteReview key={noteId} noteId={noteId} scope={scope} />

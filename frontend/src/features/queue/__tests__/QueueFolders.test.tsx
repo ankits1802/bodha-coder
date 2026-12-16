@@ -85,7 +85,7 @@ describe("the queue in visit months", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(screen.getByRole("link", { name: "Review this month, November 2026" })).toHaveAttribute("href", "/notes/note-1");
+    expect(screen.getByRole("link", { name: "Review this month, November 2026" })).toHaveAttribute("href", "/notes/note-1?folders=month&folder=2026-11");
     expect(screen.queryByRole("link", { name: "Review this month, October 2026" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Batch actions for November 2026" })).not.toBeInTheDocument();
   });
@@ -112,6 +112,6 @@ describe("the queue in visit months", () => {
     expect(router.replace).not.toHaveBeenCalled();
 
     fireEvent.click(toggle("October 2026"));
-    expect(router.replace).toHaveBeenLastCalledWith("/queue?folder=2026-10", { scroll: false });
+    expect(router.replace).toHaveBeenLastCalledWith("/queue?folders=month&folder=2026-10", { scroll: false });
   });
 });

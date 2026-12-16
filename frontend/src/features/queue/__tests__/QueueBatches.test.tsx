@@ -123,7 +123,7 @@ describe("the queue grouped by upload", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(screen.getByRole("link", { name: `Review this batch, ${PRIYA}` })).toHaveAttribute("href", `/notes/note-1?${UPLOAD}`);
+    expect(screen.getByRole("link", { name: `Review this batch, ${PRIYA}` })).toHaveAttribute("href", `/notes/note-1?${UPLOAD}&batch=run-1`);
     expect(screen.queryByRole("link", { name: `Review this batch, ${ADAM}` })).not.toBeInTheDocument();
     const filter = screen.getByRole("combobox", { name: "Batch" });
     expect(filter).toHaveTextContent("Every batch");

@@ -26,9 +26,9 @@ describe("the way back to a note's place in the queue", () => {
     search.value = "";
   });
 
-  it("names the visit month and opens it in the queue by default", () => {
+  it("names the visit month and opens it in the queue as months by default", () => {
     render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId={null} />);
-    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folder=2026-11");
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folders=month&folder=2026-11");
   });
 
   it("names the visit week and keeps the lane when the queue was grouped by week", () => {
@@ -45,7 +45,7 @@ describe("the way back to a note's place in the queue", () => {
 
   it("leads a note from before batches back to its month, and to nothing when grouped by upload", () => {
     render(<QueueBackLink batch={null} serviceDate="2026-11-25" projectId={null} />);
-    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folder=2026-11");
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folders=month&folder=2026-11");
     cleanup();
     search.value = "folders=upload";
     render(<QueueBackLink batch={null} serviceDate="2026-11-25" projectId={null} />);
@@ -55,6 +55,16 @@ describe("the way back to a note's place in the queue", () => {
   it("takes the project from the note, never from the address", () => {
     search.value = "project=project-9";
     render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId={null} />);
-    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folder=2026-11");
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?folders=month&folder=2026-11");
+  });
+
+  it("keeps the Batch filter the note was opened under, in months and weeks alike", () => {
+    search.value = "lane=coder&folders=month&folder=2026-11&batch=run-7";
+    render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId={null} />);
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute("href", "/queue?lane=coder&folders=month&batch=run-7&folder=2026-11");
+    cleanup();
+    search.value = "folders=week&folder=2026-11-23&batch=earlier";
+    render(<QueueBackLink batch={null} serviceDate="2026-11-25" projectId={null} />);
+    expect(screen.getByRole("link", { name: "Nov 23 – 29, 2026" })).toHaveAttribute("href", "/queue?folders=week&batch=earlier&folder=2026-11-23");
   });
 });

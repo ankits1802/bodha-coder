@@ -48,7 +48,7 @@ function SampleRow({ sample, roundId, projectId, canAct, onChecked }: SampleRowP
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline px-4 py-2.5">
       <span className="flex min-w-0 flex-col">
-        <Link href={noteHref(sample.note_id, undefined, undefined, projectId)} className="font-medium hover:underline">
+        <Link href={noteHref(sample.note_id, { project: projectId })} className="font-medium hover:underline">
           {name}
         </Link>
         <span className="text-footnote text-secondary">{WORDS.sampleLine(sample.provider_name, formatCalendarDay(sample.service_date))}</span>

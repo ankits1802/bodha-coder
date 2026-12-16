@@ -742,7 +742,7 @@ A project reads one provider's past charts and reports them; nothing goes back t
 headline. The provider lane is shown as two views by reason, Questions to send (`questions`) and Waiting
 on provider (`waiting_on_provider`): `GET /api/notes?lane=provider&reason=…` and `provider_reasons` (total and
 due soon per reason) on the queue page and Today. A note opened from a view carries `lane` and `reason` in its
-address, so next and previous stay inside that view. A note of a bulk audit takes its lane within its project and
+address, and from the queue also its grouping, folder and batch (`folders`, `folder`, `batch`, [0129](decisions/0129-visit-month-and-week-folders.md)), so next and previous stay inside that view (`GET /api/notes` with the same filters). A note of a bulk audit takes its lane within its project and
 is in the project's views only (`?project=` in the address, [0116](decisions/0116-project-notes-through-review.md)).
 
 How `services.routing.place` sends a note to Compliance and what a compliance decision does

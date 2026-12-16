@@ -1,14 +1,29 @@
 import { ASSIGNABLE_STATUSES, canVoidNote } from "@/components/shared/noteStatus";
 import { urlFor } from "@/lib/api/client";
 import type { Lane, LaneReason, QueueRow, User } from "@/lib/api/types";
-import { FOLDERS_PARAM, PROJECT_PARAM, notePath } from "@/lib/paths";
+import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM, notePath } from "@/lib/paths";
 import { canDo, type Action } from "@/lib/roles";
-import type { QueueGrouping } from "./useQueueFilters";
+import type { QueueSection } from "./queueSections";
+import type { QueueFilters, QueueGrouping } from "./useQueueFilters";
 
 export type Member = Pick<User, "id" | "role">;
 
 export const NOTE_ROW_ATTRIBUTE = "data-note-id";
 const SELECTING_ACTIONS: readonly Action[] = ["approve", "assign", "manageNotes", "ask"];
+
+export interface NoteLinkScope {
+  lane?: Lane;
+  reason?: LaneReason;
+  project?: string;
+  grouping?: QueueGrouping;
+  section?: string | null;
+  batch?: string;
+}
+
+export interface NextNote {
+  id: string;
+  section: string | null;
+}
 
 export interface BulkAbilities {
   approve: boolean;
@@ -35,9 +50,27 @@ export function canOpen(row: QueueRow): boolean {
   return row.status === "ready" || row.status === "failed";
 }
 
-export function noteHref(noteId: string, lane: Lane | undefined, reason?: LaneReason, project?: string, grouping?: QueueGrouping): string {
-  const folders = grouping && grouping !== "month" ? grouping : undefined;
-  return urlFor(notePath(noteId), { lane, reason, [PROJECT_PARAM]: project || undefined, [FOLDERS_PARAM]: folders });
+function sectionParams(scope: NoteLinkScope): Record<string, string | undefined> {
+  if (!scope.grouping) return {};
+  const section = scope.section || undefined;
+  const batch = scope.batch || undefined;
+  if (scope.grouping === "upload") return { [FOLDERS_PARAM]: scope.grouping, [BATCH_PARAM]: section ?? batch };
+  return { [FOLDERS_PARAM]: scope.grouping, [FOLDER_PARAM]: section, [BATCH_PARAM]: batch };
+}
+
+export function noteHref(noteId: string, scope: NoteLinkScope = {}): string {
+  return urlFor(notePath(noteId), { lane: scope.lane, reason: scope.reason, [PROJECT_PARAM]: scope.project || undefined, ...sectionParams(scope) });
+}
+
+export function noteScopeOf(filters: QueueFilters): NoteLinkScope {
+  return { lane: filters.lane, reason: filters.reason, project: filters.projectId, grouping: filters.grouping, batch: filters.batchId };
+}
+
+export function nextToReview(rows: readonly QueueRow[], openId: string | null, sections: readonly QueueSection[]): NextNote | null {
+  const ready = rows.find((row) => row.status === "ready");
+  if (ready) return { id: ready.id, section: openId };
+  const section = sections.find((each) => each.next_note_id);
+  return section?.next_note_id ? { id: section.next_note_id, section: section.id } : null;
 }
 
 export function patientName(row: QueueRow): string {

@@ -82,8 +82,8 @@ describe("grouping the queue", () => {
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-12-28" }));
     expect(toggle("Dec 28, 2026 – Jan 3, 2027")).toHaveAttribute("aria-expanded", "true");
     expect(toggle("Nov 23 – 29, 2026")).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Review this week, Dec 28, 2026 – Jan 3, 2027" })).toHaveAttribute("href", "/notes/note-7?folders=week");
-    expect(screen.getByRole("link", { name: "Marisol Reyes" })).toHaveAttribute("href", "/notes/note-1?folders=week");
+    expect(screen.getByRole("link", { name: "Review this week, Dec 28, 2026 – Jan 3, 2027" })).toHaveAttribute("href", "/notes/note-7?folders=week&folder=2026-12-28");
+    expect(screen.getByRole("link", { name: "Marisol Reyes" })).toHaveAttribute("href", "/notes/note-1?folders=week&folder=2026-12-28");
     expect(screen.getByText("10 notes in 2 weeks")).toBeInTheDocument();
   });
   it("switching the grouping clears the open folder, the batch and the page", async () => {
@@ -96,14 +96,14 @@ describe("grouping the queue", () => {
     await chooseGrouping("Upload");
     expect(router.replace).toHaveBeenLastCalledWith("/queue?lane=coder&folders=upload", { scroll: false });
   });
-  it("goes back to visit months, the default, with no grouping in the address", async () => {
+  it("writes visit month into the address, so a remembered grouping cannot take its place", async () => {
     search.value = "folders=week&folder=2026-11-23";
     vi.mocked(getQueueFolders).mockResolvedValue({ folders: [LATE_NOVEMBER] });
     render(<QueueScreen />);
     await screen.findByRole("button", { name: batchToggleName("Nov 23 – 29, 2026") });
 
     await chooseGrouping("Visit month");
-    expect(router.replace).toHaveBeenLastCalledWith("/queue", { scroll: false });
+    expect(router.replace).toHaveBeenLastCalledWith("/queue?folders=month", { scroll: false });
   });
   it("keeps the Batch filter in folder mode and asks for folders of that batch", async () => {
     search.value = "batch=run-1";
@@ -113,6 +113,16 @@ describe("grouping the queue", () => {
     expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1", folder: "2026-11" }));
     expect(screen.getByRole("combobox", { name: "Batch" })).toHaveTextContent(BATCH.name);
+    expect(screen.getByRole("link", { name: "Marisol Reyes" })).toHaveAttribute("href", "/notes/note-1?folders=month&folder=2026-11&batch=run-1");
+    expect(screen.queryByText("That batch has no notes in this view")).not.toBeInTheDocument();
+  });
+  it("says so when the Batch filter leaves no folder", async () => {
+    search.value = "folders=week&batch=run-gone";
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [] });
+    render(<QueueScreen />);
+
+    expect(await screen.findByText("That batch has no notes in this view")).toBeInTheDocument();
+    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone", by: "week" }));
   });
   it("asks for no folders when grouped by upload", async () => {
     search.value = "folders=upload";

@@ -66,8 +66,8 @@ describe("the review queue of one audit project", () => {
     const link = await screen.findByRole("link", { name: "Marisol Reyes" });
 
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ project_id: "project-1", lane: "approve" }));
-    expect(link).toHaveAttribute("href", "/notes/note-1?lane=approve&project=project-1");
-    expect(screen.getByRole("link", { name: "Review next" })).toHaveAttribute("href", "/notes/note-1?lane=approve&project=project-1");
+    expect(link).toHaveAttribute("href", "/notes/note-1?lane=approve&project=project-1&folders=month&folder=2026-11");
+    expect(screen.getByRole("link", { name: "Review next" })).toHaveAttribute("href", "/notes/note-1?lane=approve&project=project-1&folders=month&folder=2026-11");
     expect(screen.getByRole("link", { name: "Two-year chart review" })).toHaveAttribute("href", "/audit/project-1");
   });
 

@@ -4,6 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/session/useSession";
 
+const NONE: readonly string[] = [];
+
 export function rememberedParams(search: URLSearchParams, keys: readonly string[]): string {
   const kept = new URLSearchParams();
   for (const key of keys) {
@@ -11,6 +13,17 @@ export function rememberedParams(search: URLSearchParams, keys: readonly string[
     if (value) kept.set(key, value);
   }
   return kept.toString();
+}
+
+export function withLasting(search: URLSearchParams, saved: string | null, lasting: readonly string[]): string | null {
+  const remembered = new URLSearchParams(saved ?? "");
+  const restored = new URLSearchParams(search);
+  for (const key of lasting) {
+    const value = remembered.get(key);
+    if (value && !search.has(key)) restored.set(key, value);
+  }
+  const text = restored.toString();
+  return text === search.toString() ? null : text;
 }
 
 function readSaved(storageKey: string): string | null {
@@ -29,7 +42,7 @@ function save(storageKey: string, value: string): void {
   }
 }
 
-export function useRememberedParams(screen: string, keys: readonly string[]): void {
+export function useRememberedParams(screen: string, keys: readonly string[], lasting: readonly string[] = NONE): void {
   const { user } = useSession();
   const search = useSearchParams();
   const router = useRouter();
@@ -37,18 +50,18 @@ export function useRememberedParams(screen: string, keys: readonly string[]): vo
   const restored = useRef(false);
   const storageKey = user ? `bodha.${screen}.${user.id}` : null;
   const current = rememberedParams(search, keys);
-  const untouched = search.toString() === "";
+  const address = search.toString();
 
   useEffect(() => {
     if (storageKey === null) return;
-    if (!restored.current) {
-      restored.current = true;
-      const saved = readSaved(storageKey);
-      if (untouched && saved) {
-        router.replace(`${pathname}?${saved}`, { scroll: false });
-        return;
-      }
+    const saved = readSaved(storageKey);
+    const first = !restored.current;
+    restored.current = true;
+    const restoring = first && address === "" ? saved || null : withLasting(new URLSearchParams(address), saved, lasting);
+    if (restoring !== null) {
+      router.replace(`${pathname}?${restoring}`, { scroll: false });
+      return;
     }
     save(storageKey, current);
-  }, [storageKey, current, untouched, pathname, router]);
+  }, [storageKey, current, address, lasting, pathname, router]);
 }

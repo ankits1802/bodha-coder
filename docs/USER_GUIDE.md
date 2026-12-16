@@ -294,7 +294,10 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   still being read or could not be read, and the queue's title says how many notes are in how many months, weeks or
   batches. The newest month or week is open and the others are folded; press one to open it, press the open one to
   fold it. **Review this month** or **Review this week** opens the first note of it that is ready to review. The
-  **Batch** filter works under every grouping. The queue keeps your grouping the next time you open it.
+  **Batch** filter works under every grouping; when it leaves nothing the queue says "That batch has no notes in
+  this view". The queue keeps your grouping the next time you open it, also from a link on **Today** or **Upload
+  complete**. A note opened from a month, a week or a batch keeps to it: **Next** and **Previous** move inside it and
+  the way back returns to it.
 - Under **Upload** the queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
   day ("Casey's batch · 14 Dec", then "Casey's batch · 14 Dec · 2" for their second upload that day), and notes Bodha took in by itself make one batch a day for each way they came
   ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
