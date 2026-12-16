@@ -807,7 +807,9 @@ by one provider in a month.
   runs and each provider's auto-approval eligibility; running an evaluation and switching auto-approval
   are for admins.
 - **Insights**, **Access log** lists who opened, changed or exported each note. Filter by person, dates,
-  action, note, patient name or date of birth, and **Export** the result.
+  action, note, patient name or date of birth, and **Export** the result. The patient name and date of birth
+  stay on the page only: they are not part of the page's address, so a copied link or the browser's history
+  never holds them.
 - **Insights**, **Overview** is described under [Viewer](#viewer).
 
 What you cannot do: ask the provider, assign notes, void, read again, replace the PDF or change the

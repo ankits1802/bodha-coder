@@ -66,6 +66,7 @@ REFUSED_ROUTES = (
     ("GET", "/api/providers"),
     ("GET", "/api/practice/setup"),
     ("GET", "/api/access-log"),
+    ("POST", "/api/access-log/search"),
     ("GET", "/api/auth/preferences"),
 )
 

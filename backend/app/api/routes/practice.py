@@ -32,6 +32,7 @@ from app.api.responses.practice import (
 )
 from app.api.responses.practice import Provider as ProviderView
 from app.api.responses.review_records import ReviewSettings
+from app.api.search_bodies import TEXT_FREE, AccessLogSearchBody
 from app.api.wiring import Mail
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS, COMPLIANCE, STAFF_ROLES
@@ -216,7 +217,7 @@ async def save_mips(body: MipsBody, db: Db, actor: Admin) -> dict[str, list[str]
     return {"measure_ids": chosen}
 
 
-@router.get("/access-log", response_model=AccessLogPage)
+@router.get("/access-log", response_model=AccessLogPage, dependencies=[TEXT_FREE])
 async def access_log(
     *,
     db: Db,
@@ -226,12 +227,16 @@ async def access_log(
     user_id: Annotated[str | None, Query(max_length=36)] = None,
     action: Annotated[str | None, Query(max_length=40)] = None,
     note_id: Annotated[str | None, Query(max_length=36)] = None,
-    patient: Annotated[str | None, Query(max_length=200)] = None,
-    birth_date: date | None = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
-    chosen = AccessLogFilter(start, end, user_id, action, note_id, patient, birth_date)
+    chosen = AccessLogFilter(start, end, user_id, action, note_id)
     return await access_log_reports.access_log_page(db, actor, chosen, offset=offset)
+
+
+@router.post("/access-log/search", response_model=AccessLogPage)
+async def search_access_log(body: AccessLogSearchBody, db: Db, actor: Auditor) -> dict[str, Any]:
+    chosen = AccessLogFilter(**body.model_dump(exclude={"offset"}))
+    return await access_log_reports.access_log_page(db, actor, chosen, offset=body.offset)
 
 
 @router.post("/access-log/export", **file_download("text/csv"))
