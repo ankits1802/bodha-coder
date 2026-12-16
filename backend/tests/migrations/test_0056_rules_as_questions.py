@@ -3,9 +3,44 @@ from pathlib import Path
 
 import pytest
 
+from app.codes.project_rules import CUSTOM, checked_params
+
 VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
 FOUR_SYSTEMS = "Does the physical exam cover fewer than four body systems?"
 ONE_LINE_ROS = "Does the note have a review of systems that names one body system or none?"
+FIVE_SYSTEMS = ["constitutional", "ent", "cardiovascular", "genitourinary", "allergic/immunologic"]
+SIX_SYSTEMS = ["constitutional", "ent", "neck", "cardiovascular", "genitourinary", "allergic/immunologic"]
+SIX_VITALS = (
+    "Does the physical exam of the constitutional, ears, nose and throat, neck, cardiovascular, genitourinary or "
+    "allergic and immunologic system record only vital signs?"
+)
+THREE_AT_THE_LIMIT = (
+    "Does the note have a review of systems that names one body system or none, and does the physical exam cover "
+    "fewer than four body systems, and does the physical exam of the constitutional, ears, nose and throat, "
+    "cardiovascular, genitourinary or allergic and immunologic system record only vital signs?"
+)
+EVERY_VITALS = (
+    "Does the physical exam of the constitutional, eyes, ears, nose and throat, neck, cardiovascular, respiratory, "
+    "gastrointestinal, genitourinary, musculoskeletal, skin, neurological, psychiatric, hematologic and lymphatic, "
+    "endocrine or allergic and immunologic system record only vital signs?"
+)
+EVERY_SYSTEM = [
+    "constitutional",
+    "eyes",
+    "ent",
+    "neck",
+    "cardiovascular",
+    "respiratory",
+    "gastrointestinal",
+    "genitourinary",
+    "musculoskeletal",
+    "skin",
+    "neurological",
+    "psychiatric",
+    "hematologic/lymphatic",
+    "endocrine",
+    "allergic/immunologic",
+]
 
 
 def _migration():
@@ -156,6 +191,48 @@ def test_only_closed_projects_still_convert_with_no_hits_to_forget():
     rules = [Rule("ros", "ros_minimal", {}, "approved", closed=True)]
 
     assert MIGRATION.conversion(rules) == MIGRATION.Conversion({"ros": {"question": ONE_LINE_ROS, "codes": []}}, [], [])
+
+
+def _three_parts_on_99214(systems: list[str]) -> list:
+    return [
+        Rule("ros", "ros_minimal", {}, "proposed"),
+        Rule("exam", "exam_systems_below", {"count": 4}, "proposed"),
+        Rule("vitals", "exam_vitals_only", {"systems": systems}, "proposed"),
+        Rule("billed", "billed_code_in", {"codes": ["99214"]}, "proposed"),
+        Rule("combined", "all_of", {"rule_ids": ["ros", "exam", "vitals", "billed"]}, "approved"),
+    ]
+
+
+def test_a_combination_whose_one_question_is_300_characters_still_becomes_that_question():
+    found = MIGRATION.conversion(_three_parts_on_99214(FIVE_SYSTEMS))
+
+    assert len(THREE_AT_THE_LIMIT) == 300
+    assert found.questions["combined"] == {"question": THREE_AT_THE_LIMIT, "codes": ["99214"]}
+    assert found.retired_parts == ["ros", "exam", "vitals", "billed"]
+
+
+def test_a_combination_whose_one_question_would_pass_300_characters_keeps_each_part_as_its_own_question():
+    found = MIGRATION.conversion(_three_parts_on_99214(SIX_SYSTEMS))
+
+    assert found.questions == {
+        "ros": {"question": ONE_LINE_ROS, "codes": []},
+        "exam": {"question": FOUR_SYSTEMS, "codes": []},
+        "vitals": {"question": SIX_VITALS, "codes": []},
+    }
+    assert (found.retired_parts, found.stale_hits) == ([], ["ros", "exam", "vitals", "combined"])
+
+
+def test_the_longest_question_one_rule_can_become_fits_the_limit():
+    question = MIGRATION.retired_question("exam_vitals_only", {"systems": EVERY_SYSTEM})
+
+    assert question == EVERY_VITALS
+    assert len(EVERY_VITALS) <= 300
+
+
+@pytest.mark.parametrize("systems", [FIVE_SYSTEMS, SIX_SYSTEMS, EVERY_SYSTEM])
+def test_every_question_the_conversion_writes_passes_the_question_check_of_an_edit(systems):
+    for params in MIGRATION.conversion(_three_parts_on_99214(systems)).questions.values():
+        assert checked_params(CUSTOM, params) == params
 
 
 def test_stored_rows_are_read_with_their_settings_and_whether_their_project_is_closed():

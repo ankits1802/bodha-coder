@@ -917,6 +917,12 @@ flowchart TD
    started, or a task still running after 30 minutes stops the release before a service changes; the log names
    the task, its exit code and the reason ECS gave. A migrate task the release stopped waiting for keeps
    running: re-run the deploy once it has stopped.
+   The task first takes the Postgres advisory lock `migrations`; a migrate task started while another holds it
+   stops at once, changing nothing, with "FAILED: another migration run holds the migration lock; this run
+   changed nothing" and exit code 255. Each migration then runs and commits in a transaction of its own, so a
+   failure leaves `alembic_version` at the last migration that committed, with that migration's changes in
+   place, and the next release starts at the one that failed
+   ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)).
 6. It updates `api`, `worker`, `reader` and `web` to the new revisions, leaving their task counts as they are (the
    reader's, 0 or more, is the autoscaler's), and names any service already moved if an update fails. Then it
    reads the four services every 15 seconds for up to 15 minutes. A service is released once the new revision
@@ -954,6 +960,38 @@ Migration 0014 keeps `users.practice_id` and `users.role` for the release before
 release's user writes into `practice_memberships` with the `users_legacy_membership` trigger; the release
 after it drops the trigger and both columns
 ([0037](decisions/0037-multi-practice-membership.md#rolling-deploy)).
+
+### Releases that build indexes
+
+A migration that builds an index `CONCURRENTLY` (0045, 0047, 0048, 0058, 0061) does it outside a transaction while
+the services go on reading and writing. Each build reads its table twice. Before each read it waits for the
+transactions writing to that table at that moment to end, and once for the older queries still running in the
+database. So its time is its table's size plus the longest upload, read or job writing that table.
+
+0061 builds 151 indexes on 75 tables, one after another. With no table past a million rows, the migrate task should
+take one to three minutes, plus a few seconds for each build on a table being written at the time. On the
+`db.t4g.micro` database, a table of several million rows adds roughly a minute for each index 0061 builds on it.
+Check the largest tables before releasing it:
+
+```
+SELECT relname, n_live_tup, pg_size_pretty(pg_table_size(relid)) FROM pg_stat_user_tables
+ORDER BY pg_table_size(relid) DESC LIMIT 10
+```
+
+Release at a quiet hour; the release waits up to 30 minutes for the migrate task
+([0146](decisions/0146-releases-gated-on-ci-and-checked-after-rollout.md)). While it runs,
+`SELECT relid::regclass, phase, blocks_done, blocks_total FROM pg_stat_progress_create_index` shows the build in
+progress.
+
+If the release's wait gives up while the task still runs, the release stops before any service changes and the task
+carries on. Wait until it has stopped, then release again:
+
+```
+aws ecs describe-tasks --cluster bodha-staging --tasks <task arn> --query 'tasks[0].[lastStatus,containers[0].exitCode]'
+```
+
+The migrations it committed are not run again. A release started while it still runs stops at the migration lock,
+changing nothing.
 
 ### Releases that stop reading
 

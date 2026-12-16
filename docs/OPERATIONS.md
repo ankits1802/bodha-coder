@@ -865,13 +865,15 @@ job is failing for that project (the worker logs "re-checking the rules of proje
 
 0056 rewrites project rules of the retired kinds (`ros_minimal`, `exam_systems_below`, `exam_vitals_only`) as `custom`
 questions, and a combined rule made only of those and at most one `billed_code_in` as one question scoped to that
-rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). It removes the proposed parts folded into a
-converted combination that no other live combination names, and, in open projects, deletes the hits of every rule it
-changed and of the combinations whose parts changed kind. A closed project keeps its hits: its rules are converted the
-same way, but nothing there can be checked again, so what it flagged stays flagged. It reads every rule once with its
-project's status (a few rows per project), runs in one transaction under a 30-second lock timeout with
-`bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its downgrade stops
-with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
+rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). A combination whose joined question would
+pass the 300 characters an edit allows is not joined: it stays combined, and each of its retired parts becomes a
+question of its own ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)). It removes the proposed
+parts folded into a converted combination that no other live combination names, and, in open projects, deletes the
+hits of every rule it changed and of the combinations whose parts changed kind. A closed project keeps its hits: its
+rules are converted the same way, but nothing there can be checked again, so what it flagged stays flagged. It reads
+every rule once with its project's status (a few rows per project), runs in one transaction under a 30-second lock
+timeout with `bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its
+downgrade stops with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
 
 The converted questions have no answers until their notes are read again, so they show Not checked on each note and
 count as not checked on the project, except a note a closed project's kept hit flags, which shows Flagged and is not
@@ -935,6 +937,19 @@ back under `bodha_write_once` and drops the new trigger and its function.
 Reads that failed this way before the release stay failed; Read again on the failed notes
 (`review_actions.retry_failed`) reads them once more. To find them: `SELECT id, note_id, finished_at FROM analyses
 WHERE status = 'failed' AND input_tokens IS NOT NULL AND error LIKE 'Something went wrong while reading this note%'`.
+
+## Migration 0061: foreign key indexes
+
+0061 builds an index for each of the 151 foreign keys that no primary key, unique constraint or other index starts
+with, `ix_<table>_<columns>` on 75 tables ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)), each
+`CONCURRENTLY` outside a transaction, so reads and writes go on while it builds; it follows 0059. Deleting a row
+that other tables refer to, or changing its key, then finds the rows that refer to it through an index instead of
+reading each of those tables whole. It changes no row and no grant. How long it takes, and how the release waits
+for it: [DEPLOY, Releases that build indexes](DEPLOY.md#releases-that-build-indexes). If it stops part way (a
+cancelled task), run the release again: the indexes already built are kept, and one a failed build left invalid is
+dropped and built again. Its downgrade drops them `CONCURRENTLY`. While it runs: `SELECT relid::regclass, phase,
+blocks_done, blocks_total FROM pg_stat_progress_create_index`. Once it has run, none is invalid: `SELECT
+indexrelid::regclass FROM pg_index WHERE NOT indisvalid` lists nothing.
 
 ## Load the synthetic gold set and report its accuracy
 
