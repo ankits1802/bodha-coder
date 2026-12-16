@@ -29,6 +29,7 @@ def verified_em(em: EmReview, note_text: str | None) -> EmReview:
     data = [kept for item in em.data if (kept := _data(item, quotes, dropped)) is not None]
     risk = [kept for item in em.risk if (kept := _risk(item, quotes, dropped)) is not None]
     minutes, time_quote = _time(em, quotes, dropped)
+    principal = em.principal_physician_quote if quotes.contains(em.principal_physician_quote) else ""
     update = {
         "problems": with_assessment_lines(problems, note_text or ""),
         "modifiers": [_modifier(item, quotes) for item in em.modifiers],
@@ -36,6 +37,7 @@ def verified_em(em: EmReview, note_text: str | None) -> EmReview:
         "risk": risk,
         "time_minutes": minutes,
         "time_quote": time_quote,
+        "principal_physician_quote": principal,
         "unverified": dropped,
     }
     return em.model_copy(update=update)

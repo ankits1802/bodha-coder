@@ -214,6 +214,7 @@ class EmReview(BaseModel):
     risk: list[RiskEvidence] = Field(default_factory=list)
     time_minutes: int | None = None
     time_quote: str = ""
+    principal_physician_quote: SkipJsonSchema[str] = ""
     justification: str = ""
     evidence: list[str] = Field(default_factory=list)
     next_level_needs: list[str] = Field(default_factory=list)
@@ -227,6 +228,11 @@ class EmReview(BaseModel):
     @classmethod
     def _bare_modifiers(cls, value: Any) -> Any:
         return _bare_codes_as("modifier", value)
+
+    @field_validator("principal_physician_quote", mode="before")
+    @classmethod
+    def _quote_or_blank(cls, value: Any) -> Any:
+        return value if isinstance(value, str) else ""
 
     @field_validator("add_on_codes", mode="before")
     @classmethod
