@@ -40,6 +40,12 @@ def test_audio_video_telehealth_billed_with_the_office_place_is_flagged():
     assert _flags("99214, I10", MEDICARE, "10") == []
 
 
+def test_before_2024_medicare_telehealth_kept_the_in_person_place_with_modifier_95():
+    assert _flags("99214-95, I10", MEDICARE, "11", date(2023, 5, 10)) == []
+    assert _flags("99214-95, I10", MEDICARE, "11", date(2023, 12, 31)) == []
+    assert _flags("99214-95, I10", MEDICARE, "11", date(2024, 1, 1)) == [("telehealth_place", "risk", ("99214-95",))]
+
+
 def test_audio_only_telehealth_needs_the_patient_at_home():
     assert _flags("99213-93", MEDICARE, "02") == [("audio_only_place", "denial", ("99213-93",))]
     assert _flags("99213-93", MEDICARE, "11") == [("audio_only_place", "denial", ("99213-93",))]

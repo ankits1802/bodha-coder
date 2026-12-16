@@ -77,6 +77,7 @@ HOSPITAL_OUTPATIENT_PLACES = frozenset({"19", "22"})
 AUDIO_VIDEO_MODIFIER = "95"
 AUDIO_ONLY_MODIFIERS = frozenset({"93", "FQ"})
 TELEHEALTH_FLEXIBILITIES_THROUGH = date(2027, 12, 31)
+TELEHEALTH_PLACES_FROM = date(2024, 1, 1)
 COMPLEXITY_ADD_ON = "G2211"
 COMPLEXITY_MODIFIERS = frozenset({COMPLEXITY_MODIFIER, ACO_COMPLEXITY_MODIFIER})
 COMPLEXITY_MODIFIER_FROM = date(2027, 1, 1)
@@ -177,7 +178,7 @@ def code_labels(codes: Iterable[Code]) -> tuple[str, ...]:
 def _telehealth_place(visit: Visit) -> PayerFlag | None:
     allowed = TELEHEALTH_PLACES | HOSPITAL_OUTPATIENT_PLACES
     lines = visit.with_modifier(frozenset({AUDIO_VIDEO_MODIFIER}))
-    if not lines or visit.place_code in allowed:
+    if not lines or visit.place_code in allowed or visit.service_date < TELEHEALTH_PLACES_FROM:
         return None
     return PayerFlag("telehealth_place", "risk", code_labels(lines))
 

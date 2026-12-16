@@ -71,8 +71,16 @@ and Z23, could not be approved.
 - **Auto-approval.** A note with an accepted diagnosis addition whose stored elements are not verified, as in a
   reading stored before this rule, waits for a person (`auto_approval`).
 
+### Rules by the date of service
+
+- **Telehealth place.** Medicare's `telehealth_place` flag (modifier 95 at an in-person place of service) rests
+  on the CY 2024 change to POS 02 and 10 ([0019](0019-ncci-edits-and-payer-rules.md)). Through 2023 CMS asked for
+  the in-person place with modifier 95, so the flag starts with 1 Jan 2024 dates of service
+  (`payer_rules.TELEHEALTH_PLACES_FROM`).
+
 ## Amends
 
+- [0019](0019-ncci-edits-and-payer-rules.md): `telehealth_place` applies from 2024-01-01.
 - [0054](0054-prolonged-service-99417.md): the code list is now the CMS code sets for the date of service.
   `KNOWN_CPT_CODES` remains for add-ons and listed codes.
 - [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
