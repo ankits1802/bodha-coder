@@ -35,5 +35,6 @@ describe("VerifyDomainScreen", () => {
     window.history.replaceState(null, "", "/verify-domain-empty");
     render(<VerifyDomainScreen />);
     expect(screen.getByText("This link has expired.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
   });
 });

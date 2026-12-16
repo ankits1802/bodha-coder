@@ -82,7 +82,8 @@ so they do not move from page to page. Under them every page has one title in th
 semibold, centred): "Sign in", "Start your free trial", "Verify a signed record". A form page is 360 px wide and the
 brand is its first heading; the verify page is a record at 640 px whose own title is the first heading. A link that
 has expired reads "This link has expired." with its way forward as a secondary button (Get a new link, Start
-again), never bare text (`ExpiredLink`). Two-step verification shows the account's email under its title in
+again, or Sign in for an email domain's confirmation, since an admin sends a new one from Email domains), never
+bare text (`ExpiredLink`). Two-step verification shows the account's email under its title in
 secondary text, then the six boxes; Set up two-step verification shows the QR code and the setup key, then a
 folded row named Google Authenticator or Microsoft Authenticator whose body holds the steps (the apps named
 as [0094](decisions/0094-owner-calls-of-6-december.md) asks, the instruction folded,
