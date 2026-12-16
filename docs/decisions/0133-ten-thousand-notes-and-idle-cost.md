@@ -113,9 +113,9 @@ billed level, coder level, added modifier and both Medicare prices as correlated
 per note. The folders query was estimated at 2.05 million and crossed `jit_inline_above_cost` and
 `jit_optimize_above_cost` (500,000): JIT took 3,510 ms of its 3,569, while every price subquery was never executed.
 The first page (448,000) took only JIT's cheap tier, 93 ms of 149; the page at offset 5,000 (720,000) took it all,
-1,133 ms of 1,199; the detail's grouped figures (1.09 million) 1,081 of 1,130. That is why a later page was faster
-than the first in CI, and why a few more rows in the statistics moved a list from fast to failed. With `jit` off the
-same folders query ran in about 250 ms.
+1,133 ms of 1,199; the detail's grouped figures (1.09 million) 1,081 of 1,130. With `jit` off the same folders
+query ran in about 250 ms. The page at offset 5,000 passed in CI only because the load job times it right after the
+first page and both are one prepared statement (the offset is a parameter): it ran on the generic plan below.
 
 Two more costs came to light once that was gone:
 
@@ -157,7 +157,8 @@ values worked out by hand.
 
 **Measured** on the load job's project, 20 calls each in a row through the services on one pooled connection,
 local Postgres 17 on Docker, before (release-1216 at ef36d733, without the index) and after, back to back; median
-(calls 1 to 5; calls 6 to 20):
+(calls 1 to 5; calls 6 to 20). Cases that are one prepared statement are not independent: the page at offset 5,000
+follows the first page, so its "before" is the old generic plan from its first call.
 
 | Call | Before | After |
 |---|---|---|
