@@ -1,3 +1,6 @@
+from datetime import timedelta
+from typing import Any
+
 import pytest
 from pypdf.errors import ParseError
 from sqlalchemy import select, update
@@ -9,9 +12,9 @@ from app.adapters.ocr import OcrUnavailable, PageLines
 from app.core.db import SessionFactory, exclusive_job
 from app.models import Note, OcrRun
 from app.schedule import read_scanned_pages_once
-from app.services.scanned_pages import OCR_LOCK, OCR_PAGE_CAP
+from app.services.scanned_pages import OCR_LOCK, OCR_PAGE_CAP, OcrAttempts
 from tests.api.review_helpers import access_rows
-from tests.builders import practice_with_provider, read_next_note, reviewed_note
+from tests.builders import practice_with_provider, read_next_note, reviewed_note, upload_note
 from tests.fakes import NOTE_TEXT
 from tests.scans import SCAN_LINES, SCAN_LINES_JSON, page_widths, scan_width, scanned_pdf
 from tests.timing import promptly
@@ -30,6 +33,39 @@ class UnavailableReader:
     async def read_page(self, page_pdf: bytes) -> PageLines:
         self.calls += 1
         raise OcrUnavailable("page reading is unavailable (ThrottlingException)")
+
+
+class FileFetchFails:
+    def __init__(self, store: Any, key: str) -> None:
+        self._store, self._key = store, key
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._store, name)
+
+    async def get(self, key: str) -> bytes:
+        if key == self._key:
+            raise RuntimeError("the stored file could not be fetched")
+        return await self._store.get(key)
+
+
+async def _two_scanned_notes(harness, icd_catalog) -> tuple[str, str]:
+    practice, older = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, older, scanned_pdf([None, NOTE_TEXT, None]))
+    uploaded = await upload_note(
+        harness, practice, file_name="2026-11-25 - QUILL AVERY - 99213 - Progress.pdf", body=f"{NOTE_TEXT} Seen again."
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    await read_next_note(harness, icd_catalog)
+    listing = await harness.client.get("/api/notes", headers=practice.admin)
+    newer = next(item["id"] for item in listing.json()["items"] if item["id"] != older)
+    second_scan = scanned_pdf([None, f"{NOTE_TEXT} Seen again.", None])
+    await _replaced_and_read(harness, icd_catalog, practice, newer, second_scan)
+    return older, newer
+
+
+async def _file_key(note_id: str) -> str:
+    async with SessionFactory() as db:
+        return (await db.get_one(Note, note_id)).file_key
 
 
 def _words_path(note_id: str) -> str:
@@ -222,3 +258,43 @@ async def test_the_database_refuses_to_change_a_reading(harness, icd_catalog):
     async with SessionFactory() as db:
         with pytest.raises(DBAPIError, match="refused on ocr_runs"):
             await db.execute(update(OcrRun).where(OcrRun.note_id == note_id).values(pages_read=5))
+
+
+async def test_a_newer_note_whose_pages_keep_failing_rests_so_the_older_note_is_read(harness, icd_catalog):
+    older, newer = await _two_scanned_notes(harness, icd_catalog)
+    store = FileFetchFails(harness.store, await _file_key(newer))
+    attempts = OcrAttempts()
+    reader = FakePageReader(SCAN_LINES)
+
+    assert await read_scanned_pages_once(store, reader, attempts=attempts, batch=1) == 0
+    assert await read_scanned_pages_once(store, reader, attempts=attempts, batch=1) == 1
+
+    assert await _runs(older) == [(await _file_sha256(older), "read", "fake", 2, 0)]
+    assert await _runs(newer) == []
+
+
+async def test_a_note_that_fails_three_times_is_marked_refused_and_not_tried_again(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await _replaced_and_read(harness, icd_catalog, practice, note_id, scanned_pdf([None, NOTE_TEXT, None]))
+    store = FileFetchFails(harness.store, await _file_key(note_id))
+    attempts = OcrAttempts(retry_after=timedelta(0))
+    reader = FakePageReader(SCAN_LINES)
+
+    for _ in range(2):
+        assert await read_scanned_pages_once(store, reader, attempts=attempts) == 0
+    assert await _runs(note_id) == []
+    assert await read_scanned_pages_once(store, reader, attempts=attempts) == 0
+
+    assert await _runs(note_id) == [(await _file_sha256(note_id), "refused", None, 0, 0)]
+    assert await read_scanned_pages_once(store, reader, attempts=attempts) == 0
+    assert reader.pages == []
+
+
+async def test_a_pass_paused_by_unavailable_page_reading_starts_next_time_from_the_next_note(harness, icd_catalog):
+    older, newer = await _two_scanned_notes(harness, icd_catalog)
+    attempts = OcrAttempts()
+
+    assert await read_scanned_pages_once(harness.store, UnavailableReader(), attempts=attempts, batch=1) == 0
+    assert await read_scanned_pages_once(harness.store, FakePageReader(SCAN_LINES), attempts=attempts, batch=1) == 1
+
+    assert [len(await _runs(older)), len(await _runs(newer))] == [1, 0]

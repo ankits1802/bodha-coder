@@ -43,7 +43,7 @@ from app.services.release_notes import release_notes, send_release_notes
 from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
 from app.services.rule_jobs import claim_rule_job, finish_rule_job
-from app.services.scanned_pages import notes_awaiting_ocr, read_scanned_pages
+from app.services.scanned_pages import OcrAttempts, give_up_on_pages, notes_awaiting_ocr, read_scanned_pages
 
 __all__ = [
     "JOB_CONNECTIONS",
@@ -122,6 +122,7 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
     billing = build_billing_providers(settings)
     link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     reader = build_page_reader(settings)
+    ocr_attempts = OcrAttempts()
     return [
         (REMINDER_INTERVAL_SECONDS, "provider reminders", lambda: send_reminders_once(messenger)),
         (PURGE_INTERVAL_SECONDS, "access log purge", purge_access_logs_once),
@@ -136,7 +137,11 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
         (PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
         (PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
         (RULE_RECHECK_INTERVAL_SECONDS, "project rule re-checks", reevaluate_rules_once),
-        (OCR_INTERVAL_SECONDS, "scanned page reading", lambda: read_scanned_pages_once(deps.store, reader)),
+        (
+            OCR_INTERVAL_SECONDS,
+            "scanned page reading",
+            lambda: read_scanned_pages_once(deps.store, reader, attempts=ocr_attempts),
+        ),
         (CHART_REPORT_INTERVAL_SECONDS, "chart reads to Stripe", lambda: report_chart_reads_once(billing)),
         (PAYPAL_CHARGE_INTERVAL_SECONDS, "PayPal monthly charges", lambda: charge_paypal_once(billing)),
         (PLAN_NOTICE_INTERVAL_SECONDS, "plan ending notices", notify_plans_ending_once),
@@ -260,32 +265,45 @@ async def _reevaluate_projects(db: AsyncSession, stop_at: float) -> int:
 
 
 async def read_scanned_pages_once(
-    store: ObjectStore, reader: PageReader, *, batch: int = OCR_BATCH, seconds: float = OCR_SECONDS
+    store: ObjectStore,
+    reader: PageReader,
+    *,
+    attempts: OcrAttempts | None = None,
+    batch: int = OCR_BATCH,
+    seconds: float = OCR_SECONDS,
 ) -> int:
+    attempts = attempts or OcrAttempts()
     async with SessionFactory() as db:
-        waiting = await notes_awaiting_ocr(db, limit=batch)
+        waiting = await notes_awaiting_ocr(db, limit=batch, resting=attempts.resting(utcnow()))
     stop_at = time.monotonic() + seconds
     handled = 0
     for note_id in waiting:
         if time.monotonic() >= stop_at:
             break
         try:
-            handled += await _read_note_pages(store, reader, note_id)
+            handled += await _read_note_pages(store, reader, note_id, attempts)
         except OcrUnavailable as error:
             logger.warning("scanned pages wait for page reading: %s", error.message)
+            attempts.paused(note_id, utcnow())
             break
     return handled
 
 
-async def _read_note_pages(store: ObjectStore, reader: PageReader, note_id: str) -> int:
+async def _read_note_pages(store: ObjectStore, reader: PageReader, note_id: str, attempts: OcrAttempts) -> int:
     try:
         async with SessionFactory() as db:
-            return int(await read_scanned_pages(db, store, reader, note_id) is not None)
+            done = await read_scanned_pages(db, store, reader, note_id) is not None
     except OcrUnavailable:
         raise
     except Exception as error:
         logger.warning("reading the scanned pages of note %s failed (%s)", note_id, type(error).__name__)
+        if attempts.failed(note_id, utcnow()):
+            async with SessionFactory() as db:
+                await give_up_on_pages(db, note_id)
+            attempts.forget(note_id)
         return 0
+    attempts.forget(note_id)
+    return int(done)
 
 
 async def poll_acknowledgments_once(store: ObjectStore, link: FileLink) -> None:
