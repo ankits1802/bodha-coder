@@ -53,7 +53,7 @@ line; their date is the commit that added them.
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
 | [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
-| [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | current |
+| [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | amended by [0137](0137-intake-mail-kept-once-and-failures-bounded.md) |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md) |
@@ -140,9 +140,11 @@ line; their date is the commit that added them.
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
 | [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | amended by [0134](0134-rules-answered-by-the-model.md) |
 | [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
-| [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
+| [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
+| [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
+| [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

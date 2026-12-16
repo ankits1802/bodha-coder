@@ -1,5 +1,10 @@
+import asyncio
+from collections.abc import Callable
+
 from sqlalchemy import select
 
+from app.adapters.pdf_pages import pdf_layer
+from app.ai.contracts import PdfLayer
 from app.core.db import SessionFactory
 from app.models import Analysis, Note, NoteText
 from app.services import records
@@ -69,6 +74,38 @@ async def test_a_scanned_replacement_is_read_from_the_pdf_and_its_text_kept(harn
     assert changed.status_code == 200, changed.text
     again = await read_next_note(harness, icd_catalog)
     assert (again.calls[-1].note_text, again.calls[-1].pdf) == (EXTRACTED, SCAN)
+
+
+def _on_the_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    return True
+
+
+def _watched(seen: list[bool]) -> Callable[[bytes], PdfLayer]:
+    def read(pdf: bytes) -> PdfLayer:
+        seen.append(_on_the_event_loop())
+        return pdf_layer(pdf)
+
+    return read
+
+
+async def test_the_pdf_text_layer_is_read_off_the_event_loop_on_replacement_and_on_the_read(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    seen: list[bool] = []
+    monkeypatch.setattr("app.services.records.pdf_layer", _watched(seen))
+    monkeypatch.setattr("app.services.note_source.pdf_layer", _watched(seen))
+
+    assert (await _replace(harness, practice, note_id, SCAN)).status_code == 200
+    reviewer = await read_next_note(harness, icd_catalog)
+
+    assert seen == [False, False]
+    assert (await _texts(note_id))[-1] == (2, "document", "")
+    assert (reviewer.calls[-1].note_text, reviewer.calls[-1].pdf) == (None, SCAN)
 
 
 async def test_a_replacement_with_a_scanned_page_waits_for_the_read_to_keep_its_text(harness, icd_catalog):

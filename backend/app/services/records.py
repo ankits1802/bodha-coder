@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from dataclasses import dataclass
 
@@ -37,7 +38,7 @@ async def replace_document(
     note = await _locked_note(db, actor, note_id)
     await _check_replaceable(db, note)
     received = await read_note_file(document.name, document.data)
-    text = _document_text(document.name, received.pdf)
+    text = await asyncio.to_thread(_document_text, document.name, received.pdf)
     sha256 = hashlib.sha256(received.pdf).hexdigest()
     await _check_new_file(db, note, sha256)
     revision = await next_revision(db, NoteText, note.id)

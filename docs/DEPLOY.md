@@ -852,7 +852,9 @@ charges PayPal and re-queues reads left by a stopped task. Set the reader maximu
 database's `max_connections`. Every periodic job takes an advisory lock or locks the rows it acts on
 (`FOR UPDATE SKIP LOCKED`, a per-practice lock for the daily summary, a per-provider lock for the provider
 emails), so two worker tasks that overlap never charge, send or claim the same thing twice. On SIGTERM a task hands
-its in-flight reads back to the queue at once, without spending an attempt, so deploys do not delay notes.
+its in-flight reads and rule checks back to the queue within 60 seconds, without spending an attempt and keeping
+the spend of the calls already made, so deploys do not delay notes
+([0136](decisions/0136-a-stop-hands-back-every-read-and-check.md)).
 
 ### Releases: migrations first
 
