@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 
 from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRateLimited
+from app.ai.rule_questions import UNREADABLE_ANSWER
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, utcnow
@@ -240,3 +241,18 @@ async def test_a_check_handed_back_keeps_the_spend_of_its_calls_and_never_hands_
     assert (handed.status, handed.attempts, handed.started_at) == ("queued", 0, None)
     spend = (handed.input_tokens, handed.output_tokens, handed.cost_microusd, handed.model)
     assert spend == (100, 50, CHECK_MICROUSD, FAKE_MODEL)
+
+
+async def test_a_check_whose_answer_cannot_be_read_twice_fails_for_good_with_both_calls_paid(
+    harness, icd_catalog, text_model
+):
+    practice, project, _, _ = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
+    await start_checks_as_shown(harness, practice, project)
+    deps = checking_deps(harness, icd_catalog, "not json", "not json")
+
+    assert await check_one(deps, get_settings(), pause=RateLimitPause()) is True
+
+    [ended] = [check for check in await project_checks(project) if check.attempts]
+    assert (ended.status, ended.attempts, ended.error) == ("failed", 1, UNREADABLE_ANSWER)
+    assert (ended.input_tokens, ended.output_tokens, ended.cost_microusd) == (200, 100, 2 * CHECK_MICROUSD)
+    assert len(deps.client.calls) == 2

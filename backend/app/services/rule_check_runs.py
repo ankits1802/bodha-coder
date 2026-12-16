@@ -149,7 +149,7 @@ def _record_outcome(check: AuditRuleCheck, outcome: RuleCheckOutcome, prices: Pr
     check.answer = {"ruleChecks": [found.model_dump() for found in outcome.checks]}
     check.prompt_version, check.prompt_sha256 = outcome.prompt_version, outcome.prompt_sha256
     check.error = None
-    add_check_spend(check, (outcome.reply,), prices)
+    add_check_spend(check, outcome.replies, prices)
 
 
 def add_check_spend(check: AuditRuleCheck, replies: Sequence[ModelReply], prices: PriceBook) -> None:

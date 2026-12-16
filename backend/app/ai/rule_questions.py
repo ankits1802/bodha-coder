@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -8,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.ai.audit import AuditChecklistOutput, AuditWithRuleChecks, RuleCheck
 from app.ai.contracts import ModelClient, ModelReply, ReviewInputs, RuleQuestion
-from app.ai.errors import ModelUnavailable
+from app.ai.errors import ModelRefused
 from app.ai.json_text import parse_json_loose
 from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
 from app.ai.prompts.rule_questions import render_rule_check_prompt
@@ -18,8 +19,10 @@ from app.core.quotes import NoteQuotes
 
 __all__ = [
     "ANSWERS",
+    "ANSWER_TRIES",
     "NOT_APPLICABLE",
     "RULE_CHECK_PROMPT_VERSION",
+    "UNREADABLE_ANSWER",
     "RuleCheckAnswer",
     "RuleCheckOutcome",
     "ask_rule_checks",
@@ -30,6 +33,9 @@ __all__ = [
 
 RULE_CHECK_PROMPT_VERSION = "2026.12.1"
 UNREADABLE_ANSWER = "The model's answer to the rule questions could not be read."
+ANSWER_TRIES = 2
+
+logger = logging.getLogger(__name__)
 
 
 class RuleCheckAnswer(BaseModel):
@@ -39,7 +45,7 @@ class RuleCheckAnswer(BaseModel):
 @dataclass(frozen=True)
 class RuleCheckOutcome:
     checks: tuple[RuleCheck, ...]
-    reply: ModelReply
+    replies: tuple[ModelReply, ...]
     prompt_version: str
     prompt_sha256: str
 
@@ -70,15 +76,21 @@ def with_verified_rule_checks(
 async def ask_rule_checks(client: ModelClient, inputs: ReviewInputs) -> RuleCheckOutcome:
     prompt = render_rule_check_prompt(inputs)
     schema = without_bounds(gemini_schema(RuleCheckAnswer))
-    reply = await client.generate(prompt, schema=schema, system=SYSTEM_INSTRUCTION)
-    answer = _read_answer(reply)
+    replies: list[ModelReply] = []
+    answer: RuleCheckAnswer | None = None
+    while answer is None and len(replies) < ANSWER_TRIES:
+        replies.append(await client.generate(prompt, schema=schema, system=SYSTEM_INSTRUCTION))
+        answer = _read_answer(replies[-1])
+    if answer is None:
+        raise ModelRefused(UNREADABLE_ANSWER, spent=tuple(replies))
     checks = verified_rule_checks(answer.ruleChecks, note_text_to_review(inputs), inputs.rule_questions)
     digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
-    return RuleCheckOutcome(tuple(checks), reply, RULE_CHECK_PROMPT_VERSION, digest)
+    return RuleCheckOutcome(tuple(checks), tuple(replies), RULE_CHECK_PROMPT_VERSION, digest)
 
 
-def _read_answer(reply: ModelReply) -> RuleCheckAnswer:
+def _read_answer(reply: ModelReply) -> RuleCheckAnswer | None:
     try:
         return RuleCheckAnswer.model_validate(parse_json_loose(reply.text))
-    except (ValueError, ValidationError) as error:
-        raise ModelUnavailable(UNREADABLE_ANSWER, spent=(reply,)) from error
+    except (ValueError, ValidationError):
+        logger.warning("the answer to the rule questions could not be read (%d characters)", len(reply.text))
+        return None

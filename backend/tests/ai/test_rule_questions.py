@@ -8,7 +8,7 @@ import pytest
 from app.ai.audit import AuditChecklistOutput, AuditWithRuleChecks, RuleCheck
 from app.ai.bundle import bundle_schema
 from app.ai.contracts import ReviewReport, RuleQuestion
-from app.ai.errors import ModelUnavailable
+from app.ai.errors import ModelRefused
 from app.ai.prompts.audit import AUDIT_TASK, render_audit_task
 from app.ai.prompts.rule_questions import RULES_HEADING, render_rule_questions
 from app.ai.review import review_note
@@ -120,18 +120,31 @@ async def test_a_focused_check_sends_the_note_and_the_questions_alone_and_verifi
     assert NOTE in call.prompt and render_rule_questions(QUESTIONS) in call.prompt
     assert "# 2. CODING COMPLIANCE" not in call.prompt
     assert [(check.ruleId, check.answer, check.quote) for check in outcome.checks] == [("rule-ros", "met", "")]
-    assert (outcome.reply.input_tokens, outcome.reply.output_tokens) == (100, 50)
+    assert [(reply.input_tokens, reply.output_tokens) for reply in outcome.replies] == [(100, 50)]
     assert len(outcome.prompt_sha256) == 64
 
 
-@pytest.mark.parametrize("answer", ["not json at all", "{}"])
-async def test_an_unreadable_focused_answer_is_a_retryable_failure_that_carries_its_spend(answer):
-    client = FakeModelClient([answer])
+async def test_an_unreadable_focused_answer_is_asked_once_more_and_the_second_answer_kept_with_both_calls():
+    reply = {"ruleChecks": [{"ruleId": "rule-exam", "answer": "flagged", "quote": ""}]}
+    client = FakeModelClient(["not json at all", json.dumps(reply)])
 
-    with pytest.raises(ModelUnavailable) as raised:
+    outcome = await ask_rule_checks(client, replace(review_inputs(), rule_questions=QUESTIONS))
+
+    assert [(check.ruleId, check.answer, check.quote) for check in outcome.checks] == [("rule-exam", "flagged", "")]
+    assert [(reply.input_tokens, reply.output_tokens) for reply in outcome.replies] == [(100, 50), (100, 50)]
+    assert [call.prompt for call in client.calls] == [client.calls[0].prompt] * 2
+
+
+@pytest.mark.parametrize("answer", ["not json at all", "{}"])
+async def test_a_focused_answer_unreadable_twice_is_refused_for_good_and_carries_both_calls(answer):
+    client = FakeModelClient([answer, answer])
+
+    with pytest.raises(ModelRefused) as raised:
         await ask_rule_checks(client, replace(review_inputs(), rule_questions=QUESTIONS))
 
-    assert [reply.model for reply in raised.value.spent] == ["fake-gemini"]
+    assert str(raised.value) == "The model's answer to the rule questions could not be read."
+    assert [reply.model for reply in raised.value.spent] == ["fake-gemini", "fake-gemini"]
+    assert len(client.calls) == 2
 
 
 async def test_a_focused_check_needs_questions_and_the_note_text():

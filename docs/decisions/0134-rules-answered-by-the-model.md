@@ -159,3 +159,13 @@ review of systems and the exam under their headings ("ROS:", "Review of systems:
   `test_rule_check_scope.py`, `test_rule_check_closing.py`, `test_rule_check_estimates.py`, `test_rule_change_locks.py`,
   `tests/services/test_shown_estimates.py`, `tests/migrations/test_0055_rule_answers.py`; `RuleChecks.test.tsx`,
   `RulesScreen.test.tsx`, `auditView.test.ts`.
+
+## Amended 2026-12-17
+
+- **An answer that cannot be read is asked once more, then fails the check.** `ask_rule_checks` raised
+  `ModelUnavailable` for an answer it could not read, so the check went back to the queue after `retry_delay` and
+  was asked again on each attempt up to `AI_MAX_ATTEMPTS`, every try a paid call. As a read asks once more for the
+  parts it could not read, the check now asks again in the same attempt (`ANSWER_TRIES`, 2). A second answer it
+  cannot read raises `ModelRefused` with both replies, so the check ends `failed` at once with "The model's answer
+  to the rule questions could not be read." and both calls' tokens and cost. `RuleCheckOutcome.replies` holds every
+  reply the stored answer cost, and the check records them all.
