@@ -122,7 +122,8 @@ async def estimate_checks(harness: Harness, practice: Practice, project: str) ->
 
 
 async def start_checks_as_shown(harness: Harness, practice: Practice, project: str) -> Response:
-    return await harness.client.post(checks_path(project), headers=practice.admin)
+    shown = await estimate_checks(harness, practice, project)
+    return await harness.client.post(checks_path(project), headers=practice.admin, json=shown)
 
 
 async def bill_again(note_id: str, code: str) -> None:

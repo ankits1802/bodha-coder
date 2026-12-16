@@ -8381,6 +8381,7 @@
               "unavailable",
               "drive_consent_again",
               "drive_not_connected",
+              "estimate_changed",
               "plan_ended",
               "project_closed",
               "sign_in_again",
@@ -22158,11 +22159,19 @@
           "notes": {
             "title": "Notes",
             "type": "integer"
+          },
+          "rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rule Ids",
+            "type": "array"
           }
         },
         "required": [
           "notes",
-          "cents"
+          "cents",
+          "rule_ids"
         ],
         "title": "RuleCheckEstimate",
         "type": "object"
@@ -23304,6 +23313,44 @@
           "providers"
         ],
         "title": "SetupSections",
+        "type": "object"
+      },
+      "ShownEstimateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cents": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cents"
+          },
+          "notes": {
+            "minimum": 0.0,
+            "title": "Notes",
+            "type": "integer"
+          },
+          "rule_ids": {
+            "items": {
+              "maxLength": 36,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Rule Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "notes",
+          "cents",
+          "rule_ids"
+        ],
+        "title": "ShownEstimateBody",
         "type": "object"
       },
       "SignBody": {
@@ -27929,6 +27976,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShownEstimateBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

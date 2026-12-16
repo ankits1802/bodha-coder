@@ -15,11 +15,12 @@ vi.mock("@/lib/api/ruleChecks", () => ({
 }));
 
 const IDLE = { done: 0, total: 0 };
-const NOTHING = { notes: 0, cents: 0 };
+const NOTHING = { notes: 0, cents: 0, rule_ids: ["rule-1"] };
+const SHOWN = { notes: 1240, cents: 1240, rule_ids: ["rule-1"] };
 
 beforeEach(() => {
   vi.mocked(getRuleChecks).mockReset().mockResolvedValue(IDLE);
-  vi.mocked(estimateRuleChecks).mockReset().mockResolvedValue({ notes: 1240, cents: 1240 });
+  vi.mocked(estimateRuleChecks).mockReset().mockResolvedValue(SHOWN);
   vi.mocked(startRuleChecks).mockReset();
 });
 
@@ -37,7 +38,7 @@ describe("RuleChecks", () => {
 
     await userEvent.setup().click(button);
 
-    expect(startRuleChecks).toHaveBeenCalledWith("project-1");
+    expect(startRuleChecks).toHaveBeenCalledWith("project-1", SHOWN);
     expect(await screen.findByRole("status")).toHaveTextContent("Checking 0 of 1,240");
     await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
   });
@@ -50,7 +51,7 @@ describe("RuleChecks", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Checking 312 of 1,240");
     expect(screen.queryByRole("button")).toBeNull();
     vi.mocked(getRuleChecks).mockResolvedValue(IDLE);
-    vi.mocked(estimateRuleChecks).mockResolvedValue({ notes: 3, cents: null });
+    vi.mocked(estimateRuleChecks).mockResolvedValue({ notes: 3, cents: null, rule_ids: ["rule-1"] });
 
     await vi.advanceTimersByTimeAsync(READING_POLL_MS);
 
@@ -63,11 +64,32 @@ describe("RuleChecks", () => {
     render(<RuleChecks projectId="project-3" />);
     await waitFor(() => expect(estimateRuleChecks).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button")).toBeNull();
-    vi.mocked(estimateRuleChecks).mockResolvedValue({ notes: 1, cents: 5 });
+    vi.mocked(estimateRuleChecks).mockResolvedValue({ notes: 1, cents: 5, rule_ids: ["rule-1"] });
 
     act(() => writeRemote(rulesKey("project-3"), { rules: [], approved: 1, proposed: 0 }));
 
     expect(await screen.findByRole("button", { name: "Check 1 read note · about $0.05" })).toBeInTheDocument();
+  });
+
+  it("shows the new figure when more notes or a higher cost came in after the figure was shown, and starts only on a second press", async () => {
+    const higher = { notes: 1300, cents: 1300, rule_ids: ["rule-1"] };
+    vi.mocked(startRuleChecks).mockRejectedValueOnce(new ApiError(409, "estimate_changed", "More notes to check than the figure shown")).mockResolvedValue({ done: 0, total: 1300 });
+    render(<RuleChecks projectId="project-5" />);
+    const user = userEvent.setup();
+    const first = await screen.findByRole("button", { name: "Check 1,240 read notes · about $12.40" });
+    vi.mocked(estimateRuleChecks).mockResolvedValue(higher);
+
+    await user.click(first);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("More notes to check than the figure shown");
+    const second = await screen.findByRole("button", { name: "Check 1,300 read notes · about $13.00" });
+    expect(startRuleChecks).toHaveBeenCalledTimes(1);
+    expect(estimateRuleChecks).toHaveBeenCalledTimes(2);
+
+    await user.click(second);
+
+    expect(startRuleChecks).toHaveBeenLastCalledWith("project-5", higher);
+    expect(await screen.findByRole("status")).toHaveTextContent("Checking 0 of 1,300");
   });
 
   it("says why a start failed and keeps the button", async () => {

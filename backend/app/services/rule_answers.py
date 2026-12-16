@@ -227,9 +227,7 @@ async def _within_codes(
     return found
 
 
-async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, rule_ids: Collection[str]) -> int:
-    asked = {question.id for question in await rule_questions(db, project_id)}
-    pending = await notes_to_check(db, project_id, [rule_id for rule_id in rule_ids if rule_id in asked])
+async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, pending: Mapping[str, NoteToCheck]) -> int:
     run_id, now = new_id(), utcnow()
     rows = [
         {

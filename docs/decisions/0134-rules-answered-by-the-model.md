@@ -47,8 +47,9 @@ patterns over the note text, which the owner's rule forbids.
 
 ### 2. Notes already read, checked on request
 
-- **Never started silently.** `POST /api/audits/{id}/rules/checks/estimate` answers `{notes, cents}`;
-  `POST /api/audits/{id}/rules/checks` queues them and answers `{done, total}`, which
+- **Never started silently.** `POST /api/audits/{id}/rules/checks/estimate` answers `{notes, cents, rule_ids}`;
+  `POST /api/audits/{id}/rules/checks` takes that estimate as the person saw it, queues the notes of those questions
+  and answers `{done, total}`, which
   `GET /api/audits/{id}/rules/checks` also answers. All three are for `AUDITORS`; starting a closed project is 409. A start, a change to a
   project's rules and the insert of a project's drafted rules hold the project row `FOR SHARE`
   (`open_project(..., held=True)`), as an upload does, so none of them commits after a close that ran beside it;
@@ -59,8 +60,14 @@ patterns over the note text, which the owner's rule forbids.
   limited to billed codes counts a note only when the note's latest billed codes hold one of them
   (`codes.project_rules.in_code_scope`, the membership the note's status uses), so a question on 99214 is never
   paid for on a note it does not apply to. The estimate and the start count the same notes.
-  `queue_rule_checks(db, actor, project_id, rule_ids)` writes one `audit_rule_checks` row per note with its rule ids
+  `queue_rule_checks(db, actor, project_id, pending)` writes one `audit_rule_checks` row per note with its rule ids
   and one run id, 1,000 rows per insert.
+- **Bound to the figure shown.** The start counts the notes and the cost again, under the rules lock, for the
+  questions the estimate named (a question approved since is left for the next estimate). When there are more notes
+  than shown, the cost is higher, or there is a cost where none was shown or none where one was, it starts nothing and
+  answers 409 `estimate_changed` (`rule_check_requests.costs_more_than_shown`). The Rules page then loads the new
+  estimate, shows its figure on the button with the message, and starts only on another press. Fewer notes or a
+  lower cost start at once.
 - **Where it runs.** The worker's reading loops only: `worker.work_once` takes a read first and a rule check only
   when no read is due, and a reader process (`WORKER_ROLE=reader`) never takes one. The reader scales to zero on
   `QueuedAnalyses` and the running reads, which count analyses only, so a check left to a reader could be stopped

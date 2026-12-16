@@ -88,7 +88,7 @@ work never calls the model: the background job runs `reevaluate_project`, which 
 and asks nothing. A question copied into an open project is not asked of the notes the project has already read; it
 shows "Not checked" on them until they are answered. `rule_copies.sync_open_projects` returns, for each open project
 it changed, the copies that came into force (`CopyChanges.in_force`). Asking those notes is the paid job
-`rule_answers.queue_rule_checks(db, actor, project_id, rule_ids)`, started only by the person's click once the cost
+`rule_check_requests.start_checks(db, actor, project_id, shown, *, prices, model)`, started only by the person's click once the cost
 is shown; nothing here starts it.
 
 ## What follows
