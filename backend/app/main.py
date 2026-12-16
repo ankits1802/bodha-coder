@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -23,6 +24,7 @@ from app.adapters.record_signers import build_record_signer
 from app.adapters.saml_fetch import HttpsMetadataSource
 from app.adapters.sftp import ParamikoLink
 from app.adapters.text_models import build_text_model
+from app.api.body_limits import DEFAULT_REQUEST_BYTES
 from app.api.routes import (
     account,
     auth,
@@ -78,6 +80,21 @@ from app.core.logging import RequestLog, configure_logging
 
 configure_logging()
 NO_STORE = "no-store"
+API_DOCS_PATH = "/api/docs"
+API_SCHEMA_PATH = "/api/openapi.json"
+DOCS_ENVIRONMENTS = ("development",)
+
+
+@dataclass(frozen=True)
+class ApiDocs:
+    page: str | None
+    schema: str | None
+
+
+def api_docs(environment: str) -> ApiDocs:
+    if environment in DOCS_ENVIRONMENTS:
+        return ApiDocs(API_DOCS_PATH, API_SCHEMA_PATH)
+    return ApiDocs(None, None)
 
 
 @asynccontextmanager
@@ -106,8 +123,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.file_model.aclose()
 
 
+docs = api_docs(get_settings().app_environment)
 app = FastAPI(
-    title="Bodha Assure", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json"
+    title="Bodha Assure",
+    lifespan=lifespan,
+    docs_url=docs.page,
+    redoc_url=None,
+    openapi_url=docs.schema,
+    max_body_size=DEFAULT_REQUEST_BYTES,
 )
 
 for module in (

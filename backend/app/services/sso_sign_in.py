@@ -22,7 +22,7 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import SystemActor, record_system_access
 from app.services.auth import MfaChallenge, Tokens, sign_in_user, start_session
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
-from app.services.memberships import ACTIVE, BLOCKED, INVITED, accept_invitations, enrol, landing_access
+from app.services.memberships import ACTIVE, BLOCKED, accept_linked_invitation, enrol, landing_access
 from app.services.plan_limits import ensure_user_room
 from app.services.rate_limits import SSO_LOOKUPS_PER_IP, SSO_PER_IP, hit
 from app.services.sso_policy import current_version, owner_practice_ids, route_for_email, service_provider
@@ -246,7 +246,7 @@ async def _sign_in(
     user = await account_by_email(db, address, (PRACTICE_REALM,))
     if user is None:
         user = await _new_person(db, version, claim, identity)
-    await _admit(db, user, identity, client)
+    await _admit(db, user, identity, claim.practice_id, client)
     await db.commit()
     return SsoSignedIn(await _session(db, user, version, identity, client), started.next_path)
 
@@ -275,12 +275,11 @@ async def _new_person(db: AsyncSession, version: SsoVersion, claim: DomainClaim,
     return person
 
 
-async def _admit(db: AsyncSession, user: User, identity: SamlIdentity, client: Client) -> None:
+async def _admit(db: AsyncSession, user: User, identity: SamlIdentity, practice_id: str, client: Client) -> None:
     if user.status == BLOCKED:
         raise SsoStopped("blocked", user=user, email=identity.email)
-    if user.status == INVITED:
-        await accept_invitations(db, user, client)
-        user.status = ACTIVE
+    await accept_linked_invitation(db, user, practice_id, client=client, name=identity.name)
+    user.status = ACTIVE
 
 
 async def _session(

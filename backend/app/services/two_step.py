@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import PracticeAccess, administers_organization, needs_two_step
 from app.core.security import mfa_secret_is_current, mfa_setup_secret, mfa_step_for, open_mfa_secret, seal_mfa_secret
 from app.models import User
 
@@ -25,3 +28,7 @@ def accept_code(user: User, code: str) -> bool:
 
 def forget_two_step(user: User) -> None:
     user.mfa_enabled, user.mfa_secret, user.mfa_last_step = False, None, None
+
+
+async def two_step_required(db: AsyncSession, user: User, standing: PracticeAccess) -> bool:
+    return needs_two_step(standing) or await administers_organization(db, user)

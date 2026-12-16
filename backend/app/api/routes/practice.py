@@ -19,6 +19,7 @@ from app.api.bodies import (
     SectionBody,
     SecurityBody,
 )
+from app.api.body_limits import CSV_REQUEST_BYTES
 from app.api.responses.base import Created, ExactRoute, file_download
 from app.api.responses.practice import (
     AccessLogPage,
@@ -197,7 +198,7 @@ async def remove_provider_sign_in(provider_id: str, db: Db, actor: Admin) -> Non
     await provider_accounts.remove_provider_sign_in(db, actor, provider_id)
 
 
-@router.post("/providers/import", response_model=ImportedProviders)
+@router.post("/providers/import", response_model=ImportedProviders, max_body_size=CSV_REQUEST_BYTES)
 async def import_providers(body: ImportBody, db: Db, actor: Admin) -> dict[str, int]:
     imported = await practice_setup.import_providers(db, actor, body.csv)
     return {"imported": imported}

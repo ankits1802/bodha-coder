@@ -30,6 +30,12 @@ class Person:
 
 
 async def two_practices(harness: Harness, *, riverbend_role: str = "coder") -> TwoPractices:
+    both = await invited_by_riverbend(harness, riverbend_role=riverbend_role)
+    await mark_joined(both.sam_id, both.riverbend.id)
+    return both
+
+
+async def invited_by_riverbend(harness: Harness, *, riverbend_role: str = "coder") -> TwoPractices:
     lakeside = await practice_with_provider(harness)
     sam_id = await invite_member(harness, lakeside, name="Sam Patel", email=SAM, role="coder")
     riverbend = await practice_with_provider(harness, name="Riverbend", admin_email=RIVERBEND_ADMIN)
@@ -39,6 +45,16 @@ async def two_practices(harness: Harness, *, riverbend_role: str = "coder") -> T
     assert added.status_code == 200, added.text
     assert added.json()["id"] == sam_id
     return TwoPractices(lakeside, riverbend, sam_id)
+
+
+async def mark_joined(user_id: str, practice_id: str) -> None:
+    async with SessionFactory() as db:
+        await db.execute(
+            update(PracticeMembership)
+            .where(PracticeMembership.user_id == user_id, PracticeMembership.practice_id == practice_id)
+            .values(status="active")
+        )
+        await db.commit()
 
 
 async def signed_in(harness: Harness, email: str, secrets: dict[str, str] | None = None) -> Person:

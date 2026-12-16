@@ -84,7 +84,7 @@ const AREA_ROLES: Record<Area, readonly Role[]> = {
   security: ADMINS,
   accessLog: COMPLIANCE,
   usage: ADMINS,
-  account: [...PRACTICE_ROLES, "organization"],
+  account: [...PRACTICE_ROLES, "organization", "invitee"],
   help: STAFF_ROLES,
   myNotes: PROVIDERS,
   hq: HQ,
@@ -141,12 +141,20 @@ export function isOrganizationOnly(user: SessionUser): boolean {
   return user.role === "organization";
 }
 
+export function isInvitee(user: SessionUser): boolean {
+  return user.role === "invitee";
+}
+
+export function hasNoPractice(user: SessionUser): boolean {
+  return isOrganizationOnly(user) || isInvitee(user);
+}
+
 export function isProvider(user: SessionUser | null | undefined): boolean {
   return user?.role === PROVIDER_ROLE;
 }
 
 export function hasTour(user: SessionUser): boolean {
-  return !user.billing_only && !isProvider(user);
+  return !user.billing_only && !isProvider(user) && !isInvitee(user);
 }
 
 function isWithin(base: string, pathname: string): boolean {
@@ -158,6 +166,7 @@ const PROVIDER_PATHS: readonly string[] = [MY_NOTES_PATH, INBOX_PATH, ACCOUNT_PA
 export function canOpenPath(user: SessionUser, pathname: string): boolean {
   const organizations = user.organizations ?? [];
   const inOrganization = organizations.some((choice) => isWithin(organizationPath(choice.id), pathname));
+  if (isInvitee(user)) return pathname === ACCOUNT_PATH;
   if (isOrganizationOnly(user)) return pathname === ACCOUNT_PATH || inOrganization;
   if (user.billing_only) return pathname === PLAN_PATH || organizations.some((choice) => pathname === organizationPath(choice.id, "plan"));
   if (isProvider(user)) return inOrganization || PROVIDER_PATHS.some((base) => isWithin(base, pathname));
@@ -168,6 +177,7 @@ const HOMES: Partial<Record<Role, string>> = { hq: "/hq", biller: "/billing", co
 
 export function homeFor(user: SessionUser): string {
   const paying = user.organizations?.[0];
+  if (isInvitee(user)) return ACCOUNT_PATH;
   if (isOrganizationOnly(user) && paying) return organizationPath(paying.id);
   if (user.billing_only && user.role !== "admin" && paying) return organizationPath(paying.id, "plan");
   if (user.billing_only) return PLAN_PATH;

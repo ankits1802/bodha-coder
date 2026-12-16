@@ -86,6 +86,18 @@ describe("TeamScreen", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Activity"]);
   });
 
+  it("offers a pending invitation only a resend or removal, with no two-step status or last activity", async () => {
+    const lee: TeamMember = { ...SAM, id: "user-lee", name: "Lee Park", status: "invited", mfa_enabled: null, last_active_at: null };
+    vi.mocked(getTeam).mockResolvedValue({ seats: 5, members: [ADMIN, lee] });
+    const user = userEvent.setup();
+    render(<TeamScreen />);
+    const row = (await screen.findByText("Lee Park")).closest("tr") as HTMLElement;
+    expect(within(row).queryByText("Off")).not.toBeInTheDocument();
+    expect(within(row).getByText("Invited")).toBeInTheDocument();
+    await user.click(within(row).getByRole("button", { name: "More for Lee Park" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Activity", "Resend invite", "Remove"]);
+  });
+
   it("invites several people from one form and keeps a row the server refused", async () => {
     vi.mocked(inviteMember)
       .mockResolvedValueOnce({ id: "user-new" })

@@ -401,7 +401,8 @@ test Google on the HQ host through a TLS tunnel as for Yahoo.
   Microsoft accounts" (`MICROSOFT_TENANT=common`; `organizations`, `consumers` or one tenant id narrow
   it), a client secret, and the optional ID token claims `email` and `xms_edov`. Without `xms_edov` only
   personal Microsoft accounts are trusted.
-- Yahoo: an app with OpenID Connect permissions `openid`, `email` and `profile`.
+- Yahoo: an app with OpenID Connect permissions `openid`, `email` and `profile`. A Yahoo ID token counts only
+  with `email_verified` true.
 
 ### Organizations and email domains
 

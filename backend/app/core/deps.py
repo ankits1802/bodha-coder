@@ -15,7 +15,7 @@ from app.core.calendar import today_in, zone_named
 from app.core.db import get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.realms import request_site
-from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS, PROVIDERS
+from app.core.roles import ALWAYS_TWO_STEP, HQ, HQ_ROLE, INVITEE_ROLE, ORGANIZATION_ROLE, PLAN_MANAGERS, PROVIDERS
 from app.core.security import TokenError, read_token
 from app.models import (
     HQ_REALM,
@@ -24,6 +24,7 @@ from app.models import (
     Practice,
     PracticeMembership,
     Provider,
+    Session,
     User,
     utcnow,
 )
@@ -32,14 +33,17 @@ from app.models.review_audit import VIA_ACCOUNT, VIA_LINK
 
 ACTIVE_PRACTICE_STATUSES = ("trial", "active")
 ACTIVE_MEMBERSHIP = "active"
+INVITED_MEMBERSHIP = "invited"
 ACTIVITY_WRITE_INTERVAL = timedelta(minutes=1)
 NO_ROLE = ""
 SESSION_ENDED = "session ended"
+LINK_SESSION_ENDED = "verification expired"
 ROLE_REFUSED = "your role cannot do this"
 PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
 ROLE_CLAIM = "rol"
 SIGNED_IN_CLAIM = "sin"
+SESSION_CLAIM = "sid"
 PROVIDER_SESSION_LIMIT = timedelta(hours=12)
 SIGN_IN_AGAIN_TO_SIGN = "sign in again before signing: your sign-in is more than 12 hours old"
 
@@ -56,6 +60,8 @@ class Actor:
     billing_only_since: date | None = None
     membership: PracticeMembership | None = None
     signed_in_at: datetime | None = None
+    two_step: bool = False
+    standing_role: str = ORGANIZATION_ROLE
 
     @property
     def role(self) -> str:
@@ -82,7 +88,7 @@ class Actor:
     @property
     def access(self) -> PracticeAccess:
         if self.membership is None and self.user.realm != HQ_REALM:
-            return ORGANIZATION_ACCESS
+            return PracticeAccess(None, None, self.standing_role)
         return PracticeAccess(self.practice, self.membership)
 
 
@@ -143,6 +149,7 @@ class PracticeAccess:
 
 HQ_ACCESS = PracticeAccess(None, None)
 ORGANIZATION_ACCESS = PracticeAccess(None, None, ORGANIZATION_ROLE)
+INVITEE_ACCESS = PracticeAccess(None, None, INVITEE_ROLE)
 
 
 def role_of(user: User, membership: PracticeMembership | None) -> str:
@@ -211,11 +218,28 @@ async def administers_organization(db: AsyncSession, user: User) -> bool:
     return found is not None
 
 
+async def has_invitation(db: AsyncSession, user: User) -> bool:
+    found = await db.scalar(
+        select(PracticeMembership.id)
+        .join(Practice, Practice.id == PracticeMembership.practice_id)
+        .where(
+            PracticeMembership.user_id == user.id,
+            PracticeMembership.status == INVITED_MEMBERSHIP,
+            PracticeMembership.ended_at.is_(None),
+            Practice.status.in_(ACTIVE_PRACTICE_STATUSES),
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
 async def practice_access(db: AsyncSession, user: User, practice_id: str | None) -> PracticeAccess:
     if user.realm == HQ_REALM:
         return HQ_ACCESS
     if practice_id is None and await administers_organization(db, user):
         return ORGANIZATION_ACCESS
+    if practice_id is None and await has_invitation(db, user):
+        return INVITEE_ACCESS
     membership = await active_membership(db, user.id, practice_id) if practice_id else None
     if membership is None:
         raise Unauthorized(SESSION_ENDED)
@@ -241,6 +265,7 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
         raise Unauthorized(SESSION_ENDED)
     if user.realm not in request_site(request).realms:
         raise Unauthorized(SESSION_ENDED)
+    session = await _live_session(db, user, claims)
     access = await practice_access(db, user, claims.get(PRACTICE_CLAIM))
     if access.role != claims.get(ROLE_CLAIM):
         raise Unauthorized(SESSION_ENDED)
@@ -251,7 +276,25 @@ async def session_actor(request: Request, db: Db, authorization: Annotated[str |
     ip = request.client.host if request.client else None
     since = billing_only_since(access.role, access.practice)
     agent = request.headers.get("user-agent")
-    return Actor(user, access.practice, ip, agent, since, access.membership, _signed_in_at(claims))
+    two_step = user.mfa_enabled or session.idp_two_step
+    signed_in_at = _signed_in_at(claims)
+    return Actor(
+        user, access.practice, ip, agent, since, access.membership, signed_in_at, two_step, access.standing_role
+    )
+
+
+async def _live_session(db: AsyncSession, user: User, claims: dict[str, object]) -> Session:
+    session_id = claims.get(SESSION_CLAIM)
+    session = await db.get(Session, session_id) if isinstance(session_id, str) else None
+    if (
+        session is None
+        or session.user_id != user.id
+        or session.revoked_at is not None
+        or session.expires_at < utcnow()
+        or session.practice_id != claims.get(PRACTICE_CLAIM)
+    ):
+        raise Unauthorized(SESSION_ENDED)
+    return session
 
 
 def _signed_in_at(claims: dict[str, object]) -> datetime | None:
@@ -317,15 +360,32 @@ async def signing_provider_account(actor: Annotated[ProviderActor, Depends(provi
     return actor
 
 
-async def current_provider(request: Request, authorization: Annotated[str | None, Header()] = None) -> ProviderActor:
+async def provider_works_at(db: AsyncSession, provider_id: str, practice_id: str) -> bool:
+    provider = await db.get(Provider, provider_id)
+    practice = await db.get(Practice, practice_id)
+    return (
+        provider is not None
+        and practice is not None
+        and provider.practice_id == practice.id
+        and provider.active
+        and provider.removed_at is None
+        and practice.status in ACTIVE_PRACTICE_STATUSES
+    )
+
+
+async def current_provider(
+    request: Request, db: Db, authorization: Annotated[str | None, Header()] = None
+) -> ProviderActor:
     try:
         claims = read_token(bearer(authorization), "provider")
     except TokenError as error:
-        raise Unauthorized("verification expired") from error
+        raise Unauthorized(LINK_SESSION_ENDED) from error
     if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")) or not isinstance(
         claims.get("ath"), int
     ):
-        raise Unauthorized("verification expired")
+        raise Unauthorized(LINK_SESSION_ENDED)
+    if not await provider_works_at(db, claims["sub"], claims["prc"]):
+        raise Unauthorized(LINK_SESSION_ENDED)
     return ProviderActor(
         claims["sub"],
         claims["prc"],

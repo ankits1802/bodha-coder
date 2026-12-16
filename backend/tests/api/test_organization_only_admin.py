@@ -97,6 +97,12 @@ async def test_hq_resends_an_organization_admin_invite_only_while_it_is_pending(
     assert (again.status_code, unknown.status_code) == (409, 404)
 
 
+async def _accepts(harness, email: str, practice_id: str) -> None:
+    headers = await sign_in(harness.client, email, secret_box={})
+    accepted = await harness.client.post(f"/api/auth/invitations/{practice_id}/accept", headers=headers)
+    assert accepted.status_code == 200, accepted.text
+
+
 async def _organization_admin_and_harbor(harness) -> tuple[Group, str, BuiltPractice]:
     group = await organization_of_two(harness)
     admin_id = await _add_admin(group, harness, name="Casey Fox", email=NEW_ADMIN)
@@ -110,6 +116,7 @@ async def test_a_practice_that_adds_an_organization_admin_cannot_turn_off_their_
         "/api/team", headers=harbor.admin, json={"name": "Casey Fox", "email": NEW_ADMIN, "role": "viewer"}
     )
     assert added.status_code == 200, added.text
+    await _accepts(harness, NEW_ADMIN, harbor.id)
     reset = f"/api/team/{added.json()['id']}/reset-mfa"
 
     refused = await harness.client.post(reset, headers=harbor.admin)
@@ -124,6 +131,7 @@ async def test_a_practice_cannot_turn_off_two_step_of_an_organization_admin_who_
     _, _, harbor = await _organization_admin_and_harbor(harness)
     provider = await second_provider(harness, harbor, email=NEW_ADMIN)
     assert (await invite_to_sign_in(harness, provider)).status_code == 204
+    await _accepts(harness, NEW_ADMIN, harbor.id)
 
     refused = await harness.client.post(sign_in_path(provider.provider_id, "/reset-two-step"), headers=harbor.admin)
 

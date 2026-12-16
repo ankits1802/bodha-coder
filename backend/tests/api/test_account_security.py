@@ -108,16 +108,25 @@ async def test_google_refuses_a_state_that_does_not_match_the_cookie(harness):
     assert harness.google.exchanges == []
 
 
-async def test_google_activates_an_invited_member(harness):
+async def test_google_signs_in_an_invited_member_who_joins_by_accepting(harness):
     practice = await practice_with_provider(harness)
     await harness.client.post(
         "/api/team",
         headers=practice.admin,
         json={"name": "Ana Cruz", "email": "ana@lakeside.example.com", "role": "biller"},
     )
-    harness.google.returns("code-5", subject="google-ana", email="ana@lakeside.example.com")
+    harness.google.returns("code-5", subject="google-ana", email="ana@lakeside.example.com", name="Ana M. Cruz")
     back = await back_from_google(harness, "code-5")
     assert back.headers["location"] == sign_in_page("signed_in")
+    team = (await harness.client.get("/api/team", headers=practice.admin)).json()["members"]
+    assert {m["email"]: m["status"] for m in team}["ana@lakeside.example.com"] == "invited"
+    invitee = (await harness.client.post("/api/auth/refresh")).json()
+    assert (invitee["user"]["role"], invitee["user"]["practice"]) == ("invitee", None)
+    accepted = await harness.client.post(
+        f"/api/auth/invitations/{practice.id}/accept", headers={"Authorization": f"Bearer {invitee['access_token']}"}
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert (accepted.json()["user"]["practice"]["id"], accepted.json()["user"]["name"]) == (practice.id, "Ana M. Cruz")
     team = (await harness.client.get("/api/team", headers=practice.admin)).json()["members"]
     assert {m["email"]: m["status"] for m in team}["ana@lakeside.example.com"] == "active"
 

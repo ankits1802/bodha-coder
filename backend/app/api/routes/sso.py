@@ -4,6 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
+from app.api.body_limits import METADATA_REQUEST_BYTES
 from app.api.responses.base import ExactRoute
 from app.api.responses.sso import SsoIdentityProvider, SsoSettings, SsoTrialLink, SsoTrialResult
 from app.api.routes.organizations import OrganizationAdmin
@@ -66,7 +67,7 @@ async def remove_practice_sso(db: Db, actor: Admin) -> dict[str, Any]:
     return await sso_settings.remove_sso(db, actor, _practice(actor))
 
 
-@router.post(f"{PRACTICE_SSO}/metadata", response_model=SsoIdentityProvider)
+@router.post(f"{PRACTICE_SSO}/metadata", response_model=SsoIdentityProvider, max_body_size=METADATA_REQUEST_BYTES)
 async def read_practice_metadata(body: SsoMetadataBody, db: Db, actor: Admin, source: Metadata) -> dict[str, Any]:
     return await sso_settings.preview_metadata(db, source, _practice(actor), xml=body.xml, url=body.url)
 
@@ -101,7 +102,7 @@ async def remove_organization_sso(db: Db, session: OrganizationAdmin) -> dict[st
     return await sso_settings.remove_sso(db, session.actor, _organization(session))
 
 
-@router.post(f"{ORGANIZATION_SSO}/metadata", response_model=SsoIdentityProvider)
+@router.post(f"{ORGANIZATION_SSO}/metadata", response_model=SsoIdentityProvider, max_body_size=METADATA_REQUEST_BYTES)
 async def read_organization_metadata(
     body: SsoMetadataBody, db: Db, session: OrganizationAdmin, source: Metadata
 ) -> dict[str, Any]:

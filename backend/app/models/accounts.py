@@ -56,6 +56,7 @@ class PracticeMembership(IdMixin, Base):
     role: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="invited")
     invited_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    invited_name: Mapped[str | None] = mapped_column(String(120))
     provider_id: Mapped[str | None] = mapped_column(String(36))
     ended_at: Mapped[datetime | None] = timestamp()
 
@@ -100,5 +101,6 @@ class UserToken(IdMixin, Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     purpose: Mapped[str] = mapped_column(String(16))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    practice_id: Mapped[str | None] = mapped_column(ForeignKey("practices.id"), index=True)
     expires_at: Mapped[datetime] = timestamp(nullable=False)
     used_at: Mapped[datetime | None] = timestamp()

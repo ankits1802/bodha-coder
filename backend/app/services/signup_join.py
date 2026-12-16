@@ -70,7 +70,7 @@ async def complete_email_join(
         db.add(person)
         await db.flush()
         await admit_by_domain(db, offer, person)
-        await send_invite(db, messenger, person, team_name=offer.practice_name)
+        await send_invite(db, messenger, person, team_name=offer.practice_name, practice_id=offer.practice_id)
         await db.commit()
         return JOINED
     await request_by_domain(db, offer, name=ticket.name, email=ticket.email)
@@ -107,7 +107,7 @@ async def complete_identity_join(
 async def _person_for(db: AsyncSession, identity: ProviderIdentity, *, name: str, role: str, client: Client) -> User:
     person = await account_by_email(db, identity.email, (PRACTICE_REALM,))
     if person is not None:
-        await admit(db, person, identity, client)
+        await admit(db, person, identity)
         return person
     if await email_in_use(db, identity.email, PRACTICE_REALM):
         raise Conflict(EMAIL_TAKEN)

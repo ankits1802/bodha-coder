@@ -7,24 +7,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.core.errors import NotFound
-from app.models import Base, Practice, Provider, utcnow
-from app.services.audit_log import record_activity
+from app.models import AddendumRequest, Base, Practice, Provider, utcnow
+from app.services.audit_log import record_access, record_activity
 from app.services.intake_settings import intake_config
+from app.services.level_followups import cancel_open_request
 from app.services.provider_accounts import end_provider_sign_in
+from app.services.provider_devices import revoke_devices
 
-__all__ = ["DEACTIVATED", "PROVIDER_DEACTIVATED", "PROVIDER_REMOVED", "REMOVED", "forget_folders", "remove_provider"]
+__all__ = [
+    "DEACTIVATED",
+    "PROVIDER_DEACTIVATED",
+    "PROVIDER_REMOVED",
+    "REMOVED",
+    "end_provider_access",
+    "forget_folders",
+    "remove_provider",
+]
 
 REMOVED, DEACTIVATED = "removed", "deactivated"
 PROVIDER_REMOVED = "provider removed"
 PROVIDER_DEACTIVATED = "provider made inactive"
+REQUEST_CANCELLED = "cancelled provider request"
+PROVIDER_GONE = "the provider is no longer active"
+OPEN_REQUEST = "sent"
 
 
 async def remove_provider(db: AsyncSession, actor: Actor, provider_id: str) -> str:
     provider = await db.get(Provider, provider_id, with_for_update=True)
     if provider is None or provider.practice_id != actor.practice_id or provider.removed_at is not None:
         raise NotFound("provider not found")
-    await end_provider_sign_in(db, actor, provider)
-    await forget_folders(db, provider)
+    await end_provider_access(db, actor, provider)
     was_active, provider.active = provider.active, False
     if await _has_history(db, provider.id):
         if was_active:
@@ -35,6 +47,20 @@ async def remove_provider(db: AsyncSession, actor: Actor, provider_id: str) -> s
     record_activity(db, actor, PROVIDER_REMOVED, practice_id=provider.practice_id, detail=provider.name)
     await db.commit()
     return REMOVED
+
+
+async def end_provider_access(db: AsyncSession, actor: Actor, provider: Provider) -> None:
+    await end_provider_sign_in(db, actor, provider)
+    await forget_folders(db, provider)
+    await revoke_devices(db, provider)
+    open_requests = select(AddendumRequest).where(
+        AddendumRequest.provider_id == provider.id,
+        AddendumRequest.practice_id == provider.practice_id,
+        AddendumRequest.status == OPEN_REQUEST,
+    )
+    for request in (await db.scalars(open_requests.order_by(AddendumRequest.created_at))).all():
+        await cancel_open_request(db, request)
+        record_access(db, actor, REQUEST_CANCELLED, note_id=request.note_id, detail=PROVIDER_GONE)
 
 
 def _provider_columns() -> list[Column]:

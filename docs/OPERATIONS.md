@@ -541,6 +541,37 @@ Work from the outside in. Never open a stored message to find out: the records s
 A practice whose address may have leaked chooses New address; mail to the old one is then refused and
 recorded. Raw messages stay under `ses-retained/` for seven years like every stored document.
 
+## Google, Microsoft or Yahoo sign-in: "no verified email"
+
+The sign-in page says "This Microsoft account has no verified email." (or Yahoo, or Google) when the service's ID
+token does not vouch for the address ([0140](decisions/0140-security-audit-fixes.md)).
+
+- Microsoft, a work or school account: the app registration must emit the optional ID token claims `email` and
+  `xms_edov` (Entra admin center, App registrations, the Bodha app, Token configuration, Add optional claim, ID;
+  [DEPLOY.md](DEPLOY.md#self-sign-up-and-sign-in-services)). When both are set, the person's directory has not
+  verified the email's domain; they sign in with a password instead. Personal Microsoft accounts are trusted
+  without `xms_edov`.
+- Yahoo: the app needs the OpenID Connect permission `email`. With it, Yahoo has not verified the address; the
+  person verifies it with Yahoo or signs in with a password.
+- Google: the person verifies the address with Google or signs in with a password.
+
+## Refresh the free email domain list
+
+Domain claims, domain joins, single sign-on routing and email intake treat a domain as a public email service
+when it, or a domain it belongs to, is on `PUBLIC_EMAIL_DOMAINS` or on the vendored list
+`backend/app/services/data/free_email_domains.txt` (free and disposable services from
+[microlinkhq/free-email-domains](https://github.com/microlinkhq/free-email-domains), MIT,
+[0140](decisions/0140-security-audit-fixes.md)). To refresh it, download `domains.json` and `LICENSE.md` of one
+commit into a new empty folder and, from the repository root, run
+
+```
+backend/.venv/Scripts/python.exe tools/vendor_free_email_domains.py <folder>/domains.json <folder>/LICENSE.md --commit <sha> --retrieved-on <YYYY-MM-DD>
+```
+
+It refuses an entry that is not a lower-case domain, and rewrites the list, its licence and
+`free_email_domains.meta.json`. A practice whose own domain is listed cannot claim it; ask upstream to add the
+domain to its allowlist, then refresh.
+
 ## Single sign-on: set up and recover
 
 Bodha support never configures a customer's single sign-on and never signs in for them
@@ -1028,6 +1059,15 @@ Setup shows it as Responses checked; a response file that fails to read is tried
 runs in one transaction under a 30-second lock timeout, rewrites no row, changes no grant and follows 0061. Its
 downgrade drops the three columns.
 
+## Migration 0064: invitations per practice
+
+0064 adds `user_tokens.practice_id`, the practice a set-password link was sent from, with its foreign key and
+index, and `practice_memberships.invited_name` (up to 120 characters), the name the inviter typed
+([0140](decisions/0140-security-audit-fixes.md)). It binds each unused invite link of a person invited by exactly
+one practice to that practice; a person invited by several practices accepts each invitation on the Account page.
+It runs in one transaction under a 30-second lock timeout, updates only those links, changes no grant and follows
+0062. Its downgrade drops the index, the key and both columns.
+
 ## Migration 0069: organization period and provider names
 
 0069 adds `practices.organization_pays_until` and the provider name parts `providers.last_name` (60 characters),
@@ -1036,7 +1076,7 @@ drops a leading title and trailing credentials (with or without commas and perio
 III or IV as the suffix and drops one middle initial, then fills the last and first name only where two plain words
 are left; any other provider's claims show the provider name as missing until an admin sets both parts under
 More, which the provider dialog opens by itself for such a provider. It runs in one transaction under a 30-second
-lock timeout, changes no grant and follows 0062. Its downgrade drops the four columns.
+lock timeout, changes no grant and follows 0064. Its downgrade drops the four columns.
 
 A practice that left combined billing before this release has no `organization_pays_until`, so the rest of the
 period it kept is not billed to its organization unless HQ sets that day. Such a practice still belongs to an

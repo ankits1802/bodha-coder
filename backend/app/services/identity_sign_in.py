@@ -18,7 +18,7 @@ from app.models import PRACTICE_REALM, User, UserIdentity
 from app.services.account_lookup import account_by_email
 from app.services.auth import MfaChallenge, Tokens, sign_in_user
 from app.services.auth_events import SIGN_IN_FAILED, AuthEventFacts, record_auth_event
-from app.services.memberships import accept_invitations
+from app.services.memberships import name_on_first_use
 from app.services.rate_limits import IDENTITY_PER_IP, hit
 from app.services.sso_policy import SsoRequired, ensure_service_allowed
 
@@ -139,13 +139,12 @@ async def _signed_in(db: AsyncSession, user: User, label: str, client: Client) -
         raise SignInRefused("blocked") from error
 
 
-async def admit(db: AsyncSession, user: User, identity: ProviderIdentity, client: Client) -> None:
+async def admit(db: AsyncSession, user: User, identity: ProviderIdentity) -> None:
     if user.status == "blocked":
         raise SignInRefused("blocked")
     await bind_identity(db, user, identity.provider, identity.subject)
-    if user.status == "invited":
-        await accept_invitations(db, user, client)
-        user.status = "active"
+    await name_on_first_use(db, user, identity.name)
+    user.status = "active"
 
 
 async def bind_identity(db: AsyncSession, user: User, provider: str, subject: str) -> None:
@@ -199,7 +198,7 @@ async def _account_for(
         if await _subject_bound(db, identity.provider, identity.subject, realms):
             raise SignInRefused("mismatch")
         return None
-    await admit(db, user, identity, client)
+    await admit(db, user, identity)
     await db.commit()
     return user
 

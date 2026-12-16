@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import secrets
 from dataclasses import asdict, dataclass, replace
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +13,8 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.deps import practice_access
 from app.core.roles import HQ_ROLE
-from app.core.security import hash_password
-from app.models import PRACTICE_REALM, User, utcnow
+from app.core.security import digest, hash_password, random_token
+from app.models import PRACTICE_REALM, Session, User, utcnow
 from app.services.auth import access_token_for
 from app.services.two_step import enrol_secret
 from tests.e2e_seed.api import Api, Caller, SeedFailed, admin_host, practice_host
@@ -22,6 +23,7 @@ __all__ = ["Account", "accept_invite", "create_hq_account", "enrol_two_step", "p
 
 PASSWORD_BYTES = 12
 INVITE_LINK = re.compile(r"/set-password#(?P<token>[\w.~-]+)")
+CALLER_SESSION = timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -85,7 +87,16 @@ async def accept_invite(api: Api, *, name: str, email: str, role: str) -> Accoun
 async def _token(user_id: str, practice_id: str | None) -> str:
     async with SessionFactory() as db:
         user = await db.get_one(User, user_id)
-        return access_token_for(user, await practice_access(db, user, practice_id), signed_in_at=utcnow())
+        standing = await practice_access(db, user, practice_id)
+        session = Session(
+            user_id=user.id,
+            practice_id=standing.practice_id,
+            refresh_hash=digest(random_token()),
+            expires_at=utcnow() + CALLER_SESSION,
+        )
+        db.add(session)
+        await db.commit()
+        return access_token_for(user, standing, signed_in_at=utcnow(), session_id=session.id)
 
 
 def _invite_token(email: str) -> str:

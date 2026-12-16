@@ -1,0 +1,15 @@
+{
+  "dataset": "free-email-domains, free and disposable email services",
+  "source": "https://github.com/microlinkhq/free-email-domains",
+  "sourceCommit": "711d31d949f383ab9adba928e1b07ece7b3f85a5",
+  "sourceFile": "domains.json",
+  "sourceFileBytes": 752174,
+  "sourceFileSha256": "e8619602e8a60cea3c216d168c2d97296ab12c4539c396258187c48e59e312f9",
+  "retrievedOn": "2026-12-17",
+  "license": "MIT, copyright 2017 Microlink (microlink.io); the full text ships beside the list",
+  "licenseFile": "free_email_domains.LICENSE.md",
+  "transform": "entries checked against the domain pattern, de-duplicated, sorted and written one per line",
+  "artefact": "free_email_domains.txt",
+  "artefactSha256": "02516f79df3ccf588783e12c42f618bc422680d571fabf059ca01bd73511fd8e",
+  "domains": 34629
+}

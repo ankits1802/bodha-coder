@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 
 from app.api import provider_replies
 from app.api.bodies import SignatureDraftBody
+from app.api.body_limits import SIGNATURE_REQUEST_BYTES
 from app.api.request_bodies import CodeRequestBody, CodeVerifyBody, DraftBody, LevelChangeBody, SignBody
 from app.api.responses.base import DocumentLink, ExactRoute
 from app.api.responses.respond import CodeSent, DraftSaved, ProviderRequests, ProviderToken, RespondLink, SignedSet
@@ -81,7 +82,7 @@ async def save_draft(request_id: str, body: DraftBody, db: Db, actor: ProviderSe
     return {"preview": await provider_replies.save_draft(db, actor, request_id, body)}
 
 
-@router.post("/signature/drafts", response_model=SignatureView)
+@router.post("/signature/drafts", response_model=SignatureView, max_body_size=SIGNATURE_REQUEST_BYTES)
 async def signature_draft(
     body: SignatureDraftBody, db: Db, tools: SigningTools, actor: ProviderSession
 ) -> dict[str, Any]:
