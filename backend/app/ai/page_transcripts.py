@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from app.ai.contracts import PdfLayer, ReviewInputs
 from app.core.quotes import folded_text
 
-__all__ = ["marked_pages", "page_marker", "page_markers", "scanned_pages", "with_transcribed_pages"]
+__all__ = ["marked_pages", "page_marker", "page_markers", "scanned_pages", "with_transcribed_pages", "with_words"]
 
 _MARKED = re.compile(r"\[Page (\d+)\]")
 _MARKER = re.compile(r"^[ \t]*\[Page (\d+)\][ \t]*$", re.MULTILINE)
@@ -34,7 +34,7 @@ def with_transcribed_pages(layer: PdfLayer, transcript: str) -> str:
     found = _by_page(transcript)
     if found is None:
         return "\n".join((layer.text, transcript.strip())).strip()
-    pages = [_with_words(text, found.pop(number, "")) for number, text in enumerate(layer.pages, start=1)]
+    pages = [with_words(text, found.pop(number, "")) for number, text in enumerate(layer.pages, start=1)]
     return "\n".join([*pages, *found.values()]).strip()
 
 
@@ -49,7 +49,7 @@ def _by_page(transcript: str) -> dict[int, str] | None:
     return found
 
 
-def _with_words(text: str, words: str) -> str:
+def with_words(text: str, words: str) -> str:
     if not words:
         return text
     return words if folded_text(text) in folded_text(words) else _joined(text, words)
