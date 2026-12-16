@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import Invalid, NotFound
 from app.core.model_prices import usd_from_microusd
 from app.models import Analysis, Note, Organization, Practice, Provider
+from app.models.file_reads import FileRead
 from app.models.quality import AuditProject
 from app.models.rule_answers import AuditRuleCheck
 from app.services.plans import PER_CHART
@@ -102,6 +103,7 @@ class SpendScope:
 async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendScope) -> dict[str, Any]:
     since, until = range_bounds(start, end)
     conditions = [CALLS.c.finished_at >= since, CALLS.c.finished_at < until]
+    reads = [FileRead.created_at >= since, FileRead.created_at < until]
     listed = await _practices(db, scope)
     if scope.practice_id is not None or scope.organization_id is not None:
         if scope.organization_id is not None and await db.get(Organization, scope.organization_id) is None:
@@ -109,12 +111,14 @@ async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendS
         if scope.practice_id is not None and not listed:
             raise NotFound("practice not found")
         conditions.append(Note.practice_id.in_([practice.id for practice in listed]))
+        reads.append(FileRead.practice_id.in_([practice.id for practice in listed]))
     return {
         "from": start.isoformat(),
         "to": end.isoformat(),
         "time_zone": SPEND_TIME_ZONE,
         **spend_report(await _spend_rows(db, conditions), listed),
         "unpriced_models": await _unpriced_models(db, conditions),
+        "file_reads": await _file_read_spend(db, reads),
     }
 
 
@@ -284,6 +288,28 @@ def _spend_row(values: tuple[Any, ...]) -> SpendRow:
         project_id=project_id,
         project_name=project_name,
     )
+
+
+async def _file_read_spend(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> dict[str, Any]:
+    row = (
+        await db.execute(
+            select(
+                func.count(FileRead.id),
+                func.coalesce(func.sum(FileRead.input_tokens), 0),
+                func.coalesce(func.sum(FileRead.output_tokens), 0),
+                func.coalesce(func.sum(FileRead.cost_microusd), 0),
+                func.count(FileRead.id).filter(FileRead.cost_microusd.is_(None)),
+            ).where(*conditions)
+        )
+    ).one()
+    reads, input_tokens, output_tokens, cost, unpriced = (int(value) for value in row)
+    return {
+        "reads": reads,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "cost_usd": usd_from_microusd(cost),
+        "unpriced_reads": unpriced,
+    }
 
 
 async def _unpriced_models(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> list[str]:

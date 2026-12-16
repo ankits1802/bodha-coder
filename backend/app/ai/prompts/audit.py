@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from app.ai.contracts import RuleQuestion
 from app.ai.prompts.audit_elements import REQUIRED_ELEMENTS
+from app.ai.prompts.outside_ai import OUTSIDE_AI_TASK
 from app.ai.prompts.ros_and_exam import ROS_AND_EXAM
 from app.ai.prompts.rule_questions import render_rule_questions
 from app.ai.prompts.targeting import SUGGESTED_TEXT_RULES, TARGETING_INSTRUCTION
@@ -206,7 +207,7 @@ _WORDS = """
 _OUTPUT = """
 # OUTPUT
 Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore,
-auditSummary, reviewOfSystems and examination.
+auditSummary, reviewOfSystems, examination and outsideAiTool.
 """
 
 _AFTER_REQUIRED_ELEMENTS = (
@@ -216,6 +217,7 @@ _AFTER_REQUIRED_ELEMENTS = (
     + TARGETING_INSTRUCTION
     + _SCORE_AND_FINDINGS
     + SUGGESTED_TEXT_RULES
+    + OUTSIDE_AI_TASK
     + _WORDS
     + _OUTPUT
 )

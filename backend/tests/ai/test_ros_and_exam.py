@@ -23,7 +23,7 @@ def test_the_audit_task_asks_for_the_review_of_systems_and_exam_after_the_requir
     assert AUDIT_TASK.count(ROS_AND_EXAM) == 1
     assert AUDIT_TASK.index(REQUIRED_ELEMENTS) < asked < AUDIT_TASK.index("# 2. CODING COMPLIANCE")
     assert all(system in ROS_AND_EXAM for system in ORGAN_SYSTEMS)
-    assert "auditSummary, reviewOfSystems and examination." in AUDIT_TASK
+    assert "auditSummary, reviewOfSystems, examination and outsideAiTool." in AUDIT_TASK
     assert PROMPT_VERSION == "2026.12.6"
 
 

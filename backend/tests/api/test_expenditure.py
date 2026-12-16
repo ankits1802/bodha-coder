@@ -1,8 +1,14 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
+import pytest
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+
+from app.core.config import DEFAULT_GEMINI_MODEL
 from app.core.db import SessionFactory
+from app.models.file_reads import FileRead
 from app.services.expenditure import month_to_date
 from tests.api.audit_helpers import PROJECT_NAME, file_for, project_id, upload_into
 from tests.api.spend_helpers import UNLISTED, Run, figures, figures_of, hq_headers, record_runs, utc
@@ -166,3 +172,99 @@ async def test_a_practice_s_spend_is_split_between_regular_work_and_each_audit_p
     assert [(item["name"], item["analyses"], item["cost_usd"]) for item in row["providers"]] == [
         ("Elena Varga", 3, 0.5)
     ]
+
+
+NO_READS = {"reads": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "unpriced_reads": 0}
+
+
+def _around_today() -> dict[str, str]:
+    today = datetime.now(UTC).date()
+    return {"from": (today - timedelta(days=1)).isoformat(), "to": (today + timedelta(days=1)).isoformat()}
+
+
+async def _add_reads(practice_id: str, costs: list[int | None]) -> None:
+    async with SessionFactory() as db:
+        for number, cost in enumerate(costs):
+            db.add(
+                FileRead(
+                    practice_id=practice_id,
+                    file_sha256=f"{number:064d}",
+                    request_sha256=f"{number + 100:064d}",
+                    prompt_version="2026.12.16",
+                    model=DEFAULT_GEMINI_MODEL,
+                    input_tokens=3_000,
+                    output_tokens=300,
+                    cost_microusd=cost,
+                    answer={},
+                )
+            )
+        await db.commit()
+
+
+async def test_reading_uploaded_files_is_counted_apart_for_the_range_and_the_practices_asked_for(harness):
+    lakeside = await practice_with_provider(harness)
+    hillside = await practice_with_provider(harness, name="Hillside", admin_email="admin@hillside.example.com")
+    await _add_reads(lakeside.id, [2_400, 3_600])
+    await _add_reads(hillside.id, [None])
+    hq = await hq_headers(harness)
+
+    everyone = (await harness.client.get(PATH, headers=hq, params=_around_today())).json()
+    alone = (await harness.client.get(PATH, headers=hq, params={**_around_today(), "practice_id": hillside.id})).json()
+    earlier = (await harness.client.get(PATH, headers=hq, params=NOVEMBER)).json()
+
+    assert everyone["file_reads"] == {
+        "reads": 3,
+        "input_tokens": 9_000,
+        "output_tokens": 900,
+        "cost_usd": 0.01,
+        "unpriced_reads": 1,
+    }
+    assert alone["file_reads"] == {
+        "reads": 1,
+        "input_tokens": 3_000,
+        "output_tokens": 300,
+        "cost_usd": 0.0,
+        "unpriced_reads": 1,
+    }
+    assert earlier["file_reads"] == NO_READS
+    assert figures_of(everyone["totals"]) == figures(0, 0, 0, 0, 0.0, None, 0)
+
+
+async def test_a_preview_records_what_reading_the_file_cost_once_however_often_it_is_previewed(harness, file_model):
+    file_model.model = DEFAULT_GEMINI_MODEL
+    practice = await practice_with_provider(harness)
+    sent = [("files", ("visit.pdf", text_pdf(NOTE_TEXT), "application/pdf"))]
+
+    for _ in range(2):
+        previewed = await harness.client.post("/api/uploads/preview", headers=practice.admin, files=sent)
+        assert previewed.status_code == 200, previewed.text
+
+    async with SessionFactory() as db:
+        rows = (await db.scalars(select(FileRead).where(FileRead.practice_id == practice.id))).all()
+    assert [(row.model, row.input_tokens, row.output_tokens, row.cost_microusd) for row in rows] == [
+        (DEFAULT_GEMINI_MODEL, 3_000, 300, 2_400)
+    ]
+    assert file_model.names == ["visit.pdf"]
+    report = (await harness.client.get(PATH, headers=await hq_headers(harness), params=_around_today())).json()
+    assert report["file_reads"] == {
+        "reads": 1,
+        "input_tokens": 3_000,
+        "output_tokens": 300,
+        "cost_usd": 0.0,
+        "unpriced_reads": 0,
+    }
+
+
+@pytest.mark.parametrize("statement", ["UPDATE file_reads SET input_tokens = 0", "DELETE FROM file_reads"])
+async def test_a_recorded_file_read_is_never_changed_or_removed(harness, statement):
+    practice = await practice_with_provider(harness)
+    await _add_reads(practice.id, [2_400])
+
+    async with SessionFactory() as db:
+        with pytest.raises(DBAPIError) as refused:
+            await db.execute(text(statement))
+
+    assert "append-only rows never change" in str(refused.value)
+    async with SessionFactory() as db:
+        kept = (await db.scalars(select(FileRead.input_tokens).where(FileRead.practice_id == practice.id))).all()
+    assert kept == [3_000]

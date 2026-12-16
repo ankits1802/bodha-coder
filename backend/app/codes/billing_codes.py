@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date
 from typing import Any, Literal
 
 from app.codes.catalog_pfs import CODES as PFS_CODES
@@ -23,13 +22,6 @@ KNOWN_CPT_CODES: frozenset[str] = frozenset(PFS_CODES.split()) | OUTSIDE_FEE_SCH
 _NAMED_PROCEDURE = re.compile(r"\b(\d{4}[0-9A-Z]|[A-Z]\d{4})\b")
 _UNITS_SUFFIX = re.compile(r"^(?P<body>.+?)\s*[X×]\s*(?P<units>\d+)$")
 _PARTS = re.compile(r"[-\s]+")
-_FILENAME_PART_SEPARATOR = re.compile(r"\s+-\s+")
-_NOTE_EXTENSIONS = re.compile(r"(?:\.(?:pdf|docx?))*\.(?:pdf|docx)$", re.IGNORECASE)
-_DATE_FORMATS = (
-    re.compile(r"^(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})$"),
-    re.compile(r"^(?P<m>\d{2})-(?P<d>\d{2})-(?P<y>\d{4})$"),
-)
-_PATIENT_NAME = re.compile(r"^[A-Za-z][A-Za-z' ,.-]{1,80}$")
 
 
 class InvalidUnits(ValueError):
@@ -86,14 +78,6 @@ class Code:
 class ParsedCodes:
     codes: tuple[Code, ...]
     invalid: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class FilenameFacts:
-    service_date: date | None
-    patient_name: str | None
-    cpt: str | None
-    conventional: bool = False
 
 
 def is_known_cpt(code: str) -> bool:
@@ -186,30 +170,3 @@ def claim_changes(final: Iterable[Code], billed: Iterable[Code]) -> int:
         if (after[key].modifiers, after[key].units) != (before[key].modifiers, before[key].units)
     )
     return only_one_side + altered
-
-
-def parse_note_filename(file_name: str) -> FilenameFacts:
-    stem = _NOTE_EXTENSIONS.sub("", file_name.strip())
-    parts = [part.strip() for part in _FILENAME_PART_SEPARATOR.split(stem)]
-    service_date = next((found for part in parts if (found := _date_from(part)) is not None), None)
-    cpt = next((part.upper() for part in parts if CPT_PATTERN.match(part.upper())), None)
-    names = [part for part in parts if _PATIENT_NAME.match(part) and _date_from(part) is None]
-    patient_name = names[0].title() if len(parts) >= 3 and names else None
-    return FilenameFacts(service_date, patient_name, cpt, _follows_convention(parts))
-
-
-def _follows_convention(parts: list[str]) -> bool:
-    if len(parts) < 3 or _date_from(parts[0]) is None:
-        return False
-    return bool(_PATIENT_NAME.match(parts[1])) and bool(CPT_PATTERN.match(parts[2].upper()))
-
-
-def _date_from(text: str) -> date | None:
-    for pattern in _DATE_FORMATS:
-        found = pattern.match(text)
-        if found:
-            try:
-                return date(int(found["y"]), int(found["m"]), int(found["d"]))
-            except ValueError:
-                return None
-    return None

@@ -5,7 +5,6 @@ from app.services.code_sets import received_revision
 from app.services.level_changes import change_direction
 from app.services.provider_levels import LOWER, RAISE, level_change
 
-STATED = "Assessment and plan as above.\nCPT coded: 99213"
 VISIT = Code("99213", "CPT")
 
 
@@ -28,10 +27,11 @@ def _codes(row: CodeSet) -> tuple[Code, ...]:
 
 
 def test_the_note_fills_the_visit_code_only_when_the_upload_billed_nothing():
-    assert with_note_visit_code((), STATED) == (VISIT,)
-    assert with_note_visit_code((_cpt("20610"),), f"CPT 99213\n{STATED}") == (_cpt("20610"),)
-    assert with_note_visit_code((Code("I10", "ICD-10"),), STATED) == (Code("I10", "ICD-10"),)
+    assert with_note_visit_code((), VISIT) == (VISIT,)
+    assert with_note_visit_code((_cpt("20610"),), VISIT) == (_cpt("20610"),)
+    assert with_note_visit_code((Code("I10", "ICD-10"),), VISIT) == (Code("I10", "ICD-10"),)
     assert with_note_visit_code((), None) == ()
+    assert with_note_visit_code((_cpt("99214"),), None) == (_cpt("99214"),)
 
 
 def test_the_billed_visit_code_is_traced_to_the_revision_that_first_carried_it():

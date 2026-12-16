@@ -44,3 +44,7 @@ transcribes the note, which the scan for a visit code then reads ([0125](0125-no
 - The manual upload's server-side same-visit check still reads text layers only, so for a scan it is looser
   than the preview, which shows Same visit and waits for Upload anyway; after reading, two decided readings
   of one visit still hold approval ([0109](0109-same-visit-duplicates.md)).
+
+## Amended 2026-12-16
+
+The page texts, scanned pages included, now go to one Gemini call per file instead of the page-by-page patterns ([0135](0135-gemini-reads-upload-fields.md)).

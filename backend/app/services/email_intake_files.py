@@ -13,22 +13,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
 from app.adapters.ocr import PageReader
-from app.codes.billing_codes import parse_note_filename
+from app.ai.file_fields import FileFieldsAnswer
 from app.codes.service_dates import service_date_gap
 from app.core.errors import AppError, Invalid
 from app.models import Note, Practice
+from app.services.file_reads import FieldReader, FileToRead, read_files
 from app.services.intake import ALREADY_UPLOADED, arrival_name
 from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
 from app.services.note_files import ONLY_NOTE_FILES, page_texts
-from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
+from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
-from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file
-from app.services.upload_preview import active_places, active_providers
+from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
     PlannedBatch,
     UploadFile,
     UploadPlan,
+    file_digest,
     file_problem,
     received_file,
     stage_intake_upload,
@@ -47,9 +49,9 @@ __all__ = [
 
 ACCEPTED = "accepted"
 REFUSED = "refused"
-NO_PROVIDER = "page 1 does not name an active provider clearly enough"
-NO_SERVICE_DATE = "page 1 does not show the date of service clearly enough"
-NO_PLACE = "page 1 shows no place of service and intake has none set"
+NO_PROVIDER = "the file does not name an active provider clearly enough"
+NO_SERVICE_DATE = "the file does not show the date of service clearly enough"
+NO_PLACE = "the file shows no place of service and intake has none set"
 UNNAMED = "attachment.pdf"
 
 
@@ -69,6 +71,14 @@ class FileOutcome:
             "reason": self.reason,
             "note_id": self.note_id,
         }
+
+
+@dataclass(frozen=True)
+class ReceivedFile:
+    name: str
+    file: UploadFile
+    pages: tuple[str, ...]
+    reason: str | None
 
 
 @dataclass(frozen=True)
@@ -95,11 +105,23 @@ async def deliver_attachments(
     *,
     today: date,
     reader: PageReader | None = None,
+    fields: FieldReader | None = None,
 ) -> list[FileOutcome]:
-    providers, places = await active_providers(db, practice.id), await active_places(db)
-    directory = Directory(providers, places, intake_config(practice), today, payer_refs(practice))
+    providers, places, payers = await active_providers(db, practice.id), await active_places(db), payer_refs(practice)
+    directory = Directory(providers, places, intake_config(practice), today, payers)
     scanner = page_scanner(reader)
-    placed = [await _place(attachment, directory, scanner) for attachment in attachments]
+    received = [await _received(attachment, scanner) for attachment in attachments]
+    readable = [item for item in received if item.reason is None]
+    sent = [FileToRead(item.name, file_digest(item.file), item.pages) for item in readable]
+    read = await read_files(db, fields, practice.id, sent, field_lists(providers, places, payers))
+    answers = iter(read)
+    placed = [_placed(item, next(answers) if item.reason is None else None, directory) for item in received]
+    return await _stage(db, store, practice, placed)
+
+
+async def _stage(
+    db: AsyncSession, store: ObjectStore, practice: Practice, placed: Sequence[PlacedFile]
+) -> list[FileOutcome]:
     ready = [item for item in placed if item.plan is not None]
     if not ready:
         return [_outcome(item, None, {}) for item in placed]
@@ -130,24 +152,29 @@ def plan_for(match: FileMatch, config: IntakeConfig) -> tuple[UploadPlan | None,
     return UploadPlan(match.provider.value, match.service_date.value, place, config.visit_type), None
 
 
-async def _place(attachment: Attachment, directory: Directory, scanner: PageScanner | None) -> PlacedFile:
-    sent = UploadFile(arrival_name(attachment.name or UNNAMED, attachment.data), attachment.data, None, None)
+async def _received(attachment: Attachment, scanner: PageScanner | None) -> ReceivedFile:
+    name = attachment.name or UNNAMED
+    sent = UploadFile(arrival_name(name, attachment.data), attachment.data, None, None)
     if not attachment.is_note:
-        return PlacedFile(sent, None, ONLY_NOTE_FILES)
+        return ReceivedFile(name, sent, (), ONLY_NOTE_FILES)
     try:
         file = await received_file(sent)
     except Invalid as error:
-        return PlacedFile(sent, None, error.message)
+        return ReceivedFile(name, sent, (), error.message)
     problem = file_problem(file)
     if problem is not None:
-        return PlacedFile(file, None, problem)
+        return ReceivedFile(name, file, (), problem)
     pages = await with_scanned_text(file.data, await asyncio.to_thread(page_texts, file.data), scanner)
-    text = "\n".join(pages)
-    facts = parse_note_filename(attachment.name)
-    match = match_file(pages, facts, directory.providers, directory.places, today=directory.today)
+    return ReceivedFile(name, file, tuple(pages), None)
+
+
+def _placed(item: ReceivedFile, answer: FileFieldsAnswer | None, directory: Directory) -> PlacedFile:
+    if item.reason is not None:
+        return PlacedFile(item.file, None, item.reason)
+    match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
-    payer = confident_payer(payer_in(text, directory.payers))
-    return PlacedFile(replace(file, payer=payer), plan, reason)
+    payer = confident_payer(payer_of(answer, directory.payers))
+    return PlacedFile(replace(item.file, payer=payer, billed=named_codes_text(answer)), plan, reason)
 
 
 def _batches(ready: Sequence[PlacedFile]) -> list[PlannedBatch]:

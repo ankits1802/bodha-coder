@@ -85,7 +85,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
             analysis,
             audit,
             changed=payer_changed(actor.practice, note, analysis),
-            code_in_note=analysis is not None and await code_waiting_in_note(db, note.id),
+            code_in_note=analysis is not None and await code_waiting_in_note(db, note),
         ),
         "findings": [_finding(finding, choices[finding.key], marks) for finding in findings],
         "visit_ladder": visit_ladder_for(visit.code_before, visit.code_after) if visit else None,

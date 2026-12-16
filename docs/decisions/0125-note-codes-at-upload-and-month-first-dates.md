@@ -45,3 +45,7 @@ A visit code stated only on a later page still fills at read time, not in the up
 day-first dates must now type them month first. The note screen measures the exam each time it is shown, so its exam
 count changes for every note at the release; a project's rule hits on exam systems change when the note is read
 again or the project's rules are checked again (a rule approved, edited or removed).
+
+## Amended 2026-12-16
+
+Visit codes a note states and typed dates are read by the per-file Gemini call, which is told to read a numeric date month first ([0135](0135-gemini-reads-upload-fields.md)).

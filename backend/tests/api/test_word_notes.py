@@ -29,14 +29,15 @@ async def _upload(harness, practice, name: str, data: bytes):
             "service_date": "2026-11-24",
             "place_code": "11",
             "visit_type": "Established patient",
-            "details": json.dumps([{"billed": None}]),
+            "details": json.dumps([{"billed": "99214"}]),
         },
         files=[_word_part(name, data)],
     )
 
 
-async def test_an_uploaded_word_note_is_read_as_a_pdf_and_its_original_is_kept(harness):
+async def test_an_uploaded_word_note_is_read_as_a_pdf_and_its_original_is_kept(harness, file_model):
     practice = await practice_with_provider(harness)
+    file_model.answers[WORD_NAME] = {"patient": {"name": "Marisol Reyes", "quote": "REYES, MARISOL"}}
 
     uploaded = await _upload(harness, practice, WORD_NAME, VISIT_DOCX)
 
@@ -46,7 +47,8 @@ async def test_an_uploaded_word_note_is_read_as_a_pdf_and_its_original_is_kept(h
         note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
         billed = await db.scalar(select(CodeSet).where(CodeSet.note_id == note.id))
     stored = harness.store.objects[note.file_key]
-    assert (note.file_name, note.patient_name) == (WORD_NAME, "Reyes Marisol")
+    assert (note.file_name, note.patient_name) == (WORD_NAME, "Marisol Reyes")
+    assert file_model.names == [WORD_NAME]
     assert note.file_key.endswith("/document.pdf") and stored.startswith(b"%PDF")
     assert (note.file_sha256, note.file_bytes) == (hashlib.sha256(stored).hexdigest(), len(stored))
     assert harness.store.objects[word_original_key(note.file_key)] == VISIT_DOCX

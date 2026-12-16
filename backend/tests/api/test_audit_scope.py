@@ -2,7 +2,9 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select, update
 
+from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import EmReview, ReviewReport
+from app.ai.outside_ai import OutsideAiTool
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import Analysis, Note, PassageCluster
@@ -25,6 +27,20 @@ PLAN = [
     "redirection, offer finger foods at every meal and weigh weekly. Continue the current",
     "care plan and reassess at the next visit.",
 ]
+CHAT_FOOTER = "https://chatgpt.com/c/6751a2b3-1c2d 1/1"
+DRAFTED = REPORT.model_copy(
+    update={
+        "audit": AuditChecklistOutput(
+            requiredElements=[],
+            codingCompliance=[],
+            cmsCDICompliance=[],
+            riskAreas=[],
+            overallComplianceScore=100,
+            auditSummary="",
+            outsideAiTool=OutsideAiTool(drafted=True, quote=CHAT_FOOTER),
+        )
+    }
+)
 VISITS = {
     "A": (date(2026, 11, 2), "Ana Diaz"),
     "B": (date(2026, 11, 9), "Ben Cole"),
@@ -47,8 +63,8 @@ def _plan_note(marker: str) -> NoteFile:
     return NoteFile(f"{day.isoformat()} - {patient} - 99214 - Progress.pdf", lines_pdf(lines), "99214")
 
 
-async def _read(harness, icd_catalog, count: int) -> None:
-    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(REPORT))
+async def _read(harness, icd_catalog, count: int, report: ReviewReport = REPORT) -> None:
+    deps = analysis_deps(harness, icd_catalog, ScriptedReviewer(report))
     for _ in range(count):
         assert await process_one(deps, get_settings()) is True
 
@@ -166,10 +182,10 @@ async def test_an_audit_note_drafted_in_an_outside_ai_tool_is_not_counted_for_th
     project = await project_id(harness, practice)
     day = VISITS["A"][0]
     drafted = NoteFile(
-        f"{day.isoformat()} - Ana Diaz - 99214 - Progress.pdf", pages_pdf([PLAN], title="ChatGPT"), "99214"
+        f"{day.isoformat()} - Ana Diaz - 99214 - Progress.pdf", pages_pdf([[*PLAN, CHAT_FOOTER]]), "99214"
     )
     await upload_batch(harness, practice, practice.provider_id, day, [drafted], project_id=project)
-    await _read(harness, icd_catalog, 1)
+    await _read(harness, icd_catalog, 1, DRAFTED)
     note_id = (await _audit_ids(harness, practice, project))[drafted.name]
 
     async with SessionFactory() as db:

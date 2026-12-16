@@ -10,7 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.contracts import DiagnosisFinding, PatientFacts, ReviewReport
+from app.ai.contracts import DiagnosisFinding, ModelClient, PatientFacts, ReviewReport
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.model_prices import PriceBook
@@ -18,6 +18,7 @@ from app.core.security import hash_password
 from app.models import Practice as PracticeRow
 from app.models import PracticeMembership, User
 from app.services.analysis import AnalysisDeps, Reviewer
+from app.services.file_reads import FieldReader
 from app.worker import process_one
 from tests.em_reports import marisol_visit
 from tests.fakes import (
@@ -285,7 +286,7 @@ async def upload_note(
     *,
     file_name: str = FILE_NAME,
     body: str = NOTE_TEXT,
-    billed: str = BILLED,
+    billed: str | None = BILLED,
     day: str = SERVICE_DAY,
 ):
     return await harness.client.post(
@@ -303,10 +304,16 @@ async def upload_note(
 
 
 def analysis_deps(
-    harness: Harness, icd_catalog, reviewer: Reviewer, *, prices: PriceBook | None = None
+    harness: Harness,
+    icd_catalog,
+    reviewer: Reviewer,
+    *,
+    prices: PriceBook | None = None,
+    fields: ModelClient | None = None,
 ) -> AnalysisDeps:
     book = prices if prices is not None else PriceBook(get_settings().model_prices)
-    return AnalysisDeps(reviewer, None, harness.store, icd_catalog, book)
+    reader = FieldReader(fields, book) if fields is not None else None
+    return AnalysisDeps(reviewer, None, harness.store, icd_catalog, book, fields=reader)
 
 
 async def read_next_note(harness: Harness, icd_catalog, report: ReviewReport | None = None) -> ScriptedReviewer:

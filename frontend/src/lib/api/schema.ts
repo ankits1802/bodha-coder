@@ -6297,6 +6297,7 @@ export interface components {
         };
         Expenditure: {
             costly: components["schemas"]["CostlyNotes"];
+            file_reads: components["schemas"]["FileReadSpend"];
             from: string;
             practices: components["schemas"]["PracticeSpend"][];
             time_zone: "UTC";
@@ -6366,6 +6367,13 @@ export interface components {
             same_visits: components["schemas"]["PreviewSameVisit"][];
             service_date: string | null;
             to_check: ("provider" | "service_date" | "place")[];
+        };
+        FileReadSpend: {
+            cost_usd: number;
+            input_tokens: number;
+            output_tokens: number;
+            reads: number;
+            unpriced_reads: number;
         };
         Finding: {
             action: "keep" | "lower" | "raise" | "replace" | "add" | "remove" | "review" | "ask" | "info" | "not_applicable";

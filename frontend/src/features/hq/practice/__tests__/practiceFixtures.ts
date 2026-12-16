@@ -90,6 +90,7 @@ export const QUIET_SPEND: HqExpenditure = {
   totals: ZERO,
   practices: [{ id: "p1", name: "Lakeside Primary Care", plan: "per_chart", chart_rate_cents: 75, ...ZERO, providers: [], work: [] }],
   unpriced_models: [],
+  file_reads: { reads: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_reads: 0 },
   costly: { threshold_usd: 0.2, total: 0, items: [] },
 };
 

@@ -6,7 +6,7 @@ from app.services import auto_approval, placement
 from app.services.auto_approval import auto_approve_eligible
 from app.services.finding import Finding
 from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id
-from tests.builders import practice_with_provider, read_next_note, upload_note
+from tests.builders import FILE_NAME, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT
 
 ADMIN_EMAIL = "admin@lakeside.example.com"
@@ -81,8 +81,9 @@ async def test_a_note_whose_billed_codes_were_edited_is_never_approved_by_bodha(
 
 
 async def test_a_note_whose_visit_code_was_read_from_its_text_is_never_approved_or_sampled_by_bodha(
-    harness, icd_catalog, monkeypatch
+    harness, icd_catalog, monkeypatch, file_model
 ):
+    file_model.answers[FILE_NAME] = {"billedCodes": [{"code": "99215", "quote": "CPT coded: 99215"}]}
     practice = await practice_with_provider(harness)
     uploaded = await upload_note(harness, practice, body=f"{NOTE_TEXT} CPT coded: 99215", billed="")
     assert uploaded.status_code == 200, uploaded.text

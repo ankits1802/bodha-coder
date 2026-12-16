@@ -26,12 +26,14 @@ from app.services.code_sets import original_codes
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
 from app.services.evaluation_scores import evaluation_summary
+from app.services.file_reads import stored_answer
 from app.services.findings import suggested_claim
 from app.services.line_agreement import compare_lines, lines_from_expected, lines_of
 from app.services.note_change_history import value_at
 from app.services.note_texts import current_texts, note_texts
 from app.services.payers import review_payer
 from app.services.practice_measures import definitions_by_version
+from app.services.upload_matching import note_visit_code
 from app.services.visit_types import visit_type_source
 
 __all__ = [
@@ -164,7 +166,8 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
         raise CaseUnavailable("this note has no review to repeat")
     texts = current_texts(await note_texts(db, note.id))
     text = _note_text(texts)
-    billed = with_note_visit_code(await original_codes(db, note.id, "billed"), _document(texts))
+    stated = note_visit_code(await stored_answer(db, note.practice_id, note.file_sha256))
+    billed = with_note_visit_code(await original_codes(db, note.id, "billed"), stated)
     inputs = ReviewInputs(
         sections=frozenset(sections),
         setting=setting_for(note.place_code),
@@ -189,10 +192,6 @@ async def _approved_payer(db: AsyncSession, note: Note) -> Payer | None:
 async def _repeated_scope(db: AsyncSession, context: dict[str, Any]) -> MipsScope | None:
     defined = await definitions_by_version(db, context.get("practice_measures") or [])
     return practice_scope(context.get("mips_measures"), defined)
-
-
-def _document(texts: list[NoteText]) -> str | None:
-    return texts[0].text if texts and texts[0].source == "document" else None
 
 
 def _note_text(texts: list[NoteText]) -> str | None:

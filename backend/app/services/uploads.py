@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import hashlib
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -10,10 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
-from app.codes.billing_codes import Code, parse_code_list, parse_note_filename
+from app.codes.billing_codes import Code, parse_code_list
 from app.codes.places import setting_for
 from app.codes.service_dates import service_date_gap
-from app.core.calendar import day_bounds, zone_named
+from app.core.calendar import day_bounds, today_in, zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
@@ -21,12 +20,12 @@ from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, P
 from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
+from app.services.file_reads import FieldReader, SentFile, read_unread, stored_answer
 from app.services.held_files import held_digests, unless_held
-from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, page_texts, read_note_file
+from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
-from app.services.upload_matching import conventional_patient, file_name_patient, seen_patient
-from app.services.upload_preview import active_providers
+from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
 from app.services.upload_runs import RunOwner, system_run, upload_run
 from app.services.visit_types import upload_visit_type, visit_type_records
@@ -80,7 +79,6 @@ class Uploader:
     user_id: str | None
     source: str
     run: str | None = None
-    provider_names: tuple[str, ...] = ()
     project_id: str | None = None
 
 
@@ -116,8 +114,7 @@ def due_at(service_date: date, zone: ZoneInfo) -> datetime:
 
 
 def billed_codes_for(file: UploadFile) -> tuple[Code, ...]:
-    text = file.billed if file.billed is not None else (parse_note_filename(file.name).cpt or "")
-    parsed = parse_code_list(text)
+    parsed = parse_code_list(file.billed or "")
     if parsed.invalid:
         raise Invalid(f"{file.name}: not valid codes: {', '.join(parsed.invalid)}")
     return parsed.codes
@@ -131,14 +128,24 @@ async def create_upload(
     *,
     run: str | None = None,
     project_id: str | None = None,
+    fields: FieldReader | None = None,
 ) -> UploadResult:
     run_id = await upload_run(db, RunOwner(actor.practice_id, actor.user.id, project_id), run)
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
-    result = await _store_batches(db, store, uploader, received, {})
+    sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]
+    await read_unread(db, fields, actor.own_practice, sent)
+    named = [(plan, [await _named_billing(db, actor.practice_id, file) for file in files]) for plan, files in received]
+    result = await _store_batches(db, store, uploader, named, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
     await db.commit()
     return replace(result, run_id=run_id)
+
+
+async def _named_billing(db: AsyncSession, practice_id: str, file: UploadFile) -> UploadFile:
+    if file.billed is not None:
+        return file
+    return replace(file, billed=named_codes_text(await stored_answer(db, practice_id, file_digest(file))))
 
 
 async def create_intake_upload(
@@ -172,7 +179,6 @@ async def _store_batches(
     if not batches or not all(files for _, files in batches):
         raise Invalid("add at least one note")
     practice = await db.get_one(Practice, uploader.practice_id)
-    uploader = replace(uploader, provider_names=tuple(row.name for row in await active_providers(db, practice.id)))
     for plan, files in batches:
         await _check_plan(db, uploader.practice_id, plan)
         for file in files:
@@ -303,9 +309,11 @@ async def _add_note(
     sha256 = file_digest(file)
     if await held_digests(db, uploader.practice_id, {sha256}, project_id=uploader.project_id):
         return HELD
-    if await _visit_seen_before(db, uploader, plan, file):
+    seen = seen_patient(await stored_answer(db, uploader.practice_id, sha256), on=today_in(uploader.zone))
+    if await _visit_seen_before(db, uploader, plan, file, seen):
         return SAME_VISIT
     note = _new_note(uploader, plan, file, sha256, payer=payer)
+    note.patient_name = seen.name
 
     async def place() -> None:
         note.batch_id = (await _open_batch(db, uploader, plan, opened)).id
@@ -325,11 +333,11 @@ async def _add_note(
     return ACCEPTED
 
 
-async def _visit_seen_before(db: AsyncSession, uploader: Uploader, plan: UploadPlan, file: UploadFile) -> bool:
+async def _visit_seen_before(
+    db: AsyncSession, uploader: Uploader, plan: UploadPlan, file: UploadFile, seen: SeenPatient
+) -> bool:
     if uploader.source != UPLOAD_SOURCE or file.upload_anyway:
         return False
-    text = "\n".join(await asyncio.to_thread(page_texts, file.data))
-    seen = seen_patient(text, conventional_patient(parse_note_filename(file.name), uploader.provider_names))
     visit = Visit(plan.provider_id, plan.service_date, seen.name, seen.birth_date, uploader.project_id)
     return await visit_held(db, uploader.practice_id, visit)
 
@@ -344,7 +352,6 @@ def _new_note(uploader: Uploader, plan: UploadPlan, file: UploadFile, sha256: st
         file_name=file.name[:255],
         file_sha256=sha256,
         file_bytes=len(file.data),
-        patient_name=file_name_patient(parse_note_filename(file.name), uploader.provider_names),
         service_date=plan.service_date,
         visit_type=upload_visit_type(file.visit_type, plan.visit_type, billed_codes_for(file)).visit_type,
         place_code=plan.place_code,

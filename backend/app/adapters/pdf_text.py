@@ -4,13 +4,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
 
-from pypdf import DocumentInformation, PasswordType, PdfReader
+from pypdf import PasswordType, PdfReader
 from pypdf.errors import PyPdfError
 
 MIN_TEXT_LAYER_CHARS = 100
 UNREADABLE = "the file is not a readable PDF"
 PROTECTED = "the PDF is password protected"
-TITLE, PRODUCER, CREATOR = "Title", "Producer", "Creator"
 NO_PASSWORD = ""
 BROKEN_PDF = (
     PyPdfError,
@@ -43,22 +42,8 @@ class DocumentText:
         return len(self.text) >= MIN_TEXT_LAYER_CHARS
 
 
-@dataclass(frozen=True)
-class DocumentPages:
-    pages: tuple[str, ...]
-    info: dict[str, str]
-
-    @property
-    def has_text_layer(self) -> bool:
-        return DocumentText("\n".join(self.pages).strip(), len(self.pages)).has_text_layer
-
-
 def read_pdf_text(pdf: bytes) -> DocumentText:
     return guarded_read(lambda: _document_text(opened_pdf(pdf)))
-
-
-def read_pdf_pages(pdf: bytes) -> DocumentPages:
-    return guarded_read(lambda: _document_pages(opened_pdf(pdf)))
 
 
 def read_page_texts(pdf: bytes) -> tuple[str, ...]:
@@ -92,16 +77,5 @@ def _document_text(reader: PdfReader) -> DocumentText:
     return DocumentText("\n".join(_page_texts(reader)).strip(), len(reader.pages))
 
 
-def _document_pages(reader: PdfReader) -> DocumentPages:
-    return DocumentPages(tuple(_page_texts(reader)), _info(reader.metadata))
-
-
 def _page_texts(reader: PdfReader) -> list[str]:
     return [page.extract_text() or "" for page in reader.pages]
-
-
-def _info(metadata: DocumentInformation | None) -> dict[str, str]:
-    if metadata is None:
-        return {}
-    fields = {TITLE: metadata.title, PRODUCER: metadata.producer, CREATOR: metadata.creator}
-    return {name: value.strip() for name, value in fields.items() if isinstance(value, str) and value.strip()}

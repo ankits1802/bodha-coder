@@ -10,6 +10,7 @@ from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
+from app.adapters.demo_file_fields import DemoFileReader
 from app.adapters.development_signer import DevelopmentRecordSigner
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.oidc_providers import PROVIDER_NAMES
@@ -18,6 +19,7 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.main import app
 from app.models import Base
+from tests.api.email_intake_helpers import DOMAIN
 from tests.builders import ADMIN_SITE, Harness, maintenance
 from tests.ehr_fakes import FakeEhr
 from tests.fakes import (
@@ -31,6 +33,7 @@ from tests.fakes import (
     FakeStore,
     FakeTxtResolver,
 )
+from tests.file_fakes import FakeFileModel
 
 BACKEND = Path(__file__).resolve().parents[2]
 KEPT_TABLES = ("places_of_service",)
@@ -70,6 +73,7 @@ async def harness(icd_catalog) -> AsyncIterator[Harness]:
     app.state.store, app.state.messenger, app.state.icd = store, messenger, icd_catalog
     app.state.signer, app.state.image_model = DevelopmentRecordSigner(), image_model
     app.state.page_reader = FakePageReader()
+    app.state.file_model = DemoFileReader()
     app.state.identity_providers = providers
     billing = {STRIPE: FakeBillingProvider(STRIPE)}
     app.state.billing_providers = billing
@@ -91,6 +95,20 @@ def ehr(harness: Harness, ehr_key: str) -> FakeEhr:
     fake = FakeEhr()
     app.state.outbound = fake.outbound()
     return fake
+
+
+@pytest.fixture
+def intake_domain(monkeypatch) -> str:
+    monkeypatch.setattr(get_settings(), "email_intake_domain", DOMAIN)
+    return DOMAIN
+
+
+@pytest.fixture
+def file_model(harness: Harness) -> Iterator[FakeFileModel]:
+    fake = FakeFileModel()
+    app.state.file_model = fake
+    yield fake
+    app.state.file_model = DemoFileReader()
 
 
 @pytest.fixture

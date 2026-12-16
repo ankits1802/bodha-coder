@@ -7,7 +7,6 @@ from app.adapters.pdf_text import (
     DocumentProtected,
     DocumentUnreadable,
     read_page_texts,
-    read_pdf_pages,
     read_pdf_text,
 )
 from tests.batches import pages_pdf
@@ -15,30 +14,26 @@ from tests.fakes import NOTE_TEXT
 from tests.large_notes import protected_pdf, secured_pdf, unmappable_pdf
 from tests.scans import pictured_pdf, scanned_pdf
 
-FIRST = ["12/5/25, 3:41 PM", "ChatGPT", "Assessment and plan: continue the current care plan."]
-SECOND = ["Electronically signed by the attending provider", "https://chatgpt.com/c/6751a2b3 2/2"]
+FIRST = ["12/5/25, 3:41 PM", "Visit summary", "Assessment and plan: continue the current care plan."]
+SECOND = ["Electronically signed by the attending provider", "Page 2 of 2"]
 
 
-def test_each_page_keeps_its_own_lines_and_the_pdf_title_is_read():
-    document = read_pdf_pages(pages_pdf([FIRST, SECOND], title="ChatGPT"))
+def test_each_page_keeps_its_own_lines():
+    pages = read_page_texts(pages_pdf([FIRST, SECOND]))
 
-    assert [page.splitlines() for page in document.pages] == [FIRST, SECOND]
-    assert document.info["Title"] == "ChatGPT"
-    assert "ReportLab" in document.info["Producer"]
-    assert document.has_text_layer is True
+    assert [page.splitlines() for page in pages] == [FIRST, SECOND]
 
 
 def test_a_pdf_with_almost_no_text_has_no_text_layer():
-    document = read_pdf_pages(pages_pdf([["Page 1"]]))
+    document = read_pdf_text(pages_pdf([["Page 1"]]))
 
-    assert [page.strip() for page in document.pages] == ["Page 1"]
+    assert document.text == "Page 1"
     assert document.has_text_layer is False
-    assert document.info["Creator"] == "anonymous"
 
 
 def test_a_file_that_is_not_a_pdf_is_refused():
     with pytest.raises(DocumentUnreadable):
-        read_pdf_pages(b"not a pdf at all")
+        read_page_texts(b"not a pdf at all")
 
 
 def test_a_pdf_secured_only_against_changes_opens_without_a_password():
@@ -54,7 +49,7 @@ def test_a_pdf_that_needs_a_password_to_open_is_refused_as_protected_also_when_i
         read(protected_pdf())
 
 
-@pytest.mark.parametrize("read", [read_page_texts, read_pdf_text, read_pdf_pages, pdf_pages])
+@pytest.mark.parametrize("read", [read_page_texts, read_pdf_text, pdf_pages])
 def test_a_page_the_pdf_reader_cannot_finish_refuses_only_that_file_as_unreadable(read):
     with pytest.raises(DocumentUnreadable) as refused:
         read(unmappable_pdf())

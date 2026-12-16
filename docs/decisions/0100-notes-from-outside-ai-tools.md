@@ -115,3 +115,7 @@ they differ.
 - **Chatbot wording.** "Certainly", "Absolutely", "Sure" and "Of course" count only capitalised at the start of a
   line and followed by "!" or ","; "let me know if you would like" and "would you like me to" count only beside
   another chatbot phrase, so a consult letter's closing line is not a sign.
+
+## Amended 2026-12-16
+
+The signs are no longer read with patterns or from the PDF metadata: the audit part of the read judges `outsideAiTool` and the finding needs its quote in the note ([0135](0135-gemini-reads-upload-fields.md)).

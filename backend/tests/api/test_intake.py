@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from datetime import UTC, date, datetime
+from datetime import date
 
 import pytest
 from sqlalchemy import select
@@ -10,25 +10,29 @@ from sqlalchemy import select
 from app.adapters.object_store import word_original_key
 from app.core.db import SessionFactory
 from app.models import AccessLog, Batch, CodeSet, Note
-from app.services.intake import arrival_name, poll_intake, sort_inbox
+from app.services.intake import arrival_name, sort_inbox
 from app.services.intake_settings import IntakeConfig
-from tests.api.payer_helpers import add_payer, set_usual_payer
+from tests.api.intake_helpers import DROPPED_PDF, NOTE_NAME, checksum, poll, turn_on
 from tests.builders import Practice, practice_with_provider
 from tests.fakes import FakeListingStore, text_pdf
+from tests.file_fakes import FakeFileModel
 from tests.word_documents import docx_bytes
 
-NOW = datetime(2026, 11, 27, 15, 0, tzinfo=UTC)
-NOTE_NAME = "2026-11-20 - REYES MARISOL - 99214 - Progress.pdf"
-DROPPED_PDF = text_pdf("Follow-up visit for diabetes.")
+WORD_NAME = "2026-11-20 - REYES MARISOL - 99214 - Progress.docx"
+NAMED = {
+    "patient": {"name": "REYES MARISOL", "quote": "REYES MARISOL"},
+    "billedCodes": [{"code": "99214", "quote": "99214"}],
+}
 
 
 class UnreadableArrivals(FakeListingStore):
-    def __init__(self) -> None:
+    def __init__(self, renamed: str) -> None:
         super().__init__()
+        self.renamed = renamed
         self.unreadable = True
 
     async def get(self, key: str) -> bytes:
-        if self.unreadable and key.endswith(" - 99214.pdf"):
+        if self.unreadable and key.endswith(self.renamed):
             raise OSError("storage unavailable")
         return await super().get(key)
 
@@ -38,55 +42,32 @@ class LossyCopies(FakeListingStore):
         await super().put(key, data[:-1] if "/processed/" in key else data, content_type=content_type)
 
 
-def _checksum(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-async def _turn_on(harness, practice, **changes):
-    values = {
-        "enabled": True,
-        "prefix": "inbox",
-        "provider_by_folder": {"varga": practice.provider_id},
-        "place_code": "11",
-        "visit_type": "Established patient",
-        **changes,
-    }
-    return await harness.client.put("/api/practice/intake", headers=practice.admin, json=values)
-
-
-async def _poll(store: FakeListingStore) -> int:
-    async with SessionFactory() as db:
-        return await poll_intake(db, store, NOW)
-
-
 def _under(store: FakeListingStore, prefix: str) -> list[str]:
     return sorted(key for key in store.objects if key.startswith(prefix))
 
 
 async def test_the_inbox_settings_are_saved_and_checked(harness):
     practice = await practice_with_provider(harness)
-    saved = await _turn_on(harness, practice)
+    saved = await turn_on(harness, practice)
     assert saved.status_code == 200, saved.text
     assert "watched_prefix" not in saved.json()
     stored = (await harness.client.get("/api/practice/intake", headers=practice.admin)).json()
     assert stored["provider_by_folder"] == {"varga": practice.provider_id}
     assert (stored["enabled"], stored["place_code"]) == (True, "11")
 
-    assert (
-        await _turn_on(harness, practice, provider_by_folder={"processed": practice.provider_id})
-    ).status_code == 422
-    assert (await _turn_on(harness, practice, provider_by_folder={"varga": "not-a-provider"})).status_code == 404
-    assert (await _turn_on(harness, practice, place_code=None)).status_code == 422
-    assert (await _turn_on(harness, practice, prefix="notes")).status_code == 422
+    assert (await turn_on(harness, practice, provider_by_folder={"processed": practice.provider_id})).status_code == 422
+    assert (await turn_on(harness, practice, provider_by_folder={"varga": "not-a-provider"})).status_code == 404
+    assert (await turn_on(harness, practice, place_code=None)).status_code == 422
+    assert (await turn_on(harness, practice, prefix="notes")).status_code == 422
 
 
 def _reasons(store: FakeListingStore, prefix: str) -> list[str]:
     return [store.objects[key].decode() for key in _under(store, prefix) if key.endswith(".reason.txt")]
 
 
-async def _mixed_inbox(harness) -> tuple[Practice, str, FakeListingStore]:
+async def _mixed_inbox(harness, model: FakeFileModel | None = None) -> tuple[Practice, str, FakeListingStore]:
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     inbox = f"practices/{practice.id}/inbox/"
     store = FakeListingStore()
     store.objects.update(
@@ -99,21 +80,23 @@ async def _mixed_inbox(harness) -> tuple[Practice, str, FakeListingStore]:
             f"{inbox}varga/2026-12-01/later.pdf": text_pdf("A later note."),
         }
     )
-    assert await _poll(store) == 1
+    assert await poll(store, model) == 1
     return practice, inbox, store
 
 
-async def test_a_dropped_pdf_becomes_a_note_uploaded_by_intake(harness):
-    practice, inbox, store = await _mixed_inbox(harness)
+async def test_a_dropped_pdf_becomes_a_note_uploaded_by_intake_with_the_fields_read_from_its_first_name(harness):
+    model = FakeFileModel({NOTE_NAME: NAMED})
+    practice, inbox, store = await _mixed_inbox(harness, model)
 
     async with SessionFactory() as db:
         note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
         batch = await db.get_one(Batch, note.batch_id)
         billed = await db.scalar(select(CodeSet).where(CodeSet.note_id == note.id))
         entry = await db.scalar(select(AccessLog).where(AccessLog.action == "uploaded notes"))
-    renamed = f"{_checksum(DROPPED_PDF)} - 99214.pdf"
-    assert (note.service_date, note.patient_name, note.file_name) == (date(2026, 11, 20), None, renamed)
+    renamed = f"{checksum(DROPPED_PDF)}.pdf"
+    assert (note.service_date, note.patient_name, note.file_name) == (date(2026, 11, 20), "Reyes Marisol", renamed)
     assert [(code["code"], code["type"]) for code in billed.codes] == [("99214", "CPT")]
+    assert NOTE_NAME in model.names
     assert (batch.provider_id, batch.place_code, batch.source, batch.created_by) == (
         practice.provider_id,
         "11",
@@ -144,15 +127,15 @@ async def test_everything_else_is_moved_to_rejected_with_a_reason(harness):
     assert left == []
     reasons = _reasons(store, f"{inbox}rejected/2026-11-27/")
     assert len(reasons) == 5
-    word = f"{_checksum(b'word file')}.docx"
+    word = f"{checksum(b'word file')}.docx"
     assert any(
         f"file: varga/2026-11-20/{word}\nreason: {word} is not a PDF or a Word (.docx) file" in text for text in reasons
     )
     older = (
-        f"file: varga/2026-11-20/{_checksum(b'older word file')}.doc\nreason: only PDF and Word (.docx) files are read"
+        f"file: varga/2026-11-20/{checksum(b'older word file')}.doc\nreason: only PDF and Word (.docx) files are read"
     )
     assert any(older in text for text in reasons)
-    assert any(f"reason: {_checksum(b'not a pdf')}.pdf is not a PDF or a Word (.docx) file" in text for text in reasons)
+    assert any(f"reason: {checksum(b'not a pdf')}.pdf is not a PDF or a Word (.docx) file" in text for text in reasons)
     assert any("reason: no provider is set for the folder unknown" in text for text in reasons)
     assert any("reason: the date of service 2026-12-01 is in the future" in text for text in reasons)
     for dropped_name in ("scan", "fake", "other", "later"):
@@ -160,42 +143,45 @@ async def test_everything_else_is_moved_to_rejected_with_a_reason(harness):
         assert not any(dropped_name in key for key in store.objects)
 
 
-async def test_a_dropped_file_is_renamed_to_its_checksum_before_it_is_read(harness):
+async def test_a_dropped_file_is_read_once_under_its_first_name_and_renamed_to_its_checksum_before_intake(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     folder = f"practices/{practice.id}/inbox/varga/2026-11-20/"
-    store = UnreadableArrivals()
+    renamed = f"{checksum(DROPPED_PDF)}.pdf"
+    store = UnreadableArrivals(renamed)
     store.objects[f"{folder}{NOTE_NAME}"] = DROPPED_PDF
+    model = FakeFileModel({NOTE_NAME: NAMED})
 
     with pytest.raises(OSError):
-        await _poll(store)
-    assert sorted(store.objects) == sorted([f"{folder}{NOTE_NAME}", f"{folder}{_checksum(DROPPED_PDF)} - 99214.pdf"])
+        await poll(store, model)
+    assert sorted(store.objects) == sorted([f"{folder}{NOTE_NAME}", f"{folder}{renamed}"])
 
     store.unreadable = False
-    assert await _poll(store) == 1
+    assert await poll(store, model) == 1
     async with SessionFactory() as db:
         note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
         billed = await db.scalar(select(CodeSet).where(CodeSet.note_id == note.id))
     assert [code["code"] for code in billed.codes] == ["99214"]
+    assert model.names == [NOTE_NAME]
 
 
 async def test_an_arrival_stays_in_the_inbox_when_its_kept_copy_does_not_match(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     folder = f"practices/{practice.id}/inbox/varga/2026-11-20/"
     store = LossyCopies()
     store.objects[f"{folder}{NOTE_NAME}"] = DROPPED_PDF
 
     with pytest.raises(OSError):
-        await _poll(store)
+        await poll(store)
 
-    assert store.objects[f"{folder}{_checksum(DROPPED_PDF)} - 99214.pdf"] == DROPPED_PDF
+    assert store.objects[f"{folder}{checksum(DROPPED_PDF)}.pdf"] == DROPPED_PDF
 
 
-def test_an_arrival_keeps_only_its_checksum_its_code_and_its_type():
+def test_an_arrival_keeps_only_its_checksum_and_its_type():
     data = b"%PDF-1.7 visit"
     checksum = hashlib.sha256(data).hexdigest()
-    assert arrival_name(NOTE_NAME, data) == f"{checksum} - 99214.pdf"
+    assert arrival_name(NOTE_NAME, data) == f"{checksum}.pdf"
     assert arrival_name("Reyes Marisol.PDF", data) == f"{checksum}.pdf"
     assert arrival_name("Reyes Marisol 99214.docx", data) == f"{checksum}.docx"
     assert arrival_name("no suffix", data) == checksum
@@ -203,27 +189,27 @@ def test_an_arrival_keeps_only_its_checksum_its_code_and_its_type():
 
 async def test_a_second_poll_does_nothing_and_a_dropped_duplicate_is_rejected(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     inbox = f"practices/{practice.id}/inbox/"
     store = FakeListingStore()
     pdf = text_pdf("Follow-up visit for diabetes.")
     store.objects[f"{inbox}varga/2026-11-20/{NOTE_NAME}"] = pdf
-    assert await _poll(store) == 1
-    assert await _poll(store) == 0
+    assert await poll(store) == 1
+    assert await poll(store) == 0
 
     store.objects[f"{inbox}varga/2026-11-20/copy.pdf"] = pdf
-    assert await _poll(store) == 0
+    assert await poll(store) == 0
     reasons = _reasons(store, f"{inbox}rejected/")
     assert reasons and "reason: this note was already uploaded" in reasons[0]
 
 
 async def test_two_workers_polling_at_once_ingest_each_file_once(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     store = FakeListingStore()
     store.objects[f"practices/{practice.id}/inbox/varga/2026-11-20/{NOTE_NAME}"] = text_pdf("One visit.")
 
-    results = await asyncio.gather(_poll(store), _poll(store))
+    results = await asyncio.gather(poll(store), poll(store))
 
     assert sum(results) == 1
     async with SessionFactory() as db:
@@ -232,11 +218,11 @@ async def test_two_workers_polling_at_once_ingest_each_file_once(harness):
 
 async def test_a_practice_with_intake_off_is_not_polled(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice, enabled=False)).status_code == 200
+    assert (await turn_on(harness, practice, enabled=False)).status_code == 200
     store = FakeListingStore()
     key = f"practices/{practice.id}/inbox/varga/2026-11-20/{NOTE_NAME}"
     store.objects[key] = text_pdf("One visit.")
-    assert await _poll(store) == 0
+    assert await poll(store) == 0
     assert key in store.objects
 
 
@@ -268,57 +254,23 @@ def test_the_inbox_is_sorted_into_visit_days_and_rejects():
     )
 
 
-async def _payers_by_checksum(practice: Practice) -> dict[str, str | None]:
-    async with SessionFactory() as db:
-        notes = (await db.scalars(select(Note).where(Note.practice_id == practice.id))).all()
-    return {note.file_sha256: note.payer for note in notes}
-
-
-async def test_intake_takes_a_payer_page_one_names_clearly_else_the_providers_usual_payer(harness):
-    practice = await practice_with_provider(harness)
-    medicare = await add_payer(harness, practice, "Medicare Part B", "medicare")
-    aetna = await add_payer(harness, practice, "Aetna", "commercial")
-    await set_usual_payer(harness, practice, medicare)
-    assert (await _turn_on(harness, practice)).status_code == 200
-    folder = f"practices/{practice.id}/inbox/varga/2026-11-20/"
-    named, mentioned = text_pdf("Insurance: Aetna. Follow-up visit."), text_pdf("Follow-up visit. Aetna card on file.")
-    store = FakeListingStore()
-    store.objects.update({f"{folder}named.pdf": named, f"{folder}mentioned.pdf": mentioned})
-
-    assert await _poll(store) == 2
-
-    assert await _payers_by_checksum(practice) == {_checksum(named): aetna, _checksum(mentioned): medicare}
-
-
-async def test_intake_without_a_usual_payer_or_a_clear_page_one_leaves_the_payer_unknown(harness):
-    practice = await practice_with_provider(harness)
-    await add_payer(harness, practice, "Aetna", "commercial")
-    assert (await _turn_on(harness, practice)).status_code == 200
-    store = FakeListingStore()
-    store.objects[f"practices/{practice.id}/inbox/varga/2026-11-20/{NOTE_NAME}"] = DROPPED_PDF
-
-    assert await _poll(store) == 1
-
-    assert await _payers_by_checksum(practice) == {_checksum(DROPPED_PDF): None}
-
-
 async def test_a_dropped_word_note_becomes_a_note_and_the_kept_copy_is_the_word_file(harness):
     practice = await practice_with_provider(harness)
-    assert (await _turn_on(harness, practice)).status_code == 200
+    assert (await turn_on(harness, practice)).status_code == 200
     inbox = f"practices/{practice.id}/inbox/"
     word = docx_bytes(["Follow-up visit for diabetes.", (("Test", "Result"), ("A1c", "6.9%"))])
     store = FakeListingStore()
-    store.objects[f"{inbox}varga/2026-11-20/2026-11-20 - REYES MARISOL - 99214 - Progress.docx"] = word
+    store.objects[f"{inbox}varga/2026-11-20/{WORD_NAME}"] = word
 
-    assert await _poll(store) == 1
+    assert await poll(store, FakeFileModel({WORD_NAME: NAMED})) == 1
 
     async with SessionFactory() as db:
         note = await db.scalar(select(Note).where(Note.practice_id == practice.id))
         billed = await db.scalar(select(CodeSet).where(CodeSet.note_id == note.id))
-    assert note.file_name == f"{_checksum(word)} - 99214.docx"
+    assert note.file_name == f"{checksum(word)}.docx"
     assert [code["code"] for code in billed.codes] == ["99214"]
     assert store.objects[note.file_key].startswith(b"%PDF")
     assert store.objects[word_original_key(note.file_key)] == word
     processed = _under(store, f"{inbox}processed/2026-11-27/")
-    assert processed == [f"{inbox}processed/2026-11-27/{_checksum(word)}.docx"]
+    assert processed == [f"{inbox}processed/2026-11-27/{checksum(word)}.docx"]
     assert store.objects[processed[0]] == word

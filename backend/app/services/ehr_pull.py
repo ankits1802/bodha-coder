@@ -27,7 +27,7 @@ from app.services.ehr_resources import DocumentReference, documents_in, fhir_day
 from app.services.ehr_settings import latest_connection
 from app.services.intake import accepts_intake
 from app.services.intake_settings import intake_config
-from app.services.upload_preview import active_places, active_providers
+from app.services.practice_directory import active_places, active_providers
 
 __all__ = [
     "EHR_PULL_LOCK",

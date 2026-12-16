@@ -6,21 +6,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code
 from app.codes.em import is_em_code
-from app.codes.note_codes import stated_visit_codes
+from app.codes.note_codes import WrittenCode, visit_codes
 from app.models import Note
+from app.services.file_reads import stored_answer
 from app.services.finding import Finding
-from app.services.passage_index import document_text
+from app.services.upload_matching import stated_codes
 
 __all__ = ["STATED_CODE_KEY", "stated_code_finding", "stated_code_findings"]
 
 STATED_CODE_KEY = "note_code"
 
 
-def stated_code_finding(text: str, billed: Sequence[Code]) -> Finding | None:
+def stated_code_finding(written: Sequence[WrittenCode], billed: Sequence[Code]) -> Finding | None:
     billed_em = next((code.code for code in billed if code.type == "CPT" and is_em_code(code.code)), None)
     if billed_em is None:
         return None
-    found = stated_visit_codes(text)
+    found = visit_codes(written)
     stated = list(dict.fromkeys(item.code for item in found))
     if not stated or billed_em in stated:
         return None
@@ -42,6 +43,6 @@ def stated_code_finding(text: str, billed: Sequence[Code]) -> Finding | None:
 
 
 async def stated_code_findings(db: AsyncSession, note: Note, billed: Sequence[Code]) -> list[Finding]:
-    text = await document_text(db, note.id)
-    found = stated_code_finding(text.text, billed) if text is not None else None
+    answer = await stored_answer(db, note.practice_id, note.file_sha256)
+    found = stated_code_finding(stated_codes(answer), billed)
     return [found] if found is not None else []

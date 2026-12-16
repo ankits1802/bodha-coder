@@ -855,6 +855,22 @@ The converted questions have no answers until their notes are read again, so the
 count as not checked on the project. To see what it changed: `SELECT id, kind, params, status FROM audit_project_rules
 WHERE kind = 'custom'`. Judging a project's rules again reads its notes 500 at a time and never calls the model.
 
+## Migration 0057: file reads
+
+0057 creates `file_reads`, one row per Gemini call that read an uploaded file's provider, date, place, patient,
+payer and billed codes ([0135](decisions/0135-gemini-reads-upload-fields.md)): the practice, the file's SHA-256, the
+SHA-256 of the request, the prompt version, the model, tokens, cost and price snapshot, and the answer (null when the
+call failed after spending). It holds no file name and no page text. It adds the triggers `bodha_append_only`,
+`bodha_stamp` and `bodha_no_truncate`, `SELECT, INSERT` for the runtime role, three indexes (practice and request,
+practice, file and time, and time) and a purge step before the notes'. It runs in one transaction under a 30-second
+lock timeout, scans nothing and follows 0056. Its downgrade stops with "files have been read into file_reads; 0057 is
+not downgraded" once a row exists.
+
+A call is cut at `FILE_READ_TIMEOUT_SECONDS` (20 s), at most `FILE_READ_CONCURRENCY` (8) at once in one request or
+poll; a row with a null answer is a failed call whose tokens were still paid. To see a practice's reads and their
+cost: `SELECT count(*), count(answer), sum(cost_microusd) FROM file_reads WHERE practice_id = :id AND created_at >=
+:since`. The spend screen shows the same figure as "more reading N uploaded files".
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

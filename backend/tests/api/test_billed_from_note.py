@@ -2,14 +2,27 @@ import json
 
 from sqlalchemy import select
 
-from app.ai.contracts import BilledCode
+from app.ai.contracts import BilledCode, ReviewReport
+from app.ai.errors import ModelUnavailable
 from app.codes.billing_codes import Code
+from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.models import AddendumRequest, ApprovedClaim, NoteText
 from app.services.code_sets import codes_edited
+from app.worker import process_one
 from tests.api.review_helpers import approve, note_detail, turn_on_level_confirmation
-from tests.builders import DOCUMENTED, SERVICE_DAY, marisol_report, practice_with_provider, read_next_note, upload_note
-from tests.fakes import NOTE_TEXT, text_pdf
+from tests.builders import (
+    DOCUMENTED,
+    FILE_NAME,
+    SERVICE_DAY,
+    analysis_deps,
+    marisol_report,
+    practice_with_provider,
+    read_next_note,
+    upload_note,
+)
+from tests.fakes import NOTE_TEXT, ScriptedReviewer, text_pdf
+from tests.file_fakes import FakeFileModel
 from tests.scans import pictured_pdf, scanned_pdf
 
 STATED = f"{NOTE_TEXT} CPT coded: 99306"
@@ -18,6 +31,14 @@ NOTE_CODE = [{"code": "99306", "type": "CPT", "modifiers": [], "units": 1}]
 AMENDED = f"{NOTE_TEXT} CPT coded: 99305"
 OFFICE_STATED = f"{NOTE_TEXT} CPT coded: 99214"
 BILLED_HIGHER_STATED = f"{NOTE_TEXT} CPT coded: 99215"
+SCAN_NAME = "scan.pdf"
+
+
+def _written(*codes: tuple[str, str]) -> dict:
+    return {"billedCodes": [{"code": code, "quote": quote} for code, quote in codes]}
+
+
+WRITTEN_99306 = _written(("99306", "CPT coded: 99306"))
 
 
 async def _only_note(harness, practice) -> str:
@@ -34,18 +55,30 @@ async def _edited(note_id: str) -> bool:
         return await codes_edited(db, note_id, "billed")
 
 
+async def _read_with_fields(
+    harness, icd_catalog, model: FakeFileModel, report: ReviewReport | None = None
+) -> ScriptedReviewer:
+    reviewer = ScriptedReviewer(report or marisol_report())
+    deps = analysis_deps(harness, icd_catalog, reviewer, fields=model)
+    assert await process_one(deps, get_settings()) is True
+    return reviewer
+
+
 async def _scanned_upload(harness, practice, pdf: bytes | None = None) -> None:
     details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
     uploaded = await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
         data={"visit_type": "Established patient", "details": json.dumps(details)},
-        files=[("files", ("scan.pdf", pdf or scanned_pdf([None]), "application/pdf"))],
+        files=[("files", (SCAN_NAME, pdf or scanned_pdf([None]), "application/pdf"))],
     )
     assert uploaded.status_code == 200, uploaded.text
 
 
-async def test_a_note_uploaded_without_billed_codes_takes_the_visit_code_written_in_it(harness, icd_catalog):
+async def test_a_note_uploaded_without_billed_codes_takes_the_visit_code_written_in_it(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
 
@@ -62,7 +95,10 @@ async def test_a_note_uploaded_without_billed_codes_takes_the_visit_code_written
     assert await _edited(note_id) is False
 
 
-async def test_billed_codes_from_the_upload_are_kept_and_a_different_written_code_is_flagged(harness, icd_catalog):
+async def test_billed_codes_from_the_upload_are_kept_and_a_different_written_code_is_flagged(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="99214, I10")).status_code == 200
 
@@ -76,7 +112,8 @@ async def test_billed_codes_from_the_upload_are_kept_and_a_different_written_cod
     assert flagged == ["Note documents 99306; claim bills 99214"]
 
 
-async def test_a_note_with_no_written_code_or_two_different_ones_has_no_billed_visit_code(harness, icd_catalog):
+async def test_a_note_with_two_different_written_codes_has_no_billed_visit_code(harness, icd_catalog, file_model):
+    file_model.answers[FILE_NAME] = _written(("99306", "CPT coded: 99306"), ("99309", "Billing: 99309"))
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=TWO_CODES, billed="")).status_code == 200
 
@@ -88,7 +125,37 @@ async def test_a_note_with_no_written_code_or_two_different_ones_has_no_billed_v
     assert [row[:2] for row in _billed_sets(detail)] == [(1, "upload")]
 
 
-async def test_a_coders_billed_codes_are_marked_as_entered_and_a_removed_code_is_not_filled_again(harness, icd_catalog):
+async def test_a_code_the_read_does_not_quote_from_the_page_or_that_is_not_a_cpt_code_is_not_filled(
+    harness, icd_catalog, file_model
+):
+    unquoted = f"{NOTE_TEXT} Plan reviewed."
+    file_model.answers[FILE_NAME] = _written(("99306", "CPT coded: 99306"), ("99999", "Plan reviewed"))
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=unquoted, billed="")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert reviewer.calls[0].billed_codes == ()
+    assert (detail["note"]["billed_source"], detail["analysis"]["code_in_note"]) == ("none", False)
+
+
+async def test_a_failed_read_of_the_file_fills_no_visit_code(harness, icd_catalog, file_model):
+    file_model.answers[FILE_NAME] = ModelUnavailable("the model is busy")
+    practice = await practice_with_provider(harness)
+    assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
+
+    reviewer = await read_next_note(harness, icd_catalog)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert reviewer.calls[0].billed_codes == ()
+    assert (detail["note"]["billed_source"], detail["analysis"]["code_in_note"]) == ("none", False)
+
+
+async def test_a_coders_billed_codes_are_marked_as_entered_and_a_removed_code_is_not_filled_again(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
     await read_next_note(harness, icd_catalog)
@@ -116,12 +183,14 @@ async def test_a_coders_billed_codes_are_marked_as_entered_and_a_removed_code_is
 
 
 async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_again_for_its_visit_type(
-    harness, icd_catalog
+    harness, icd_catalog, file_model
 ):
+    file_model.answers[SCAN_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     await _scanned_upload(harness, practice)
 
-    first = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": STATED}))
+    report = marisol_report().model_copy(update={"extracted_text": STATED})
+    first = await _read_with_fields(harness, icd_catalog, file_model, report)
     note_id = await _only_note(harness, practice)
     detail = await note_detail(harness, practice, note_id)
 
@@ -134,14 +203,20 @@ async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_agai
     inputs = again.calls[0]
     assert (inputs.note_text, inputs.billed_codes) == (STATED, (BilledCode("99306", "CPT"),))
     assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")
+    assert len(file_model.asked) == 2
+    assert file_model.asked[-1]["pages"] == [STATED]
 
 
-async def test_a_text_note_with_a_scanned_page_keeps_the_page_read_and_the_code_written_on_it(harness, icd_catalog):
+async def test_a_text_note_with_a_scanned_page_keeps_the_page_read_and_the_code_written_on_it(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[SCAN_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     await _scanned_upload(harness, practice, pictured_pdf([NOTE_TEXT, None]))
     read = f"{NOTE_TEXT}\nCPT coded: 99306"
 
-    first = await read_next_note(harness, icd_catalog, marisol_report().model_copy(update={"extracted_text": read}))
+    report = marisol_report().model_copy(update={"extracted_text": read})
+    first = await _read_with_fields(harness, icd_catalog, file_model, report)
     detail = await note_detail(harness, practice, await _only_note(harness, practice))
 
     inputs = first.calls[0]
@@ -164,12 +239,13 @@ async def test_a_text_note_whose_scanned_page_was_not_transcribed_keeps_its_text
     assert [(text.revision, text.source, text.text.strip()) for text in texts] == [(1, "document", NOTE_TEXT)]
 
 
-async def test_a_note_read_before_the_scan_offers_read_again_and_the_new_read_takes_the_written_code(
-    harness, icd_catalog, monkeypatch
+async def test_a_note_read_before_the_written_code_was_used_offers_read_again_and_the_new_read_takes_it(
+    harness, icd_catalog, monkeypatch, file_model
 ):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
-    monkeypatch.setattr("app.services.billed_from_note.visit_code_in_note", lambda text: None)
+    monkeypatch.setattr("app.services.analysis.note_visit_code", lambda answer: None)
     await read_next_note(harness, icd_catalog)
     note_id = await _only_note(harness, practice)
     monkeypatch.undo()
@@ -185,7 +261,8 @@ async def test_a_note_read_before_the_scan_offers_read_again_and_the_new_read_ta
     assert (after["note"]["billed_source"], after["analysis"]["code_in_note"]) == ("note", False)
 
 
-async def test_a_note_with_two_written_codes_is_not_offered_a_read_again_for_them(harness, icd_catalog):
+async def test_a_note_with_two_written_codes_is_not_offered_a_read_again_for_them(harness, icd_catalog, file_model):
+    file_model.answers[FILE_NAME] = _written(("99306", "CPT coded: 99306"), ("99309", "Billing: 99309"))
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=TWO_CODES, billed="")).status_code == 200
     await read_next_note(harness, icd_catalog)
@@ -196,7 +273,8 @@ async def test_a_note_with_two_written_codes_is_not_offered_a_read_again_for_the
     assert refused.status_code == 409
 
 
-async def test_a_procedure_billed_at_upload_wins_over_a_visit_code_in_the_note(harness, icd_catalog):
+async def test_a_procedure_billed_at_upload_wins_over_a_visit_code_in_the_note(harness, icd_catalog, file_model):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="20610")).status_code == 200
 
@@ -208,7 +286,11 @@ async def test_a_procedure_billed_at_upload_wins_over_a_visit_code_in_the_note(h
     assert (detail["note"]["billed_source"], detail["analysis"]["code_in_note"]) == ("none", False)
 
 
-async def test_replacing_the_pdf_withdraws_the_code_read_from_the_old_one_and_reads_the_new_one(harness, icd_catalog):
+async def test_replacing_the_pdf_withdraws_the_code_read_from_the_old_one_and_reads_the_new_one(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[FILE_NAME] = WRITTEN_99306
+    file_model.answers["amended.pdf"] = _written(("99305", "CPT coded: 99305"))
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=STATED, billed="")).status_code == 200
     await read_next_note(harness, icd_catalog)
@@ -224,7 +306,7 @@ async def test_replacing_the_pdf_withdraws_the_code_read_from_the_old_one_and_re
     assert _billed_sets(withdrawn)[1:] == [(2, "note", NOTE_CODE, None), (3, "document", [], None)]
     assert withdrawn["note"]["billed_source"] == "none"
 
-    reviewer = await read_next_note(harness, icd_catalog)
+    reviewer = await _read_with_fields(harness, icd_catalog, file_model)
     after = await note_detail(harness, practice, note_id)
 
     amended_code = [{"code": "99305", "type": "CPT", "modifiers": [], "units": 1}]
@@ -234,7 +316,10 @@ async def test_replacing_the_pdf_withdraws_the_code_read_from_the_old_one_and_re
     assert await _edited(note_id) is False
 
 
-async def test_project_rules_of_a_scanned_note_see_the_visit_code_read_from_its_text(harness, icd_catalog, monkeypatch):
+async def test_project_rules_of_a_scanned_note_see_the_visit_code_read_from_its_text(
+    harness, icd_catalog, monkeypatch, file_model
+):
+    file_model.answers[SCAN_NAME] = _written(("99214", "CPT coded: 99214"))
     seen: list[tuple[Code, ...]] = []
 
     async def evaluate(db, note, text, billed, audit):
@@ -245,14 +330,15 @@ async def test_project_rules_of_a_scanned_note_see_the_visit_code_read_from_its_
     await _scanned_upload(harness, practice)
 
     report = marisol_report().model_copy(update={"extracted_text": OFFICE_STATED})
-    await read_next_note(harness, icd_catalog, report)
+    await _read_with_fields(harness, icd_catalog, file_model, report)
 
     assert seen == [(Code("99214", "CPT"),)]
 
 
 async def test_a_lower_level_than_the_code_read_from_the_note_asks_the_provider_to_accept_the_lower_level(
-    harness, icd_catalog
+    harness, icd_catalog, file_model
 ):
+    file_model.answers[FILE_NAME] = _written(("99215", "CPT coded: 99215"))
     practice = await practice_with_provider(harness)
     assert (await upload_note(harness, practice, body=BILLED_HIGHER_STATED, billed="")).status_code == 200
     await read_next_note(harness, icd_catalog)

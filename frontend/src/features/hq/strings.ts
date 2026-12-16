@@ -8,6 +8,7 @@ import type {
   OrganizationStatus,
   PlanStanding,
 } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
 import type { OrganizationTab } from "./organization/organizationTabs";
 import type { PracticeTab } from "./practice/practiceTabs";
 import type { PracticeFilter } from "./practices/practiceFilters";
@@ -477,6 +478,8 @@ export const HQ_TEXT = {
     },
     unpriced: (count: number, models: readonly string[]) =>
       `${count} without a price${models.length > 0 ? ` · ${models.join(", ")}` : ""}`,
+    fileReads: (cost: string, reads: number) =>
+      `${cost} more reading ${reads === 1 ? "1 uploaded file" : `${formatCount(reads)} uploaded files`}`,
     tableLabel: "Spend by practice and provider",
     work: {
       label: "Spend by work",

@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.dns_txt import DnsTxtResolver
+from app.adapters.file_readers import build_file_reader
 from app.adapters.google_drive_auth import build_drive_authorizer
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.image_models import build_image_model
@@ -93,6 +94,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.image_model = build_image_model(settings)
     app.state.page_reader = build_page_reader(settings)
     app.state.text_model = build_text_model(settings)
+    app.state.file_model = build_file_reader(settings)
     app.state.txt_resolver = DnsTxtResolver()
     app.state.metadata_source = HttpsMetadataSource()
     app.state.file_link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
@@ -101,6 +103,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     await app.state.image_model.aclose()
     await app.state.text_model.aclose()
+    await app.state.file_model.aclose()
 
 
 app = FastAPI(

@@ -181,3 +181,7 @@ a protected or unreadable PDF is refused at page one, and Upload complete lists 
 reasons.
 
 Amended by [0116](0116-project-notes-through-review.md): notes uploaded into a bulk audit project are reviewed in that project's queue (`/queue?project=`), never in the Review queue, and Read N again there reads only the project's failures.
+
+## Amended 2026-12-16
+
+The fields of each row are read by one Gemini call per file, at most `file_read_concurrency` at once a request, and kept by file digest ([0135](0135-gemini-reads-upload-fields.md)).

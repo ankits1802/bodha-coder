@@ -7,6 +7,7 @@ from pydantic.json_schema import SkipJsonSchema
 
 from app.ai.choices import matched_choice
 from app.ai.item_ids import stamp_ids
+from app.ai.outside_ai import OutsideAiTool
 from app.ai.replacement_target import ReplacementTarget
 from app.codes.organ_systems import ORGAN_SYSTEMS
 from app.codes.project_rules import ANSWERS
@@ -141,6 +142,7 @@ class AuditChecklistOutput(BaseModel):
     findings: list[AuditFinding] = Field(default_factory=list)
     reviewOfSystems: ReviewOfSystems | None = None
     examination: Examination | None = None
+    outsideAiTool: OutsideAiTool = Field(default_factory=OutsideAiTool)
     ruleChecks: SkipJsonSchema[list[RuleCheck]] = Field(default_factory=list)
 
 

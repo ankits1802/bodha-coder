@@ -30,6 +30,7 @@ from app.services.digests import send_due_digests
 from app.services.ehr_pull import poll_ehr_connections
 from app.services.email_intake import poll_email_intake
 from app.services.evaluation_runs import fail_evaluation, fail_stale_evaluations, next_queued_evaluation, run_evaluation
+from app.services.file_reads import FieldReader
 from app.services.file_sweep import sweep_orphan_files
 from app.services.intake import poll_intake
 from app.services.job_control import failure_reason, queue_counts
@@ -124,8 +125,12 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
     return [
         (REMINDER_INTERVAL_SECONDS, "provider reminders", lambda: send_reminders_once(messenger)),
         (PURGE_INTERVAL_SECONDS, "access log purge", purge_access_logs_once),
-        (INTAKE_INTERVAL_SECONDS, "intake", lambda: poll_intake_once(listing)),
-        (INTAKE_INTERVAL_SECONDS, "email intake", lambda: poll_email_intake_once(listing, inbound, reader)),
+        (INTAKE_INTERVAL_SECONDS, "intake", lambda: poll_intake_once(listing, deps.fields)),
+        (
+            INTAKE_INTERVAL_SECONDS,
+            "email intake",
+            lambda: poll_email_intake_once(listing, inbound, reader, deps.fields),
+        ),
         (EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp())),
         (SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         (PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
@@ -176,14 +181,16 @@ async def purge_access_logs_once() -> None:
         await purge_access_logs(db, utcnow())
 
 
-async def poll_intake_once(store: S3ListingStore) -> None:
+async def poll_intake_once(store: S3ListingStore, fields: FieldReader | None) -> None:
     async with SessionFactory() as db:
-        await poll_intake(db, store, utcnow())
+        await poll_intake(db, store, utcnow(), fields=fields)
 
 
-async def poll_email_intake_once(store: S3ListingStore, inbound: S3ListingStore, reader: PageReader) -> None:
+async def poll_email_intake_once(
+    store: S3ListingStore, inbound: S3ListingStore, reader: PageReader, fields: FieldReader | None
+) -> None:
     async with SessionFactory() as db:
-        await poll_email_intake(db, store, utcnow(), inbound=inbound, reader=reader)
+        await poll_email_intake(db, store, utcnow(), inbound=inbound, reader=reader, fields=fields)
 
 
 async def poll_ehr_once(store: S3ListingStore, outbound: OutboundHttp) -> None:

@@ -107,8 +107,8 @@ line; their date is the commit that added them.
 | [0097](0097-original-pdf-on-the-provider-note-page.md) | The original PDF on the provider's note page | 2026-12-06 | current |
 | [0098](0098-today-checks-and-least-certain-samples.md) | Today's checks, the same figures in the morning email, and samples where Bodha is least sure | 2026-12-06 | current |
 | [0099](0099-copied-text-window-follows-repeat-visits.md) | The copied-text window follows the longest repeat-visit window | 2026-12-06 | current |
-| [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | current |
-| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md), [0113](0113-bulk-audit.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0122](0122-review-queue-batches.md) |
+| [0100](0100-notes-from-outside-ai-tools.md) | Signs a note was drafted in an outside AI tool | 2026-12-06 | amended by [0135](0135-gemini-reads-upload-fields.md) |
+| [0101](0101-large-uploads.md) | Uploads of thousands of notes go in small requests, and the queue shares the worker between practices | 2026-12-06 | amended by [0107](0107-batch-void-sample-presets-and-window-rows.md), [0109](0109-same-visit-duplicates.md), [0111](0111-parallel-reading.md), [0113](0113-bulk-audit.md), [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0122](0122-review-queue-batches.md), [0135](0135-gemini-reads-upload-fields.md) |
 | [0102](0102-engineering-leftovers-of-6-december.md) | Engineering leftovers of 6 December: simultaneous invites, one level answer, Return to coder and the original Word file | 2026-12-06 | current |
 | [0103](0103-small-items-of-6-december.md) | Small items of 6 December: the billed-level rail on screen, Bodha-sent follow-ups, sign-in emails, Appearance, older months | 2026-12-06 | current |
 | [0104](0104-note-review-in-four-tabs.md) | Note review in four tabs, side by side, with every detail folded in place | 2026-12-09 | amended by [0108](0108-meat-by-element.md), [0109](0109-same-visit-duplicates.md), [0110](0110-visit-level-fixes-of-12-december.md), [0112](0112-note-review-after-12-december.md), [0120](0120-note-review-14-dec.md) |
@@ -128,13 +128,13 @@ line; their date is the commit that added them.
 | [0118](0118-review-and-provider-fixes.md) | Review and provider fixes: Doesn't apply, Leave out kept on the server, Read again after a prompt change, and the second design pass | 2026-12-13 | amended by [0119](0119-screenshot-review-fixes.md), [0120](0120-note-review-14-dec.md) |
 | [0119](0119-screenshot-review-fixes.md) | Screenshot review fixes: plan standing from the server, edges that scroll, one panel inset and plain words in the logs | 2026-12-14 | current |
 | [0120](0120-note-review-14-dec.md) | Note review after the 14 December call: Audit readiness on the Overview, To fix in the provider's order, and purple section headers | 2026-12-14 | current |
-| [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | amended by [0134](0134-rules-answered-by-the-model.md) |
+| [0121](0121-billed-code-from-the-note-and-documentation-measures.md) | The billed visit code from the note's text, an explicit visit type that keeps its family, and ROS and exam measures | 2026-12-14 | amended by [0134](0134-rules-answered-by-the-model.md) and [0135](0135-gemini-reads-upload-fields.md) |
 | [0122](0122-review-queue-batches.md) | The review queue in batches: one upload run is one named batch | 2026-12-14 | amended by [0129](0129-visit-month-and-week-folders.md) |
 | [0123](0123-google-drive-and-project-rules.md) | Google Drive in the browser, and project rules for a bulk audit | 2026-12-14 | amended by [0130](0130-practice-rules.md) and [0131](0131-system-wise-checks-and-note-rules.md); Google Drive's token and folders superseded by [0132](0132-lasting-drive-connection-and-folders.md) |
 | [0124](0124-reading-reliability.md) | Reading reliability: longer Gemini calls tried once more on a timeout, an answer format Gemini accepts, and quicker bulk audit pages | 2026-12-14 | current |
-| [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label | 2026-12-15 | amended by [0134](0134-rules-answered-by-the-model.md) |
+| [0125](0125-note-codes-at-upload-and-month-first-dates.md) | Visit codes a note states, from the upload table on, typed dates read month first, and exam findings written without a label | 2026-12-15 | amended by [0134](0134-rules-answered-by-the-model.md) and [0135](0135-gemini-reads-upload-fields.md) |
 | [0126](0126-compact-note-header.md) | The note header folds to one line while the note or the findings scroll | 2026-12-16 | current |
-| [0127](0127-every-page-and-scans-before-upload.md) | Every page, and scanned pages, are read before upload | 2026-12-16 | current |
+| [0127](0127-every-page-and-scans-before-upload.md) | Every page, and scanned pages, are read before upload | 2026-12-16 | amended by [0135](0135-gemini-reads-upload-fields.md) |
 | [0128](0128-pictures-and-scanned-pages-in-the-read.md) | Pictures and scanned pages in the read | 2026-12-16 | current |
 | [0129](0129-visit-month-and-week-folders.md) | Visit month and visit week folders in the queue and in a bulk audit project | 2026-12-16 | current |
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
@@ -142,6 +142,7 @@ line; their date is the commit that added them.
 | [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
+| [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
