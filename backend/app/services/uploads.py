@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -12,8 +12,7 @@ from app.adapters.object_store import ObjectStore, note_document_key, word_origi
 from app.codes.billing_codes import Code, parse_code_list
 from app.codes.places import setting_for
 from app.codes.service_dates import service_date_gap
-from app.core.calendar import day_bounds, today_in, zone_named
-from app.core.config import get_settings
+from app.core.calendar import today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
@@ -26,6 +25,7 @@ from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
+from app.services.upload_dates import due_at
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
 from app.services.upload_runs import RunOwner, refuse_other_run, system_run, upload_run
@@ -107,11 +107,6 @@ def grouped_files(
             raise Invalid(f"{file.name}: {gap}")
         groups.setdefault(UploadPlan(provider_id, service_date, place_code, visit_type), []).append(file)
     return list(groups.items())
-
-
-def due_at(service_date: date, zone: ZoneInfo) -> datetime:
-    _, day_after = day_bounds(service_date, zone)
-    return day_after + timedelta(hours=get_settings().turnaround_hours)
 
 
 def billed_codes_for(file: UploadFile) -> tuple[Code, ...]:
