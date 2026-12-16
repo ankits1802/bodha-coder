@@ -11,8 +11,9 @@ export function MipsDetail({ findings }: { findings: Finding[] }) {
   const measures = findings.filter((item) => item.kind === "mips");
   if (measures.length === 0) return null;
   const met = measures.filter((item) => measureStatus(item) === "met").length;
+  const checked = measures.some((item) => measureStatus(item) !== null);
   return (
-    <DetailRow id={SECTIONS.mips} title={WORDS.mips} aside={WORDS.mipsMet(met, measures.length)} defaultOpen>
+    <DetailRow id={SECTIONS.mips} title={WORDS.mips} aside={checked ? WORDS.mipsMet(met, measures.length) : undefined} defaultOpen>
       <MipsSection measures={measures} />
     </DetailRow>
   );

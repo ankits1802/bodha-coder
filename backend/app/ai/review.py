@@ -22,7 +22,7 @@ from app.ai.errors import ModelError
 from app.ai.evidence import verified_diagnoses, verified_em
 from app.ai.hcc import HccReview, hcc_review
 from app.ai.json_text import parse_json_loose
-from app.ai.mips import MipsReview, empty_mips, scope_allows_nothing, scoped_mips
+from app.ai.mips import MipsReview, empty_mips, has_specification, scope_allows_nothing, scoped_mips, unspecified_mips
 from app.ai.opportunities import listed_opportunities
 from app.ai.page_transcripts import scanned_pages, with_transcribed_pages
 from app.ai.parts import SECTION_ORDER, TOP_UP_OPTIONAL, Part, in_part_order
@@ -76,7 +76,7 @@ def _model_parts(inputs: ReviewInputs) -> tuple[Part, ...]:
     parts: set[Part] = set(inputs.sections)
     if not inputs.billed_codes:
         parts.discard("code_review")
-    if scope_allows_nothing(inputs.mips_scope):
+    if scope_allows_nothing(inputs.mips_scope) or not has_specification(inputs.service_date):
         parts.discard("mips")
     if _pdf_for(inputs) is not None and (note_text_to_review(inputs) is None or scanned_pages(inputs)):
         parts.add("extracted_text")
@@ -160,6 +160,8 @@ def _code_review(valid: Mapping[Part, Any], inputs: ReviewInputs) -> CodeReview 
 def _mips(valid: Mapping[Part, Any], inputs: ReviewInputs) -> MipsReview | None:
     if "mips" not in inputs.sections:
         return None
+    if not has_specification(inputs.service_date):
+        return unspecified_mips(inputs.service_date)
     if scope_allows_nothing(inputs.mips_scope):
         return empty_mips(inputs.mips_scope)
     if "mips" not in valid:

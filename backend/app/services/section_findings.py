@@ -4,7 +4,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.ai.mips import NO_SPECIFICATION_REASON
 from app.codes.billing_codes import Code
+from app.codes.cms_mips_2026 import PERFORMANCE_YEAR
 from app.services.finding import Finding
 
 __all__ = ["MIPS_DETAIL_KEYS", "audit_findings", "cdi_findings", "mips_findings", "section_data"]
@@ -111,6 +113,8 @@ def audit_findings(audit: dict[str, Any] | None) -> list[Finding]:
 def mips_findings(mips: dict[str, Any] | None) -> list[Finding]:
     if not mips:
         return []
+    if mips.get("noSpecificationFor"):
+        return [_no_specification(mips["noSpecificationFor"])]
     return [
         Finding(
             "mips",
@@ -123,6 +127,18 @@ def mips_findings(mips: dict[str, Any] | None) -> list[Finding]:
         )
         for measure in mips.get("eligibleMeasures", [])
     ]
+
+
+def _no_specification(year: int) -> Finding:
+    return Finding(
+        "mips",
+        "mips:no_specification",
+        "info",
+        f"No CMS specification loaded for {year}",
+        NO_SPECIFICATION_REASON.format(loaded=PERFORMANCE_YEAR),
+        default_choice="keep",
+        detail={"no_specification_for": year},
+    )
 
 
 def section_data(section: BaseModel | dict[str, Any] | None) -> dict[str, Any] | None:
