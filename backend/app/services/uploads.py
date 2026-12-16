@@ -20,6 +20,7 @@ from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, P
 from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
+from app.services.audit_projects import hold_project_open
 from app.services.file_reads import FileReading, SentFile, read_unread, stored_answer
 from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
@@ -27,7 +28,7 @@ from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
-from app.services.upload_runs import RunOwner, system_run, upload_run
+from app.services.upload_runs import RunOwner, refuse_other_run, system_run, upload_run
 from app.services.visit_types import upload_visit_type, visit_type_records
 
 UPLOADED_NOTES = "uploaded notes"
@@ -130,11 +131,14 @@ async def create_upload(
     project_id: str | None = None,
     reading: FileReading,
 ) -> UploadResult:
-    run_id = await upload_run(db, RunOwner(actor.practice_id, actor.user.id, project_id), run)
-    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
+    owner = RunOwner(actor.practice_id, actor.user.id, project_id)
+    await refuse_other_run(db, owner, run)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
     sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]
     await read_unread(db, reading.fields, actor.own_practice, sent, deadline=reading.deadline)
+    await hold_project_open(db, project_id)
+    run_id = await upload_run(db, owner, run)
+    uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
     named = [(plan, [await _named_billing(db, actor.practice_id, file) for file in files]) for plan, files in received]
     result = await _store_batches(db, store, uploader, named, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())

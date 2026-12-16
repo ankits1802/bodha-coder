@@ -79,7 +79,9 @@ Tasks reach the internet from public subnets; SFTP and FHIR requests go only to 
 The Python processes share Postgres and the object store. The worker and the reader each run `AI_WORKERS` reading
 loops (16 in production). A database error or a pool timeout while claiming is logged by its type, and the loop
 polls again. A read holds no database connection while the model reads: it commits once its inputs are read, and
-after the answer it locks the analysis and the note again before writing (How a note flows, step 2). A read refused
+after the answer it locks the analysis and the note again before writing (How a note flows, step 2). Its reads of
+the note's fields, before the read and from a kept transcription after it, go through `file_reads.read_files`,
+which commits before the model is asked and keeps what each call spent in a session of its own. A read refused
 for the model's quota goes back to the queue without spending an attempt, and the process pauses its reads for 60
 seconds, doubling each time reads are refused again after a pause has run out, up to 15 minutes, with jitter;
 refusals of reads that were already with the model add nothing to the pause they meet. Only two reading loops of a
@@ -376,9 +378,14 @@ stateDiagram-v2
    size, billed codes, an active payer), stores the PDFs, and creates one batch per provider, date and place, with
    notes (each with its payer, else the provider's usual payer), billed code set revision 1 and a queued analysis each.
    The screen reads files 20 (20 MB) a request, two at once, and uploads 25 files (25 MB) a request, one
-   after another, oldest date of service first; each request is its own transaction, and every request of one upload
-   names the same `upload_run`, so a provider's day split across requests stays one batch and a request tried again
-   after its answer was lost answers as it first did ([0101](decisions/0101-large-uploads.md)).
+   after another, oldest date of service first; each request stores its notes in one transaction, and every request
+   of one upload names the same `upload_run`, so a provider's day split across requests stays one batch and a
+   request tried again after its answer was lost answers as it first did ([0101](decisions/0101-large-uploads.md)).
+   Neither request holds a transaction while Textract or Gemini reads: the preview commits before it scans, and
+   `file_reads.read_files` commits once it has looked up the reads already kept, then writes what each call spent
+   in a session of its own right after the calls, so an upload refused after its reads keeps their cost and the
+   next request reuses them. The upload refuses a run of another upload before it reads, and only after its reads
+   holds its project open (409 `project_closed` when it closed meanwhile) and keeps its run.
    A file of a visit a live note already holds (the same provider, date of service and patient, Same visit below)
    is left out and named in `same_visits`, unless its detail says `upload_anyway`; the watched folder, email and the
    EHR pull take such a file and leave it to the reading. Each note row is inserted in its own savepoint before
