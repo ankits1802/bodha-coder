@@ -31,6 +31,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/access-log/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search_access_log_api_access_log_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/tours": {
         parameters: {
             query?: never;
@@ -1718,9 +1734,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_api_hq_search_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["search_api_hq_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2207,6 +2223,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes/batches/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search_batches_api_notes_batches_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notes/folders": {
         parameters: {
             query?: never;
@@ -2217,6 +2249,22 @@ export interface paths {
         get: operations["folders_api_notes_folders_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/folders/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search_folders_api_notes_folders_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2265,6 +2313,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["retry_failed_api_notes_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["search_queue_api_notes_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2729,6 +2793,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["separate_api_notes__note_id__separate_visits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{note_id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state_api_notes__note_id__state_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4518,9 +4598,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["find_notes_api_search_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["find_notes_api_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4997,6 +5077,16 @@ export interface components {
         AccessLogPerson: {
             id: string;
             name: string;
+        };
+        AccessLogSearchBody: {
+            action?: string | null;
+            birth_date?: string | null;
+            end?: string | null;
+            note_id?: string | null;
+            offset?: number;
+            patient?: string | null;
+            start?: string | null;
+            user_id?: string | null;
         };
         AckUpload: {
             accepted: number;
@@ -7901,6 +7991,20 @@ export interface components {
             start: string;
             total: number;
         };
+        QueueFolderSearchBody: {
+            assigned?: string | null;
+            batch?: string | null;
+            by?: "month" | "week";
+            group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+            lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+            long_wait?: boolean;
+            overdue?: boolean;
+            project_id?: string | null;
+            provider_id?: string | null;
+            reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+            search: string;
+            sort?: "due" | "impact";
+        };
         QueueFolders: {
             folders: components["schemas"]["QueueFolder"][];
         };
@@ -7914,6 +8018,21 @@ export interface components {
             project: components["schemas"]["ProjectRef"] | null;
             provider_reasons: components["schemas"]["ProviderReasonCounts"];
             total: number;
+        };
+        QueuePageSearchBody: {
+            assigned?: string | null;
+            batch?: string | null;
+            folder?: string | null;
+            group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+            lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+            long_wait?: boolean;
+            offset?: number;
+            overdue?: boolean;
+            project_id?: string | null;
+            provider_id?: string | null;
+            reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+            search: string;
+            sort?: "due" | "impact";
         };
         QueueRow: {
             assigned_to: string | null;
@@ -7941,6 +8060,18 @@ export interface components {
             suggested: string[];
             visit_code: string | null;
             visit_type: string;
+        };
+        QueueSearchBody: {
+            assigned?: string | null;
+            group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+            lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+            long_wait?: boolean;
+            overdue?: boolean;
+            project_id?: string | null;
+            provider_id?: string | null;
+            reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+            search: string;
+            sort?: "due" | "impact";
         };
         QueueViewBody: {
             filters: components["schemas"]["QueueViewFiltersBody"];
@@ -8614,6 +8745,9 @@ export interface components {
             source: "document" | "addendum";
             text: string;
         };
+        TextSearchBody: {
+            q: string;
+        };
         TierChoiceBody: {
             provider?: ("stripe" | "paypal") | null;
             tier: "coding" | "complete";
@@ -8875,8 +9009,6 @@ export interface operations {
                 user_id?: string | null;
                 action?: string | null;
                 note_id?: string | null;
-                patient?: string | null;
-                birth_date?: string | null;
                 offset?: number;
             };
             header?: {
@@ -8950,6 +9082,63 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_access_log_api_access_log_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessLogSearchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessLogPage"];
                 };
             };
             401: {
@@ -14906,18 +15095,20 @@ export interface operations {
             };
         };
     };
-    search_api_hq_search_get: {
+    search_api_hq_search_post: {
         parameters: {
-            query: {
-                q: string;
-            };
+            query?: never;
             header?: {
                 authorization?: string | null;
             };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSearchBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -16493,7 +16684,6 @@ export interface operations {
                 offset?: number;
                 lane?: ("approve" | "coder" | "provider" | "compliance") | null;
                 reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
-                search?: string | null;
                 provider_id?: string | null;
                 group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
                 assigned?: string | null;
@@ -16672,7 +16862,6 @@ export interface operations {
             query?: {
                 lane?: ("approve" | "coder" | "provider" | "compliance") | null;
                 reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
-                search?: string | null;
                 provider_id?: string | null;
                 group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
                 assigned?: string | null;
@@ -16731,6 +16920,63 @@ export interface operations {
             };
         };
     };
+    search_batches_api_notes_batches_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueSearchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueBatch"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     folders_api_notes_folders_get: {
         parameters: {
             query?: {
@@ -16738,7 +16984,6 @@ export interface operations {
                 by?: "month" | "week";
                 lane?: ("approve" | "coder" | "provider" | "compliance") | null;
                 reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
-                search?: string | null;
                 provider_id?: string | null;
                 group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
                 assigned?: string | null;
@@ -16754,6 +16999,63 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueFolders"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_folders_api_notes_folders_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueFolderSearchBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -16932,6 +17234,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueuedNotes"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_queue_api_notes_search_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePageSearchBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePage"];
                 };
             };
             401: {
@@ -18817,6 +19176,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    state_api_notes__note_id__state_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteState"];
                 };
             };
             401: {
@@ -25815,18 +26229,20 @@ export interface operations {
             };
         };
     };
-    find_notes_api_search_get: {
+    find_notes_api_search_post: {
         parameters: {
-            query: {
-                q: string;
-            };
+            query?: never;
             header?: {
                 authorization?: string | null;
             };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSearchBody"];
+            };
+        };
         responses: {
             200: {
                 headers: {
