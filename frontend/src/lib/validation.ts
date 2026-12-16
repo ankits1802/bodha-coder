@@ -1,6 +1,6 @@
 const CPT_PATTERN = /^(\d{4}[0-9A-Z]|[A-Z]\d{4})$/;
 const MODIFIER_PATTERN = /^[0-9A-Z]{2}$/;
-const ICD_UNDOTTED = /^[A-TV-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$/;
+const ICD_UNDOTTED = /^[A-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$/;
 const MAX_MODIFIERS = 4;
 const UNITS_SUFFIX = /^(.+?)\s*[X×]\s*(\d+)$/;
 const CODE_PARTS = /[-\s]+/;
