@@ -9,6 +9,8 @@ export const PROPOSED: ProjectRules = { rules: [HIGH], approved: 0, proposed: 1,
 export const APPROVED: ProjectRules = { rules: [{ ...HIGH, status: "approved", hits: 12 }], approved: 1, proposed: 0, pending: false };
 export const SIGNATURE: ProjectRule = { ...HIGH, id: "rule-2", kind: "required_element_absent", params: { element: "signature" } };
 export const COMBINED: ProjectRule = { ...HIGH, id: "rule-3", kind: "all_of", params: { rule_ids: ["rule-1", "rule-2"] } };
+export const ROS_QUESTION = "Is the review of systems missing or not documented system by system?";
+export const QUESTION: ProjectRule = { ...HIGH, id: "rule-4", kind: "custom", params: { question: ROS_QUESTION, codes: ["99310"] } };
 export const NO_RULES: ProjectRules = { rules: [], approved: 0, proposed: 0, pending: false };
 
 export const recognizers: SpeechRecognizer[] = [];

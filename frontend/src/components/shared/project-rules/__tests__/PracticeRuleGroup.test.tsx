@@ -6,7 +6,7 @@ import { excludeProjectRule, getProjectRules, includeProjectRule } from "@/lib/a
 import type { ProjectRule, ProjectRules } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
 import { RulesEditor } from "../RulesEditor";
-import { HIGH, NO_RULES, SIGNATURE } from "./ruleFixtures";
+import { NO_RULES, QUESTION, ROS_QUESTION, SIGNATURE } from "./ruleFixtures";
 
 vi.mock("@/lib/api/audits", () => ({
   getProjectRules: vi.fn(),
@@ -18,10 +18,12 @@ vi.mock("@/lib/api/audits", () => ({
   excludeProjectRule: vi.fn(),
 }));
 
-const CHECKED_COPY: ProjectRule = { ...HIGH, id: "copy-1", practice_rule_id: "practice-1", status: "approved", hits: 4, unchecked: 3 };
+const EXAM_QUESTION = "Is the physical exam missing or not documented system by system?";
+const PLAN_QUESTION = "Is the plan missing a follow-up for each problem?";
+const CHECKED_COPY: ProjectRule = { ...QUESTION, id: "copy-1", practice_rule_id: "practice-1", status: "approved", hits: 4, unchecked: 3 };
 const UNCHECKED_COPY: ProjectRule = { ...SIGNATURE, id: "copy-2", practice_rule_id: "practice-2", status: "excluded" };
-const WAITING_COPY: ProjectRule = { ...HIGH, id: "copy-3", practice_rule_id: "practice-3", params: { codes: ["99309"] } };
-const OWN: ProjectRule = { ...HIGH, id: "own-1", params: { codes: ["99213"] } };
+const WAITING_COPY: ProjectRule = { ...QUESTION, id: "copy-3", practice_rule_id: "practice-3", params: { question: EXAM_QUESTION, codes: [] } };
+const OWN: ProjectRule = { ...QUESTION, id: "own-1", params: { question: PLAN_QUESTION, codes: ["99213"] } };
 const WITH_COPIES: ProjectRules = { rules: [CHECKED_COPY, UNCHECKED_COPY, WAITING_COPY, OWN], approved: 1, proposed: 1, pending: false };
 
 beforeEach(() => {
@@ -40,15 +42,18 @@ describe("practice rules in a bulk audit", () => {
 
     const practice = await screen.findByRole("list", { name: "Practice rules" });
 
-    expect(within(practice).getByRole("checkbox", { name: "Billed 99310" })).toBeChecked();
+    expect(within(practice).getByRole("checkbox", { name: ROS_QUESTION })).toBeChecked();
+    expect(within(practice).getByText("Billed codes: 99310")).toBeInTheDocument();
     expect(within(practice).getByRole("checkbox", { name: "Signature is missing" })).not.toBeChecked();
+    expect(within(practice).getByText("Signature absent")).toBeInTheDocument();
     expect(within(practice).getByText("4 notes")).toBeInTheDocument();
     expect(within(practice).getByText("Not checked on 3 notes")).toBeInTheDocument();
-    expect(within(practice).queryByText("Billed 99309")).not.toBeInTheDocument();
+    expect(within(practice).queryByText(EXAM_QUESTION)).not.toBeInTheDocument();
     expect(within(practice).queryByRole("button")).not.toBeInTheDocument();
     const own = screen.getByRole("list", { name: "This audit's rules" });
-    expect(within(own).getByText("Billed 99213")).toBeInTheDocument();
-    expect(within(own).queryByText("Billed 99310")).not.toBeInTheDocument();
+    expect(within(own).getByText(PLAN_QUESTION)).toBeInTheDocument();
+    expect(within(own).getByText("Billed codes: 99213")).toBeInTheDocument();
+    expect(within(own).queryByText(ROS_QUESTION)).not.toBeInTheDocument();
     expect(screen.getByText("1 to approve")).toBeInTheDocument();
   });
 
@@ -58,10 +63,10 @@ describe("practice rules in a bulk audit", () => {
     render(<RulesEditor projectId="project-12" />);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("checkbox", { name: "Billed 99310" }));
+    await user.click(await screen.findByRole("checkbox", { name: ROS_QUESTION }));
 
     expect(excludeProjectRule).toHaveBeenCalledWith("project-12", "copy-1");
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Billed 99310" })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: ROS_QUESTION })).not.toBeChecked());
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Signature is missing" })).toBeEnabled());
     await user.click(screen.getByRole("checkbox", { name: "Signature is missing" }));
     expect(includeProjectRule).toHaveBeenCalledWith("project-12", "copy-2");

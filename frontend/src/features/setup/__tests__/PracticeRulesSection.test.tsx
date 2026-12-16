@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HIGH, REQUEST } from "@/components/shared/project-rules/__tests__/ruleFixtures";
+import { QUESTION, REQUEST, ROS_QUESTION } from "@/components/shared/project-rules/__tests__/ruleFixtures";
 import { PRACTICE_RULES_KEY } from "@/components/shared/project-rules/useProjectRules";
 import { forgetRemote } from "@/hooks/remoteCache";
 import { approvePracticeRule, draftPracticeRules, getPracticeRules } from "@/lib/api/practice";
@@ -18,7 +18,7 @@ vi.mock("@/lib/api/practice", () => ({
   removePracticeRule: vi.fn(),
 }));
 
-const RULE: ProjectRule = { ...HIGH, id: "practice-1" };
+const RULE: ProjectRule = { ...QUESTION, id: "practice-1" };
 const PROPOSED: ProjectRules = { rules: [RULE], approved: 0, proposed: 1, pending: false };
 const EMPTY: ProjectRules = { rules: [], approved: 0, proposed: 0, pending: false };
 
@@ -47,7 +47,8 @@ describe("the practice's rules in Setup", () => {
 
     expect(draftPracticeRules).toHaveBeenCalledWith(REQUEST);
     const list = await screen.findByRole("list", { name: "Practice rules" });
-    expect(within(list).getByText("Billed 99310")).toBeInTheDocument();
+    expect(within(list).getByText(ROS_QUESTION)).toBeInTheDocument();
+    expect(within(list).getByText("Billed codes: 99310")).toBeInTheDocument();
     expect(screen.getByText("1 to approve")).toBeInTheDocument();
   });
 
