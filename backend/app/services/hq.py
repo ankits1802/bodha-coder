@@ -71,7 +71,11 @@ async def overview(db: AsyncSession) -> dict[str, Any]:
     read = await db.scalar(
         select(func.count())
         .select_from(Analysis)
-        .where(Analysis.finished_at >= since, Analysis.status.in_(("succeeded", "superseded")))
+        .where(
+            Analysis.finished_at >= since,
+            Analysis.status.in_(("succeeded", "superseded")),
+            Analysis.input_tokens.is_not(None),
+        )
     )
     spent = await spend_since(db, since)
     failed = await db.scalar(

@@ -24,7 +24,15 @@ from tests.api.spend_helpers import (
     utc,
 )
 from tests.batches import NoteFile, note_ids_by_file, upload_batch
-from tests.builders import FILE_NAME, analysis_deps, practice_with_provider, sign_in, upload_note
+from tests.builders import (
+    DOCUMENTED,
+    FILE_NAME,
+    analysis_deps,
+    practice_with_provider,
+    reviewed_note,
+    sign_in,
+    upload_note,
+)
 from tests.fakes import NOTE_TEXT, text_pdf
 
 MIGRATION = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0011_analysis_cost.py"
@@ -66,6 +74,19 @@ async def test_a_read_keeps_what_it_cost_with_top_ups_and_the_prices_used(harnes
         0.02,
         0,
     )
+
+
+async def test_hq_counts_one_read_for_a_note_whose_billed_codes_were_changed_twice(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    for codes in ("99213, I10", "99214, I10"):
+        body = {"codes": codes, "reason": DOCUMENTED}
+        edited = await harness.client.put(f"/api/notes/{note_id}/billed-codes", headers=practice.admin, json=body)
+        assert edited.status_code == 200, edited.text
+    hq = await sign_in(harness.client, "hq-admin@lakeside.example.com", secret_box=practice.secrets)
+
+    overview = (await harness.client.get("/api/hq/overview", headers=hq)).json()
+
+    assert (overview["read_last_24h"], overview["failed_last_24h"]) == (1, 0)
 
 
 async def test_a_model_without_a_price_records_no_cost_and_is_named_once(harness, icd_catalog, caplog):
