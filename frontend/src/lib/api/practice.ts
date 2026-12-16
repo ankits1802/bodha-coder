@@ -11,11 +11,14 @@ import type {
   PracticeMeasure,
   PracticeMeasureInput,
   PracticeSetup,
+  ProjectRules,
   ProviderInput,
   ProviderRemoval,
   RepeatVisits,
   RepeatVisitsInput,
   ReviewSettings,
+  RuleDraft,
+  RuleParams,
   SecuritySettings,
   SetupSectionKey,
 } from "./types";
@@ -52,6 +55,32 @@ export function getRepeatVisits(): Promise<RepeatVisits> {
 
 export function saveRepeatVisits(settings: RepeatVisitsInput): Promise<RepeatVisits> {
   return request<RepeatVisits>(REPEAT_VISITS, { method: "PUT", body: settings });
+}
+
+const PRACTICE_RULES = "/api/practice/rules";
+
+function practiceRulePath(ruleId: string): string {
+  return `${PRACTICE_RULES}/${encodeURIComponent(ruleId)}`;
+}
+
+export function getPracticeRules(): Promise<ProjectRules> {
+  return request<ProjectRules>(PRACTICE_RULES);
+}
+
+export function draftPracticeRules(text: string): Promise<RuleDraft> {
+  return request<RuleDraft>(`${PRACTICE_RULES}/draft`, { body: { text } });
+}
+
+export function approvePracticeRule(ruleId: string): Promise<ProjectRules> {
+  return request<ProjectRules>(`${practiceRulePath(ruleId)}/approve`, { method: "POST" });
+}
+
+export function editPracticeRule(ruleId: string, params: RuleParams): Promise<ProjectRules> {
+  return request<ProjectRules>(practiceRulePath(ruleId), { method: "PUT", body: params });
+}
+
+export function removePracticeRule(ruleId: string): Promise<ProjectRules> {
+  return request<ProjectRules>(practiceRulePath(ruleId), { method: "DELETE" });
 }
 
 export function addProvider(provider: ProviderInput): Promise<Created> {

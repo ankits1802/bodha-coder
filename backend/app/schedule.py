@@ -6,6 +6,8 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.adapters.billing_contract import BillingProvider
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.guarded_http import OutboundHttp
@@ -38,6 +40,7 @@ from app.services.provider_messages import send_due_messages
 from app.services.release_notes import release_notes, send_release_notes
 from app.services.reminders import expire_requests
 from app.services.retention import purge_access_logs
+from app.services.rule_jobs import claim_rule_job, finish_rule_job
 from app.services.scanned_pages import notes_awaiting_ocr, read_scanned_pages
 
 __all__ = [
@@ -49,6 +52,7 @@ __all__ = [
     "index_missing_passages_once",
     "read_scanned_pages_once",
     "recover_stale_once",
+    "reevaluate_rules_once",
     "scheduled_jobs",
     "send_reminders_once",
 ]
@@ -58,6 +62,7 @@ JOB_SLOTS = 2
 OWN_SLOT_JOBS = 3
 JOB_CONNECTIONS = JOB_SLOTS * 2 + OWN_SLOT_JOBS
 REMINDER_LOCK = "provider reminders"
+RULE_RECHECK_LOCK = "project rule re-checks"
 RECOVERY_INTERVAL_SECONDS = 60
 REMINDER_INTERVAL_SECONDS = 300
 METRICS_INTERVAL_SECONDS = 60
@@ -77,6 +82,8 @@ RELEASE_NOTES_INTERVAL_SECONDS = 3_600
 ACKNOWLEDGMENT_INTERVAL_SECONDS = 600
 DAILY_ROUND_INTERVAL_SECONDS = 300
 OCR_INTERVAL_SECONDS = 30
+RULE_RECHECK_INTERVAL_SECONDS = 15
+RULE_RECHECK_SECONDS = 120
 OCR_BATCH = 20
 OCR_SECONDS = 120
 STALE_EVALUATION = timedelta(hours=6)
@@ -122,6 +129,7 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
         (SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         (PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
         (PASSAGE_CATCH_UP_INTERVAL_SECONDS, "passage catch-up", index_missing_passages_once),
+        (RULE_RECHECK_INTERVAL_SECONDS, "project rule re-checks", reevaluate_rules_once),
         (OCR_INTERVAL_SECONDS, "scanned page reading", lambda: read_scanned_pages_once(deps.store, reader)),
         (CHART_REPORT_INTERVAL_SECONDS, "chart reads to Stripe", lambda: report_chart_reads_once(billing)),
         (PAYPAL_CHARGE_INTERVAL_SECONDS, "PayPal monthly charges", lambda: charge_paypal_once(billing)),
@@ -213,6 +221,30 @@ async def _index_passage_batch(batch: int) -> int:
         except Exception:
             logger.exception("indexing the passages of note %s failed", note_id)
     return indexed
+
+
+async def reevaluate_rules_once(*, seconds: float = RULE_RECHECK_SECONDS) -> int:
+    async with SessionFactory() as db, exclusive_job(db, RULE_RECHECK_LOCK) as held:
+        if not held:
+            return 0
+        return await _reevaluate_projects(db, time.monotonic() + seconds)
+
+
+async def _reevaluate_projects(db: AsyncSession, stop_at: float) -> int:
+    failed: set[str] = set()
+    done = 0
+    while time.monotonic() < stop_at:
+        claim = await claim_rule_job(db, skip=failed)
+        if claim is None:
+            break
+        try:
+            await finish_rule_job(db, claim)
+            done += 1
+        except Exception:
+            await db.rollback()
+            logger.exception("re-checking the rules of project %s failed", claim.project_id)
+            failed.add(claim.project_id)
+    return done
 
 
 async def read_scanned_pages_once(

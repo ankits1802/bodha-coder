@@ -45,7 +45,7 @@ export const RULE_TEXT = {
   dictate: "Dictate",
   stopDictating: "Stop dictating",
   turn: "Turn into rules",
-  listTitle: "Rules for this project",
+  listTitle: "This audit's rules",
   empty: "No rules yet",
   summary: (approved: number, proposed: number) =>
     [approved > 0 ? `${formatCount(approved)} approved` : null, proposed > 0 ? `${formatCount(proposed)} to approve` : null].filter(Boolean).join(" · "),
@@ -90,4 +90,9 @@ export const RULE_TEXT = {
   showNotes: (title: string, count: string) => `${title}, ${count}`,
   ruleFilter: "Rule",
   anyRule: "Any",
+  practice: {
+    title: "Practice rules",
+    add: "Add practice rules",
+    updating: "Updating rule results",
+  },
 } as const;

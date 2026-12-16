@@ -99,6 +99,14 @@ export function removeProjectRule(projectId: string, ruleId: string): Promise<Pr
   return request<ProjectRules>(rulePath(projectId, ruleId), { method: "DELETE" });
 }
 
+export function includeProjectRule(projectId: string, ruleId: string): Promise<ProjectRules> {
+  return request<ProjectRules>(`${rulePath(projectId, ruleId)}/include`, { method: "POST" });
+}
+
+export function excludeProjectRule(projectId: string, ruleId: string): Promise<ProjectRules> {
+  return request<ProjectRules>(`${rulePath(projectId, ruleId)}/exclude`, { method: "POST" });
+}
+
 export function getVisitLevels(period: VisitLevelPeriod, value: string | null): Promise<VisitLevelShares> {
   return request<VisitLevelShares>("/api/insights/visit-levels", { query: { period, value } });
 }

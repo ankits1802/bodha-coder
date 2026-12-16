@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -22,13 +23,14 @@ from app.models.quality import (
     RULE_PROPOSED,
     RULE_REMOVED,
     RULE_SOURCE_LENGTH,
-    AuditProject,
+    AuditPracticeRule,
     AuditProjectRule,
     AuditRuleDraft,
 )
 from app.services.audit_log import record_access
 from app.services.audit_projects import open_project
-from app.services.project_rules import rule_view
+from app.services.practice_audit_rules import refuse_non_editor
+from app.services.rule_lifecycle import rule_view
 
 __all__ = [
     "DRAFT_FAILED",
@@ -36,6 +38,7 @@ __all__ = [
     "MAX_REQUEST_CHARACTERS",
     "NOTHING_TO_DRAFT",
     "REPEAT_WINDOW",
+    "draft_practice_rules",
     "draft_rules",
 ]
 
@@ -44,40 +47,81 @@ NOTHING_TO_DRAFT = "write what Bodha should look for"
 TOO_MANY_CODES = f"name at most {MAX_OFFERED_CODES} billed codes in one request, with the project's own"
 DRAFT_FAILED = "Bodha could not turn this into rules just now; try again"
 DRAFTED = "drafted project rules"
+DRAFTED_FOR_PRACTICE = "drafted practice rules"
 DRAFT_SECONDS = 45.0
 REPEAT_WINDOW = timedelta(minutes=2)
 REPEAT_OF = "repeat_of"
-DRAFT_LOCK = "rule-draft:{project}:{text}"
+DRAFT_LOCK = "rule-draft:{scope}:{text}"
+Rule = AuditProjectRule | AuditPracticeRule
+
+
+@dataclass(frozen=True)
+class DraftScope:
+    practice_id: str
+    project_id: str | None
+    billed_codes: list[str] | None
+    reopen: Callable[[], Awaitable[object]] | None = None
+
+    @property
+    def rules(self) -> type[Rule]:
+        return AuditPracticeRule if self.project_id is None else AuditProjectRule
+
+    def key(self) -> str:
+        return f"project {self.project_id}" if self.project_id else f"practice {self.practice_id}"
 
 
 async def draft_rules(
     db: AsyncSession, actor: Actor, project_id: str, text: str, *, client: ModelClient, prices: PriceBook
 ) -> dict[str, Any]:
     project = await open_project(db, actor, project_id)
-    request = draft_request(text, project.billed_codes)
-    if not request.parts:
-        raise Invalid(NOTHING_TO_DRAFT)
-    if len(request.codes) > MAX_OFFERED_CODES:
-        raise Invalid(TOO_MANY_CODES)
-    earlier = await _earlier_draft(db, project.id, text)
+    scope = DraftScope(
+        project.practice_id, project.id, project.billed_codes, lambda: open_project(db, actor, project_id)
+    )
+    return await _draft(db, actor, scope, text, client=client, prices=prices)
+
+
+async def draft_practice_rules(
+    db: AsyncSession, actor: Actor, text: str, *, client: ModelClient, prices: PriceBook
+) -> dict[str, Any]:
+    refuse_non_editor(actor)
+    scope = DraftScope(actor.practice_id, None, None)
+    return await _draft(db, actor, scope, text, client=client, prices=prices)
+
+
+async def _draft(
+    db: AsyncSession, actor: Actor, scope: DraftScope, text: str, *, client: ModelClient, prices: PriceBook
+) -> dict[str, Any]:
+    request = _checked_request(text, scope)
+    earlier = await _earlier_draft(db, scope, text)
     if earlier is not None:
-        return await _draft_view(db, earlier, request)
+        return await _draft_view(db, earlier, request, scope)
     await db.commit()
     outcome, reply = await _asked(client, request)
-    project = await open_project(db, actor, project.id)
-    await hold_transaction_lock(db, DRAFT_LOCK.format(project=project.id, text=_fingerprint(text)))
-    earlier = await _earlier_draft(db, project.id, text)
-    draft = _ledger(actor, project, text, (outcome, reply), prices=prices, repeat_of=earlier)
+    if scope.reopen is not None:
+        await scope.reopen()
+    await hold_transaction_lock(db, DRAFT_LOCK.format(scope=scope.key(), text=_fingerprint(text)))
+    earlier = await _earlier_draft(db, scope, text)
+    draft = _ledger(actor, scope, text, (outcome, reply), prices=prices, repeat_of=earlier)
     db.add(draft)
     await db.flush()
     rules = [] if earlier is not None else _proposed_rules(actor, draft, outcome, request)
     db.add_all(rules)
     await db.flush()
-    record_access(db, actor, DRAFTED, detail=f"project {project.id}: {len(rules)} proposed")
+    action = DRAFTED if scope.project_id else DRAFTED_FOR_PRACTICE
+    record_access(db, actor, action, detail=f"{scope.key()}: {len(rules)} proposed")
     await db.commit()
     if earlier is not None:
-        return await _draft_view(db, earlier, request)
+        return await _draft_view(db, earlier, request, scope)
     return {"rules": [rule_view(rule, 0) for rule in rules], "unmapped": _unmapped(outcome.unmapped, request)}
+
+
+def _checked_request(text: str, scope: DraftScope) -> DraftRequest:
+    request = draft_request(text, scope.billed_codes)
+    if not request.parts:
+        raise Invalid(NOTHING_TO_DRAFT)
+    if len(request.codes) > MAX_OFFERED_CODES:
+        raise Invalid(TOO_MANY_CODES)
+    return request
 
 
 async def _asked(client: ModelClient, request: DraftRequest) -> tuple[DraftOutcome, ModelReply]:
@@ -94,12 +138,19 @@ def _fingerprint(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-async def _earlier_draft(db: AsyncSession, project_id: str, text: str) -> AuditRuleDraft | None:
-    removed = exists().where(AuditProjectRule.draft_id == AuditRuleDraft.id, AuditProjectRule.status == RULE_REMOVED)
+async def _earlier_draft(db: AsyncSession, scope: DraftScope, text: str) -> AuditRuleDraft | None:
+    rules = scope.rules
+    removed = exists().where(rules.draft_id == AuditRuleDraft.id, rules.status == RULE_REMOVED)
+    same_scope = (
+        AuditRuleDraft.project_id.is_(None)
+        if scope.project_id is None
+        else AuditRuleDraft.project_id == scope.project_id
+    )
     return await db.scalar(
         select(AuditRuleDraft)
         .where(
-            AuditRuleDraft.project_id == project_id,
+            AuditRuleDraft.practice_id == scope.practice_id,
+            same_scope,
             AuditRuleDraft.text == text,
             AuditRuleDraft.created_at >= utcnow() - REPEAT_WINDOW,
             ~AuditRuleDraft.answer.has_key(REPEAT_OF),
@@ -110,11 +161,12 @@ async def _earlier_draft(db: AsyncSession, project_id: str, text: str) -> AuditR
     )
 
 
-async def _draft_view(db: AsyncSession, draft: AuditRuleDraft, request: DraftRequest) -> dict[str, Any]:
+async def _draft_view(
+    db: AsyncSession, draft: AuditRuleDraft, request: DraftRequest, scope: DraftScope
+) -> dict[str, Any]:
+    kind = scope.rules
     rules = await db.scalars(
-        select(AuditProjectRule)
-        .where(AuditProjectRule.draft_id == draft.id, AuditProjectRule.status != RULE_REMOVED)
-        .order_by(AuditProjectRule.created_at, AuditProjectRule.id)
+        select(kind).where(kind.draft_id == draft.id, kind.status != RULE_REMOVED).order_by(kind.created_at, kind.id)
     )
     said = [(item["part"], item["reason"]) for item in draft.answer.get("unmapped", [])]
     return {"rules": [rule_view(rule, 0) for rule in rules.all()], "unmapped": _unmapped(said, request)}
@@ -127,7 +179,7 @@ def _unmapped(said: Iterable[tuple[int, str]], request: DraftRequest) -> list[di
 
 def _ledger(
     actor: Actor,
-    project: AuditProject,
+    scope: DraftScope,
     text: str,
     answered: tuple[DraftOutcome, ModelReply],
     *,
@@ -138,8 +190,8 @@ def _ledger(
     costing = prices.costing([reply])
     record = outcome.record() if repeat_of is None else {**outcome.record(), REPEAT_OF: repeat_of.id}
     return AuditRuleDraft(
-        practice_id=project.practice_id,
-        project_id=project.id,
+        practice_id=scope.practice_id,
+        project_id=scope.project_id,
         created_by=actor.user.id,
         text=text,
         answer=record,
@@ -153,11 +205,13 @@ def _ledger(
 
 def _rule(
     actor: Actor, draft: AuditRuleDraft, drafted: DraftedRule, params: dict[str, Any], request: DraftRequest
-) -> AuditProjectRule:
-    return AuditProjectRule(
+) -> Rule:
+    scope = {} if draft.project_id is None else {"project_id": draft.project_id}
+    kind = AuditPracticeRule if draft.project_id is None else AuditProjectRule
+    return kind(
         id=new_id(),
         practice_id=draft.practice_id,
-        project_id=draft.project_id,
+        **scope,
         draft_id=draft.id,
         kind=drafted.kind,
         params=checked_params(drafted.kind, params),
@@ -167,10 +221,8 @@ def _rule(
     )
 
 
-def _proposed_rules(
-    actor: Actor, draft: AuditRuleDraft, outcome: DraftOutcome, request: DraftRequest
-) -> list[AuditProjectRule]:
-    made: dict[int, AuditProjectRule] = {
+def _proposed_rules(actor: Actor, draft: AuditRuleDraft, outcome: DraftOutcome, request: DraftRequest) -> list[Rule]:
+    made: dict[int, Rule] = {
         position: _rule(actor, draft, drafted, drafted_params(drafted), request)
         for position, drafted in outcome.rules
         if drafted.kind != ALL_OF

@@ -165,6 +165,12 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   clears their repeat visit risks. **Copied text window** shows how far back Bodha looks for copied text:
   your longest window, at least 60 days and at most 180 (90 days out of the box). It changes for notes read or
   edited after you save; copied text risks already on a note keep the counts they were raised with.
+- **Rules** (admins): the practice's own rules for every bulk audit. Type or **Dictate** what Bodha should look
+  for and press **Turn into rules**, then **Approve**, **Edit** or **Remove** each rule, exactly as in a project
+  ([Bulk audit](#bulk-audit)). Every approved rule is added, checked, to each new bulk audit and to every open one;
+  editing or removing it changes or removes it in open audits, and a closed audit keeps the rules it closed with.
+  While open audits are judged again with a change, the list says **Updating rule results**. Coders and compliance
+  see the practice's rules in each audit but cannot change them here.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -686,6 +692,13 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
    **Rules** (on the form, or **Rules** on the project page) tells Bodha what to look for in this project's notes.
+   **Practice rules** come first: the practice's approved rules from **Settings**, **Setup**, **Rules**, each
+   with a checkbox, checked from the start, and how many notes it flags. Uncheck one to leave it out of this audit
+   only (it then flags nothing here), and check it again to bring it back; a practice rule is changed only in
+   Setup. A rule that is part of a checked combined rule stays checked until the combined rule is unchecked. When a
+   practice rule changes, the project's notes are judged again in the background and the project says **Updating
+   rule results** until they are. With no practice rules an admin sees **Add practice rules**. **This audit's
+   rules** follow, the project's own:
    Type or **Dictate** what you are looking for ("Look for system wise ROS and physical exam") and press **Turn
    into rules**. Bodha turns it into yes or no questions about each note, phrased so that yes flags the note ("Is
    the review of systems missing or not documented system by system?" and "Is the physical exam missing or not

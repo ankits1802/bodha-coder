@@ -16,6 +16,7 @@ from tests.fakes import FakeModelClient
 ROS_QUESTION = "Is the review of systems missing or not documented system by system?"
 EXAM_QUESTION = "Is the physical exam missing or not documented system by system?"
 SYSTEM_WISE = "Look for system wise ROS and physical exam"
+PRACTICE_RULES = "/api/practice/rules"
 
 
 def rules_path(project: str) -> str:
@@ -84,6 +85,15 @@ async def rules_beside(beside: str, rows: Sequence[tuple[str, dict[str, Any]]]) 
         db.add_all(made)
         await db.commit()
         return [rule.id for rule in made]
+
+
+async def practice_drafted(
+    harness: Harness, practice: Practice, model: FakeModelClient, text: str, *, rules: list[dict[str, Any]]
+) -> dict[str, Any]:
+    model.answers.append(json.dumps({"rules": rules, "unmapped": []}))
+    answer = await harness.client.post(f"{PRACTICE_RULES}/draft", headers=practice.admin, json={"text": text})
+    assert answer.status_code == 200, answer.text
+    return answer.json()
 
 
 def audited(*elements: tuple[str, bool]) -> ReviewReport:

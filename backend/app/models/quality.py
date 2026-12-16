@@ -1,7 +1,18 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,11 +27,13 @@ AUDIT_VERDICT_REASONS = ("approved", "round", "compliance confirm", "compliance 
 AUDIT_REASON_LENGTH = 24
 AUDIT_DECIDER_LENGTH = 120
 AUDIT_ROLE_LENGTH = 16
-RULE_PROPOSED, RULE_APPROVED, RULE_REMOVED = "proposed", "approved", "removed"
-RULE_STATUSES = (RULE_PROPOSED, RULE_APPROVED, RULE_REMOVED)
+RULE_PROPOSED, RULE_APPROVED, RULE_REMOVED, RULE_EXCLUDED = "proposed", "approved", "removed", "excluded"
+PRACTICE_RULE_STATUSES = (RULE_PROPOSED, RULE_APPROVED, RULE_REMOVED)
+RULE_STATUSES = (*PRACTICE_RULE_STATUSES, RULE_EXCLUDED)
 RULE_KIND_LENGTH = 32
 RULE_SOURCE_LENGTH = 2000
 RULE_MODEL_LENGTH = 60
+PRACTICE_DRAFT = text("project_id IS NULL")
 
 
 class AuditRun(IdMixin, Base):
@@ -132,19 +145,19 @@ class AuditVerdict(LedgerMixin, Base):
     decider_role: Mapped[str] = mapped_column(String(AUDIT_ROLE_LENGTH))
 
 
-class AuditProjectRule(IdMixin, Base):
-    __tablename__ = "audit_project_rules"
-    __table_args__ = (
-        one_of("status", RULE_STATUSES),
+def rule_constraints(statuses: tuple[str, ...]) -> tuple[CheckConstraint, ...]:
+    return (
+        one_of("status", statuses),
         CheckConstraint(
             f"(status = '{RULE_APPROVED}') = (approved_at IS NOT NULL AND approved_by IS NOT NULL)",
             name="approved_together",
         ),
         CheckConstraint(f"(status = '{RULE_REMOVED}') = (removed_at IS NOT NULL)", name="removed_together"),
-        Index("ix_audit_project_rules_project", "project_id", "created_at"),
     )
+
+
+class RuleColumns(IdMixin):
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
-    project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))
     draft_id: Mapped[str] = mapped_column(ForeignKey("audit_rule_drafts.id"))
     kind: Mapped[str] = mapped_column(String(RULE_KIND_LENGTH))
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -157,6 +170,32 @@ class AuditProjectRule(IdMixin, Base):
     edited_at: Mapped[datetime | None] = timestamp()
     removed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     removed_at: Mapped[datetime | None] = timestamp()
+
+
+class AuditPracticeRule(RuleColumns, Base):
+    __tablename__ = "audit_practice_rules"
+    __table_args__ = (
+        *rule_constraints(PRACTICE_RULE_STATUSES),
+        Index("ix_audit_practice_rules_practice", "practice_id", "created_at"),
+    )
+
+
+class AuditProjectRule(RuleColumns, Base):
+    __tablename__ = "audit_project_rules"
+    __table_args__ = (
+        *rule_constraints(RULE_STATUSES),
+        CheckConstraint(
+            "(excluded_at IS NULL) = (excluded_by IS NULL) AND (excluded_at IS NULL OR practice_rule_id IS NOT NULL)",
+            name="excluded_together",
+        ),
+        CheckConstraint(f"status <> '{RULE_EXCLUDED}' OR excluded_at IS NOT NULL", name="excluded_marked"),
+        UniqueConstraint("project_id", "practice_rule_id", name="uq_audit_project_rules_project_copy"),
+        Index("ix_audit_project_rules_project", "project_id", "created_at"),
+    )
+    project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))
+    practice_rule_id: Mapped[str | None] = mapped_column(ForeignKey("audit_practice_rules.id"))
+    excluded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    excluded_at: Mapped[datetime | None] = timestamp()
 
 
 class AuditRuleHit(IdMixin, Base):
@@ -174,9 +213,12 @@ class AuditRuleHit(IdMixin, Base):
 
 class AuditRuleDraft(LedgerMixin, Base):
     __tablename__ = "audit_rule_drafts"
-    __table_args__ = (Index("ix_audit_rule_drafts_project", "project_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_audit_rule_drafts_project", "project_id", "created_at"),
+        Index("ix_audit_rule_drafts_practice", "practice_id", "created_at", postgresql_where=PRACTICE_DRAFT),
+    )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
-    project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("audit_projects.id"))
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     text: Mapped[str] = mapped_column(Text)
     answer: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -185,3 +227,10 @@ class AuditRuleDraft(LedgerMixin, Base):
     output_tokens: Mapped[int] = mapped_column(Integer)
     cost_microusd: Mapped[int | None] = mapped_column(BigInteger)
     price_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class AuditRuleJob(IdMixin, Base):
+    __tablename__ = "audit_rule_jobs"
+    __table_args__ = (Index("ix_audit_rule_jobs_project", "project_id", "created_at"),)
+    practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"))
+    project_id: Mapped[str] = mapped_column(ForeignKey("audit_projects.id"))

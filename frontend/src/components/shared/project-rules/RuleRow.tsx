@@ -14,6 +14,7 @@ const words = RULE_TEXT;
 interface RuleRowProps {
   rule: ProjectRule;
   others: readonly ProjectRule[];
+  counted?: boolean;
   pending: boolean;
   busy: boolean;
   onApprove: () => void;
@@ -38,7 +39,7 @@ function Standing({ rule, pending, busy, onApprove }: { rule: ProjectRule; pendi
   );
 }
 
-function Counts({ rule }: { rule: ProjectRule }) {
+export function RuleCounts({ rule }: { rule: ProjectRule }) {
   if (rule.status !== "approved") return null;
   return (
     <span className="flex flex-col items-end text-subhead text-secondary tabular-nums">
@@ -48,7 +49,7 @@ function Counts({ rule }: { rule: ProjectRule }) {
   );
 }
 
-export function RuleRow({ rule, others, pending, busy, onApprove, onEdit, onRemove }: RuleRowProps) {
+export function RuleRow({ rule, others, counted = true, pending, busy, onApprove, onEdit, onRemove }: RuleRowProps) {
   const [editing, setEditing] = useState(false);
   const idle = busy && !pending;
 
@@ -69,7 +70,7 @@ export function RuleRow({ rule, others, pending, busy, onApprove, onEdit, onRemo
           <span className="text-footnote text-secondary">{rule.source}</span>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-1.5">
-          <Counts rule={rule} />
+          {counted ? <RuleCounts rule={rule} /> : null}
           <Standing rule={rule} pending={pending} busy={busy} onApprove={onApprove} />
           {editable(rule) ? (
             <Button size="sm" variant="plain" disabled={busy} aria-expanded={editing} onClick={() => setEditing(!editing)}>

@@ -13,11 +13,12 @@ from app.codes.project_rules import MAX_COMBINED, MAX_QUESTION_CHARACTERS, MAX_R
 from app.core.config import get_settings
 from app.core.deps import Actor, Db, require
 from app.core.model_prices import PriceBook
-from app.core.roles import AUDITORS
-from app.services import project_rules, rule_drafts
+from app.core.roles import ADMINS, AUDITORS
+from app.services import practice_audit_rules, project_rules, rule_drafts
 
 router = APIRouter(tags=["audits"], route_class=ExactRoute)
 Auditor = Annotated[Actor, Depends(require(*AUDITORS))]
+Admin = Annotated[Actor, Depends(require(*ADMINS))]
 ELEMENT_LENGTH = 40
 CODE_LENGTH = 12
 
@@ -61,3 +62,39 @@ async def edit(project_id: str, rule_id: str, body: RuleParamsBody, db: Db, acto
 @router.delete("/audits/{project_id}/rules/{rule_id}", response_model=ProjectRules)
 async def remove(project_id: str, rule_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
     return await project_rules.remove_rule(db, actor, project_id, rule_id)
+
+
+@router.post("/audits/{project_id}/rules/{rule_id}/include", response_model=ProjectRules)
+async def include(project_id: str, rule_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
+    return await project_rules.include_rule(db, actor, project_id, rule_id)
+
+
+@router.post("/audits/{project_id}/rules/{rule_id}/exclude", response_model=ProjectRules)
+async def exclude(project_id: str, rule_id: str, db: Db, actor: Auditor) -> dict[str, Any]:
+    return await project_rules.exclude_rule(db, actor, project_id, rule_id)
+
+
+@router.get("/practice/rules", response_model=ProjectRules)
+async def practice_rules(db: Db, actor: Auditor) -> dict[str, Any]:
+    return await practice_audit_rules.rules_of_practice(db, actor)
+
+
+@router.post("/practice/rules/draft", response_model=RuleDraft)
+async def draft_practice_rules(body: RuleDraftBody, db: Db, actor: Admin, model: TextModels) -> dict[str, Any]:
+    prices = PriceBook(get_settings().model_prices)
+    return await rule_drafts.draft_practice_rules(db, actor, body.text, client=model, prices=prices)
+
+
+@router.post("/practice/rules/{rule_id}/approve", response_model=ProjectRules)
+async def approve_practice_rule(rule_id: str, db: Db, actor: Admin) -> dict[str, Any]:
+    return await practice_audit_rules.approve_practice_rule(db, actor, rule_id)
+
+
+@router.put("/practice/rules/{rule_id}", response_model=ProjectRules)
+async def edit_practice_rule(rule_id: str, body: RuleParamsBody, db: Db, actor: Admin) -> dict[str, Any]:
+    return await practice_audit_rules.edit_practice_rule(db, actor, rule_id, body.model_dump(exclude_none=True))
+
+
+@router.delete("/practice/rules/{rule_id}", response_model=ProjectRules)
+async def remove_practice_rule(rule_id: str, db: Db, actor: Admin) -> dict[str, Any]:
+    return await practice_audit_rules.remove_practice_rule(db, actor, rule_id)
