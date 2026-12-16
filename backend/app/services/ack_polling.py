@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
@@ -64,19 +64,35 @@ async def _poll_safely(db: AsyncSession, store: ObjectStore, link: FileLink, con
 
 async def _poll(db: AsyncSession, store: ObjectStore, link: FileLink, connection: ClearinghouseConnection) -> int:
     target, folder = sftp_target(connection), str(connection.inbound_folder)
-    listed = [
-        item for item in await link.listing(target, folder) if item.modified >= connection.created_at - CLOCK_SKEW
-    ]
-    fresh = await _unseen(db, connection.practice_id, listed)
-    if not fresh:
-        return 0
+    since = await _first_connected(db, connection) - CLOCK_SKEW
     limit = get_settings().max_upload_mb * 1024 * 1024
-    downloaded = await link.download(target, folder, [item.name for item in fresh], limit=limit)
-    for name, data in downloaded:
-        origin = AckOrigin(connection.practice_id, "sftp", connection_id=connection.id, remote_name=name)
-        await ingest_ack_file(db, store, origin, data)
-        await db.commit()
-    return len(downloaded)
+    listed = [item for item in await link.listing(target, folder) if item.modified >= since]
+    too_large = sum(item.size > limit for item in listed)
+    fetched = 0
+    for item in await _unseen(db, connection.practice_id, [item for item in listed if item.size <= limit]):
+        downloaded = await link.download(target, folder, [item.name], limit=limit)
+        if not downloaded:
+            too_large += 1
+        for name, data in downloaded:
+            origin = AckOrigin(connection.practice_id, "sftp", connection_id=connection.id, remote_name=name)
+            await ingest_ack_file(db, store, origin, data)
+            await db.commit()
+            fetched += 1
+    if too_large:
+        fields = {"practice": connection.practice_id, "files": too_large, "limit_mb": get_settings().max_upload_mb}
+        logger.warning("clearinghouse file too large", extra={"fields": fields})
+    return fetched
+
+
+async def _first_connected(db: AsyncSession, connection: ClearinghouseConnection) -> datetime:
+    first = await db.scalar(
+        select(func.min(ClearinghouseConnection.created_at)).where(
+            ClearinghouseConnection.practice_id == connection.practice_id,
+            ClearinghouseConnection.transport == "sftp",
+            ClearinghouseConnection.host == connection.host,
+        )
+    )
+    return first or connection.created_at
 
 
 async def _unseen(db: AsyncSession, practice_id: str, listed: list[RemoteFile]) -> list[RemoteFile]:

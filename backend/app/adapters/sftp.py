@@ -129,7 +129,7 @@ class ParamikoLink:
             for name in names:
                 path = posixpath.join(folder, name)
                 if (client.stat(path).st_size or 0) > limit:
-                    raise Invalid(f"a clearinghouse file is larger than {limit} bytes")
+                    continue
                 buffer = io.BytesIO()
                 client.getfo(path, buffer)
                 found.append((name, buffer.getvalue()))

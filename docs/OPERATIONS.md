@@ -326,8 +326,9 @@ with it, so the old key stays listed until every SFTP connection has been saved 
 ## Clearinghouse responses not arriving
 
 The worker polls each SFTP connection's response folder every ten minutes and logs only counts and
-error codes: `clearinghouse responses fetched` (`practice`, `files`) and `clearinghouse poll failed`
-(`practice`, `reason`, the error code such as `unavailable` or `invalid`).
+error codes: `clearinghouse responses fetched` (`practice`, `files`), `clearinghouse poll failed`
+(`practice`, `reason`, the error code such as `unavailable` or `invalid`) and `clearinghouse file too
+large` (`practice`, `files`, `limit_mb`).
 
 ```
 filter message like /clearinghouse/
@@ -338,7 +339,9 @@ A repeated failure is almost always on the practice's side: a changed password, 
 admin reads and confirms the new one in Setup), a removed folder, or an address allowlist at the
 clearinghouse that lacks the NAT gateways' addresses. Test connection in Setup shows the same message
 the poll meets. Files that are not 999 or 277CA acknowledgments (reports, 835s) are stored and kept as
-`other` or `unreadable` and never fetched again.
+`other` or `unreadable` and never fetched again. A file larger than `MAX_UPLOAD_MB` (40 by default) is
+never fetched and holds nothing up; `clearinghouse file too large` repeats every poll until the
+clearinghouse ages it out. 999 and 277CA files are far smaller, so it is almost always a report or an 835.
 
 ## Stored files without records
 

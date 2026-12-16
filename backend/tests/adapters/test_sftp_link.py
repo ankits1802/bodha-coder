@@ -1,3 +1,6 @@
+from contextlib import nullcontext
+from types import SimpleNamespace
+
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
@@ -37,3 +40,25 @@ async def test_private_and_internal_addresses_are_never_dialled(host):
 
 def test_a_link_refusal_is_a_service_unavailable_error():
     assert LinkRefused("the clearinghouse did not answer in time").status_code == 503
+
+
+class _Folder:
+    def __init__(self, files: dict[str, bytes]) -> None:
+        self.files = files
+
+    def stat(self, path: str) -> SimpleNamespace:
+        return SimpleNamespace(st_size=len(self.files[path]))
+
+    def getfo(self, path: str, buffer) -> None:
+        buffer.write(self.files[path])
+
+
+async def test_a_file_over_the_limit_is_left_out_and_the_files_after_it_are_still_fetched(monkeypatch):
+    link = ParamikoLink(timeout_seconds=5)
+    folder = _Folder({"/inbound/report.txt": b"x" * 11, "/inbound/999.txt": b"ISA*00*"})
+    monkeypatch.setattr(link, "_session", lambda target: nullcontext(folder))
+    target = SftpTarget("sftp.clearinghouse.example.com", 22, "user", "pw", None, f"SHA256:{ABC_SHA256_BASE64}")
+
+    fetched = await link.download(target, "/inbound", ["report.txt", "999.txt"], limit=10)
+
+    assert fetched == [("999.txt", b"ISA*00*")]
