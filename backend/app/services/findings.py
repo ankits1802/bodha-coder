@@ -17,7 +17,12 @@ from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
-from app.services.billed_code_checks import is_cms_code, unconfirmed_code_finding, unpriced_code_finding
+from app.services.billed_code_checks import (
+    is_cms_code,
+    unconfirmed_code_finding,
+    unpriced_code_finding,
+    with_keep_reason,
+)
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
 from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat, is_procedure
 from app.services.finding_why import with_why
@@ -192,7 +197,7 @@ def _cpt_finding(
     suggested = (verdict.suggested_code or "").strip().upper()
     after = suggested if suggested and is_cms_code(suggested, service_date) else None
     action = "remove" if verdict.verdict == "remove" else ("replace" if after else "review")
-    return Finding(
+    found = Finding(
         "code_review",
         f"cpt:{code.code}",
         action,
@@ -202,6 +207,7 @@ def _cpt_finding(
         after,
         tuple(verdict.evidence),
     )
+    return with_keep_reason(found) if action == "review" else found
 
 
 def diagnosis_findings(diagnoses: list[DiagnosisFinding], billed: tuple[Code, ...], icd: IcdRelease) -> list[Finding]:

@@ -15,9 +15,10 @@ from app.ai.file_fields import (
     PlaceAnswer,
     ProviderAnswer,
 )
-from app.codes.billing_codes import Code, is_known_cpt
+from app.codes.billing_codes import Code
 from app.codes.note_codes import WrittenCode, visit_code_of, visit_modifiers
 from app.core.quotes import folded_words
+from app.services.billed_code_checks import is_cms_code
 
 __all__ = [
     "CHECK_BELOW",
@@ -222,7 +223,8 @@ def _quotes_code(item: CodeAnswer) -> bool:
 def _codes(answer: FileFieldsAnswer | None, kept: Callable[[CodeAnswer], bool]) -> tuple[WrittenCode, ...]:
     if answer is None:
         return ()
+    day = parsed_day(answer.serviceDate.date)
     found = [(item.code.strip().upper(), item) for item in answer.billedCodes if kept(item)]
     return tuple(
-        WrittenCode(code, visit_modifiers(item.modifiers), item.quote) for code, item in found if is_known_cpt(code)
+        WrittenCode(code, visit_modifiers(item.modifiers), item.quote) for code, item in found if is_cms_code(code, day)
     )

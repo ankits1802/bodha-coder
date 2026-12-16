@@ -177,6 +177,19 @@ async def test_page_one_gives_the_visit_code_the_note_states(harness, file_model
     ]
 
 
+async def test_a_lab_code_in_the_file_name_is_one_of_the_row_s_billed_codes(harness, file_model):
+    practice = await practice_with_provider(harness)
+    name = "2026-11-24 - 99214 - 87635 - Visit.pdf"
+    file_model.answers[name] = {
+        "serviceDate": said({"date": "2026-11-24"}, "2026-11-24"),
+        "billedCodes": [said({"code": "99214"}, "99214"), said({"code": "87635"}, "87635")],
+    }
+
+    [row] = await preview(harness, practice, [pdf_part(name, lines_pdf(HADDAD_LINES))])
+
+    assert row["cpt"] == "99214, 87635"
+
+
 async def test_previewing_is_written_to_the_access_log(harness):
     practice = await practice_with_provider(harness)
 

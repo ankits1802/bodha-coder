@@ -142,7 +142,7 @@ line; their date is the commit that added them.
 | [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | amended by [0149](0149-model-fixes-after-the-december-audit.md) |
-| [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
+| [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | amended by [0141](0141-code-sets-and-claim-lines.md) |
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
 | [0141](0141-code-sets-and-claim-lines.md) | CMS code sets and rules by date of service, and the lines a claim keeps | 2026-12-17 | current |

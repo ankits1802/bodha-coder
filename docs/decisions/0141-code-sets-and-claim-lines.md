@@ -47,9 +47,27 @@ and Z23, could not be approved.
   - Approval accepts the kept code as it accepts a kept visit level (`approval.is_unconfirmed`,
     `billed_code_checks.keeps_with_reason`).
   - The finding's status line offers "Add reason" before anything is chosen. Adding the reason records keep.
+- **A procedure the reading questions may be kept with a reason too.** A billed procedure the reading would lower,
+  raise or replace, with no CMS code for the date to put in its place, was a `review` finding that only a change to
+  the billed codes cleared.
+  - It now takes the same path (`billed_code_checks.with_keep_reason`): its reasoning ends "Correct the billed
+    code, or keep it with a reason." and it carries `detail.keep_with_reason`.
+  - Kept with a reason, it lets approval proceed, and the reason is written to the access log and the claim
+    snapshot like every override.
+  - Its Why panel names the correct-coding rule, as for the reading's other verdicts on a billed code, not the
+    code sets.
 - **Suggested codes.** A replacement code the reading suggests must be a CMS code for the date. Add-on and
-  practice-listed codes, practice project rules and the codes a note states at upload still use the fee schedule
-  list (`is_known_cpt`).
+  practice-listed codes and practice project rules still use the fee schedule list (`is_known_cpt`).
+- **Codes a file states.** The codes an uploaded file states on a page or in its name (`upload_matching.stated_codes`
+  and `named_codes`, [0135](0135-gemini-reads-upload-fields.md)) were kept only when on the fee schedule list. They
+  are now kept when they are CMS codes for the date of service the file reads (`is_cms_code`). J1030 in a file dated
+  29 Mar 2024 is kept, and in one dated 2 Apr 2024 is not.
+  - The file name's codes are the row's billed codes, so a lab, drug or vaccine code in the file name, such as
+    87635 or 90686, now reaches them.
+  - A page still gives only its one visit code ([0125](0125-note-codes-at-upload-and-month-first-dates.md)): a lab
+    or vaccine code written only on a page is not billed from the page.
+  - A date that does not parse is checked as undated. A date after today, which the upload refuses as the date of
+    service, still dates this check.
 - **Defense packet.** The packet names the code sets checked, and leaves `info` findings out of the suggestions
   decided.
 - **Limits.**
@@ -121,10 +139,12 @@ and Z23, could not be approved.
 - [0019](0019-ncci-edits-and-payer-rules.md): `telehealth_place` applies from 2024-01-01.
 - [0054](0054-prolonged-service-99417.md): the code list is now the CMS code sets for the date of service.
   `KNOWN_CPT_CODES` remains for add-ons and listed codes.
-- [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
-  reason, like the visit level.
+- [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date, or a procedure the
+  reading questions without a CMS replacement, may be kept with a reason, like the visit level.
 - [0080](0080-coding-rule-fixes.md): its CPT 2024 nursing facility times apply from 2024-01-01.
 - [0108](0108-meat-by-element.md): the elements now decide whether a supported diagnosis that is not billed is
   added or asked about.
 - [0113](0113-bulk-audit.md): a billed procedure code is checked against the code sets of its date of service, not
   the 2026 list.
+- [0135](0135-gemini-reads-upload-fields.md): a code an uploaded file states is kept when it is a CMS code for the
+  date of service the file reads, not only when it is in the CPT catalogue.

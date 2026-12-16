@@ -386,7 +386,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   approving would otherwise accept as Bodha proposed it), with where it lives. Click one to open its tab and
   row with the item in focus; a critical audit risk scrolls down to **Audit readiness** on the same page, and
   a billed code Bodha could not confirm opens **Billed codes** on **CDI**, where you correct it. A code that is
-  no CMS code for the date of service can instead be kept: press **Add reason** on its row under **Changes**.
+  no CMS code for the date of service, or a procedure code Bodha questions without a code to put in its place, can
+  instead be kept: press **Add reason** on its row under **Changes**.
   A drug, lab or vaccine code the physician fee schedule does not price is shown for information and never
   holds approval. A tab holding such an item carries a small orange dot. When another note Bodha has
   read is the same visit (the same provider and date of service, and the same patient in both readings and both
@@ -1125,7 +1126,7 @@ upload**) to be taken there with the files.
    - the provider must be one of yours;
    - the date must be a real date and not in the future;
    - the place and payor must be in your lists;
-   - a code must be a real CPT code.
+   - a code must be a CMS code for the date of service, such as a visit, lab, drug or vaccine code.
 
    A value whose words are not found in the file is marked **Check**, and so is a date of service when the file
    name starts with a different date than the pages, a date whose words do not show its year and day, a code

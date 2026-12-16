@@ -63,3 +63,14 @@ def test_the_model_may_replace_a_drug_code_with_another_cms_code(icd_catalog):
 
     item = _by_key(findings)["cpt:J3301"]
     assert (item.action, item.code_before, item.code_after) == ("replace", "J3301", "J3300")
+
+
+def test_a_procedure_the_reading_questions_without_a_cms_replacement_may_be_kept_with_a_reason(icd_catalog):
+    verdict = CodeVerdict(code="93000", verdict="replace", suggested_code="99999", reason="A rhythm strip only.")
+    _, findings = _findings(icd_catalog, "99214, 93000, I10", review=CodeReview(items=[verdict]))
+
+    item = _by_key(findings)["cpt:93000"]
+    assert (item.action, item.code_before, item.code_after) == ("review", "93000", None)
+    assert item.detail[KEEP_WITH_REASON] is True
+    assert item.reasoning == "A rhythm strip only. Correct the billed code, or keep it with a reason."
+    assert [rule["id"] for rule in item.detail["why"]["rules"]] == ["cpt.bundling"]

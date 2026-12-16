@@ -257,6 +257,44 @@ def test_a_code_outside_the_cpt_catalogue_and_a_procedure_modifier_are_dropped()
     assert stated_codes(answer) == (WrittenCode("93000", (), "EKG 93000-59"),)
 
 
+def test_a_vaccine_code_on_a_page_and_a_lab_code_in_the_file_name_are_kept():
+    answer = answered(
+        {
+            "serviceDate": {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"},
+            "billedCodes": [
+                {"code": "90686", "quote": "Influenza vaccine 90686 given"},
+                {"code": "87635", "quote": "87635"},
+            ],
+        },
+        page=f"{PAGE}\nInfluenza vaccine 90686 given",
+        name="2026-11-24 - QUILL ADA - 87635 - Progress.pdf",
+    )
+
+    assert stated_codes(answer) == (WrittenCode("90686", (), "Influenza vaccine 90686 given"),)
+    assert named_codes_text(answer) == "87635"
+
+
+def test_vaccine_lines_on_the_page_leave_its_one_visit_code():
+    line = "CPT coded - 99214, G0008, 90686"
+    fields = {
+        "serviceDate": {"date": "2026-11-24", "quote": "Date of service: 11/24/2026"},
+        "billedCodes": [{"code": code, "quote": line} for code in ("99214", "G0008", "90686")],
+    }
+    answer = answered(fields, page=f"{PAGE}\n{line}")
+
+    assert [item.code for item in stated_codes(answer)] == ["99214", "G0008", "90686"]
+    assert note_visit_code(answer) == Code("99214", "CPT")
+
+
+def test_a_code_the_file_states_counts_only_within_its_cms_dates_on_the_file_s_date_of_service():
+    def read_on(day: str) -> FileFieldsAnswer:
+        fields = {"serviceDate": {"date": day, "quote": day}, "billedCodes": [{"code": "J1030", "quote": "J1030"}]}
+        return answered(fields, name=f"{day} - QUILL ADA - J1030 - Progress.pdf")
+
+    assert named_codes_text(read_on("2024-03-29")) == "J1030"
+    assert named_codes_text(read_on("2024-04-02")) is None
+
+
 def test_a_code_whose_quote_does_not_hold_it_is_neither_stated_nor_named():
     answer = answered(
         {
