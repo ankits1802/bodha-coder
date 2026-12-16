@@ -91,6 +91,7 @@ def provider_limit(practice: Practice) -> int | None:
 
 
 async def ensure_user_room(db: AsyncSession, practice: Practice) -> None:
+    await _hold_room(db, practice.id)
     terms = plan_terms(practice.plan)
     used = await user_count(db, practice.id)
     if terms.max_users is not None and used >= terms.max_users:
@@ -103,5 +104,10 @@ async def ensure_provider_room(db: AsyncSession, practice: Practice, adding: int
     terms = plan_terms(practice.plan)
     if terms.max_providers is None or adding < 1:
         return
+    await _hold_room(db, practice.id)
     if await active_provider_count(db, practice.id) + adding > terms.max_providers:
         raise Conflict(f"the {terms.name} plan allows up to {terms.max_providers} active providers")
+
+
+async def _hold_room(db: AsyncSession, practice_id: str) -> None:
+    await db.execute(select(Practice.id).where(Practice.id == practice_id).with_for_update(key_share=True))

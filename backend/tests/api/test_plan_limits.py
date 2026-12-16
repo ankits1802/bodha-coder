@@ -1,11 +1,18 @@
-from sqlalchemy import func, select
+import asyncio
 
-from app.core.db import SessionFactory
+import pytest
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
+
+from app.core.db import SessionFactory, is_lock_conflict
+from app.models import Practice as PracticeRow
 from app.models import Provider
+from app.services.plan_limits import ensure_provider_room, ensure_user_room
 from tests.api.billing_helpers import add_provider, practice_on_plan, send_event, stripe_state
 from tests.builders import Practice
 
 CSV_HEADER = "name,credential,email\n"
+SHORT_WAIT = text("SET LOCAL lock_timeout = '200ms'")
 
 
 async def invite(harness, practice: Practice, number: int):
@@ -78,3 +85,45 @@ async def test_unblocking_a_member_counts_against_the_limit(harness):
     assert (await invite(harness, practice, 2)).status_code == 200
     refused = await harness.client.patch(path, headers=practice.admin, json={"blocked": False})
     assert (refused.status_code, refused.json()["message"]) == (409, "all seats are in use")
+
+
+async def test_a_second_provider_room_check_waits_until_the_first_add_ends(harness):
+    practice = await practice_on_plan(harness, "trial")
+
+    async with SessionFactory() as first, SessionFactory() as second:
+        await ensure_provider_room(first, await first.get_one(PracticeRow, practice.id), 1)
+        await second.execute(SHORT_WAIT)
+        with pytest.raises(DBAPIError) as waited:
+            await ensure_provider_room(second, await second.get_one(PracticeRow, practice.id), 1)
+        assert is_lock_conflict(waited.value)
+
+
+async def test_a_second_user_room_check_waits_until_the_first_add_ends(harness):
+    practice = await practice_on_plan(harness, "trial")
+
+    async with SessionFactory() as first, SessionFactory() as second:
+        await ensure_user_room(first, await first.get_one(PracticeRow, practice.id))
+        await second.execute(SHORT_WAIT)
+        with pytest.raises(DBAPIError) as waited:
+            await ensure_user_room(second, await second.get_one(PracticeRow, practice.id))
+        assert is_lock_conflict(waited.value)
+
+
+async def test_two_providers_added_at_once_stay_within_the_trial(harness):
+    practice = await practice_on_plan(harness, "trial")
+    assert (await add_provider(harness, practice)).status_code == 200
+
+    replies = await asyncio.gather(add_provider(harness, practice), add_provider(harness, practice))
+
+    assert sorted(reply.status_code for reply in replies) == [200, 409], [reply.text for reply in replies]
+    assert await provider_count(practice.id) == 2
+
+
+async def test_two_people_invited_at_once_stay_within_the_trial(harness):
+    practice = await practice_on_plan(harness, "trial")
+    for number in range(3):
+        assert (await invite(harness, practice, number)).status_code == 200
+
+    replies = await asyncio.gather(invite(harness, practice, 3), invite(harness, practice, 4))
+
+    assert sorted(reply.status_code for reply in replies) == [200, 409], [reply.text for reply in replies]
