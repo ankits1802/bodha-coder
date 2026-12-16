@@ -366,7 +366,7 @@ jobs:
       - run: docker exec web-smoke grep -qF http://api.invalid:8000/api/ .next/routes-manifest.json
       - run: sed 's/=.*/=ci-only/' .env.compose.example > .env.compose
       - run: docker compose --env-file .env.compose config --quiet
-      - run: docker run --rm --volume "$PWD/tools/load:/scripts:ro" grafana/k6:2.4.0 inspect /scripts/coder_day.js
+      - run: docker run --rm --volume "$PWD/tools/load:/scripts:ro" ghcr.io/grafana/k6:2.4.0 inspect /scripts/coder_day.js
 
   infra:
     if: github.repository == 'ankits1802/bodha-coder'

@@ -109,8 +109,8 @@ from `main`.
 
 - **Images.** CI's Postgres service containers and both Dockerfiles' base images come from the ECR Public copy of
   the official images (`public.ecr.aws/docker/library`, same digests as Docker Hub), so Docker Hub's pull limits
-  no longer stop CI. The `images` job still runs `grafana/k6:2.4.0` from Docker Hub; ECR Public has no copy, and
-  `ghcr.io/grafana/k6:2.4.0` has the same digest.
+  no longer stop CI. The `images` job runs k6 from `ghcr.io/grafana/k6:2.4.0`, the same digest as Docker Hub's
+  `grafana/k6:2.4.0` (ECR Public has no copy), so no CI job pulls from Docker Hub.
 
 ## Not changed
 
