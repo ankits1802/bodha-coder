@@ -13,6 +13,8 @@ CODE_BY_STATUS = {
     503: "unavailable",
 }
 CODE_STATUS_EXTRAS = {
+    "drive_consent_again": 409,
+    "drive_not_connected": 409,
     "plan_ended": 403,
     "project_closed": 409,
     "sign_in_again": 403,
@@ -58,6 +60,14 @@ class SignatureRequired(Conflict):
 
 class ProjectClosed(Conflict):
     code = "project_closed"
+
+
+class DriveNotConnected(Conflict):
+    code = "drive_not_connected"
+
+
+class DriveConsentAgain(Conflict):
+    code = "drive_consent_again"
 
 
 class Invalid(AppError):

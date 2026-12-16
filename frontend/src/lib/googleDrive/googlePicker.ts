@@ -1,13 +1,12 @@
 import { NOTE_TYPES } from "@/lib/noteFiles";
-import type { DocsView, GoogleNamespace, PickerNamespace, PickerResponse, ShownPicker, TokenResponse } from "./googleScripts";
+import { FOLDER_TYPE, GOOGLE_DOC_TYPE, sizeOf, textOf, type DriveItem } from "./driveItem";
+import type { CodeResponse, DocsView, GoogleNamespace, PickerBuilder, PickerNamespace, PickerResponse, ShownPicker } from "./googleScripts";
 
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-export const GOOGLE_DOC_TYPE = "application/vnd.google-apps.document";
-export const PICKABLE_TYPES = [...NOTE_TYPES, GOOGLE_DOC_TYPE] as const;
+export const PICKABLE_TYPES = [...NOTE_TYPES, GOOGLE_DOC_TYPE, FOLDER_TYPE] as const;
 const MY_DRIVE = "root";
 const POPUP_CLOSED = "popup_closed";
 const SIZE_FIELD = "sizeBytes";
-const DIGITS = /^\d+$/;
 
 export interface PickerSettings {
   client_id: string;
@@ -22,11 +21,9 @@ export interface PickerWords {
   sharedDrives: string;
 }
 
-export interface DriveItem {
+export interface PickerPlace {
   id: string;
   name: string;
-  mimeType: string;
-  sizeBytes: number | null;
 }
 
 export interface OpenPicker {
@@ -48,31 +45,23 @@ export class GooglePickerError extends Error {
   }
 }
 
-function grantedToken(google: GoogleNamespace, response: TokenResponse): string | null {
-  if (response.error || !response.access_token) return null;
-  return google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_FILE_SCOPE) ? response.access_token : null;
+function grantedCode(response: CodeResponse): string | null {
+  if (response.error || !response.code) return null;
+  return (response.scope ?? "").split(" ").includes(DRIVE_FILE_SCOPE) ? response.code : null;
 }
 
-export function requestDriveToken(google: GoogleNamespace, clientId: string): Promise<string | null> {
+export function requestDriveCode(google: GoogleNamespace, clientId: string): Promise<string | null> {
   return new Promise((resolve, reject) => {
-    const client = google.accounts.oauth2.initTokenClient({
+    const client = google.accounts.oauth2.initCodeClient({
       client_id: clientId,
       scope: DRIVE_FILE_SCOPE,
       include_granted_scopes: false,
-      callback: (response) => resolve(grantedToken(google, response)),
+      ux_mode: "popup",
+      callback: (response) => resolve(grantedCode(response)),
       error_callback: (error) => (error.type === POPUP_CLOSED ? resolve(null) : reject(new GoogleWindowError(error.type))),
     });
-    client.requestAccessToken();
+    client.requestCode();
   });
-}
-
-function textOf(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function sizeOf(value: unknown): number | null {
-  if (typeof value === "number") return Number.isSafeInteger(value) && value >= 0 ? value : null;
-  return typeof value === "string" && DIGITS.test(value) ? Number(value) : null;
 }
 
 function itemOf(picker: PickerNamespace, document: unknown): DriveItem {
@@ -93,11 +82,12 @@ function listView(picker: PickerNamespace, label: string): DocsView {
   return new picker.DocsView(picker.ViewId.DOCS).setMode(picker.DocsViewMode.LIST).setLabel(label);
 }
 
-function driveViews(picker: PickerNamespace, words: PickerWords): DocsView[] {
+function driveViews(picker: PickerNamespace, words: PickerWords, within: PickerPlace | null): DocsView[] {
+  if (within) return [listView(picker, within.name).setParent(within.id).setIncludeFolders(true).setSelectFolderEnabled(true)];
   return [
-    listView(picker, words.myDrive).setParent(MY_DRIVE).setIncludeFolders(true).setSelectFolderEnabled(false),
-    listView(picker, words.sharedWithMe).setOwnedByMe(false),
-    listView(picker, words.sharedDrives).setEnableDrives(true).setIncludeFolders(true).setSelectFolderEnabled(false),
+    listView(picker, words.myDrive).setParent(MY_DRIVE).setIncludeFolders(true).setSelectFolderEnabled(true),
+    listView(picker, words.sharedWithMe).setOwnedByMe(false).setSelectFolderEnabled(true),
+    listView(picker, words.sharedDrives).setEnableDrives(true).setIncludeFolders(true).setSelectFolderEnabled(true),
   ];
 }
 
@@ -112,34 +102,47 @@ function holdPageScroll(): () => void {
   };
 }
 
-export function openPicker(google: GoogleNamespace, settings: PickerSettings, token: string, words: PickerWords): OpenPicker {
-  const { picker } = google;
-  const releaseScroll = holdPageScroll();
+interface PickerAnswer {
+  picked: Promise<DriveItem[] | null>;
+  settle(items: DriveItem[] | null): void;
+  fail(error: unknown): void;
+}
+
+function pickerAnswer(release: () => void): PickerAnswer {
   let resolvePicked: (items: DriveItem[] | null) => void = () => undefined;
   let rejectPicked: (error: unknown) => void = () => undefined;
   const picked = new Promise<DriveItem[] | null>((resolve, reject) => {
     resolvePicked = resolve;
     rejectPicked = reject;
   });
-  const settle = (items: DriveItem[] | null) => {
-    releaseScroll();
-    resolvePicked(items);
+  return {
+    picked,
+    settle: (items) => {
+      release();
+      resolvePicked(items);
+    },
+    fail: (error) => {
+      release();
+      rejectPicked(error);
+    },
   };
-  const fail = (error: unknown) => {
-    releaseScroll();
-    rejectPicked(error);
-  };
-  const answer = (response: PickerResponse) => {
+}
+
+function answerFrom(picker: PickerNamespace, answer: PickerAnswer): (response: PickerResponse) => void {
+  return (response) => {
     const action = response[picker.Response.ACTION];
     if (action === picker.Action.PICKED) {
       try {
-        settle(pickedItems(picker, response));
+        answer.settle(pickedItems(picker, response));
       } catch (error) {
-        fail(error);
+        answer.fail(error);
       }
-    } else if (action === picker.Action.CANCEL) settle(null);
-    else if (action === picker.Action.ERROR) fail(new GooglePickerError("The Google Picker failed"));
+    } else if (action === picker.Action.CANCEL) answer.settle(null);
+    else if (action === picker.Action.ERROR) answer.fail(new GooglePickerError("The Google Picker failed"));
   };
+}
+
+function pickerBuilder(picker: PickerNamespace, settings: PickerSettings, token: string, words: PickerWords, within: PickerPlace | null): PickerBuilder {
   const builder = new picker.PickerBuilder()
     .setAppId(settings.app_id)
     .setDeveloperKey(settings.api_key)
@@ -148,19 +151,26 @@ export function openPicker(google: GoogleNamespace, settings: PickerSettings, to
     .setTitle(words.title)
     .setSelectableMimeTypes(PICKABLE_TYPES.join(","))
     .enableFeature(picker.Feature.MULTISELECT_ENABLED);
-  for (const view of driveViews(picker, words)) builder.addView(view);
+  for (const view of driveViews(picker, words, within)) builder.addView(view);
+  return builder;
+}
+
+export function openPicker(google: GoogleNamespace, settings: PickerSettings, token: string, words: PickerWords, within: PickerPlace | null = null): OpenPicker {
+  const { picker } = google;
+  const releaseScroll = holdPageScroll();
+  const answer = pickerAnswer(releaseScroll);
   let shown: ShownPicker;
   try {
-    shown = builder.setCallback(answer).build();
+    shown = pickerBuilder(picker, settings, token, words, within).setCallback(answerFrom(picker, answer)).build();
     shown.setVisible(true);
   } catch (error) {
     releaseScroll();
     throw error;
   }
   return {
-    picked,
+    picked: answer.picked,
     close: () => {
-      settle(null);
+      answer.settle(null);
       shown.setVisible(false);
       shown.dispose();
     },

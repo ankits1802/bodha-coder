@@ -676,9 +676,10 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
 
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
-2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Google Drive**
-   when it is set up (open a Drive folder and select its notes; they are listed as the folder "Google Drive", as
-   described under [Uploading notes](#uploading-notes)). Each folder is
+2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Choose from
+   Google Drive** when it is set up (pick Drive folders or notes; a folder's notes are listed under its own folders,
+   as with Choose folder, and notes picked one by one as the folder "Google Drive", as described under
+   [Uploading notes](#uploading-notes)). Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
    billed only outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
@@ -1058,16 +1059,22 @@ upload**) to be taken there with the files.
    files are added; Bodha turns a Word note into a PDF and keeps the original, which note review offers
    as **Original Word file**. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
-   When your practice has Google Drive set up, **Google Drive** sits beside **Choose files**: sign in to Google
-   in the window that opens, allow Bodha to open the files you pick, then open the folder that holds the notes
-   under **My Drive**, **Shared with me** or **Shared drives** and select them (several at once; a folder itself
-   cannot be picked, because Google gives Bodha only the files you select) and choose **Select**. Every file in a
-   folder is listed, and only PDF, Word and Google Docs files can be selected; the rest are greyed out. Bodha
-   fetches them in your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word
-   file, and adds them as if you had chosen them; files over the upload limit are skipped with the reason, and a
-   file Google would not give is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
-   those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
-   Drive** again.
+   When your practice has Google Drive set up, **Connect Google Drive** sits beside **Choose files**. Press it once:
+   sign in to Google in the window that opens and allow Bodha to open the files you pick. Bodha remembers the
+   connection for you in this practice and shows **Connected as** your Google email, with **Disconnect** to end it.
+   From then on the button reads **Choose from Google Drive** and opens your Drive directly. Under **My Drive**,
+   **Shared with me** or **Shared drives**, select notes or whole folders (several at once) and choose **Select**.
+   Only PDF, Word and Google Docs files and folders can be selected; the rest are greyed out. A picked folder is read
+   with every folder inside it ("Listing 1,240 files…"), and each picked folder shows how many files it held, with
+   **Open folder** to go back into it. When Google will not list a folder, or lists nothing, it reads **Open the
+   folder and select its files**: press **Open folder** and select the notes inside it. Bodha fetches the notes in
+   your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word file, and adds them
+   as if you had chosen them; files over the upload limit are skipped with the reason, a Google Docs file over
+   Google's 10 MB export limit is named, and a file Google would not give is named. A long pick does not stop after
+   an hour. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick those
+   files again. **Connect Google Drive again.** means Google ended the connection (you removed Bodha's access in
+   your Google account, or did not use it for six months): connect again. Cancelling changes nothing; if the Google
+   window does not appear, allow pop-ups for this site and press the button again.
 2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. Page one comes first; what page one leaves out is taken from a later page
    only when the page labels it (such as `Date of service:` or `Place of service:`), gives an NPI, or names one

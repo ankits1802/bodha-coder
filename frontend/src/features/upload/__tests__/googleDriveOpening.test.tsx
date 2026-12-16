@@ -1,11 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mintDriveToken } from "@/lib/api/drive";
 import { reportError } from "@/lib/errorReports/client";
 import { GoogleScriptError, loadGoogle } from "@/lib/googleDrive/googleScripts";
+import { UPLOAD_TEXT } from "../strings";
 import { PDF, PICKER, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, driveButton, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+import { serveDrive } from "./googleDriveServer";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/api/drive");
 
 const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
 const SECOND_NOTE = "2026-10-09 - SYNTHETIC PATIENT - 99308.pdf";
@@ -24,6 +28,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.mocked(reportError).mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  serveDrive();
 });
 
 afterEach(() => {
@@ -99,7 +104,7 @@ describe("opening Google Drive", () => {
     await waitFor(() => expect(google.builders[1]?.shown).toBe(true));
     expect(google.builders[0]?.disposed).toBe(true);
     expect(google.builders[1]?.disposed).toBe(false);
-    expect(google.tokenConfigs).toHaveLength(2);
+    expect(mintDriveToken).toHaveBeenCalledTimes(1);
 
     google.builders[0]?.answer(pickedDocs({ id: "pdf-2", name: SECOND_NOTE, mimeType: PDF }));
     google.builders[1]?.answer(pickedDocs({ id: "pdf-1", name: NOTE, mimeType: PDF }));
@@ -111,10 +116,11 @@ describe("opening Google Drive", () => {
   });
 
   it("says so when the Google window cannot open, and reports the error's type", async () => {
-    installGoogle({ picked: pickedDocs(), token: { error: "popup_failed_to_open" } });
+    serveDrive({ connected: false });
+    installGoogle({ picked: pickedDocs(), code: { error: "popup_failed_to_open" } });
     render(<Harness picker={PICKER} onFiles={vi.fn()} />);
 
-    await pressDrive();
+    await pressDrive(UPLOAD_TEXT.drive.connect);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The Google window could not open. Allow pop-ups for this site and try again.");
     expect(reportedNames()).toEqual(["GoogleDrive GoogleWindowError"]);
