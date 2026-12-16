@@ -86,6 +86,25 @@ blank, and the page says consumer accounts support only the claims marked there)
 accounts could end Microsoft sign-in for all of them. The app registration's optional claims `email` and
 `xms_edov` are in DEPLOY.md, and OPERATIONS.md says what to check when the message appears.
 
+### Free and disposable email domains
+
+A domain claim verified by a link to `admin@` (or the other admin mailboxes) of the domain offers joins and routes
+the domain's sign-in to single sign-on, so a domain whose admin mailboxes anyone can open must not be claimable.
+The hand list `PUBLIC_EMAIL_DOMAINS` held about 55 services. `services.email_domains` now also reads a vendored
+copy of [microlinkhq/free-email-domains](https://github.com/microlinkhq/free-email-domains) (MIT; 34,629 free and
+disposable services at commit `711d31d9`, with its licence beside it), checked against its manifest's SHA-256
+when first read. A domain is public when it or any domain it belongs to is on either list: it cannot be claimed,
+offers no join, never routes to single sign-on and cannot be allowed whole for email intake. An existing claim
+of such a domain stays in the table but does nothing, because joins and routing check the same lists when used.
+`tools/vendor_free_email_domains.py` rebuilds the copy from a downloaded `domains.json` and `LICENSE.md`,
+refusing any entry that is not a lower-case domain.
+
+Requiring a DNS TXT record before a claim may route sign-in or offer joins was considered and not done now. It
+would take the mailbox route away from practices without access to their DNS, and keeping today's mailbox-verified
+claims working until re-verified needs a new column and a re-verification flow. With both lists refused, the
+mailbox route remains for domains whose admin mailboxes belong to the domain's owner; a service missing from both
+lists is the remaining case, and the list is refreshed from upstream as it grows.
+
 ## Consequences
 
 - Nobody opens the docs page on a deployed site; a developer runs the API with `APP_ENVIRONMENT=development` or
@@ -96,6 +115,7 @@ accounts could end Microsoft sign-in for all of them. The app registration's opt
 
 Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
 `backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`, `two_step.py`, `auth.py`,
-`practice_switch.py`, `backend/app/api/routes/organizations.py`, `backend/app/adapters/oidc_providers.py`.
+`practice_switch.py`, `backend/app/api/routes/organizations.py`, `backend/app/adapters/oidc_providers.py`, `backend/app/services/email_domains.py` and its data in
+`backend/app/services/data/`, `tools/vendor_free_email_domains.py`.
 Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`,
-`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`.
+`test_organization_admin_two_step.py`, `test_session_bound_tokens.py`, `test_oidc_id_tokens.py`, `backend/tests/services/test_email_domains.py`.

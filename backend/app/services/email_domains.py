@@ -1,16 +1,21 @@
 from __future__ import annotations
 
 import re
+from functools import cache
+from pathlib import Path
 
+from app.codes.artefacts import read_manifest, verified_bytes
 from app.core.errors import Invalid
 
 __all__ = [
     "ADMIN_MAILBOXES",
+    "DOMAIN_LIST",
     "PUBLIC_EMAIL_DOMAINS",
     "claimable_domain",
     "domain_of",
     "is_public_domain",
     "normal_domain",
+    "public_domains",
 ]
 
 ADMIN_MAILBOXES = ("admin", "administrator", "hostmaster", "postmaster", "webmaster")
@@ -76,6 +81,14 @@ LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 TOP_LABEL = r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])"
 DOMAIN_PATTERN = re.compile(rf"^(?=.{{4,253}}$)(?:{LABEL}\.)+{TOP_LABEL}$")
 NOT_A_DOMAIN = "enter a domain such as example.com"
+DOMAIN_LIST = Path(__file__).resolve().parent / "data" / "free_email_domains.meta.json"
+DOMAIN_LIST_ARTEFACT = "free_email_domains.txt"
+DOMAIN_LIST_LICENSE = "free_email_domains.LICENSE.md"
+LIST_CHANGED = "the free email domain list does not match its manifest"
+
+
+class DomainListCorrupt(RuntimeError):
+    pass
 
 
 def normal_domain(text: str) -> str:
@@ -85,8 +98,19 @@ def normal_domain(text: str) -> str:
     return found
 
 
+@cache
+def public_domains() -> frozenset[str]:
+    manifest = read_manifest(DOMAIN_LIST)
+    raw = verified_bytes(
+        DOMAIN_LIST.parent / manifest["artefact"], manifest["artefactSha256"], DomainListCorrupt, LIST_CHANGED
+    )
+    return PUBLIC_EMAIL_DOMAINS | frozenset(raw.decode("utf-8").split())
+
+
 def is_public_domain(domain: str) -> bool:
-    return any(domain == public or domain.endswith(f".{public}") for public in PUBLIC_EMAIL_DOMAINS)
+    labels = domain.split(".")
+    listed = public_domains()
+    return any(".".join(labels[start:]) in listed for start in range(len(labels) - 1))
 
 
 def claimable_domain(text: str) -> str:

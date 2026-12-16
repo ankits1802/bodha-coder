@@ -506,6 +506,23 @@ token does not vouch for the address ([0140](decisions/0140-security-audit-fixes
   person verifies it with Yahoo or signs in with a password.
 - Google: the person verifies the address with Google or signs in with a password.
 
+## Refresh the free email domain list
+
+Domain claims, domain joins, single sign-on routing and email intake treat a domain as a public email service
+when it, or a domain it belongs to, is on `PUBLIC_EMAIL_DOMAINS` or on the vendored list
+`backend/app/services/data/free_email_domains.txt` (free and disposable services from
+[microlinkhq/free-email-domains](https://github.com/microlinkhq/free-email-domains), MIT,
+[0140](decisions/0140-security-audit-fixes.md)). To refresh it, download `domains.json` and `LICENSE.md` of one
+commit into a new empty folder and, from the repository root, run
+
+```
+backend/.venv/Scripts/python.exe tools/vendor_free_email_domains.py <folder>/domains.json <folder>/LICENSE.md --commit <sha> --retrieved-on <YYYY-MM-DD>
+```
+
+It refuses an entry that is not a lower-case domain, and rewrites the list, its licence and
+`free_email_domains.meta.json`. A practice whose own domain is listed cannot claim it; ask upstream to add the
+domain to its allowlist, then refresh.
+
 ## Single sign-on: set up and recover
 
 Bodha support never configures a customer's single sign-on and never signs in for them

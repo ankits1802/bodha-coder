@@ -44,6 +44,7 @@ include = ["app*"]
 [tool.setuptools.package-data]
 "app" = ["release_notes/*.txt"]
 "app.codes" = ["data/*"]
+"app.services" = ["data/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
