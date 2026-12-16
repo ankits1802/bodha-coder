@@ -108,6 +108,10 @@ and Z23, could not be approved.
   minutes (45 plus 15) instead of 65. The level read by time, the level tables and gaps, the telehealth and
   visit-type recoding and the prolonged check all take the date. The review-round doubt sample
   (`level_doubt`) still reads the CPT 2024 times; it only orders notes for sampling.
+- **The E/M prompt.** The model caps the level Bodha supports, so the E/M task (`PROMPT_VERSION` 2026.12.7) now
+  says that for a dateOfService before 2024-01-01 the CPT 2023 times replace the table's, and that 99418 with
+  99306 starts at 60 minutes. Both lines are rendered from the codes tables. Notes read with an earlier prompt keep
+  their reading until they are read again.
 
 ## Amends
 
