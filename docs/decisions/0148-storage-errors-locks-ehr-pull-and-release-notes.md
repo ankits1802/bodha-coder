@@ -39,6 +39,11 @@ too long, or left patient documents behind:
 - **The watched folder's history.** Every minute the intake poll listed every key under each practice's inbox,
   `processed/` and `rejected/` included, which hold every file intake ever kept or refused, and then dropped those
   keys. The listing grew with the practice's history, page after page of S3 requests each minute.
+- **Emails kept after a purge.** Email intake keeps each raw message, attachments included, at
+  `ses-retained/<message id>` in the documents bucket ([0046](0046-email-intake.md)), outside the practice's
+  `practices/<practice>/` folder. A purge deleted that folder and the `intake_messages` rows, the only record
+  of which practice a message came for, and left the messages: patient notes kept for good with nothing to find
+  them by.
 - **Note PDFs in the browser cache.** "Open PDF" (note review and the provider's request page) opens a signed S3
   link in a new tab. S3 sent no `Cache-Control`, so the browser could keep the PDF and show it again from its cache
   after the link expired and the person signed out, on a shared computer. Every PDF the API serves itself is
@@ -140,6 +145,20 @@ too long, or left patient documents behind:
   the work waiting, not the practice's history. Loose files at the inbox's top are still found and refused with
   the layout reason.
 
+### A purge deletes the emails it kept for the practice
+
+- Before `bodha_purge_practice` deletes the rows, `retention.purge_practice` deletes `ses-retained/<message id>`
+  for every message an `intake_messages` row of the practice names, unless a row of another practice names it
+  too; that practice's own purge deletes it later. A row with no practice (mail to an unknown address) keeps
+  nothing. The purge records the count in `practice purged`.
+- The delete runs inside the purge, after the access log archive is written and before the rows go, so a delete
+  that fails stops the purge with every row still there, and HQ can purge again; deleting a key twice is
+  harmless. Deleting after the commit, as the practice's own folder is, would lose the only record of which
+  messages to delete when S3 failed.
+- This keeps the retention rules of [0038](0038-seven-year-retention-and-tamper-evidence.md): a purge runs only
+  2557 days after closing, and in the versioned, Object Lock bucket a delete adds a delete marker; each version
+  stays until its lock ends and the lifecycle rule removes it, as for the practice's other files.
+
 ### Note links tell the browser to keep no copy
 
 - `S3ObjectStore.signed_url` asks S3 to answer `Cache-Control: no-store, private` (`ResponseCacheControl`) beside
@@ -157,14 +176,15 @@ too long, or left patient documents behind:
 - Each reader gets one daily summary a day, across deploys and errors partway; the HQ Activity page shows who got it.
 - A practice's intake poll lists the files waiting in its inbox, however many files it kept or refused before.
 - The browser keeps no copy of a note PDF opened from a signed link.
+- A purged practice leaves no email it received behind, beyond the versions the bucket's lock and lifecycle keep.
 - A bulk audit project's close and a practice rule change at the same moment wait for each other in one order.
 
 Code: `backend/app/services/release_notes.py`, `backend/app/services/mail_ledger.py`, `backend/app/services/digests.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
 `backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`,
 `backend/app/services/ehr_pull.py`, `backend/app/adapters/object_listing.py`, `backend/app/services/intake_inbox.py`,
-`backend/app/services/intake_arrivals.py`.
+`backend/app/services/intake_arrivals.py`, `backend/app/services/retention.py`, `backend/app/services/intake_mail.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
 `backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`,
 `backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`, `backend/tests/api/test_digest_delivery.py`,
-`backend/tests/adapters/test_object_listing.py`.
+`backend/tests/adapters/test_object_listing.py`, `backend/tests/api/test_purge_kept_mail.py`.

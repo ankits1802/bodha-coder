@@ -30,6 +30,7 @@ __all__ = [
     "local_part_at",
     "read_envelope",
     "read_mail",
+    "retained_mail_key",
     "sender_allowed",
     "sender_pattern",
     "probe_reference",
@@ -52,6 +53,10 @@ DOMAIN_KIND = "domain"
 NOT_A_SENDER = "enter an email address such as scans@example.com or a domain such as example.com"
 
 
+def retained_mail_key(message_id: str) -> str:
+    return f"{RETAINED_PREFIX}{message_id}"
+
+
 @dataclass(frozen=True)
 class Envelope:
     message_id: str
@@ -69,7 +74,7 @@ class Envelope:
 
     @property
     def retained_key(self) -> str:
-        return f"{RETAINED_PREFIX}{self.message_id}"
+        return retained_mail_key(self.message_id)
 
     def passed(self, *names: str) -> bool:
         return all(self.verdicts.get(name) == PASS for name in names)
