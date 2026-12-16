@@ -89,14 +89,9 @@ def state_of(
     acks: Sequence[ClaimAck],
     now: datetime,
 ) -> ClaimState:
-    if delivery is None:
-        stale = submission.created_at < now - STALE_SENDING
-        return ClaimState(
-            FAILED if stale else SENDING, submission.created_at, submission.id, (NOT_DELIVERED,) if stale else ()
-        )
-    if delivery.outcome == "failed":
-        reason = {"code": "delivery", "text": delivery.error or NOT_DELIVERED["text"]}
-        return ClaimState(FAILED, delivery.created_at, submission.id, (reason,))
+    delivered = delivery is not None and delivery.outcome != "failed"
+    if not delivered and not acks:
+        return _undelivered(submission, delivery, now)
     ordered = sorted(acks, key=lambda ack: ack.created_at)
     rejected = [ack for ack in ordered if ack.outcome == REJECTED]
     if rejected:
@@ -104,7 +99,17 @@ def state_of(
     claim_level = [ack for ack in ordered if ack.level == "claim" and ack.item_id == item.id]
     if claim_level and claim_level[-1].outcome == ACCEPTED:
         return ClaimState(ACCEPTED, claim_level[-1].created_at, submission.id, tuple(claim_level[-1].reasons))
-    return ClaimState(SENT, delivery.created_at, submission.id)
+    return ClaimState(SENT, delivery.created_at if delivery and delivered else submission.created_at, submission.id)
+
+
+def _undelivered(submission: ClaimSubmission, delivery: ClaimDelivery | None, now: datetime) -> ClaimState:
+    if delivery is not None:
+        reason = {"code": "delivery", "text": delivery.error or NOT_DELIVERED["text"]}
+        return ClaimState(FAILED, delivery.created_at, submission.id, (reason,))
+    stale = submission.created_at < now - STALE_SENDING
+    return ClaimState(
+        FAILED if stale else SENDING, submission.created_at, submission.id, (NOT_DELIVERED,) if stale else ()
+    )
 
 
 async def latest_deliveries(db: AsyncSession, submission_ids: set[str]) -> dict[str, ClaimDelivery]:

@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import select
 
+from app.adapters.sftp import LinkRefused
 from app.core.db import SessionFactory
 from app.models import ClaimAck, ClaimAckFile
 from tests.acknowledgments import ACCEPTED_CLAIM, REJECTED_CLAIM, ack_277, ack_999
@@ -104,6 +105,29 @@ async def test_a_file_that_is_not_an_acknowledgment_is_kept_but_never_read_again
     assert [(item.kind, item.source, item.practice_id) for item in files] == [("unreadable", "sftp", practice.id)]
     assert harness.store.objects[files[0].file_key] == b"Weekly summary of files received"
     assert await poll(harness) == 0
+
+
+async def test_a_file_the_clearinghouse_answered_for_is_not_offered_again_after_its_upload_failed(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id = await ready_claim(harness, icd_catalog)
+
+    async def arrives_then_times_out(target, folder, name, data):
+        harness.link.uploads.append((folder, name, data))
+        raise LinkRefused("the clearinghouse did not answer in time")
+
+    monkeypatch.setattr(harness.link, "upload", arrives_then_times_out)
+    assert (await harness.client.post(SEND, headers=practice.admin, json={})).status_code == 503
+    assert (await billing_row(harness, practice, note_id))["claim"]["status"] == "failed"
+    harness.link.inbound["SUB123_999_0001.txt"] = ack_999(1, accepted=True)
+
+    assert await poll(harness) == 1
+
+    row = await billing_row(harness, practice, note_id)
+    assert (row["claim"]["status"], row["claim"]["reasons"]) == ("sent", [])
+    again = await harness.client.post(SEND, headers=practice.admin, json={"note_ids": [note_id]})
+    assert again.status_code == 422
+    assert len(harness.link.uploads) == 1
 
 
 async def test_a_response_for_an_unknown_file_is_kept_unlinked(harness, icd_catalog):
