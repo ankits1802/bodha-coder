@@ -27,12 +27,14 @@ class ProjectRule(View):
     hits: int
     unchecked: int
     part_of: list[str]
+    practice_rule_id: str | None
 
 
 class ProjectRules(View):
     rules: list[ProjectRule]
     approved: int
     proposed: int
+    pending: bool
 
 
 class UnmappedPart(View):

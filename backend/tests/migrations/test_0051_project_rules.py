@@ -16,24 +16,24 @@ PURGE_BODY = (
 )
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0051", VERSIONS / "0051_project_rules.py")
+def _migration(name: str = "0051_project_rules.py"):
+    spec = importlib.util.spec_from_file_location(f"migration_{name[:4]}", VERSIONS / name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def test_0051_follows_0050_and_its_tables_are_the_models():
-    module = _migration()
+def test_0051_follows_0050_and_its_tables_are_the_models_before_0052():
+    module, later = _migration(), _migration("0052_practice_rules.py")
     assert (module.revision, module.down_revision) == ("0051", "0050")
-    assert (module.STATUSES, module.KIND_LENGTH, module.SOURCE_LENGTH, module.MODEL_LENGTH) == (
+    assert (module.STATUSES + later.ADDED_STATUSES, module.KIND_LENGTH, module.SOURCE_LENGTH, module.MODEL_LENGTH) == (
         RULE_STATUSES,
         RULE_KIND_LENGTH,
         RULE_SOURCE_LENGTH,
         RULE_MODEL_LENGTH,
     )
     rules = set(Base.metadata.tables[module.RULES].columns.keys())
-    assert rules == set(module.RULE_WRITTEN_ONCE) | set(module.RULE_UPDATES)
+    assert rules == set(module.RULE_WRITTEN_ONCE) | set(module.RULE_UPDATES) | set(later.COPY_COLUMNS)
     hits = {"id", "created_at", "practice_id", "project_id", "rule_id", "note_id"}
     assert set(Base.metadata.tables[module.HITS].columns.keys()) == hits
     drafts = {

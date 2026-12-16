@@ -8,6 +8,8 @@ from app.ai.contracts import ReviewReport
 from tests.builders import Harness, Practice, marisol_report
 from tests.fakes import FakeModelClient
 
+PRACTICE_RULES = "/api/practice/rules"
+
 
 def rules_path(project: str) -> str:
     return f"/api/audits/{project}/rules"
@@ -30,6 +32,15 @@ async def drafted(
 ) -> dict[str, Any]:
     model.answers.append(json.dumps({"rules": rules, "unmapped": unmapped or []}))
     answer = await harness.client.post(f"{rules_path(project)}/draft", headers=practice.admin, json={"text": text})
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+async def practice_drafted(
+    harness: Harness, practice: Practice, model: FakeModelClient, text: str, *, rules: list[dict[str, Any]]
+) -> dict[str, Any]:
+    model.answers.append(json.dumps({"rules": rules, "unmapped": []}))
+    answer = await harness.client.post(f"{PRACTICE_RULES}/draft", headers=practice.admin, json={"text": text})
     assert answer.status_code == 200, answer.text
     return answer.json()
 
