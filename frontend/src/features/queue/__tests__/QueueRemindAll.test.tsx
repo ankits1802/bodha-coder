@@ -85,7 +85,7 @@ describe("waiting on the provider", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(getQueue).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "waiting_on_provider", long_wait: true }));
+    expect(getQueue).toHaveBeenLastCalledWith(expect.objectContaining({ reason: "waiting_on_provider", long_wait: true }), "");
     expect(screen.getByRole("combobox", { name: "Asked" })).toHaveTextContent("More than 2 days");
   });
 
@@ -96,7 +96,7 @@ describe("waiting on the provider", () => {
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
     expect(screen.queryByRole("combobox", { name: "Asked" })).not.toBeInTheDocument();
-    expect(getQueue).toHaveBeenLastCalledWith(expect.objectContaining({ long_wait: undefined }));
+    expect(getQueue).toHaveBeenLastCalledWith(expect.objectContaining({ long_wait: undefined }), "");
   });
 
   it("reminds every selected note at once and says how many were skipped", async () => {

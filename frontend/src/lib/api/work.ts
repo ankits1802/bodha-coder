@@ -5,6 +5,7 @@ import type {
   QueueBatch,
   QueueFolderQuery,
   QueueFolders,
+  QueueListQuery,
   QueuePage,
   QueueQuery,
   QueueViewBody,
@@ -22,16 +23,20 @@ export function getTodayFigures(): Promise<TodayFigures> {
   return request<TodayFigures>("/api/today/figures");
 }
 
-export function getQueue(query: QueueQuery): Promise<QueuePage> {
-  return request<QueuePage>("/api/notes", { query: { ...query } });
+function listing<T>(path: string, query: QueueQuery | QueueFolderQuery, search: string): Promise<T> {
+  return search ? request<T>(`${path}/search`, { body: { ...query, search } }) : request<T>(path, { query: { ...query } });
 }
 
-export function getQueueBatches(query: Omit<QueueQuery, "batch" | "offset">): Promise<QueueBatch[]> {
-  return request<QueueBatch[]>("/api/notes/batches", { query: { ...query } });
+export function getQueue(query: QueueQuery, search = ""): Promise<QueuePage> {
+  return listing<QueuePage>("/api/notes", query, search);
 }
 
-export function getQueueFolders(query: QueueFolderQuery): Promise<QueueFolders> {
-  return request<QueueFolders>("/api/notes/folders", { query: { ...query } });
+export function getQueueBatches(query: QueueListQuery, search = ""): Promise<QueueBatch[]> {
+  return listing<QueueBatch[]>("/api/notes/batches", query, search);
+}
+
+export function getQueueFolders(query: QueueFolderQuery, search = ""): Promise<QueueFolders> {
+  return listing<QueueFolders>("/api/notes/folders", query, search);
 }
 
 export function getCompliance(): Promise<ComplianceList> {

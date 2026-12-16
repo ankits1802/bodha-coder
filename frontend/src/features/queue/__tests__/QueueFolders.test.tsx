@@ -71,13 +71,13 @@ describe("the queue in visit months", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ by: undefined }));
+    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ by: undefined }), "");
     expect(screen.getByRole("combobox", { name: "Group by" })).toHaveTextContent("Visit month");
     expect(toggle("November 2026")).toHaveAttribute("aria-expanded", "true");
     expect(toggle("November 2026")).toHaveTextContent("10 notes · 8 ready · 1 reading · 1 couldn't read");
     expect(toggle("October 2026")).toHaveAttribute("aria-expanded", "false");
     expect(toggle("October 2026")).toHaveTextContent("3 notes · 3 reading");
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }), "");
     expect(getQueue).not.toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-10" }));
     expect(screen.getByText("13 notes in 2 months")).toBeInTheDocument();
   });
@@ -92,14 +92,14 @@ describe("the queue in visit months", () => {
   it("opens the month the address names, as the back link from a note does", async () => {
     search.value = "folder=2026-10";
     render(<QueueScreen />);
-    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-10" })));
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-10" }), ""));
     expect(toggle("October 2026")).toHaveAttribute("aria-expanded", "true");
     expect(toggle("November 2026")).toHaveAttribute("aria-expanded", "false");
   });
   it("opens the newest month when the month the address names is not listed", async () => {
     search.value = "folder=2025-01";
     render(<QueueScreen />);
-    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" })));
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }), ""));
     expect(getQueue).not.toHaveBeenCalledWith(expect.objectContaining({ folder: "2025-01" }));
     expect(toggle("November 2026")).toHaveAttribute("aria-expanded", "true");
   });

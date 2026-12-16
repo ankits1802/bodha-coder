@@ -56,16 +56,17 @@ function rowsQuery(filters: QueueFilters, open: OpenBatch): QueueQuery {
 }
 
 export function useQueueSections(filters: QueueFilters): QueueSections {
-  const batches = useRemote(`queue-batches:${JSON.stringify(filters.listQuery)}`, () => getQueueBatches(filters.listQuery));
+  const tag = filters.searchTag;
+  const batches = useRemote(`queue-batches:${JSON.stringify(filters.listQuery)}${tag}`, () => getQueueBatches(filters.listQuery, filters.search));
   const kind = filters.grouping === "upload" ? null : filters.grouping;
   const asked = kind ? folderQuery(filters, kind) : null;
-  const folders = useRemote(asked ? `queue-folders:${JSON.stringify(asked)}` : null, () => getQueueFolders(asked ?? {}));
+  const folders = useRemote(asked ? `queue-folders:${JSON.stringify(asked)}${tag}` : null, () => getQueueFolders(asked ?? {}, filters.search));
   const [foldedId, setFoldedId] = useState<string | null>(null);
   const state = sectionsOf(filters, batches.state, folders.state);
   const list = state.status === "success" ? state.data : [];
   const open = state.status === "success" ? openSection(filters, list, batches.state) : NOTHING_OPEN;
   const query = rowsQuery(filters, open);
-  const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}` : null, () => getQueue(query));
+  const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}${tag}` : null, () => getQueue(query, filters.search));
   const shown = rows.state.status === "success" ? rows.state.data : null;
   const stepBack = shown && shown.items.length === 0 ? lastPageOffset(shown.total, shown.page_size) : filters.offset;
   const { offset, update } = filters;

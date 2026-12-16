@@ -84,8 +84,8 @@ describe("the provider lane split", () => {
     render(<QueueScreen />);
     const lanes = await screen.findByRole("radiogroup", { name: "Show notes" });
     expect(within(lanes).getByRole("radio", { name: /^Waiting on provider/ })).toHaveAttribute("aria-checked", "true");
-    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "provider", reason: "waiting_on_provider" })));
-    expect(getQueueBatches).toHaveBeenCalledWith(expect.objectContaining({ lane: "provider", reason: "waiting_on_provider" }));
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "provider", reason: "waiting_on_provider" }), ""));
+    expect(getQueueBatches).toHaveBeenCalledWith(expect.objectContaining({ lane: "provider", reason: "waiting_on_provider" }), "");
     fireEvent.click(within(lanes).getByRole("radio", { name: /^Needs a coder/ }));
     expect(router.replace).toHaveBeenLastCalledWith("/queue?lane=coder", { scroll: false });
   });
@@ -106,7 +106,7 @@ describe("sorting by dollar impact", () => {
     expect(await screen.findByText(/\$42\.11/)).toBeInTheDocument();
     expect(screen.getByText("10 notes")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent("Dollar impact");
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ sort: "impact" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ sort: "impact" }), "");
   });
 });
 

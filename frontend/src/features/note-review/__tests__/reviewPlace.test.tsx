@@ -4,6 +4,7 @@ import { urlFor } from "@/lib/api/client";
 import type { QueuePage, QueueRow } from "@/lib/api/types";
 import { getQueue } from "@/lib/api/work";
 import { QUEUE_PATH } from "@/lib/paths";
+import { holdQueueSearch } from "@/lib/queueSearch";
 import { forgetReviewOrder, leaveReviewOrder, nextStepAfter, parseScope, reviewOrder, scopeQuery, useNeighbours } from "../useNoteData";
 import { useReviewNavigation } from "../useReviewNavigation";
 
@@ -45,6 +46,7 @@ describe("the place in the queue a note was opened from", () => {
 
     expect(getQueue).toHaveBeenCalledWith(
       expect.objectContaining({ lane: "coder", folder: "2026-11", assigned: "me", provider_id: "provider-2", sort: "impact", offset: 50 }),
+      "",
     );
   });
 
@@ -78,4 +80,34 @@ describe("the place in the queue a note was opened from", () => {
     expect(leaveReviewOrder).toHaveBeenCalledWith("note-52", PAGE_TWO);
     expect(router.push).toHaveBeenCalledWith("/queue?lane=coder&folders=month&folder=2026-11&provider_id=provider-2&assigned=me&sort=impact&offset=50");
   });
+
+describe("a note opened from a searched queue", () => {
+  const SEARCHED = parseScope(new URLSearchParams("lane=coder&folders=month&folder=2026-11&searched=1"));
+  const PLAIN = parseScope(new URLSearchParams("lane=coder&folders=month&folder=2026-11"));
+
+  afterEach(() => {
+    holdQueueSearch("");
+    forgetReviewOrder(SEARCHED);
+    forgetReviewOrder(PLAIN);
+  });
+
+  it("asks for its order with the text the tab holds, which never enters an address", async () => {
+    vi.mocked(getQueue).mockResolvedValue(order(notes(1, 3)));
+    holdQueueSearch("Reyes");
+
+    await reviewOrder(SEARCHED);
+    await reviewOrder(PLAIN);
+
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "coder", folder: "2026-11" }), "Reyes");
+    expect(getQueue).toHaveBeenLastCalledWith(expect.objectContaining({ lane: "coder", folder: "2026-11" }), "");
+    expect(urlFor(QUEUE_PATH, scopeQuery(SEARCHED))).not.toContain("Reyes");
+  });
+
+  it("goes back to the queue without the search mark", () => {
+    vi.mocked(getQueue).mockResolvedValue(order(notes(1, 3)));
+    const { result } = renderHook(() => useReviewNavigation("note-2", SEARCHED));
+
+    expect(result.current.backHref).toBe("/queue?lane=coder&folders=month&folder=2026-11");
+  });
+});
 });

@@ -96,7 +96,7 @@ describe("the grouping the queue remembers", () => {
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
     expect(router.replace).not.toHaveBeenCalled();
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }), "");
     expect(window.localStorage.getItem(SAVED)).toBe("folders=month");
   });
 

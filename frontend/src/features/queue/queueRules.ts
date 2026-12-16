@@ -3,6 +3,7 @@ import { urlFor } from "@/lib/api/client";
 import type { Lane, LaneReason, QueueRow, User } from "@/lib/api/types";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM, notePath } from "@/lib/paths";
 import { placeParams, unpaged, type QueuePlace } from "@/lib/queuePlace";
+import { SEARCHED, SEARCHED_PARAM } from "@/lib/queueSearch";
 import { canDo, type Action } from "@/lib/roles";
 import type { QueueSection } from "./queueSections";
 import type { QueueFilters, QueueGrouping } from "./useQueueFilters";
@@ -20,6 +21,7 @@ export interface NoteLinkScope {
   section?: string | null;
   batch?: string;
   place?: QueuePlace;
+  searched?: boolean;
 }
 
 export interface NextNote {
@@ -62,12 +64,13 @@ function sectionParams(scope: NoteLinkScope): Record<string, string | undefined>
 
 export function noteHref(noteId: string, scope: NoteLinkScope = {}): string {
   const place = scope.place ? placeParams(scope.place) : {};
-  return urlFor(notePath(noteId), { lane: scope.lane, reason: scope.reason, [PROJECT_PARAM]: scope.project || undefined, ...sectionParams(scope), ...place });
+  const searched = scope.searched ? SEARCHED : undefined;
+  return urlFor(notePath(noteId), { lane: scope.lane, reason: scope.reason, [PROJECT_PARAM]: scope.project || undefined, ...sectionParams(scope), ...place, [SEARCHED_PARAM]: searched });
 }
 
 export function noteScopeOf(filters: QueueFilters, onPage: boolean): NoteLinkScope {
   const place = onPage ? filters.place : unpaged(filters.place);
-  return { lane: filters.lane, reason: filters.reason, project: filters.projectId, grouping: filters.grouping, batch: filters.batchId, place };
+  return { lane: filters.lane, reason: filters.reason, project: filters.projectId, grouping: filters.grouping, batch: filters.batchId, place, searched: filters.search !== "" };
 }
 
 export function nextToReview(rows: readonly QueueRow[], openId: string | null, sections: readonly QueueSection[]): NextNote | null {

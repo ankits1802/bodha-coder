@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchHq } from "@/lib/api/hq";
 import { getAccessLog } from "@/lib/api/practice";
 import { searchNotes } from "@/lib/api/search";
+import { getQueue, getQueueBatches, getQueueFolders } from "@/lib/api/work";
 
 const NAME = "Marisol Reyes";
 const BORN = "1959-03-02";
@@ -30,9 +31,18 @@ describe("text a person types to find a patient", () => {
     ["the search palette", () => searchNotes(NAME), "/api/search", { q: NAME }],
     ["HQ's search", () => searchHq(NAME), "/api/hq/search", { q: NAME }],
     ["the access log", () => getAccessLog(LOG_FILTERS, 200), "/api/access-log/search", { ...LOG_FILTERS, offset: 200 }],
+    ["the queue's rows", () => getQueue({ lane: "coder", folder: "2026-11", offset: 50 }, NAME), "/api/notes/search", { lane: "coder", folder: "2026-11", offset: 50, search: NAME }],
+    ["the queue's folders", () => getQueueFolders({ lane: "coder", by: "week" }, NAME), "/api/notes/folders/search", { lane: "coder", by: "week", search: NAME }],
+    ["the queue's batches", () => getQueueBatches({ lane: "coder" }, NAME), "/api/notes/batches/search", { lane: "coder", search: NAME }],
   ])("travels in the body of a POST from %s, never in the address", async (_where, run, path, body) => {
     await run();
 
     expect(sent(fetchMock)).toEqual({ url: path, method: "POST", body });
+  });
+
+  it("leaves the queue a plain GET when nothing was typed", async () => {
+    await getQueue({ lane: "coder", offset: 50 });
+
+    expect(sent(fetchMock)).toEqual({ url: "/api/notes?lane=coder&offset=50", method: "GET", body: null });
   });
 });

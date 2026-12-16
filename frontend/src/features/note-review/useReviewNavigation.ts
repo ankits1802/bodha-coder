@@ -7,6 +7,7 @@ import { messageOf } from "@/lib/api/errors";
 import { reopenNote } from "@/lib/api/notes";
 import { getToday } from "@/lib/api/work";
 import { COMPLIANCE_PATH, PROJECT_PARAM, QUEUE_PATH, notePath } from "@/lib/paths";
+import { SEARCHED_PARAM } from "@/lib/queueSearch";
 import { useSession } from "@/lib/session/useSession";
 import { nextLaneView } from "./nextLane";
 import { REVIEW_TEXT } from "./strings";
@@ -37,7 +38,7 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
   const router = useRouter();
   const { user } = useSession();
   const neighbours = useNeighbours(noteId, scope);
-  const backHref = urlFor(QUEUE_PATH, scopeQuery(scope));
+  const backHref = urlFor(QUEUE_PATH, { ...scopeQuery(scope), [SEARCHED_PARAM]: null });
   const go = (step: Step) => router.push(urlFor(notePath(step.id), scopeQuery(atOffset(scope, step.offset))));
 
   async function nextNote(): Promise<Step | null> {

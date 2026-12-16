@@ -1,13 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
-import type { FolderKind, Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
+import type { FolderKind, Lane, LaneReason, LevelGroup, QueueListQuery, QueueQuery, QueueSort } from "@/lib/api/types";
 import { isLane, isLaneReason } from "@/lib/labels";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
 import { placeFrom, type QueuePlace } from "@/lib/queuePlace";
+import { holdQueueSearch, searchTag, useQueueSearch } from "@/lib/queueSearch";
 
 export type AssignedFilter = "" | "me" | "none";
-export type BatchListQuery = Omit<QueueQuery, "batch" | "folder" | "offset">;
+export type BatchListQuery = QueueListQuery;
 export type QueueGrouping = FolderKind | "upload";
 export const QUEUE_GROUPINGS: readonly QueueGrouping[] = ["month", "week", "upload"];
 
@@ -16,6 +18,7 @@ export interface QueueFilters {
   reason: LaneReason | undefined;
   group: LevelGroup | undefined;
   search: string;
+  searchTag: string;
   providerId: string;
   batchId: string;
   grouping: QueueGrouping;
@@ -31,7 +34,10 @@ export interface QueueFilters {
   query: QueueQuery;
   key: string;
   update: (changes: QueryChanges) => void;
+  find: (text: string) => void;
 }
+
+const LEGACY_SEARCH_PARAM = "search";
 
 function assignedFrom(text: string | undefined): AssignedFilter {
   return text === "me" || text === "none" ? text : "";
@@ -48,7 +54,9 @@ export function useQueueFilters(): QueueFilters {
   const lane = isLane(laneParam) ? laneParam : undefined;
   const reason = isLaneReason(reasonParam) ? reasonParam : undefined;
   const place = placeFrom(params, reason);
-  const search = params.get("search") ?? "";
+  const typed = useQueueSearch();
+  const legacy = params.get(LEGACY_SEARCH_PARAM) !== null;
+  const { update } = params;
   const batchId = params.get(BATCH_PARAM) ?? "";
   const grouping = groupingFrom(params.get(FOLDERS_PARAM));
   const folderId = grouping === "upload" ? "" : (params.get(FOLDER_PARAM) ?? "");
@@ -57,7 +65,6 @@ export function useQueueFilters(): QueueFilters {
     lane,
     reason,
     group: place.group,
-    search: search || undefined,
     provider_id: place.provider_id,
     assigned: place.assigned,
     overdue: place.overdue,
@@ -66,11 +73,17 @@ export function useQueueFilters(): QueueFilters {
     project_id: projectId || undefined,
   };
   const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: place.offset };
+
+  useEffect(() => {
+    if (legacy) update({ [LEGACY_SEARCH_PARAM]: null });
+  }, [legacy, update]);
+
   return {
     lane,
     reason,
     group: place.group,
-    search,
+    search: typed.text,
+    searchTag: searchTag(typed),
     providerId: place.provider_id ?? "",
     batchId,
     grouping,
@@ -84,7 +97,11 @@ export function useQueueFilters(): QueueFilters {
     place,
     listQuery,
     query,
-    key: JSON.stringify({ ...query, grouping }),
-    update: params.update,
+    key: `${JSON.stringify({ ...query, grouping })}${searchTag(typed)}`,
+    update,
+    find: (text) => {
+      holdQueueSearch(text);
+      if (place.offset) update({ offset: null });
+    },
   };
 }

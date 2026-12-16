@@ -78,8 +78,8 @@ describe("grouping the queue", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ by: "week" }));
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-12-28" }));
+    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ by: "week" }), "");
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-12-28" }), "");
     expect(toggle("Dec 28, 2026 – Jan 3, 2027")).toHaveAttribute("aria-expanded", "true");
     expect(toggle("Nov 23 – 29, 2026")).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Review this week, Dec 28, 2026 – Jan 3, 2027" })).toHaveAttribute("href", "/notes/note-7?folders=week&folder=2026-12-28");
@@ -110,8 +110,8 @@ describe("grouping the queue", () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1", folder: "2026-11" }));
+    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }), "");
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1", folder: "2026-11" }), "");
     expect(screen.getByRole("combobox", { name: "Batch" })).toHaveTextContent(BATCH.name);
     expect(screen.getByRole("link", { name: "Marisol Reyes" })).toHaveAttribute("href", "/notes/note-1?folders=month&folder=2026-11&batch=run-1");
     expect(screen.queryByText("That batch has no notes in this view")).not.toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("grouping the queue", () => {
     render(<QueueScreen />);
 
     expect(await screen.findByText("That batch has no notes in this view")).toBeInTheDocument();
-    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone", by: "week" }));
+    expect(getQueueFolders).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone", by: "week" }), "");
   });
   it("asks for no folders when grouped by upload", async () => {
     search.value = "folders=upload";
@@ -131,6 +131,6 @@ describe("grouping the queue", () => {
 
     expect(getQueueFolders).not.toHaveBeenCalled();
     expect(toggle(BATCH.name)).toHaveAttribute("aria-expanded", "true");
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }), "");
   });
 });

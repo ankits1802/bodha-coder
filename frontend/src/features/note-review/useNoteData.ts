@@ -8,6 +8,7 @@ import { getQueue } from "@/lib/api/work";
 import { isLane, isLaneReason } from "@/lib/labels";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
 import { placeFrom, placeParams, type QueuePlace } from "@/lib/queuePlace";
+import { heldQueueSearch, searchTag, SEARCHED, SEARCHED_PARAM } from "@/lib/queueSearch";
 
 export interface Step {
   id: string;
@@ -29,12 +30,14 @@ export interface ReviewScope {
   folder: string | null;
   batch: string | null;
   place: QueuePlace;
+  searched: boolean;
 }
 
 const NO_NEIGHBOURS: Neighbours = { previous: null, next: null, index: null, total: 0 };
 const ORDER_SECONDS = 120;
 
-const orderKey = (scope: ReviewScope): string => `neighbours:${JSON.stringify(scopeQuery(scope))}`;
+const searchedText = (scope: ReviewScope): string => (scope.searched ? heldQueueSearch().text : "");
+const orderKey = (scope: ReviewScope): string => `neighbours:${JSON.stringify(scopeQuery(scope))}${scope.searched ? searchTag(heldQueueSearch()) : ""}`;
 
 export function parseScope(params: Pick<URLSearchParams, "get">): ReviewScope {
   const lane = params.get("lane");
@@ -48,6 +51,7 @@ export function parseScope(params: Pick<URLSearchParams, "get">): ReviewScope {
     folder: params.get(FOLDER_PARAM) || null,
     batch: params.get(BATCH_PARAM) || null,
     place: placeFrom(params, reason),
+    searched: params.get(SEARCHED_PARAM) === SEARCHED,
   };
 }
 
@@ -64,6 +68,7 @@ export function scopeQuery(scope: ReviewScope): Record<string, string | null | u
     [FOLDER_PARAM]: scope.folder,
     [BATCH_PARAM]: scope.batch,
     ...placeParams(scope.place),
+    [SEARCHED_PARAM]: scope.searched ? SEARCHED : null,
   };
 }
 
@@ -105,14 +110,15 @@ function across(near: Neighbours, scope: ReviewScope, beside: ReviewScope | null
 }
 
 function loadOrder(scope: ReviewScope): Promise<QueuePage> {
-  return getQueue({
+  const query = {
     lane: scope.lane ?? undefined,
     reason: scope.reason ?? undefined,
     project_id: scope.project ?? undefined,
     folder: scope.folder ?? undefined,
     batch: scope.batch ?? undefined,
     ...scope.place,
-  });
+  };
+  return getQueue(query, searchedText(scope));
 }
 
 export function reviewOrder(scope: ReviewScope): Promise<QueuePage> {

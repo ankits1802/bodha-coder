@@ -59,6 +59,7 @@ BILLING_SESSION_ROUTES = {
 REFUSED_ROUTES = (
     ("GET", "/api/today"),
     ("GET", "/api/notes"),
+    ("POST", "/api/notes/search"),
     ("GET", "/api/batches"),
     ("GET", "/api/billing"),
     ("GET", "/api/insights"),
