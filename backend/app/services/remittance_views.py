@@ -25,10 +25,9 @@ from app.services.remittance_outcomes import (
     appeal_days,
     line_appeal_by,
     line_outcome,
-    plan_type_for,
     validated_appeal_days,
 )
-from app.services.remittances import APPEAL_DAYS_KEY, listed_plan_type
+from app.services.remittances import APPEAL_DAYS_KEY, appeal_plan_type, listed_plan_type
 
 __all__ = [
     "PAGE_SIZE",
@@ -233,11 +232,12 @@ async def _appeal_facts(
         line.billed_code, line.paid_code, line.billed_amount or 0, line.paid_amount or 0, line.service_date, adjustments
     )
     listed = listed_plan_type(payer_list(practice), None, remittance.payer)
+    filing_indicator = claim.filing_indicator if claim else None
     outcome = line_outcome(payment, claim.status if claim else "")
     return AppealFacts(
         practice_name=str((practice.setup.get("practice_details") or {}).get("legal_name") or practice.name),
         payer_name=remittance.payer,
-        plan_type=line.appeal_plan_type or plan_type_for(claim.filing_indicator if claim else None, listed),
+        plan_type=line.appeal_plan_type or await appeal_plan_type(db, practice, filing_indicator, line.note_id, listed),
         outcome=outcome if outcome in APPEALABLE else DENIED,
         patient_name=line.patient_name,
         member_id=claim.member_id if claim else None,

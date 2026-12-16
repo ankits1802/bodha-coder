@@ -14,14 +14,21 @@ from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid
 from app.core.plurals import counted
-from app.models import Practice, Remittance, RemittanceLine, new_id
+from app.models import Note, Practice, Remittance, RemittanceLine, new_id
 from app.services.audit_log import record_access
-from app.services.payers import payer_list
+from app.services.payers import listed_payer, payer_list
 from app.services.remittance_835 import ClaimPayment, PaymentAdvice, ServicePayment, parse_835
 from app.services.remittance_matching import matching_note
 from app.services.remittance_outcomes import APPEALABLE, UNMATCHED, line_outcome, plan_type_for
 
-__all__ = ["APPEAL_DAYS_KEY", "UploadedRemittance", "listed_plan_type", "remittance_key", "upload_remittance"]
+__all__ = [
+    "APPEAL_DAYS_KEY",
+    "UploadedRemittance",
+    "appeal_plan_type",
+    "listed_plan_type",
+    "remittance_key",
+    "upload_remittance",
+]
 
 APPEAL_DAYS_KEY = "appeal_days"
 CONTENT_TYPE = "application/edi-x12"
@@ -109,15 +116,23 @@ async def _add_lines(
     listed = listed_plan_type(payer_list(practice), advice.payer_id, advice.payer_name)
     counts: Counter[str] = Counter()
     for claim in advice.claims:
-        plan_type = plan_type_for(claim.filing_indicator, listed)
         for line in claim.payments():
             outcome = line_outcome(line, claim.status)
             note_id = await matching_note(db, practice.id, claim, line)
             row = _line_row(remittance.id, claim, line, note_id=note_id, outcome=outcome)
-            row.appeal_plan_type = plan_type if outcome in APPEALABLE else None
+            if outcome in APPEALABLE:
+                row.appeal_plan_type = await appeal_plan_type(db, practice, claim.filing_indicator, note_id, listed)
             db.add(row)
             counts[row.status] += 1
     return counts
+
+
+async def appeal_plan_type(
+    db: AsyncSession, practice: Practice, filing_indicator: str | None, note_id: str | None, listed: str | None
+) -> str:
+    payer_key = await db.scalar(select(Note.payer).where(Note.id == note_id)) if note_id else None
+    note_payer = listed_payer(practice, payer_key)
+    return plan_type_for(filing_indicator, note_payer.get("plan_type") if note_payer else None, listed)
 
 
 def _line_row(

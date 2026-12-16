@@ -12,6 +12,7 @@ __all__ = [
     "STATUS_CATEGORIES",
     "TRANSACTION_ERRORS",
     "default_filing_code",
+    "filing_plan_type",
 ]
 
 CLAIM_FILING_CODES = (
@@ -40,6 +41,7 @@ CLAIM_FILING_CODES = (
     "ZZ",
 )
 FILING_BY_PLAN_TYPE = {"commercial": "CI", "medicare": "MB", "medicare_advantage": "16", "medicaid": "MC"}
+PLAN_TYPE_BY_FILING = {"MA": "medicare", **{code: plan_type for plan_type, code in FILING_BY_PLAN_TYPE.items()}}
 
 ACK_ACCEPTED = ("A", "E")
 ACK_REJECTED = ("M", "R", "W", "X")
@@ -124,3 +126,7 @@ REJECTED_CATEGORIES = frozenset({"A3", "A4", "A6", "A7", "A8", "E0", "E3", "E4"}
 
 def default_filing_code(plan_type: str | None) -> str | None:
     return FILING_BY_PLAN_TYPE.get(plan_type or "")
+
+
+def filing_plan_type(code: str | None) -> str | None:
+    return PLAN_TYPE_BY_FILING.get((code or "").strip().upper())

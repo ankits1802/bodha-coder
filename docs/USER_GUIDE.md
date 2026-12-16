@@ -104,7 +104,8 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - In **Insights**, **Usage**: **Time per task** and **Stalls** show how long reviewing, the queue,
   uploading and billing export take for each role, and where people pause. Nothing about patients is
   recorded for these figures.
-- In **Billing**, **Remittances**: set the **Appeal windows** for each plan type.
+- In **Billing**, **Remittances**: set the **Appeal windows** for each plan type. A line whose plan type
+  the file, the visit's payor and the payor list do not give gets the shortest window.
 
 ### Settings, Setup
 
