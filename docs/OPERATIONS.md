@@ -848,13 +848,15 @@ job is failing for that project (the worker logs "re-checking the rules of proje
 
 0056 rewrites project rules of the retired kinds (`ros_minimal`, `exam_systems_below`, `exam_vitals_only`) as `custom`
 questions, and a combined rule made only of those and at most one `billed_code_in` as one question scoped to that
-rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). It removes the proposed parts folded into a
-converted combination that no other live combination names, and, in open projects, deletes the hits of every rule it
-changed and of the combinations whose parts changed kind. A closed project keeps its hits: its rules are converted the
-same way, but nothing there can be checked again, so what it flagged stays flagged. It reads every rule once with its
-project's status (a few rows per project), runs in one transaction under a 30-second lock timeout with
-`bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its downgrade stops
-with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
+rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). A combination whose joined question would
+pass the 300 characters an edit allows is not joined: it stays combined, and each of its retired parts becomes a
+question of its own ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)). It removes the proposed
+parts folded into a converted combination that no other live combination names, and, in open projects, deletes the
+hits of every rule it changed and of the combinations whose parts changed kind. A closed project keeps its hits: its
+rules are converted the same way, but nothing there can be checked again, so what it flagged stays flagged. It reads
+every rule once with its project's status (a few rows per project), runs in one transaction under a 30-second lock
+timeout with `bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its
+downgrade stops with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
 
 The converted questions have no answers until their notes are read again, so they show Not checked on each note and
 count as not checked on the project, except a note a closed project's kept hit flags, which shows Flagged and is not
