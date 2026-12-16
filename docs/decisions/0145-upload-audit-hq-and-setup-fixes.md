@@ -77,10 +77,11 @@ unfolded sentence.
   Coding rate is marked "optional", with the tier rate as its placeholder.
 - **Setup's Save is secondary** in every section, the Practice, Payers and Payments forms and the MIPS measures
   editor included.
-- **The queue keeps one primary.** Approve all N is the primary until rows are ticked. While they are, it turns
-  secondary and the selection bar's Approve N (Confirm N in a project) is the one primary. The action on the rows
-  the person chose keeps the emphasis; approving the whole lane is the wider act, and a purple button beside a
-  selection invites it by mistake.
+- **The queue header and the selection bar share no primary.** Approve all N is the primary until rows are
+  ticked. While they are, it turns secondary and the selection bar's Approve N (Confirm N in a project) is the
+  primary. The action on the rows the person chose keeps the emphasis; approving the whole lane is the wider act,
+  and a purple button beside a selection invites it by mistake. When no ticked row can be approved, the bar offers
+  no Approve N and the screen has no primary, which the rule allows.
 - **Controls people can see and read.** An off switch's track takes the outline grey (at least 3:1 against the
   surface and panels); a date that cannot be used says why under the field ("Not a date", or the days allowed),
   read with it; Billing's Show visits filter is drawn once, outside the list's loading states, so it keeps focus
@@ -99,3 +100,5 @@ unfolded sentence.
 - The API changes: `GET /api/hq/activity` gains `search` and `limit`, and a bulk audit's `flags` gain `patients`.
   The generated types are refreshed with them.
 - No migration and no prompt change.
+- The round panel's Approve N notes, primary in DESIGN.md, can still show beside Approve all when the Approve lane
+  is filtered to Level correct or Billed lower. This change left that pair as it was.
