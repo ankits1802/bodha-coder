@@ -3,6 +3,7 @@ from typing import Any, Literal
 from app.api.responses.audits import NoteProject
 from app.api.responses.base import Channel, NoteStatus, Omittable, RequestStatus, TextSource, View
 from app.api.responses.fixes import FixItem, FixListing
+from app.api.responses.project_rules import NoteRule
 from app.api.responses.review_records import (
     AttestationRecord,
     NoteExportRecord,
@@ -392,3 +393,4 @@ class NoteDetail(View):
     same_visits: list[SameVisitNote]
     fixes: list[FixItem]
     documentation: NoteDocumentation | None
+    rules: list[NoteRule]

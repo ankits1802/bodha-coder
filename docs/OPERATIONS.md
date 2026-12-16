@@ -130,7 +130,8 @@ the queue-stuck alarm may fire while every read is paused.
    per minute).
 2. Restore credits, or raise the quota. Reading 32 notes at once needs about 20 requests a minute plus
    top-ups. Until the quota is raised, the pauses keep reads inside it on their own; to stop the refusals,
-   set `reader_count = 0` and apply (the worker alone reads 16 at once).
+   set `reader_max = 0`, apply, and set the reader's count to 0 (`aws ecs update-service --cluster bodha-staging
+   --service reader --desired-count 0`); the worker alone reads 16 at once.
 3. When calls succeed again, notes that were still queued are read on their own. Failed notes are
    retried from each practice's queue (the Failed filter, then Retry), which records who retried
    them. Tell affected practices through HQ.
@@ -220,9 +221,14 @@ files is a 400 and one over 100 MB a 413; the screen never sends either, so seei
 
 What follows in the queue:
 
-- `QueuedAnalyses` jumps by the number of notes and falls by about 19 a minute: the worker and the reader each
-  read 16 notes at once (`AI_WORKERS=16`), about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)).
-  1,000 notes take about an hour, 10,000 about nine hours. The queue-stuck alarm stays quiet while reads run.
+- `QueuedAnalyses` jumps by the number of notes. The worker reads 16 at once (`AI_WORKERS=16`); after two minutes
+  of waiting notes the `reader-wanted` alarm starts the reader on Fargate Spot, about a minute later it reads 16
+  more, and it stops after 15 minutes with nothing queued or read ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)).
+  At about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)) the queue then falls by about 19 a
+  minute: 1,000 notes take about an hour, 10,000 about nine hours (10,000 × 100 s ÷ 32). The model sets that
+  figure: the `load` job in CI uploads and reads 10,000 synthetic notes on the demo model on every push, and its
+  summary shows the upload time, the read rate without the model and the p95 of the lists at that size
+  ([tools/load/README.md](../tools/load/README.md)). The queue-stuck alarm stays quiet while reads run.
   Scans over 10 MB are read two at a time in each process, so a backfill of large scans moves slower and its notes
   wait queued while smaller notes are read.
 - Other practices are not held up: each free worker takes the oldest due read of the practice with the fewest
@@ -234,9 +240,9 @@ What follows in the queue:
   where a.status in ('queued', 'running') group by 1, 2 order by 1, 2;
   ```
 
-- To finish sooner, a second reader task or a higher `AI_WORKERS` needs a larger database first: the
-  `db.t4g.micro` has room for one worker and one reader at 16 reads each, and every read needs a connection of
-  its own (DEPLOY, Database). Keep `(worker + readers) × AI_WORKERS` inside the Gemini quota (requests and
+- To finish sooner, a higher `reader_max` or `AI_WORKERS` needs a larger database first: the
+  `db.t4g.micro` has room for one worker and one reader at 16 reads each, every read needs a connection of
+  its own (DEPLOY, Database), and `reader_max` refuses more readers than `database_max_connections` holds. Keep `(worker + readers) × AI_WORKERS` inside the Gemini quota (requests and
   tokens per minute); a quota refusal pauses reads instead of failing notes. While page one of thousands of files is read the API task
   (0.25 vCPU) is busy for several minutes; 0.5 vCPU in `infra/tofu/modules/app/tasks.tf` is the lever if other
   practices notice it.
@@ -246,8 +252,11 @@ What follows in the queue:
 Symptoms: `QueuedAnalyses` above zero and not falling, the queue-age alarm, notes showing as
 queued for more than a few minutes.
 
-1. Check the worker and reader services: running counts, recent stops (`aws ecs describe-services`), and
-   their last log lines. A task that stops at start usually lacks a secret, cannot reach the database, or
+1. Check the worker and reader services: running counts, recent stops and events (`aws ecs describe-services`), and
+   their last log lines. A reader at 0 tasks is normal while nothing waits; with notes waiting more than a few
+   minutes it should be running: `aws application-autoscaling describe-scaling-activities --service-namespace ecs
+   --resource-id service/bodha-staging/reader` shows why not. Service events saying Spot has no capacity mean
+   `spot_reading = false` and apply. A task that stops at start usually lacks a secret, cannot reach the database, or
    was refused by its pool check (`DATABASE_POOL_SIZE plus DATABASE_MAX_OVERFLOW is …`: the pool is smaller
    than `AI_WORKERS` and the job slots can hold).
 2. If `RunningAnalyses` is zero and the worker or reader is running, look for repeated `ERROR` lines: a
@@ -513,15 +522,20 @@ A broken identity provider (expired certificate, deleted application, wrong enti
 
 ## Google Drive: set up the Picker
 
-The Google Drive button on Upload notes and a bulk audit's Notes panel needs three values; while any is missing
-`GET /api/config/picker` answers `{ "picker": null }` and the button is not drawn ([0123](decisions/0123-google-drive-and-project-rules.md)).
-No Google token reaches the API: the browser downloads the picked files itself.
+The Google Drive button on Upload notes and a bulk audit's Notes panel needs five values; while any is missing
+`GET /api/config/picker` answers `{ "picker": null }` and the button is not drawn ([0123](decisions/0123-google-drive-and-project-rules.md),
+[0132](decisions/0132-lasting-drive-connection-and-folders.md)). Each person connects Google Drive once per practice;
+the API keeps Google's refresh token sealed in `drive_connections` and hands the browser one-hour tokens, and the
+browser downloads the picked files itself.
 
 | Setting | Holds | Where |
 |---|---|---|
 | `GOOGLE_CLIENT_ID` | the OAuth client Continue with Google already uses | tfvars `google_client_id` (unchanged) |
 | `GOOGLE_PICKER_API_KEY` | a browser API key restricted to the Picker API | Secrets Manager `bodha/staging/google-picker-api-key`, a plain string, created by hand; tofu reads it and hands it to the api task |
 | `GOOGLE_PICKER_APP_ID` | the Cloud project number, digits only | tfvars `google_picker_app_id`; empty leaves Drive off |
+| `GOOGLE_CLIENT_SECRET` | the sign-in client's secret; the API exchanges each connection's code with it | Secrets Manager `bodha/staging/google-client-secret`, put by hand (already read by the api task once `google_client_id` is set) |
+| `DRIVE_TOKEN_ENCRYPTION_KEY` | Fernet keys, comma-separated for rotation, that seal each refresh token | a generated secret `bodha/staging/drive-token-encryption-key` for the api task; not in tofu yet, see below |
+| `GOOGLE_DRIVE_REDIRECT_URI` | optional; the `redirect_uri` of the code exchange. Empty means the scheme and host of `APP_URL` (`https://www.bodhaai.co`), Google's documented value for a popup; set `postmessage` only if the first connection fails with `redirect_uri_mismatch` | api task environment |
 
 In the Google Cloud console, in the project that owns the sign-in OAuth client:
 
@@ -531,7 +545,8 @@ In the Google Cloud console, in the project that owns the sign-in OAuth client:
    and says "API developer key is invalid" without it); API restrictions **Restrict key** to **Google Picker API**
    only. Save, and copy the key.
 3. Credentials → the OAuth 2.0 client of Continue with Google → **Authorized JavaScript origins**: add
-   `https://www.bodhaai.co` (scheme and host only). Keep its redirect URIs as they are.
+   `https://www.bodhaai.co` (scheme and host only). Keep its redirect URIs as they are; the popup's code is
+   exchanged with the origin as its redirect address, which Google accepts for an authorized JavaScript origin.
 4. Google Auth Platform → Data access (the OAuth consent screen's scopes) → Add or remove scopes: add
    `https://www.googleapis.com/auth/drive.file` (non-sensitive) and save.
 5. Cloud overview → Dashboard → Project info: the **Project number** (digits, not the project ID) is the app ID.
@@ -548,8 +563,22 @@ fails if the secret does not exist yet, so create it first. The api task gains `
 `GOOGLE_PICKER_API_KEY`; force a new deployment of the api service if it does not roll by itself. To turn Drive off,
 set `google_picker_app_id = ""` and apply.
 
-Check on the first pick from `https://www.bodhaai.co/upload`: the Google window opens and closes, the Picker lists
-PDF and Word files and opens folders, and the browser console shows no Content Security Policy refusal. A failure
+The refresh-token key `bodha/staging/drive-token-encryption-key` is generated by apply like the EHR key, and the
+api task gets it as `DRIVE_TOKEN_ENCRYPTION_KEY` whenever `google_picker_app_id` is set. Rotate it as the EHR key: the new key first, the old one after it, redeploy the
+api; each token is sealed again under the new key when it is next used, and the old key can be dropped once no row
+was used under it for a while. Losing it means everyone connects Google Drive again.
+
+**How long a connection lasts.** While the Google app's publishing status (Google Auth Platform → Audience) is
+**Testing**, Google ends every refresh token after 7 days and people must connect again; once it is **In
+production**, a token lasts until the person revokes it, disconnects, or leaves it unused for 6 months. Publishing
+the app is the owner's step. When Google ends a token, the next pick says "Connect Google Drive again." and the row
+in `drive_connections` reads `revoked_reason = 'refused'`.
+
+Check on the first pick from `https://www.bodhaai.co/upload`: Connect Google Drive opens Google's window once and
+the screen then reads "Connected as …"; the Picker lists PDF and Word files and lets folders be picked; a picked
+folder lists its files ("Listing … files…"); and the browser console shows no Content Security Policy refusal. A
+connection refused with `redirect_uri_mismatch` reads "Google refused the Drive redirect address" in the API's 422
+answer: set `GOOGLE_DRIVE_REDIRECT_URI=postmessage` and redeploy the api. A failure
 reaches the error reports named `GoogleDrive <type> [status]` (for example `GoogleDrive DriveRequestError 403`), with
 no file name or token.
 
@@ -562,11 +591,13 @@ Database to a point in time:
 
 1. RDS console, the instance, "Restore to point in time", a time just before the damage, as a new
    instance with the same parameter group, subnet group, security group and KMS key.
-2. Scale `worker` and `reader` to zero and put the app in maintenance (a fixed-response rule on the load balancer's
+2. Stop the reader's scaling and scale `worker` and `reader` to zero (DEPLOY, Releases that stop reading) and put
+   the app in maintenance (a fixed-response rule on the load balancer's
    listener, which CloudFront reaches on port 80) so nothing writes to the old instance.
 3. Update `bodha/staging/database-url` and `bodha/staging/runtime-database-url` to the new endpoint (the
    restored instance keeps both roles), run the `migrate` task (it should be a
-   no-op), then redeploy `api`, `worker` and `reader` (set both back to one task) and remove the maintenance rule.
+   no-op), then redeploy `api`, `worker` and `reader` (the worker back to one task, the reader's scaling resumed) and remove
+   the maintenance rule.
 4. Check readiness, then rename the instances so the restored one carries the production name;
    keep the old one stopped until the incident is closed, then delete it.
 
@@ -790,6 +821,39 @@ one of the project's notes waits for it, and the reverse.
 To see a project's rules and their hits: `SELECT r.kind, r.status, count(h.id) FROM audit_project_rules r LEFT JOIN
 audit_rule_hits h ON h.rule_id = r.id WHERE r.project_id = :id GROUP BY r.id`; draft costs:
 `SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id`.
+
+## Migration 0052: practice rules
+
+0052 creates `audit_practice_rules` (never deleted; the kind, the sentence, the draft and who made it written once)
+and `audit_rule_jobs`, lets `audit_rule_drafts.project_id` be null for a practice's drafts, and gives
+`audit_project_rules` `practice_rule_id` (unique per project), `excluded_by`, `excluded_at` and the status `excluded`
+([0130](decisions/0130-practice-rules.md)). Triggers refuse a practice rule whose draft is not a practice draft of
+its practice, a copy whose practice rule is of another practice or draft, and a job whose project is not of its
+practice; `practice_rule_id` is written once. The runtime role gets `SELECT, INSERT` and `UPDATE` of the settings,
+status and who and when on practice rules, `UPDATE` of `excluded_by` and `excluded_at` on project rules, and
+`SELECT, INSERT, DELETE` on jobs. The practice purge deletes jobs and practice rules after the copies and before the
+drafts. It runs in one transaction under a 30-second lock timeout and follows 0051. Its downgrade stops with
+"practice rules, their drafts, copies or jobs exist" once any of them exists.
+
+A practice rule change writes one `audit_rule_jobs` row per open project it changed; the worker's shared job
+`project rule re-checks` judges those projects again and deletes the rows. A row older than a few minutes means the
+job is failing for that project (the worker logs "re-checking the rules of project … failed"):
+`SELECT project_id, count(*), min(created_at) FROM audit_rule_jobs GROUP BY project_id`. A practice's draft costs:
+`SELECT sum(cost_microusd) FROM audit_rule_drafts WHERE practice_id = :id AND project_id IS NULL`.
+
+## Migration 0056: rules as questions
+
+0056 rewrites project rules of the retired kinds (`ros_minimal`, `exam_systems_below`, `exam_vitals_only`) as `custom`
+questions, and a combined rule made only of those and at most one `billed_code_in` as one question scoped to that
+rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). It removes the proposed parts folded into a
+converted combination that no other live combination names, and deletes the hits of every rule it changed and of the
+combinations whose parts changed kind. It reads every rule once (a few rows per project), runs in one transaction under
+a 30-second lock timeout with `bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows
+0055. Its downgrade stops with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
+
+The converted questions have no answers until their notes are read again, so they show Not checked on each note and
+count as not checked on the project. To see what it changed: `SELECT id, kind, params, status FROM audit_project_rules
+WHERE kind = 'custom'`. Judging a project's rules again reads its notes 500 at a time and never calls the model.
 
 ## Load the synthetic gold set and report its accuracy
 

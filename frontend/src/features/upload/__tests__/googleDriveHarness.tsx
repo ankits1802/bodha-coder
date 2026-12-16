@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import type { PickerConfig } from "@/lib/api/types";
 import { DropZone } from "../components/FilePicker";
 import { DriveStatus } from "../components/GoogleDrive";
+import { UPLOAD_TEXT } from "../strings";
 import { useGoogleDrive } from "../useGoogleDrive";
 import { MAX_FILE_MB } from "./googleDriveFakes";
 
@@ -13,7 +14,7 @@ export function DriveHarness({ picker, onFiles }: { picker: PickerConfig | null;
   const drive = useGoogleDrive(picker, MAX_FILE_MB, onFiles);
   return (
     <>
-      <DriveStatus run={drive.run} />
+      <DriveStatus drive={drive} />
       <DropZone onFiles={onFiles} drive={drive} />
     </>
   );
@@ -21,7 +22,7 @@ export function DriveHarness({ picker, onFiles }: { picker: PickerConfig | null;
 
 export function answerWith(answers: Record<string, () => Response | Promise<Response>>): void {
   fetchMock.mockImplementation(async (input) => {
-    const answer = answers[String(input)] ?? answers[new URL(String(input)).pathname];
+    const answer = answers[String(input)] ?? answers[new URL(String(input), window.location.origin).pathname];
     if (!answer) throw new Error(`unexpected request ${String(input)}`);
     return answer();
   });
@@ -43,10 +44,10 @@ export function requestsTo(url: string): number {
   return requestedUrls().filter((requested) => requested === url).length;
 }
 
-export function driveButton(): HTMLElement {
-  return screen.getByRole("button", { name: "Google Drive" });
+export function driveButton(name: string = UPLOAD_TEXT.drive.choose): HTMLElement {
+  return screen.getByRole("button", { name });
 }
 
-export async function pressDrive(): Promise<void> {
-  await userEvent.setup().click(driveButton());
+export async function pressDrive(name: string = UPLOAD_TEXT.drive.choose): Promise<void> {
+  await userEvent.setup().click(await screen.findByRole("button", { name }));
 }

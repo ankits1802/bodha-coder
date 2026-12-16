@@ -1,14 +1,18 @@
 import { vi } from "vitest";
-import type { PickerResponse, TokenClientConfig, TokenResponse } from "@/lib/googleDrive/googleScripts";
+import type { CodeClientConfig, CodeResponse, PickerResponse } from "@/lib/googleDrive/googleScripts";
 
 export const TOKEN = "synthetic-drive-token";
+export const CODE = "synthetic-drive-code";
+export const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
+export const DRIVE_EMAIL = "dr.ak@example.com";
 export const PICKER = { client_id: "1234-synthetic.apps.googleusercontent.com", api_key: "synthetic-picker-key", app_id: "123456789012" };
 export const PDF = "application/pdf";
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export const GOOGLE_DOC = "application/vnd.google-apps.document";
+export const FOLDER = "application/vnd.google-apps.folder";
 export const MAX_FILE_MB = 50;
 
-export type TokenAnswer = { response: TokenResponse } | { error: string };
+export type CodeAnswer = { response: CodeResponse } | { error: string };
 
 export interface PickedDoc {
   id: string;
@@ -31,13 +35,13 @@ export interface FakeBuilder {
 }
 
 export interface FakeGoogle {
-  tokenConfigs: TokenClientConfig[];
+  codeConfigs: CodeClientConfig[];
   builders: FakeBuilder[];
   pickerLoads: number;
 }
 
 interface GoogleOptions {
-  token?: TokenAnswer;
+  code?: CodeAnswer;
   picked: PickerResponse | null;
 }
 
@@ -109,20 +113,19 @@ function fakePicker(google: FakeGoogle, scripted: PickerResponse | null) {
   };
 }
 
-function answerToken(config: TokenClientConfig, answer: TokenAnswer): void {
+function answerCode(config: CodeClientConfig, answer: CodeAnswer): void {
   queueMicrotask(() => ("error" in answer ? config.error_callback({ type: answer.error }) : config.callback(answer.response)));
 }
 
-export function installGoogle({ token = { response: { access_token: TOKEN } }, picked }: GoogleOptions): FakeGoogle {
-  const google: FakeGoogle = { tokenConfigs: [], builders: [], pickerLoads: 0 };
+export function installGoogle({ code = { response: { code: CODE, scope: DRIVE_FILE } }, picked }: GoogleOptions): FakeGoogle {
+  const google: FakeGoogle = { codeConfigs: [], builders: [], pickerLoads: 0 };
   const namespace: Record<string, unknown> = {
     accounts: {
       oauth2: {
-        initTokenClient: (config: TokenClientConfig) => {
-          google.tokenConfigs.push(config);
-          return { requestAccessToken: () => answerToken(config, token) };
+        initCodeClient: (config: CodeClientConfig) => {
+          google.codeConfigs.push(config);
+          return { requestCode: () => answerCode(config, code) };
         },
-        hasGrantedAllScopes: (response: TokenResponse) => Boolean(response.access_token),
       },
     },
   };
@@ -156,4 +159,8 @@ export function bytes(text: string): Response {
 export function driveError(status: number, reason: string | null = null): Response {
   const body = reason === null ? "" : JSON.stringify({ error: { errors: [{ domain: "usageLimits", reason, message: reason }], code: status, message: reason } });
   return new Response(body, { status, headers: { "Content-Type": "application/json" } });
+}
+
+export function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }

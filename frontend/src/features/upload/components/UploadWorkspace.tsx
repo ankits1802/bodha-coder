@@ -69,7 +69,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
     return (
       <>
         <SkippedFiles names={files.skipped} />
-        <DriveStatus run={drive.run} />
+        <DriveStatus drive={drive} />
         <DropZone onFiles={addFiles} drive={drive} />
       </>
     );
@@ -101,7 +101,7 @@ export function UploadWorkspace({ references, maxFileMb, picker, onUploaded }: U
         onConfirmAll={files.confirmAll}
         onRemove={files.remove}
       />
-      <DriveStatus run={drive.run} />
+      <DriveStatus drive={drive} />
       <DropZone onFiles={addFiles} drive={drive} compact />
       <UploadBar
         entries={files.entries}

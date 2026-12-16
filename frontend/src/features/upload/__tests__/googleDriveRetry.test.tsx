@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pause } from "../uploadRetry";
 import { PDF, PICKER, bytes, driveError, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerInTurn, answerWith, fetchMock, pressDrive, requestsTo } from "./googleDriveHarness";
+import { serveDrive } from "./googleDriveServer";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/api/drive");
 vi.mock("../uploadRetry", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../uploadRetry")>()),
   pause: vi.fn(async () => undefined),
@@ -24,6 +26,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.mocked(pause).mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  serveDrive();
 });
 
 afterEach(() => {

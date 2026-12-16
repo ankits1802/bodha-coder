@@ -4,10 +4,10 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { retryFailedNotes } from "@/lib/api/notes";
 import { getProviders } from "@/lib/api/uploads";
-import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
+import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
-import { BATCH, CODER, ROW, page } from "./fixtures";
+import { BATCH, CODER, NOVEMBER, ROW, page } from "./fixtures";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("project=project-1&lane=approve"),
@@ -23,7 +23,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({
+  getQueue: vi.fn(),
+  getQueueBatches: vi.fn(),
+  getQueueFolders: vi.fn(),
+  getQueueViews: vi.fn(),
+  saveQueueView: vi.fn(),
+  deleteQueueView: vi.fn(),
+}));
 vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
@@ -45,6 +52,7 @@ describe("the review queue of one audit project", () => {
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
     vi.mocked(getQueueBatches).mockResolvedValue([BATCH]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [NOVEMBER] });
     vi.mocked(getQueue).mockResolvedValue({ ...page([MATCHING], 3), project: PROJECT });
   });
 

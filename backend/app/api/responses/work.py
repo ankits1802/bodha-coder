@@ -28,6 +28,8 @@ __all__ = [
     "ProjectRef",
     "ProviderReasonCounts",
     "QueueBatch",
+    "QueueFolder",
+    "QueueFolders",
     "QueuePage",
     "QueueRow",
     "QueueSort",
@@ -38,6 +40,7 @@ __all__ = [
     "SearchResults",
     "TodayFigures",
     "TodaySummary",
+    "VisitFolder",
 ]
 
 LaneReason = Literal[LANE_REASONS]
@@ -162,6 +165,24 @@ class QueueBatch(BatchRef):
     next_note_id: str | None
     renamable: bool
     counts: dict[NoteStatus, int]
+
+
+class VisitFolder(View):
+    id: str
+    start: str
+    end: str
+
+
+class QueueFolder(VisitFolder):
+    total: int
+    ready: int
+    reading: int
+    failed: int
+    next_note_id: str | None
+
+
+class QueueFolders(View):
+    folders: list[QueueFolder]
 
 
 class QueuePage(View):

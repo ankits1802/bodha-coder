@@ -6,9 +6,9 @@ import { Select } from "@/components/ui/Select";
 import type { GroupCounts, LaneCounts, LevelGroup, Provider, ProviderReasonCounts, QueueBatch, QueueSort } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 import { LANE_VIEWS, LEVEL_GROUPS, LEVEL_GROUP_LABELS } from "@/lib/labels";
-import { laneChanges, laneChoice, type LaneChoice } from "../queueViews";
+import { groupingChanges, laneChanges, laneChoice, type LaneChoice } from "../queueViews";
 import { QUEUE_TEXT } from "../strings";
-import type { QueueFilters } from "../useQueueFilters";
+import { QUEUE_GROUPINGS, type QueueFilters, type QueueGrouping } from "../useQueueFilters";
 import { QueueSearch } from "./QueueSearch";
 
 export interface QueueCounts {
@@ -100,6 +100,13 @@ export function QueueToolbar({ filters, counts, batches, providers }: QueueToolb
           value={chosenBatch}
           options={[{ value: "", label: QUEUE_TEXT.batches.every }, ...batches.map((batch) => ({ value: batch.id, label: batch.name }))]}
           onChange={(batch) => update({ batch: batch || null, offset: null })}
+        />
+        <Select<QueueGrouping>
+          variant="filter"
+          label={QUEUE_TEXT.groupBy}
+          value={filters.grouping}
+          options={QUEUE_GROUPINGS.map((grouping) => ({ value: grouping, label: QUEUE_TEXT.groupings[grouping] }))}
+          onChange={(grouping) => update(groupingChanges(grouping))}
         />
         <Select<QueueSort>
           variant="filter"

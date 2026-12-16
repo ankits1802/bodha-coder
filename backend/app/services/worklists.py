@@ -27,6 +27,7 @@ from app.services.batch_progress import recent_batches
 from app.services.queue_facts import page_facts
 from app.services.request_activity import ASKED
 from app.services.upload_runs import in_batch
+from app.services.visit_folders import DayRange, in_days
 
 PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
@@ -65,6 +66,7 @@ class QueueFilter:
     long_wait: bool = False
     sort: str = DUE_SORT
     project_id: str | None = None
+    service_days: DayRange | None = None
 
 
 LONG_WAIT_VIEW = QueueFilter(lane=PROVIDER_LANE, reason=WAITING_ON_PROVIDER, long_wait=True)
@@ -127,6 +129,8 @@ def queue_conditions(
     ]
     if wanted.batch:
         found.append(in_batch(practice_id, wanted.batch))
+    if wanted.service_days:
+        found.append(in_days(Note.service_date, wanted.service_days))
     return found
 
 

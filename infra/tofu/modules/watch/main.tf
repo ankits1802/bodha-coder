@@ -89,23 +89,6 @@ resource "aws_cloudwatch_metric_alarm" "worker_silent" {
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
 
-resource "aws_cloudwatch_metric_alarm" "reader_down" {
-  count               = var.reader_count > 0 ? 1 : 0
-  alarm_name          = "${var.name}-reader-down"
-  alarm_description   = "No reader task has reported for 10 minutes"
-  namespace           = "AWS/ECS"
-  metric_name         = "CPUUtilization"
-  dimensions          = { ClusterName = var.cluster, ServiceName = "reader" }
-  statistic           = "SampleCount"
-  period              = 300
-  evaluation_periods  = 2
-  threshold           = 1
-  comparison_operator = "LessThanThreshold"
-  treat_missing_data  = "breaching"
-  alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
-}
-
 resource "aws_cloudwatch_metric_alarm" "queue_stuck" {
   alarm_name          = "${var.name}-queue-stuck"
   alarm_description   = "Notes are waiting but nothing has been reading them for 15 minutes"

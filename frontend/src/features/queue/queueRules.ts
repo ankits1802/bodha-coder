@@ -1,8 +1,9 @@
 import { ASSIGNABLE_STATUSES, canVoidNote } from "@/components/shared/noteStatus";
 import { urlFor } from "@/lib/api/client";
 import type { Lane, LaneReason, QueueRow, User } from "@/lib/api/types";
-import { PROJECT_PARAM, notePath } from "@/lib/paths";
+import { FOLDERS_PARAM, PROJECT_PARAM, notePath } from "@/lib/paths";
 import { canDo, type Action } from "@/lib/roles";
+import type { QueueGrouping } from "./useQueueFilters";
 
 export type Member = Pick<User, "id" | "role">;
 
@@ -34,8 +35,9 @@ export function canOpen(row: QueueRow): boolean {
   return row.status === "ready" || row.status === "failed";
 }
 
-export function noteHref(noteId: string, lane: Lane | undefined, reason?: LaneReason, project?: string): string {
-  return urlFor(notePath(noteId), { lane, reason, [PROJECT_PARAM]: project || undefined });
+export function noteHref(noteId: string, lane: Lane | undefined, reason?: LaneReason, project?: string, grouping?: QueueGrouping): string {
+  const folders = grouping && grouping !== "month" ? grouping : undefined;
+  return urlFor(notePath(noteId), { lane, reason, [PROJECT_PARAM]: project || undefined, [FOLDERS_PARAM]: folders });
 }
 
 export function patientName(row: QueueRow): string {

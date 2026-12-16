@@ -97,13 +97,19 @@ migrate task definition (it alters the role to the new password), then forcing a
 
 ## Reader
 
-`reader_count` (0 or 1, default 1) runs the `reader` service beside the worker: the worker's image, command,
-network, roles and secrets with `WORKER_ROLE=reader`, reading 16 notes at once and running no scheduled job
-([0111](../../docs/decisions/0111-parallel-reading.md)). `database_max_connections` (default 80) is the database's
-`SHOW max_connections`; it must be at least 75 and puts the connection alarm at 80% of it. Create the reader with
-`-var reader_count=0`, release once so the reader's task definition carries a real image, then apply with the
-default to start it: the first task definition OpenTofu registers carries the `bootstrap` placeholder tag. Each
-reader task needs 16 connections, so a second one needs a larger database first.
+The `reader` service runs beside the worker: the worker's image, command, network, roles and secrets with
+`WORKER_ROLE=reader`, reading 16 notes at once and running no scheduled job
+([0111](../../docs/decisions/0111-parallel-reading.md)). It scales between 0 and `reader_max` tasks (default 1): a
+reader starts when notes have waited two minutes and stops after 15 minutes with nothing queued or being read
+(`modules/app/scaling.tf`, [0133](../../docs/decisions/0133-ten-thousand-notes-and-idle-cost.md)). OpenTofu ignores
+the reader's task count, which the scaling owns; the `moved` block in `modules/app/services.tf` keeps the existing
+service when it leaves the `for_each`. The worker and the reader run on Fargate Spot unless `spot_reading = false`.
+
+`database_max_connections` (default 80) is the database's `SHOW max_connections`; it must be at least 75 and puts
+the connection alarm at 80% of it. `reader_max` refuses more readers than it holds: two api tasks during a release
+(30), the worker (23), 16 a reader, one break-glass session and the 5 RDS reserves, so 79 or 80 allows one reader.
+On a new stack, keep `-var reader_max=0` until one release has put a real image on the reader's task definition:
+the first one OpenTofu registers carries the `bootstrap` placeholder tag.
 
 ## Retention
 

@@ -1,27 +1,9 @@
 import { formatCount } from "@/lib/format";
-import type { ExamSystem, RequiredElementKey, UnmappedPart } from "@/lib/api/types";
+import type { RequiredElementKey, UnmappedPart } from "@/lib/api/types";
 
 function notes(count: number): string {
   return count === 1 ? "1 note" : `${formatCount(count)} notes`;
 }
-
-const SYSTEMS: Record<ExamSystem, string> = {
-  constitutional: "Constitutional",
-  eyes: "Eyes",
-  ent: "Ears, nose and throat",
-  neck: "Neck",
-  cardiovascular: "Cardiovascular",
-  respiratory: "Respiratory",
-  gastrointestinal: "Gastrointestinal",
-  genitourinary: "Genitourinary",
-  musculoskeletal: "Musculoskeletal",
-  skin: "Skin",
-  neurological: "Neurological",
-  psychiatric: "Psychiatric",
-  "hematologic/lymphatic": "Hematologic and lymphatic",
-  endocrine: "Endocrine",
-  "allergic/immunologic": "Allergic and immunologic",
-};
 
 const ELEMENTS: Record<RequiredElementKey, string> = {
   chief_complaint: "Chief complaint",
@@ -39,11 +21,11 @@ const ELEMENTS: Record<RequiredElementKey, string> = {
 };
 
 const REASONS: Record<UnmappedPart["reason"], string> = {
-  not_recorded: "A note doesn't record it in a way Bodha can check",
   outside_records: "It needs records outside the note",
+  incomplete: "Bodha could not turn this into a rule; say it again more plainly",
+  not_sent: "Not sent: shorten the request and send it again",
+  not_recorded: "A note doesn't record it in a way Bodha can check",
   no_check: "Bodha has no check for this yet",
-  incomplete: "Bodha could not turn all of it into rules, so it proposed none of them; say it again more plainly",
-  not_sent: "Not sent: Bodha reads 20 sentences at a time; send it again",
 };
 
 const DICTATION_PROBLEMS = {
@@ -63,7 +45,7 @@ export const RULE_TEXT = {
   dictate: "Dictate",
   stopDictating: "Stop dictating",
   turn: "Turn into rules",
-  listTitle: "Rules for this project",
+  listTitle: "This audit's rules",
   empty: "No rules yet",
   summary: (approved: number, proposed: number) =>
     [approved > 0 ? `${formatCount(approved)} approved` : null, proposed > 0 ? `${formatCount(proposed)} to approve` : null].filter(Boolean).join(" · "),
@@ -79,32 +61,23 @@ export const RULE_TEXT = {
   save: "Save",
   cancel: "Cancel",
   hits: notes,
-  systems: SYSTEMS,
   elements: ELEMENTS,
   reasons: REASONS,
   unmapped: (text: string, reason: string) => `${text} · ${reason}`,
   kinds: {
-    ros_minimal: "Review of systems names one system or none",
-    exam_systems_below: (count: number) => `Exam covers fewer than ${formatCount(count)} organ systems`,
-    exam_vitals_only: (systems: string) => `${systems} exam is vital signs only`,
     billed_code_in: (codes: string) => `Billed ${codes}`,
     required_element_absent: (element: string) => `${element} is missing`,
     all_of: (count: number) => `All of ${formatCount(count)} rules`,
   },
   chips: {
-    ros: "Review of systems",
-    rosShort: "≤ 1 system",
-    exam: "Physical examination",
-    below: (count: number) => `Systems < ${formatCount(count)}`,
-    vitalsOnly: (system: string) => `${system} = vital signs only`,
     billed: (codes: string) => `Billed codes: ${codes}`,
     element: "Required element",
     absent: (element: string) => `${element} absent`,
   },
   fields: {
-    count: "Fewer than",
-    systems: "Exam systems",
+    question: "Question",
     codes: "Billed codes",
+    optional: "optional",
     element: "Required element",
   },
   newProjectRow: "Rules",
@@ -117,4 +90,9 @@ export const RULE_TEXT = {
   showNotes: (title: string, count: string) => `${title}, ${count}`,
   ruleFilter: "Rule",
   anyRule: "Any",
+  practice: {
+    title: "Practice rules",
+    add: "Add practice rules",
+    updating: "Updating rule results",
+  },
 } as const;

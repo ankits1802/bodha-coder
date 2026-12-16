@@ -26,8 +26,8 @@ export function openBatch(chosen: string, batches: readonly QueueBatch[]): OpenB
   return { id: (batches.find((batch) => batch.ready > 0) ?? batches[0])?.id ?? null, missing: false };
 }
 
-export function noteTotal(batches: readonly QueueBatch[]): number {
-  return batches.reduce((sum, batch) => sum + batch.total, 0);
+export function noteTotal(sections: readonly Pick<QueueBatch, "total">[]): number {
+  return sections.reduce((sum, section) => sum + section.total, 0);
 }
 
 export function isUploadRun(batch: QueueBatch): boolean {

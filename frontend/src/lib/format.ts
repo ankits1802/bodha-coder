@@ -1,4 +1,4 @@
-import { isIsoDate, localDateFromIso, toIsoDate, type CalendarDate } from "./dates";
+import { isIsoDate, localDateFromIso, parseIsoDate, toIsoDate, type CalendarDate } from "./dates";
 
 const LOCALE = "en-GB";
 const MONEY_LOCALE = "en-US";
@@ -171,6 +171,20 @@ export function parseCalendarDay(text: string): string | null {
 
 export function formatMonthYear(year: number, month: number): string {
   return monthOfYear.format(new Date(year, month - 1, 1));
+}
+
+function shortMonthName(month: number): string {
+  return (MONTH_NAMES[month - 1] ?? "").slice(0, SHORT_MONTH_LETTERS);
+}
+
+export function formatWeekRange(startIso: string, endIso: string): string {
+  const start = parseIsoDate(startIso);
+  const end = parseIsoDate(endIso);
+  if (!start || !end) return `${startIso} – ${endIso}`;
+  const opening = `${shortMonthName(start.month)} ${start.day}`;
+  if (start.year !== end.year) return `${opening}, ${start.year} – ${shortMonthName(end.month)} ${end.day}, ${end.year}`;
+  const closing = start.month === end.month ? String(end.day) : `${shortMonthName(end.month)} ${end.day}`;
+  return `${opening} – ${closing}, ${end.year}`;
 }
 
 export function formatDay(moment: Date, style: DayStyle = "short"): string {

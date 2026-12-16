@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { folderKindFrom, folderKindParam, openFolder } from "@/components/shared/visit-folders/visitFolders";
 import { offsetFrom } from "@/components/ui/Pager";
-import { useQueryParams } from "@/hooks/useQueryParams";
+import { useQueryParams, type QueryParams } from "@/hooks/useQueryParams";
 import { useRemote, type Remote } from "@/hooks/useRemote";
-import { getAuditNotes, type AuditNoteQuery, type AuditOutcome } from "@/lib/api/audits";
-import type { AuditNotePage } from "@/lib/api/types";
+import { getAuditNoteFolders, getAuditNotes, type AuditNoteQuery, type AuditOutcome } from "@/lib/api/audits";
+import type { AuditNotePage, FolderKind, ProjectFolders } from "@/lib/api/types";
+import { FOLDER_PARAM, FOLDERS_PARAM } from "@/lib/paths";
 
 export const OUTCOMES: readonly AuditOutcome[] = ["billed_higher", "billed_lower", "level_correct", "all"];
 export const DEFAULT_OUTCOME: AuditOutcome = "billed_higher";
@@ -19,20 +22,36 @@ export function outcomeFrom(value: string | null): AuditOutcome {
 
 export interface AuditNotes {
   query: AuditNoteQuery;
+  kind: FolderKind;
+  folders: Remote<ProjectFolders>;
+  openId: string | null;
+  folded: boolean;
   notes: Remote<AuditNotePage>;
   choose: (change: Partial<AuditNoteQuery>) => void;
+  groupBy: (kind: FolderKind) => void;
+  toggle: (folderId: string) => void;
 }
 
-export function useAuditNotes(projectId: string, version: number): AuditNotes {
-  const params = useQueryParams();
-  const query: AuditNoteQuery = {
+function queryFrom(params: QueryParams): AuditNoteQuery {
+  return {
     outcome: outcomeFrom(params.get(OUTCOME_PARAM)),
     code: params.get(CODE_PARAM),
     offset: offsetFrom(params.get(OFFSET_PARAM)),
     rule: params.get(RULE_PARAM),
+    folder: params.get(FOLDER_PARAM),
   };
-  const key = `audit-notes:${projectId}:${version}:${query.outcome}:${query.code ?? ""}:${query.offset}:${query.rule ?? ""}`;
-  const notes = useRemote(key, () => getAuditNotes(projectId, query));
+}
+
+export function useAuditNotes(projectId: string, version: number): AuditNotes {
+  const params = useQueryParams();
+  const query = queryFrom(params);
+  const kind = folderKindFrom(params.get(FOLDERS_PARAM));
+  const filtered = `${projectId}:${version}:${query.outcome}:${query.code ?? ""}:${query.rule ?? ""}`;
+  const folders = useRemote(`audit-folders:${filtered}:${kind}`, () => getAuditNoteFolders(projectId, query, kind));
+  const [foldedId, setFoldedId] = useState<string | null>(null);
+  const openId = folders.state.status === "success" ? openFolder(query.folder ?? "", folders.state.data.folders) : null;
+  const asked: AuditNoteQuery = { ...query, folder: openId };
+  const notes = useRemote(openId ? `audit-notes:${filtered}:${openId}:${query.offset}` : null, () => getAuditNotes(projectId, asked));
 
   function choose(change: Partial<AuditNoteQuery>): void {
     const next = { ...query, offset: 0, ...change };
@@ -41,8 +60,19 @@ export function useAuditNotes(projectId: string, version: number): AuditNotes {
       [CODE_PARAM]: next.code,
       [OFFSET_PARAM]: next.offset > 0 ? String(next.offset) : null,
       [RULE_PARAM]: next.rule,
+      [FOLDER_PARAM]: next.folder,
     });
   }
 
-  return { query, notes, choose };
+  function toggle(folderId: string): void {
+    if (folderId === openId) {
+      setFoldedId(foldedId === folderId ? null : folderId);
+      return;
+    }
+    setFoldedId(null);
+    choose({ folder: folderId });
+  }
+
+  const groupBy = (chosen: FolderKind) => params.update({ [FOLDERS_PARAM]: folderKindParam(chosen), [FOLDER_PARAM]: null, [OFFSET_PARAM]: null });
+  return { query, kind, folders, openId, folded: openId !== null && foldedId === openId, notes, choose, groupBy, toggle };
 }

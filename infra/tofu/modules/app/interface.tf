@@ -82,9 +82,22 @@ variable "desired_counts" {
   type = map(number)
 
   validation {
-    condition     = alltrue([for name in ["api", "worker", "reader", "web"] : contains(keys(var.desired_counts), name)])
-    error_message = "desired_counts names a task count for api, worker, reader and web."
+    condition     = alltrue([for name in ["api", "worker", "web"] : contains(keys(var.desired_counts), name)])
+    error_message = "desired_counts names a task count for api, worker and web; the reader's count follows the queue."
   }
+}
+
+variable "reader_max" {
+  type = number
+
+  validation {
+    condition     = var.reader_max >= 0 && floor(var.reader_max) == var.reader_max
+    error_message = "reader_max is a whole number of reader tasks, 0 or more."
+  }
+}
+
+variable "spot_reading" {
+  type = bool
 }
 
 variable "public_url" {
@@ -193,7 +206,7 @@ output "task_families" {
 }
 
 output "service_arns" {
-  value = [for service in aws_ecs_service.this : service.id]
+  value = concat([for service in aws_ecs_service.this : service.id], [aws_ecs_service.reader.id])
 }
 
 output "role_arns" {

@@ -95,7 +95,9 @@ module "app" {
   mail_from              = local.sender == "" ? "" : "Bodha Assure <${local.sender}>"
   gemini_backend         = var.gemini_backend
   image_tag              = var.image_tag
-  desired_counts         = { api = 1, web = 1, worker = 1, reader = var.reader_count }
+  desired_counts         = { api = 1, web = 1, worker = 1 }
+  reader_max             = var.reader_max
+  spot_reading           = var.spot_reading
   public_url             = local.public_url
   billing                = var.billing
   sms_origination_number = var.sms_origination_number
@@ -135,7 +137,6 @@ module "watch" {
   database_max_connections = var.database_max_connections
   region                   = var.region
   cluster                  = module.app.cluster
-  reader_count             = var.reader_count
   log_groups               = module.app.log_groups
   probe_host               = var.domain_live ? local.site_host : module.app.edge_host
 }

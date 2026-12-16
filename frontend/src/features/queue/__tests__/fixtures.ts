@@ -1,4 +1,4 @@
-import type { QueueBatch, QueuePage, QueueRow, User } from "@/lib/api/types";
+import type { QueueBatch, QueueFolder, QueuePage, QueueRow, User } from "@/lib/api/types";
 import { COMPLETE_TIER } from "@/lib/api/__tests__/serviceTier";
 
 export const CODER: User = {
@@ -91,9 +91,17 @@ export const READING_BATCH: QueueBatch = {
 
 export const EARLIER_NOTES: QueueBatch = { ...BATCH, id: "earlier", name: "Earlier notes", uploaded_by_name: null, uploaded_on: null, renamable: false, counts: {} };
 
-export function batchToggleName(name: string): RegExp {
-  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+export function batchToggleName(name: string): (accessibleName: string) => boolean {
+  return (accessibleName) => accessibleName.startsWith(name);
 }
+
+export const NOVEMBER: QueueFolder = { id: "2026-11", start: "2026-11-01", end: "2026-11-30", total: 10, ready: 8, reading: 1, failed: 1, next_note_id: "note-1" };
+
+export const NEW_YEAR_WEEK: QueueFolder = { id: "2026-12-28", start: "2026-12-28", end: "2027-01-03", total: 4, ready: 4, reading: 0, failed: 0, next_note_id: "note-7" };
+
+export const LATE_NOVEMBER: QueueFolder = { id: "2026-11-23", start: "2026-11-23", end: "2026-11-29", total: 6, ready: 0, reading: 6, failed: 0, next_note_id: null };
+
+export const OCTOBER: QueueFolder = { id: "2026-10", start: "2026-10-01", end: "2026-10-31", total: 3, ready: 0, reading: 3, failed: 0, next_note_id: null };
 
 export const GROUPS = { level_correct: { total: 0, due_soon: 0 }, billed_lower: { total: 0, due_soon: 0 }, billed_higher: { total: 1, due_soon: 0 } };
 

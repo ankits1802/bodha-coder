@@ -11,6 +11,7 @@ export function rowControls(user: User, filters: QueueFilters, actions: QueueAct
     lane: filters.lane,
     reason: filters.reason,
     project: filters.projectId,
+    grouping: filters.grouping,
     member: user,
     selectable: selectsRows(user),
     canRemind: canDo(user.role, "ask"),

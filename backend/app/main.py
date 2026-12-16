@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.dns_txt import DnsTxtResolver
+from app.adapters.google_drive_auth import build_drive_authorizer
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.image_models import build_image_model
 from app.adapters.messenger import build_messenger
@@ -51,6 +52,7 @@ from app.api.routes.claims import router as claims_router
 from app.api.routes.clearinghouse import router as clearinghouse_router
 from app.api.routes.defensibility import router as defensibility_router
 from app.api.routes.domains import router as domains_router
+from app.api.routes.drive import router as drive_router
 from app.api.routes.ehr_connection import router as ehr_connection_router
 from app.api.routes.email_intake import router as email_intake_router
 from app.api.routes.expenditure import router as expenditure_router
@@ -95,6 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.metadata_source = HttpsMetadataSource()
     app.state.file_link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     app.state.outbound = OutboundHttp()
+    app.state.drive_auth = build_drive_authorizer(settings)
     yield
     await app.state.image_model.aclose()
     await app.state.text_model.aclose()
@@ -151,6 +154,7 @@ app.include_router(sso_router, prefix="/api")
 app.include_router(repeat_visits_router, prefix="/api")
 app.include_router(audits_router, prefix="/api")
 app.include_router(audit_rules_router, prefix="/api")
+app.include_router(drive_router, prefix="/api")
 
 
 @app.exception_handler(AppError)
