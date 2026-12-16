@@ -34,6 +34,7 @@ OTHER = "matched"
 UNMATCHED = "unmatched"
 APPEALABLE = (DOWNCODED, DENIED)
 DENIED_CLAIM = "4"
+REVERSAL_CLAIM = "22"
 COMMERCIAL = "commercial"
 DEFAULT_APPEAL_DAYS: dict[str, int] = {
     "commercial": 180,
@@ -47,6 +48,8 @@ MAX_APPEAL_DAYS = 730
 
 
 def line_outcome(line: ServicePayment, claim_status: str) -> str:
+    if claim_status == REVERSAL_CLAIM:
+        return OTHER
     if claim_status == DENIED_CLAIM or _unpaid(line):
         return DENIED
     if line.paid_cents < 0:

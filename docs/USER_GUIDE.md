@@ -851,7 +851,8 @@ information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or *
 **Upload 835** reads the payor's electronic remittance file. **Files** lists each one; choose a file to
 see its lines and **Show lines**: **All**, **Downcoded**, **Denied** or **Unmatched**. **Draft appeal**
 writes an **Appeal letter** to **Copy** or **Download**, with the **Defense packet**, before the **Appeal
-by** date.
+by** date. A line the payor reverses in a later file loses its **Appeal by** date and has no appeal; the
+reversal itself shows as Other.
 
 What you cannot do: decide findings, approve, reopen, flag or ask the provider (you can read notes and
 comment), assign notes, set the appeal windows, set up the clearinghouse or charges, or open
