@@ -9,7 +9,7 @@ import { askCount, includedFixes, noteFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
-import type { Neighbours } from "../useNoteData";
+import type { Neighbours, Step } from "../useNoteData";
 import type { ReviewActions } from "../useReviewActions";
 import { afterDecisions } from "../decisionGate";
 import { useDecisions } from "../useDecisions";
@@ -33,7 +33,7 @@ interface ReviewWorkspaceProps {
   permissions: ReviewPermissions;
   actions: ReviewActions;
   neighbours: Neighbours;
-  onGo: (noteId: string) => void;
+  onGo: (step: Step) => void;
   onReplace: (detail: NoteDetail) => void;
   onReload: () => void;
   onComplianceDone: (message: string) => void;

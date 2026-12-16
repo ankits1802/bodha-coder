@@ -92,6 +92,14 @@ describe("paging through a folder", () => {
     expect(router.replace).toHaveBeenCalledWith("/queue?folder=2026-11&offset=50", { scroll: false });
   });
 
+  it("opens a note with the page, sort and filters the queue shows", async () => {
+    search.value = "folder=2026-11&assigned=me&sort=impact&offset=50";
+    vi.mocked(getQueue).mockResolvedValue({ ...page(rows(10)), total: 60 });
+    render(<QueueScreen />);
+
+    expect(await screen.findByRole("link", { name: "Patient 1" })).toHaveAttribute("href", "/notes/note-1?folders=month&folder=2026-11&assigned=me&sort=impact&offset=50");
+  });
+
   it("steps back to the first page once the folder has no note left", async () => {
     search.value = "folder=2026-11&offset=50";
     vi.mocked(getQueue).mockResolvedValue({ ...page([]), total: 0 });

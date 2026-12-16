@@ -50,7 +50,8 @@ function QueueContent({ user }: { user: User }) {
   }, filters.projectId);
   const page = sections.page;
   const rows = page?.items ?? [];
-  const reviewHref = (noteId: string, section: string | null) => noteHref(noteId, { ...noteScopeOf(filters), section });
+  const onPage = (noteId: string) => rows.some((row) => row.id === noteId);
+  const reviewHref = (noteId: string, section: string | null) => noteHref(noteId, { ...noteScopeOf(filters, onPage(noteId)), section });
   const next = nextToReview(rows, sections.openId, sections.list);
   const nextHref = next ? reviewHref(next.id, next.section) : null;
   const selectedRows = rows.filter((row) => selection.selectedIds.includes(row.id));

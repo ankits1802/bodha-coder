@@ -80,15 +80,15 @@ describe("choices from the keyboard", () => {
 
 describe("review order", () => {
   it("finds the neighbours of a note and the count of its lane", () => {
-    expect(neighboursIn(PAGE, "b", CODER)).toEqual({ previous: "a", next: "c", index: 2, total: 3 });
-    expect(neighboursIn(PAGE, "x", CODER)).toEqual({ previous: null, next: "a", index: null, total: 3 });
+    expect(neighboursIn(PAGE, "b", CODER)).toEqual({ previous: { id: "a", offset: 0 }, next: { id: "c", offset: 0 }, index: 2, total: 3 });
+    expect(neighboursIn(PAGE, "x", CODER)).toEqual({ previous: null, next: { id: "a", offset: 0 }, index: null, total: 3 });
   });
 
   it("drops an approved note from the order and from its lane count", () => {
     const after = withoutNote(PAGE, "a", CODER);
     expect(after.items.map((item) => item.id)).toEqual(["b", "c"]);
     expect(after.lanes.coder.total).toBe(2);
-    expect(neighboursIn(after, "b", CODER)).toEqual({ previous: null, next: "c", index: 1, total: 2 });
+    expect(neighboursIn(after, "b", CODER)).toEqual({ previous: null, next: { id: "c", offset: 0 }, index: 1, total: 2 });
     expect(withoutNote(PAGE, "x", CODER)).toBe(PAGE);
   });
 

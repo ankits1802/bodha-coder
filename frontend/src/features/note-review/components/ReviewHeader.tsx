@@ -55,6 +55,7 @@ export function ReviewHeader({ detail, placeLabel, permissions, actions, compact
           onReadAgain={() => void actions.retry()}
           onReopen={permissions.reopen ? () => void actions.reopen() : null}
           onChanged={onReload}
+          onVoided={actions.voided}
         />
       </div>
       {banner}

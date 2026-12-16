@@ -38,6 +38,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
       nav.complianceDone((detail?.note.project ? REVIEW_TEXT.auditDone : REVIEW_TEXT.complianceDone)[decision]);
     },
     changed: note.reload,
+    voided: nav.voided,
   });
   useReadingNote(noteId, detail?.note.status ?? null, note.reload);
   const placeNames = usePlaceNames();
@@ -47,7 +48,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
   const title = detail
     ? [detail.note.provider.name, placeLabel, formatCalendarDay(detail.note.service_date)].filter(Boolean).join(" · ")
     : null;
-  const next = nav.neighbours.next;
+  const next = nav.neighbours.next?.id ?? null;
   const loaded = detail !== null;
 
   useEffect(() => {

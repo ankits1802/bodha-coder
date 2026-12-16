@@ -510,7 +510,8 @@ which check brought it down: the verified decision making, the verified total ti
    this note was read) or **Read again for the code in the note**, **Original Word file** (only for a note that arrived
    as `.docx`: the file as it was sent), **Defense packet** (a PDF of the evidence for an audit) and
    **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
-   PDF** (for an amended note).
+   PDF** (for an amended note). Next and Previous follow the queue as you left it: the same filters,
+   sort and page, on into the next page; going back, and voiding a note, return you to the same place.
 6. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
 

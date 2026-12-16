@@ -2,8 +2,9 @@
 
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
 import type { FolderKind, Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
-import { isLane, isLaneReason, isLevelGroup } from "@/lib/labels";
+import { isLane, isLaneReason } from "@/lib/labels";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
+import { placeFrom, type QueuePlace } from "@/lib/queuePlace";
 
 export type AssignedFilter = "" | "me" | "none";
 export type BatchListQuery = Omit<QueueQuery, "batch" | "folder" | "offset">;
@@ -25,27 +26,19 @@ export interface QueueFilters {
   sort: QueueSort;
   offset: number;
   projectId: string;
+  place: QueuePlace;
   listQuery: BatchListQuery;
   query: QueueQuery;
   key: string;
   update: (changes: QueryChanges) => void;
 }
 
-const ON_VALUES = ["1", "true"];
-const IMPACT: QueueSort = "impact";
-const WAITING: LaneReason = "waiting_on_provider";
-
-function assignedFrom(text: string | null): AssignedFilter {
+function assignedFrom(text: string | undefined): AssignedFilter {
   return text === "me" || text === "none" ? text : "";
 }
 
 export function groupingFrom(text: string | null): QueueGrouping {
   return QUEUE_GROUPINGS.find((grouping) => grouping === text) ?? "month";
-}
-
-function offsetFrom(text: string | null): number {
-  const value = Number(text ?? "0");
-  return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 export function useQueueFilters(): QueueFilters {
@@ -54,47 +47,41 @@ export function useQueueFilters(): QueueFilters {
   const reasonParam = params.get("reason");
   const lane = isLane(laneParam) ? laneParam : undefined;
   const reason = isLaneReason(reasonParam) ? reasonParam : undefined;
-  const groupParam = params.get("group");
-  const group = isLevelGroup(groupParam) ? groupParam : undefined;
+  const place = placeFrom(params, reason);
   const search = params.get("search") ?? "";
-  const providerId = params.get("provider_id") ?? "";
   const batchId = params.get(BATCH_PARAM) ?? "";
   const grouping = groupingFrom(params.get(FOLDERS_PARAM));
   const folderId = grouping === "upload" ? "" : (params.get(FOLDER_PARAM) ?? "");
-  const assigned = assignedFrom(params.get("assigned"));
-  const overdue = ON_VALUES.includes(params.get("overdue") ?? "");
-  const longWait = reason === WAITING && ON_VALUES.includes(params.get("long_wait") ?? "");
-  const sort: QueueSort = params.get("sort") === IMPACT ? IMPACT : "due";
-  const offset = offsetFrom(params.get("offset"));
   const projectId = params.get(PROJECT_PARAM) ?? "";
   const listQuery: BatchListQuery = {
     lane,
     reason,
-    group,
+    group: place.group,
     search: search || undefined,
-    provider_id: providerId || undefined,
-    assigned: assigned || undefined,
-    overdue: overdue || undefined,
-    long_wait: longWait || undefined,
-    sort: sort === IMPACT ? IMPACT : undefined,
+    provider_id: place.provider_id,
+    assigned: place.assigned,
+    overdue: place.overdue,
+    long_wait: place.long_wait,
+    sort: place.sort,
     project_id: projectId || undefined,
   };
-  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: offset || undefined };
+  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: place.offset };
   return {
     lane,
     reason,
-    group,
+    group: place.group,
     search,
-    providerId,
+    providerId: place.provider_id ?? "",
     batchId,
     grouping,
     folderId,
-    assigned,
-    overdue,
-    longWait,
-    sort,
-    offset,
+    assigned: assignedFrom(place.assigned),
+    overdue: place.overdue ?? false,
+    longWait: place.long_wait ?? false,
+    sort: place.sort ?? "due",
+    offset: place.offset ?? 0,
     projectId,
+    place,
     listQuery,
     query,
     key: JSON.stringify({ ...query, grouping }),

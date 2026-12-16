@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DefensePacketButton } from "@/components/shared/defense/DefensePacketButton";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
@@ -26,6 +25,7 @@ interface NoteToolsProps {
   onReadAgain: () => void;
   onReopen: (() => void) | null;
   onChanged: () => void;
+  onVoided: () => void;
 }
 
 const words = REVIEW_TEXT.tools;
@@ -37,8 +37,7 @@ const VOID_TEXT = {
   invalid: words.voidTooShort,
 };
 
-export function NoteTools({ note, permissions, readAgain, pending, onVisitType, onReadAgain, onReopen, onChanged }: NoteToolsProps) {
-  const router = useRouter();
+export function NoteTools({ note, permissions, readAgain, pending, onVisitType, onReadAgain, onReopen, onChanged, onVoided }: NoteToolsProps) {
   const [voiding, setVoiding] = useState(false);
   const visitTypes: readonly string[] = VISIT_TYPES.includes(note.visit_type as (typeof VISIT_TYPES)[number])
     ? VISIT_TYPES
@@ -86,7 +85,7 @@ export function NoteTools({ note, permissions, readAgain, pending, onVisitType, 
           minLength={VOID_REASON_MIN}
           maxLength={VOID_REASON_MAX}
           onClose={() => setVoiding(false)}
-          onDone={() => router.push("/queue")}
+          onDone={onVoided}
           submit={(reason) => voidNotes([note.id], reason)}
         />
       ) : null}
