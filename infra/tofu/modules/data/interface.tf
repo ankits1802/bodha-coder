@@ -66,6 +66,14 @@ variable "google_picker" {
   default = false
 }
 
+variable "phi_isolation" {
+  type = bool
+}
+
+variable "phi_principals" {
+  type = list(string)
+}
+
 variable "runtime_password_version" {
   type    = number
   default = 1

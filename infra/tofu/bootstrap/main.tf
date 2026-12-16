@@ -125,14 +125,10 @@ data "aws_iam_policy_document" "edge" {
     sid = "CloudFront"
     actions = [
       "cloudfront:CreateDistribution",
-      "cloudfront:UpdateDistribution",
-      "cloudfront:DeleteDistribution",
       "cloudfront:GetDistribution",
       "cloudfront:GetDistributionConfig",
       "cloudfront:ListDistributions",
       "cloudfront:CreateVpcOrigin",
-      "cloudfront:UpdateVpcOrigin",
-      "cloudfront:DeleteVpcOrigin",
       "cloudfront:GetVpcOrigin",
       "cloudfront:ListVpcOrigins",
       "cloudfront:GetCachePolicy",
@@ -143,7 +139,6 @@ data "aws_iam_policy_document" "edge" {
       "cloudfront:GetResponseHeadersPolicy",
       "cloudfront:UpdateResponseHeadersPolicy",
       "cloudfront:ListResponseHeadersPolicies",
-      "cloudfront:CreateInvalidation",
       "cloudfront:GetInvalidation",
       "cloudfront:TagResource",
       "cloudfront:UntagResource",
@@ -156,22 +151,11 @@ data "aws_iam_policy_document" "edge" {
     sid = "Ses"
     actions = [
       "ses:CreateEmailIdentity",
-      "ses:DeleteEmailIdentity",
       "ses:GetEmailIdentity",
       "ses:ListEmailIdentities",
-      "ses:PutEmailIdentityConfigurationSetAttributes",
       "ses:CreateConfigurationSet",
-      "ses:DeleteConfigurationSet",
       "ses:GetConfigurationSet",
       "ses:ListConfigurationSets",
-      "ses:PutConfigurationSetSuppressionOptions",
-      "ses:PutConfigurationSetDeliveryOptions",
-      "ses:PutConfigurationSetReputationOptions",
-      "ses:PutConfigurationSetSendingOptions",
-      "ses:PutEmailIdentityMailFromAttributes",
-      "ses:PutEmailIdentityDkimAttributes",
-      "ses:PutEmailIdentityDkimSigningAttributes",
-      "ses:PutEmailIdentityFeedbackAttributes",
       "ses:GetAccount",
       "ses:PutAccountDetails",
       "ses:TagResource",
@@ -220,13 +204,90 @@ data "aws_iam_policy_document" "edge" {
     actions = [
       "acm:RequestCertificate",
       "acm:DescribeCertificate",
-      "acm:DeleteCertificate",
       "acm:ListCertificates",
       "acm:AddTagsToCertificate",
       "acm:RemoveTagsFromCertificate",
       "acm:ListTagsForCertificate",
     ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "CloudFrontBodhaOnly"
+    actions = [
+      "cloudfront:UpdateDistribution",
+      "cloudfront:DeleteDistribution",
+      "cloudfront:UpdateVpcOrigin",
+      "cloudfront:DeleteVpcOrigin",
+      "cloudfront:CreateInvalidation",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["bodha-coder"]
+    }
+  }
+
+  statement {
+    sid = "SesBodhaOnly"
+    actions = [
+      "ses:DeleteEmailIdentity",
+      "ses:PutEmailIdentityConfigurationSetAttributes",
+      "ses:DeleteConfigurationSet",
+      "ses:PutConfigurationSetSuppressionOptions",
+      "ses:PutConfigurationSetDeliveryOptions",
+      "ses:PutConfigurationSetReputationOptions",
+      "ses:PutConfigurationSetSendingOptions",
+      "ses:PutEmailIdentityMailFromAttributes",
+      "ses:PutEmailIdentityDkimAttributes",
+      "ses:PutEmailIdentityDkimSigningAttributes",
+      "ses:PutEmailIdentityFeedbackAttributes",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["bodha-coder"]
+    }
+  }
+
+  statement {
+    sid = "CertificatesBodhaOnly"
+    actions = [
+      "acm:DeleteCertificate",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["bodha-coder"]
+    }
+  }
+
+  statement {
+    sid = "BackupsBodhaOnly"
+    actions = [
+      "backup:DeleteBackupVault",
+      "backup:PutBackupVaultLockConfiguration",
+      "backup:DeleteBackupVaultLockConfiguration",
+      "backup:PutBackupVaultAccessPolicy",
+      "backup:DeleteBackupVaultAccessPolicy",
+      "backup:UpdateBackupPlan",
+      "backup:DeleteBackupPlan",
+      "backup:CreateBackupSelection",
+      "backup:DeleteBackupSelection",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Project"
+      values   = ["bodha-coder"]
+    }
   }
 
   statement {
@@ -257,22 +318,13 @@ data "aws_iam_policy_document" "edge" {
     sid = "Backups"
     actions = [
       "backup:CreateBackupVault",
-      "backup:DeleteBackupVault",
       "backup:DescribeBackupVault",
       "backup:ListBackupVaults",
-      "backup:PutBackupVaultLockConfiguration",
-      "backup:DeleteBackupVaultLockConfiguration",
-      "backup:PutBackupVaultAccessPolicy",
       "backup:GetBackupVaultAccessPolicy",
-      "backup:DeleteBackupVaultAccessPolicy",
       "backup:CreateBackupPlan",
-      "backup:UpdateBackupPlan",
-      "backup:DeleteBackupPlan",
       "backup:GetBackupPlan",
       "backup:ListBackupPlans",
       "backup:ListBackupPlanVersions",
-      "backup:CreateBackupSelection",
-      "backup:DeleteBackupSelection",
       "backup:GetBackupSelection",
       "backup:ListBackupSelections",
       "backup:TagResource",

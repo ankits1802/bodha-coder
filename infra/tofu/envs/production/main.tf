@@ -48,6 +48,12 @@ locals {
   intake_host = var.domain_name == "" || var.email_intake_subdomain == "" ? "" : "${var.email_intake_subdomain}.${var.domain_name}"
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_session_context" "current" {
+  arn = data.aws_caller_identity.current.arn
+}
+
 module "network" {
   source = "../../modules/network"
   name   = local.name
@@ -66,6 +72,8 @@ module "data" {
   database_backup_days       = 35
   database_password_version  = var.database_password_version
   runtime_password_version   = var.runtime_password_version
+  phi_isolation              = var.phi_isolation
+  phi_principals             = concat(var.operator_arns, [data.aws_iam_session_context.current.issuer_arn])
   hq_email                   = var.hq_email
   mail_from_address          = var.mail_from_address
   mail_domain                = var.domain_name

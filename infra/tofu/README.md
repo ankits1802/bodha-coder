@@ -132,6 +132,38 @@ $0.50 a month and route53 permissions the operator does not hold.
 3. To undo, set `edge_https = false`, apply and re-run the deploy: the port 80 listener and origin stay in place
    for this until a later change removes them, once HTTPS has run clean for a week.
 
+## PHI isolation
+
+The account also holds another product, so the keys, the documents bucket and the secrets refuse their data
+actions to the account's other principals once `phi_isolation = true` (no default: set it in
+`production.auto.tfvars`). The allow-list (`modules/data/isolation.tf`) is every Bodha role (`execution`, `app`,
+`plain`, `backup`, `deploy`, `ses-intake`, `ses-receipt`, `break-glass`), service-linked roles, the principal that
+runs tofu and any ARN in `operator_arns`. A deny never names a policy action (`kms:PutKeyPolicy`,
+`s3:PutBucketPolicy`, `s3:DeleteBucketPolicy`, `secretsmanager:PutResourcePolicy`, `secretsmanager:DeleteResourcePolicy`),
+so the operator can always undo it. The inbound mail objects are encrypted with the data key, so the key's deny
+covers them too.
+
+1. Before: list who used the data key in the last 90 days; every name must be a Bodha role, the operator, an
+   `aws-service-role` or an AWS service:
+   `aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue=<data key ARN> --max-results 50 --output json | jq -r '.Events[].CloudTrailEvent | fromjson | .userIdentity | (.arn // .invokedBy // .type)' | sort -u`.
+   Save the current policies: `aws kms get-key-policy --key-id alias/bodha-staging --policy-name default --output text > data-key.json`,
+   the same for `alias/bodha-staging-signing` into `signing-key.json`, and
+   `aws s3api get-bucket-policy --bucket <documents bucket> --query Policy --output text > documents.json`.
+2. Set `phi_isolation = true` and apply alone. Check readiness (`/api/health/ready`), one upload and its read, the
+   worker's log, `aws secretsmanager describe-secret --secret-id bodha/staging/secret-key` and one
+   `get-secret-value` as the operator.
+3. To undo, set `phi_isolation = false` and `tofu apply -refresh=false`. If tofu itself is refused, from the CLI:
+   `aws kms put-key-policy --key-id alias/bodha-staging --policy-name default --policy file://data-key.json` (and the
+   signing key), `aws s3api put-bucket-policy --bucket <documents bucket> --policy file://documents.json`, and
+   `aws secretsmanager delete-resource-policy --secret-id <name>` for each secret.
+
+The operator's `bodha-staging-edge` policy (`bootstrap`) lets it update or delete CloudFront distributions and VPC
+origins, SES identities and configuration sets, ACM certificates and AWS Backup vaults, locks and plans only when
+they carry `Project = bodha-coder`, which the production stack's default tags put on all of them. Before applying
+`bootstrap`, confirm the tag on each with `aws cloudfront list-tags-for-resource`, `aws sesv2 list-tags-for-resource`,
+`aws acm list-tags-for-certificate` and `aws backup list-tags`. Creating, tagging and reading stay on `*` because
+a new resource has no tags yet when it is created. To undo, apply `bootstrap` from the previous commit.
+
 ## Break-glass access
 
 `modules/app/break_glass.tf` defines the `bodha-staging-break-glass` task (psql, signing in as `bodha_breakglass`

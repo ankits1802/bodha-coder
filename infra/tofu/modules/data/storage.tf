@@ -9,6 +9,30 @@ data "aws_iam_policy_document" "key" {
       identifiers = ["arn:aws:iam::${var.account_id}:root"]
     }
   }
+
+  dynamic "statement" {
+    for_each = local.isolation
+    content {
+      sid       = "OnlyBodhaUsesTheKey"
+      effect    = "Deny"
+      actions   = local.isolated_actions.key
+      resources = ["*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      dynamic "condition" {
+        for_each = local.outside_bodha
+        content {
+          test     = condition.value.test
+          variable = condition.value.variable
+          values   = condition.value.values
+        }
+      }
+    }
+  }
 }
 
 data "aws_iam_policy_document" "data_key" {
@@ -169,6 +193,30 @@ data "aws_iam_policy_document" "documents" {
       test     = "StringEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["AES256"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.isolation
+    content {
+      sid       = "OnlyBodhaReadsDocuments"
+      effect    = "Deny"
+      actions   = local.isolated_actions.bucket
+      resources = ["${aws_s3_bucket.documents.arn}/*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      dynamic "condition" {
+        for_each = local.outside_bodha
+        content {
+          test     = condition.value.test
+          variable = condition.value.variable
+          values   = condition.value.values
+        }
+      }
     }
   }
 }

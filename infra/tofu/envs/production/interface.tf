@@ -76,6 +76,20 @@ variable "billing" {
   }
 }
 
+variable "phi_isolation" {
+  type = bool
+}
+
+variable "operator_arns" {
+  type    = list(string)
+  default = []
+
+  validation {
+    condition     = alltrue([for arn in var.operator_arns : can(regex("^arn:aws:iam::[0-9]{12}:(user|role)/", arn))])
+    error_message = "operator_arns holds IAM user or role ARNs."
+  }
+}
+
 variable "edge_https" {
   type = bool
 }
