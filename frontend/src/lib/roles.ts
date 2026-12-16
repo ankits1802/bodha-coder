@@ -158,7 +158,7 @@ export function isProvider(user: SessionUser | null | undefined): boolean {
 }
 
 export function hasTour(user: SessionUser): boolean {
-  return !user.billing_only && !isProvider(user);
+  return !user.billing_only && !isProvider(user) && !isInvitee(user);
 }
 
 function isWithin(base: string, pathname: string): boolean {
