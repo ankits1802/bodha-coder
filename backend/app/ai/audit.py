@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from app.ai.choices import matched_choice
+from app.ai.choices import TEXT, matched_choice, object_or, valid_items, valid_or
 from app.ai.item_ids import stamp_ids
 from app.ai.outside_ai import OutsideAiTool
 from app.ai.replacement_target import ReplacementTarget
@@ -40,6 +40,7 @@ NO_MEDICAL_NECESSITY_SEVERITY = "Critical"
 
 _STATUSES = ("Pass", "Fail", "Warning")
 _SEVERITIES = ("Critical", "High", "Medium", "Low")
+_KNOWN_FLAG = TypeAdapter(bool | None)
 
 
 class RequiredElement(BaseModel):
@@ -110,26 +111,36 @@ class RuleCheck(BaseModel):
     def _normalize_answer(cls, value: Any) -> Any:
         return matched_choice(value, ANSWERS)
 
+    @field_validator("quote", mode="before")
+    @classmethod
+    def _text_or_no_quote(cls, value: Any) -> str:
+        return valid_or(value, TEXT, "")
+
 
 class _OrganSystems(BaseModel):
     systems: list[Literal[ORGAN_SYSTEMS]] = Field(default_factory=list)
-    bySystem: bool = False
+    bySystem: bool | None = None
 
     @field_validator("systems", mode="before")
     @classmethod
     def _known_systems(cls, value: Any) -> Any:
         if not isinstance(value, list):
-            return value
+            return []
         named = {matched_choice(item, ORGAN_SYSTEMS) for item in value if isinstance(item, str)}
         return [system for system in ORGAN_SYSTEMS if system in named]
 
+    @field_validator("bySystem", "minimal", "vitalsOnly", mode="before", check_fields=False)
+    @classmethod
+    def _flag_or_not_known(cls, value: Any) -> bool | None:
+        return valid_or(value, _KNOWN_FLAG, None)
+
 
 class ReviewOfSystems(_OrganSystems):
-    minimal: bool = False
+    minimal: bool | None = None
 
 
 class Examination(_OrganSystems):
-    vitalsOnly: bool = False
+    vitalsOnly: bool | None = None
 
 
 class AuditChecklistOutput(BaseModel):
@@ -144,6 +155,21 @@ class AuditChecklistOutput(BaseModel):
     examination: Examination | None = None
     outsideAiTool: OutsideAiTool = Field(default_factory=OutsideAiTool)
     ruleChecks: SkipJsonSchema[list[RuleCheck]] = Field(default_factory=list)
+
+    @field_validator("reviewOfSystems", "examination", mode="before")
+    @classmethod
+    def _object_or_none(cls, value: Any) -> Any:
+        return object_or(value, None)
+
+    @field_validator("outsideAiTool", mode="before")
+    @classmethod
+    def _object_or_not_drafted(cls, value: Any) -> Any:
+        return object_or(value, {})
+
+    @field_validator("ruleChecks", mode="before")
+    @classmethod
+    def _valid_rule_checks(cls, value: Any) -> list[Any]:
+        return valid_items(value, get_args(cls.model_fields["ruleChecks"].annotation)[0])
 
 
 class AuditWithRuleChecks(AuditChecklistOutput):

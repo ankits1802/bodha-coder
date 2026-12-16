@@ -56,6 +56,15 @@ describe("the audit checklist as lines", () => {
     expect(documentationFlag("Physical examination", narrative)).toBe("Exam not by system");
   });
 
+  it("notes nothing of the layout of a review of systems or exam when the model did not say how it was written", () => {
+    const unknown: NoteDocumentation = {
+      ros: { systems: ["constitutional", "cardiovascular", "respiratory"], count: 3, minimal: false, by_system: null },
+      exam: { systems: TWELVE.slice(0, 6), count: 6, vitals_only: null, minimal: false, by_system: null },
+    };
+    expect(documentationFlag("Review of systems", unknown)).toBeNull();
+    expect(documentationFlag("Physical examination", unknown)).toBeNull();
+  });
+
   it("keeps each flagged line's state, so the count of required elements does not change", () => {
     const lines = flaggedLines(requiredLines(AUDIT as never), DOCUMENTATION);
     expect(lines.map((line) => [line.state, line.flag])).toEqual([

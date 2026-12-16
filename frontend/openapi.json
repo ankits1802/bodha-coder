@@ -9009,8 +9009,15 @@
         "additionalProperties": false,
         "properties": {
           "by_system": {
-            "title": "By System",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By System"
           },
           "count": {
             "title": "Count",
@@ -9028,8 +9035,15 @@
             "type": "array"
           },
           "vitals_only": {
-            "title": "Vitals Only",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vitals Only"
           }
         },
         "required": [
@@ -21883,8 +21897,15 @@
         "additionalProperties": false,
         "properties": {
           "by_system": {
-            "title": "By System",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By System"
           },
           "count": {
             "title": "Count",

@@ -29,13 +29,13 @@ type Exam = NonNullable<NoteDocumentation["exam"]>;
 
 function rosFlag(ros: Ros): string | null {
   if (ros.minimal) return WORDS.rosMinimal(ros.count);
-  return ros.by_system ? null : WORDS.rosNotBySystem;
+  return ros.by_system === false ? WORDS.rosNotBySystem : null;
 }
 
 function examFlag(exam: Exam): string | null {
   if (exam.vitals_only) return WORDS.vitalsOnly;
   if (exam.minimal) return WORDS.examSystems(exam.count);
-  return exam.count > 0 && !exam.by_system ? WORDS.examNotBySystem : null;
+  return exam.count > 0 && exam.by_system === false ? WORDS.examNotBySystem : null;
 }
 
 export function documentationFlag(label: string, documentation: NoteDocumentation | null): string | null {

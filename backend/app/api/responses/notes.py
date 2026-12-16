@@ -361,15 +361,15 @@ class RosMeasure(View):
     systems: list[str]
     count: int
     minimal: bool
-    by_system: bool
+    by_system: bool | None
 
 
 class ExamMeasure(View):
     systems: list[str]
     count: int
-    vitals_only: bool
+    vitals_only: bool | None
     minimal: bool
-    by_system: bool
+    by_system: bool | None
 
 
 class NoteDocumentation(View):
