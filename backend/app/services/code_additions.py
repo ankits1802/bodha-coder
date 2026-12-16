@@ -121,7 +121,10 @@ def modifier_findings(
 ) -> list[Finding]:
     on_visit = visit_code(visit)
     billed_em = visit.code_before if visit is not None else None
-    placed = {code.code: set(code.modifiers) for code in billed if code.type == "CPT"}
+    placed: dict[str, set[str]] = {}
+    for code in billed:
+        if code.type == "CPT":
+            placed.setdefault(code.code, set()).update(code.modifiers)
     targets = set(placed) | {on_visit} | {item.code_after for item in add_ons if item.action == "add"}
     found: dict[str, Finding] = {}
     for item in em.modifiers:

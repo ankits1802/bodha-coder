@@ -83,6 +83,18 @@ and Z23, could not be approved.
 - **Evaluation.** `suggested_claim` reads the default choices, so an evaluation scores these notes without the
   visit.
 
+### One line per code and modifiers
+
+- **Context.** A code list keyed its lines by code alone, so `20610-RT, 20610-LT, M17.0` became one line,
+  20610-RT, with no warning, and the left-knee injection was never billed.
+- **Decision.** A line is its code and its modifiers (`billing_codes.line_key`, modifiers compared in any
+  order): `20610-RT` and `20610-LT` stay two lines through uploads, billed-code edits, audit projects and the
+  derived claim, and only a line repeated with the same modifiers is read once. Bodha's findings stay one per
+  code: a verdict on 20610 changes each 20610 line and keeps its modifiers, a modifier already on any of the
+  code's lines is not suggested again, and diagnosis pointers stay chosen per code, so both lines point to the
+  same diagnoses. `99214-25` and `99214` typed together are now two lines as well, so the person sees both
+  and decides.
+
 ### Rules by the date of service
 
 - **Telehealth place.** Medicare's `telehealth_place` flag (modifier 95 at an in-person place of service) rests

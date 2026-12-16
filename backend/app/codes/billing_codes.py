@@ -89,7 +89,7 @@ def procedure_codes_named(text: str) -> frozenset[str]:
 
 
 def parse_code_list(text: str) -> ParsedCodes:
-    codes: dict[str, Code] = {}
+    codes: dict[tuple[str, str, tuple[str, ...]], Code] = {}
     invalid: list[str] = []
     for raw in re.split(r"[,;\n]+", text):
         token = raw.strip().upper()
@@ -99,8 +99,12 @@ def parse_code_list(text: str) -> ParsedCodes:
         if parsed is None:
             invalid.append(raw.strip())
         else:
-            codes.setdefault(f"{parsed.type}:{parsed.code}", parsed)
+            codes.setdefault(line_key(parsed), parsed)
     return ParsedCodes(tuple(codes.values()), tuple(invalid))
+
+
+def line_key(code: Code) -> tuple[str, str, tuple[str, ...]]:
+    return code.type, code.code, tuple(sorted(code.modifiers))
 
 
 def _parse_token(token: str) -> Code | None:

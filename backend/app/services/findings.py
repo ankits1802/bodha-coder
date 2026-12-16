@@ -164,8 +164,12 @@ def cpt_findings(
     *,
     service_date: date | None = None,
 ) -> list[Finding]:
-    procedures = [code for code in billed if code.type == "CPT" and not is_em_code(code.code)]
-    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence, service_date) for code in procedures]
+    procedures: dict[str, Code] = {}
+    for code in billed:
+        if code.type == "CPT" and not is_em_code(code.code):
+            procedures.setdefault(code.code, code)
+    lines = procedures.values()
+    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence, service_date) for code in lines]
     return [finding for finding in found if finding is not None]
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
-from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
+from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code, line_key
 from app.codes.em import is_em_code
 from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
@@ -241,10 +241,7 @@ def _with_modifier(codes: list[Code], item: Finding) -> list[Code]:
 
 
 def _unique(codes: list[Code]) -> list[Code]:
-    seen: set[tuple[str, str]] = set()
-    ordered: list[Code] = []
+    lines: dict[tuple[str, str, tuple[str, ...]], Code] = {}
     for code in sorted(codes, key=lambda item: item.type != "CPT"):
-        if (code.type, code.code) not in seen:
-            seen.add((code.type, code.code))
-            ordered.append(code)
-    return ordered
+        lines.setdefault(line_key(code), code)
+    return list(lines.values())
