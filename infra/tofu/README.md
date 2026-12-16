@@ -110,6 +110,28 @@ creates it: the operator's `bodha-staging-edge` policy gains create, read, updat
 policies, and no delete, because those policies cannot be scoped to Bodha's own; removing this one needs that
 permission added for the change.
 
+## HTTPS to the load balancer
+
+`bodhaai.co` is served by GoDaddy's DNS, not Route 53, so the stack can neither validate a certificate for a new
+name nor point a private name at the internal load balancer without a record added by hand. The design needs
+neither: the load balancer's HTTPS listener uses the certificate CloudFront already serves (`www` and, once
+`admin_live`, `admin`), and every CloudFront path forwards the viewer's `Host` header, which CloudFront checks the
+origin's certificate against. The web server reaches the API at the public `https://www.<domain>` through CloudFront
+instead of the load balancer's own name, which no public certificate can cover. Both cost nothing; the other working
+option, a Route 53 private hosted zone for `www.<domain>` pointing at the load balancer inside the VPC, costs
+$0.50 a month and route53 permissions the operator does not hold.
+
+`edge_https` has no default: set it in `production.auto.tfvars`.
+
+1. With `edge_https = false` and the domain live, apply: the HTTPS listener and its `/api/*` rule, a second VPC
+   origin `bodha-staging-https` (HTTPS only) and the port 443 ingress from CloudFront are created; traffic still
+   uses port 80. Wait until `aws cloudfront get-vpc-origin --id <id>` reports `Deployed`.
+2. Set `edge_https = true` and apply alone: the distribution switches to the HTTPS origin (about five minutes) and
+   the web task definition's `BACKEND_URL` becomes `https://www.<domain>`; re-run `deploy.yml` for the current SHA so
+   web runs it. Check `https://www.<domain>/api/health/ready`, the admin host and the next canary.
+3. To undo, set `edge_https = false`, apply and re-run the deploy: the port 80 listener and origin stay in place
+   for this until a later change removes them, once HTTPS has run clean for a week.
+
 ## Database certificate check
 
 `database_tls_verify` has no default: set it in `production.auto.tfvars`. `true` puts

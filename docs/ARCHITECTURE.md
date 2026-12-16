@@ -31,10 +31,10 @@ flowchart LR
     ehr["Practice EHR: FHIR"]
 
     people -->|HTTPS| cdn
-    cdn -->|VPC origin| alb
+    cdn -->|"VPC origin, HTTPS"| alb
     alb -->|"/api/*"| api
     alb -->|every other path| web
-    web -->|"/api proxy, plan catalog"| alb
+    web -->|"plan catalog, HTTPS through CloudFront"| cdn
     api -->|SQL| rds
     worker -->|"SQL, job queue"| rds
     reader -->|"SQL, job queue"| rds

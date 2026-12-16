@@ -597,7 +597,8 @@ Database to a point in time:
    instance with the same parameter group, subnet group, security group and KMS key.
 2. Stop the reader's scaling and scale `worker` and `reader` to zero (DEPLOY, Releases that stop reading) and put
    the app in maintenance (a fixed-response rule on the load balancer's
-   listener, which CloudFront reaches on port 80) so nothing writes to the old instance.
+   listener CloudFront reaches: port 443 while `edge_https = true`, port 80 before) so nothing writes to the old
+   instance.
 3. Update `bodha/staging/database-url` and `bodha/staging/runtime-database-url` to the new endpoint (the
    restored instance keeps both roles), run the `migrate` task (it should be a
    no-op), then redeploy `api`, `worker` and `reader` (the worker back to one task, the reader's scaling resumed) and remove

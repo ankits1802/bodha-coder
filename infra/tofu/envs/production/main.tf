@@ -90,6 +90,7 @@ module "app" {
   kms_key_arn               = module.data.kms_key_arn
   signing_key_arn           = module.data.signing_key_arn
   database_tls_verify       = var.database_tls_verify
+  edge_https                = var.edge_https
   secret_arns               = module.data.secret_arns
   ses_identity_arns         = module.data.ses_identity_arns
   ses_configuration_set     = module.data.ses_configuration_set

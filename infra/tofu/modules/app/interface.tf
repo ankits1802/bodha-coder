@@ -42,6 +42,10 @@ variable "bucket_arn" {
   type = string
 }
 
+variable "edge_https" {
+  type = bool
+}
+
 variable "database_tls_verify" {
   type = bool
 }

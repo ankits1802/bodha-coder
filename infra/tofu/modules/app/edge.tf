@@ -77,6 +77,37 @@ resource "aws_lb_listener_rule" "api" {
   }
 }
 
+resource "aws_lb_listener" "https" {
+  count             = var.site_ready ? 1 : 0
+  load_balancer_arn = aws_lb.this.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = local.edge_certificate
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.web.arn
+  }
+}
+
+resource "aws_lb_listener_rule" "api_https" {
+  count        = var.site_ready ? 1 : 0
+  listener_arn = aws_lb_listener.https[0].arn
+  priority     = 10
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.api.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/*"]
+    }
+  }
+}
+
 resource "aws_cloudfront_vpc_origin" "this" {
   vpc_origin_endpoint_config {
     name                   = var.name
@@ -101,6 +132,33 @@ data "aws_security_group" "cloudfront_vpc_origins" {
   }
 
   depends_on = [aws_cloudfront_vpc_origin.this]
+}
+
+resource "aws_cloudfront_vpc_origin" "https" {
+  count = var.site_ready ? 1 : 0
+
+  vpc_origin_endpoint_config {
+    name                   = "${var.name}-https"
+    arn                    = aws_lb.this.arn
+    http_port              = 80
+    https_port             = 443
+    origin_protocol_policy = "https-only"
+
+    origin_ssl_protocols {
+      items    = ["TLSv1.2"]
+      quantity = 1
+    }
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "alb_https_from_cloudfront" {
+  count                        = var.site_ready ? 1 : 0
+  security_group_id            = var.security_groups.alb
+  description                  = "CloudFront VPC origin over HTTPS"
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+  referenced_security_group_id = data.aws_security_group.cloudfront_vpc_origins.id
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
@@ -174,7 +232,7 @@ resource "aws_cloudfront_distribution" "this" {
     domain_name = aws_lb.this.dns_name
 
     vpc_origin_config {
-      vpc_origin_id            = aws_cloudfront_vpc_origin.this.id
+      vpc_origin_id            = var.edge_https ? one(aws_cloudfront_vpc_origin.https[*].id) : aws_cloudfront_vpc_origin.this.id
       origin_read_timeout      = 60
       origin_keepalive_timeout = 60
     }
@@ -199,6 +257,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = local.caching_optimized
+    origin_request_policy_id   = local.forward_all_viewers
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
   }
 
@@ -213,5 +272,12 @@ resource "aws_cloudfront_distribution" "this" {
     acm_certificate_arn            = var.site_ready ? local.edge_certificate : null
     ssl_support_method             = var.site_ready ? "sni-only" : null
     minimum_protocol_version       = var.site_ready ? "TLSv1.2_2021" : null
+  }
+
+  lifecycle {
+    precondition {
+      condition     = var.site_ready || !var.edge_https
+      error_message = "edge_https needs the site certificate: set domain_live first."
+    }
   }
 }

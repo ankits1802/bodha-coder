@@ -76,6 +76,10 @@ variable "billing" {
   }
 }
 
+variable "edge_https" {
+  type = bool
+}
+
 variable "database_tls_verify" {
   type = bool
 }

@@ -157,7 +157,7 @@ locals {
       role        = aws_iam_role.plain.arn
       port        = 3000
       stop        = 30
-      environment = [{ name = "BACKEND_URL", value = "http://${aws_lb.this.dns_name}" }, { name = "SITE_URL", value = local.app_url }, { name = "ADMIN_URL", value = var.admin_ready ? "https://${var.admin_host}" : "" }, { name = "APP_ENVIRONMENT", value = var.environment }]
+      environment = [{ name = "BACKEND_URL", value = var.edge_https ? local.app_url : "http://${aws_lb.this.dns_name}" }, { name = "SITE_URL", value = local.app_url }, { name = "ADMIN_URL", value = var.admin_ready ? "https://${var.admin_host}" : "" }, { name = "APP_ENVIRONMENT", value = var.environment }]
       secrets     = local.error_report_secrets.web
     }
   }
