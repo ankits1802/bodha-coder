@@ -39,7 +39,7 @@ function Standing({ rule, pending, busy, onApprove }: { rule: ProjectRule; pendi
   );
 }
 
-function Counts({ rule }: { rule: ProjectRule }) {
+export function RuleCounts({ rule }: { rule: ProjectRule }) {
   if (rule.status !== "approved") return null;
   return (
     <span className="flex flex-col items-end text-subhead text-secondary tabular-nums">
@@ -70,7 +70,7 @@ export function RuleRow({ rule, others, counted = true, pending, busy, onApprove
           <span className="text-footnote text-secondary">{rule.source}</span>
         </div>
         <div className="flex flex-none flex-wrap items-center gap-1.5">
-          {counted ? <Counts rule={rule} /> : null}
+          {counted ? <RuleCounts rule={rule} /> : null}
           <Standing rule={rule} pending={pending} busy={busy} onApprove={onApprove} />
           {editable(rule) ? (
             <Button size="sm" variant="plain" disabled={busy} aria-expanded={editing} onClick={() => setEditing(!editing)}>

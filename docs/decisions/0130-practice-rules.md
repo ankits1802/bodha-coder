@@ -75,11 +75,12 @@ of them out. This record changes 0123 where it says what a project's rules are; 
 - A practice change can touch every open project, so the request does not judge them. It writes one row per changed
   project to `audit_rule_jobs` (practice, project, when), in the same transaction as the copies.
 - The worker's shared job **project rule re-checks** (every 15 seconds, at most 120 seconds a run, in the shared job
-  slots) claims the oldest row with `FOR UPDATE SKIP LOCKED`, takes every other row of that project the same way,
-  runs `rule_checks.reevaluate_project` (which takes the project's rules lock), deletes only the rows it claimed and
-  commits, one project per transaction. A change committed while it ran leaves its own row, so the project is judged
-  again. A project that fails is logged and skipped for the rest of that run and tried again on the next one. Two
-  workers never take the same row; they may judge the same project one after the other, which is harmless.
+  slots) runs in one worker at a time under `exclusive_job` ("project rule re-checks"). It takes the project of the
+  oldest row and that project's rows, runs `rule_checks.reevaluate_project` (which takes the project's rules lock),
+  deletes only the rows it took and commits, one project per transaction. A change committed while it ran leaves its
+  own row, so the project is judged again. A project that fails is logged and skipped for the rest of that run and
+  tried again on the next one. Rejected: claiming rows `FOR UPDATE SKIP LOCKED`, which needs an `UPDATE` grant on a
+  table the runtime role should only insert into and delete from.
 - A project is **pending** while a row for it exists: `ProjectRules.pending` is true, the rules panel's header and
   the project page say "Updating rule results", and both reload every 5 seconds until it is false. The practice list
   is pending while any of its projects is.

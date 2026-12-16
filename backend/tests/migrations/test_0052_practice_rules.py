@@ -61,5 +61,5 @@ def test_a_practice_draft_passes_the_scope_guard_and_downgrade_restores_the_guar
     assert "project_id IS NULL" in module.CREATE_PRACTICE_SCOPE_GUARD
     assert "draft_id = NEW.draft_id" in module.CREATE_COPY_SCOPE_GUARD
     assert module.RULE_WRITTEN_ONCE == earlier.RULE_WRITTEN_ONCE
-    assert module.COPY_WRITTEN_ONCE == (*earlier.RULE_WRITTEN_ONCE, "practice_rule_id")
+    assert (*earlier.RULE_WRITTEN_ONCE, "practice_rule_id") == module.COPY_WRITTEN_ONCE
     assert "bodha_write_once('id'" in module.write_once(module.RULES, module.COPY_WRITTEN_ONCE)

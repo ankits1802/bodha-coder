@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CODER } from "@/features/queue/__tests__/fixtures";
@@ -18,7 +18,7 @@ vi.mock("@/lib/api/audits", () => ({
   excludeProjectRule: vi.fn(),
 }));
 
-const CHECKED_COPY: ProjectRule = { ...HIGH, id: "copy-1", practice_rule_id: "practice-1", status: "approved", hits: 4 };
+const CHECKED_COPY: ProjectRule = { ...HIGH, id: "copy-1", practice_rule_id: "practice-1", status: "approved", hits: 4, unchecked: 3 };
 const UNCHECKED_COPY: ProjectRule = { ...SIGNATURE, id: "copy-2", practice_rule_id: "practice-2", status: "excluded" };
 const WAITING_COPY: ProjectRule = { ...HIGH, id: "copy-3", practice_rule_id: "practice-3", params: { codes: ["99309"] } };
 const OWN: ProjectRule = { ...HIGH, id: "own-1", params: { codes: ["99213"] } };
@@ -43,6 +43,7 @@ describe("practice rules in a bulk audit", () => {
     expect(within(practice).getByRole("checkbox", { name: "Billed 99310" })).toBeChecked();
     expect(within(practice).getByRole("checkbox", { name: "Signature is missing" })).not.toBeChecked();
     expect(within(practice).getByText("4 notes")).toBeInTheDocument();
+    expect(within(practice).getByText("Not checked on 3 notes")).toBeInTheDocument();
     expect(within(practice).queryByText("Billed 99309")).not.toBeInTheDocument();
     expect(within(practice).queryByRole("button")).not.toBeInTheDocument();
     const own = screen.getByRole("list", { name: "This audit's rules" });
@@ -60,7 +61,8 @@ describe("practice rules in a bulk audit", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Billed 99310" }));
 
     expect(excludeProjectRule).toHaveBeenCalledWith("project-12", "copy-1");
-    expect(await screen.findByRole("checkbox", { name: "Billed 99310" })).not.toBeChecked();
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Billed 99310" })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Signature is missing" })).toBeEnabled());
     await user.click(screen.getByRole("checkbox", { name: "Signature is missing" }));
     expect(includeProjectRule).toHaveBeenCalledWith("project-12", "copy-2");
   });

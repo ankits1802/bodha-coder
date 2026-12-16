@@ -43,13 +43,10 @@ async def claim_rule_job(db: AsyncSession, *, skip: Collection[str] = ()) -> Rul
         .where(AuditRuleJob.project_id.not_in(list(skip)))
         .order_by(AuditRuleJob.created_at, AuditRuleJob.id)
         .limit(1)
-        .with_for_update(skip_locked=True)
     )
     if first is None:
         return None
-    claimed = await db.scalars(
-        select(AuditRuleJob.id).where(AuditRuleJob.project_id == first).with_for_update(skip_locked=True)
-    )
+    claimed = await db.scalars(select(AuditRuleJob.id).where(AuditRuleJob.project_id == first))
     return RuleJobClaim(first, tuple(claimed.all()))
 
 

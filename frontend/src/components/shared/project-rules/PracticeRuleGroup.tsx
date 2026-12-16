@@ -2,6 +2,7 @@
 
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import type { ProjectRule } from "@/lib/api/types";
+import { RuleCounts } from "./RuleRow";
 import { RULE_TEXT } from "./strings";
 import { ruleTitle } from "./ruleWords";
 
@@ -32,7 +33,7 @@ function PracticeRuleRow({ rule, busy, onChange }: PracticeRuleRowProps) {
         />
         <span className={checked ? "text-body" : "text-body text-secondary"}>{ruleTitle(rule)}</span>
       </label>
-      <span className="flex-none text-subhead text-secondary tabular-nums">{words.hits(rule.hits)}</span>
+      <RuleCounts rule={rule} />
     </li>
   );
 }

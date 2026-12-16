@@ -6,6 +6,8 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.adapters.billing_contract import BillingProvider
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.guarded_http import OutboundHttp
@@ -60,6 +62,7 @@ JOB_SLOTS = 2
 OWN_SLOT_JOBS = 3
 JOB_CONNECTIONS = JOB_SLOTS * 2 + OWN_SLOT_JOBS
 REMINDER_LOCK = "provider reminders"
+RULE_RECHECK_LOCK = "project rule re-checks"
 RECOVERY_INTERVAL_SECONDS = 60
 REMINDER_INTERVAL_SECONDS = 300
 METRICS_INTERVAL_SECONDS = 60
@@ -221,27 +224,27 @@ async def _index_passage_batch(batch: int) -> int:
 
 
 async def reevaluate_rules_once(*, seconds: float = RULE_RECHECK_SECONDS) -> int:
-    stop_at, failed, done = time.monotonic() + seconds, set[str](), 0
+    async with SessionFactory() as db, exclusive_job(db, RULE_RECHECK_LOCK) as held:
+        if not held:
+            return 0
+        return await _reevaluate_projects(db, time.monotonic() + seconds)
+
+
+async def _reevaluate_projects(db: AsyncSession, stop_at: float) -> int:
+    failed: set[str] = set()
+    done = 0
     while time.monotonic() < stop_at:
-        outcome = await _reevaluate_next_project(failed)
-        if outcome is None:
-            break
-        done += outcome
-    return done
-
-
-async def _reevaluate_next_project(failed: set[str]) -> int | None:
-    async with SessionFactory() as db:
         claim = await claim_rule_job(db, skip=failed)
         if claim is None:
-            return None
+            break
         try:
             await finish_rule_job(db, claim)
+            done += 1
         except Exception:
+            await db.rollback()
             logger.exception("re-checking the rules of project %s failed", claim.project_id)
             failed.add(claim.project_id)
-            return 0
-    return 1
+    return done
 
 
 async def read_scanned_pages_once(
