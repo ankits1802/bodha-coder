@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import combinations
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, select
@@ -13,7 +14,7 @@ from app.codes.em import EM_FAMILIES
 from app.core.calendar import month_of
 from app.models import VOIDED, Note, Suggestion
 from app.services.finding import VISIT_KIND
-from app.services.remittance_matching import name_tokens, same_patient_tokens
+from app.services.remittance_matching import MIN_NAME_TOKENS, name_tokens, same_patient_tokens
 
 __all__ = [
     "ABOVE_MARGIN",
@@ -48,6 +49,7 @@ FAR_ABOVE_RATIO = 2
 FEW, IN_RANGE, ABOVE, FAR_ABOVE, NO_BASELINE = "few", "in_range", "above", "far_above", "no_baseline"
 TENTHS_OF_A_PERCENT = Decimal(1000)
 PatientKey = tuple[frozenset[str], date | None]
+NamePart = tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -204,17 +206,18 @@ def often_seen_view(item: OftenSeen, names: Mapping[str, str]) -> dict[str, Any]
 def _patients(visits: Sequence[PatientVisit]) -> list[list[PatientVisit]]:
     patients: list[list[PatientVisit]] = []
     keys: list[PatientKey] = []
-    by_token: dict[str, list[int]] = {}
+    by_part: dict[NamePart, list[int]] = {}
     dated = [visit for visit in visits if visit.birth_date is not None]
     undated = [visit for visit in visits if visit.birth_date is None]
     for visit in [*dated, *undated]:
         key = (name_tokens(visit.patient_name or ""), visit.birth_date)
-        found = _group_for(key, [index for index in _candidates(key[0], by_token) if _same(keys[index], key)], keys)
+        parts = _name_parts(key[0])
+        found = _group_for(key, [index for index in _candidates(parts, by_part) if _same(keys[index], key)], keys)
         if found is not None:
             patients[found].append(visit)
             continue
-        for token in key[0]:
-            by_token.setdefault(token, []).append(len(patients))
+        for part in parts:
+            by_part.setdefault(part, []).append(len(patients))
         patients.append([visit])
         keys.append(key)
     return [sorted(patient, key=lambda visit: (visit.service_date, visit.note_id)) for patient in patients]
@@ -229,8 +232,12 @@ def _group_for(key: PatientKey, matches: list[int], keys: Sequence[PatientKey]) 
     return next((index for index in matches if keys[index][1] is None), None)
 
 
-def _candidates(tokens: frozenset[str], by_token: Mapping[str, list[int]]) -> list[int]:
-    return sorted({index for token in tokens for index in by_token.get(token, ())})
+def _candidates(parts: list[NamePart], by_part: Mapping[NamePart, list[int]]) -> list[int]:
+    return sorted({index for part in parts for index in by_part.get(part, ())})
+
+
+def _name_parts(tokens: frozenset[str]) -> list[NamePart]:
+    return list(combinations(sorted(tokens), MIN_NAME_TOKENS))
 
 
 def _same(first: PatientKey, second: PatientKey) -> bool:
