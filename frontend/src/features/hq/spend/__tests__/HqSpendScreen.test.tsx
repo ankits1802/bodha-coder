@@ -51,7 +51,7 @@ describe("HqSpendScreen", () => {
     const totals = await screen.findByRole("region", { name: "Spend in range" });
     expect(getHqExpenditure).toHaveBeenCalledWith({ from: "2026-11-01", to: "2026-11-28" });
     expect(within(totals).getByText("$2.14")).toBeInTheDocument();
-    expect(within(totals).getByText("1 without a price · gemini-unlisted")).toBeInTheDocument();
+    expect(within(totals).getByText("1 without a price · gemini-unlisted · $0.43 more reading 180 uploaded files")).toBeInTheDocument();
     expect(within(totals).getByText("3,350,000")).toBeInTheDocument();
     expect(screen.getByText("1 Nov 2026 – 28 Nov 2026 · UTC")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "This month" })).toHaveAttribute("aria-checked", "true");

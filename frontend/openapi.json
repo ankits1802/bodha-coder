@@ -9049,6 +9049,9 @@
           "costly": {
             "$ref": "#/components/schemas/CostlyNotes"
           },
+          "file_reads": {
+            "$ref": "#/components/schemas/FileReadSpend"
+          },
           "from": {
             "title": "From",
             "type": "string"
@@ -9087,6 +9090,7 @@
           "totals",
           "practices",
           "unpriced_models",
+          "file_reads",
           "costly"
         ],
         "title": "Expenditure",
@@ -9520,6 +9524,40 @@
           "payer_confident"
         ],
         "title": "FilePreview",
+        "type": "object"
+      },
+      "FileReadSpend": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "reads": {
+            "title": "Reads",
+            "type": "integer"
+          },
+          "unpriced_reads": {
+            "title": "Unpriced Reads",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reads",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "unpriced_reads"
+        ],
+        "title": "FileReadSpend",
         "type": "object"
       },
       "Finding": {

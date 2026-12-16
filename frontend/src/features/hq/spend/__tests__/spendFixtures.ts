@@ -66,6 +66,7 @@ export const NOVEMBER_SPEND: HqExpenditure = {
   totals: figures(6, 4, 3_350_000, 166_000, 2.14, null, 1),
   practices: [LAKESIDE, HILLSIDE],
   unpriced_models: ["gemini-unlisted"],
+  file_reads: { reads: 180, input_tokens: 540_000, output_tokens: 54_000, cost_usd: 0.43, unpriced_reads: 0 },
   costly: { threshold_usd: 0.2, total: 1, items: [COSTLY_HILLSIDE] },
 };
 
@@ -86,4 +87,5 @@ export const NO_SPEND: HqExpenditure = {
   totals: figures(0, 0, 0, 0, 0, null, 0),
   practices: [],
   unpriced_models: [],
+  file_reads: { reads: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_reads: 0 },
 };

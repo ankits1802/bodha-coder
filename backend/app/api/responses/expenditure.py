@@ -6,7 +6,16 @@ from app.api.responses.base import View
 from app.services.expenditure import SPEND_TIME_ZONE
 from app.services.plans import PLAN_KEYS
 
-__all__ = ["CostlyNote", "CostlyNotes", "Expenditure", "PracticeSpend", "ProviderSpend", "SpendFigures", "WorkSpend"]
+__all__ = [
+    "CostlyNote",
+    "CostlyNotes",
+    "Expenditure",
+    "FileReadSpend",
+    "PracticeSpend",
+    "ProviderSpend",
+    "SpendFigures",
+    "WorkSpend",
+]
 
 
 class SpendFigures(View):
@@ -38,6 +47,14 @@ class PracticeSpend(SpendFigures):
     work: list[WorkSpend]
 
 
+class FileReadSpend(View):
+    reads: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    unpriced_reads: int
+
+
 class CostlyNote(View):
     note_id: str
     practice_id: str
@@ -63,4 +80,5 @@ class Expenditure(View):
     totals: SpendFigures
     practices: list[PracticeSpend]
     unpriced_models: list[str]
+    file_reads: FileReadSpend
     costly: CostlyNotes

@@ -1,0 +1,32 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { SpendStats } from "../SpendStats";
+import { NOVEMBER_SPEND } from "./spendFixtures";
+
+const PRICED = { ...NOVEMBER_SPEND, totals: { ...NOVEMBER_SPEND.totals, unpriced_analyses: 0 }, unpriced_models: [] };
+
+function costCell() {
+  const totals = screen.getByRole("region", { name: "Spend in range" });
+  return within(totals).getByText("Model cost").parentElement as HTMLElement;
+}
+
+describe("SpendStats", () => {
+  it("names what reading one uploaded file cost under the model cost", () => {
+    const one = { reads: 1, input_tokens: 3_000, output_tokens: 300, cost_usd: 0.01, unpriced_reads: 0 };
+    render(<SpendStats report={{ ...PRICED, file_reads: one }} />);
+    expect(within(costCell()).getByText("$0.01 more reading 1 uploaded file")).toBeInTheDocument();
+  });
+
+  it("counts many uploaded files with separators", () => {
+    const many = { reads: 10_000, input_tokens: 30_000_000, output_tokens: 3_000_000, cost_usd: 24, unpriced_reads: 0 };
+    render(<SpendStats report={{ ...PRICED, file_reads: many }} />);
+    expect(within(costCell()).getByText("$24.00 more reading 10,000 uploaded files")).toBeInTheDocument();
+  });
+
+  it("adds no note when no file was read and every analysis has a price", () => {
+    const none = { reads: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, unpriced_reads: 0 };
+    render(<SpendStats report={{ ...PRICED, file_reads: none }} />);
+    expect(within(costCell()).queryByText(/uploaded file/)).not.toBeInTheDocument();
+    expect(within(costCell()).queryByText(/without a price/)).not.toBeInTheDocument();
+  });
+});
