@@ -1025,7 +1025,7 @@ flowchart LR
 1. Open the link. The page names the practice and how many visit notes need your answers, and asks you to
    **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
    **Remember this device for 30 days** (not ticked; tick it only on a device that is yours) lets this device skip the code next time; **Forget this
-   device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
+   device**, at the foot of the page, undoes it. Then **Verify**. **Send a new code** if it does not arrive.
 2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What to
    fix**: each thing the practice asks you to look at, in the words it sent, with its kind under it (**Visit
    level**, **Medical necessity**, **Diagnosis detail** or **Question**); for a visit level, in plain words

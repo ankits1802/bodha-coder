@@ -82,6 +82,7 @@ test("provider respond link, before and after the code", async ({ page }) => {
     await page.getByRole("button", { name: RESPOND_TEXT.sendCode }).click();
     const code = await nextMessage(world.provider.email, isCode, before);
     await page.getByLabel(RESPOND_TEXT.digitLabel(1), { exact: true }).fill(code.body.match(CODE)?.[1] ?? "");
+    await page.getByRole("button", { name: RESPOND_TEXT.verify }).click();
     await settle(page, page.getByRole("heading", { level: 2, name: /^Visit / }).first());
   });
   await expectAccessible(page);

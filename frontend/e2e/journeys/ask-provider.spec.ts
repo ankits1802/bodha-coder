@@ -89,6 +89,7 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expect(remember).not.toBeChecked();
   await remember.check();
   await provider.getByLabel(RESPOND_TEXT.digitLabel(1), { exact: true }).fill(codeMessage.body.match(CODE)?.[1] ?? "");
+  await provider.getByRole("button", { name: RESPOND_TEXT.verify }).click();
 
   const visit = provider.getByRole("region", { name: /^Visit / });
   await expect(visit).toBeVisible();

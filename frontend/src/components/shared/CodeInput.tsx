@@ -13,13 +13,31 @@ interface CodeInputProps {
   autoFocus?: boolean;
 }
 
+const HOLE = " ";
+const ONE_DIGIT = /^\d$/;
+
 function digitsOnly(text: string): string {
   return text.replace(/\D/g, "");
 }
 
+function boxesOf(value: string): string[] {
+  return Array.from({ length: CODE_LENGTH }, (_, index) => {
+    const digit = value.charAt(index);
+    return ONE_DIGIT.test(digit) ? digit : "";
+  });
+}
+
+function placed(value: string, start: number, digits: string): string {
+  const boxes = boxesOf(value);
+  [...digits].slice(0, CODE_LENGTH - start).forEach((digit, offset) => {
+    boxes[start + offset] = digit;
+  });
+  return boxes.map((digit) => digit || HOLE).join("").trimEnd();
+}
+
 export function CodeInput({ value, onChange, label, digitLabel, disabled = false, autoFocus = false }: CodeInputProps) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const digits = Array.from({ length: CODE_LENGTH }, (_, index) => value.charAt(index));
+  const digits = boxesOf(value);
 
   function focusAt(index: number): void {
     refs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))]?.focus();
@@ -28,14 +46,17 @@ export function CodeInput({ value, onChange, label, digitLabel, disabled = false
   function fill(start: number, typed: string): void {
     const clean = digitsOnly(typed);
     if (!clean) return;
-    const next = (value.slice(0, start) + clean).slice(0, CODE_LENGTH);
-    onChange(next);
-    focusAt(next.length);
+    onChange(placed(value, start, clean));
+    focusAt(start + clean.length);
   }
 
   function onTyped(index: number, typed: string): void {
     const current = digits[index] ?? "";
-    fill(index, typed.length > 1 && current ? typed.replace(current, "") : typed);
+    fill(index, typed.length === 2 && current ? typed.replace(current, "") : typed);
+  }
+
+  function clearAt(index: number): void {
+    onChange(placed(value, index, HOLE));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number): void {
@@ -44,10 +65,11 @@ export function CodeInput({ value, onChange, label, digitLabel, disabled = false
     if (event.key !== "Backspace") return;
     event.preventDefault();
     if (digits[index]) {
-      onChange(value.slice(0, index));
+      clearAt(index);
       return;
     }
-    onChange(value.slice(0, Math.max(0, index - 1)));
+    if (index === 0) return;
+    clearAt(index - 1);
     focusAt(index - 1);
   }
 
