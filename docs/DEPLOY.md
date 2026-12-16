@@ -813,9 +813,9 @@ it and the browser never receives it.
 3. In `production.auto.tfvars` set `sentry_dsn` (Python) and `web_sentry_dsn` (Next.js) and apply. OpenTofu
    stores them as `bodha/staging/sentry-dsn` and `bodha/staging/web-sentry-dsn` and adds `SENTRY_DSN` to the
    api and worker task definitions and `WEB_SENTRY_DSN` to the web one.
-4. Release (or force a new deployment of `api`, `worker` and `web`). Events carry `APP_VERSION` as the
-   release. The page policy then allows `connect-src` to the DSN's ingest host only.
-5. To turn it off, set both back to `""`, apply and redeploy.
+4. Re-run `deploy.yml` for the current SHA: the new secrets are in new task definitions, which only a release puts
+   in effect. Events carry `APP_VERSION` as the release. The page policy then allows `connect-src` to the DSN's ingest host only.
+5. To turn it off, set both back to `""`, apply and re-run the deploy.
 
 ### Reader autoscaling
 

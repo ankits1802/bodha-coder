@@ -22,6 +22,15 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
 | `modules/watch` | the alerts topic, alarms, dashboard, budget and the Route 53 health check |
 | `modules/deploy` | the GitHub OIDC provider and the deploy role |
 
+## Rolling out a change
+
+Every service ignores its task definition in OpenTofu, and a release copies each family's newest revision with the
+release's image. So an apply that changes a task definition (a setting, a secret's name, `BACKEND_URL`) takes effect
+only when `deploy.yml` runs again: re-run it for the current SHA (Actions, the last Deploy run, Re-run all jobs). A
+forced new deployment restarts the revision the last release registered and does not pick up such a change; use it
+only when a secret's value changed under the same ARN, such as a password rotation. Never point a service at
+OpenTofu's newest revision directly: its image is the `image_tag` placeholder.
+
 ## First run
 
 1. `bootstrap/bootstrap.auto.tfvars`: `account_id`, `operator_user`. With a temporary
@@ -49,8 +58,8 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
 2. When `aws acm describe-certificate` reports `ISSUED` and `aws sesv2 get-email-identity` reports
    DKIM `SUCCESS`, set `domain_live = true` (the site) and `domain_mail_live = true` (the sender;
    it can follow later) and apply, then add
-   `https://www.<domain>/api/auth/<provider>/callback` to each sign-in provider and force a new
-   deployment.
+   `https://www.<domain>/api/auth/<provider>/callback` to each sign-in provider and re-run `deploy.yml` for the
+   current SHA, so the services run the new task definitions (`APP_URL`, the legal links, `SITE_URL`).
 
 ## Google Drive
 
@@ -68,7 +77,7 @@ turning a processor on, because a task cannot start while a secret it reads is e
 for `stripe-secret-key`, `stripe-webhook-secret` and `paypal-client-secret`. Then set `billing` in
 `production.auto.tfvars`: `stripe = true` (required; it hands the tasks the two Stripe secrets),
 optionally `stripe_portal_configuration`, and for PayPal `paypal_client_id`, `paypal_webhook_id` and
-`paypal_environment`; apply and force a new deployment. Billing is per chart, so no price or plan id is
+`paypal_environment`; apply and re-run `deploy.yml` for the current SHA. Billing is per chart, so no price or plan id is
 set here ([0074](../../docs/decisions/0074-per-chart-billing.md),
 [0076](../../docs/decisions/0076-paypal-charged-monthly-from-a-saved-account.md)).
 
@@ -84,8 +93,8 @@ grants `sns:Publish`; the app then offers texts again.
 Set `admin_subdomain` (for example `admin`) and apply: a certificate for both hosts is created and
 `tofu output dns_records` adds its validation CNAME and the `admin` CNAME to CloudFront. When that
 certificate is `ISSUED`, set `admin_live = true` and apply; CloudFront then answers for both hosts
-with it, `ADMIN_URL` reaches the api, worker and web tasks, and a release (or forced deployment)
-puts it in effect. Register `https://admin.<domain>/api/auth/<provider>/callback` with each sign-in
+with it, `ADMIN_URL` reaches the api, worker and web task definitions, and the next release puts it in effect
+(re-run `deploy.yml` for the current SHA to have it at once). Register `https://admin.<domain>/api/auth/<provider>/callback` with each sign-in
 provider, then invite owners with a one-off task running
 `python -m app.scripts.invite_hq "Full Name <email>" ...` on the worker task definition, whose role may send email (the migrate and bootstrap roles may not). A re-run of `deploy.yml` for a commit whose images exist skips the builds and only releases.
 
@@ -210,8 +219,9 @@ events for the documents bucket, written to its own Object Lock bucket. Governan
 with `s3:BypassGovernanceRetention` or `backup:DeleteBackupVaultLockConfiguration` act in a documented
 emergency (misfiled PHI, a court order); the application roles have neither.
 
-Rotate the database password by raising `database_password_version` and applying, then forcing a new
-deployment of the three services.
+Rotate the master password by raising `database_password_version` and applying: RDS takes the new password and
+`bodha/staging/database-url` gets it under the same ARN. Only the migrate task reads that secret, and each run
+reads it afresh, so nothing needs restarting.
 
 ## Email intake
 
@@ -234,8 +244,8 @@ The apex domain's mail records (Microsoft 365) are not touched.
 4. Run `aws ses describe-active-receipt-rule-set --region us-east-1`. Only one receipt rule set can be
    active per account and region, and this account is shared: if it names a rule set other than
    `bodha-staging-intake`, stop and ask the owner, because activating ours would switch that one off.
-5. With nothing else active, set `email_intake_live = true`, apply and force a new deployment of `api`
-   and `worker`: the rule set becomes active and `EMAIL_INTAKE_DOMAIN=intake.bodhaai.co` reaches both.
+5. With nothing else active, set `email_intake_live = true`, apply and re-run `deploy.yml` for the current SHA:
+   the rule set becomes active and `EMAIL_INTAKE_DOMAIN=intake.bodhaai.co` reaches `api` and `worker`.
    An admin can then get an address and Send a test (Settings, Setup, Automatic intake).
 
 To stop receiving, set `email_intake_live = false` and apply (the rule set is deactivated and the app
@@ -246,4 +256,5 @@ stops offering addresses; addresses and records stay), then remove the MX record
 Set `sentry_dsn` (the Python project) and `web_sentry_dsn` (the Next.js project) and apply, after the
 legal step in `docs/DEPLOY.md` (Error tracking). Each non-empty DSN is stored write-only as
 `bodha/staging/sentry-dsn` or `bodha/staging/web-sentry-dsn` and read by the task definitions; empty
-means no secret and no SDK. Force a new deployment afterwards.
+means no secret and no SDK. Re-run `deploy.yml` for the current SHA afterwards: a new secret is a change to
+the task definitions, which only a release puts in effect.
