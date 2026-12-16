@@ -17,6 +17,7 @@ from tests.api.rule_answer_helpers import (
     read_into,
     stored_answers,
 )
+from tests.api.rule_helpers import PRACTICE_RULES, asked, practice_drafted, rules_path
 from tests.builders import practice_with_provider, read_next_note
 
 
@@ -115,4 +116,53 @@ async def test_an_edited_question_forgets_its_answers_and_an_answer_to_the_old_w
         old_wording = (RuleQuestion(ros, "Is the review of systems missing?"),)
         await store_read_answers(db, stored, stored.current_analysis_id, old_wording, [flagged])
         await db.commit()
+    assert await stored_answers(note) == []
+
+
+async def _edited(harness, practice, path: str, question: str, codes: list[str]) -> None:
+    edited = await harness.client.put(path, headers=practice.admin, json={"question": question, "codes": codes})
+    assert edited.status_code == 200, edited.text
+
+
+async def test_rewording_a_project_question_forgets_its_answers_and_a_change_of_codes_keeps_them(
+    harness, icd_catalog, text_model
+):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    ros = await question_rule(harness, practice, project, text_model, ROS_QUESTION)
+    met = RuleCheck(ruleId=ros, answer="met", quote=HELD_QUOTE)
+    note, _ = await read_into(harness, practice, icd_catalog, project, 1, report=answered(met))
+    path = f"{rules_path(project)}/{ros}"
+
+    await _edited(harness, practice, path, ROS_QUESTION, ["99214"])
+    assert await stored_answers(note) == [(ros, "met", HELD_QUOTE, True, False)]
+
+    await _edited(harness, practice, path, EXAM_QUESTION, [])
+    assert await stored_answers(note) == []
+
+
+async def _practice_question(harness, practice, text_model) -> str:
+    asking = asked(ROS_QUESTION, ROS_QUESTION)
+    [rule] = (await practice_drafted(harness, practice, text_model, ROS_QUESTION, rules=[asking]))["rules"]
+    approved = await harness.client.post(f"{PRACTICE_RULES}/{rule['id']}/approve", headers=practice.admin)
+    assert approved.status_code == 200, approved.text
+    return rule["id"]
+
+
+async def test_rewording_a_practice_question_forgets_the_answers_of_its_copy_in_each_open_audit(
+    harness, icd_catalog, text_model
+):
+    practice = await practice_with_provider(harness)
+    rule = await _practice_question(harness, practice, text_model)
+    project = await project_id(harness, practice)
+    listed = (await harness.client.get(rules_path(project), headers=practice.admin)).json()["rules"]
+    copy = next(item["id"] for item in listed if item["practice_rule_id"] == rule)
+    flagged = RuleCheck(ruleId=copy, answer="flagged", quote=HELD_QUOTE)
+    note, _ = await read_into(harness, practice, icd_catalog, project, 1, report=answered(flagged))
+    assert await stored_answers(note) == [(copy, "flagged", HELD_QUOTE, True, False)]
+
+    await _edited(harness, practice, f"{PRACTICE_RULES}/{rule}", ROS_QUESTION, ["99214"])
+    assert await stored_answers(note) == [(copy, "flagged", HELD_QUOTE, True, False)]
+
+    await _edited(harness, practice, f"{PRACTICE_RULES}/{rule}", EXAM_QUESTION, [])
     assert await stored_answers(note) == []

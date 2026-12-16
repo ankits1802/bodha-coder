@@ -36,8 +36,10 @@ patterns over the note text, which the owner's rule forbids.
   check that answered, exactly one of them). `services.analysis._keep_read` replaces the note's answers
   (`store_read_answers`) before `rule_checks.evaluate_read_note` works out the hits, under the project's rules
   lock. An answer to a question whose wording changed while the note was read is not stored.
-  `rule_answers.forget_answers(db, rule_id)` deletes a rule's answers; `services.project_rules.edit_rule` calls it
-  when a custom rule's question changes, before the project is evaluated again.
+  `rule_answers.forget_answers(db, rule_id)` deletes a rule's answers: `services.project_rules.edit_rule` calls it
+  when an edit rewords a project rule's question (a change of billed codes keeps them), and `rule_copies` when a
+  practice rule's new wording reaches its copy in an open audit, under that project's rules lock, before the
+  project is judged again.
 
 ### 2. Notes already read, checked on request
 
@@ -98,7 +100,8 @@ at most a short answer per question to the output of a read that runs anyway.
 - Removed: `codes/documentation.py`, `codes/documentation_terms.py`, `tests/codes/test_documentation.py` and
   `tests/codes/test_exam_findings.py`. This supersedes section 5 of
   [0121](0121-billed-code-from-the-note-and-documentation-measures.md) and the line of
-  [0131](0131-system-wise-checks-and-note-rules.md) that kept `measure_documentation` for Audit readiness.
+  [0131](0131-system-wise-checks-and-note-rules.md) that kept `measure_documentation` for Audit readiness, and
+  the exam findings written without a label of [0125](0125-note-codes-at-upload-and-month-first-dates.md).
 
 ### 5. The demo model
 

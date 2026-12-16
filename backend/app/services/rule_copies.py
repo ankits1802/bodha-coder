@@ -18,6 +18,8 @@ from app.models.quality import (
     AuditProject,
     AuditProjectRule,
 )
+from app.services.rule_answers import forget_answers, reworded
+from app.services.rule_checks import hold_rules_lock
 
 __all__ = [
     "CopyChanges",
@@ -35,6 +37,7 @@ Copies = dict[str, AuditProjectRule]
 class CopyChanges:
     changed: bool = False
     in_force: list[str] = field(default_factory=list)
+    reworded: list[str] = field(default_factory=list)
 
 
 async def hold_practice_rules_lock(db: AsyncSession, practice_id: str) -> None:
@@ -105,7 +108,16 @@ async def _sync(target: _Target, rules: Mapping[str, AuditPracticeRule], rule_id
         if rule_id in rules:
             _mirror_into(target, rules[rule_id])
     await target.db.flush()
+    await _forget_reworded(target)
     return target.changes
+
+
+async def _forget_reworded(target: _Target) -> None:
+    if not target.changes.reworded:
+        return
+    await hold_rules_lock(target.db, target.project.id)
+    for copy_id in target.changes.reworded:
+        await forget_answers(target.db, copy_id)
 
 
 def _mirror_into(target: _Target, rule: AuditPracticeRule) -> None:
@@ -118,6 +130,8 @@ def _mirror_into(target: _Target, rule: AuditPracticeRule) -> None:
         target.db.add(copy)
     elif not _differs(copy, rule):
         return
+    elif reworded(copy.params, rule.params):
+        target.changes.reworded.append(copy.id)
     _mirror(copy, rule)
     target.changes.changed = True
     if copy.status == RULE_APPROVED and before != RULE_APPROVED:

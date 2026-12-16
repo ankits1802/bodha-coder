@@ -19,6 +19,7 @@ from app.models.quality import (
 from app.services import rule_lifecycle
 from app.services.audit_log import record_access
 from app.services.audit_projects import open_project, project_for
+from app.services.rule_answers import forget_answers, reworded
 from app.services.rule_checks import (
     hit_counts,
     hold_rules_lock,
@@ -89,7 +90,10 @@ async def edit_rule(
     db: AsyncSession, actor: Actor, project_id: str, rule_id: str, params: Mapping[str, Any]
 ) -> dict[str, Any]:
     project, rule, siblings = await _own_rule_for(db, actor, project_id, rule_id)
+    asked = dict(rule.params)
     rule_lifecycle.edit(rule, params, siblings, actor)
+    if reworded(asked, rule.params):
+        await forget_answers(db, rule.id)
     await _changed(db, actor, project, rule, EDITED)
     await db.commit()
     return await rules_of_project(db, actor, project.id)

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +24,7 @@ __all__ = [
     "notes_to_check",
     "queue_rule_checks",
     "quotes_for_note",
+    "reworded",
     "rule_questions",
     "store_check_answers",
     "store_read_answers",
@@ -31,6 +32,7 @@ __all__ = [
 
 ANSWER_CONSTRAINT = "uq_audit_rule_answers_rule_note"
 ACTIVE_CHECKS = (CHECK_QUEUED, CHECK_RUNNING)
+QUESTION = "question"
 ROWS_PER_INSERT = 1000
 
 
@@ -55,9 +57,7 @@ def _questions_of(rules: Sequence[AuditProjectRule]) -> tuple[RuleQuestion, ...]
     approved = [RuleSpec(rule.id, rule.kind, dict(rule.params)) for rule in rules if rule.status == RULE_APPROVED]
     asked = {spec.id for spec in approved} | {part for spec in approved for part in rule_part_ids(spec)}
     return tuple(
-        RuleQuestion(rule.id, str(rule.params["question"]))
-        for rule in rules
-        if rule.kind == CUSTOM and rule.id in asked
+        RuleQuestion(rule.id, str(rule.params[QUESTION])) for rule in rules if rule.kind == CUSTOM and rule.id in asked
     )
 
 
@@ -101,6 +101,10 @@ async def store_check_answers(
     if kept:
         rows = _answer_rows(check.practice_id, check.project_id, check.note_id, kept, check_id=check.id)
         await db.execute(insert(AuditRuleAnswer).values(rows).on_conflict_do_nothing(constraint=ANSWER_CONSTRAINT))
+
+
+def reworded(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
+    return before.get(QUESTION) != after.get(QUESTION)
 
 
 async def forget_answers(db: AsyncSession, rule_id: str) -> None:
