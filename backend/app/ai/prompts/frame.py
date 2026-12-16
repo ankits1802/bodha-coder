@@ -90,7 +90,7 @@ def render_review_prompt(inputs: ReviewInputs, parts: Sequence[Part]) -> str:
         _HEAD.replace("{count}", count)
         + render_context(inputs)
         + render_practice_rules(inputs.practice_rules)
-        + render_note(note_text_to_review(inputs), with_pdf=bool(inputs.pdf), scanned=_transcribed(inputs, parts))
+        + render_note(note_text_to_review(inputs), with_pdf=bool(inputs.pdf))
         + tasks
         + _output_format(parts, count)
     )
@@ -99,10 +99,6 @@ def render_review_prompt(inputs: ReviewInputs, parts: Sequence[Part]) -> str:
 def _task_block(part: Part, inputs: ReviewInputs) -> str:
     header = _TASK_HEADER.replace("{name}", part).replace("{title}", _TITLES[part])
     return header + _task_text(part, inputs)
-
-
-def _transcribed(inputs: ReviewInputs, parts: Sequence[Part]) -> tuple[int, ...]:
-    return scanned_pages(inputs) if "extracted_text" in parts else ()
 
 
 def _task_text(part: Part, inputs: ReviewInputs) -> str:

@@ -9,7 +9,15 @@ from typing import Any, Literal, get_args
 from app.ai.contracts import MEAT_ELEMENT_NAMES
 from app.ai.page_transcripts import page_marker
 
-__all__ = ["DEMO_OUTCOMES", "BilledLine", "DemoCodeBook", "DemoOutcome", "DemoRequest", "demo_bundle"]
+__all__ = [
+    "DEMO_OUTCOMES",
+    "SCAN_TRANSCRIPT",
+    "BilledLine",
+    "DemoCodeBook",
+    "DemoOutcome",
+    "DemoRequest",
+    "demo_bundle",
+]
 
 DemoOutcome = Literal["matches", "billed_too_high", "billed_too_low", "cdi_query", "audit_risk"]
 DEMO_OUTCOMES: tuple[DemoOutcome, ...] = get_args(DemoOutcome)
@@ -152,6 +160,7 @@ def _em(visit: _Visit, note: str, conditions: list[str]) -> dict[str, Any]:
         "next_level_needs": [] if level == "High" else list(NEXT_LEVEL_NEEDS),
         "modifiers": [],
         "add_on_codes": [],
+        "principal_physician_quote": "",
     }
 
 

@@ -8,6 +8,7 @@ import pytest
 
 from app.ai.contracts import CodeReview, ModelReply, PatientFacts, PdfLayer
 from app.ai.errors import ModelRateLimited, ModelTooLong, ModelUnavailable, spent_replies
+from app.ai.page_transcripts import marked_pages
 from app.ai.review import review_note
 from tests.ai.answers import NOTE, PDF, as_text, em_answer, full_answer, patient_answer, review_inputs
 from tests.fakes import FakeModelClient
@@ -22,7 +23,7 @@ async def test_a_full_valid_bundle_yields_a_report_from_one_call() -> None:
 
     assert len(client.calls) == 1
     assert client.calls[0].requested_parts() == EVERY_PART
-    assert outcome.prompt_version == "2026.12.6"
+    assert outcome.prompt_version == "2026.12.7"
     assert outcome.failed_sections == frozenset()
     assert [reply.model for reply in outcome.replies] == ["fake-gemini"]
     report = outcome.report
@@ -201,25 +202,29 @@ async def test_c_a_truncated_answer_is_rejected_and_every_part_is_asked_again() 
     assert outcome.failed_sections == frozenset()
 
 
-async def test_e_pdf_path_sends_the_pdf_and_fills_extracted_text() -> None:
-    answer = full_answer(extracted_text="Follow-up visit. CKD, stable.")
-    client = FakeModelClient([as_text(answer)])
+async def test_e_a_scan_is_transcribed_in_its_own_call_and_reviewed_from_that_text() -> None:
+    client = FakeModelClient([as_text({"extracted_text": "Follow-up visit. CKD, stable."}), as_text(full_answer())])
 
     report = (await review_note(client, review_inputs(note_text=None, pdf=PDF))).report
 
-    assert client.calls[0].pdf == PDF
-    assert "extracted_text" in client.calls[0].requested_parts()
-    assert "The note under review is the attached PDF document." in client.calls[0].prompt
-    assert "<clinical_note>\n" not in client.calls[0].prompt
+    transcribing, reviewing = client.calls
+    assert (transcribing.pdf, transcribing.requested_parts()) == (PDF, {"extracted_text"})
+    assert "The note under review is the attached PDF document." in transcribing.prompt
+    assert "<clinical_note>\n" not in transcribing.prompt
+    assert reviewing.pdf == PDF
+    assert "extracted_text" not in reviewing.requested_parts()
+    assert "<clinical_note>\nFollow-up visit. CKD, stable.\n</clinical_note>" in reviewing.prompt
     assert report.extracted_text == "Follow-up visit. CKD, stable."
 
 
-async def test_e_missing_extracted_text_is_topped_up_with_the_pdf_again() -> None:
-    client = FakeModelClient([as_text(full_answer()), as_text({"extracted_text": "Follow-up visit."})])
+async def test_e_a_transcript_that_cannot_be_read_is_asked_for_once_more_with_the_pdf() -> None:
+    client = FakeModelClient(
+        [as_text(full_answer()), as_text({"extracted_text": "Follow-up visit."}), as_text(full_answer())]
+    )
 
     report = (await review_note(client, review_inputs(note_text="   ", pdf=PDF))).report
 
-    assert client.calls[1].requested_parts() == {"extracted_text"}
+    assert [call.requested_parts() for call in client.calls[:2]] == [{"extracted_text"}, {"extracted_text"}]
     assert client.calls[1].pdf == PDF
     assert report.extracted_text == "Follow-up visit."
 
@@ -236,8 +241,8 @@ async def test_e_text_path_sends_the_pdf_for_layout_and_quotes_from_the_text() -
     assert report.extracted_text is None
 
 
-async def test_e_pages_without_a_text_layer_are_transcribed_in_place_and_their_quotes_are_kept() -> None:
-    answer = full_answer(extracted_text="[Page 2]\nObesity, BMI 41. Counseled on diet.")
+async def test_e_pages_without_a_text_layer_are_transcribed_first_and_their_quotes_are_kept() -> None:
+    answer = full_answer()
     answer["em"]["problems"].append(
         {
             "name": "Obesity",
@@ -247,35 +252,63 @@ async def test_e_pages_without_a_text_layer_are_transcribed_in_place_and_their_q
             "plan_quote": "Counseled on diet",
         }
     )
-    client = FakeModelClient([as_text(answer)])
+    transcript = {"extracted_text": "[Page 2]\nObesity, BMI 41. Counseled on diet."}
+    client = FakeModelClient([as_text(transcript), as_text(answer)])
     inputs = replace(review_inputs(note_text=NOTE, pdf=PDF), pdf_layer=PdfLayer((NOTE, ""), (2,)))
 
     report = (await review_note(client, inputs)).report
 
-    prompt = client.calls[0].prompt
-    assert "extracted_text" in client.calls[0].requested_parts()
-    assert "so the text above lacks\nthem: [Page 2]." in prompt
-    assert "Start each page with a line of its\nown that reads exactly its marker" in prompt
-    assert "Transcribe the full readable text" not in prompt
+    transcribing, reviewing = client.calls
+    assert transcribing.requested_parts() == {"extracted_text"}
+    assert "These pages of the attached PDF are pictures with no text layer: [Page 2]." in transcribing.prompt
+    assert "each page with a line of its own that reads exactly its marker" in transcribing.prompt
+    assert "Transcribe the full readable text" not in transcribing.prompt
+    assert "extracted_text" not in reviewing.requested_parts()
+    assert f"<clinical_note>\n{NOTE}\nObesity, BMI 41. Counseled on diet.\n</clinical_note>" in reviewing.prompt
     assert report.extracted_text == f"{NOTE}\nObesity, BMI 41. Counseled on diet."
     assert report.em is not None and [item.name for item in report.em.problems][-1] == "Obesity"
     assert report.em.unverified == []
 
 
 async def test_e_a_scanned_page_never_transcribed_leaves_the_text_layer_and_fails_no_section() -> None:
-    client = FakeModelClient([as_text(full_answer()), as_text({})])
+    client = FakeModelClient([as_text({}), as_text({}), as_text(full_answer())])
     inputs = replace(review_inputs(note_text=NOTE, pdf=PDF), pdf_layer=PdfLayer((NOTE, ""), (2,)))
 
     outcome = await review_note(client, inputs)
 
-    assert [call.requested_parts() for call in client.calls][1] == {"extracted_text"}
-    assert "them: [Page 2]." in client.calls[1].prompt
+    assert [call.requested_parts() for call in client.calls[:2]] == [{"extracted_text"}, {"extracted_text"}]
+    assert "pictures with no text layer: [Page 2]." in client.calls[1].prompt
     assert (outcome.report.extracted_text, outcome.failed_sections) == (None, frozenset())
     assert outcome.report.em is not None and outcome.report.em.unverified == []
 
 
+async def test_e_a_long_scan_is_transcribed_ten_pages_a_call_before_the_review() -> None:
+    pages = tuple(range(1, 26))
+    client = FakeModelClient([as_text({"extracted_text": "Seen today."})] * 3 + [as_text(full_answer())])
+    inputs = replace(review_inputs(note_text=None, pdf=PDF), pdf_layer=PdfLayer(("",) * 25))
+
+    report = (await review_note(client, inputs)).report
+
+    transcribing, reviewing = client.calls[:3], client.calls[3]
+    assert {marked_pages(call.prompt) for call in transcribing} == {pages[:10], pages[10:20], pages[20:]}
+    assert all(call.requested_parts() == {"extracted_text"} for call in transcribing)
+    assert "extracted_text" not in reviewing.requested_parts()
+    assert report.extracted_text == "Seen today.\nSeen today.\nSeen today."
+
+
+async def test_e_a_scan_with_more_pages_to_transcribe_than_the_cap_is_refused_before_any_call() -> None:
+    client = FakeModelClient([])
+    inputs = replace(review_inputs(note_text=None, pdf=PDF), pdf_layer=PdfLayer(("",) * 121))
+
+    with pytest.raises(ModelTooLong, match="121 pages without a text layer, more than the 120 pages"):
+        await review_note(client, inputs)
+
+    assert client.calls == []
+
+
 async def test_e_every_read_with_a_pdf_takes_words_in_pictures_but_never_a_code_from_a_picture_alone() -> None:
-    client = FakeModelClient([as_text(full_answer(extracted_text="Follow-up visit.")), as_text(full_answer())])
+    answers = [as_text({"extracted_text": "Follow-up visit."}), as_text(full_answer()), as_text(full_answer())]
+    client = FakeModelClient(answers)
 
     await review_note(client, review_inputs(note_text=None, pdf=PDF))
     await review_note(client, review_inputs(note_text=NOTE, pdf=PDF))

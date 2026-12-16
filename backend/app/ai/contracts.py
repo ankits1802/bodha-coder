@@ -214,7 +214,7 @@ class EmReview(BaseModel):
     risk: list[RiskEvidence] = Field(default_factory=list)
     time_minutes: int | None = None
     time_quote: str = ""
-    principal_physician_quote: SkipJsonSchema[str] = ""
+    principal_physician_quote: str = ""
     justification: str = ""
     evidence: list[str] = Field(default_factory=list)
     next_level_needs: list[str] = Field(default_factory=list)

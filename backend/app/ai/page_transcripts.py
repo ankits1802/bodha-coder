@@ -25,7 +25,7 @@ def marked_pages(text: str) -> tuple[int, ...]:
 
 
 def scanned_pages(inputs: ReviewInputs) -> tuple[int, ...]:
-    if inputs.pdf_layer is None or not inputs.pdf or not (inputs.note_text or "").strip():
+    if inputs.pdf_layer is None or not inputs.pdf:
         return ()
     return inputs.pdf_layer.scanned
 

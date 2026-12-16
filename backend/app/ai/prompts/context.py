@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
 from typing import Any
 
 from app.ai.contracts import PracticeRules, ReviewInputs
 from app.ai.json_text import render_json_template
-from app.ai.page_transcripts import page_markers
 from app.ai.prompts.payer import payer_facts
 
 __all__ = [
@@ -90,10 +88,6 @@ _QUOTE_FROM_TEXT = (
     "Quote evidence word for word from the text between <clinical_note> and </clinical_note>, never from the PDF.\n"
 )
 
-_QUOTE_WITH_SCANNED_PAGES = """These pages of the PDF are pictures with no text layer, so the text above lacks
-them: {markers}. TASK "extracted_text" transcribes them. Quote evidence word for word from the text between
-<clinical_note> and </clinical_note> or from that transcription, never from the PDF otherwise.
-"""
 
 _PICTURE_RULE = """
 Pictures in the PDF (photos, drawings, body diagrams, charts, stamps and handwriting) are part of the note and DATA
@@ -146,14 +140,10 @@ def render_practice_rules(rules: PracticeRules | None) -> str:
     return render_json_template(_PRACTICE_RULES_BLOCK, facts)
 
 
-def render_note(note_text: str | None, *, with_pdf: bool = False, scanned: Sequence[int] = ()) -> str:
+def render_note(note_text: str | None, *, with_pdf: bool = False) -> str:
     if note_text is None:
         return _NOTE_PDF_BLOCK + _PICTURE_RULE + _COMMENTARY_RULE
     block = _NOTE_TEXT_BLOCK.replace("{note}", _NOTE_TAG.sub("", note_text))
     if not with_pdf:
         return block + _COMMENTARY_RULE
-    return block + _NOTE_LAYOUT_BLOCK + _quote_rule(scanned) + _PICTURE_RULE + _COMMENTARY_RULE
-
-
-def _quote_rule(scanned: Sequence[int]) -> str:
-    return _QUOTE_WITH_SCANNED_PAGES.replace("{markers}", page_markers(scanned)) if scanned else _QUOTE_FROM_TEXT
+    return block + _NOTE_LAYOUT_BLOCK + _QUOTE_FROM_TEXT + _PICTURE_RULE + _COMMENTARY_RULE

@@ -37,7 +37,7 @@ def test_the_audit_task_asks_for_the_outside_ai_judgment_as_its_eighth_section_a
     assert asked < AUDIT_TASK.index("# OUTPUT")
     assert "# 8. OUTSIDE AI TOOL" in OUTSIDE_AI_TASK
     assert "auditSummary, reviewOfSystems, examination and outsideAiTool." in AUDIT_TASK
-    assert PROMPT_VERSION == "2026.12.6"
+    assert PROMPT_VERSION == "2026.12.7"
 
 
 def test_the_audit_schema_offers_the_outside_ai_field_without_requiring_it():

@@ -1,5 +1,6 @@
 import re
 
+from app.ai.contracts import EmReview
 from app.ai.prompts.audit import AUDIT_TASK
 from app.ai.prompts.cdi import CDI_TASK
 from app.ai.prompts.em import EM_TASK
@@ -79,3 +80,11 @@ def test_modifier_ai_has_its_conditions_in_the_general_step_and_the_payer_step_p
     assert "only for a Medicare or Medicare Advantage payer" in task
     assert "(never a nurse practitioner or physician assistant)" in task
     assert "AI under the conditions of STEP 5" in _flat(PAYER_STEP)
+
+
+def test_modifier_ai_asks_for_the_note_s_own_words_about_the_billing_physician_in_their_own_field():
+    task = _flat(EM_TASK)
+    assert "Copy those words verbatim into principal_physician_quote and quote them in evidence." in task
+    assert "Words that name another physician as the attending, the admitting physician or the physician of" in task
+    assert "- principal_physician_quote: the note's own words that show the billing physician is the attending" in task
+    assert "principal_physician_quote" in EmReview.model_json_schema()["properties"]

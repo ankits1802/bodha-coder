@@ -6,7 +6,15 @@ import re
 from datetime import date
 from typing import Any
 
-from app.adapters.demo_answers import DEMO_OUTCOMES, BilledLine, DemoCodeBook, DemoOutcome, DemoRequest, demo_bundle
+from app.adapters.demo_answers import (
+    DEMO_OUTCOMES,
+    SCAN_TRANSCRIPT,
+    BilledLine,
+    DemoCodeBook,
+    DemoOutcome,
+    DemoRequest,
+    demo_bundle,
+)
 from app.adapters.demo_documentation import with_documentation
 from app.adapters.demo_rule_answers import RULE_CHECK_PARTS, with_rule_answers
 from app.ai.contracts import ModelReply
@@ -80,10 +88,15 @@ def read_request(prompt: str, pdf: bytes | None) -> DemoRequest:
     found = _NOTE.search(prompt)
     text = found["text"] if found else ""
     document, *addenda = ADDENDUM_HEADING_PATTERN.split(text, maxsplit=1)
+    document = _without_scan_transcript(document)
     outcome: DemoOutcome = "matches" if addenda else demo_outcome(document.encode() if document.strip() else pdf or b"")
     billed = tuple(BilledLine(item["code"], item["type"]) for item in context["billedCodes"])
     scanned = marked_pages(prompt.replace(found[0], "") if found else prompt)
     return DemoRequest(outcome, text, billed, date.fromisoformat(context["dateOfService"]), scanned)
+
+
+def _without_scan_transcript(text: str) -> str:
+    return "\n".join("" if line.strip() == SCAN_TRANSCRIPT else line for line in text.split("\n")).strip()
 
 
 def _encounter(prompt: str) -> dict[str, Any]:

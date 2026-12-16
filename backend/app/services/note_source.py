@@ -35,7 +35,7 @@ async def note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteS
         return NoteSource(joined_text(current), pdf, current[-1].revision, written)
     layer = await asyncio.to_thread(pdf_layer, pdf)
     if len(layer.text) < MIN_TEXT_LAYER_CHARS:
-        return NoteSource(None, pdf, current[-1].revision if current else None)
+        return NoteSource(None, pdf, current[-1].revision if current else None, layer=layer)
     if not layer_text_to_store(layer):
         return NoteSource(layer.text, pdf, None, layer.text, layer)
     revision = texts[-1].revision + 1 if texts else 1
