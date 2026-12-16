@@ -81,7 +81,7 @@ line; their date is the commit that added them.
 | [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | amended by [0074](0074-per-chart-billing.md), [0077](0077-hq-switches-practice-checks.md), [0087](0087-wider-screens-and-quicker-setup.md), [0095](0095-two-plans.md) |
 | [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
 | [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | amended by [0079](0079-visit-level-card-and-why.md), [0103](0103-small-items-of-6-december.md) |
-| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md), [0095](0095-two-plans.md), [0102](0102-engineering-leftovers-of-6-december.md) |
+| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md), [0095](0095-two-plans.md), [0102](0102-engineering-leftovers-of-6-december.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |

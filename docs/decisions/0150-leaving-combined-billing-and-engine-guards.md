@@ -19,7 +19,7 @@ A second review of the engine on 17 December asked for five rules. Every example
 
 ## Decision
 
-### 1. The organization pays for the period a leaving practice keeps (amends 0044)
+### 1. The organization pays for the period a leaving practice keeps (amends 0044 and 0074)
 
 - A practice that leaves combined billing while the organization pays through a live subscription, and has no
   live subscription of its own, keeps the copied plan and renewal as before, and `practices.organization_pays_until`
@@ -72,8 +72,8 @@ the first to commit and counts it. Callers that take the per-email advisory lock
 - Migration 0069 must run before this code serves. It adds four nullable columns and reads every provider once.
 - A practice that left combined billing before this release has no `organization_pays_until`, so the rest of its
   copied period stays unbilled unless HQ sets the day.
-- Providers the migration could not split hold their claims at Missing information until an admin sets the last
-  and first name.
+- Providers the migration could not split, and every provider added or imported later without the last and first
+  name, hold their claims at Missing information until an admin sets them under More.
 - Adds to one practice wait on each other for the length of one add.
 
 Code: `backend/app/services/organization_billing.py`, `plan_limits.py`, `chart_usage.py`, `hq_organizations.py`,
