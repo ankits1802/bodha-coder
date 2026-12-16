@@ -145,7 +145,7 @@ line; their date is the commit that added them.
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
 | [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
-| [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes reach each HQ member once, storage errors are retried, no lock waits on a storage write, and the EHR pull shares its slot for one run at most | 2026-12-17 | current |
+| [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

@@ -1,4 +1,4 @@
-# 0148 Release notes reach each HQ member once, storage errors are retried, no lock waits on a storage write, and the EHR pull shares its slot for one run at most
+# 0148 Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached
 
 Date: 2026-12-17
 
@@ -179,12 +179,14 @@ too long, or left patient documents behind:
 - A purged practice leaves no email it received behind, beyond the versions the bucket's lock and lifecycle keep.
 - A bulk audit project's close and a practice rule change at the same moment wait for each other in one order.
 
-Code: `backend/app/services/release_notes.py`, `backend/app/services/mail_ledger.py`, `backend/app/services/digests.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
+Code: `backend/app/services/release_notes.py`, `backend/app/services/mail_ledger.py`,
+`backend/app/services/digests.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
 `backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`,
 `backend/app/services/ehr_pull.py`, `backend/app/adapters/object_listing.py`, `backend/app/services/intake_inbox.py`,
 `backend/app/services/intake_arrivals.py`, `backend/app/services/retention.py`, `backend/app/services/intake_mail.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
 `backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`,
-`backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`, `backend/tests/api/test_digest_delivery.py`,
-`backend/tests/adapters/test_object_listing.py`, `backend/tests/api/test_purge_kept_mail.py`.
+`backend/tests/api/test_project_lock_order.py`, `backend/tests/api/test_intake_listing.py`,
+`backend/tests/api/test_digest_delivery.py`, `backend/tests/adapters/test_object_listing.py`,
+`backend/tests/api/test_purge_kept_mail.py`.
