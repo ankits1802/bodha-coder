@@ -726,7 +726,7 @@ generated ones are written once during apply and never appear in a plan or the s
 | `mfa-encryption-key` | `MFA_ENCRYPTION_KEY` (generated) | api |
 | `clearinghouse-encryption-key` | `CLEARINGHOUSE_ENCRYPTION_KEY` (generated) | api, worker |
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
-| `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (to be generated like the others; until infra adds it, made by hand, [OPERATIONS](OPERATIONS.md#google-drive-set-up-the-picker)) | api |
+| `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (generated) | api, once `google_picker_app_id` is set |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
 | `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
 | `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |

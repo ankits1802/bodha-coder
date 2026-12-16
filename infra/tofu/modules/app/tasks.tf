@@ -67,6 +67,7 @@ locals {
     { name = "DATABASE_URL", valueFrom = var.secret_arns[var.runtime_database ? "runtime-database-url" : "database-url"] },
   ], local.base_secrets, local.error_report_secrets.python)
   ehr_secrets    = [{ name = "EHR_KEY_ENCRYPTION_KEY", valueFrom = var.secret_arns["ehr-key-encryption-key"] }]
+  drive_secrets  = local.picker_on ? [{ name = "DRIVE_TOKEN_ENCRYPTION_KEY", valueFrom = var.secret_arns["drive-token-encryption-key"] }] : []
   reads_per_task = 16
   reading_roles = {
     worker = { role = "all", pool = local.reads_per_task + 7 }
@@ -96,7 +97,7 @@ locals {
         { name = "FORWARDED_ALLOW_IPS", value = var.vpc_cidr },
         { name = "WEB_CONCURRENCY", value = "1" },
       ])
-      secrets = concat(local.shared_secrets, local.identity_secrets, local.picker_secrets, local.clearinghouse_secrets, local.ehr_secrets, [
+      secrets = concat(local.shared_secrets, local.identity_secrets, local.picker_secrets, local.drive_secrets, local.clearinghouse_secrets, local.ehr_secrets, [
         { name = "MFA_ENCRYPTION_KEY", valueFrom = var.secret_arns["mfa-encryption-key"] },
       ])
     }
