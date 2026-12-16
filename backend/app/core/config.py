@@ -16,11 +16,15 @@ SENTRY_DSN = re.compile(r"^https://[0-9a-f]+@[a-z0-9.-]+(?::[0-9]+)?/[0-9]+$")
 PROJECT_NUMBER = re.compile(r"^[0-9]{1,20}$")
 RETENTION_FLOOR_DAYS = 2557
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEMO_MODEL = "bodha-demo"
 IN_REQUEST_MODEL_SECONDS = 45
 UPLOAD_REQUEST_FILES = 100
 UPLOAD_REQUEST_MB = 100
 MEGABYTE = 1024 * 1024
-DEFAULT_MODEL_PRICES = {DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00"))}
+DEFAULT_MODEL_PRICES = {
+    DEFAULT_GEMINI_MODEL: ModelPrice(input=Decimal("0.50"), output=Decimal("3.00")),
+    DEMO_MODEL: ModelPrice(input=Decimal(0), output=Decimal(0)),
+}
 BILLING_SETTINGS = (
     "stripe_secret_key",
     "stripe_webhook_secret",

@@ -46,13 +46,18 @@ def _section(lines: Sequence[str], headings: frozenset[str]) -> str | None:
     for index, line in enumerate(lines):
         head, colon, rest = line.strip().partition(":")
         if colon and head.strip() in headings:
-            return "\n".join([rest, *_until_blank(lines[index + 1 :])])
+            return "\n".join([rest, *_section_body(lines[index + 1 :])])
     return None
 
 
-def _until_blank(lines: Sequence[str]) -> list[str]:
-    blank = next((index for index, line in enumerate(lines) if not line.strip()), len(lines))
-    return list(lines[:blank])
+def _section_body(lines: Sequence[str]) -> list[str]:
+    end = next((index for index, line in enumerate(lines) if _ends_section(line)), len(lines))
+    return list(lines[:end])
+
+
+def _ends_section(line: str) -> bool:
+    head, colon, _ = line.strip().partition(":")
+    return not line.strip() or (bool(colon) and head.strip() not in SYSTEM_WORDS and head.strip() not in VITAL_WORDS)
 
 
 def _words(text: str) -> list[str]:

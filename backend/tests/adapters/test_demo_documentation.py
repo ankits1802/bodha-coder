@@ -42,3 +42,14 @@ def test_the_demo_leaves_out_what_the_note_does_not_have_and_answers_only_an_aud
     assert demo_documentation("Assessment: well.") == {"reviewOfSystems": None, "examination": None}
     assert with_documentation({"em": {}}, SYSTEM_BY_SYSTEM) == {"em": {}}
     assert with_documentation({"audit": {}}, SYSTEM_BY_SYSTEM)["audit"] == demo_documentation(SYSTEM_BY_SYSTEM)
+
+
+def test_a_section_ends_at_the_next_heading_that_names_no_organ_system_or_vital_sign():
+    found = demo_documentation(
+        "ROS: negative.\nExam: lungs clear.\nAssessment and plan:\n1. Bronchitis, heart failure ruled out.\n"
+    )
+    labelled = demo_documentation("Physical exam:\nBP: 120/80\nLungs: clear.\nPlan: rest.\nHeart: see cardiology.")
+
+    assert found["reviewOfSystems"] == {"systems": [], "bySystem": False, "minimal": True}
+    assert found["examination"] == {"systems": ["respiratory"], "bySystem": False, "vitalsOnly": False}
+    assert labelled["examination"] == {"systems": ["respiratory"], "bySystem": False, "vitalsOnly": False}

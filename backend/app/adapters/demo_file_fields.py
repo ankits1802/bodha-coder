@@ -45,12 +45,14 @@ class DemoFileReader:
 
 
 def demo_file_fields(file: dict[str, Any]) -> dict[str, Any]:
-    text, name = " ".join(" ".join(file.get("pages", [])).split()), str(file.get("fileName", ""))
+    pages = [str(page) for page in file.get("pages", [])]
+    text, name = " ".join(" ".join(pages).split()), str(file.get("fileName", ""))
+    lines = [line for page in pages for line in page.splitlines()]
     return {
         "provider": _provider(text, file.get("providers", [])),
         "serviceDate": _service_date(text, name),
         "place": _place(text, file.get("places", [])),
-        "patient": _patient(text) or _named_patient(name, file.get("providers", [])),
+        "patient": _patient(lines, text) or _named_patient(name, file.get("providers", [])),
         "billedCodes": [*_stated_codes(text), *_named_codes(name)],
         "payer": _payer(text, file.get("payers", [])),
     }
@@ -83,24 +85,29 @@ def _place(text: str, places: list[dict[str, str]]) -> dict[str, str]:
     return {"code": code, "quote": f"{PLACE_LABEL} {code}"} if code in known else {}
 
 
-def _patient(text: str) -> dict[str, str]:
-    _, found, rest = text.partition(PATIENT_LABEL)
+def _patient(lines: list[str], text: str) -> dict[str, str]:
+    for index, line in enumerate(lines):
+        _, found, rest = line.partition(PATIENT_LABEL)
+        named = _name_in(rest if rest.strip() or index + 1 == len(lines) else lines[index + 1]) if found else ""
+        if named:
+            birth = _typed_day(_word_after(text, BIRTH_LABEL))
+            return {"name": named, "birthDate": birth.isoformat() if birth else "", "quote": f"{PATIENT_LABEL} {named}"}
+    return {}
+
+
+def _name_in(rest: str) -> str:
     rest = rest[: min((rest.find(label) for label in NEXT_LABELS if label in rest), default=len(rest))]
     words: list[str] = []
     for word in rest.split():
         if word.endswith(":"):
             break
         words.append(word)
-    if not found or not words:
-        return {}
-    birth = _typed_day(_word_after(text, BIRTH_LABEL))
-    named = " ".join(words)
-    return {"name": named, "birthDate": birth.isoformat() if birth else "", "quote": f"{PATIENT_LABEL} {named}"}
+    return " ".join(words)
 
 
 def _named_patient(name: str, providers: list[dict[str, str]]) -> dict[str, str]:
     parts = [part.strip() for part in name.split(NAME_PARTS)]
-    if len(parts) < MIN_NAME_PARTS or _iso_day(parts[0]) is None or not _is_code(parts[2].split(".")[0]):
+    if len(parts) < MIN_NAME_PARTS or _iso_day(parts[0]) is None:
         return {}
     named = parts[1]
     clinicians = {frozenset(item.get("name", "").casefold().split()) for item in providers}

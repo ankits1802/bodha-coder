@@ -13,6 +13,7 @@ from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRequestRejected
 from app.ai.page_transcripts import marked_pages
 from app.ai.prompts.context import ADDENDUM_HEADING_PATTERN, CONTEXT_HEADING
+from app.core.config import DEMO_MODEL
 
 __all__ = [
     "DEMO_MODEL",
@@ -24,7 +25,6 @@ __all__ = [
     "read_request",
 ]
 
-DEMO_MODEL = "bodha-demo"
 CHARACTERS_PER_TOKEN = 4
 DEMO_SIGNATURE_ANSWER = {
     "is_signature": True,
