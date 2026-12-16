@@ -871,6 +871,17 @@ poll; a row with a null answer is a failed call whose tokens were still paid. To
 cost: `SELECT count(*), count(answer), sum(cost_microusd) FROM file_reads WHERE practice_id = :id AND created_at >=
 :since`. The spend screen shows the same figure as "more reading N uploaded files".
 
+## Migration 0058: suggestion kind index
+
+0058 builds `ix_suggestions_analysis_kind` on `suggestions (analysis_id, kind) INCLUDE (code_before, code_after,
+action)` `CONCURRENTLY`, outside a transaction, so writes go on while it builds; it follows 0057. The bulk audit
+lists read a note's visit finding and its added modifiers from this index alone instead of the wide `suggestions`
+rows ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md#bulk-audit-lists-at-10000-notes)). It changes no
+row and no grant. If it stops part way (a cancelled task), run the release again: an index a failed build left invalid
+is dropped and built again, and a valid one is kept. Its downgrade drops the index `CONCURRENTLY`. To check it:
+`SELECT indisvalid, pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid =
+'ix_suggestions_analysis_kind'::regclass`.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice
