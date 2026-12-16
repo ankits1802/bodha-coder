@@ -38,7 +38,7 @@ const DETAIL: AuditProjectDetail = {
   codes: ["99310"],
   failures: [],
   outside_codes: 0,
-  flags: { threshold: 6, seen_often: [], share: null },
+  flags: { threshold: 6, patients: 0, seen_often: [], share: null },
 };
 const BEFORE: ProjectRule = { ...QUESTION, status: "approved", hits: 0, unchecked: 2 };
 const AFTER: ProjectRule = { ...BEFORE, hits: 1, unchecked: 0 };

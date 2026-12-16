@@ -124,6 +124,7 @@ class ProjectShare(View):
 class ProjectFlags(View):
     threshold: int
     seen_often: list[PatientSeenOften]
+    patients: int
     share: ProjectShare | None
 
 

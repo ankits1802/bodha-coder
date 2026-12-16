@@ -1,7 +1,7 @@
 import { LEVEL_GROUP_TONES } from "@/components/shared/levelGroups";
 import type { StatusTone } from "@/components/ui/StatusDot";
 import { urlFor } from "@/lib/api/client";
-import type { AuditFigures, AuditNote, AuditProject, AuditState, NoteOutcome, PatientSeenOften } from "@/lib/api/types";
+import type { AuditFigures, AuditNote, AuditProject, AuditState, NoteOutcome } from "@/lib/api/types";
 import { formatCalendarDay, formatMoney, formatPercent, ratio } from "@/lib/format";
 import { PROJECT_PARAM, notePath } from "@/lib/paths";
 import { AUDIT_TEXT } from "./strings";
@@ -40,11 +40,6 @@ export function agreement(figures: AuditFigures): { value: string; note: string 
 
 export function revertNote(figures: AuditFigures): string {
   return figures.unpriced > 0 ? words.unpriced(figures.unpriced) : words.medicare;
-}
-
-export function patientCount(patients: readonly Pick<PatientSeenOften, "provider_id" | "patient_name">[]): number {
-  const keys = patients.map((patient) => `${patient.provider_id}:${patient.patient_name.toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(" ")}`);
-  return new Set(keys).size;
 }
 
 export function toRevert(difference: number | null): string {

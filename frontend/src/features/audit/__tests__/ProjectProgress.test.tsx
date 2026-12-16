@@ -15,7 +15,7 @@ function detail(failed: number, outside = 0): AuditProjectDetail {
     codes: ["99310"],
     failures: failed > 0 ? [{ reason: REASON, notes: failed }] : [],
     outside_codes: outside,
-    flags: { threshold: 6, seen_often: [], share: null },
+    flags: { threshold: 6, patients: 0, seen_often: [], share: null },
   };
 }
 
