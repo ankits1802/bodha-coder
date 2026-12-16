@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -10,7 +9,7 @@ from typing import Any
 from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore, analysis_response_key
+from app.adapters.object_store import ObjectStore
 from app.ai.contracts import BilledCode, ModelClient, ReviewInputs, ReviewOutcome
 from app.ai.prompts.payer import payer_record
 from app.codes.billing_codes import Code
@@ -19,7 +18,14 @@ from app.codes.icd import IcdCatalog, IcdRelease
 from app.codes.places import setting_for
 from app.core.model_prices import PriceBook
 from app.models import VOIDED, Analysis, Note, NoteText, Practice, utcnow
-from app.services.analysis_records import billed_context, keep_run_inputs, record_failure, save_findings
+from app.services.analysis_records import (
+    StoredRun,
+    billed_context,
+    keep_run_inputs,
+    record_failure,
+    save_findings,
+    store_run,
+)
 from app.services.audit_scope import set_aside_outside_codes
 from app.services.billed_from_note import NoteBilling, billed_with_note_code
 from app.services.chart_usage import record_chart_read
@@ -110,6 +116,7 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     await refuse_too_long(read.source.text, read.source.pdf)
     outcome = await deps.review(deps.client, read.inputs)
     stated = await _stated_in_transcription(db, read, outcome, deps)
+    stored = await store_run(deps.store, read.note, analysis.revision, outcome)
     if not await still_claimed(db, analysis_id, read.claimed_at):
         await db.rollback()
         logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
@@ -118,9 +125,9 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
         await hold_rules_lock(db, read.note.project_id)
     moved = await _moved_on(db, analysis, read.note.file_sha256)
     if moved is not None:
-        await _set_aside(db, analysis, read.note, outcome, deps, reason=moved)
+        await _set_aside(db, analysis, read.note, outcome, deps, stored=stored, reason=moved)
         return
-    await _keep_read(db, analysis, read, outcome, deps, stated=stated)
+    await _keep_read(db, analysis, read, outcome, deps, stated=stated, stored=stored)
 
 
 @dataclass(frozen=True)
@@ -191,10 +198,16 @@ async def _asked_again(db: AsyncSession, analysis: Analysis) -> bool:
 
 
 async def _set_aside(
-    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps, *, reason: str
+    db: AsyncSession,
+    analysis: Analysis,
+    note: Note,
+    outcome: ReviewOutcome,
+    deps: AnalysisDeps,
+    *,
+    stored: StoredRun,
+    reason: str,
 ) -> None:
-    await _record_run(db, analysis, note, outcome, deps)
-    await keep_run_inputs(deps.store, analysis, note, outcome)
+    await _record_run(db, analysis, note, outcome, deps, stored=stored)
     analysis.status, analysis.error = SUPERSEDED, reason
     await db.commit()
     logger.info("analysis %s was set aside: %s", analysis.id, reason)
@@ -208,11 +221,11 @@ async def _keep_read(
     deps: AnalysisDeps,
     *,
     stated: Code | None,
+    stored: StoredRun,
 ) -> None:
     note, source = await db.get_one(Note, read.note.id, populate_existing=True), read.source
-    await _store_outcome(db, analysis, note, outcome, deps)
+    await _store_outcome(db, analysis, note, outcome, deps, stored=stored)
     await record_chart_read(db, note, read.practice, analysis)
-    await keep_run_inputs(deps.store, analysis, note, outcome)
     billing = NoteBilling(read.billed)
     kept = text_to_keep(source, outcome.report)
     if kept is not None:
@@ -315,9 +328,9 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
 
 
 async def _store_outcome(
-    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps
+    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps, *, stored: StoredRun
 ) -> None:
-    await _record_run(db, analysis, note, outcome, deps)
+    await _record_run(db, analysis, note, outcome, deps, stored=stored)
     await db.execute(
         update(Analysis).where(Analysis.note_id == note.id, Analysis.status == SUCCEEDED).values(status=SUPERSEDED)
     )
@@ -328,12 +341,9 @@ async def _store_outcome(
 
 
 async def _record_run(
-    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps
+    db: AsyncSession, analysis: Analysis, note: Note, outcome: ReviewOutcome, deps: AnalysisDeps, *, stored: StoredRun
 ) -> None:
-    key = analysis_response_key(note.practice_id, note.id, analysis.revision)
-    replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
-    await deps.store.put(key, json.dumps({"replies": replies}).encode(), content_type="application/json")
-    analysis.response_key = key
+    keep_run_inputs(analysis, stored, outcome)
     analysis.model = analysis.model or (outcome.replies[-1].model if outcome.replies else None)
     analysis.prompt_version = outcome.prompt_version
     await add_spend(db, analysis, note, outcome.replies, deps.prices)

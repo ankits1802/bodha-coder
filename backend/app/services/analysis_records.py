@@ -3,13 +3,14 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import timedelta
 from itertools import zip_longest
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.object_store import ObjectStore, analysis_prompt_key
+from app.adapters.object_store import ObjectStore, analysis_prompt_key, analysis_response_key
 from app.ai.contracts import BilledCode, ModelReply, ModelRequest, ReviewOutcome
 from app.codes.billing_codes import Code
 from app.core.config import get_settings
@@ -19,6 +20,7 @@ from app.services.finding import VISIT_KIND, Finding
 
 __all__ = [
     "PROMPT_RECORD_VERSION",
+    "StoredRun",
     "billed_context",
     "derive_analysis",
     "generation_settings",
@@ -28,10 +30,19 @@ __all__ = [
     "record_failure",
     "save_findings",
     "sha256_of_json",
+    "store_run",
 ]
 
 PROMPT_RECORD_VERSION = 1
 JSON_TYPE = "application/json"
+
+
+@dataclass(frozen=True)
+class StoredRun:
+    response_key: str
+    prompt_key: str
+    prompt_sha256: str
+    document_key: str | None
 
 
 def level_unread(analysis: Analysis | None) -> bool:
@@ -74,17 +85,25 @@ def generation_settings(outcome: ReviewOutcome) -> dict[str, Any]:
     }
 
 
-async def keep_run_inputs(store: ObjectStore, analysis: Analysis, note: Note, outcome: ReviewOutcome) -> None:
+async def store_run(store: ObjectStore, note: Note, revision: int, outcome: ReviewOutcome) -> StoredRun:
+    response_key = analysis_response_key(note.practice_id, note.id, revision)
+    replies = [{"model": reply.model, "text": reply.text} for reply in outcome.replies]
+    await store.put(response_key, json.dumps({"replies": replies}).encode(), content_type=JSON_TYPE)
     sent = bool(outcome.requests)
     document_key = note.file_key if sent else None
     record = prompt_record(outcome, document_key=document_key, document_sha256=note.file_sha256 if sent else None)
     data = json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    key = analysis_prompt_key(note.practice_id, note.id, analysis.revision)
-    await store.put(key, data, content_type=JSON_TYPE)
-    analysis.prompt_key, analysis.prompt_sha256 = key, hashlib.sha256(data).hexdigest()
+    prompt_key = analysis_prompt_key(note.practice_id, note.id, revision)
+    await store.put(prompt_key, data, content_type=JSON_TYPE)
+    return StoredRun(response_key, prompt_key, hashlib.sha256(data).hexdigest(), document_key)
+
+
+def keep_run_inputs(analysis: Analysis, stored: StoredRun, outcome: ReviewOutcome) -> None:
+    analysis.response_key = stored.response_key
+    analysis.prompt_key, analysis.prompt_sha256 = stored.prompt_key, stored.prompt_sha256
     analysis.app_version = get_settings().app_version
     analysis.generation = generation_settings(outcome)
-    analysis.document_key = document_key
+    analysis.document_key = stored.document_key
 
 
 async def derive_analysis(

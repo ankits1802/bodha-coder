@@ -19,6 +19,13 @@ lost or repeated work:
   botocore's 5 tries was logged as "failed unexpectedly" and the read failed permanently: before the model call at
   the document fetch, or after it at the write of the replies or the prompt record, which also lost a paid answer.
   `exists` already raised the core `Unavailable`, which no read retried either.
+- **Storage writes under locks.** After the model answered, a read locked the analysis row, the project's
+  `project-rules:<project>` lock (an audit note) and the note row, and only then wrote the replies and the prompt
+  record to S3, with up to 5 botocore tries each, while every other read of the project waited on that lock. The
+  same finding named two model calls made inside a transaction (the file-fields read of a note before the read and
+  after it); an earlier change of this release fixed those (`file_reads.read_files` commits before it asks the
+  model, noted on [0135](0135-gemini-reads-upload-fields.md) and tested by
+  `test_a_note_read_holds_no_transaction_or_connection_while_its_fields_are_read`).
 
 ## Decision
 
@@ -54,6 +61,22 @@ lost or repeated work:
   (`retry_delay`: 30 s, 2 min, 10 min within `AI_MAX_ATTEMPTS`), and records "A storage or network error stopped
   the read." A read that fails after the model answered keeps the spend of that answer, as every failed read does.
 
+### A read writes its objects before it takes a lock
+
+- Once the model has answered, `analysis_records.store_run` writes the replies (`analysis_response_key`) and the
+  rendered prompt record (`analysis_prompt_key`) and answers their keys, the prompt's SHA-256 and the document key
+  as plain values. Only then does the read lock the analysis, the project rules and the note, and
+  `keep_run_inputs` sets those values on the analysis in that transaction, whether the read is kept or set aside.
+  The prompt record names the document the read fetched, as the note was when it was read.
+- **What remains.** A read whose claim was taken back meanwhile (a stale read recovered after 40 minutes) leaves its
+  two objects at its own analysis revision's keys, and the next attempt of that analysis writes the same keys
+  again. A write already sent when the read is cut off can still land, as before, since a thread cannot be
+  stopped.
+- **Not adopted: `idle_in_transaction_session_timeout`.** The audit suggested it as a backstop. A job lock
+  (`core.db.exclusive_job`) holds its advisory lock in a transaction that stays idle for the whole job, by design,
+  so a timeout short enough to help would end long jobs' locks; the database parameter group also belongs to the
+  infrastructure, not to this change.
+
 ## Consequences
 
 - Every active HQ member gets each release once, across restarts, failed sends and errors partway; the HQ
@@ -61,8 +84,9 @@ lost or repeated work:
 
 - A few minutes of S3 trouble queue reads again instead of failing them, and a paid answer whose write failed is
   read again rather than lost; its first spend stays counted.
+- The final save of a read in a large audit no longer holds the project's rules lock while S3 answers.
 
 Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_store.py`, `backend/app/worker.py`,
-`backend/app/services/job_control.py`.
+`backend/app/services/job_control.py`, `backend/app/services/analysis.py`, `backend/app/services/analysis_records.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
-`backend/tests/api/test_storage_errors.py`.
+`backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`.

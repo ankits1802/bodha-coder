@@ -419,8 +419,9 @@ stateDiagram-v2
    on the text the model read, before the findings are built; when that moves the visit type the note is queued and read again (reason
    `visit_type`) instead of being placed. The note detail's `note.billed_source` says where the billed visit code
    came from (`upload`, `note`, `edited` by a person, or `none`) {D}.
-   It commits before the call, so no connection or transaction is held while the model reads. After the answer, a new
-   transaction locks the analysis and the note. If the analysis is no longer running under this claim, the answer is
+   It commits before the call, so no connection or transaction is held while the model reads. After the answer, the
+   replies and the prompt record are written to the documents bucket while no lock is held, then a new transaction
+   locks the analysis and the note. If the analysis is no longer running under this claim, the answer is
    dropped. If the note was voided, its PDF replaced or a later read asked for meanwhile (an addendum, a retry, a
    changed visit type), the analysis becomes `superseded`, keeping its replies and prompt record but no findings.
    Otherwise the steps below run in that transaction, on the note as the lock reads it
