@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +19,7 @@ __all__ = [
     "governing_subscription",
     "is_live",
     "organization_subscription",
+    "paying_subscription",
     "provider_limit",
     "subscription_for",
     "user_count",
@@ -46,6 +49,14 @@ async def governing_subscription(db: AsyncSession, practice: Practice) -> Subscr
     if practice.combined_billing and practice.organization_id is not None:
         return await organization_subscription(db, practice.organization_id)
     return await subscription_for(db, practice.id)
+
+
+async def paying_subscription(db: AsyncSession, practice: Practice, *, on: date) -> Subscription | None:
+    governing = await governing_subscription(db, practice)
+    paid_until = practice.organization_pays_until
+    if is_live(governing) or practice.organization_id is None or paid_until is None or on > paid_until:
+        return governing
+    return await organization_subscription(db, practice.organization_id)
 
 
 async def active_provider_count(db: AsyncSession, practice_id: str) -> int:
@@ -91,6 +102,7 @@ def provider_limit(practice: Practice) -> int | None:
 
 
 async def ensure_user_room(db: AsyncSession, practice: Practice) -> None:
+    await _hold_room(db, practice.id)
     terms = plan_terms(practice.plan)
     used = await user_count(db, practice.id)
     if terms.max_users is not None and used >= terms.max_users:
@@ -103,5 +115,10 @@ async def ensure_provider_room(db: AsyncSession, practice: Practice, adding: int
     terms = plan_terms(practice.plan)
     if terms.max_providers is None or adding < 1:
         return
+    await _hold_room(db, practice.id)
     if await active_provider_count(db, practice.id) + adding > terms.max_providers:
         raise Conflict(f"the {terms.name} plan allows up to {terms.max_providers} active providers")
+
+
+async def _hold_room(db: AsyncSession, practice_id: str) -> None:
+    await db.execute(select(Practice.id).where(Practice.id == practice_id).with_for_update(key_share=True))

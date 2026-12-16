@@ -22,6 +22,7 @@ from app.models import (
     TOUR_VERSION_LIMIT,
 )
 from app.models.notes import LANE_REASONS
+from app.models.tables import FIRST_NAME_LENGTH, LAST_NAME_LENGTH, NAME_SUFFIX_LENGTH
 from app.services.approval import COMPLIANCE_DECISIONS
 from app.services.auto_assignment import MAX_CHOSEN_CODERS
 from app.services.batch_voids import BATCH_VOID_REASONS
@@ -188,6 +189,9 @@ class ProviderDetailsBody(Body):
 
 class ProviderBody(Body):
     name: str = Field(max_length=120)
+    last_name: str | None = Field(default=None, max_length=LAST_NAME_LENGTH)
+    first_name: str | None = Field(default=None, max_length=FIRST_NAME_LENGTH)
+    name_suffix: str | None = Field(default=None, max_length=NAME_SUFFIX_LENGTH)
     credential: str = Field(max_length=16)
     specialty: str | None = Field(default=None, max_length=80)
     npi: str | None = Field(default=None, max_length=10)

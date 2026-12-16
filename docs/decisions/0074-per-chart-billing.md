@@ -59,3 +59,5 @@ Amends [0028](0028-subscription-billing.md) (per-provider plans and PayPal),
 Amended by [0095](0095-two-plans.md): Complete's listed price is 50 cents, a new price on Complete's meter that took the lookup key `bodha_chart_complete`; the adapter keeps a price per chart price, refuses one that bills another rate and never adds a second item for a meter.
 
 Amended by [0102](0102-engineering-leftovers-of-6-december.md): `infra/tofu` no longer sets `STRIPE_PRICE_*` or the PayPal plan ids; `billing.stripe` decides whether the tasks get the Stripe secrets.
+
+Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): a practice that left combined billing has its charts recorded and sent to the organization's live subscription until `organization_pays_until`, judged on the practice's day of the read.

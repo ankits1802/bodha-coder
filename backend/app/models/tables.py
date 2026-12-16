@@ -28,6 +28,7 @@ ROLES = (HQ_REALM, *PRACTICE_MEMBER_ROLES)
 PRACTICE_REALM = "practice"
 REALMS = (HQ_REALM, PRACTICE_REALM)
 REALM_OF_ROLE = f"CASE WHEN role = '{HQ_REALM}' THEN '{HQ_REALM}' ELSE '{PRACTICE_REALM}' END"
+LAST_NAME_LENGTH, FIRST_NAME_LENGTH, NAME_SUFFIX_LENGTH = 60, 35, 10
 PRACTICE_STATUSES = ("trial", "active", "ended", "blocked", "closed", "purged")
 CLOSED_STATUSES = ("closed", "purged")
 ACCESS_LOG_MIN_YEARS = 7
@@ -79,6 +80,7 @@ class Practice(IdMixin, Base):
     sample_pass_percent: Mapped[int] = mapped_column(SmallInteger, default=DEFAULT_PASS_PERCENT)
     organization_id: Mapped[str | None] = mapped_column(ForeignKey("organizations.id"), index=True)
     combined_billing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    organization_pays_until: Mapped[date | None] = mapped_column(Date)
     service_tier: Mapped[str] = mapped_column(String(16), default=NEW_PRACTICE_TIER, server_default=NEW_TIER_SQL)
     chart_rate_cents: Mapped[int | None] = mapped_column(Integer)
 
@@ -157,6 +159,9 @@ class Provider(IdMixin, Base):
     )
     practice_id: Mapped[str] = mapped_column(ForeignKey("practices.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))
+    last_name: Mapped[str | None] = mapped_column(String(LAST_NAME_LENGTH))
+    first_name: Mapped[str | None] = mapped_column(String(FIRST_NAME_LENGTH))
+    name_suffix: Mapped[str | None] = mapped_column(String(NAME_SUFFIX_LENGTH))
     credential: Mapped[str] = mapped_column(String(16))
     specialty: Mapped[str | None] = mapped_column(String(80))
     npi: Mapped[str | None] = mapped_column(String(10))

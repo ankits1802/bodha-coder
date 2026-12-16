@@ -223,7 +223,7 @@ def _organization(name: Segment, entity: str, qualifier: str) -> list[str]:
 
 
 def _person(name: Segment) -> list[str]:
-    return _expect(name, {2: "1"}) + _length(name, 3, 1, 60) + _length(name, 4, 1, 35)
+    return _expect(name, {2: "1"}) + _length(name, 3, 1, 60) + _length(name, 4, 1, 35) + _length(name, 7, 0, 10)
 
 
 def _address(head: list[Segment], *, nine_digit: bool) -> list[str]:

@@ -32,7 +32,7 @@ SELF = "18"
 MAX_LINES = 50
 ORGANIZATION, INDIVIDUAL = "2", "1"
 PRINCIPAL, OTHER_DIAGNOSIS = "ABK", "ABF"
-NAME_LIMIT, FIRST_LIMIT, STREET_LIMIT, CITY_LIMIT, REFERENCE_LIMIT = 60, 35, 55, 30, 50
+NAME_LIMIT, FIRST_LIMIT, SUFFIX_LIMIT, STREET_LIMIT, CITY_LIMIT, REFERENCE_LIMIT = 60, 35, 10, 55, 30, 50
 DATE_FORMAT = "%Y%m%d"
 
 
@@ -49,6 +49,7 @@ class Address:
 class Person:
     last: str
     first: str
+    suffix: str = ""
 
 
 @dataclass(frozen=True)
@@ -274,7 +275,8 @@ def _organization(entity: str, name: str, qualifier: str, identifier: str) -> st
 
 def _individual(entity: str, person: Person, qualifier: str, identifier: str) -> str:
     last, first = text(person.last, NAME_LIMIT), text(person.first, FIRST_LIMIT)
-    return segment("NM1", entity, INDIVIDUAL, last, first, "", "", "", qualifier, identifier)
+    suffix = text(person.suffix, SUFFIX_LIMIT)
+    return segment("NM1", entity, INDIVIDUAL, last, first, "", "", suffix, qualifier, identifier)
 
 
 def _address(address: Address) -> list[str]:

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
+from app.core.calendar import today_in
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models.quality import AuditProject
@@ -47,7 +48,7 @@ async def upload_into_project(
     if not kept:
         return ProjectUpload(UploadResult([], [], []), outside)
     default = replace(chosen.default, provider_id=project.provider_id)
-    planned = grouped_files(kept, default, chosen.visit_type)
+    planned = grouped_files(kept, default, chosen.visit_type, today=today_in(actor.zone))
     result = await create_upload(
         db, store, actor, planned, run=chosen.run, project_id=project.id, reading=chosen.reading
     )

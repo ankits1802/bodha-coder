@@ -38,6 +38,7 @@ CODES = [
     {"code": "R20.2", "type": "ICD-10", "modifiers": [], "units": 1},
 ]
 PRACTICE_ADDRESS = Address("123 Main St", None, "Springfield", "IL", "627011234")
+NAME_PARTS = {"last_name": "Varga", "first_name": "Elena", "name_suffix": None}
 
 
 def _detail(**changes: Any) -> ClaimDetail:
@@ -74,7 +75,8 @@ def _context(**changes: Any) -> ClaimContext:
 
 def _source(*, details: dict | None = None, name: str = "Elena Varga", **changes: Any) -> ClaimSource:
     note = Note(id=NOTE_ID, payer="payer-1", service_date=SERVICE_DAY, place_code="11", patient_name="Reyes Marisol")
-    provider = Provider(name=name, npi="1234567893", details=GROUP_DETAILS if details is None else details)
+    parts = {part: changes.pop(part, value) for part, value in NAME_PARTS.items()}
+    provider = Provider(name=name, npi="1234567893", details=GROUP_DETAILS if details is None else details, **parts)
     snapshot = ApprovedClaim(id="snapshot-1", revision=1, content={"codes": CODES})
     return replace(ClaimSource(note, provider, snapshot, _detail()), **changes)
 
@@ -146,7 +148,27 @@ def test_payer_ids_filing_codes_charges_and_provider_names_are_named_when_missin
     chosen = {**other, "payer_id": "60054", "claim_filing": "CI"}
     assert missing_items(_context(payers={"payer-1": chosen}), _source()) == ()
     assert missing_items(_context(charges={"99214": 15000}), _source()) == ("charge:96127",)
-    assert missing_items(_context(), _source(name="Varga")) == ("provider.name",)
+    assert missing_items(_context(), _source(first_name=None)) == ("provider.name",)
+
+
+def test_the_provider_name_is_missing_until_its_last_and_first_names_are_set():
+    assert missing_items(_context(), _source(last_name=None, first_name=None)) == ("provider.name",)
+    assert missing_items(_context(), _source(last_name="Varga", first_name=None)) == ("provider.name",)
+    assert missing_items(_context(), _source(last_name=None, first_name="Elena")) == ("provider.name",)
+    assert missing_items(_context(), _source(name="Dr. E. Varga")) == ()
+    assert professional_claim(_context(), _source(name="Dr. E. Varga")).rendering == Rendering(
+        Person("Varga", "Elena"), "1234567893", "207R00000X"
+    )
+
+
+def test_the_provider_suffix_goes_with_the_rendering_and_the_individual_billing_provider():
+    individual = {"bills_under": "individual", "taxonomy_code": "207R00000X"}
+
+    rendered = professional_claim(_context(), _source(name_suffix="Jr"))
+    billed = professional_claim(_context(), _source(details=individual, name_suffix="Jr"))
+
+    assert rendered.rendering == Rendering(Person("Varga", "Elena", "Jr"), "1234567893", "207R00000X")
+    assert billed.billing.person == Person("Varga", "Elena", "Jr")
 
 
 def test_a_claim_that_cannot_be_built_from_its_snapshot_is_flagged():

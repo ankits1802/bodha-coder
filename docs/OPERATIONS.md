@@ -1028,6 +1028,20 @@ Setup shows it as Responses checked; a response file that fails to read is tried
 runs in one transaction under a 30-second lock timeout, rewrites no row, changes no grant and follows 0061. Its
 downgrade drops the three columns.
 
+## Migration 0069: organization period and provider names
+
+0069 adds `practices.organization_pays_until` and the provider name parts `providers.last_name` (60 characters),
+`first_name` (35) and `name_suffix` (10) ([0150](decisions/0150-leaving-combined-billing-and-engine-guards.md)). It
+fills the last and first name only where the provider's name is exactly two plain words, neither a title, a
+credential nor a particle; any other provider's claims show the provider name as missing until an admin sets both
+parts under More in the provider dialog. It runs in one transaction under a 30-second lock timeout, changes no
+grant and follows 0062. Its downgrade drops the four columns.
+
+A practice that left combined billing before this release has no `organization_pays_until`, so the rest of the
+period it kept is not billed to its organization unless HQ sets that day. Such a practice still belongs to an
+organization whose subscription is live, is not combined, renews today or later and has no live subscription of
+its own.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice

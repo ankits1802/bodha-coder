@@ -120,8 +120,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   policies guide the review where the coding rules leave a choice, never against them.
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
   specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
-  and **Send questions by** (email or text), and an **Active** switch; **More** holds credentialing
-  details. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
+  and **Send questions by** (email or text), and an **Active** switch; **More** holds the last name, first
+  name and suffix that claims carry (a claim shows **Missing information** until the last and first name are
+  set) and credentialing details. An import may give them in `last_name`, `first_name` and `name_suffix`
+  columns. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
   notes yet off the list (one added by mistake frees its place on the plan at once; Bodha keeps the record);
   a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
   inactive ones are listed last. The **Sign-in** column offers **Invite to sign in** for an active provider
@@ -914,7 +916,10 @@ practice, use **Get access** or **Open** on **Practices**.
 The organization has five tabs.
 
 - **Practices**: each practice with its plan, **Combined billing**, users and active providers.
-  - Turn **Combined billing** on to bill a practice through the organization's plan.
+  - Turn **Combined billing** on to bill a practice through the organization's plan. Turned off while the
+    organization pays by subscription, the practice keeps the organization's plan to the end of the current
+    period and the organization is charged for the charts it reads until then; after that the practice pays
+    on its own.
   - **New practice** adds a practice (name, time zone, and agreement to the terms).
   - **Add person** invites someone with a role in one or more of the practices.
   - **Open** switches you into a practice where you have a role. **Get access** gives you a role in a
@@ -1140,7 +1145,9 @@ upload**) to be taken there with the files.
    billed as initial gets a different-family suggestion. The place is never assumed before the file is read,
    and choosing a provider never replaces a place the note gave or you chose.
 3. **All files** sets the **Provider for all**, **Date of service for all**, **Place of service for all**,
-   **Payor for all** (recommended, never required) and **Visit type** in one go.
+   **Payor for all** (recommended, never required) and **Visit type** in one go. A date of service, here or on a
+   row, cannot be after your practice's today: the calendar stops there, a later date typed in is marked, and
+   Bodha refuses an upload that names one.
 4. Check each row's **Status**: **Ready**, **Check** (Bodha filled or was not sure of a value; look and
    **Confirm**, or change the value), **Fix code** (a billed code is not valid), **Duplicate** (the same
    file twice; **Keep** to upload it anyway), **Already uploaded** (left out), **Same visit** (a note of the

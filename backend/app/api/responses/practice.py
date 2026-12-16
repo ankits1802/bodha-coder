@@ -115,6 +115,9 @@ class ProviderDetails(View):
 class Provider(View):
     id: str
     name: str
+    last_name: str | None
+    first_name: str | None
+    name_suffix: str | None
     credential: str
     specialty: str | None
     npi: str | None

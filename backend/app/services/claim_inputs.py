@@ -30,7 +30,7 @@ __all__ = [
     "claim_sources",
     "filing_code",
     "payer_of",
-    "person_named",
+    "provider_person",
 ]
 
 
@@ -98,9 +98,10 @@ def filing_code(payer: Mapping[str, Any]) -> str | None:
     return payer.get("claim_filing") or default_filing_code(payer.get("plan_type"))
 
 
-def person_named(name: str) -> Person | None:
-    words = name.split()
-    return Person(words[-1], " ".join(words[:-1])) if len(words) > 1 else None
+def provider_person(provider: Provider) -> Person | None:
+    if not (provider.last_name and provider.first_name):
+        return None
+    return Person(provider.last_name, provider.first_name, provider.name_suffix or "")
 
 
 def _valid_npi(npi: str | None) -> str | None:

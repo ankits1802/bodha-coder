@@ -1,6 +1,7 @@
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import { usePracticeToday } from "@/hooks/usePracticeToday";
 import { VISIT_TYPES } from "@/lib/labels";
 import { UPLOAD_TEXT } from "../strings";
 import { includedEntries, sharedValue, type Placement, type References, type UploadEntry } from "../uploadEntries";
@@ -18,6 +19,7 @@ interface PlanPanelProps {
 
 export function PlanPanel({ entries, references, visitType, onPlace, onPayer, onVisitType }: PlanPanelProps) {
   const words = UPLOAD_TEXT.plan;
+  const today = usePracticeToday();
   const providerId = sharedValue(entries, "providerId");
   const serviceDate = sharedValue(entries, "serviceDate");
   const placeCode = sharedValue(entries, "placeCode");
@@ -44,6 +46,8 @@ export function PlanPanel({ entries, references, visitType, onPlace, onPayer, on
           <DatePicker
             {...control}
             value={serviceDate || null}
+            max={today}
+            today={today}
             onChange={(day) => {
               if (day) onPlace({ serviceDate: day });
             }}

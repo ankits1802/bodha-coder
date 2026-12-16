@@ -24,6 +24,7 @@ from app.api.wiring import Fields, Pages, RequestDeadline, Store
 from app.codes.em import VISIT_RULES_FROM
 from app.codes.icd import served_through
 from app.codes.service_dates import first_readable_date
+from app.core.calendar import today_in
 from app.core.config import MEGABYTE, UPLOAD_REQUEST_FILES, UPLOAD_REQUEST_MB, get_settings
 from app.core.deps import Actor, Db, require
 from app.core.errors import Invalid
@@ -140,7 +141,7 @@ async def upload(
         request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run, reading)
         found = await audit_uploads.upload_into_project(db, store, actor, request)
         return _result_view(found.result, found.outside_codes)
-    planned = uploads.grouped_files(chosen, default, visit_type)
+    planned = uploads.grouped_files(chosen, default, visit_type, today=today_in(actor.zone))
     return _result_view(await uploads.create_upload(db, store, actor, planned, run=run, reading=reading), [])
 
 

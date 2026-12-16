@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from app.services.uploads import due_at
+from app.services.upload_dates import due_at
 
 
 def test_a_note_is_due_two_days_after_the_practice_day_of_service_ends():

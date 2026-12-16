@@ -3,8 +3,15 @@ from __future__ import annotations
 from app.codes.npi import is_valid_npi
 from app.core.errors import Invalid
 from app.services.billing_profile import missing_from_profile
-from app.services.claim_inputs import ClaimContext, ClaimSource, billing_party, claim_of, filing_code, payer_of
-from app.services.claim_inputs import person_named as _person
+from app.services.claim_inputs import (
+    ClaimContext,
+    ClaimSource,
+    billing_party,
+    claim_of,
+    filing_code,
+    payer_of,
+    provider_person,
+)
 
 __all__ = ["CHARGE_PREFIX", "missing_items"]
 
@@ -29,7 +36,7 @@ def _provider_items(context: ClaimContext, source: ClaimSource) -> list[str]:
         found.append("provider.npi")
     if party.npi is None and not party.individual:
         found.append("practice.npi")
-    if _person(provider.name) is None:
+    if provider_person(provider) is None:
         found.append("provider.name")
     return found
 

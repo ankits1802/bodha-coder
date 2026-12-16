@@ -13,8 +13,15 @@ from app.services.claim_837 import (
     ServiceLine,
     Subscriber,
 )
-from app.services.claim_inputs import ClaimContext, ClaimSource, billing_party, claim_of, filing_code, payer_of
-from app.services.claim_inputs import person_named as _person
+from app.services.claim_inputs import (
+    ClaimContext,
+    ClaimSource,
+    billing_party,
+    claim_of,
+    filing_code,
+    payer_of,
+    provider_person,
+)
 from app.services.claim_lines import POINTER_LETTERS, Claim
 from app.services.claim_readiness import missing_items
 
@@ -56,14 +63,14 @@ def _billing_provider(context: ClaimContext, source: ClaimSource) -> BillingProv
     address = Address(
         str(profile.street), profile.street_2, str(profile.city), str(profile.state), str(profile.zip_code)
     )
-    person = _person(source.provider.name) if party.individual else None
+    person = provider_person(source.provider) if party.individual else None
     name = source.provider.name if party.individual else str(profile.legal_name)
     return BillingProvider(name, person, str(party.npi), str(profile.tax_id), party.taxonomy, address)
 
 
 def _rendering(context: ClaimContext, source: ClaimSource) -> Rendering | None:
     provider, party = source.provider, billing_party(context, source.provider)
-    person = _person(provider.name)
+    person = provider_person(provider)
     if party.individual or person is None or provider.npi is None:
         return None
     return Rendering(person, provider.npi, (provider.details or {}).get("taxonomy_code") or None)

@@ -23,6 +23,7 @@ from app.models import (
 from app.services.audit_log import record_activity
 from app.services.organization_billing import (
     ORGANIZATION_ZONE,
+    end_organization_terms,
     follow_all,
     refuse_organization_change,
     set_combined,
@@ -225,6 +226,7 @@ async def detach_practice(db: AsyncSession, actor: Actor, organization_id: str, 
     organization = await hq_organization(db, organization_id)
     practice = await _member_practice(db, organization, practice_id)
     await set_combined(db, actor, organization, practice, combined=False)
+    end_organization_terms(practice)
     practice.organization_id = None
     await release_organization_claims(db, actor, organization.id, practice_id=practice.id)
     detail = f"{practice.name} out of {organization.name}"

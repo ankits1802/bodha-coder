@@ -51,14 +51,14 @@ line; their date is the commit that added them.
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
 | [0042](0042-inbox-upload-matching-queue-views-hq-page.md) | Inbox, upload matching, queue views and the HQ practice page | 2026-11-28 | amended by [0043](0043-one-findings-list-and-returns.md) |
 | [0043](0043-one-findings-list-and-returns.md) | One findings list, and returns to the coder that keep their reason | 2026-11-28 | amended by [0066](0066-ask-for-addendum-and-questions-first.md), [0102](0102-engineering-leftovers-of-6-december.md), [0104](0104-note-review-in-four-tabs.md) |
-| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md) |
+| [0044](0044-organizations-and-domain-join.md) | Organizations, combined billing and joining by email domain | 2026-11-28 | amended by [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0086](0086-organization-only-sign-in.md), [0089](0089-provider-accounts.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0045](0045-practice-measures-and-usage-timing.md) | Practice-defined quality measures and privacy-safe usage timing | 2026-11-28 | current |
 | [0046](0046-email-intake.md) | Email intake: an address per practice, checked by the worker | 2026-11-28 | amended by [0137](0137-intake-mail-kept-once-and-failures-bounded.md) |
 | [0047](0047-error-tracking-off-until-configured.md) | Error tracking with Sentry, off until configured | 2026-11-28 | current |
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md) |
 | [0050](0050-browser-journeys-and-production-canary.md) | Browser journeys in CI and a nightly production canary | 2026-11-28 | amended by [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) |
-| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md) |
+| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
 | [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md), [0141](0141-code-sets-and-claim-lines.md) |
@@ -81,7 +81,7 @@ line; their date is the commit that added them.
 | [0071](0071-service-tiers.md) | Service tiers per practice, set by Bodha HQ and priced per chart | 2026-11-30 | amended by [0074](0074-per-chart-billing.md), [0077](0077-hq-switches-practice-checks.md), [0087](0087-wider-screens-and-quicker-setup.md), [0095](0095-two-plans.md) |
 | [0072](0072-refined-assessment-and-plan-for-the-coder.md) | A refined assessment and plan for the coder, never for the provider | 2026-11-30 | current |
 | [0073](0073-flagged-providers-on-compliance.md) | Flagged providers on the Compliance page | 2026-11-30 | amended by [0079](0079-visit-level-card-and-why.md), [0103](0103-small-items-of-6-december.md) |
-| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md), [0095](0095-two-plans.md), [0102](0102-engineering-leftovers-of-6-december.md) |
+| [0074](0074-per-chart-billing.md) | Practices pay per chart read, at the rate of their tier, through Stripe | 2026-11-30 | amended by [0076](0076-paypal-charged-monthly-from-a-saved-account.md), [0095](0095-two-plans.md), [0102](0102-engineering-leftovers-of-6-december.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
 | [0075](0075-practice-rules-reach-the-engine.md) | The practice's coding rules reach the engine, and reviewer commentary in a note is ignored | 2026-11-30 | current |
 | [0076](0076-paypal-charged-monthly-from-a-saved-account.md) | PayPal stays: a saved PayPal account charged once a month for the charts read | 2026-11-30 | current |
 | [0077](0077-hq-switches-practice-checks.md) | Bodha HQ switches each practice's checks | 2026-11-30 | current |
@@ -153,6 +153,7 @@ line; their date is the commit that added them.
 | [0147](0147-infrastructure-fixes-of-17-december.md) | Deploy role pinned to main, PHI isolation in the shared account, HSTS, HTTPS to the load balancer, a verified database certificate, a recorded break-glass session, and staged switches for each | 2026-12-17 | current |
 | [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached | 2026-12-17 | current |
 | [0149](0149-model-fixes-after-the-december-audit.md) | Model reads, page reading and model spend after the December audit | 2026-12-17 | current |
+| [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

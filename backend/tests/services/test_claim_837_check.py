@@ -39,6 +39,12 @@ def test_a_pointer_must_name_one_of_the_claim_diagnoses():
     ]
 
 
+def test_a_name_suffix_is_at_most_ten_long():
+    assert _problems("NM1*82*1*VARGA*ELENA****XX", "NM1*82*1*VARGA*ELENA***SENIORTHIRD*XX") == [
+        "NM1 at segment 23: NM107 must be 0 to 10 long"
+    ]
+
+
 def test_the_billing_provider_needs_a_nine_digit_zip_and_an_ein():
     assert _problems("N4*SPRINGFIELD*IL*627011234", "N4*SPRINGFIELD*IL*62701") == [
         "N4 at segment 12: N403 must be a five or nine-digit ZIP code"

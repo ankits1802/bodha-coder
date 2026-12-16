@@ -138,6 +138,9 @@ async def providers(db: Db, actor: Staff) -> list[dict[str, Any]]:
                 for field in (
                     "id",
                     "name",
+                    "last_name",
+                    "first_name",
+                    "name_suffix",
                     "credential",
                     "specialty",
                     "npi",

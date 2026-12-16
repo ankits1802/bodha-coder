@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -11,9 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.object_store import ObjectStore, note_document_key, word_original_key
 from app.codes.billing_codes import Code, parse_code_list
 from app.codes.places import setting_for
-from app.codes.service_dates import service_date_gap
-from app.core.calendar import day_bounds, today_in, zone_named
-from app.core.config import get_settings
+from app.core.calendar import today_in, zone_named
 from app.core.deps import Actor
 from app.core.errors import Invalid, NotFound
 from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, Provider, new_id
@@ -26,6 +24,7 @@ from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
+from app.services.upload_dates import due_at, service_date_problem
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
 from app.services.upload_results import UploadResult, combined_results
 from app.services.upload_runs import RunOwner, refuse_other_run, system_run, upload_run
@@ -94,7 +93,7 @@ class RunSoFar:
 
 
 def grouped_files(
-    files: list[tuple[UploadFile, FilePlacement]], default: FilePlacement, visit_type: str
+    files: list[tuple[UploadFile, FilePlacement]], default: FilePlacement, visit_type: str, *, today: date
 ) -> list[PlannedBatch]:
     groups: dict[UploadPlan, list[UploadFile]] = {}
     for file, placement in files:
@@ -103,15 +102,10 @@ def grouped_files(
         place_code = placement.place_code or default.place_code
         if not provider_id or service_date is None or not place_code:
             raise Invalid(f"{file.name}: choose the provider, date of service and place of service")
-        if gap := service_date_gap(service_date):
-            raise Invalid(f"{file.name}: {gap}")
+        if problem := service_date_problem(service_date, today):
+            raise Invalid(f"{file.name}: {problem}")
         groups.setdefault(UploadPlan(provider_id, service_date, place_code, visit_type), []).append(file)
     return list(groups.items())
-
-
-def due_at(service_date: date, zone: ZoneInfo) -> datetime:
-    _, day_after = day_bounds(service_date, zone)
-    return day_after + timedelta(hours=get_settings().turnaround_hours)
 
 
 def billed_codes_for(file: UploadFile) -> tuple[Code, ...]:
@@ -190,7 +184,7 @@ async def _store_batches(
         raise Invalid("add at least one note")
     practice = await db.get_one(Practice, uploader.practice_id)
     for plan, files in batches:
-        await _check_plan(db, uploader.practice_id, plan)
+        await _check_plan(db, uploader, plan)
         for file in files:
             check_pdf(file.name, file.data)
             billed_codes_for(file)
@@ -294,11 +288,11 @@ async def _open_batch(db: AsyncSession, uploader: Uploader, plan: UploadPlan, op
     return batch
 
 
-async def _check_plan(db: AsyncSession, practice_id: str, plan: UploadPlan) -> None:
-    if gap := service_date_gap(plan.service_date):
-        raise Invalid(gap)
+async def _check_plan(db: AsyncSession, uploader: Uploader, plan: UploadPlan) -> None:
+    if problem := service_date_problem(plan.service_date, today_in(uploader.zone)):
+        raise Invalid(problem)
     provider = await db.get(Provider, plan.provider_id, with_for_update=True, populate_existing=True)
-    if provider is None or provider.practice_id != practice_id or not provider.active:
+    if provider is None or provider.practice_id != uploader.practice_id or not provider.active:
         raise NotFound("provider not found")
     place = await db.get(PlaceOfService, plan.place_code)
     if place is None or not place.active:

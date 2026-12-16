@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import ProcessorSubscription
+from app.core.calendar import today_in, zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict
@@ -43,6 +44,7 @@ __all__ = [
     "ORGANIZATION_ZONE",
     "apply_organization_subscription",
     "combined_practices",
+    "end_organization_terms",
     "follow_all",
     "follow_organization",
     "refuse_organization_change",
@@ -94,13 +96,28 @@ async def set_combined(
         raise Conflict(CLOSED_PRACTICE)
     if combined:
         await _ensure_can_join(db, organization, practice)
-        practice.combined_billing = True
+        practice.combined_billing, practice.organization_pays_until = True, None
         follow_organization(practice, organization, await organization_subscription(db, organization.id))
     else:
         practice.combined_billing = False
+        practice.organization_pays_until = await _paid_until(db, organization, practice)
     action = COMBINED_JOINED if combined else COMBINED_LEFT
     record_activity(db, actor, action, practice_id=practice.id, detail=f"{practice.name}, {organization.name}")
     return True
+
+
+async def _paid_until(db: AsyncSession, organization: Organization, practice: Practice) -> date | None:
+    if is_live(await subscription_for(db, practice.id)):
+        return None
+    return practice.renews_on if is_live(await organization_subscription(db, organization.id)) else None
+
+
+def end_organization_terms(practice: Practice) -> None:
+    if practice.organization_pays_until is None:
+        return
+    yesterday = today_in(zone_named(practice.time_zone)) - timedelta(days=1)
+    practice.renews_on = min(practice.renews_on or yesterday, yesterday)
+    practice.organization_pays_until = None
 
 
 async def _ensure_can_join(db: AsyncSession, organization: Organization, practice: Practice) -> None:

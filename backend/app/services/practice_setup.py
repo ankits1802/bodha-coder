@@ -21,6 +21,7 @@ from app.models import (
     Practice,
     Provider,
 )
+from app.models.tables import FIRST_NAME_LENGTH, LAST_NAME_LENGTH, NAME_SUFFIX_LENGTH
 from app.services.audit_log import record_activity
 from app.services.auto_assignment import SETUP_KEY as AUTO_ASSIGN_KEY
 from app.services.auto_assignment import (
@@ -59,6 +60,11 @@ SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
     "software": ("ehr", "practice_management"),
 }
 PROVIDER_FIELDS = ("name", "credential", "specialty", "npi", "place_code", "email", "phone", "channel")
+NAME_PARTS = {
+    "last_name": ("last name", LAST_NAME_LENGTH),
+    "first_name": ("first name", FIRST_NAME_LENGTH),
+    "name_suffix": ("suffix", NAME_SUFFIX_LENGTH),
+}
 CREDENTIALS = ("MD", "DO", "NP", "PA", "CNS", "CNM")
 IDLE_MINUTES_CHOICES = (15, 30, 60, 240, 480, 1440, 10_080)
 ACCESS_LOG_YEARS = range(ACCESS_LOG_MIN_YEARS, ACCESS_LOG_MAX_YEARS + 1)
@@ -239,8 +245,17 @@ async def validated_provider(db: AsyncSession, values: dict[str, Any]) -> dict[s
     return clean
 
 
+def _name_parts(values: dict[str, Any]) -> dict[str, str | None]:
+    given = {part: str(values[part]).strip() or None for part in NAME_PARTS if values.get(part) is not None}
+    for part, value in given.items():
+        words, length = NAME_PARTS[part]
+        if value is not None and len(value) > length:
+            raise Invalid(f"a {words} can be at most {length} characters")
+    return given
+
+
 async def save_provider(db: AsyncSession, actor: Actor, values: dict[str, Any], *, provider_id: str | None) -> Provider:
-    clean = {**await validated_provider(db, values), "active": bool(values.get("active", True))}
+    clean = {**await validated_provider(db, values), **_name_parts(values), "active": bool(values.get("active", True))}
     clean["payer"] = _usual_payer(actor.own_practice, values.get("payer"))
     if values.get("details") is not None:
         clean["details"] = validated_details(values["details"])
@@ -281,7 +296,7 @@ async def import_providers(db: AsyncSession, actor: Actor, csv_text: str) -> int
         values = {key.strip().lower(): value for key, value in row.items() if key}
         try:
             details = validated_details({field: values[field] for field in DETAIL_FIELDS if field in values})
-            cleaned.append({**await validated_provider(db, values), "details": details})
+            cleaned.append({**await validated_provider(db, values), **_name_parts(values), "details": details})
         except Invalid as error:
             raise Invalid(f"row {number}: {error.message}") from error
     await ensure_provider_room(db, actor.own_practice, len(cleaned))

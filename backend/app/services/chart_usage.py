@@ -4,12 +4,14 @@ import logging
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider, BillingUnavailable, ChartPrice, ChartRead, PriceNotReady
+from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.models import (
     CHART_SEND_DETAIL_LENGTH,
@@ -23,7 +25,7 @@ from app.models import (
     Subscription,
     new_id,
 )
-from app.services.plan_limits import governing_subscription, is_live
+from app.services.plan_limits import is_live, paying_subscription
 from app.services.service_tiers import READ_STATUSES, TIER_RATES_CENTS, chart_price
 
 __all__ = [
@@ -70,9 +72,15 @@ def usage_identifier(note_id: str) -> str:
     return f"chart-{note_id}"
 
 
+def _practice_day(practice: Practice, moment: datetime) -> date:
+    return moment.astimezone(zone_named(practice.time_zone)).date()
+
+
 async def record_chart_read(db: AsyncSession, note: Note, practice: Practice, analysis: Analysis) -> bool:
-    subscription = await governing_subscription(db, practice)
-    if subscription is None or not is_live(subscription) or analysis.finished_at is None:
+    if analysis.finished_at is None:
+        return False
+    subscription = await paying_subscription(db, practice, on=_practice_day(practice, analysis.finished_at))
+    if subscription is None or not is_live(subscription):
         return False
     earlier = await db.scalar(
         select(func.count())
@@ -154,7 +162,8 @@ async def _report(db: AsyncSession, providers: Mapping[str, BillingProvider], us
     price = _usage_price(usage)
     if (usage.practice_id, price) in run.waiting:
         return WAITING
-    subscription = await governing_subscription(db, await db.get_one(Practice, usage.practice_id))
+    practice = await db.get_one(Practice, usage.practice_id)
+    subscription = await paying_subscription(db, practice, on=_practice_day(practice, usage.read_at))
     if subscription is None or not is_live(subscription) or not subscription.customer_id:
         return await _record(db, usage, SKIPPED, NOT_PAYING)
     provider = providers.get(subscription.provider)

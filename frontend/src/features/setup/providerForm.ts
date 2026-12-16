@@ -6,6 +6,9 @@ import { PROVIDER_TEXT } from "./strings";
 
 export interface ProviderDraft {
   name: string;
+  last_name: string;
+  first_name: string;
+  name_suffix: string;
   credential: string;
   specialty: string;
   npi: string;
@@ -24,6 +27,9 @@ export type ProviderErrors = Partial<Record<ProviderTextField, string>> & Creden
 export function draftFrom(provider: Provider | null, canSendTexts: boolean): ProviderDraft {
   return {
     name: provider?.name ?? "",
+    last_name: provider?.last_name ?? "",
+    first_name: provider?.first_name ?? "",
+    name_suffix: provider?.name_suffix ?? "",
     credential: provider?.credential ?? "MD",
     specialty: provider?.specialty ?? "",
     npi: provider?.npi ?? "",
@@ -56,6 +62,9 @@ function optional(value: string): string | null {
 export function inputFrom(draft: ProviderDraft): ProviderInput {
   return {
     name: draft.name.trim(),
+    last_name: draft.last_name.trim(),
+    first_name: draft.first_name.trim(),
+    name_suffix: draft.name_suffix.trim(),
     credential: draft.credential,
     specialty: optional(draft.specialty),
     npi: optional(draft.npi),
