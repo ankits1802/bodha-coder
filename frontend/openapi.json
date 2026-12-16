@@ -8379,6 +8379,7 @@
               "rate_limited",
               "server_error",
               "unavailable",
+              "drive_account_in_use",
               "drive_consent_again",
               "drive_not_connected",
               "plan_ended",
