@@ -42,7 +42,7 @@ def _model_calls() -> Subquery:
     reads = select(
         Analysis.id,
         Analysis.note_id,
-        Analysis.finished_at,
+        func.coalesce(Analysis.finished_at, Analysis.started_at, Analysis.requested_at).label("spent_at"),
         Analysis.model,
         Analysis.input_tokens,
         Analysis.output_tokens,
@@ -52,7 +52,9 @@ def _model_calls() -> Subquery:
     checks = select(
         AuditRuleCheck.id,
         AuditRuleCheck.note_id,
-        AuditRuleCheck.finished_at,
+        func.coalesce(AuditRuleCheck.finished_at, AuditRuleCheck.started_at, AuditRuleCheck.requested_at).label(
+            "spent_at"
+        ),
         AuditRuleCheck.model,
         AuditRuleCheck.input_tokens,
         AuditRuleCheck.output_tokens,
@@ -102,7 +104,7 @@ class SpendScope:
 
 async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendScope) -> dict[str, Any]:
     since, until = range_bounds(start, end)
-    conditions = [CALLS.c.finished_at >= since, CALLS.c.finished_at < until]
+    conditions = [CALLS.c.spent_at >= since, CALLS.c.spent_at < until]
     reads = [FileRead.created_at >= since, FileRead.created_at < until]
     listed = await _practices(db, scope)
     if scope.practice_id is not None or scope.organization_id is not None:
@@ -145,7 +147,7 @@ async def month_to_date(db: AsyncSession, today: date) -> dict[str, Any]:
 
 
 async def spend_since(db: AsyncSession, since: datetime) -> dict[str, Any]:
-    return spend_figures(await _spend_rows(db, [CALLS.c.finished_at >= since]))
+    return spend_figures(await _spend_rows(db, [CALLS.c.spent_at >= since]))
 
 
 def spend_report(rows: list[SpendRow], practices: Sequence[PracticeRef] = ()) -> dict[str, Any]:
