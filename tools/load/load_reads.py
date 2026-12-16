@@ -44,7 +44,7 @@ async def read_figures(api: LoadApi, project_id: str) -> Figures:
 async def wait_for_reads(
     api: LoadApi, project_id: str, expected: int, *, since: float, minutes: float, poll_seconds: float
 ) -> ReadTally:
-    deadline = time.monotonic() + minutes * 60
+    deadline = since + minutes * 60
     while True:
         figures = await read_figures(api, project_id)
         seconds = time.monotonic() - since

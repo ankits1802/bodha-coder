@@ -14,7 +14,8 @@ Gemini and costs nothing. It seeds a practice, a coder and a provider (`python -
 2. uploads `LOAD_NOTES` synthetic one-page PDFs (each marked `LOADTEST SYNTHETIC`, with a made-up letters-only patient
    name and birth date, about 82 visits a day) through `POST /api/uploads`, 25 files a request as the upload screen
    sends them, `LOAD_UPLOADERS` requests at a time, in one upload run;
-3. waits up to `LOAD_READ_MINUTES` for every note to be read, printing progress, the rate and the time left;
+3. waits until `LOAD_READ_MINUTES` after the first upload for every note to be read, printing progress, the rate and
+   the time left;
 4. checks that the project queue lists every note, nothing failed, and the month and week folders hold every note in at
    least `LOAD_MONTHS` months;
 5. times `LOAD_SAMPLES` calls (after one warm-up call) of each list and page below and prints a table.

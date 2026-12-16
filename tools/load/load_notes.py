@@ -124,7 +124,7 @@ def _run_problems(chosen: Choices, outcome: Outcome) -> list[str]:
         problems.append(f"{outcome.upload.accepted:,} of {chosen.notes:,} notes uploaded")
     figures = outcome.reads.figures
     if outcome.reads.timed_out:
-        problems.append(f"{figures.unread:,} notes still unread after {chosen.read_minutes:.0f} minutes")
+        problems.append(f"{figures.unread:,} notes unread {chosen.read_minutes:.0f} minutes after the first upload")
     if figures.failed:
         problems.append(f"{figures.failed:,} notes failed to read")
     if figures.read != chosen.notes:

@@ -17,9 +17,10 @@ Reading the upload path, the worker's claim and the read pipeline at 10,000 note
   same-provider note in the window that held it into Python. It ran twice a read (the templated time check and the
   copied-text findings), inside the practice's passage lock that every read's write phase waits on: once 60 days of
   a 10,000-note project are read, about 5,000 rows a cluster a read, and the cost grows with the project.
-- No index the measured lists use is missing: the project queue, its folders and the project pages filter on
-  `ix_notes_project (project_id, service_date)`, the regular queue on `ix_notes_regular_work`, and every foreign key
-  a hot path joins on is indexed.
+- Reading the queries, no index the measured lists need looked missing: the project queue, its folders and the
+  project pages can filter on `ix_notes_project (project_id, service_date)`, the regular queue on
+  `ix_notes_regular_work`, and every foreign key a hot path joins on is indexed. No plan was taken at 10,000 notes;
+  the load job's p95s are the check, so no migration is added.
 
 ## Choice
 
@@ -30,7 +31,8 @@ worker and a reader with production's pools (`AI_WORKERS=16`, 23 and 16 connecti
 OCR, so it calls no AWS service and no Gemini. `python -m tests.e2e_seed load-day` makes a practice, a coder and a
 provider; `tools/load/load_notes.py` creates a bulk audit project over the four whole months before the run, uploads
 10,000 synthetic one-page PDFs (`LOADTEST SYNTHETIC`, letters-only made-up names, about 82 visits a day) 25 to a
-request as the upload screen does, three requests at a time, waits up to two hours for every read, and then times
+request as the upload screen does, three requests at a time, waits until two hours after the first upload for every
+read, and then times
 20 calls of each list. The written limits, at 10,000 notes:
 
 | Measured | p95 under |
@@ -62,8 +64,9 @@ on `FARGATE`. Spot sends SIGTERM two minutes before it takes a task back. The wo
 container runs Python as PID 1, `stopTimeout` is 120 seconds, the signal cancels every read, and each cancelled read
 is handed back to the queue without spending an attempt (`worker._hand_back`); a read left running by a task that
 died is queued again by the stale-read recovery after twice `AI_JOB_TIMEOUT_SECONDS`. Both services keep stop-first
-deploys (minimum 0%, maximum 100%) and zone rebalancing off. The capacity provider changes in place because the
-services set `force_new_deployment`.
+deploys (minimum 0%, maximum 100%) and zone rebalancing off. The capacity provider is expected to change in place,
+since the services set `force_new_deployment`, which the AWS provider asks for on a strategy change; the plan must
+show an update, not a replacement, before it is applied.
 
 ### A reader that follows the queue
 
