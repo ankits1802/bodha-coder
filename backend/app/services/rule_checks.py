@@ -1,22 +1,18 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code
-from app.codes.documentation import measure_documentation
 from app.codes.project_rules import (
     BILLED_CODE_IN,
-    EXAM_SYSTEMS_BELOW,
-    EXAM_VITALS_ONLY,
-    REQUIRED_ELEMENT_ABSENT,
-    ROS_MINIMAL,
+    CUSTOM,
     NoteFacts,
     RuleSpec,
     element_check,
@@ -25,19 +21,22 @@ from app.codes.project_rules import (
     unchecked_rule_ids,
 )
 from app.core.db import hold_transaction_lock
-from app.models import VOIDED, Analysis, Note, NoteText, new_id, utcnow
+from app.models import VOIDED, Analysis, Note, new_id, utcnow
 from app.models.quality import RULE_APPROVED, RULE_REMOVED, AuditProjectRule, AuditRuleHit
 from app.services.code_sets import latest_codes_for
-from app.services.note_texts import current_texts
+from app.services.rule_answers import answers_for_notes
 
 __all__ = [
+    "NOTES_PER_PAGE",
     "ProjectSpecs",
     "evaluate_read_note",
     "hit_counts",
     "hold_rules_lock",
     "live_rules",
     "note_facts",
+    "note_hit_ids",
     "project_specs",
+    "read_note_facts",
     "reevaluate_project",
     "specs_of",
     "unchecked_counts",
@@ -45,8 +44,9 @@ __all__ = [
 
 RULES_LOCK = "project-rules:"
 HIT_ROWS_PER_INSERT = 1000
+NOTES_PER_PAGE = 500
 HIT_CONSTRAINT = "uq_audit_rule_hits_rule_note"
-DOCUMENTATION_KINDS = frozenset({ROS_MINIMAL, EXAM_SYSTEMS_BELOW, EXAM_VITALS_ONLY})
+BILLED_KINDS = frozenset({BILLED_CODE_IN, CUSTOM})
 
 
 @dataclass(frozen=True)
@@ -70,10 +70,9 @@ async def hold_rules_lock(db: AsyncSession, project_id: str) -> None:
     await hold_transaction_lock(db, RULES_LOCK + project_id)
 
 
-def note_facts(text: str | None, billed: Sequence[Code], audit: Mapping[str, Any] | None) -> NoteFacts:
-    documentation = measure_documentation(text) if text and text.strip() else None
+def note_facts(billed: Sequence[Code], audit: Mapping[str, Any] | None, answers: Mapping[str, str]) -> NoteFacts:
     required = (audit or {}).get("requiredElements") or []
-    return NoteFacts(documentation, frozenset(code.code for code in billed), element_check(required))
+    return NoteFacts(frozenset(code.code for code in billed), element_check(required), dict(answers))
 
 
 async def live_rules(db: AsyncSession, project_id: str) -> list[AuditProjectRule]:
@@ -103,7 +102,9 @@ async def evaluate_read_note(
     specs = await project_specs(db, note.project_id)
     await db.execute(delete(AuditRuleHit).where(AuditRuleHit.note_id == note.id))
     if specs.approved:
-        hits = hit_rule_ids(specs.approved, note_facts(text, billed, audit), specs.live)
+        answers = await _answers(db, note.project_id, [note.id], specs.kinds_read())
+        facts = note_facts(billed, audit, answers.get(note.id, {}))
+        hits = hit_rule_ids(specs.approved, facts, specs.live)
         await _insert_hits(db, note.project_id, [(note.id, note.practice_id, rule_id) for rule_id in hits])
 
 
@@ -115,14 +116,14 @@ async def reevaluate_project(db: AsyncSession, project_id: str) -> None:
     if not specs.approved:
         return
     kinds = specs.kinds_read()
-    notes = await _read_notes(db, project_id)
-    texts = await _current_texts(db, project_id) if kinds & DOCUMENTATION_KINDS else {}
-    billed = await latest_codes_for(db, "billed", [note.id for note in notes]) if BILLED_CODE_IN in kinds else {}
-    rows = []
-    for note in notes:
-        facts = note_facts(texts.get(note.id), billed.get(note.id, ()), {"requiredElements": note.required})
-        rows.extend((note.id, note.practice_id, rule_id) for rule_id in hit_rule_ids(specs.approved, facts, specs.live))
-    await _insert_hits(db, project_id, rows)
+    async for notes in _read_note_pages(db, project_id):
+        facts = await _facts_of(db, project_id, notes, kinds)
+        rows = [
+            (note.id, note.practice_id, rule_id)
+            for note in notes
+            for rule_id in hit_rule_ids(specs.approved, facts[note.id], specs.live)
+        ]
+        await _insert_hits(db, project_id, rows)
 
 
 async def hit_counts(db: AsyncSession, project_id: str) -> dict[str, int]:
@@ -137,41 +138,79 @@ async def hit_counts(db: AsyncSession, project_id: str) -> dict[str, int]:
 
 async def unchecked_counts(db: AsyncSession, project_id: str, specs: ProjectSpecs) -> dict[str, int]:
     rules = list(specs.live.values())
-    if not any(rule.kind == REQUIRED_ELEMENT_ABSENT for rule in rules):
+    kinds = frozenset(rule.kind for rule in rules)
+    if not kinds - {BILLED_CODE_IN}:
         return {}
     counts: dict[str, int] = defaultdict(int)
-    for note in await _read_notes(db, project_id):
-        for rule_id in unchecked_rule_ids(rules, element_check(note.required), specs.live):
-            counts[rule_id] += 1
+    async for notes in _read_note_pages(db, project_id):
+        facts = await _facts_of(db, project_id, notes, kinds)
+        for note in notes:
+            for rule_id in unchecked_rule_ids(rules, facts[note.id], specs.live):
+                counts[rule_id] += 1
     return dict(counts)
 
 
-async def _read_notes(db: AsyncSession, project_id: str) -> list[ReadNote]:
+async def read_note_facts(db: AsyncSession, note: Note, kinds: Collection[str]) -> NoteFacts | None:
+    if note.project_id is None:
+        return None
+    notes = await _read_notes(db, _read_notes_query(note.project_id).where(Note.id == note.id))
+    if not notes:
+        return None
+    return (await _facts_of(db, note.project_id, notes, kinds))[note.id]
+
+
+async def note_hit_ids(db: AsyncSession, note_id: str) -> frozenset[str]:
+    found = await db.scalars(select(AuditRuleHit.rule_id).where(AuditRuleHit.note_id == note_id))
+    return frozenset(found.all())
+
+
+async def _read_note_pages(db: AsyncSession, project_id: str) -> AsyncIterator[list[ReadNote]]:
+    after = ""
+    while True:
+        query = _read_notes_query(project_id).where(Note.id > after).order_by(Note.id).limit(NOTES_PER_PAGE)
+        page = await _read_notes(db, query)
+        if page:
+            yield page
+        if len(page) < NOTES_PER_PAGE:
+            return
+        after = page[-1].id
+
+
+def _read_notes_query(project_id: str) -> Select[Any]:
     required = Analysis.report["audit"]["requiredElements"]
-    rows = await db.execute(
+    return (
         select(Note.id, Note.practice_id, required)
         .join(Analysis, Analysis.id == Note.current_analysis_id)
         .where(Note.project_id == project_id, Note.status != VOIDED)
-        .order_by(Note.service_date, Note.id)
     )
+
+
+async def _read_notes(db: AsyncSession, query: Select[Any]) -> list[ReadNote]:
+    rows = await db.execute(query)
     return [
         ReadNote(note_id, practice_id, found if isinstance(found, list) else [])
         for note_id, practice_id, found in rows.tuples()
     ]
 
 
-async def _current_texts(db: AsyncSession, project_id: str) -> dict[str, str]:
-    read = select(Note.id).where(
-        Note.project_id == project_id, Note.status != VOIDED, Note.current_analysis_id.is_not(None)
-    )
-    rows = await db.scalars(
-        select(NoteText).where(NoteText.note_id.in_(read)).order_by(NoteText.note_id, NoteText.revision)
-    )
-    by_note: dict[str, list[NoteText]] = defaultdict(list)
-    for text in rows.all():
-        by_note[text.note_id].append(text)
-    joined = {note_id: "\n\n".join(item.text for item in current_texts(texts)) for note_id, texts in by_note.items()}
-    return {note_id: text for note_id, text in joined.items() if text}
+async def _facts_of(
+    db: AsyncSession, project_id: str, notes: Sequence[ReadNote], kinds: Collection[str]
+) -> dict[str, NoteFacts]:
+    ids = [note.id for note in notes]
+    billed = await latest_codes_for(db, "billed", ids) if BILLED_KINDS & set(kinds) else {}
+    answers = await _answers(db, project_id, ids, kinds)
+    return {
+        note.id: note_facts(billed.get(note.id, ()), {"requiredElements": note.required}, answers.get(note.id, {}))
+        for note in notes
+    }
+
+
+async def _answers(
+    db: AsyncSession, project_id: str, note_ids: Sequence[str], kinds: Collection[str]
+) -> dict[str, dict[str, str]]:
+    if CUSTOM not in kinds or not note_ids:
+        return {}
+    return await answers_for_notes(db, project_id, note_ids)
 
 
 async def _insert_hits(db: AsyncSession, project_id: str, hits: Sequence[tuple[str, str, str]]) -> None:

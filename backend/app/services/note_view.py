@@ -31,6 +31,7 @@ from app.services.level_card import visit_ladder_for
 from app.services.note_files import ServedDocument, served_pdf
 from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
+from app.services.note_rules import note_rules
 from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
 from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_words
@@ -97,6 +98,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "same_visits": await _same_visits(db, note),
         "fixes": await _fixes(db, note, findings, audit),
         "documentation": await _documentation(db, note.id),
+        "rules": await note_rules(db, note),
         "batch": await note_batch(db, note, actor.zone),
     }
 

@@ -89,6 +89,17 @@ export const REVIEW_TEXT = {
     comment: "Comment",
     readiness: "Audit readiness",
   },
+  rules: {
+    title: "Rules",
+    status: {
+      flagged: "Flagged",
+      not_checked: "Not checked",
+      met: "Met",
+      not_applicable: "Doesn't apply",
+    },
+    showInNote: "Show in note",
+    showInNoteLabel: (rule: string) => `Show in note, ${rule}`,
+  },
   fix: {
     title: "For the provider to fix",
     included: (included: number, total: number) => `${included} of ${total} included`,

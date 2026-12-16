@@ -35,6 +35,7 @@ export function noteDetail(findings: Finding[], overrides: Partial<NoteDetail> =
     sample: null,
     same_visits: [],
     fixes: [],
+    rules: [],
     texts: [],
     claim: [],
     estimate: null,

@@ -6910,6 +6910,7 @@ export interface components {
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
+            rules: components["schemas"]["NoteRule"][];
             same_visits: components["schemas"]["SameVisitNote"][];
             sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
@@ -6980,6 +6981,14 @@ export interface components {
             id: string;
             name: string;
             verdict: components["schemas"]["AuditVerdictView"] | null;
+        };
+        NoteRule: {
+            id: string;
+            kind: "custom" | "required_element_absent" | "billed_code_in" | "all_of";
+            params: components["schemas"]["RuleParams"];
+            quote: string | null;
+            source: string;
+            status: "flagged" | "not_checked" | "met" | "not_applicable";
         };
         NoteSample: {
             level_group: "level_correct" | "billed_lower";
@@ -7421,7 +7430,7 @@ export interface components {
         ProjectRule: {
             hits: number;
             id: string;
-            kind: "ros_minimal" | "exam_systems_below" | "exam_vitals_only" | "billed_code_in" | "required_element_absent" | "all_of";
+            kind: "custom" | "required_element_absent" | "billed_code_in" | "all_of";
             params: components["schemas"]["RuleParams"];
             part_of: string[];
             source: string;
@@ -8039,17 +8048,15 @@ export interface components {
         };
         RuleParams: {
             codes?: string[] | null;
-            count?: number | null;
             element?: ("chief_complaint" | "history_of_present_illness" | "interval_history" | "review_of_systems" | "vital_signs" | "physical_examination" | "assessment" | "plan" | "medications" | "allergies" | "follow_up" | "signature") | null;
+            question?: string | null;
             rule_ids?: string[] | null;
-            systems?: ("constitutional" | "eyes" | "ent" | "neck" | "cardiovascular" | "respiratory" | "gastrointestinal" | "genitourinary" | "musculoskeletal" | "skin" | "neurological" | "psychiatric" | "hematologic/lymphatic" | "endocrine" | "allergic/immunologic")[] | null;
         };
         RuleParamsBody: {
             codes?: string[] | null;
-            count?: number | null;
             element?: string | null;
+            question?: string | null;
             rule_ids?: string[] | null;
-            systems?: string[] | null;
         };
         SameVisitNote: {
             file_name: string;
@@ -8484,7 +8491,7 @@ export interface components {
             scored: boolean;
         };
         UnmappedPart: {
-            reason: "not_recorded" | "outside_records" | "no_check" | "incomplete" | "not_sent";
+            reason: "outside_records" | "incomplete" | "not_sent" | "not_recorded" | "no_check";
             text: string;
         };
         UploadLimits: {

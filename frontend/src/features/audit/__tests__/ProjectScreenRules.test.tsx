@@ -35,7 +35,7 @@ const DETAIL: AuditProjectDetail = {
   outside_codes: 0,
   flags: { threshold: 6, seen_often: [], share: null },
 };
-const RULE = { id: "rule-1", kind: "exam_systems_below" as const, params: { count: 3 }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [] };
+const RULE = { id: "rule-1", kind: "custom" as const, params: { question: "Does the physical exam cover fewer than three body systems?", codes: [] }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [] };
 const never = () => new Promise<never>(() => undefined);
 
 describe("a project whose rules could not load", () => {
@@ -61,11 +61,11 @@ describe("a project whose rules could not load", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Rules could not load");
     expect(screen.getByRole("heading", { level: 1, name: "Two-year chart review" })).toBeInTheDocument();
-    expect(screen.queryAllByText("Exam covers fewer than 3 organ systems")).toEqual([]);
+    expect(screen.queryAllByText("Does the physical exam cover fewer than three body systems?")).toEqual([]);
 
     await userEvent.setup().click(within(alert).getByRole("button", { name: "Try again" }));
 
-    expect((await screen.findAllByText("Exam covers fewer than 3 organ systems")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Does the physical exam cover fewer than three body systems?")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Rules could not load")).not.toBeInTheDocument();
   });
 });
