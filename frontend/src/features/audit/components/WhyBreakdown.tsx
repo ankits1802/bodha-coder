@@ -61,11 +61,11 @@ export function WhyBreakdown({ href, why }: { href: string; why: VisitWhy | null
           ))}
         </dl>
       ) : null}
-      {why?.reasoning ? <p className="m-0 max-w-[70ch] text-body">{why.reasoning}</p> : null}
+      {why?.reasoning ? <p className="m-0 text-body">{why.reasoning}</p> : null}
       {why?.recommendation ? (
         <div className="flex flex-col gap-1">
           <span className="text-subhead font-semibold">{words.comments}</span>
-          <p className="m-0 max-w-[70ch] text-body">{why.recommendation}</p>
+          <p className="m-0 text-body">{why.recommendation}</p>
         </div>
       ) : null}
       {why && why.checklist.length > 0 ? <Checklist lines={why.checklist} /> : null}

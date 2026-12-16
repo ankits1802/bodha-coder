@@ -19,7 +19,7 @@ function HelpSection({ section, role }: { section: HelpSectionKey; role: Role })
   return (
     <Disclosure title={words.title} heading="h2" className="first:border-t-0">
       {words.paragraphs.map((paragraph) => (
-        <p key={paragraph} className="m-0 max-w-prose text-body text-label">
+        <p key={paragraph} className="m-0 text-body text-label">
           {paragraph}
         </p>
       ))}
