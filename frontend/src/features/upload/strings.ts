@@ -51,10 +51,9 @@ export const UPLOAD_TEXT = {
     dropMore: "Drop more PDF or Word notes here",
     addMore: "Add more files",
     choose: "Choose files",
-    onlyNotes: (names: string) => `Only PDF and Word (.docx) files can be added. Skipped: ${names}`,
-    onlyNotesCount: (count: number) => `Only PDF and Word (.docx) files can be added. ${files(count)} skipped.`,
-    previewFailed: (count: number) =>
-      count === 1 ? "1 file could not be read. Choose its provider, date and place." : `${files(count)} could not be read. Choose the provider, date and place for each.`,
+    onlyNotes: (names: string) => `Not PDF or Word, skipped: ${names}`,
+    onlyNotesCount: (count: number) => `${files(count)} not PDF or Word, skipped`,
+    previewFailed: (count: number) => `${files(count)} could not be read`,
     tooLarge: (name: string) => `${name} is too large to upload`,
     overLimit: (size: string, limit: number) => `Too large: ${size}, limit ${formatCount(limit)} MB`,
     olderVisitRules: (day: string) => `Visit levels before ${day} follow the older E/M rules`,
