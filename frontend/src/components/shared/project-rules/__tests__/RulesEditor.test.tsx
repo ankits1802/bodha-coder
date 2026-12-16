@@ -11,6 +11,8 @@ vi.mock("@/lib/api/audits", () => ({
   approveProjectRule: vi.fn(),
   editProjectRule: vi.fn(),
   removeProjectRule: vi.fn(),
+  includeProjectRule: vi.fn(),
+  excludeProjectRule: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -31,7 +33,7 @@ describe("RulesEditor", () => {
     await user.click(screen.getByRole("button", { name: "Turn into rules" }));
 
     expect(draftProjectRules).toHaveBeenCalledWith("project-1", REQUEST);
-    const list = await screen.findByRole("list", { name: "Rules for this project" });
+    const list = await screen.findByRole("list", { name: "This audit's rules" });
     expect(within(list).getByText("Billed 99310")).toBeInTheDocument();
     expect(within(list).getByText("Billed codes: 99310")).toBeInTheDocument();
     expect(within(list).getByText("Note how long each call lasted. · A note doesn't record it in a way Bodha can check")).toBeInTheDocument();
@@ -52,7 +54,7 @@ describe("RulesEditor", () => {
   });
 
   it("disables every other action while one is pending, so a press is never silently dropped", async () => {
-    vi.mocked(getProjectRules).mockResolvedValue({ rules: [HIGH, { ...SIGNATURE, kind: "ros_minimal", params: {} }], approved: 0, proposed: 2 });
+    vi.mocked(getProjectRules).mockResolvedValue({ pending: false, rules: [HIGH, { ...SIGNATURE, kind: "ros_minimal", params: {} }], approved: 0, proposed: 2 });
     vi.mocked(approveProjectRule).mockReturnValue(new Promise(() => undefined));
     render(<RulesEditor projectId="project-5" />);
     const user = userEvent.setup();
@@ -69,7 +71,7 @@ describe("RulesEditor", () => {
 
   it("names a part of a combined rule instead of asking to approve or remove it on its own", async () => {
     const parts = { part_of: ["rule-3"] };
-    vi.mocked(getProjectRules).mockResolvedValue({ rules: [{ ...HIGH, ...parts }, { ...SIGNATURE, ...parts }, COMBINED], approved: 0, proposed: 1 });
+    vi.mocked(getProjectRules).mockResolvedValue({ pending: false, rules: [{ ...HIGH, ...parts }, { ...SIGNATURE, ...parts }, COMBINED], approved: 0, proposed: 1 });
     render(<RulesEditor projectId="project-6" />);
 
     await screen.findByText("All of 2 rules");
@@ -83,7 +85,7 @@ describe("RulesEditor", () => {
   });
 
   it("says how many notes an approved rule could not check instead of counting them as clear", async () => {
-    vi.mocked(getProjectRules).mockResolvedValue({ rules: [{ ...SIGNATURE, status: "approved", hits: 2, unchecked: 3 }], approved: 1, proposed: 0 });
+    vi.mocked(getProjectRules).mockResolvedValue({ pending: false, rules: [{ ...SIGNATURE, status: "approved", hits: 2, unchecked: 3 }], approved: 1, proposed: 0 });
     render(<RulesEditor projectId="project-7" />);
 
     expect(await screen.findByText("2 notes")).toBeInTheDocument();

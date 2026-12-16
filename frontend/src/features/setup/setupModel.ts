@@ -20,7 +20,7 @@ export const SECTION_ORDER: readonly ScoredKey[] = [
   "software",
 ];
 
-const UNSCORED: readonly SetupNavKey[] = ["clearinghouse", "checks", "intake", "ehr", "mips"];
+const UNSCORED: readonly SetupNavKey[] = ["clearinghouse", "checks", "rules", "intake", "ehr", "mips"];
 
 function isScored(key: SetupNavKey): key is ScoredKey {
   return (SECTION_ORDER as readonly string[]).includes(key);

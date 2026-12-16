@@ -34,7 +34,7 @@ const DETAIL: AuditProjectDetail = {
   outside_codes: 0,
   flags: { threshold: 6, seen_often: [], share: null },
 };
-const RULE = { id: "rule-1", kind: "exam_systems_below" as const, params: { count: 3 }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [] };
+const RULE = { id: "rule-1", kind: "exam_systems_below" as const, params: { count: 3 }, source: "Flag thin exams.", status: "approved" as const, hits: 12, unchecked: 0, part_of: [], practice_rule_id: null };
 const never = () => new Promise<never>(() => undefined);
 
 describe("a project whose rules could not load", () => {
@@ -53,7 +53,7 @@ describe("a project whose rules could not load", () => {
   });
 
   it("says the rules failed with Try again instead of showing no rules, and keeps the rest of the project", async () => {
-    vi.mocked(getProjectRules).mockRejectedValueOnce(new ApiError(500, "server_error", "Something went wrong.")).mockResolvedValue({ rules: [RULE], approved: 1, proposed: 0 });
+    vi.mocked(getProjectRules).mockRejectedValueOnce(new ApiError(500, "server_error", "Something went wrong.")).mockResolvedValue({ rules: [RULE], approved: 1, proposed: 0, pending: false });
     render(<ProjectScreen projectId="project-1" />);
 
     const alert = await screen.findByRole("alert");

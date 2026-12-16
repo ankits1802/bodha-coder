@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RemoteView } from "@/components/ui/RemoteView";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { useRemote } from "@/hooks/useRemote";
 import { getAuditProject, getAuditProjectReview, getProjectRules } from "@/lib/api/audits";
 import type { AuditProjectDetail, CoderImport } from "@/lib/api/types";
@@ -53,6 +54,8 @@ function ProjectBody({ project, version, onChanged }: { project: AuditProjectDet
   const [imported, setImported] = useState<CoderImport | null>(null);
   const loaded = useRemote(`audit-rules:${project.id}:${version}`, () => getProjectRules(project.id));
   const rules = loaded.state.status === "success" ? loaded.state.data.rules : [];
+  const updating = loaded.state.status === "success" && loaded.state.data.pending;
+  useWhileReading(updating, loaded.reload);
   return (
     <>
       <ProjectHeader
@@ -68,6 +71,11 @@ function ProjectBody({ project, version, onChanged }: { project: AuditProjectDet
       <ProjectProgress project={project} />
       <Review projectId={project.id} version={version} />
       <ProjectFigures project={project} />
+      {updating ? (
+        <p role="status" className="m-0">
+          <StatusDot tone="neutral">{RULE_TEXT.practice.updating}</StatusDot>
+        </p>
+      ) : null}
       <ProjectFlags flags={project.flags} rules={rules} />
       <ProjectNotes projectId={project.id} codes={project.codes} version={version} rules={rules} />
     </>

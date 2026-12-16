@@ -1,12 +1,18 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { StatusDot } from "@/components/ui/StatusDot";
-import type { ProjectRules, UnmappedPart } from "@/lib/api/types";
+import type { ProjectRule, ProjectRules, UnmappedPart } from "@/lib/api/types";
+import { setupSectionPath } from "@/lib/paths";
+import { canReach } from "@/lib/roles";
+import { useSession } from "@/lib/session/useSession";
+import { PracticeRuleGroup, practiceCopies } from "./PracticeRuleGroup";
 import { RULE_TEXT } from "./strings";
 import { DRAFTING, useProjectRules, type ProjectRulesState } from "./useProjectRules";
 import { RuleAsk } from "./RuleAsk";
@@ -14,6 +20,7 @@ import { RuleRow } from "./RuleRow";
 
 const words = RULE_TEXT;
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: words.retry };
+export const PRACTICE_RULES_SECTION = "rules";
 
 function Unmapped({ parts, onDismiss }: { parts: UnmappedPart[]; onDismiss: (index: number) => void }) {
   return (
@@ -30,15 +37,28 @@ function Unmapped({ parts, onDismiss }: { parts: UnmappedPart[]; onDismiss: (ind
   );
 }
 
-function RuleList({ data, state }: { data: ProjectRules; state: ProjectRulesState }) {
-  if (data.rules.length === 0 && state.unmapped.length === 0) return <EmptyState title={words.empty} size="sm" />;
+function ownRules(rules: readonly ProjectRule[]): ProjectRule[] {
+  return rules.filter((rule) => rule.practice_rule_id === null);
+}
+
+interface RuleListProps {
+  data: ProjectRules;
+  state: ProjectRulesState;
+  title: string;
+  counted: boolean;
+}
+
+function RuleList({ data, state, title, counted }: RuleListProps) {
+  const own = ownRules(data.rules);
+  if (own.length === 0 && state.unmapped.length === 0) return <EmptyState title={words.empty} size="sm" />;
   return (
-    <ul aria-label={words.listTitle} className="m-0 list-none p-0">
-      {data.rules.map((rule) => (
+    <ul aria-label={title} className="m-0 list-none p-0">
+      {own.map((rule) => (
         <RuleRow
           key={rule.id}
           rule={rule}
           others={data.rules}
+          counted={counted}
           pending={state.pending === rule.id}
           busy={state.pending !== null}
           onApprove={() => void state.approve(rule.id)}
@@ -51,10 +71,40 @@ function RuleList({ data, state }: { data: ProjectRules; state: ProjectRulesStat
   );
 }
 
-export function RulesPanel({ state }: { state: ProjectRulesState }) {
-  const summary = state.rules.state.status === "success" ? words.summary(state.rules.state.data.approved, state.rules.state.data.proposed) : "";
+function summaryOf(data: ProjectRules | null): string {
+  if (data === null) return "";
+  if (data.pending) return words.practice.updating;
+  const approved = ownRules(data.rules).filter((rule) => rule.status === "approved").length;
+  return words.summary(approved, data.proposed);
+}
+
+function PracticeRules({ data, state, addLink }: { data: ProjectRules | null; state: ProjectRulesState; addLink?: ReactNode }) {
+  if (data === null) return null;
+  const copies = practiceCopies(data.rules);
+  if (copies.length === 0) return addLink ?? null;
+  return (
+    <PracticeRuleGroup
+      rules={copies}
+      busy={state.pending !== null}
+      onInclude={(ruleId) => void state.include(ruleId)}
+      onExclude={(ruleId) => void state.exclude(ruleId)}
+    />
+  );
+}
+
+interface RulesPanelProps {
+  state: ProjectRulesState;
+  title?: string;
+  counted?: boolean;
+  addLink?: ReactNode;
+}
+
+export function RulesPanel({ state, title = words.listTitle, counted = true, addLink }: RulesPanelProps) {
+  const data = state.rules.state.status === "success" ? state.rules.state.data : null;
+  const summary = summaryOf(data);
   return (
     <>
+      <PracticeRules data={data} state={state} addLink={addLink} />
       <RuleAsk
         text={state.request}
         pending={state.pending === DRAFTING}
@@ -64,16 +114,28 @@ export function RulesPanel({ state }: { state: ProjectRulesState }) {
         onDraft={() => void state.draft()}
       />
       {state.error ? <InlineAlert tone="bad">{state.error}</InlineAlert> : null}
-      <Panel aria-label={words.listTitle}>
-        <PanelHeader title={words.listTitle} actions={summary ? <span className="text-subhead text-secondary">{summary}</span> : undefined} />
+      <Panel aria-label={title}>
+        <PanelHeader title={title} actions={summary ? <span className="text-subhead text-secondary">{summary}</span> : undefined} />
         <RemoteView state={state.rules.state} text={REMOTE_TEXT} onRetry={state.rules.reload}>
-          {(data) => <RuleList data={data} state={state} />}
+          {(loaded) => <RuleList data={loaded} state={state} title={title} counted={counted} />}
         </RemoteView>
       </Panel>
     </>
   );
 }
 
+export function AddPracticeRules() {
+  const { user } = useSession();
+  if (!canReach(user, "setup")) return null;
+  return (
+    <div>
+      <ButtonLink href={setupSectionPath(PRACTICE_RULES_SECTION)} variant="plain" size="sm">
+        {words.practice.add}
+      </ButtonLink>
+    </div>
+  );
+}
+
 export function RulesEditor({ projectId }: { projectId: string }) {
-  return <RulesPanel state={useProjectRules(projectId)} />;
+  return <RulesPanel state={useProjectRules(projectId)} addLink={<AddPracticeRules />} />;
 }

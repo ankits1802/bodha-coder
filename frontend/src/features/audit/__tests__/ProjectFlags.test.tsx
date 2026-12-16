@@ -39,11 +39,11 @@ describe("a project's flags", () => {
 
   it("gives each approved rule a card with the notes it flags and the notes it could not check, and leaves proposed rules out", () => {
     const source = "Look for phone visits.";
-    const checked = { unchecked: 0, part_of: [] };
+    const checked = { unchecked: 0, part_of: [], practice_rule_id: null };
     const rules = [
       { id: "r1", kind: "exam_systems_below" as const, params: { count: 3 }, source, status: "approved" as const, hits: 12, ...checked },
       { id: "r2", kind: "ros_minimal" as const, params: {}, source, status: "proposed" as const, hits: 0, ...checked },
-      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [] },
+      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [], practice_rule_id: null },
     ];
     render(<ProjectFlags flags={FLAGS} rules={rules} />);
     expect(screen.getByText("Exam covers fewer than 3 organ systems")).toBeInTheDocument();

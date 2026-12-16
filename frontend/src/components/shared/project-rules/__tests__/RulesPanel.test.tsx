@@ -13,6 +13,8 @@ vi.mock("@/lib/api/audits", () => ({
   approveProjectRule: vi.fn(),
   editProjectRule: vi.fn(),
   removeProjectRule: vi.fn(),
+  includeProjectRule: vi.fn(),
+  excludeProjectRule: vi.fn(),
 }));
 
 function ClosablePanel() {

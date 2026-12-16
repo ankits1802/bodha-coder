@@ -3,7 +3,7 @@ import type { ProjectRule } from "@/lib/api/types";
 import { editable, ruleChips, ruleTitle } from "../ruleWords";
 
 function rule(id: string, kind: ProjectRule["kind"], params: ProjectRule["params"]): ProjectRule {
-  return { id, kind, params, source: "Look for phone visits.", status: "approved", hits: 0, unchecked: 0, part_of: [] };
+  return { id, kind, params, source: "Look for phone visits.", status: "approved", hits: 0, unchecked: 0, part_of: [], practice_rule_id: null };
 }
 
 const ROS = rule("ros", "ros_minimal", {});

@@ -8,6 +8,7 @@ import { ClearinghouseSection } from "./ClearinghouseSection";
 import { EhrConnectionPanel } from "./ehr/EhrConnectionPanel";
 import { MipsSection } from "./MipsSection";
 import { PayersPanel } from "./PayersPanel";
+import { PracticeRulesSection } from "./PracticeRulesSection";
 import { ProvidersSection } from "./ProvidersSection";
 import { RepeatVisitsPanel } from "./RepeatVisitsPanel";
 import { ReviewSettingsPanel } from "./ReviewSettingsPanel";
@@ -38,6 +39,7 @@ export function SectionContent(props: SectionContentProps) {
   if (navKey === "mips") return <MipsSection />;
   if (navKey === "clearinghouse") return <ClearinghouseSection />;
   if (navKey === "ehr") return <EhrConnectionPanel />;
+  if (navKey === "rules") return <PracticeRulesSection />;
   if (navKey === "intake") {
     return (
       <>
