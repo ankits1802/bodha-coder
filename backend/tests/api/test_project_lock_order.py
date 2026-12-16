@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 
 from sqlalchemy import event
 
@@ -23,14 +24,14 @@ REWORDED = {"question": EXAM_QUESTION, "codes": ["99310"]}
 def lock_order() -> Iterator[list[str]]:
     order: list[str] = []
 
-    def locking(conn, cursor, statement: str, *rest) -> None:
-        if PROJECT_LOCK.search(statement):
+    def locking(**sent: Any) -> None:
+        if PROJECT_LOCK.search(sent["statement"]):
             order.append(PROJECT_ROW)
 
     def writing(mapper, connection, row: AccessLog) -> None:
         order.append(row.action)
 
-    event.listen(engine.sync_engine, "before_cursor_execute", locking)
+    event.listen(engine.sync_engine, "before_cursor_execute", locking, named=True)
     event.listen(AccessLog, "before_insert", writing)
     try:
         yield order
@@ -40,7 +41,7 @@ def lock_order() -> Iterator[list[str]]:
 
 
 def locked_before_logged(order: list[str], action: str) -> bool:
-    return PROJECT_ROW in order and action in order and order.index(PROJECT_ROW) < order.index(action)
+    return action in order and order[0] == PROJECT_ROW
 
 
 async def test_closing_a_project_and_changing_a_practice_rule_lock_the_project_before_they_write_the_access_log(
