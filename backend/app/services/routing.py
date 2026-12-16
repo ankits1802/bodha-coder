@@ -15,6 +15,7 @@ from app.services.finding import (
     Finding,
     is_level_unread,
     is_pattern_risk,
+    is_procedure,
 )
 
 __all__ = [
@@ -203,8 +204,7 @@ def _is_visit(code: Code) -> bool:
 
 
 def _added_visit(code: str, kept: list[Code]) -> Code:
-    beside_procedure = any(item.type == "CPT" for item in kept)
-    return Code(code, "CPT", (SEPARATE_VISIT_MODIFIER,) if beside_procedure else ())
+    return Code(code, "CPT", (SEPARATE_VISIT_MODIFIER,) if any(is_procedure(item) for item in kept) else ())
 
 
 def _apply(code: Code, item: Finding | None, choice: str) -> list[Code]:

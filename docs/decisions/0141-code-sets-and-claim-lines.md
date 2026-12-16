@@ -80,6 +80,9 @@ and Z23, could not be approved.
   suggestion starts as not added (default keep, `detail.beside_procedure`), and its reasoning says accepting
   adds the visit with modifier 25. Accepted, the visit goes first on the claim as 99213-25, and the price impact
   of the suggestion is the visit's amount. With no procedure billed the visit is added by default, as before.
+- **What counts as a procedure.** Any billed procedure line other than a visit add-on (G2211, the prolonged-service
+  codes, 99292), which needs the visit itself and takes no 25: a claim of only G2211 and I10 gets 99213 added by
+  default, without 25. Drug, lab and vaccine lines count as procedures here, so the coder sees the 25 and decides.
 - **Evaluation.** `suggested_claim` reads the default choices, so an evaluation scores these notes without the
   visit.
 

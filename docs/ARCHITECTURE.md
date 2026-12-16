@@ -444,8 +444,9 @@ stateDiagram-v2
    lower billed-code review verdict, shows "Visit level could not be confirmed" when nothing counts, and
    suggests a raise only on MDM, without a Critical audit risk and one level up, kept at the billed code
    by default. A visit the note supports on a claim that bills a procedure and no visit code is held the
-   same way (`findings.held_beside_procedure`, `detail.beside_procedure`): the coder decides, and accepting
-   puts the visit first with modifier 25 ([0141](decisions/0141-code-sets-and-claim-lines.md)). The finding's `detail.rail` says what lowered it (`mdm`, `time`, `code_review`), its
+   same way (`findings.held_beside_procedure`, `detail.beside_procedure`; a visit add-on such as G2211 or a
+   prolonged-service code is not a procedure, `finding.is_procedure`): the coder decides, and accepting puts the
+   visit first with modifier 25 ([0141](decisions/0141-code-sets-and-claim-lines.md)). The finding's `detail.rail` says what lowered it (`mdm`, `time`, `code_review`), its
    reasoning opens "Billed X; the note supports Y because ...", and `detail.levels`, `gaps`,
    `evidence_items` and `unverified` feed the Overview's meters, Why and Evidence in the note, with each table's
    `component` at the billed level, the coders' `checklist` and `recommendation` [0110](decisions/0110-visit-level-fixes-of-12-december.md); an upcoded visit adds `level:` questions

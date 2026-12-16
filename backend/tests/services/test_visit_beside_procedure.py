@@ -49,3 +49,10 @@ def test_without_a_billed_procedure_the_supported_visit_is_still_added_by_defaul
 
     assert (visit.action, visit.default_choice) == ("add", "accept")
     assert _claim(codes, findings, {}) == ["99213", "M17.11"]
+
+
+def test_a_visit_add_on_billed_without_its_visit_is_not_a_procedure(icd_catalog):
+    codes, findings, visit = _read(icd_catalog, "G2211, I10")
+
+    assert (visit.action, visit.default_choice) == ("add", "accept")
+    assert _claim(codes, findings, {}) == ["99213", "G2211", "I10"]

@@ -19,7 +19,7 @@ from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
 from app.services.billed_code_checks import is_cms_code, unconfirmed_code_finding, unpriced_code_finding
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
-from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat
+from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat, is_procedure
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
@@ -145,8 +145,7 @@ def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
 
 
 def held_beside_procedure(visit: Finding, billed: tuple[Code, ...]) -> Finding:
-    procedure = any(code.type == "CPT" and not is_em_code(code.code) for code in billed)
-    if visit.action != "add" or not procedure or not visit.code_after:
+    if visit.action != "add" or not any(is_procedure(code) for code in billed) or not visit.code_after:
         return visit
     added = f"{visit.code_after}-{SEPARATE_VISIT_MODIFIER}"
     reasoning = " ".join(part for part in (visit.reasoning, BESIDE_PROCEDURE.format(added=added)) if part)

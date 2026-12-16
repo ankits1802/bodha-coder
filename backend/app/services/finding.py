@@ -6,6 +6,10 @@ from datetime import date
 from typing import Any
 
 from app.ai.contracts import VisitTypeSource
+from app.codes.billing_codes import Code
+from app.codes.em import EM_FAMILIES, is_em_code
+from app.codes.payer_rules import COMPLEXITY_ADD_ON
+from app.codes.prolonged import PROLONGED_CODES
 
 __all__ = [
     "CODE_CHANGE_ACTIONS",
@@ -16,12 +20,14 @@ __all__ = [
     "REPEAT_VISIT_SOURCE",
     "SEVERE_AUDIT",
     "UNREAD_LEVEL_TITLE",
+    "VISIT_ADD_ONS",
     "VISIT_KIND",
     "Encounter",
     "Finding",
     "has_verified_meat",
     "is_level_unread",
     "is_pattern_risk",
+    "is_procedure",
 ]
 
 CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
@@ -37,6 +43,9 @@ MEAT_ELEMENTS_KEY = "meat_elements"
 MET_STATE = "met"
 ASSESS_ELEMENT = "assess"
 SUPPORTING_ELEMENTS = ("monitor", "evaluate", "treat")
+VISIT_ADD_ONS = frozenset(
+    {COMPLEXITY_ADD_ON, *PROLONGED_CODES, *(level.code for family in EM_FAMILIES for level in family.add_ons)}
+)
 
 
 @dataclass(frozen=True)
@@ -80,3 +89,7 @@ def has_verified_meat(detail: Mapping[str, Any]) -> bool:
         return False
     met = {name for name, item in elements.items() if isinstance(item, Mapping) and item.get("state") == MET_STATE}
     return ASSESS_ELEMENT in met and not met.isdisjoint(SUPPORTING_ELEMENTS)
+
+
+def is_procedure(code: Code) -> bool:
+    return code.type == "CPT" and not is_em_code(code.code) and code.code not in VISIT_ADD_ONS
