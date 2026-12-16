@@ -264,8 +264,11 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 - Deployments: rolling with minimum healthy 100% and maximum 200% for `api` and `web`; `worker` and
   `reader` stop the old task before starting the new one (minimum 0%, maximum 100%), which bounds the database
   connections during a release; the deployment circuit breaker with rollback on all four.
-- ECS Exec stays off for `api`, `worker` and `reader` in production; turn it on only for a recorded
-  break-glass session, with session logging to an encrypted log group.
+- ECS Exec stays off for `api`, `worker` and `reader` in production. The `bodha-staging-break-glass` task
+  definition (OpenTofu, `modules/app/break_glass.tf`) is the only one run with it, under its own role that may only
+  open exec channels and write its session log. The cluster logs every exec session in full (`OVERRIDE`) to
+  `/bodha-staging/break-glass`, encrypted with the data key and kept 2557 days; the output holds PHI, so that group is
+  treated as PHI. The deploy role can neither run that family nor pass its role.
 - The execution role pulls from ECR, writes the log groups, and reads exactly the secrets its task
   definition references (with `kms:Decrypt` on the secrets key).
 
@@ -658,6 +661,11 @@ each charge; Bodha sends no invoice of its own yet.
   `jit=0`, RDS's `postgres17` default, set explicitly: compiling a plan cost seconds per call on the bulk audit lists
   in CI's database and saves nothing on queries this size ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)).
   A dynamic parameter, applied without a restart.
+  `log_connections=1`, `log_disconnections=1` and `shared_preload_libraries=pg_stat_statements,pgaudit` wait for the
+  next reboot (`pending-reboot`). pgaudit logs nothing by default; only `bodha_breakglass`, the role a person uses in
+  a break-glass session, is set to `pgaudit.log = 'all'` (OPERATIONS, Break-glass SQL). The `postgresql` log is
+  exported to `/aws/rds/instance/bodha-staging/postgresql`, encrypted with the data key and kept 2557 days; it holds
+  what people typed in those sessions, so it is treated as PHI.
 - Connections ([0111](decisions/0111-parallel-reading.md)): each API process holds up to 15 (the default pool,
   5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its jobs: two shared
   job slots of two connections, and evaluation, queue metrics and stale read recovery with one each. No read holds one while the model reads. Production's `db.t4g.micro` has about 80
@@ -762,7 +770,9 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
 
 - Log groups `/bodha-staging/api`, `/worker`, `/reader`, `/web`, `/migrate`, `/bootstrap` and the intake function's
   `/aws/lambda/bodha-staging-ses-intake`, kept seven years (2557 days); the reference also encrypts them
-  with KMS. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
+  with KMS. `/bodha-staging/break-glass` (exec sessions) and `/aws/rds/instance/bodha-staging/postgresql` (the
+  database log, connections and pgaudit included) are already encrypted with the data key, whose policy lets
+  CloudWatch Logs use it for Bodha's log groups only. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
   period (7 to 10 years) and hash-chained.
 - CloudTrail records management events for the account except KMS reads, and data events for the documents
   bucket, to a separate locked log bucket kept seven years. KMS writes (key policy changes, grants, scheduled key

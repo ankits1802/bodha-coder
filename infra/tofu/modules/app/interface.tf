@@ -42,6 +42,10 @@ variable "bucket_arn" {
   type = string
 }
 
+variable "database_address" {
+  type = string
+}
+
 variable "edge_https" {
   type = bool
 }

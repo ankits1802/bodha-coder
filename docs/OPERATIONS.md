@@ -41,11 +41,41 @@ filter level = "ERROR"
 | sort @timestamp desc
 ```
 
-For SQL, start a break-glass task from `postgres:17.12-trixie` in the task subnets with the
-worker's security group and ECS Exec on, run `psql` with the `bodha_runtime` credentials from the
-`bodha/staging/runtime-database-url` secret, and stop the task when done. The
-`bodha/staging/database-url` secret holds the schema owner `bodha_app`: use it only for the maintenance
-runbook below.
+For SQL, run the `bodha-staging-break-glass` task (`postgres:17.12-trixie` from ECR Public, defined by OpenTofu) in
+the task subnets with the worker's security group, and open `psql` in it:
+
+```
+aws ecs run-task --cluster bodha-staging --task-definition bodha-staging-break-glass --launch-type FARGATE \
+  --enable-execute-command --network-configuration "awsvpcConfiguration={subnets=[<task subnets>],securityGroups=[<worker security group>],assignPublicIp=ENABLED}"
+aws ecs execute-command --cluster bodha-staging --task <task id> --container psql --interactive --command psql
+```
+
+`psql` signs in as `bodha_breakglass` with `sslmode=verify-full` against the region's RDS certificates; the
+password comes from `bodha/staging/break-glass-database-password`. The task stops itself after an hour; stop it
+sooner when done. Everything shown in the session is logged to `/bodha-staging/break-glass` and every statement
+`bodha_breakglass` runs to the database log, both kept seven years and treated as PHI. The
+`bodha/staging/database-url` secret holds the schema owner `bodha_app`: use it only for the maintenance runbook
+below, in the same task, with `--command "env -u PGPASSWORD psql --username=bodha_app --password"` and the
+password from that secret typed at the prompt.
+
+### Break-glass SQL, once
+
+After the first apply that loads pgaudit, reboot the database at a quiet time (about a minute without the
+database): `aws rds reboot-db-instance --db-instance-identifier bodha-staging`, then wait for `available`.
+`aws rds describe-db-instances` must show the parameter group `in-sync`. Then, in a break-glass session as
+`bodha_app` (above):
+
+```
+create extension if not exists pgaudit;
+create role bodha_breakglass login in role bodha_runtime;
+alter role bodha_breakglass set pgaudit.log = 'all';
+\password bodha_breakglass
+```
+
+At the `\password` prompt paste the value of `bodha/staging/break-glass-database-password` (psql sends only its
+hash). `bodha_breakglass` holds what `bodha_runtime` may do and nothing more, and cannot turn its own auditing off.
+To undo pgaudit, set `shared_preload_libraries` back to `pg_stat_statements` in `modules/data/database.tf`, apply
+and reboot again.
 
 ## Production canary
 

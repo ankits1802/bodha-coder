@@ -101,6 +101,10 @@ output "database_identifier" {
   value = aws_db_instance.this.identifier
 }
 
+output "database_address" {
+  value = aws_db_instance.this.address
+}
+
 output "secret_arns" {
   value = merge(
     { for name, secret in aws_secretsmanager_secret.this : name => secret.arn },

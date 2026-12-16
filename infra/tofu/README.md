@@ -17,7 +17,7 @@ gitignored `*.auto.tfvars`, and the state bucket from a gitignored `backend.hcl`
 |---|---|
 | `modules/network` | the VPC across two zones, public and private subnets, the S3 gateway endpoint, the security groups |
 | `modules/data` | the data and signing KMS keys, the documents bucket with Object Lock, RDS, the secrets, the SES identities, the backup vault and plan, CloudTrail |
-| `modules/app` | ECR, the task roles, task definitions, the ECS cluster and services, the internal load balancer, CloudFront and its certificates |
+| `modules/app` | ECR, the task roles, task definitions, the break-glass task and its exec session log, the ECS cluster and services, the internal load balancer, CloudFront and its certificates |
 | `modules/intake` | the inbound mail bucket, the email intake function and the SES receipt rule set |
 | `modules/watch` | the alerts topic, alarms, dashboard, budget and the Route 53 health check |
 | `modules/deploy` | the GitHub OIDC provider and the deploy role |
@@ -131,6 +131,15 @@ $0.50 a month and route53 permissions the operator does not hold.
    web runs it. Check `https://www.<domain>/api/health/ready`, the admin host and the next canary.
 3. To undo, set `edge_https = false`, apply and re-run the deploy: the port 80 listener and origin stay in place
    for this until a later change removes them, once HTTPS has run clean for a week.
+
+## Break-glass access
+
+`modules/app/break_glass.tf` defines the `bodha-staging-break-glass` task (psql, signing in as `bodha_breakglass`
+with `verify-full` against `modules/app/rds-ca-us-east-1.pem`, the region's RDS certificates) and its role, and the
+cluster logs every ECS Exec session to `/bodha-staging/break-glass`. The database parameter group loads pgaudit and
+logs connections at the next reboot, and the database log is exported to CloudWatch; the reboot and the one-time
+SQL that creates `bodha_breakglass` are in `docs/OPERATIONS.md` (Break-glass SQL, once). The data key's policy lets
+CloudWatch Logs encrypt those two groups.
 
 ## Database certificate check
 
