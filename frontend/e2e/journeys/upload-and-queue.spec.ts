@@ -117,6 +117,7 @@ test("a coder drops the day's notes, page one matches them, the queue groups the
   await expectAccessible(page);
 
   await page.getByRole("link", { name: RENAMED, exact: true }).click();
-  await expect(page).toHaveURL(/\/queue\?.*batch=/);
+  await expect(page).toHaveURL((url) => url.pathname === "/queue" && url.searchParams.get("folders") === "upload" && url.searchParams.has("batch"));
+  await expect(batchToggle(page, RENAMED)).toHaveAttribute("aria-expanded", "true");
   await expect(table.getByRole("link", { name: changed, exact: true })).toBeVisible();
 });
