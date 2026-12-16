@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { AuthTitle } from "@/components/shared/AuthFrame";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { MfaEnrolment } from "@/lib/api/types";
 import { CodeForm } from "./CodeForm";
 import { SIGN_IN_TEXT } from "./strings";
@@ -23,10 +24,7 @@ function groupedSecret(secret: string): string {
 export function MfaSetup({ enrolment, pending, error, onSubmit, onCancel }: MfaSetupProps) {
   return (
     <div className="flex flex-col gap-5.5">
-      <div className="flex flex-col gap-1 text-center">
-        <AuthTitle>{SIGN_IN_TEXT.setupTitle}</AuthTitle>
-        <p className="m-0 text-body text-secondary">{SIGN_IN_TEXT.setupPrompt}</p>
-      </div>
+      <AuthTitle>{SIGN_IN_TEXT.setupTitle}</AuthTitle>
       <div className="flex flex-col items-center gap-3">
         <Image
           src={enrolment.qr_image}
@@ -43,6 +41,9 @@ export function MfaSetup({ enrolment, pending, error, onSubmit, onCancel }: MfaS
           </span>
         </div>
       </div>
+      <Disclosure title={SIGN_IN_TEXT.setupApps} size="sm">
+        <p className="m-0 text-subhead text-secondary">{SIGN_IN_TEXT.setupSteps}</p>
+      </Disclosure>
       <CodeForm pending={pending} error={error} onSubmit={onSubmit} onCancel={onCancel} />
     </div>
   );
