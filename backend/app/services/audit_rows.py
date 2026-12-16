@@ -49,6 +49,7 @@ __all__ = [
     "bodha_level",
     "failure_reasons",
     "level_difference",
+    "plan_with_values",
     "visit_groups",
 ]
 
@@ -59,6 +60,7 @@ SUPPORTED_ACTIONS = ("lower", "raise", "replace", "add")
 BILLED = "billed"
 FAILED = "failed"
 MATERIALIZED = "MATERIALIZED"
+CUSTOM_PLANS = ("plan_cache_mode", "force_custom_plan")
 SCOPE, PLACE_TABLE = "audit_scope", "em_places"
 EM_CODES = tuple(sorted(level.code for family in EM_FAMILIES for level in family.levels))
 EM_LINE = "$[*] ? (@.code == $codes[*])"
@@ -205,8 +207,13 @@ def _base_rows(*conditions: ColumnElement[bool]) -> Select[tuple[object, ...]]:
     )
 
 
+async def plan_with_values(db: AsyncSession) -> None:
+    await db.execute(select(func.set_config(*CUSTOM_PLANS, True)))
+
+
 async def audit_visits(db: AsyncSession, *conditions: ColumnElement[bool]) -> list[AuditVisit]:
     rows = audit_rows(*conditions).subquery()
+    await plan_with_values(db)
     found = await db.execute(
         select(*(rows.c[name] for name in AuditVisit.__dataclass_fields__)).order_by(
             rows.c.service_date, rows.c.patient_name, rows.c.note_id
@@ -231,6 +238,7 @@ async def visit_groups(db: AsyncSession, *conditions: ColumnElement[bool]) -> li
         rows.c.place_code,
         rows.c.priced_on,
     )
+    await plan_with_values(db)
     found = await db.execute(select(*keys, func.count()).group_by(*keys))
     return [VisitGroup(*row) for row in found.tuples()]
 

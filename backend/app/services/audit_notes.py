@@ -16,7 +16,7 @@ from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.models.tables import AUDITED
 from app.services.audit_log import record_access
 from app.services.audit_projects import project_for
-from app.services.audit_rows import AuditVisit, audit_rows
+from app.services.audit_rows import AuditVisit, audit_rows, plan_with_values
 from app.services.estimates import money
 from app.services.finding import VISIT_KIND
 from app.services.level_card import ABSENT, NOT_REQUIRED, PRESENT
@@ -79,6 +79,7 @@ async def project_folders(
     rows = _chosen(project, choice).subquery()
     folder = folder_key(rows.c.service_date, by)
     outcomes = (func.count().filter(and_(rows.c.read, rows.c.outcome == group)) for group in OUTCOME_GROUPS.values())
+    await plan_with_values(db)
     found = await db.execute(select(folder, func.count(), *outcomes).group_by(folder).order_by(folder.desc()))
     return [_folder_row(start, by, figures) for start, *figures in found.tuples()]
 
@@ -116,6 +117,7 @@ async def visit_whys(db: AsyncSession, analysis_ids: Sequence[str]) -> dict[str,
 
 
 async def _page(db: AsyncSession, chosen: Subquery, offset: int) -> tuple[list[AuditVisit], int]:
+    await plan_with_values(db)
     found = await db.execute(
         select(*(chosen.c[name] for name in AuditVisit.__dataclass_fields__), func.count().over())
         .order_by(chosen.c.service_date, chosen.c.patient_name, chosen.c.note_id)
