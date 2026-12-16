@@ -37,18 +37,19 @@ function failReason(error: unknown): FailReason {
   return error.status === 404 ? "missing" : "failed";
 }
 
-export async function downloadAll(tokens: TokenSource, notes: PlacedItem[], onProgress: DriveProgress): Promise<Downloaded> {
+export async function downloadAll(tokens: TokenSource, notes: PlacedItem[], onProgress: DriveProgress, signal?: AbortSignal): Promise<Downloaded> {
   const outcomes: (File | DriveFailure)[] = new Array(notes.length);
   const errors: unknown[] = [];
   const queue = notes.map((entry, index) => ({ entry, index }));
   let done = 0;
   onProgress(done, notes.length);
   const lane = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
+    for (let next = queue.shift(); next && !signal?.aborted; next = queue.shift()) {
       const { entry, index } = next;
       try {
-        outcomes[index] = driveFile(entry, await withRetries(() => downloadItem(tokens, entry.item), pause, DRIVE_RETRIES));
+        outcomes[index] = driveFile(entry, await withRetries(() => downloadItem(tokens, entry.item, signal), pause, DRIVE_RETRIES, signal));
       } catch (error) {
+        if (signal?.aborted) return;
         const reason = failReason(error);
         if (!UNREPORTED.has(reason)) errors.push(error);
         outcomes[index] = { name: entry.item.name, reason };
@@ -58,6 +59,7 @@ export async function downloadAll(tokens: TokenSource, notes: PlacedItem[], onPr
     }
   };
   await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, lane));
+  signal?.throwIfAborted();
   return {
     files: outcomes.filter((outcome): outcome is File => outcome instanceof File),
     failed: outcomes.filter((outcome): outcome is DriveFailure => !(outcome instanceof File)),

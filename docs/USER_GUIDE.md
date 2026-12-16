@@ -1158,7 +1158,8 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   many files are still **Reading**. For 1,000 notes expect a few minutes, for 5,000 about a quarter of an
   hour, depending on your connection. **Start reading** waits until every file is read. A file Bodha cannot
   take shows **Left out** with the reason and is not sent; a file that could not be read stays in
-  the table for you to fill in.
+  the table for you to fill in. Leaving the page, **Upload more** or removing a row stops the reading
+  of those files, and leaving the page stops a Google Drive import's downloads.
 - The table shows 50 files a page; **Previous** and **Next** above it move between pages, and **Show** opens
   the page with the next file to fix.
 - **Start reading** sends the notes 25 at a time, oldest date of service first, and the page shows **Sending

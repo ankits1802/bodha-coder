@@ -57,10 +57,13 @@ export function useGoogleDrive(settings: PickerSettings | null | undefined, maxF
   const loading = useRef<Promise<GoogleNamespace> | null>(null);
   const attempts = useRef(0);
   const shownPicker = useRef<OpenPicker | null>(null);
+  const downloads = useRef<AbortController | null>(null);
 
   useEffect(
     () => () => {
       attempts.current += 1;
+      downloads.current?.abort();
+      downloads.current = null;
       shownPicker.current?.close();
       shownPicker.current = null;
     },
@@ -103,7 +106,8 @@ export function useGoogleDrive(settings: PickerSettings | null | undefined, maxF
   async function pickAndFetch(chosen: PickerSettings, within: PickerPlace | null, steps: DriveSteps): Promise<DriveImport | null> {
     const google = await warm();
     if (connection.account.kind !== "connected" && !(await connection.connect(google, chosen.client_id))) return null;
-    return importFromDrive({ google, settings: chosen, tokens: connection.tokens() }, maxFileMb, steps, within);
+    downloads.current ??= new AbortController();
+    return importFromDrive({ google, settings: chosen, tokens: connection.tokens(), signal: downloads.current.signal }, maxFileMb, steps, within);
   }
 
   function finish(outcome: DriveImport | null, before: DriveRun): void {

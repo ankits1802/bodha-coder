@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import { withRetries } from "../uploadRetry";
+import { pause, withRetries } from "../uploadRetry";
 
 function failing(errors: unknown[], value = "sent") {
   const send = vi.fn(async () => {
@@ -33,5 +33,22 @@ describe("withRetries", () => {
     await expect(withRetries(send, wait)).rejects.toMatchObject({ status: 422 });
     expect(send).toHaveBeenCalledTimes(1);
     expect(wait).not.toHaveBeenCalled();
+  });
+
+  it("stops trying once the work is stopped while it waits", async () => {
+    const stop = new AbortController();
+    const wait = vi.fn(async () => stop.abort());
+    const send = failing([new ApiError(503, "unavailable", "busy")]);
+    await expect(withRetries(send, wait, undefined, stop.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("pause", () => {
+  it("ends at once when the work is stopped", async () => {
+    const stop = new AbortController();
+    const waiting = pause(60_000, stop.signal);
+    stop.abort();
+    await expect(waiting).resolves.toBeUndefined();
   });
 });
