@@ -20,14 +20,13 @@ def _around_today() -> dict[str, str]:
     return {"from": (today - timedelta(days=1)).isoformat(), "to": (today + timedelta(days=1)).isoformat()}
 
 
-async def test_rule_drafts_and_evaluation_reads_are_counted_in_the_spend_report(harness):
-    practice = await practice_with_provider(harness)
+async def _add_drafts_and_an_evaluation(practice_id: str) -> None:
     async with SessionFactory() as db:
         admin = await db.scalar(select(User.id).where(User.email == ADMIN))
         for cost in (2_500, None):
             db.add(
                 AuditRuleDraft(
-                    practice_id=practice.id,
+                    practice_id=practice_id,
                     created_by=admin,
                     text="Check the review of systems.",
                     answer={},
@@ -41,7 +40,7 @@ async def test_rule_drafts_and_evaluation_reads_are_counted_in_the_spend_report(
         cases = [read, {**read, "error": "model down"}, {"error": "the note has no document"}]
         db.add(
             EvalRun(
-                practice_id=practice.id,
+                practice_id=practice_id,
                 model=DEFAULT_GEMINI_MODEL,
                 prompt_version="2026.12.7",
                 status="failed",
@@ -50,6 +49,11 @@ async def test_rule_drafts_and_evaluation_reads_are_counted_in_the_spend_report(
             )
         )
         await db.commit()
+
+
+async def test_rule_drafts_and_evaluation_reads_are_counted_in_the_spend_report(harness):
+    practice = await practice_with_provider(harness)
+    await _add_drafts_and_an_evaluation(practice.id)
 
     report = (await harness.client.get(PATH, headers=await hq_headers(harness), params=_around_today())).json()
 

@@ -13,7 +13,14 @@ from app.ai.page_transcripts import with_transcribed_pages
 from app.ai.parts import Part
 from app.ai.prompts.context import note_text_to_review
 
-__all__ = ["PAGES_PER_TRANSCRIPTION", "SCAN_PAGE_CAP", "TRANSCRIPTIONS_AT_ONCE", "Transcription", "transcribed"]
+__all__ = [
+    "PAGES_PER_TRANSCRIPTION",
+    "SCAN_PAGE_CAP",
+    "TRANSCRIPTIONS_AT_ONCE",
+    "Transcription",
+    "pages_to_transcribe",
+    "transcribed",
+]
 
 PAGES_PER_TRANSCRIPTION = 10
 TRANSCRIPTIONS_AT_ONCE = 3

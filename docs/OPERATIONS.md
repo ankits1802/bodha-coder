@@ -372,7 +372,9 @@ show in Text view" until its pages are read.
    `AccessDeniedException` means the task role lacks `textract:DetectDocumentText` (apply
    `infra/tofu/modules/app`); throttling or service errors pass on their own. Nothing is written while it
    waits, so every note is read once Textract answers. `reading the scanned pages of note … failed (…)` names
-   one note and the error type; the job goes on with the others and tries that note again on its next pass.
+   one note and the error type; the job goes on with older notes and lets that note rest 10 minutes, then 20,
+   and after a third failure writes a `refused` run for it ([0149](decisions/0149-model-fixes-after-the-december-audit.md)). The count is kept in the worker's memory, so a
+   worker restart gives every note three new tries.
 2. See what was read for a note (one row per PDF, never changed):
 
    ```
@@ -383,7 +385,10 @@ show in Text view" until its pages are read.
    `not_needed`: every page has its own text. `refused`: the PDF could not be opened, or Textract refused
    every page sent. `pages_skipped` counts pages past the cap of 20, over 10 MB, or refused; the PDF view names
    them under its toolbar ("Scanned pages 21–48 not read for highlights", [0114](decisions/0114-note-size-assignment-and-cost-alert.md)).
-3. Cost: $1.50 per 1,000 pages read (first million a month), at most 20 pages per PDF. `select
+3. Cost: $1.50 per 1,000 pages read (first million a month). Every read of a note first reads its scanned
+   pages, up to 120, four at a time for at most two minutes ([0149](decisions/0149-model-fixes-after-the-december-audit.md)); `page reading stopped before the read`
+   means Textract was unavailable or slow then, and Gemini transcribed the pages left. This job then reads up
+   to 20 pages per PDF again for the highlights. `select
    date_trunc('day', created_at), sum(pages_read) from ocr_runs group by 1 order by 1 desc;` gives the pages
    read per day. To stop reading, set `OCR_BACKEND=fake` only outside production; in production remove the
    role's permission instead, and the job waits.
