@@ -24,16 +24,18 @@ interface SsoFormProps {
   onChanged: (settings: SsoSettings) => void;
 }
 
+type DraftState = "unchanged" | "edited" | "saved";
+
 export function SsoForm({ scope, settings, connection, onChanged }: SsoFormProps) {
   const [draft, setDraft] = useState<SsoDraft>(() => draftFrom(connection.current));
-  const [saved, setSaved] = useState(false);
+  const [state, setState] = useState<DraftState>("unchanged");
   const [removing, setRemoving] = useState(false);
   const save = useAction(saveSso);
   const remove = useAction(removeSso);
   const body = requestFrom(draft);
 
   function change(next: Partial<SsoDraft>): void {
-    setSaved(false);
+    setState("edited");
     setDraft((current) => ({ ...current, ...next }));
   }
 
@@ -41,7 +43,7 @@ export function SsoForm({ scope, settings, connection, onChanged }: SsoFormProps
     if (!body) return;
     const outcome = await save.run(scope, body);
     if (!outcome.ok) return;
-    setSaved(true);
+    setState("saved");
     onChanged(outcome.value);
   }
 
@@ -72,7 +74,7 @@ export function SsoForm({ scope, settings, connection, onChanged }: SsoFormProps
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-hairline px-4 py-3">
         {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
         {connection.current ? <span className="text-subhead text-secondary">{SSO_TEXT.version(connection.current.version)}</span> : null}
-        {saved ? (
+        {state === "saved" ? (
           <span role="status" className="text-subhead text-secondary">
             {SSO_TEXT.saved}
           </span>
@@ -84,7 +86,7 @@ export function SsoForm({ scope, settings, connection, onChanged }: SsoFormProps
           {SSO_TEXT.save}
         </Button>
       </div>
-      <TestSection scope={scope} ready={connection.current !== null} />
+      <TestSection scope={scope} ready={connection.current !== null && state !== "edited"} />
       <ConfirmDialog
         open={removing}
         title={SSO_TEXT.removeTitle}
