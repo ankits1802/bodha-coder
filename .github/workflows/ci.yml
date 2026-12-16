@@ -383,7 +383,11 @@ jobs:
       - run: tofu fmt -check -recursive infra/tofu
       - run: |
           for stack in infra/tofu/bootstrap infra/tofu/envs/production; do
-            tofu -chdir="$stack" init -backend=false -input=false
+            for attempt in 1 2 3; do
+              tofu -chdir="$stack" init -backend=false -input=false && break
+              [ "$attempt" = 3 ] && exit 1
+              sleep 30
+            done
             tofu -chdir="$stack" validate
           done
       - run: bash -n infra/deploy/release.sh
