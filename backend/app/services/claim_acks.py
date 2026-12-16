@@ -16,8 +16,9 @@ from app.core.errors import Invalid
 from app.core.roles import BILLERS
 from app.core.security import digest
 from app.models import ClaimAck, ClaimAckFile, ClaimSubmission, ClaimSubmissionItem, Note, User, new_id
-from app.services.ack_277 import REJECTED, BatchStatus, parse_277ca
+from app.services.ack_277 import REJECTED, BatchStatus, ClaimStatus, ProviderStatus, parse_277ca
 from app.services.ack_999 import GroupAck, decoded, parse_999
+from app.services.ack_providers import provider_items
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.claim_status import latest_items
 from app.services.inbox import Notice, notify
@@ -68,6 +69,14 @@ class AckTally:
             "pending": self.outcomes["pending"],
             "unlinked": self.unlinked,
         }
+
+
+@dataclass(frozen=True)
+class _Reading:
+    db: AsyncSession
+    store: ObjectStore
+    row: ClaimAckFile
+    tally: AckTally
 
 
 async def upload_ack_file(db: AsyncSession, store: ObjectStore, actor: Actor, data: bytes) -> dict[str, Any]:
@@ -130,7 +139,7 @@ async def _store_and_read(
     if row.kind == "999":
         return await _record_999(db, row, parsed)
     if row.kind == "277CA":
-        return await _record_277(db, row, parsed)
+        return await _record_277(_Reading(db, store, row, AckTally("277CA")), parsed)
     return AckTally("other")
 
 
@@ -150,26 +159,56 @@ async def _record_999(db: AsyncSession, row: ClaimAckFile, groups: list[GroupAck
     return tally
 
 
-async def _record_277(db: AsyncSession, row: ClaimAckFile, batches: list[BatchStatus]) -> AckTally:
-    tally = AckTally("277CA")
+async def _record_277(reading: _Reading, batches: list[BatchStatus]) -> AckTally:
     for batch in batches:
-        submission = await _submission_by_batch(db, row.practice_id, batch.batch_ref)
-        if not batch.claims:
-            reasons = [line.reason().as_json() for line in batch.statuses]
-            _ack(db, row, "277CA", "file", batch.outcome, submission=submission, reasons=reasons)
-            tally.outcomes[batch.outcome] += 1
-            if batch.outcome == REJECTED and submission is not None:
-                tally.rejected_notes += await _return_to_ready(db, await _submission_items(db, submission))
+        submission = await _submission_by_batch(reading.db, reading.row.practice_id, batch.batch_ref)
+        silent = [provider for provider in batch.providers if provider.outcome == REJECTED and not provider.claim_refs]
+        if not batch.claims and (not silent or batch.outcome == REJECTED):
+            await _record_batch(reading, batch, submission)
             continue
         for claim in batch.claims:
-            item = await _item_for(db, row.practice_id, submission, claim.claim_ref)
-            reasons = [line.reason().as_json() for line in claim.statuses]
-            _ack(db, row, "277CA", "claim", claim.outcome, item=item, claim=claim, reasons=reasons)
-            tally.outcomes[claim.outcome] += 1
-            tally.unlinked += item is None
-            if claim.outcome == REJECTED and item is not None:
-                tally.rejected_notes += await _return_to_ready(db, [item])
-    return tally
+            await _record_claim(reading, submission, claim)
+        reported = {claim.claim_ref.strip().upper() for claim in batch.claims}
+        for provider in silent:
+            await _record_provider(reading, submission, provider, reported)
+    return reading.tally
+
+
+async def _record_batch(reading: _Reading, batch: BatchStatus, submission: ClaimSubmission | None) -> None:
+    db, tally = reading.db, reading.tally
+    reasons = [line.reason().as_json() for line in batch.statuses]
+    _ack(db, reading.row, "277CA", "file", batch.outcome, submission=submission, reasons=reasons)
+    tally.outcomes[batch.outcome] += 1
+    if batch.outcome == REJECTED and submission is not None:
+        tally.rejected_notes += await _return_to_ready(db, await _submission_items(db, submission))
+
+
+async def _record_claim(reading: _Reading, submission: ClaimSubmission | None, claim: ClaimStatus) -> None:
+    db, tally = reading.db, reading.tally
+    item = await _item_for(db, reading.row.practice_id, submission, claim.claim_ref)
+    reasons = [line.reason().as_json() for line in claim.statuses]
+    _ack(db, reading.row, "277CA", "claim", claim.outcome, item=item, claim=claim, reasons=reasons)
+    tally.outcomes[claim.outcome] += 1
+    tally.unlinked += item is None
+    if claim.outcome == REJECTED and item is not None:
+        tally.rejected_notes += await _return_to_ready(db, [item])
+
+
+async def _record_provider(
+    reading: _Reading, submission: ClaimSubmission | None, provider: ProviderStatus, reported: set[str]
+) -> None:
+    db, tally = reading.db, reading.tally
+    reasons = [line.reason().as_json() for line in provider.statuses]
+    if submission is None:
+        _ack(db, reading.row, "277CA", "file", REJECTED, reasons=reasons)
+        tally.outcomes[REJECTED] += 1
+        tally.unlinked += 1
+        return
+    items = await provider_items(db, reading.store, submission, provider, reported)
+    for item in items:
+        _ack(db, reading.row, "277CA", "claim", REJECTED, item=item, reasons=reasons)
+        tally.outcomes[REJECTED] += 1
+    tally.rejected_notes += await _return_to_ready(db, items)
 
 
 def _ack(db: AsyncSession, row: ClaimAckFile, kind: str, level: str, outcome: str, **links: Any) -> None:
@@ -184,7 +223,7 @@ def _ack(db: AsyncSession, row: ClaimAckFile, kind: str, level: str, outcome: st
             submission_id=item.submission_id if item else submission.id if submission else None,
             item_id=item.id if item else None,
             note_id=item.note_id if item else None,
-            claim_ref=claim.claim_ref[:20] if claim else None,
+            claim_ref=claim.claim_ref[:20] if claim else item.claim_ref if item else None,
             payer_claim_number=claim.payer_claim_number if claim else None,
             reasons=links.get("reasons") or [],
         )

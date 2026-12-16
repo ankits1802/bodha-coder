@@ -3,7 +3,7 @@ import pytest
 from app.services.ack_277 import ACCEPTED, PENDING, REJECTED, StatusLine, outcome_of, parse_277ca
 from app.services.ack_999 import AckReason, parse_999
 from app.services.x12 import X12Invalid
-from tests.acknowledgments import ACCEPTED_CLAIM, ISA, REJECTED_CLAIM, ack_277, ack_999
+from tests.acknowledgments import ACCEPTED_CLAIM, ISA, REJECTED_CLAIM, REJECTED_PROVIDER, ack_277, ack_999
 
 FIRST, SECOND = "1A2B3C4D-5E6F-7A8B-9", "2A2B3C4D-5E6F-7A8B-9"
 
@@ -41,6 +41,44 @@ def test_a_277ca_gives_each_claim_its_outcome_and_reason():
     assert [line.reason() for line in second.statuses] == [
         AckReason("A7:562:85", "rejected for invalid information (status 562): billing provider npi invalid")
     ]
+
+
+def test_each_claim_under_one_patient_level_takes_only_its_own_statuses():
+    both = [*ACCEPTED_CLAIM, f"TRN*2*{SECOND}", *REJECTED_CLAIM]
+
+    (batch,) = parse_277ca(ack_277("F00DBABE", [(FIRST, both)]))
+
+    first, second = batch.claims
+    assert (first.claim_ref, first.outcome, first.payer_claim_number) == (FIRST, ACCEPTED, "PAYER123")
+    assert [line.reason() for line in first.statuses] == [
+        AckReason("A2:20:PR", "accepted into adjudication (status 20)")
+    ]
+    assert (second.claim_ref, second.outcome, second.payer_claim_number) == (SECOND, REJECTED, None)
+    assert [line.reason().code for line in second.statuses] == ["A7:562:85"]
+
+
+def test_a_billing_provider_rejected_without_claims_is_read_with_its_identifier():
+    (batch,) = parse_277ca(ack_277("F00DBABE", [], provider=REJECTED_PROVIDER))
+
+    assert (batch.outcome, batch.claims) == (ACCEPTED, ())
+    (provider,) = batch.providers
+    assert (provider.id_qualifier, provider.identifier, provider.claim_refs, provider.outcome) == (
+        "XX",
+        "1245319599",
+        (),
+        REJECTED,
+    )
+    assert [line.reason() for line in provider.statuses] == [
+        AckReason("A3:562:85", "returned as unprocessable (status 562)")
+    ]
+
+
+def test_a_claim_listed_under_a_rejected_billing_provider_is_rejected():
+    (batch,) = parse_277ca(ack_277("F00DBABE", [(FIRST, ACCEPTED_CLAIM)], provider=REJECTED_PROVIDER))
+
+    (claim,) = batch.claims
+    assert (claim.outcome, [line.reason().code for line in claim.statuses]) == (REJECTED, ["A3:562:85", "A2:20:PR"])
+    assert batch.providers[0].claim_refs == (FIRST,)
 
 
 def test_a_277ca_batch_without_claims_carries_its_own_outcome():

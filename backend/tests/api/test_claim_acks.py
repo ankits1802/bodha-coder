@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.adapters.sftp import LinkRefused
 from app.core.db import SessionFactory
 from app.models import ClaimAck, ClaimAckFile
-from tests.acknowledgments import ACCEPTED_CLAIM, REJECTED_CLAIM, ack_277, ack_999
+from tests.acknowledgments import ACCEPTED_CLAIM, REJECTED_CLAIM, REJECTED_PROVIDER, ack_277, ack_999
 from tests.api.claim_helpers import access_entries, billing_row, ok, only_submission, poll, ready_claim
 
 pytestmark = pytest.mark.usefixtures("clearinghouse_key")
@@ -74,6 +74,17 @@ async def test_a_277ca_rejection_names_its_reason_and_the_claim_can_be_sent_agai
     ok(await harness.client.post(SEND, headers=practice.admin, json={"note_ids": [note_id]}))
     assert [name for _, name, _ in harness.link.uploads] == ["bodha-837p-000000001.txt", "bodha-837p-000000002.txt"]
     assert (await billing_row(harness, practice, note_id, show="exported"))["claim"]["status"] == "sent"
+
+
+async def test_a_billing_provider_rejection_returns_the_claims_billed_under_it_to_ready(harness, icd_catalog):
+    practice, note_id, submission = await _sent(harness, icd_catalog)
+    harness.link.inbound["277ca.txt"] = ack_277(submission.batch_ref, [], provider=REJECTED_PROVIDER)
+
+    assert await poll(harness) == 1
+
+    row = await billing_row(harness, practice, note_id)
+    assert (row["claim"]["status"], row["exported_at"]) == ("rejected", None)
+    assert row["claim"]["reasons"] == [{"code": "A3:562:85", "text": "returned as unprocessable (status 562)"}]
 
 
 async def test_a_biller_can_upload_a_response_by_hand_once(harness, icd_catalog):
