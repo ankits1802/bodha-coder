@@ -590,6 +590,7 @@ export const REVIEW_TEXT = {
     cancel: "Cancel",
     tooShort: "Write at least 3 characters.",
   },
+  decisionsNotSaved: "A decision did not save. Check it and try again.",
   keepDialog: {
     title: "Keep the billed level",
     reason: "Reason",
