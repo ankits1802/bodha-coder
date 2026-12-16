@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Provider } from "@/lib/api/types";
 import { getProviders } from "@/lib/api/uploads";
 import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
@@ -44,7 +45,8 @@ vi.mock("@/lib/api/notes", () => ({
   voidNotes: vi.fn(),
 }));
 
-const SAVED = `bodha.queue.${CODER.id}`;
+const SAVED = `bodha.queue.${CODER.practice?.id}.${CODER.id}`;
+const ELENA = { id: "provider-1", name: "Elena Varga" } as Provider;
 
 describe("the grouping the queue remembers", () => {
   beforeEach(() => {
@@ -96,5 +98,29 @@ describe("the grouping the queue remembers", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ folder: "2026-11" }));
     expect(window.localStorage.getItem(SAVED)).toBe("folders=month");
+  });
+
+  it("remembers each practice's filters apart, so another practice's provider never comes back", async () => {
+    vi.mocked(getProviders).mockResolvedValue([ELENA]);
+    search.value = "provider_id=provider-1";
+    render(<QueueScreen />);
+    await screen.findByRole("link", { name: "Marisol Reyes" });
+    cleanup();
+    router.replace.mockClear();
+
+    setSession({ access_token: "token", user: { ...CODER, practice: CODER.practice && { ...CODER.practice, id: "practice-2", name: "Hillside Family Care" } } });
+    search.value = "";
+    render(<QueueScreen />);
+    await screen.findByRole("link", { name: "Marisol Reyes" });
+
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("lets go of a provider who is no longer among the practice's providers", async () => {
+    vi.mocked(getProviders).mockResolvedValue([ELENA]);
+    search.value = "lane=coder&provider_id=provider-gone";
+    render(<QueueScreen />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/queue?lane=coder", { scroll: false }));
   });
 });
