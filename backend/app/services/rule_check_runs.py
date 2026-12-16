@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.contracts import BilledCode, ModelClient, ModelReply, ReviewInputs, RuleQuestion
@@ -13,8 +14,9 @@ from app.ai.rule_questions import RuleCheckOutcome, ask_rule_checks
 from app.codes.billing_codes import Code
 from app.codes.places import setting_for
 from app.codes.project_rules import in_code_scope
+from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.core.model_prices import PriceBook
-from app.models import VOIDED, Analysis, Note, utcnow
+from app.models import VOIDED, Analysis, Note, Practice, utcnow
 from app.models.rule_answers import (
     CHECK_ANSWERED,
     CHECK_ERROR_LENGTH,
@@ -65,18 +67,66 @@ class CheckAsk:
 
 
 async def claim_check(db: AsyncSession) -> AuditRuleCheck | None:
-    check = await db.scalar(
-        select(AuditRuleCheck)
-        .where(AuditRuleCheck.status == CHECK_QUEUED, AuditRuleCheck.requested_at <= utcnow())
-        .order_by(AuditRuleCheck.requested_at, AuditRuleCheck.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
+    check = await _first_free(db, await _fair_checks(db)) or await db.scalar(
+        _claimable().order_by(AuditRuleCheck.requested_at, AuditRuleCheck.id).limit(1)
     )
     if check is None:
         return None
     check.status, check.started_at, check.attempts = CHECK_RUNNING, utcnow(), check.attempts + 1
     await db.commit()
     return check
+
+
+def _waiting() -> tuple[Any, ...]:
+    return (
+        AuditRuleCheck.status == CHECK_QUEUED,
+        AuditRuleCheck.requested_at <= utcnow(),
+        Practice.status.in_(ACTIVE_PRACTICE_STATUSES),
+    )
+
+
+def _claimable() -> Select[tuple[AuditRuleCheck]]:
+    return (
+        select(AuditRuleCheck)
+        .join(Practice, Practice.id == AuditRuleCheck.practice_id)
+        .where(*_waiting())
+        .with_for_update(skip_locked=True, of=AuditRuleCheck)
+    )
+
+
+async def _fair_checks(db: AsyncSession) -> list[str]:
+    running = (
+        select(AuditRuleCheck.practice_id, func.count().label("running"))
+        .where(AuditRuleCheck.status == CHECK_RUNNING)
+        .group_by(AuditRuleCheck.practice_id)
+        .subquery()
+    )
+    oldest = (
+        select(AuditRuleCheck.id, AuditRuleCheck.requested_at, AuditRuleCheck.practice_id)
+        .join(Practice, Practice.id == AuditRuleCheck.practice_id)
+        .where(*_waiting())
+        .ext(distinct_on(AuditRuleCheck.practice_id))
+        .order_by(AuditRuleCheck.practice_id, AuditRuleCheck.requested_at, AuditRuleCheck.id)
+        .subquery()
+    )
+    rows = await db.scalars(
+        select(oldest.c.id)
+        .outerjoin(running, running.c.practice_id == oldest.c.practice_id)
+        .order_by(func.coalesce(running.c.running, 0), oldest.c.requested_at, oldest.c.id)
+    )
+    return list(rows.all())
+
+
+async def _first_free(db: AsyncSession, check_ids: list[str]) -> AuditRuleCheck | None:
+    for check_id in check_ids:
+        found = await db.scalar(_claimable().where(AuditRuleCheck.id == check_id))
+        if found is not None:
+            return found
+    return None
+
+
+async def _practice_active(db: AsyncSession, practice_id: str) -> bool:
+    return await db.scalar(select(Practice.status).where(Practice.id == practice_id)) in ACTIVE_PRACTICE_STATUSES
 
 
 async def run_check(db: AsyncSession, check: AuditRuleCheck, client: ModelClient, prices: PriceBook) -> None:
@@ -98,7 +148,7 @@ async def run_check(db: AsyncSession, check: AuditRuleCheck, client: ModelClient
 async def _keep_outcome(
     db: AsyncSession, check: AuditRuleCheck, ask: CheckAsk, outcome: RuleCheckOutcome, prices: PriceBook
 ) -> None:
-    still_open = await held_open(db, check.project_id)
+    still_open = await held_open(db, check.project_id) and await _practice_active(db, check.practice_id)
     await hold_rules_lock(db, check.project_id)
     note = await db.get_one(Note, check.note_id, populate_existing=True)
     _record_outcome(check, outcome, prices)
@@ -110,7 +160,7 @@ async def _keep_outcome(
 
 
 async def _check_inputs(db: AsyncSession, check: AuditRuleCheck) -> CheckAsk | None:
-    if not await held_open(db, check.project_id):
+    if not await _practice_active(db, check.practice_id) or not await held_open(db, check.project_id):
         return None
     note = await db.get_one(Note, check.note_id)
     if note.status == VOIDED or note.current_analysis_id is None:
