@@ -917,6 +917,37 @@ release's user writes into `practice_memberships` with the `users_legacy_members
 after it drops the trigger and both columns
 ([0037](decisions/0037-multi-practice-membership.md#rolling-deploy)).
 
+### Releases that build indexes
+
+A migration that builds an index `CONCURRENTLY` (0045, 0047, 0048, 0058, 0061) does it outside a transaction while
+the services go on reading and writing. Each build reads its table twice. Before each read it waits for the
+transactions writing to that table at that moment to end, and once for the older queries still running in the
+database. So its time is its table's size plus the longest upload, read or job writing that table.
+
+0061 builds 151 indexes on 75 tables, one after another. With no table past a million rows, the migrate task should
+take one to three minutes, plus a few seconds for each build on a table being written at the time. On the
+`db.t4g.micro` database, a table of several million rows adds roughly a minute for each index 0061 builds on it.
+Check the largest tables before releasing it:
+
+```
+SELECT relname, n_live_tup, pg_size_pretty(pg_table_size(relid)) FROM pg_stat_user_tables
+ORDER BY pg_table_size(relid) DESC LIMIT 10
+```
+
+Release at a quiet hour and give the release's wait for the migrate task at least 15 minutes. While it runs,
+`SELECT relid::regclass, phase, blocks_done, blocks_total FROM pg_stat_progress_create_index` shows the build in
+progress.
+
+If the release's wait gives up while the task still runs, the release stops before any service changes and the task
+carries on. Wait until it has stopped, then release again:
+
+```
+aws ecs describe-tasks --cluster bodha-staging --tasks <task arn> --query 'tasks[0].[lastStatus,containers[0].exitCode]'
+```
+
+The migrations it committed are not run again. A release started while it still runs stops at the migration lock,
+changing nothing.
+
 ### Releases that stop reading
 
 A migration that changes what the reading loops or the scheduled jobs touch runs with both reading services

@@ -1,3 +1,4 @@
+from app.models import foreign_key_indexes  # noqa: F401
 from app.models.accounts import (
     AUTH_DETAIL_LENGTH,
     AUTH_EVENT_KINDS,

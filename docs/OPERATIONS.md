@@ -905,6 +905,19 @@ is dropped and built again, and a valid one is kept. Its downgrade drops the ind
 `SELECT indisvalid, pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid =
 'ix_suggestions_analysis_kind'::regclass`.
 
+## Migration 0061: foreign key indexes
+
+0061 builds an index for each of the 151 foreign keys that no primary key, unique constraint or other index starts
+with, `ix_<table>_<columns>` on 75 tables ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)), each
+`CONCURRENTLY` outside a transaction, so reads and writes go on while it builds; it follows 0059. Deleting a row
+that other tables refer to, or changing its key, then finds the rows that refer to it through an index instead of
+reading each of those tables whole. It changes no row and no grant. How long it takes, and how the release waits
+for it: [DEPLOY, Releases that build indexes](DEPLOY.md#releases-that-build-indexes). If it stops part way (a
+cancelled task), run the release again: the indexes already built are kept, and one a failed build left invalid is
+dropped and built again. Its downgrade drops them `CONCURRENTLY`. While it runs: `SELECT relid::regclass, phase,
+blocks_done, blocks_total FROM pg_stat_progress_create_index`. Once it has run, none is invalid: `SELECT
+indexrelid::regclass FROM pg_index WHERE NOT indisvalid` lists nothing.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice
