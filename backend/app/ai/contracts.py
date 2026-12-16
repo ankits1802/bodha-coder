@@ -63,6 +63,12 @@ class PracticeRules:
 
 
 @dataclass(frozen=True)
+class RuleQuestion:
+    id: str
+    question: str
+
+
+@dataclass(frozen=True)
 class ReviewInputs:
     sections: frozenset[Section]
     setting: Setting
@@ -77,6 +83,7 @@ class ReviewInputs:
     payer: Payer | None = None
     practice_rules: PracticeRules | None = None
     pdf_layer: PdfLayer | None = None
+    rule_questions: tuple[RuleQuestion, ...] = ()
 
 
 @dataclass(frozen=True)

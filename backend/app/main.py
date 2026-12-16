@@ -63,6 +63,7 @@ from app.api.routes.query_governance import router as query_governance_router
 from app.api.routes.remittances import router as remittances_router
 from app.api.routes.repeat_visits import router as repeat_visits_router
 from app.api.routes.review_records import router as review_records_router
+from app.api.routes.rule_check_runs import router as rule_check_runs_router
 from app.api.routes.saml import router as saml_router
 from app.api.routes.sso import router as sso_router
 from app.api.routes.usage import router as usage_router
@@ -131,6 +132,7 @@ app.include_router(defensibility_router, prefix="/api")
 app.include_router(quality_router, prefix="/api")
 app.include_router(blind_review_router, prefix="/api")
 app.include_router(remittances_router, prefix="/api")
+app.include_router(rule_check_runs_router, prefix="/api")
 app.include_router(intake_router, prefix="/api")
 app.include_router(email_intake_router, prefix="/api")
 app.include_router(ehr_connection_router, prefix="/api")

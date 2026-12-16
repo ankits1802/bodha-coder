@@ -19,6 +19,7 @@ from app.core.config import Settings
 from app.core.db import SessionFactory, exclusive_job
 from app.core.logging import log_queue_metrics
 from app.models import utcnow
+from app.services import rule_check_runs
 from app.services.ack_polling import poll_acknowledgments
 from app.services.analysis import AnalysisDeps, recover_stale_reads
 from app.services.chart_usage import report_chart_reads
@@ -139,7 +140,11 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
 async def recover_stale_once(settings: Settings) -> int:
     older_than = timedelta(seconds=settings.ai_job_timeout_seconds * 2)
     async with SessionFactory() as db:
-        return await recover_stale_reads(db, older_than=older_than, max_attempts=settings.ai_max_attempts)
+        reads = await recover_stale_reads(db, older_than=older_than, max_attempts=settings.ai_max_attempts)
+        checks = await rule_check_runs.recover_stale_checks(
+            db, older_than=older_than, max_attempts=settings.ai_max_attempts
+        )
+        return reads + checks
 
 
 async def send_reminders_once(messenger: Messenger) -> bool:

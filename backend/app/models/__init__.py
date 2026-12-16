@@ -65,10 +65,8 @@ from app.models.ehr import (
     EHR_CHANGES,
     EHR_CLIENT_ID_LENGTH,
     EHR_KEY_ALGORITHMS,
-    EHR_KEY_SET_LENGTH,
     EHR_SCOPES_LENGTH,
     EHR_URL_LENGTH,
-    FHIR_ID_LENGTH,
     PULL_OUTCOMES,
     PULL_REASONS,
     EhrConnection,
@@ -141,6 +139,7 @@ from app.models.review_audit import (
     ReviewComment,
     ReviewCommentRemoval,
 )
+from app.models.rule_answers import AuditRuleAnswer, AuditRuleCheck
 from app.models.service_tiers import MAX_CHART_RATE_CENTS, NEW_PRACTICE_TIER, SERVICE_TIERS
 from app.models.signatures import (
     SEAL_SCHEMA_VERSION,
@@ -239,11 +238,9 @@ __all__ = [
     "EHR_CHANGES",
     "EHR_CLIENT_ID_LENGTH",
     "EHR_KEY_ALGORITHMS",
-    "EHR_KEY_SET_LENGTH",
     "EHR_SCOPES_LENGTH",
     "EHR_URL_LENGTH",
     "EXPORT_FORMATS",
-    "FHIR_ID_LENGTH",
     "HQ_REALM",
     "INBOX_KINDS",
     "JOIN_MODES",
@@ -322,6 +319,8 @@ __all__ = [
     "AuditChainAnchor",
     "ApprovedClaim",
     "AuditPackage",
+    "AuditRuleAnswer",
+    "AuditRuleCheck",
     "AuditRun",
     "AuditSample",
     "AuthEvent",

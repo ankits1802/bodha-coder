@@ -8,6 +8,7 @@ from pydantic.json_schema import SkipJsonSchema
 from app.ai.choices import matched_choice
 from app.ai.item_ids import stamp_ids
 from app.ai.replacement_target import ReplacementTarget
+from app.codes.project_rules import ANSWERS
 
 __all__ = [
     "MEDICAL_NECESSITY",
@@ -15,10 +16,12 @@ __all__ = [
     "RISK_AREA_ID_PREFIX",
     "AuditChecklistOutput",
     "AuditFinding",
+    "AuditWithRuleChecks",
     "CMSCDICompliance",
     "CodingComplianceCheck",
     "RequiredElement",
     "RiskArea",
+    "RuleCheck",
     "stamp_audit_ids",
     "with_medical_necessity_risk",
 ]
@@ -88,6 +91,22 @@ class AuditFinding(ReplacementTarget):
         return snapped if isinstance(snapped, str) and snapped.strip() else DEFAULT_FINDING_SEVERITY
 
 
+class RuleCheck(BaseModel):
+    ruleId: str
+    answer: Literal[ANSWERS]
+    quote: str = ""
+
+    @field_validator("ruleId", mode="before")
+    @classmethod
+    def _trim_id(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("answer", mode="before")
+    @classmethod
+    def _normalize_answer(cls, value: Any) -> Any:
+        return matched_choice(value, ANSWERS)
+
+
 class AuditChecklistOutput(BaseModel):
     requiredElements: list[RequiredElement]
     codingCompliance: list[CodingComplianceCheck]
@@ -96,6 +115,11 @@ class AuditChecklistOutput(BaseModel):
     overallComplianceScore: int | float
     auditSummary: str
     findings: list[AuditFinding] = Field(default_factory=list)
+    ruleChecks: SkipJsonSchema[list[RuleCheck]] = Field(default_factory=list)
+
+
+class AuditWithRuleChecks(AuditChecklistOutput):
+    ruleChecks: list[RuleCheck] = Field(default_factory=list)
 
 
 def with_medical_necessity_risk(audit: AuditChecklistOutput) -> AuditChecklistOutput:
