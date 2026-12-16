@@ -14,7 +14,7 @@ export function Toggle({ label, checked, onChange, disabled = false }: TogglePro
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-6.5 w-10.5 flex-none cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-ok" : "bg-separator"}`}
+      className={`relative h-6.5 w-10.5 flex-none cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-ok" : "bg-outline"}`}
     >
       <span
         aria-hidden="true"
