@@ -179,6 +179,14 @@ describe("next.config headers", () => {
     },
   );
 
+  it.each(["/", "/_next/static/chunks/main-app.js", "/robots.txt"])(
+    "tells the browser to keep to HTTPS for a year on %s",
+    async (path) => {
+      const response = await unstable_getResponseFromNextConfig({ url: `${SITE}${path}`, nextConfig });
+      expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
+    },
+  );
+
   it.each(["pdf.worker.min.mjs", "wasm/jbig2_nowasm_fallback.js", "wasm/openjpeg_nowasm_fallback.js", "cmaps/78-EUC-H.bcmap", "standard_fonts/FoxitSerif.pfb"])(
     "lets the browser keep the PDF viewer's file %s, whose path names its version",
     async (file) => {

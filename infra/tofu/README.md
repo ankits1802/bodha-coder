@@ -101,6 +101,15 @@ database URLs, `SECRET_KEY` and, for bootstrap, the first HQ account; no model o
 password), then forcing a new deployment of `api`, `worker` and `reader`: the secrets keep their ARNs, so a restart
 reads the new values.
 
+## Security headers
+
+Both CloudFront behaviours carry the `bodha-staging-security` response headers policy, which sends
+`Strict-Transport-Security: max-age=31536000; includeSubDomains` on every response, `/api/*` included (`preload` stays
+off until the owner submits the domain to the browsers' preload list). Apply `bootstrap` before the first apply that
+creates it: the operator's `bodha-staging-edge` policy gains create, read, update and list on response headers
+policies, and no delete, because those policies cannot be scoped to Bodha's own; removing this one needs that
+permission added for the change.
+
 ## Database certificate check
 
 `database_tls_verify` has no default: set it in `production.auto.tfvars`. `true` puts
