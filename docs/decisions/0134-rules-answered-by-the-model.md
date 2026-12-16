@@ -49,7 +49,9 @@ patterns over the note text, which the owner's rule forbids.
 
 - **Never started silently.** `POST /api/audits/{id}/rules/checks/estimate` answers `{notes, cents}`;
   `POST /api/audits/{id}/rules/checks` queues them and answers `{done, total}`, which
-  `GET /api/audits/{id}/rules/checks` also answers. All three are for `AUDITORS`; starting a closed project is 409;
+  `GET /api/audits/{id}/rules/checks` also answers. All three are for `AUDITORS`; starting a closed project is 409. A start, a change to a
+  project's rules and the insert of a project's drafted rules hold the project row `FOR SHARE`
+  (`open_project(..., held=True)`), as an upload does, so none of them commits after a close that ran beside it;
   a start writes `started project rule checks` to the access log. The Rules page header shows the primary button
   **Check 1,240 read notes · about $12.40** and, while a run is active, **Checking 312 of 1,240**.
 - **Which notes.** `rule_answers.notes_to_check`: the project's read notes (a current analysis, not voided) with no

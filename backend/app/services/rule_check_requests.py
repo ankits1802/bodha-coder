@@ -57,7 +57,7 @@ async def check_estimate(
 
 
 async def start_checks(db: AsyncSession, actor: Actor, project_id: str) -> dict[str, int]:
-    project = await open_project(db, actor, project_id)
+    project = await open_project(db, actor, project_id, held=True)
     await hold_rules_lock(db, project.id)
     questions = await rule_questions(db, project.id)
     queued = await queue_rule_checks(db, actor, project.id, [question.id for question in questions])

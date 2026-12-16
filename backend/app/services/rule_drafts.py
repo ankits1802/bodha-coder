@@ -74,7 +74,7 @@ async def draft_rules(
 ) -> dict[str, Any]:
     project = await open_project(db, actor, project_id)
     scope = DraftScope(
-        project.practice_id, project.id, project.billed_codes, lambda: open_project(db, actor, project_id)
+        project.practice_id, project.id, project.billed_codes, lambda: open_project(db, actor, project_id, held=True)
     )
     return await _draft(db, actor, scope, text, client=client, prices=prices)
 
