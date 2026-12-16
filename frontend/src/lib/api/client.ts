@@ -37,9 +37,20 @@ let sessionEndedHandler: () => void = () => {
   window.location.replace(signInReturningHere());
 };
 let refreshing: Promise<boolean> | null = null;
+let scopedSignal: AbortSignal | undefined;
 
 export function onSessionEnded(handler: () => void): void {
   sessionEndedHandler = handler;
+}
+
+export function withAbortSignal<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
+  const outer = scopedSignal;
+  scopedSignal = signal;
+  try {
+    return start();
+  } finally {
+    scopedSignal = outer;
+  }
 }
 
 export function endSession(): void {
@@ -107,7 +118,8 @@ async function signInAgain(): Promise<void> {
   endSession();
 }
 
-async function authorised(path: string, options: RequestOptions): Promise<Response> {
+async function authorised(path: string, given: RequestOptions): Promise<Response> {
+  const options = given.signal || !scopedSignal ? given : { ...given, signal: scopedSignal };
   const auth = options.auth ?? "session";
   const response = await send(path, options, auth);
   const refused = auth === "session" ? await refusal(response) : null;
