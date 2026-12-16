@@ -29,12 +29,12 @@ jobs:
       TASK_SUBNETS: ${{ vars.TASK_SUBNETS }}
       TASK_SECURITY_GROUP: ${{ vars.TASK_SECURITY_GROUP }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47
       - name: Find images already built for this commit
         id: built
         run: |
@@ -47,11 +47,11 @@ jobs:
               echo "$key=false" >> "$GITHUB_OUTPUT"
             fi
           done
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
         if: steps.built.outputs.api != 'true' || steps.built.outputs.web != 'true'
       - name: Build and push the API image
         if: steps.built.outputs.api != 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: backend
           push: true
@@ -60,7 +60,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=api
       - name: Build and push the web image
         if: steps.built.outputs.web != 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: frontend
           push: true
