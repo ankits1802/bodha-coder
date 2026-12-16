@@ -37,6 +37,7 @@ from app.services.written_questions import WrittenInput, free_of_labels, refuse_
 __all__ = [
     "NO_QUESTION",
     "NOT_EXPIRED",
+    "NOT_OPEN",
     "Outgoing",
     "QuestionEdit",
     "ask_again",
@@ -49,6 +50,7 @@ __all__ = [
 
 NO_QUESTION = "choose or write at least one question"
 NOT_EXPIRED = "only an expired request can be asked again"
+NOT_OPEN = "this note is not open for review"
 SENT_AND_LEFT_OUT = "an item to fix is either sent or left out"
 DIAGNOSIS = "diagnosis"
 SHOWN_QUESTION_FIELDS = ("key", "text", "topic", "section", "context", "options")
@@ -158,11 +160,13 @@ async def send_request(
 
 
 async def _askable_note(db: AsyncSession, actor: Actor, note_id: str) -> Note:
-    note = await note_for(db, actor, note_id)
+    note = await note_for(db, actor, note_id, locked=True)
     refuse_audit_note(note)
     refuse_voided(note)
     refuse_query_sender(actor, note)
     refuse_provider_query(await db.get_one(Practice, note.practice_id))
+    if note.status != "ready":
+        raise Conflict(NOT_OPEN)
     return note
 
 

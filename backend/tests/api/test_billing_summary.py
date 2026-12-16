@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core.db import SessionFactory
 from app.models import AddendumRequest, Note, utcnow
@@ -8,29 +8,65 @@ from app.services.billing import safe_cell
 from app.services.reminders import expire_requests
 from tests.builders import reviewed_note
 
+HELD_QUESTION = {"questions": [{"key": "dx:N18.30", "text": "What stage?"}], "channel": "email", "hold": True}
+NOT_OPEN = "this note is not open for review"
+
 
 async def _summary(harness, practice) -> dict[str, int]:
     return (await harness.client.get("/api/billing", headers=practice.admin)).json()["summary"]
 
 
-async def test_billing_counts_ready_held_and_exported_today(harness, icd_catalog):
-    practice, note_id = await reviewed_note(harness, icd_catalog)
-    await harness.client.post(
-        f"/api/notes/{note_id}/ask",
-        headers=practice.admin,
-        json={"questions": [{"key": "dx:N18.30", "text": "What stage?"}], "channel": "email", "hold": True},
-    )
-    assert await _summary(harness, practice) == {"ready": 0, "exported_today": 0, "held_for_provider": 1}
-
+async def _expire_requests(harness) -> None:
     async with SessionFactory() as db:
         await db.execute(update(AddendumRequest).values(expires_at=utcnow() - timedelta(minutes=1)))
         await db.commit()
         await expire_requests(db, harness.messenger)
+
+
+async def _request_count() -> int:
+    async with SessionFactory() as db:
+        return len((await db.scalars(select(AddendumRequest.id))).all())
+
+
+async def test_billing_counts_ready_held_and_exported_today(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=HELD_QUESTION)
+    assert await _summary(harness, practice) == {"ready": 0, "exported_today": 0, "held_for_provider": 1}
+
+    await _expire_requests(harness)
     await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)
     assert await _summary(harness, practice) == {"ready": 1, "exported_today": 0, "held_for_provider": 0}
 
     await harness.client.post("/api/billing/export", headers=practice.admin, json={})
     assert await _summary(harness, practice) == {"ready": 0, "exported_today": 1, "held_for_provider": 0}
+
+
+async def test_an_approved_note_takes_no_held_question(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)
+
+    asked = await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=HELD_QUESTION)
+
+    assert (asked.status_code, asked.json()["message"]) == (409, NOT_OPEN)
+    assert await _request_count() == 0
+    assert await _summary(harness, practice) == {"ready": 1, "exported_today": 0, "held_for_provider": 0}
+
+
+async def test_an_expired_held_question_is_not_asked_again_once_the_note_is_approved(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    await harness.client.post(f"/api/notes/{note_id}/ask", headers=practice.admin, json=HELD_QUESTION)
+    await _expire_requests(harness)
+    await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)
+    async with SessionFactory() as db:
+        expired = await db.scalar(select(AddendumRequest.id))
+
+    again = await harness.client.post(
+        f"/api/notes/{note_id}/ask-again", headers=practice.admin, json={"request_id": expired}
+    )
+
+    assert (again.status_code, again.json()["message"]) == (409, NOT_OPEN)
+    assert await _request_count() == 1
+    assert await _summary(harness, practice) == {"ready": 1, "exported_today": 0, "held_for_provider": 0}
 
 
 async def test_exported_today_counts_exactly_the_visits_the_today_view_lists(harness, icd_catalog):
