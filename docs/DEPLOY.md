@@ -136,8 +136,8 @@ repository runs the checks; the private origin releases.
 |---|---|---|---|
 | `ci.yml` | `ankits1802/bodha-coder` | push to `main`, pull requests | the seven jobs below |
 | `codeql.yml` | `ankits1802/bodha-coder` | push to `main`, Mondays 04:17 UTC, by hand | CodeQL `security-extended` for Python, JavaScript and TypeScript, and the workflows |
-| `deploy.yml` | `CHARTMATE-APP/bodha-coder` | push to `main`, by hand | [Releases](#releases-migrations-first) |
-| `canary.yml` | `CHARTMATE-APP/bodha-coder` | 08:17 UTC nightly once `CANARY_ENABLED` is `true`, by hand | the read-only production walk ([OPERATIONS.md](OPERATIONS.md#production-canary)) |
+| `deploy.yml` | `CHARTMATE-APP/bodha-coder` | push to `main`, by hand on `main` | [Releases](#releases-migrations-first) |
+| `canary.yml` | `CHARTMATE-APP/bodha-coder` | 08:17 UTC nightly once `CANARY_ENABLED` is `true`, by hand on `main` | the read-only production walk ([OPERATIONS.md](OPERATIONS.md#production-canary)) |
 
 ```mermaid
 flowchart LR
@@ -159,6 +159,14 @@ The journeys, the sweep and the canary rehearsal are described in
 [ARCHITECTURE.md](ARCHITECTURE.md#browser-journeys-and-the-production-canary); a failed `e2e` run keeps
 traces, screenshots and the server logs for seven days. The `load` job, its thresholds and its artifacts are
 described in [tools/load/README.md](../tools/load/README.md).
+
+The workflows' token may only read the repository, except where a workflow asks for more (`codeql.yml` writes
+its findings, `deploy.yml` asks for an OIDC token). No checkout keeps the token in `.git/config`, and every job
+stops at a time limit: `hygiene` 10 minutes, `backend` 90, `frontend` 30, `e2e` 45, `load` 180, `images` 30,
+`infra` 15, CodeQL 60, the deploy 90 and the canary 15. Each action runs at the commit of its latest release,
+the same commit in every workflow; the versions are listed in [0146](decisions/0146-releases-gated-on-ci-and-checked-after-rollout.md). A newer run of a pull request
+cancels its older one, but runs for pushes to `main` are grouped by commit, so every commit on `main` gets a
+complete run. The release reads those runs (Releases, below).
 
 ## AWS reference deployment
 
@@ -187,7 +195,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 | Email | SES domain identity `bodhaai.co` (Easy DKIM, MAIL FROM `mail.bodhaai.co`), sender `no-reply@bodhaai.co`; email intake on `intake.bodhaai.co` ([infra/tofu/README.md](../infra/tofu/README.md#email-intake)) | the same |
 | Texts | off (`SMS_TRANSPORT=outbox`) until `sms_origination_number` is set | SNS with a registered number |
 | Watching | a Route 53 HTTPS health check of `/api/health/ready` from three regions; alarms to one SNS topic that emails `alert_email`: API 5xx above 10 in five minutes, unhealthy targets per target group, worker metrics missing, queue stuck (queued with nothing running), database CPU above 80%, connections above 80% of `database_max_connections` and free storage under 4 GiB, site down; a CloudWatch dashboard; a monthly budget with alerts at 80% and 100% | the alarm table below |
-| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP, through the `bodha-staging-deploy` role (GitHub OIDC, the `production` environment) | Releases, below |
+| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP once every CI job passed on the same commit in the public repository, through the `bodha-staging-deploy` role (GitHub OIDC, the `production` environment) | Releases, below |
 
 ### Agreements
 
@@ -858,45 +866,79 @@ the spend of the calls already made, so deploys do not delay notes
 
 ### Releases: migrations first
 
-A commit reaches production only after CI passed on the public repository and the same commit was
-pushed to the private origin:
+A commit reaches production only after every CI job passed on it in the public repository and the same commit
+was pushed to the private origin ([0146](decisions/0146-releases-gated-on-ci-and-checked-after-rollout.md)):
 
 ```mermaid
 flowchart TD
     commit["Commit on main"] -->|"git push public"| ci["ankits1802/bodha-coder: ci.yml"]
     ci -->|"green: push the same commit"| origin["CHARTMATE-APP/bodha-coder"]
-    origin -->|"push to main"| deploy["deploy.yml, production environment"]
-    deploy -->|"GitHub OIDC"| role["bodha-staging-deploy role"]
+    origin -->|"push to main"| deploy["deploy.yml from main, production environment"]
+    deploy --> gate{"Latest run of every ci.yml job on this commit succeeded?"}
+    gate -->|no| refused["Release stops before any AWS access"]
+    gate -->|yes| role["bodha-staging-deploy role through GitHub OIDC"]
     role --> built{"Images for this commit already in ECR?"}
     built -->|no| build["Build and push the api and web images, tagged with the commit SHA"]
-    built -->|yes| release["infra/deploy/release.sh"]
-    build --> release
-    release --> register["Register api, worker, reader, migrate, bootstrap and web task definitions with the new image and APP_VERSION"]
-    register --> migrate["Run the migrate task: alembic upgrade head"]
-    migrate -->|"exit code 0"| services["Update api, worker, reader and web, wait until stable"]
-    migrate -->|"any other exit code"| stop["Release stops, services unchanged"]
-    services --> watched["Route 53 health check on /api/health/ready and the alarms keep watching"]
+    built -->|yes| fresh["Role credentials taken again"]
+    build --> fresh
+    fresh --> register["release.sh: register api, worker, reader, migrate, bootstrap and web from the live task definitions with the new image and APP_VERSION"]
+    register --> migrate["Run the migrate task: alembic upgrade head, watched for up to 30 minutes"]
+    migrate -->|"exit code 0"| services["Update api, worker, reader and web"]
+    migrate -->|"any other exit code, never started or still running"| stop["Release stops, services unchanged"]
+    services --> rollout{"Within 15 minutes, the new revision is each service's only deployment, completed?"}
+    rollout -->|yes| ready["Readiness on the site, then Released"]
+    rollout -->|"rolled back, failed or still starting"| failed["Release fails, naming each service"]
+    ready --> watched["Route 53 health check on /api/health/ready and the alarms keep watching"]
 ```
 
 1. CI is green on the commit in `ankits1802/bodha-coder` (Continuous integration, above); then the same
    commit is pushed to `main` of `CHARTMATE-APP/bodha-coder`.
-2. `deploy.yml` runs there only, and only once the `AWS_DEPLOY_ROLE_ARN` repository variable exists (the
-   `deploy` output of OpenTofu sets it with the cluster, repositories, task family prefix, subnets and
-   security group). It assumes the deploy role through GitHub OIDC, with no stored AWS keys.
+2. `deploy.yml` runs there only, from `main` only (a push or a run by hand), and only once the
+   `AWS_DEPLOY_ROLE_ARN` repository variable exists (the `deploy` output of OpenTofu sets it with the cluster,
+   repositories, task family prefix, subnets and security group). Its first step, `release.sh gate`, reads the
+   check runs GitHub Actions reported for the commit in `ankits1802/bodha-coder` with the workflow's own token.
+   For every job of that commit's `ci.yml` the latest run must have completed with success; a job with no run,
+   or one still running, cancelled, skipped or failed, stops the release before it takes any AWS credentials,
+   and the log names each such job. A run still going on the same commit (the push run after a pull request's
+   run, for one) stops it too: re-run the deploy once that run is green. Then the deploy assumes the role
+   through GitHub OIDC, with no stored AWS keys.
 3. It builds and pushes both images tagged with the commit SHA, unless ECR already holds them, so a
    re-run only releases. The web build takes `SITE_URL` from the repository variable.
-4. `infra/deploy/release.sh` copies each current task definition (OpenTofu owns the configuration, the
-   release owns the image), sets the image and `APP_VERSION` to the tag, and registers new revisions of
-   `api`, `worker`, `reader`, `migrate`, `bootstrap` and `web`. The reader's task definition must exist first
-   (OpenTofu creates it); without it the release stops here, before the migrations, and changes nothing.
-5. It runs `migrate` as a one-off Fargate task in the task subnets with the worker's security group, waits
-   for it to stop and reads its exit code. Anything but `0` stops the release before a service changes.
+4. It assumes the role again, so the release's waits end inside one one-hour session.
+   `infra/deploy/release.sh release` copies each live task definition whole (OpenTofu owns the configuration,
+   the release owns the image), leaves out the nine fields ECS sets itself (`taskDefinitionArn`, `revision`,
+   `status`, `requiresAttributes`, `compatibilities`, `registeredAt`, `registeredBy`, `deregisteredAt`,
+   `deleteRequestedAt`), sets the image and `APP_VERSION` of the container named after the family to the tag,
+   and registers new revisions of `api`, `worker`, `reader`, `migrate`, `bootstrap` and `web`. Tags are not
+   copied. The reader's task definition must exist first (OpenTofu creates it); without it the release stops
+   here, before the migrations, and changes nothing.
+5. It runs `migrate` as a one-off Fargate task in the task subnets with the worker's security group and reads
+   it every 15 seconds until it stops, for up to 30 minutes. An exit code other than `0`, a task that never
+   started, or a task still running after 30 minutes stops the release before a service changes; the log names
+   the task, its exit code and the reason ECS gave. A migrate task the release stopped waiting for keeps
+   running: re-run the deploy once it has stopped.
 6. It updates `api`, `worker`, `reader` and `web` to the new revisions, leaving their task counts as they are (the
-   reader's, 0 or more, is the autoscaler's),
-   and waits for `aws ecs wait services-stable`; the deployment circuit breaker rolls back a revision whose
-   tasks cannot start. The worker and the reader stop their old task before starting the new one.
-7. `curl -fsS https://www.bodhaai.co/api/health/ready` confirms readiness; the Route 53 health check
-   alarms on its own when it fails.
+   reader's, 0 or more, is the autoscaler's), and names any service already moved if an update fails. Then it
+   reads the four services every 15 seconds for up to 15 minutes. A service is released once the new revision
+   is its only deployment, running as many tasks as it wants, with the rollout marked completed; a service at 0
+   tasks is released once the new revision is its only deployment. The release fails as soon as a service's
+   primary deployment runs another revision (the deployment circuit breaker rolled it back) or the new
+   deployment is marked failed, and after 15 minutes if a service is still starting; the log gives each
+   service's revision and task counts. The migrations have run by then, so a rolled-back service runs the
+   release before on the new schema, which the rule below keeps safe; fix forward and release again. The
+   worker and the reader stop their old task before starting the new one.
+7. It asks `SITE_URL` + `/api/health/ready` (`https://www.bodhaai.co/api/health/ready`) for about three
+   minutes and prints `Released <commit>` only once that answers `200`. The Route 53 health check alarms on its
+   own when it fails.
+
+Both release checks run against production read-only, with no change, before a deploy. With read access in a
+shell (`AWS_PROFILE`, and `PYTHON=python` where `python3` is not installed),
+`TAG=<commit> TASK_FAMILY_PREFIX=bodha-staging- ECR_API_REPOSITORY=<api repository URI>
+ECR_WEB_REPOSITORY=<web repository URI> bash infra/deploy/release.sh plan <folder>` writes each live task
+definition (`<family>.live.json`) beside the one the release would register (`<family>.json`) and registers
+nothing. `aws ecs describe-services --cluster bodha-staging --services api worker reader web --output json`
+saved to a file and `python infra/deploy/release.py rollout <file>` print how the release would judge the
+services as they run now: `done`, then one line per service.
 
 Old tasks keep serving while new ones start, so every migration must work with the code one
 release back: add columns and tables first, remove them a release later. Roll back by redeploying
@@ -930,7 +972,8 @@ apply sets the worker back to its count (`desired_counts`) and may resume the re
    aws ecs wait services-stable --cluster bodha-staging --services worker reader
    ```
 
-2. Release as usual. `release.sh` updates both services without touching their counts, so they stay at 0.
+2. Release as usual. `release.sh` updates both services without touching their counts, so they stay at 0,
+   and counts each as released once the new revision is its only deployment.
 3. Start the worker and resume the reader's scaling; the reader starts once notes have waited two minutes:
 
    ```
