@@ -4757,6 +4757,28 @@
             ],
             "title": "Outbound Folder"
           },
+          "poll_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poll Error"
+          },
+          "polled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Polled At"
+          },
           "port": {
             "anyOf": [
               {
@@ -4864,7 +4886,9 @@
           "host_key_sha256",
           "outbound_folder",
           "inbound_folder",
-          "saved_at"
+          "saved_at",
+          "polled_at",
+          "poll_error"
         ],
         "title": "ClearinghouseConnectionView",
         "type": "object"

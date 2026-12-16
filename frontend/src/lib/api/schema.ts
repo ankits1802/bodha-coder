@@ -5646,6 +5646,8 @@ export interface components {
             inbound_folder: string | null;
             name: string;
             outbound_folder: string | null;
+            poll_error: string | null;
+            polled_at: string | null;
             port: number | null;
             receiver_id: string;
             receiver_name: string;
