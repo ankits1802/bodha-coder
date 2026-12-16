@@ -118,7 +118,7 @@ line; their date is the commit that added them.
 | [0108](0108-meat-by-element.md) | MEAT by element: Monitor, Evaluate, Assess and Treat, each locked to a quote | 2026-12-09 | amended by [0112](0112-note-review-after-12-december.md) |
 | [0109](0109-same-visit-duplicates.md) | The same visit twice is caught at upload and held after reading, and a file stored twice at once is already uploaded | 2026-12-09 | amended by [0113](0113-bulk-audit.md) |
 | [0110](0110-visit-level-fixes-of-12-december.md) | Visit-level fixes of 12 December: drug names, problems the assessment evaluates, audit text that follows Bodha, visit type from the billed code, and the coders' tables | 2026-12-13 | amended by [0112](0112-note-review-after-12-december.md), [0117](0117-engine-fixes-after-review.md), [0121](0121-billed-code-from-the-note-and-documentation-measures.md) |
-| [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md) |
+| [0111](0111-parallel-reading.md) | Reading many notes at once: no connection held while the model reads, a reader process, and pools sized to what each process can hold | 2026-12-13 | amended by [0117](0117-engine-fixes-after-review.md), [0133](0133-ten-thousand-notes-and-idle-cost.md) |
 | [0112](0112-note-review-after-12-december.md) | Note review after 12 December: why the level holds, CDI as the home of the details, To fix, and Approve first | 2026-12-13 | amended by [0118](0118-review-and-provider-fixes.md), [0120](0120-note-review-14-dec.md) |
 | [0113](0113-bulk-audit.md) | Bulk audit: a provider's past charts read and reported, never sent back to the provider or billed | 2026-12-13 | amended by [0114](0114-note-size-assignment-and-cost-alert.md), [0116](0116-project-notes-through-review.md), [0117](0117-engine-fixes-after-review.md), [0123](0123-google-drive-and-project-rules.md), [0124](0124-reading-reliability.md) |
 | [0114](0114-note-size-assignment-and-cost-alert.md) | Note size limits said where they bite, new notes assigned to coders automatically, and costly notes for HQ | 2026-12-13 | amended by [0116](0116-project-notes-through-review.md) |
@@ -139,6 +139,7 @@ line; their date is the commit that added them.
 | [0129](0129-visit-month-and-week-folders.md) | Visit month and visit week folders in the queue and in a bulk audit project | 2026-12-16 | current |
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
 | [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | current |
+| [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

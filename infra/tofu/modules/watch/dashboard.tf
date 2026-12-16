@@ -6,10 +6,6 @@ variable "cluster" {
   type = string
 }
 
-variable "reader_count" {
-  type = number
-}
-
 locals {
   services = ["api", "worker", "reader", "web"]
   alb      = var.load_balancer.arn_suffix

@@ -130,7 +130,8 @@ the queue-stuck alarm may fire while every read is paused.
    per minute).
 2. Restore credits, or raise the quota. Reading 32 notes at once needs about 20 requests a minute plus
    top-ups. Until the quota is raised, the pauses keep reads inside it on their own; to stop the refusals,
-   set `reader_count = 0` and apply (the worker alone reads 16 at once).
+   set `reader_max = 0`, apply, and set the reader's count to 0 (`aws ecs update-service --cluster bodha-staging
+   --service reader --desired-count 0`); the worker alone reads 16 at once.
 3. When calls succeed again, notes that were still queued are read on their own. Failed notes are
    retried from each practice's queue (the Failed filter, then Retry), which records who retried
    them. Tell affected practices through HQ.
@@ -220,9 +221,14 @@ files is a 400 and one over 100 MB a 413; the screen never sends either, so seei
 
 What follows in the queue:
 
-- `QueuedAnalyses` jumps by the number of notes and falls by about 19 a minute: the worker and the reader each
-  read 16 notes at once (`AI_WORKERS=16`), about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)).
-  1,000 notes take about an hour, 10,000 about nine hours. The queue-stuck alarm stays quiet while reads run.
+- `QueuedAnalyses` jumps by the number of notes. The worker reads 16 at once (`AI_WORKERS=16`); after two minutes
+  of waiting notes the `reader-wanted` alarm starts the reader on Fargate Spot, about a minute later it reads 16
+  more, and it stops after 15 minutes with nothing queued or read ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)).
+  At about 100 seconds a read ([0111](decisions/0111-parallel-reading.md)) the queue then falls by about 19 a
+  minute: 1,000 notes take about an hour, 10,000 about nine hours (10,000 × 100 s ÷ 32). The model sets that
+  figure: the `load` job in CI uploads and reads 10,000 synthetic notes on the demo model on every push, and its
+  summary shows the upload time, the read rate without the model and the p95 of the lists at that size
+  ([tools/load/README.md](../tools/load/README.md)). The queue-stuck alarm stays quiet while reads run.
   Scans over 10 MB are read two at a time in each process, so a backfill of large scans moves slower and its notes
   wait queued while smaller notes are read.
 - Other practices are not held up: each free worker takes the oldest due read of the practice with the fewest
@@ -234,9 +240,9 @@ What follows in the queue:
   where a.status in ('queued', 'running') group by 1, 2 order by 1, 2;
   ```
 
-- To finish sooner, a second reader task or a higher `AI_WORKERS` needs a larger database first: the
-  `db.t4g.micro` has room for one worker and one reader at 16 reads each, and every read needs a connection of
-  its own (DEPLOY, Database). Keep `(worker + readers) × AI_WORKERS` inside the Gemini quota (requests and
+- To finish sooner, a higher `reader_max` or `AI_WORKERS` needs a larger database first: the
+  `db.t4g.micro` has room for one worker and one reader at 16 reads each, every read needs a connection of
+  its own (DEPLOY, Database), and `reader_max` refuses more readers than `database_max_connections` holds. Keep `(worker + readers) × AI_WORKERS` inside the Gemini quota (requests and
   tokens per minute); a quota refusal pauses reads instead of failing notes. While page one of thousands of files is read the API task
   (0.25 vCPU) is busy for several minutes; 0.5 vCPU in `infra/tofu/modules/app/tasks.tf` is the lever if other
   practices notice it.
@@ -246,8 +252,11 @@ What follows in the queue:
 Symptoms: `QueuedAnalyses` above zero and not falling, the queue-age alarm, notes showing as
 queued for more than a few minutes.
 
-1. Check the worker and reader services: running counts, recent stops (`aws ecs describe-services`), and
-   their last log lines. A task that stops at start usually lacks a secret, cannot reach the database, or
+1. Check the worker and reader services: running counts, recent stops and events (`aws ecs describe-services`), and
+   their last log lines. A reader at 0 tasks is normal while nothing waits; with notes waiting more than a few
+   minutes it should be running: `aws application-autoscaling describe-scaling-activities --service-namespace ecs
+   --resource-id service/bodha-staging/reader` shows why not. Service events saying Spot has no capacity mean
+   `spot_reading = false` and apply. A task that stops at start usually lacks a secret, cannot reach the database, or
    was refused by its pool check (`DATABASE_POOL_SIZE plus DATABASE_MAX_OVERFLOW is …`: the pool is smaller
    than `AI_WORKERS` and the job slots can hold).
 2. If `RunningAnalyses` is zero and the worker or reader is running, look for repeated `ERROR` lines: a
@@ -562,11 +571,13 @@ Database to a point in time:
 
 1. RDS console, the instance, "Restore to point in time", a time just before the damage, as a new
    instance with the same parameter group, subnet group, security group and KMS key.
-2. Scale `worker` and `reader` to zero and put the app in maintenance (a fixed-response rule on the load balancer's
+2. Stop the reader's scaling and scale `worker` and `reader` to zero (DEPLOY, Releases that stop reading) and put
+   the app in maintenance (a fixed-response rule on the load balancer's
    listener, which CloudFront reaches on port 80) so nothing writes to the old instance.
 3. Update `bodha/staging/database-url` and `bodha/staging/runtime-database-url` to the new endpoint (the
    restored instance keeps both roles), run the `migrate` task (it should be a
-   no-op), then redeploy `api`, `worker` and `reader` (set both back to one task) and remove the maintenance rule.
+   no-op), then redeploy `api`, `worker` and `reader` (the worker back to one task, the reader's scaling resumed) and remove
+   the maintenance rule.
 4. Check readiness, then rename the instances so the restored one carries the production name;
    keep the old one stopped until the incident is closed, then delete it.
 
