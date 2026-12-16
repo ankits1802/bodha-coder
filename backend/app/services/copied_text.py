@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import takewhile
 
-from sqlalchemy import ColumnElement, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, distinct, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import calendar_day
@@ -28,6 +28,7 @@ __all__ = [
     "Member",
     "OwnPassage",
     "Signal",
+    "Spread",
     "Visit",
     "copied_text_findings",
     "count_new_patterns",
@@ -87,6 +88,14 @@ class Member:
 
 
 @dataclass(frozen=True)
+class Spread:
+    notes: int
+    patients: int
+    others: int
+    since: date
+
+
+@dataclass(frozen=True)
 class Signal:
     kind: str
     passage: OwnPassage
@@ -116,15 +125,15 @@ def open_clusters() -> tuple[ColumnElement[bool], ...]:
 def note_signals(
     visit: Visit,
     own: Sequence[OwnPassage],
+    spreads: Mapping[int, Spread],
     members: Sequence[Member],
     history: Sequence[Visit],
-    *,
-    window_days: int,
 ) -> list[Signal]:
     found: dict[tuple[str, int], Signal] = {}
     for passage in own:
+        spread = spreads.get(passage.cluster_id, Spread(0, 0, 0, visit.service_date))
         in_cluster = [member for member in members if member.cluster_id == passage.cluster_id]
-        for signal in _passage_signals(visit, passage, in_cluster, history, window_days=window_days):
+        for signal in _passage_signals(passage, spread, in_cluster, history):
             found.setdefault((signal.kind, passage.cluster_id), signal)
     return list(found.values())
 
@@ -169,35 +178,20 @@ async def mark_crossings(db: AsyncSession, note_id: str, *, at: datetime) -> int
 
 
 def _passage_signals(
-    visit: Visit, passage: OwnPassage, members: Sequence[Member], history: Sequence[Visit], *, window_days: int
+    passage: OwnPassage, spread: Spread, members: Sequence[Member], history: Sequence[Visit]
 ) -> list[Signal]:
-    notes, patients, others, since = _spread(visit, members, window_days)
+    counts = (spread.notes, spread.patients, spread.others, spread.since)
     if passage.section == TIME:
-        timed = patients >= TIME_PATIENTS
-        return [Signal(TIME_STATEMENT, passage, notes, patients, others, since, MEDIUM)] if timed else []
+        timed = spread.patients >= TIME_PATIENTS
+        return [Signal(TIME_STATEMENT, passage, *counts, MEDIUM)] if timed else []
     found = []
-    if patients >= SAME_PATIENTS:
+    if spread.patients >= SAME_PATIENTS:
         severity = HIGH if passage.section in HIGH_SECTIONS else MEDIUM
-        found.append(Signal(SAME_PASSAGE, passage, notes, patients, others, since, severity))
+        found.append(Signal(SAME_PASSAGE, passage, *counts, severity))
     run = _carried(members, history) if passage.section in CARRIED_SECTIONS else []
     if len(run) >= CARRIED_VISITS:
         found.append(Signal(CARRIED_FORWARD, passage, len(run), 1, 0, run[-1].service_date, HIGH))
     return found
-
-
-def _spread(visit: Visit, members: Sequence[Member], window_days: int) -> tuple[int, int, int, date]:
-    start = visit.service_date - timedelta(days=window_days)
-    mine = [
-        member.visit
-        for member in members
-        if member.visit.provider_id == visit.provider_id
-        and start <= member.visit.service_date <= visit.service_date
-        and member.visit.patient_key is not None
-    ]
-    patients = {seen.patient_key for seen in mine}
-    others = [seen for seen in mine if seen.patient_key != visit.patient_key]
-    since = min((seen.service_date for seen in others), default=visit.service_date)
-    return len({seen.note_ref for seen in mine}), len(patients), len(patients - {visit.patient_key}), since
 
 
 def _carried(members: Sequence[Member], history: Sequence[Visit]) -> list[Visit]:
@@ -222,8 +216,9 @@ async def _signals_for(db: AsyncSession, note_id: str) -> Reviewed | None:
         return Reviewed(row, [], window_days, project_id)
     history = await _history(db, row, project_id)
     clusters = {passage.cluster_id for passage in own}
-    members = await _members(db, row, clusters, history, (window_days, project_id))
-    signals = note_signals(_visit_of(row), own, members, history, window_days=window_days)
+    spreads = await _spreads(db, row, clusters, (window_days, project_id))
+    members = await _members(db, clusters, history, project_id)
+    signals = note_signals(_visit_of(row), own, spreads, members, history)
     return Reviewed(row, signals, window_days, project_id)
 
 
@@ -256,14 +251,37 @@ async def _history(db: AsyncSession, row: PassageNote, project_id: str | None) -
     return visits[position:] if position is not None else [_visit_of(row)]
 
 
-async def _members(
-    db: AsyncSession, row: PassageNote, clusters: set[int], history: list[Visit], scope: tuple[int, str | None]
-) -> list[Member]:
+async def _spreads(
+    db: AsyncSession, row: PassageNote, clusters: set[int], scope: tuple[int, str | None]
+) -> dict[int, Spread]:
     window_days, project_id = scope
-    start = row.service_date - timedelta(days=window_days)
-    same_provider = and_(
-        PassageNote.provider_id == row.provider_id, PassageNote.service_date.between(start, row.service_date)
+    other = PassageNote.patient_key.is_distinct_from(row.patient_key)
+    rows = await db.execute(
+        select(
+            Passage.cluster_id,
+            func.count(distinct(PassageNote.id)),
+            func.count(distinct(PassageNote.patient_key)),
+            func.count(distinct(PassageNote.patient_key)).filter(other),
+            func.min(PassageNote.service_date).filter(other),
+        )
+        .join(PassageNote, PassageNote.id == Passage.note_ref)
+        .join(Note, Note.id == PassageNote.note_id)
+        .where(
+            Passage.cluster_id.in_(clusters),
+            PassageNote.provider_id == row.provider_id,
+            PassageNote.service_date.between(row.service_date - timedelta(days=window_days), row.service_date),
+            PassageNote.patient_key.is_not(None),
+            in_scope(project_id),
+        )
+        .group_by(Passage.cluster_id)
     )
+    return {
+        cluster: Spread(notes, patients, others, since or row.service_date)
+        for cluster, notes, patients, others, since in rows.all()
+    }
+
+
+async def _members(db: AsyncSession, clusters: set[int], history: list[Visit], project_id: str | None) -> list[Member]:
     rows = await db.execute(
         select(
             Passage.cluster_id,
@@ -277,7 +295,7 @@ async def _members(
         .join(Note, Note.id == PassageNote.note_id)
         .where(
             Passage.cluster_id.in_(clusters),
-            or_(same_provider, Passage.note_ref.in_([seen.note_ref for seen in history])),
+            Passage.note_ref.in_([seen.note_ref for seen in history]),
             in_scope(project_id),
         )
     )

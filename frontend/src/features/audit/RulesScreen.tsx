@@ -1,6 +1,7 @@
 "use client";
 
 import { AreaGuard } from "@/components/shared/AreaGuard";
+import { RuleChecks } from "@/components/shared/project-rules/RuleChecks";
 import { RulesEditor } from "@/components/shared/project-rules/RulesEditor";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -13,6 +14,7 @@ import { useSession } from "@/lib/session/useSession";
 
 export function RulesScreen({ projectId }: { projectId: string }) {
   const { user } = useSession();
+  const allowed = canReach(user, "audit");
   const project = useRemote(`audit:${projectId}`, () => getAuditProject(projectId));
   const name = project.state.status === "success" ? project.state.data.name : undefined;
   const back = (
@@ -22,8 +24,17 @@ export function RulesScreen({ projectId }: { projectId: string }) {
   );
   return (
     <>
-      <PageHeader title={RULE_TEXT.title} subtitle={name} actions={back} />
-      <AreaGuard area="audit">{user && canReach(user, "audit") ? <RulesEditor projectId={projectId} /> : null}</AreaGuard>
+      <PageHeader
+        title={RULE_TEXT.title}
+        subtitle={name}
+        actions={
+          <>
+            {back}
+            {allowed ? <RuleChecks projectId={projectId} /> : null}
+          </>
+        }
+      />
+      <AreaGuard area="audit">{allowed ? <RulesEditor projectId={projectId} /> : null}</AreaGuard>
     </>
   );
 }

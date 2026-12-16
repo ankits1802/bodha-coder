@@ -9,7 +9,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, word_original_key
-from app.codes.documentation import DocumentationMeasures, measure_documentation
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import NotFound, Unavailable
@@ -22,6 +21,7 @@ from app.services.audit_verdicts import current_verdict, verdict_view
 from app.services.audit_wording import aligned_audit
 from app.services.billed_from_note import billed_source, code_waiting_in_note
 from app.services.code_sets import latest_codes
+from app.services.documentation_view import documentation_view
 from app.services.estimates import note_estimate
 from app.services.finding import VISIT_KIND, Finding
 from app.services.finding_impacts import ClaimContext, amount_changes
@@ -31,10 +31,10 @@ from app.services.level_card import visit_ladder_for
 from app.services.note_files import ServedDocument, served_pdf
 from app.services.note_history import note_history
 from app.services.note_returns import open_return, return_records, undecided_items
+from app.services.note_rules import note_rules
 from app.services.note_texts import current_texts
 from app.services.override_reasons import departing_choices, departs_from_bodha
 from app.services.page_words import SCAN_TEXT_ACTION, document_words, shows_words
-from app.services.passage_index import document_text
 from app.services.payers import payer_changed
 from app.services.placement import current_findings
 from app.services.provider_channels import reachable_channel
@@ -97,6 +97,7 @@ async def note_detail(db: AsyncSession, store: ObjectStore, actor: Actor, note_i
         "same_visits": await _same_visits(db, note),
         "fixes": await _fixes(db, note, findings, audit),
         "documentation": await _documentation(db, note.id),
+        "rules": await note_rules(db, note),
         "batch": await note_batch(db, note, actor.zone),
     }
 
@@ -121,33 +122,10 @@ async def _fixes(
 
 
 async def _documentation(db: AsyncSession, note_id: str) -> dict[str, Any] | None:
-    text = await document_text(db, note_id)
-    if text is None or not text.text.strip():
-        return None
-    return _documentation_view(measure_documentation(text.text))
-
-
-def _documentation_view(measures: DocumentationMeasures) -> dict[str, Any]:
-    return {"ros": _ros_view(measures), "exam": _exam_view(measures)}
-
-
-def _ros_view(measures: DocumentationMeasures) -> dict[str, Any] | None:
-    systems = measures.ros_systems
-    if systems is None:
-        return None
-    return {"systems": list(systems), "count": len(systems), "minimal": measures.ros_minimal}
-
-
-def _exam_view(measures: DocumentationMeasures) -> dict[str, Any] | None:
-    systems = measures.exam_systems
-    if systems is None:
-        return None
-    return {
-        "systems": list(systems),
-        "count": len(systems),
-        "vitals_only": list(measures.vitals_only_systems),
-        "minimal": measures.exam_minimal,
-    }
+    audit = await db.scalar(
+        select(Analysis.report["audit"]).join(Note, Note.current_analysis_id == Analysis.id).where(Note.id == note_id)
+    )
+    return documentation_view(audit)
 
 
 async def _same_visits(db: AsyncSession, note: Note) -> list[dict[str, Any]]:

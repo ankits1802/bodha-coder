@@ -1,7 +1,18 @@
+import { FOLDER_TEXT } from "@/components/shared/visit-folders/strings";
+import type { ProjectFolder } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
 
 function notes(count: number): string {
   return count === 1 ? "1 note" : `${formatCount(count)} notes`;
+}
+
+function folderCounts(folder: Pick<ProjectFolder, "total" | "billed_higher" | "billed_lower">): string {
+  const parts = [
+    notes(folder.total),
+    folder.billed_higher > 0 ? `${formatCount(folder.billed_higher)} billed higher` : null,
+    folder.billed_lower > 0 ? `${formatCount(folder.billed_lower)} billed lower` : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
 }
 
 function visits(count: number): string {
@@ -99,6 +110,9 @@ export const AUDIT_TEXT = {
   notes: {
     title: "Notes",
     show: "Show",
+    groupBy: FOLDER_TEXT.groupBy,
+    kinds: FOLDER_TEXT.kinds,
+    folderCounts: folderCounts,
     outcomes: { billed_higher: "Billed higher", billed_lower: "Billed lower", level_correct: "Level correct", all: "All" },
     code: "Billed code",
     anyCode: "Any",

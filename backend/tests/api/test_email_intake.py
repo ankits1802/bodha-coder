@@ -149,7 +149,7 @@ async def test_mail_from_anyone_else_or_unchecked_mail_is_refused_recorded_and_n
     ]
 
 
-async def test_each_file_page_one_cannot_place_is_refused_with_its_reason(harness, intake_domain):
+async def test_each_file_the_read_cannot_place_is_refused_with_its_reason(harness, intake_domain):
     practice, address = await ready(harness)
     store = FakeListingStore()
     files = ((NO_NAME_PAGE, "scan.pdf"), (b"\xd0\xcf\x11\xe0 older word", "scan.doc"))

@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import ColumnElement, distinct, func, select
+from sqlalchemy import ColumnElement, Subquery, distinct, false, func, select, true, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Invalid, NotFound
@@ -14,10 +14,12 @@ from app.core.model_prices import usd_from_microusd
 from app.models import Analysis, Note, Organization, Practice, Provider
 from app.models.file_reads import FileRead
 from app.models.quality import AuditProject
+from app.models.rule_answers import AuditRuleCheck
 from app.services.plans import PER_CHART
 from app.services.service_tiers import TIER_RATES_CENTS
 
 __all__ = [
+    "CALLS",
     "CONSUMED_TOKENS",
     "SPEND_TIME_ZONE",
     "PracticeRef",
@@ -34,6 +36,34 @@ __all__ = [
 SPEND_TIME_ZONE = "UTC"
 COST_PER_NOTE_PLACES = 4
 CONSUMED_TOKENS = func.coalesce(Analysis.input_tokens, 0) + func.coalesce(Analysis.output_tokens, 0) > 0
+
+
+def _model_calls() -> Subquery:
+    reads = select(
+        Analysis.id,
+        Analysis.note_id,
+        Analysis.finished_at,
+        Analysis.model,
+        Analysis.input_tokens,
+        Analysis.output_tokens,
+        Analysis.cost_microusd,
+        true().label("is_read"),
+    )
+    checks = select(
+        AuditRuleCheck.id,
+        AuditRuleCheck.note_id,
+        AuditRuleCheck.finished_at,
+        AuditRuleCheck.model,
+        AuditRuleCheck.input_tokens,
+        AuditRuleCheck.output_tokens,
+        AuditRuleCheck.cost_microusd,
+        false().label("is_read"),
+    )
+    return union_all(reads, checks).subquery("model_calls")
+
+
+CALLS = _model_calls()
+CALL_TOKENS = func.coalesce(CALLS.c.input_tokens, 0) + func.coalesce(CALLS.c.output_tokens, 0) > 0
 
 
 @dataclass(frozen=True)
@@ -72,7 +102,7 @@ class SpendScope:
 
 async def expenditure(db: AsyncSession, *, start: date, end: date, scope: SpendScope) -> dict[str, Any]:
     since, until = range_bounds(start, end)
-    conditions = [Analysis.finished_at >= since, Analysis.finished_at < until]
+    conditions = [CALLS.c.finished_at >= since, CALLS.c.finished_at < until]
     reads = [FileRead.created_at >= since, FileRead.created_at < until]
     listed = await _practices(db, scope)
     if scope.practice_id is not None or scope.organization_id is not None:
@@ -115,7 +145,7 @@ async def month_to_date(db: AsyncSession, today: date) -> dict[str, Any]:
 
 
 async def spend_since(db: AsyncSession, since: datetime) -> dict[str, Any]:
-    return spend_figures(await _spend_rows(db, [Analysis.finished_at >= since]))
+    return spend_figures(await _spend_rows(db, [CALLS.c.finished_at >= since]))
 
 
 def spend_report(rows: list[SpendRow], practices: Sequence[PracticeRef] = ()) -> dict[str, Any]:
@@ -216,23 +246,23 @@ async def _spend_rows(db: AsyncSession, conditions: list[ColumnElement[bool]]) -
             Practice.plan,
             Note.provider_id,
             Provider.name,
-            func.count(Analysis.id),
-            func.count(distinct(Analysis.note_id)),
-            func.coalesce(func.sum(Analysis.input_tokens), 0),
-            func.coalesce(func.sum(Analysis.output_tokens), 0),
-            func.coalesce(func.sum(Analysis.cost_microusd), 0),
-            func.count(Analysis.id).filter(Analysis.cost_microusd.is_(None)),
+            func.count(CALLS.c.id).filter(CALLS.c.is_read),
+            func.count(distinct(CALLS.c.note_id)),
+            func.coalesce(func.sum(CALLS.c.input_tokens), 0),
+            func.coalesce(func.sum(CALLS.c.output_tokens), 0),
+            func.coalesce(func.sum(CALLS.c.cost_microusd), 0),
+            func.count(CALLS.c.id).filter(CALLS.c.cost_microusd.is_(None)),
             Practice.service_tier,
             Practice.chart_rate_cents,
             Note.project_id,
             AuditProject.name,
         )
-        .select_from(Analysis)
-        .join(Note, Note.id == Analysis.note_id)
+        .select_from(CALLS)
+        .join(Note, Note.id == CALLS.c.note_id)
         .join(Practice, Practice.id == Note.practice_id)
         .join(Provider, Provider.id == Note.provider_id)
         .outerjoin(AuditProject, AuditProject.id == Note.project_id)
-        .where(CONSUMED_TOKENS, *conditions)
+        .where(CALL_TOKENS, *conditions)
         .group_by(
             Note.practice_id,
             Practice.name,
@@ -284,11 +314,11 @@ async def _file_read_spend(db: AsyncSession, conditions: list[ColumnElement[bool
 
 async def _unpriced_models(db: AsyncSession, conditions: list[ColumnElement[bool]]) -> list[str]:
     models = await db.scalars(
-        select(Analysis.model)
+        select(CALLS.c.model)
         .distinct()
-        .select_from(Analysis)
-        .join(Note, Note.id == Analysis.note_id)
-        .where(CONSUMED_TOKENS, Analysis.cost_microusd.is_(None), Analysis.model.is_not(None), *conditions)
-        .order_by(Analysis.model)
+        .select_from(CALLS)
+        .join(Note, Note.id == CALLS.c.note_id)
+        .where(CALL_TOKENS, CALLS.c.cost_microusd.is_(None), CALLS.c.model.is_not(None), *conditions)
+        .order_by(CALLS.c.model)
     )
     return [model for model in models.all() if model is not None]

@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProviders, getVoidPreview, renameBatch, voidBatch } from "@/lib/api/uploads";
-import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
+import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
-import { BATCH, CODER, EARLIER_NOTES, ROW, batchToggleName, page } from "./fixtures";
+import { BATCH, CODER, EARLIER_NOTES, NOVEMBER, ROW, batchToggleName, page } from "./fixtures";
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(""),
+  useSearchParams: () => new URLSearchParams("folders=upload"),
   usePathname: () => "/queue",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
@@ -22,7 +22,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({
+  getQueue: vi.fn(),
+  getQueueBatches: vi.fn(),
+  getQueueFolders: vi.fn(),
+  getQueueViews: vi.fn(),
+  saveQueueView: vi.fn(),
+  deleteQueueView: vi.fn(),
+}));
 vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), getVoidPreview: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
@@ -53,6 +60,7 @@ describe("a batch's actions", () => {
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
     vi.mocked(getQueueBatches).mockResolvedValue([BATCH]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [NOVEMBER] });
     vi.mocked(getQueue).mockResolvedValue(page([ROW]));
   });
 

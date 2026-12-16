@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +13,7 @@ from app.ai.prompts.context import labelled_addendum
 from app.models import Note, NoteText
 from app.services.note_texts import current_texts, note_texts
 
-__all__ = ["NoteSource", "layer_text_to_store", "note_source", "text_to_keep"]
+__all__ = ["NoteSource", "joined_text", "layer_text_to_store", "note_source", "text_to_keep"]
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ async def note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteS
     pdf = await store.get(note.file_key)
     if current and current[0].text.strip():
         written = current[0].text if current[0].source == "document" else None
-        return NoteSource("\n\n".join(_labelled(text) for text in current), pdf, current[-1].revision, written)
+        return NoteSource(joined_text(current), pdf, current[-1].revision, written)
     layer = pdf_layer(pdf)
     if len(layer.text) < MIN_TEXT_LAYER_CHARS:
         return NoteSource(None, pdf, current[-1].revision if current else None)
@@ -51,6 +52,10 @@ def text_to_keep(source: NoteSource, report: ReviewReport) -> str | None:
     if source.layer is not None:
         return report.extracted_text or source.text
     return None
+
+
+def joined_text(texts: Sequence[NoteText]) -> str:
+    return "\n\n".join(_labelled(text) for text in texts)
 
 
 def _labelled(text: NoteText) -> str:

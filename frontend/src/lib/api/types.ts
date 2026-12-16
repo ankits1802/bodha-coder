@@ -71,6 +71,8 @@ export type EmAction = NonNullable<QueueRow["em_action"]>;
 export type BatchProgress = Schemas["BatchProgress"];
 export type BatchRef = Schemas["BatchRef"];
 export type QueueBatch = Schemas["QueueBatch"];
+export type QueueFolder = Schemas["QueueFolder"];
+export type QueueFolders = Schemas["QueueFolders"];
 export type MoreBatches = Schemas["MoreBatches"];
 export type TodaySummary = Schemas["TodaySummary"];
 export type TodayFigures = Schemas["TodayFigures"];
@@ -171,6 +173,8 @@ export type UploadResult = Schemas["UploadResult"];
 export type UploadLimits = Schemas["UploadLimits"];
 export type PickerConfig = Schemas["PickerConfig"];
 export type PickerSetup = Schemas["PickerSetup"];
+export type DriveConnectionView = Schemas["DriveConnectionView"];
+export type DriveAccessView = Schemas["DriveAccessView"];
 export type UploadedBatch = Schemas["UploadedBatch"];
 export type BatchPage = Schemas["BatchPage"];
 export type BatchVoidReason = Schemas["VoidBatchBody"]["reason"];
@@ -559,8 +563,13 @@ export interface QueueQuery {
   long_wait?: boolean;
   sort?: QueueSort;
   project_id?: string;
+  folder?: string;
   offset?: number;
 }
+
+export type FolderKind = "month" | "week";
+
+export type QueueFolderQuery = Omit<QueueQuery, "folder" | "offset"> & { by?: FolderKind };
 
 export interface FilePlacement {
   provider_id: string;
@@ -631,14 +640,17 @@ export type ProjectRules = Schemas["ProjectRules"];
 export type RuleDraft = Schemas["RuleDraft"];
 export type RuleParams = Schemas["RuleParams"];
 export type RuleKind = ProjectRule["kind"];
+export type NoteRule = Schemas["NoteRule"];
+export type NoteRuleStatus = NoteRule["status"];
 export type UnmappedPart = Schemas["UnmappedPart"];
-export type ExamSystem = NonNullable<RuleParams["systems"]>[number];
 export type RequiredElementKey = NonNullable<RuleParams["element"]>;
 export type AuditFigures = Schemas["AuditFigures"];
 export type AuditState = AuditProject["state"];
 export type ReadFailure = Schemas["ReadFailure"];
 export type AuditNote = Schemas["AuditNote"];
 export type AuditNotePage = Schemas["AuditNotePage"];
+export type ProjectFolder = Schemas["ProjectFolder"];
+export type ProjectFolders = Schemas["ProjectFolders"];
 export type VisitWhy = Schemas["VisitWhy"];
 export type WhyLevel = Schemas["WhyLevel"];
 export type ProjectFlags = Schemas["ProjectFlags"];
@@ -653,6 +665,8 @@ export type VisitLevelPeriod = VisitLevelShares["period"];
 export type CoderImport = Schemas["CoderImport"];
 export type NewAuditProject = Schemas["AuditProjectBody"];
 export type AuditProjectReview = Schemas["AuditProjectReview"];
+export type RuleCheckEstimate = Schemas["RuleCheckEstimate"];
+export type RuleCheckProgress = Schemas["RuleCheckProgress"];
 export type ProjectRef = Schemas["ProjectRef"];
 export type RoundSummary = Schemas["RoundSummary"];
 export type AuditVerdictView = Schemas["AuditVerdictView"];

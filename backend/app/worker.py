@@ -31,6 +31,7 @@ from app.core.error_reports import start_error_reports
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
 from app.models import Analysis, Note
+from app.models.rule_answers import AuditRuleCheck
 from app.schedule import JOB_CONNECTIONS, scheduled_jobs
 from app.services.analysis import (
     AnalysisDeps,
@@ -53,6 +54,7 @@ from app.services.job_control import (
     retry_delay,
 )
 from app.services.model_spend import add_spend
+from app.services.rule_check_runs import CheckFailure, claim_check, fail_check, hand_back_check, run_check
 
 __all__ = [
     "POOL_BUSY_DELAY",
@@ -60,6 +62,7 @@ __all__ = [
     "Claim",
     "Failure",
     "RateLimitPause",
+    "check_one",
     "classify_failure",
     "connections_needed",
     "largest_read",
@@ -67,6 +70,7 @@ __all__ = [
     "process_loops",
     "process_one",
     "run",
+    "work_once",
     "worker_loop",
 ]
 
@@ -212,8 +216,16 @@ async def worker_loop(
 ) -> None:
     while True:
         await asyncio.sleep(pause.remaining())
-        if not await _read_next(deps, settings, pause, largest):
+        if not await work_once(deps, settings, pause, largest=largest):
             await asyncio.sleep(settings.ai_poll_seconds)
+
+
+async def work_once(
+    deps: AnalysisDeps, settings: Settings, pause: RateLimitPause, *, largest: int | None = None
+) -> bool:
+    if await _read_next(deps, settings, pause, largest):
+        return True
+    return settings.worker_role != READER and await _check_next(deps, settings, pause)
 
 
 async def _read_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause, largest: int | None) -> bool:
@@ -222,6 +234,55 @@ async def _read_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPau
     except (SQLAlchemyError, OSError):
         logger.exception("a read could not be finished or recorded; the recovery loop reads it again")
         return False
+
+
+async def _check_next(deps: AnalysisDeps, settings: Settings, pause: RateLimitPause) -> bool:
+    try:
+        return await check_one(deps, settings, pause=pause)
+    except (SQLAlchemyError, OSError):
+        logger.exception("a rule check could not be finished or recorded; the recovery loop checks it again")
+        return False
+
+
+async def check_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitPause) -> bool:
+    async with SessionFactory() as db:
+        claimed = await _claim_check(db)
+        if claimed is None:
+            return False
+        check_id, attempts, claimed_at = claimed.id, claimed.attempts, claimed.started_at
+        metered = MeteredClient(deps.client)
+        try:
+            checking = run_check(db, claimed, metered, deps.prices)
+            await asyncio.wait_for(checking, timeout=settings.ai_job_timeout_seconds)
+        except asyncio.CancelledError:
+            await asyncio.shield(_hand_back_check(db, check_id))
+            raise
+        except Exception as error:
+            failure = classify_failure(error, check_id, attempts, settings, pause=pause)
+            await db.rollback()
+            spent = tuple(metered.spent) or spent_replies(error)
+            most = settings.ai_quota_refusals
+            ended = CheckFailure(failure.reason, failure.retry_in, failure.postpone_by, spent, most)
+            await fail_check(db, check_id, claimed_at, ended, deps.prices)
+            return True
+        pause.clear()
+        return True
+
+
+async def _claim_check(db: AsyncSession) -> AuditRuleCheck | None:
+    try:
+        return await claim_check(db)
+    except (DBAPIError, PoolTimeout, OSError) as error:
+        logger.warning("claiming the next rule check failed (%s); trying again on the next poll", type(error).__name__)
+        await db.rollback()
+        return None
+
+
+async def _hand_back_check(db: AsyncSession, check_id: str) -> None:
+    await db.close()
+    async with SessionFactory() as fresh:
+        await hand_back_check(fresh, check_id)
+    logger.info("rule check %s handed back to the queue on shutdown", check_id)
 
 
 def connections_needed(settings: Settings) -> int:

@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from app.ai.contracts import RuleQuestion
 from app.ai.prompts.audit_elements import REQUIRED_ELEMENTS
 from app.ai.prompts.outside_ai import OUTSIDE_AI_TASK
+from app.ai.prompts.ros_and_exam import ROS_AND_EXAM
+from app.ai.prompts.rule_questions import render_rule_questions
 from app.ai.prompts.targeting import SUGGESTED_TEXT_RULES, TARGETING_INSTRUCTION
 
-__all__ = ["AUDIT_TASK"]
+__all__ = ["AUDIT_TASK", "render_audit_task"]
 
 _FRAMEWORK = """
 You are a medical coding auditor conducting a comprehensive compliance review of this note.
@@ -201,20 +206,25 @@ _WORDS = """
 
 _OUTPUT = """
 # OUTPUT
-Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore
-and auditSummary.
+Return requiredElements, codingCompliance, cmsCDICompliance, riskAreas and findings arrays, overallComplianceScore,
+auditSummary, reviewOfSystems, examination and outsideAiTool.
 """
 
-AUDIT_TASK = (
-    _FRAMEWORK
-    + REQUIRED_ELEMENTS
-    + _CODING
+_AFTER_REQUIRED_ELEMENTS = (
+    _CODING
     + _STANDARDS
     + _RISKS
     + TARGETING_INSTRUCTION
     + _SCORE_AND_FINDINGS
     + SUGGESTED_TEXT_RULES
+    + OUTSIDE_AI_TASK
     + _WORDS
     + _OUTPUT
-    + OUTSIDE_AI_TASK
 )
+
+
+def render_audit_task(questions: Sequence[RuleQuestion]) -> str:
+    return _FRAMEWORK + REQUIRED_ELEMENTS + ROS_AND_EXAM + render_rule_questions(questions) + _AFTER_REQUIRED_ELEMENTS
+
+
+AUDIT_TASK = render_audit_task(())

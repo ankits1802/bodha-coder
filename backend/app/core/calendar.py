@@ -9,7 +9,6 @@ from app.core.errors import Invalid
 MAX_ZONE_NAME = 64
 MONTHS_PER_YEAR = 12
 DAYS_PER_WEEK = 7
-MONTH_PATTERN = re.compile(r"(\d{4})-(\d{2})")
 QUARTER_PATTERN = re.compile(r"(\d{4})-Q([1-4])")
 MONTHS_PER_QUARTER = 3
 QUARTERS_PER_YEAR = MONTHS_PER_YEAR // MONTHS_PER_QUARTER
@@ -35,9 +34,26 @@ def today_in(zone: ZoneInfo) -> date:
 
 
 def week_bounds(moment: datetime, zone: ZoneInfo) -> tuple[datetime, datetime]:
-    local_day = moment.astimezone(zone).date()
-    monday = local_day - timedelta(days=local_day.weekday())
+    monday = monday_of(moment.astimezone(zone).date())
     return day_bounds(monday, zone)[0], day_bounds(monday + timedelta(days=DAYS_PER_WEEK), zone)[0]
+
+
+def monday_of(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
+def monday_bounds(week: str) -> tuple[date, date]:
+    try:
+        monday = date.fromisoformat(week)
+    except ValueError as error:
+        raise Invalid(f"{week} is not a day (YYYY-MM-DD)") from error
+    if monday.isoformat() != week:
+        raise Invalid(f"{week} is not a day (YYYY-MM-DD)")
+    if monday != monday_of(monday):
+        raise Invalid(f"{week} is a {monday:%A}; a week starts on its Monday")
+    if monday > date.max - timedelta(days=DAYS_PER_WEEK):
+        raise Invalid(f"{week} ends past the last day the calendar holds")
+    return monday, monday + timedelta(days=DAYS_PER_WEEK)
 
 
 def shift_years(day: date, years: int) -> date:
@@ -71,17 +87,23 @@ def month_of(day: date) -> str:
     return f"{day.year:04d}-{day.month:02d}"
 
 
+def month_start(month: str) -> date:
+    year, _, number = month.partition("-")
+    try:
+        first = date(int(year), int(number), 1)
+    except (ValueError, OverflowError) as error:
+        raise Invalid(f"{month} is not a month (YYYY-MM)") from error
+    if month_of(first) != month:
+        raise Invalid(f"{month} is not a month (YYYY-MM)")
+    return first
+
+
 def month_bounds(month: str) -> tuple[date, date]:
-    found = MONTH_PATTERN.fullmatch(month)
-    if found is None:
-        raise Invalid(f"{month} is not a month (YYYY-MM)")
-    year, number = int(found.group(1)), int(found.group(2))
-    if year < 1 or not 1 <= number <= MONTHS_PER_YEAR:
-        raise Invalid(f"{month} is not a month (YYYY-MM)")
-    if year == MAXYEAR and number == MONTHS_PER_YEAR:
+    first = month_start(month)
+    if first.year == MAXYEAR and first.month == MONTHS_PER_YEAR:
         raise Invalid(f"{month} ends past the last day the calendar holds")
-    after = date(year + 1, 1, 1) if number == MONTHS_PER_YEAR else date(year, number + 1, 1)
-    return date(year, number, 1), after
+    after = date(first.year + 1, 1, 1) if first.month == MONTHS_PER_YEAR else date(first.year, first.month + 1, 1)
+    return first, after
 
 
 def quarter_of(day: date) -> str:

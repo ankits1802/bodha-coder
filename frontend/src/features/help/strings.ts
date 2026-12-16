@@ -20,7 +20,7 @@ export const HELP_TEXT = {
       title: "Upload notes",
       paragraphs: [
         "Drop visit notes (PDF or Word .docx) anywhere in Bodha, or choose them on Upload notes. Bodha reads page one of each file and fills in the provider, date of service, place, patient and, when it can tell, the payor.",
-        "When Google Drive is set up, choose Google Drive, sign in to Google, open the folder that holds the notes and select them; Bodha fetches them in your browser.",
+        "When Google Drive is set up, choose Connect Google Drive once and allow access. After that, Choose from Google Drive opens your Drive: select notes or whole folders and Bodha fetches them in your browser. A folder Google will not list asks you to open it and select its files.",
         "Check each file's details and billed codes, change anything that is wrong, choose a payor when you know it, then start reading. Bodha reads every note and places it in a list.",
         "A file named date - patient - billed CPT, such as 2026-11-25 - REYES MARISOL - 99215.pdf, also fills in the patient and the billed code.",
         "Notes can also arrive by email, from a watched folder or from your EHR once an admin sets these up in Practice setup.",
@@ -69,7 +69,7 @@ export const HELP_TEXT = {
       paragraphs: [
         "Bulk audit reads a provider's past charts and reports on them. Nothing is sent to the provider or billed.",
         "Choose New project, name it, pick the provider, the billed codes and the dates, then choose a folder or files, or select them in Google Drive. A folder of month folders is listed month by month; notes already uploaded or billed only outside the codes are left out. A note with no codes is read, then set aside if the code written in it is outside the codes.",
-        "Rules tells Bodha what to look for in this project: type or dictate it, choose Turn into rules, then approve the checks you want. A sentence Bodha cannot turn wholly into rules proposes none, so say it again more plainly. Approve a combined rule rather than its parts. Each approved rule shows under Flags with the notes it flags, and the notes it could not check, and Rule in Notes lists them.",
+        "Rules tells Bodha what to look for in this project: type or dictate it and choose Turn into rules. Bodha turns it into yes or no questions about each note, each one scoped to billed codes when you name them, and answers every approved question as it reads a note. Words Bodha cannot turn into a question propose nothing, so say them again more plainly. Each approved rule shows under Flags with the notes it flags and the notes it could not check, Rule in Notes lists them, and each note's Overview shows every rule under Rules with its answer.",
         "The project shows how many notes are read, the share at the right level, the notes billed higher and lower, the claims to revert as a Medicare national estimate, and coder agreement once you import coder levels.",
         "Open a note from the project's Notes or its Review panel to see it in note review. Decide the codes as for any note, then Confirm audit level records the audited level; the provider is never asked and no claim is made. Download report gives the project as a CSV file, and Close project ends it.",
       ],

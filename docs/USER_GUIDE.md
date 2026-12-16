@@ -165,6 +165,14 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   clears their repeat visit risks. **Copied text window** shows how far back Bodha looks for copied text:
   your longest window, at least 60 days and at most 180 (90 days out of the box). It changes for notes read or
   edited after you save; copied text risks already on a note keep the counts they were raised with.
+- **Rules** (admins): the practice's own rules for every bulk audit. Type or **Dictate** what Bodha should look
+  for and press **Turn into rules**: each rule is a yes or no question about the note, with the billed codes it is
+  limited to when you named them, or a missing required element. **Approve**, **Edit** or **Remove** each rule,
+  exactly as in a project ([Bulk audit](#bulk-audit)). Every approved rule is added, checked, to each new bulk audit
+  and to every open one; editing or removing it changes or removes it in open audits, and a closed audit keeps the
+  rules it closed with. While open audits are judged again with a change, the list says **Updating rule results**. A
+  question added to an open audit is not asked of the notes it has already read, so it shows how many of them are
+  not checked. Coders and compliance see the practice's rules in each audit but cannot change them here.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
@@ -280,7 +288,14 @@ in each colour and opens the queue on that colour's sample panel (compliance see
 
 ### Review queue
 
-- The queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
+- **Group by** picks how the queue is folded: **Visit month** (the default), **Visit week** or **Upload**. A month
+  is named "November 2026"; a week runs Monday to Sunday and is named by its days ("Nov 16 – 22, 2026", "Nov 30 – Dec
+  6, 2026", "Dec 28, 2026 – Jan 3, 2027"). Each month or week shows how many notes it holds, how many are ready,
+  still being read or could not be read, and the queue's title says how many notes are in how many months, weeks or
+  batches. The newest month or week is open and the others are folded; press one to open it, press the open one to
+  fold it. **Review this month** or **Review this week** opens the first note of it that is ready to review. The
+  **Batch** filter works under every grouping. The queue keeps your grouping the next time you open it.
+- Under **Upload** the queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
   day ("Casey's batch · 14 Dec", then "Casey's batch · 14 Dec · 2" for their second upload that day), and notes Bodha took in by itself make one batch a day for each way they came
   ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
   **Earlier notes**. Each batch's row shows how many notes it holds, how many are ready, still being read or
@@ -294,7 +309,8 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   estimated change under them.
 - A note that could not be read says **Couldn't read** and why ("timed out"); **Read again** sends it to be read
   again.
-- From a note, the link at the top of the note ("‹ Casey's batch · 14 Dec") takes you back to its batch.
+- From a note, the link at the top of the note takes you back to its place in the queue: its month ("‹ November
+  2026"), its week ("‹ Nov 23 – 29, 2026"), or under **Upload** its batch ("‹ Casey's batch · 14 Dec").
 - **Show notes** picks a list: **All**, **Ready to approve**, **Needs a coder**, **Questions to send**,
   **Waiting on provider** or **Compliance**, each with its count.
 - **Views**: your built-in view is **My work** (notes assigned to you). **Save view** keeps the current
@@ -384,11 +400,17 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   a billed code Bodha could not confirm and the visit code the note states when the claim bills another,
   saying how many wait), **Evidence in the note** (the
   quotes and the table of what the billed level needs against what the note shows) and a **Comment** box for
-  the note follow. **Audit readiness** closes the tab, open: the compliance score as a ring with the highest
+  the note follow. A note of a bulk audit project with approved rules then shows **Rules**: each rule with
+  **Flagged** (a red dot), **Not checked**, **Met** (a tick) or **Doesn't apply** (the visit is outside the rule's
+  billed codes), in that order, and under a rule the words of the note its answer rests on, with **Show in note**
+  to mark them in the note. A flagged rule is also listed under **Needs a decision**, after the items that hold
+  approval; it does not hold approval or mark a tab, and clicking it scrolls to **Rules**. **Audit readiness**
+  closes the tab, open: the compliance score as a ring with the highest
   audit risk, the **Required elements** ticked or crossed (with **ROS minimal · 0 systems** beside a review of
-  systems that names one system or none, **Exam: 2 systems** beside an exam of one or two systems, and
-  **cardiovascular is vitals only** beside a system examined by vital signs alone, when Bodha read them; a
-  section Bodha could not find gets no note), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
+  systems that covers one organ system or none, **ROS not by system** beside a fuller one not written system by
+  system, **Exam: 2 systems** beside an exam of one or two systems, **Exam is vitals only** beside an exam of vital
+  signs alone and **Exam not by system** beside a fuller exam not written system by system, as Gemini judged them
+  when it read the note; a section the note does not have gets nothing), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
   checks** and **CMS documentation** folded with how many pass. The visit level check is Bodha's own line, and
   audit wording never states a level other than Bodha's or says upcoding or downcoding (it says billed higher
   or billed lower). The same section is also its own **Audit readiness** tab, between CDI and To fix; old links open that tab.
@@ -655,9 +677,10 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
 
 1. **New project**: give it a **Name**, choose the **Provider**, the **Billed codes** (**Every visit**,
    **99310 only**, or **Other codes** with a list) and the dates of service (**From**, **To**).
-2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Google Drive**
-   when it is set up (open a Drive folder and select its notes; they are listed as the folder "Google Drive", as
-   described under [Uploading notes](#uploading-notes)). Each folder is
+2. **Choose folder** (a folder of month folders, such as `2025-01`, `2025-02`), **Choose files**, or **Choose from
+   Google Drive** when it is set up (pick Drive folders or notes; a folder's notes are listed under its own folders,
+   as with Choose folder, and notes picked one by one as the folder "Google Drive", as described under
+   [Uploading notes](#uploading-notes)). Each folder is
    listed with its notes and whether it is **Ready**; files too large to upload or that Bodha cannot read (for
    example password protected), files already uploaded to the project, the same visit as a note of the project,
    billed only outside the project's codes, or dated before 1 Jan 2023 (visit levels then followed the older E/M
@@ -673,27 +696,37 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    `2026/12`) keeps each month apart. Every file goes under the project's provider; changing the provider keeps the
    chosen files.
    **Rules** (on the form, or **Rules** on the project page) tells Bodha what to look for in this project's notes.
-   Type or **Dictate** what you are looking for ("Look for notes where the review of systems is minimal and the
-   cardiovascular exam is only vital signs") and press **Turn into rules**. Bodha turns it into checks from a fixed
-   list (a review of systems that names one system or none, fewer exam systems than a number, an exam of a system
-   that is only vital signs, billed codes, a missing required element, or several of these together), each shown
-   with your own sentence, and lists anything it cannot check with the reason ("A note doesn't record it in a way
-   Bodha can check"). A note whose review of systems or exam Bodha cannot find is never flagged by the first two;
-   a missing required element is the check for that. When Bodha cannot turn all of a sentence into rules it
-   proposes none of that sentence's rules and says so, so a rule never checks less than you asked; say it again
-   more plainly. Bodha reads 20 sentences at a time and lists the rest as not sent. Sending the same words again
-   within two minutes shows the rules already proposed instead of new copies, unless you removed one of them.
-   Dictation says why it stopped (a blocked microphone, no speech heard), and words past 2,000 characters are kept
-   in the box with a note to shorten them. **Approve** each rule you want, **Edit** its settings or **Remove** it;
-   while one of these runs the others are disabled. A rule that is a part of a combined rule reads **Part of a
-   combined rule**: approve the combined rule, which flags a note only when every part holds; editing a part changes
-   the combined rule too, and a part is removed only after its combined rule. Approved rules are checked on every
-   note as it is read; each one gets a card under **Flags** with how many notes it flags, and **Rule** in **Notes**
-   shows those notes. A rule of a missing element also says how many notes it could not check ("Not checked on 3
-   notes"), because the audit of that kind of note does not look for the element. A closed project shows its rules
-   but no longer changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
+   **Practice rules** come first: the practice's approved rules from **Settings**, **Setup**, **Rules**, each
+   with a checkbox, checked from the start, its billed codes, and how many notes it flags. Uncheck one to leave it
+   out of this audit only (it then flags nothing here), and check it again to bring it back; a practice rule is
+   changed only in Setup. When a practice rule changes, the project's notes are judged again in the background and the project says **Updating
+   rule results** until they are. With no practice rules an admin sees **Add practice rules**. **This audit's
+   rules** follow, the project's own:
+   Type or **Dictate** what you are looking for ("Look for system wise ROS and physical exam") and press **Turn
+   into rules**. Bodha turns it into yes or no questions about each note, phrased so that yes flags the note ("Is
+   the review of systems missing or not documented system by system?" and "Is the physical exam missing or not
+   documented system by system?"), or into a missing required element. Each question shows the billed codes it is
+   limited to when you named them ("Flag 99214 visits where the exam covers fewer than four systems" asks only of
+   visits billed 99214), and each rule shows your own words. Anything that needs records outside the note, such as
+   claims across visits, is listed with the reason "It needs records outside the note". When Bodha cannot turn some
+   of your words into rules it proposes none from those words and says so, so a rule never checks less than you
+   asked; say them again more plainly. Sending the same words again within two minutes shows the rules already
+   proposed instead of new copies, unless you removed one of them. Dictation says why it stopped (a blocked
+   microphone, no speech heard), and words past 2,000 characters are kept in the box with a note to shorten them.
+   **Approve** each rule you want, **Edit** its question and billed codes (or its element) or **Remove** it; while
+   one of these runs the others are disabled. Bodha answers every approved question as it reads a note, and quotes
+   the words its answer rests on. Each approved rule gets a card under **Flags** with how many notes it flags, and
+   **Rule** in **Notes** shows those notes. A rule also says how many notes it could not check ("Not checked on 3
+   notes"): a question not yet answered on a note, or an element the audit of that kind of note does not look for.
+   Combined rules and billed-code rules made before 16 December still show and are checked as before; the earlier
+   checks of the review of systems and the exam became questions. A closed project shows its rules but no longer
+   changes them. Pressing **Rules** on the form creates the project from it, so the files you chose
    stay, and the address moves to the project's **Upload more**, so leaving or reloading finds that project instead
    of making a second one.
+   Notes read before a question was approved or reworded have no answer to it yet. The Rules page then shows
+   **Check 1,240 read notes · about $12.40** at the top; nothing is asked until you press it. Bodha asks only those
+   notes, one small question set per note, after the notes waiting to be read, shows **Checking 312 of 1,240**
+   until it is done, and updates each note's flags as its answers come in. The cost is counted in model spend.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**)
    or leaves files out as billed outside the project's codes, **Upload complete** first shows how many notes are
@@ -723,7 +756,9 @@ and how many notes it holds. A project with such notes and none left to read sho
 **Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
 **Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
 of every visit, the provider's **99310 share** by month against the practice's. **Notes** shows the notes by
-outcome and billed code with the **CPT coded**, **Status** and **Audited level** (Bodha's level marked **not yet
+outcome and billed code, in folders by **Visit month** (the default) or **Visit week** under **Group by**; each folder
+says how many notes it holds and how many are billed higher and billed lower, the first one is open, and the filters
+apply to every folder. Each folder lists its notes with the **CPT coded**, **Status** and **Audited level** (Bodha's level marked **not yet
 audited** until someone confirms one); open a row for each table's required component (Table A, B and C),
 **Comments**, **Specific comments** and **Open in note review**. In note review an audit note says **Provider not
 contacted** and offers no **Ask for addendum**.
@@ -1029,16 +1064,22 @@ upload**) to be taken there with the files.
    files are added; Bodha turns a Word note into a PDF and keeps the original, which note review offers
    as **Original Word file**. An older `.doc`, a
    password-protected or a macro-enabled file is refused: save it as `.docx` or PDF.
-   When your practice has Google Drive set up, **Google Drive** sits beside **Choose files**: sign in to Google
-   in the window that opens, allow Bodha to open the files you pick, then open the folder that holds the notes
-   under **My Drive**, **Shared with me** or **Shared drives** and select them (several at once; a folder itself
-   cannot be picked, because Google gives Bodha only the files you select) and choose **Select**. Every file in a
-   folder is listed, and only PDF, Word and Google Docs files can be selected; the rest are greyed out. Bodha
-   fetches them in your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word
-   file, and adds them as if you had chosen them; files over the upload limit are skipped with the reason, and a
-   file Google would not give is named. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick
-   those files again. Cancelling changes nothing; if the Google Drive window does not appear, press **Google
-   Drive** again.
+   When your practice has Google Drive set up, **Connect Google Drive** sits beside **Choose files**. Press it once:
+   sign in to Google in the window that opens and allow Bodha to open the files you pick. Bodha remembers the
+   connection for you in this practice and shows **Connected as** your Google email, with **Disconnect** to end it.
+   From then on the button reads **Choose from Google Drive** and opens your Drive directly. Under **My Drive**,
+   **Shared with me** or **Shared drives**, select notes or whole folders (several at once) and choose **Select**.
+   Only PDF, Word and Google Docs files and folders can be selected; the rest are greyed out. A picked folder is read
+   with every folder inside it ("Listing 1,240 files…"), and each picked folder shows how many files it held, with
+   **Open folder** to go back into it. When Google will not list a folder, or lists nothing, it reads **Open the
+   folder and select its files**: press **Open folder** and select the notes inside it. Bodha fetches the notes in
+   your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word file, and adds them
+   as if you had chosen them; files over the upload limit are skipped with the reason, a Google Docs file over
+   Google's 10 MB export limit is named, and a file Google would not give is named. A long pick does not stop after
+   an hour. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick those
+   files again. **Connect Google Drive again.** means Google ended the connection (you removed Bodha's access in
+   your Google account, or did not use it for six months): connect again. Cancelling changes nothing; if the Google
+   window does not appear, allow pop-ups for this site and press the button again.
 2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. Gemini reads every page and the file name, and gives the exact words
    behind each value. Bodha keeps a value only after checking it:

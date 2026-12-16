@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider
 from app.adapters.dns_txt import TxtResolver
+from app.adapters.google_drive_auth import DriveAuthorizer
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.messenger import Messenger
 from app.adapters.object_store import ObjectStore
@@ -93,6 +94,10 @@ def outbound(request: Request) -> OutboundHttp:
     return request.app.state.outbound
 
 
+def drive_authorizer(request: Request) -> DriveAuthorizer:
+    return request.app.state.drive_auth
+
+
 def record_signer(request: Request) -> RecordSigner:
     return request.app.state.signer
 
@@ -121,6 +126,7 @@ BillingProviders = Annotated[dict[str, BillingProvider], Depends(billing_provide
 Sealer = Annotated[RecordSigner, Depends(record_signer)]
 Link = Annotated[FileLink, Depends(file_link)]
 Outbound = Annotated[OutboundHttp, Depends(outbound)]
+DriveAuth = Annotated[DriveAuthorizer, Depends(drive_authorizer)]
 Resolver = Annotated[TxtResolver, Depends(txt_resolver)]
 Metadata = Annotated[MetadataSource, Depends(metadata_source)]
 SigningTools = Annotated[SignatureTools, Depends(signature_tools)]

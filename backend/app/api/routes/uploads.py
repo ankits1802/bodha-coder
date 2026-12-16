@@ -39,6 +39,7 @@ from app.services import (
     uploads,
 )
 from app.services.batch_voids import RUN_KEY, UPLOAD_KEY, BatchKey
+from app.services.drive_connections import lasting_picker
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
@@ -80,7 +81,7 @@ async def limits(actor: Uploader) -> dict[str, int | str]:
 
 @router.get("/config/picker", response_model=PickerSetup)
 async def picker_config(actor: Uploader) -> dict[str, dict[str, str] | None]:
-    picker = get_settings().google_picker
+    picker = lasting_picker()
     return {"picker": asdict(picker) if picker else None}
 
 

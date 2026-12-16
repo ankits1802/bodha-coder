@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SameVisitNote } from "@/lib/api/types";
+import { flaggedRules, revealRules } from "../noteRules";
 import { blockers } from "../reviewTabs";
 import type { ReviewTabProps } from "../tabProps";
 import { AuditSection } from "./AuditSection";
@@ -10,6 +11,7 @@ import { DecisionNeeded } from "./DecisionNeeded";
 import { LevelScale } from "./LevelScale";
 import { EvidenceRow, NoteComment } from "./OverviewSections";
 import { OverviewHero } from "./OverviewHero";
+import { RulesSection } from "./RulesSection";
 import { SeparateVisitsDialog } from "./SameVisitItem";
 import { VisitWhy } from "./VisitWhy";
 
@@ -19,7 +21,14 @@ function OverviewDecisions(props: ReviewTabProps) {
   const canSeparate = permissions.approve || permissions.compliance;
   return (
     <>
-      <DecisionNeeded items={blockers(props.groups)} onOpen={props.onReveal} visits={detail.same_visits} onSeparate={canSeparate ? setSeparating : null} />
+      <DecisionNeeded
+        items={blockers(props.groups)}
+        onOpen={props.onReveal}
+        visits={detail.same_visits}
+        onSeparate={canSeparate ? setSeparating : null}
+        flags={flaggedRules(detail.rules)}
+        onFlag={revealRules}
+      />
       {separating ? <SeparateVisitsDialog noteId={detail.note.id} visit={separating} onClose={() => setSeparating(null)} onReplace={props.onReplace} /> : null}
     </>
   );
@@ -44,6 +53,7 @@ export function OverviewTab(props: ReviewTabProps) {
         ) : null}
       </div>
       <NoteComment />
+      <RulesSection rules={detail.rules} />
       <AuditSection detail={detail} groups={groups} />
     </div>
   );

@@ -16,5 +16,4 @@ patient details went to a service with no business associate agreement.
   dictation or ambient scribe, and whenever the signs are unclear. Never guess.
 - quote is the exact words of the note that show it most clearly, copied character for character, at most 120
   characters; empty when drafted is false.
-Return outsideAiTool with the other audit fields.
 """

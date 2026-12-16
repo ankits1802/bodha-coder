@@ -39,20 +39,20 @@ describe("a project's flags", () => {
 
   it("gives each approved rule a card with the notes it flags and the notes it could not check, and leaves proposed rules out", () => {
     const source = "Look for phone visits.";
-    const checked = { unchecked: 0, part_of: [] };
+    const checked = { unchecked: 0, part_of: [], practice_rule_id: null };
     const rules = [
-      { id: "r1", kind: "exam_systems_below" as const, params: { count: 3 }, source, status: "approved" as const, hits: 12, ...checked },
-      { id: "r2", kind: "ros_minimal" as const, params: {}, source, status: "proposed" as const, hits: 0, ...checked },
-      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [] },
+      { id: "r1", kind: "custom" as const, params: { question: "Does the physical exam cover fewer than three body systems?", codes: ["99214"] }, source, status: "approved" as const, hits: 12, ...checked },
+      { id: "r2", kind: "custom" as const, params: { question: "Is the review of systems missing or not documented system by system?", codes: [] }, source, status: "proposed" as const, hits: 0, ...checked },
+      { id: "r3", kind: "required_element_absent" as const, params: { element: "signature" as const }, source, status: "approved" as const, hits: 0, unchecked: 4, part_of: [], practice_rule_id: null },
     ];
     render(<ProjectFlags flags={FLAGS} rules={rules} />);
-    expect(screen.getByText("Exam covers fewer than 3 organ systems")).toBeInTheDocument();
+    expect(screen.getByText("Does the physical exam cover fewer than three body systems?")).toBeInTheDocument();
     expect(screen.getByText("12 notes")).toBeInTheDocument();
-    expect(screen.getByText("Physical examination · Systems < 3")).toBeInTheDocument();
+    expect(screen.getByText("Billed codes: 99214")).toBeInTheDocument();
     expect(screen.getByText("Required element · Signature absent · Not checked on 4 notes")).toBeInTheDocument();
     expect(screen.getByText("Signature is missing").querySelector("[aria-hidden='true']")).toHaveClass("bg-neutral");
-    expect(screen.getByText("Exam covers fewer than 3 organ systems").querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
-    expect(screen.queryByText("Review of systems names one system or none")).not.toBeInTheDocument();
+    expect(screen.getByText("Does the physical exam cover fewer than three body systems?").querySelector("[aria-hidden='true']")).toHaveClass("bg-warn");
+    expect(screen.queryByText("Is the review of systems missing or not documented system by system?")).not.toBeInTheDocument();
   });
 
   it("opens a flag as an accordion with a down chevron", async () => {

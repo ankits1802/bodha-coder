@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     yahoo_client_secret: SecretStr | None = None
     google_picker_api_key: SecretStr | None = None
     google_picker_app_id: str = ""
+    drive_token_encryption_key: str | None = None
+    google_drive_redirect_uri: str = ""
     bootstrap_hq_email: str | None = None
     bootstrap_hq_password: str | None = None
 
@@ -257,6 +259,13 @@ class Settings(BaseSettings):
         if not (client_id and api_key and self.google_picker_app_id):
             return None
         return GooglePicker(client_id, api_key, self.google_picker_app_id)
+
+    @property
+    def drive_redirect_uri(self) -> str:
+        if self.google_drive_redirect_uri.strip():
+            return self.google_drive_redirect_uri.strip()
+        parts = urlsplit(self.app_url)
+        return f"{parts.scheme}://{parts.netloc}"
 
     @property
     def can_send_texts(self) -> bool:

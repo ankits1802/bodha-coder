@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.api.bodies import QueueViewBody
+from app.api.folder_params import FolderDays
 from app.api.responses.base import ExactRoute, Lane
 from app.api.responses.work import (
     ComplianceList,
@@ -13,6 +14,7 @@ from app.api.responses.work import (
     LaneReason,
     LevelGroup,
     QueueBatch,
+    QueueFolders,
     QueuePage,
     QueueSort,
     QueueViews,
@@ -26,14 +28,24 @@ from app.core.deps import Actor, Db, require
 from app.core.plurals import counted
 from app.core.roles import APPROVERS, COMPLIANCE, NOTE_READERS, STAFF_ROLES
 from app.models import utcnow
-from app.services import audit_projects, provider_month, queue_batches, queue_views, today_figures, worklists
+from app.services import (
+    audit_projects,
+    provider_month,
+    queue_batches,
+    queue_folders,
+    queue_views,
+    today_figures,
+    worklists,
+)
 from app.services.audit_log import record_access
 from app.services.search import SEARCH_LIMIT, search_notes
+from app.services.visit_folders import MONTH, FolderKind
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, LANE_NAMES, QueueFilter
 
 router = APIRouter(tags=["work"], route_class=ExactRoute)
 ALL_LANES = "All lanes"
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
+BatchId = Annotated[str | None, Query(max_length=36)]
 
 
 def _listing_words(lane: str | None, project_id: str | None, count: int) -> str:
@@ -91,11 +103,12 @@ async def queue(
     db: Db,
     actor: Reader,
     wanted: Wanted,
-    batch: Annotated[str | None, Query(max_length=36)] = None,
+    days: FolderDays,
+    batch: BatchId = None,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     project = await audit_projects.project_to_review(db, actor, wanted.project_id) if wanted.project_id else None
-    query = worklists.queue_query(actor.practice_id, replace(wanted, batch=batch))
+    query = worklists.queue_query(actor.practice_id, replace(wanted, batch=batch, service_days=days))
     rows = await worklists.queue_rows(db, query, offset=offset)
     record_access(db, actor, "listed notes", detail=_listing_words(wanted.lane, wanted.project_id, len(rows)))
     await db.commit()
@@ -110,6 +123,15 @@ async def batches(db: Db, actor: Reader, wanted: Wanted) -> list[dict[str, Any]]
     if wanted.project_id:
         await audit_projects.project_to_review(db, actor, wanted.project_id)
     return await queue_batches.queue_batches(db, actor, wanted)
+
+
+@router.get("/notes/folders", response_model=QueueFolders)
+async def folders(
+    db: Db, actor: Reader, wanted: Wanted, batch: BatchId = None, by: FolderKind = MONTH
+) -> dict[str, Any]:
+    if wanted.project_id:
+        await audit_projects.project_to_review(db, actor, wanted.project_id)
+    return {"folders": await queue_folders.queue_folders(db, actor, replace(wanted, batch=batch), by)}
 
 
 @router.get("/queue-views", response_model=QueueViews)

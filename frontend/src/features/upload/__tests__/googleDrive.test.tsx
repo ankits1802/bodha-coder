@@ -1,12 +1,16 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mintDriveToken } from "@/lib/api/drive";
 import { reportError } from "@/lib/errorReports/client";
 import { ProjectFiles } from "../components/ProjectFiles";
+import { UPLOAD_TEXT } from "../strings";
 import { useGoogleDrive } from "../useGoogleDrive";
-import { DOCX, GOOGLE_DOC, MAX_FILE_MB, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
+import { DOCX, FOLDER, GOOGLE_DOC, MAX_FILE_MB, PDF, PICKER, TOKEN, bytes, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+import { serveDrive } from "./googleDriveServer";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/api/drive");
 
 const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
 const WORD_NOTE = "2026-10-06 - SYNTHETIC PATIENT - 99309";
@@ -18,6 +22,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.mocked(reportError).mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  serveDrive();
 });
 
 afterEach(() => {
@@ -26,7 +31,7 @@ afterEach(() => {
 });
 
 describe("Google Drive on the upload screen", () => {
-  it("asks Google for a drive.file token, opens the Picker on every file with only notes selectable, fetches each pick and hands the files on", async () => {
+  it("takes a token from the server, opens the Picker on files and folders with only notes and folders selectable, fetches each pick and hands the files on", async () => {
     const google = installGoogle({ picked: pickedDocs({ id: "pdf-1", name: NOTE, mimeType: PDF }, { id: "docx-1", name: WORD_NOTE, mimeType: DOCX }) });
     answerWith({ [DOWNLOAD_PDF]: () => bytes("%PDF-1.7 synthetic"), [DOWNLOAD_DOCX]: () => bytes("PK synthetic") });
     const onFiles = vi.fn();
@@ -40,9 +45,8 @@ describe("Google Drive on the upload screen", () => {
       [NOTE, PDF, 18, `Google Drive/${NOTE}`],
       [`${WORD_NOTE}.docx`, DOCX, 12, `Google Drive/${WORD_NOTE}.docx`],
     ]);
-    expect(google.tokenConfigs.map((config) => [config.client_id, config.scope, config.include_granted_scopes])).toEqual([
-      [PICKER.client_id, "https://www.googleapis.com/auth/drive.file", false],
-    ]);
+    expect(google.codeConfigs).toEqual([]);
+    expect(mintDriveToken).toHaveBeenCalledTimes(1);
     const builder = google.builders[0];
     if (!builder) throw new Error("the Picker was never built");
     expect(builder.calls).toEqual({
@@ -51,13 +55,13 @@ describe("Google Drive on the upload screen", () => {
       token: TOKEN,
       origin: window.location.origin,
       title: "Choose visit notes",
-      selectable: `${PDF},${DOCX},${GOOGLE_DOC}`,
+      selectable: `${PDF},${DOCX},${GOOGLE_DOC},${FOLDER}`,
     });
     expect(builder.features).toEqual(["multiselectEnabled"]);
     expect(builder.views.map((view) => view.calls)).toEqual([
-      { viewId: "all", mode: "list", label: "My Drive", parent: "root", includeFolders: true, selectFolder: false },
-      { viewId: "all", mode: "list", label: "Shared with me", ownedByMe: false },
-      { viewId: "all", mode: "list", label: "Shared drives", enableDrives: true, includeFolders: true, selectFolder: false },
+      { viewId: "all", mode: "list", label: "My Drive", parent: "root", includeFolders: true, selectFolder: true },
+      { viewId: "all", mode: "list", label: "Shared with me", ownedByMe: false, selectFolder: true },
+      { viewId: "all", mode: "list", label: "Shared drives", enableDrives: true, includeFolders: true, selectFolder: true },
     ]);
     expect(requestedUrls().sort()).toEqual([DOWNLOAD_DOCX, DOWNLOAD_PDF]);
     for (const [, init] of fetchMock.mock.calls) {
@@ -124,7 +128,8 @@ describe("Google Drive on the upload screen", () => {
 describe("Google Drive without its settings", () => {
   it("offers no Google Drive button on the upload screen or in a project's notes", () => {
     render(<Harness picker={null} onFiles={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Google Drive" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: UPLOAD_TEXT.drive.choose })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: UPLOAD_TEXT.drive.connect })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Choose files" })).toBeInTheDocument();
   });
 
@@ -134,7 +139,7 @@ describe("Google Drive without its settings", () => {
       return <ProjectFiles entries={[]} codes={null} onFiles={vi.fn()} drive={drive} />;
     }
     render(<Project />);
-    expect(screen.queryByRole("button", { name: "Google Drive" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: UPLOAD_TEXT.drive.choose })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Choose folder" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Choose files" })).toBeInTheDocument();
   });

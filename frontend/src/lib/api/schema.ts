@@ -143,6 +143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audits/{project_id}/notes/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["note_folders_api_audits__project_id__notes_folders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audits/{project_id}/report": {
         parameters: {
             query?: never;
@@ -191,6 +207,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audits/{project_id}/rules/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["progress_api_audits__project_id__rules_checks_get"];
+        put?: never;
+        post: operations["start_api_audits__project_id__rules_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/rules/checks/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimate_api_audits__project_id__rules_checks_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audits/{project_id}/rules/draft": {
         parameters: {
             query?: never;
@@ -233,6 +281,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["approve_api_audits__project_id__rules__rule_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/rules/{rule_id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exclude_api_audits__project_id__rules__rule_id__exclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audits/{project_id}/rules/{rule_id}/include": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["include_api_audits__project_id__rules__rule_id__include_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1097,6 +1177,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["verify_domain_link_api_domain_verifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_api_drive_connection_get"];
+        put?: never;
+        post: operations["connect_api_drive_connection_post"];
+        delete: operations["disconnect_api_drive_connection_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drive/connection/access-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["access_token_api_drive_connection_access_token_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2087,6 +2199,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["batches_api_notes_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["folders_api_notes_folders_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3593,6 +3721,70 @@ export interface paths {
         get?: never;
         put: operations["save_review_settings_api_practice_review_settings_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["practice_rules_api_practice_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/rules/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["draft_practice_rules_api_practice_rules_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["edit_practice_rule_api_practice_rules__rule_id__put"];
+        post?: never;
+        delete: operations["remove_practice_rule_api_practice_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/rules/{rule_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_practice_rule_api_practice_rules__rule_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5819,6 +6011,17 @@ export interface components {
             level_group: "level_correct" | "billed_lower";
             project_id?: string | null;
         };
+        DriveAccessView: {
+            access_token: string;
+            expires_in: number;
+        };
+        DriveConnectBody: {
+            code: string;
+        };
+        DriveConnectionView: {
+            connected: boolean;
+            email: string | null;
+        };
         EhrCheckStepView: {
             detail: string;
             passed: boolean;
@@ -5960,7 +6163,7 @@ export interface components {
             senders: components["schemas"]["IntakeSenderView"][];
         };
         ErrorResponse: {
-            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
+            error: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "invalid" | "rate_limited" | "server_error" | "unavailable" | "drive_consent_again" | "drive_not_connected" | "plan_ended" | "project_closed" | "sign_in_again" | "signature_required" | "sso_required";
             message: string;
         };
         EstimateLine: {
@@ -6077,10 +6280,11 @@ export interface components {
             units?: components["schemas"]["Rate"];
         };
         ExamMeasure: {
+            by_system: boolean;
             count: number;
             minimal: boolean;
             systems: string[];
-            vitals_only: string[];
+            vitals_only: boolean;
         };
         ExpectedClaim: {
             analysis_id: string;
@@ -6886,6 +7090,7 @@ export interface components {
             history: components["schemas"]["NoteHistory"];
             note: components["schemas"]["NoteHeader"];
             requests: components["schemas"]["AddendumRequestView"][];
+            rules: components["schemas"]["NoteRule"][];
             same_visits: components["schemas"]["SameVisitNote"][];
             sample: components["schemas"]["NoteSample"] | null;
             texts: components["schemas"]["NoteText"][];
@@ -6956,6 +7161,14 @@ export interface components {
             id: string;
             name: string;
             verdict: components["schemas"]["AuditVerdictView"] | null;
+        };
+        NoteRule: {
+            id: string;
+            kind: "custom" | "required_element_absent" | "billed_code_in" | "all_of";
+            params: components["schemas"]["RuleParams"];
+            quote: string | null;
+            source: string;
+            status: "flagged" | "not_checked" | "met" | "not_applicable";
         };
         NoteSample: {
             level_group: "level_correct" | "billed_lower";
@@ -7378,6 +7591,18 @@ export interface components {
             share: components["schemas"]["ProjectShare"] | null;
             threshold: number;
         };
+        ProjectFolder: {
+            billed_higher: number;
+            billed_lower: number;
+            end: string;
+            id: string;
+            level_correct: number;
+            start: string;
+            total: number;
+        };
+        ProjectFolders: {
+            folders: components["schemas"]["ProjectFolder"][];
+        };
         ProjectRef: {
             id: string;
             name: string;
@@ -7385,15 +7610,17 @@ export interface components {
         ProjectRule: {
             hits: number;
             id: string;
-            kind: "ros_minimal" | "exam_systems_below" | "exam_vitals_only" | "billed_code_in" | "required_element_absent" | "all_of";
+            kind: "custom" | "required_element_absent" | "billed_code_in" | "all_of";
             params: components["schemas"]["RuleParams"];
             part_of: string[];
+            practice_rule_id: string | null;
             source: string;
-            status: "proposed" | "approved" | "removed";
+            status: "proposed" | "approved" | "removed" | "excluded";
             unchecked: number;
         };
         ProjectRules: {
             approved: number;
+            pending: boolean;
             proposed: number;
             rules: components["schemas"]["ProjectRule"][];
         };
@@ -7662,6 +7889,19 @@ export interface components {
             total: number;
             uploaded_by_name: string | null;
             uploaded_on: string | null;
+        };
+        QueueFolder: {
+            end: string;
+            failed: number;
+            id: string;
+            next_note_id: string | null;
+            reading: number;
+            ready: number;
+            start: string;
+            total: number;
+        };
+        QueueFolders: {
+            folders: components["schemas"]["QueueFolder"][];
         };
         QueuePage: {
             all_total: number;
@@ -7942,6 +8182,7 @@ export interface components {
             sample_percent_lower: number;
         };
         RosMeasure: {
+            by_system: boolean;
             count: number;
             minimal: boolean;
             systems: string[];
@@ -7981,6 +8222,14 @@ export interface components {
             status: ("checking" | "approvable" | "approved" | "ended") | null;
             waiting: number;
         };
+        RuleCheckEstimate: {
+            cents: number | null;
+            notes: number;
+        };
+        RuleCheckProgress: {
+            done: number;
+            total: number;
+        };
         RuleDraft: {
             rules: components["schemas"]["ProjectRule"][];
             unmapped: components["schemas"]["UnmappedPart"][];
@@ -7990,17 +8239,15 @@ export interface components {
         };
         RuleParams: {
             codes?: string[] | null;
-            count?: number | null;
             element?: ("chief_complaint" | "history_of_present_illness" | "interval_history" | "review_of_systems" | "vital_signs" | "physical_examination" | "assessment" | "plan" | "medications" | "allergies" | "follow_up" | "signature") | null;
+            question?: string | null;
             rule_ids?: string[] | null;
-            systems?: ("constitutional" | "eyes" | "ent" | "neck" | "cardiovascular" | "respiratory" | "gastrointestinal" | "genitourinary" | "musculoskeletal" | "skin" | "neurological" | "psychiatric" | "hematologic/lymphatic" | "endocrine" | "allergic/immunologic")[] | null;
         };
         RuleParamsBody: {
             codes?: string[] | null;
-            count?: number | null;
             element?: string | null;
+            question?: string | null;
             rule_ids?: string[] | null;
-            systems?: string[] | null;
         };
         SameVisitNote: {
             file_name: string;
@@ -8435,7 +8682,7 @@ export interface components {
             scored: boolean;
         };
         UnmappedPart: {
-            reason: "not_recorded" | "outside_records" | "no_check" | "incomplete" | "not_sent";
+            reason: "outside_records" | "incomplete" | "not_sent" | "not_recorded" | "no_check";
             text: string;
         };
         UploadLimits: {
@@ -9094,10 +9341,11 @@ export interface operations {
     notes_api_audits__project_id__notes_get: {
         parameters: {
             query?: {
-                outcome?: string;
+                outcome?: "billed_higher" | "billed_lower" | "level_correct" | "all";
                 code?: string | null;
                 offset?: number;
                 rule?: string | null;
+                folder?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -9115,6 +9363,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditNotePage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    note_folders_api_audits__project_id__notes_folders_get: {
+        parameters: {
+            query?: {
+                outcome?: "billed_higher" | "billed_lower" | "level_correct" | "all";
+                code?: string | null;
+                rule?: string | null;
+                by?: "month" | "week";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectFolders"];
                 };
             };
             401: {
@@ -9280,6 +9588,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    progress_api_audits__project_id__rules_checks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCheckProgress"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_api_audits__project_id__rules_checks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCheckProgress"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    estimate_api_audits__project_id__rules_checks_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleCheckEstimate"];
                 };
             };
             401: {
@@ -9492,6 +9965,118 @@ export interface operations {
         };
     };
     approve_api_audits__project_id__rules__rule_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exclude_api_audits__project_id__rules__rule_id__exclude_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    include_api_audits__project_id__rules__rule_id__include_post: {
         parameters: {
             query?: never;
             header?: {
@@ -12251,6 +12836,198 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    status_api_drive_connection_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveConnectionView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connect_api_drive_connection_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveConnectBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveConnectionView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_api_drive_connection_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveConnectionView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    access_token_api_drive_connection_access_token_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAccessView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15711,6 +16488,7 @@ export interface operations {
                 long_wait?: boolean;
                 sort?: "due" | "impact";
                 project_id?: string | null;
+                folder?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -15904,6 +16682,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueBatch"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    folders_api_notes_folders_get: {
+        parameters: {
+            query?: {
+                batch?: string | null;
+                by?: "month" | "week";
+                lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+                reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+                search?: string | null;
+                provider_id?: string | null;
+                group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+                assigned?: string | null;
+                overdue?: boolean;
+                long_wait?: boolean;
+                sort?: "due" | "impact";
+                project_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueFolders"];
                 };
             };
             401: {
@@ -21723,6 +22567,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    practice_rules_api_practice_rules_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    draft_practice_rules_api_practice_rules_draft_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDraftBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDraft"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_practice_rule_api_practice_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleParamsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_practice_rule_api_practice_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_practice_rule_api_practice_rules__rule_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRules"];
                 };
             };
             401: {

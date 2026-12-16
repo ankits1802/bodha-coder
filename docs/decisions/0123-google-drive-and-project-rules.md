@@ -2,6 +2,9 @@
 
 Date: 2026-12-14
 
+The Google token and folder parts are superseded by [0132](0132-lasting-drive-connection-and-folders.md): the
+server now holds a sealed Drive grant and folders can be picked again.
+
 Context: on the call of 14 December Dr A K asked to start a bulk audit from a Google Drive folder ("The Google Picker
 opens on Drive; the coder opens the folder and selects its notes"), promised to the client for testing the next day,
 and to let coders tell Bodha what to look for in a project ("Project rules: to explore"). Bodha keeps PHI out of any

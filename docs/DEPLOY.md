@@ -134,7 +134,7 @@ repository runs the checks; the private origin releases.
 
 | Workflow | Repository | When | Does |
 |---|---|---|---|
-| `ci.yml` | `ankits1802/bodha-coder` | push to `main`, pull requests | the six jobs below |
+| `ci.yml` | `ankits1802/bodha-coder` | push to `main`, pull requests | the seven jobs below |
 | `codeql.yml` | `ankits1802/bodha-coder` | push to `main`, Mondays 04:17 UTC, by hand | CodeQL `security-extended` for Python, JavaScript and TypeScript, and the workflows |
 | `deploy.yml` | `CHARTMATE-APP/bodha-coder` | push to `main`, by hand | [Releases](#releases-migrations-first) |
 | `canary.yml` | `CHARTMATE-APP/bodha-coder` | 08:17 UTC nightly once `CANARY_ENABLED` is `true`, by hand | the read-only production walk ([OPERATIONS.md](OPERATIONS.md#production-canary)) |
@@ -145,6 +145,7 @@ flowchart LR
     push --> backend["backend on Postgres 17: requirements.lock matches pyproject.toml, ruff, openapi.json unchanged, alembic up and down, pytest"]
     push --> frontend["frontend: schema.ts unchanged, lint, typecheck, unit tests, next build"]
     push --> e2e["e2e: Postgres, moto, the API and worker on the demo model, next build and next start"]
+    push --> load["load: Postgres, moto, the API, a worker and a reader on the demo model; 10,000 notes uploaded, read and timed"]
     push --> images["images: both images build, imports, user ids, web smoke on a placeholder BACKEND_URL, compose config, k6 inspect"]
     push --> infra["infra: tofu fmt and validate for both stacks, bash -n release.sh"]
     e2e --> journeys["chromium: frontend/e2e/journeys, one day per role, axe on every page"]
@@ -156,7 +157,8 @@ flowchart LR
 
 The journeys, the sweep and the canary rehearsal are described in
 [ARCHITECTURE.md](ARCHITECTURE.md#browser-journeys-and-the-production-canary); a failed `e2e` run keeps
-traces, screenshots and the server logs for seven days.
+traces, screenshots and the server logs for seven days. The `load` job, its thresholds and its artifacts are
+described in [tools/load/README.md](../tools/load/README.md).
 
 ## AWS reference deployment
 
@@ -176,7 +178,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 |---|---|---|
 | Front door | CloudFront for `www.bodhaai.co` and `admin.bodhaai.co` (one ACM certificate, TLS 1.2 or later, HTTP/2 and 3), reaching an internal load balancer on port 80 through a VPC origin; `/_next/static/*` cached, every other path uncached with all viewer headers forwarded; `/api/*` to `api`, the rest to `web` | public load balancer with HTTPS and AWS WAF |
 | Network | two zones; tasks in public subnets with public IPs, inbound only from the load balancer; load balancer and database in private subnets; an S3 gateway endpoint; no NAT gateway, so outbound addresses change with each task | three zones, tasks in private subnets behind a NAT gateway per zone, interface endpoints |
-| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`, one task each on on-demand Fargate (`desired_counts`; the reader's from `reader_count`); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; no autoscaling | the sizes and autoscaling below, Service Connect |
+| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api` and `web` one task each on on-demand Fargate and `worker` one task on Fargate Spot (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts both reading services back on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
 | Database | RDS PostgreSQL 17 `db.t4g.micro`, single zone, gp3 20 GB growing to 200 GB, backups kept 35 days, TLS forced, query values kept out of the logs, deletion protection | Multi-AZ `db.m7g.large` |
 | Database roles | `bodha_app` is the master user, owns the schema and migrates; `api` and `worker` connect as `bodha_runtime` once `runtime_database = true` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)), and as `bodha_app` until then | a separate master user; `bodha_runtime` always |
 | Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending, `textract:DetectDocumentText` for scanned pages ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
@@ -184,7 +186,7 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 | Records | documents bucket `bodha-staging-documents-<account>` with versioning and Object Lock (governance, 2557 days); monthly database snapshots in the `bodha-staging-records` vault, locked to 2557 days; a CloudTrail trail with S3 data events into its own Object Lock bucket; log groups kept 2557 days | the same, plus a copy in a separate backup account |
 | Email | SES domain identity `bodhaai.co` (Easy DKIM, MAIL FROM `mail.bodhaai.co`), sender `no-reply@bodhaai.co`; email intake on `intake.bodhaai.co` ([infra/tofu/README.md](../infra/tofu/README.md#email-intake)) | the same |
 | Texts | off (`SMS_TRANSPORT=outbox`) until `sms_origination_number` is set | SNS with a registered number |
-| Watching | a Route 53 HTTPS health check of `/api/health/ready` from three regions; alarms to one SNS topic that emails `alert_email`: API 5xx above 10 in five minutes, unhealthy targets per target group, worker metrics missing, reader down (no CPU sample from the reader for 10 minutes, while `reader_count` is above 0), queue stuck (queued with nothing running), database CPU above 80%, connections above 80% of `database_max_connections` and free storage under 4 GiB, site down; a CloudWatch dashboard; a monthly budget with alerts at 80% and 100% | the alarm table below |
+| Watching | a Route 53 HTTPS health check of `/api/health/ready` from three regions; alarms to one SNS topic that emails `alert_email`: API 5xx above 10 in five minutes, unhealthy targets per target group, worker metrics missing, queue stuck (queued with nothing running), database CPU above 80%, connections above 80% of `database_max_connections` and free storage under 4 GiB, site down; a CloudWatch dashboard; a monthly budget with alerts at 80% and 100% | the alarm table below |
 | Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP, through the `bodha-staging-deploy` role (GitHub OIDC, the `production` environment) | Releases, below |
 
 ### Agreements
@@ -295,6 +297,8 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `APP_URL=https://www.bodhaai.co`, `ADMIN_URL=https://admin.bodhaai.co`, `COOKIE_SECURE=true`, `APP_ENVIRONMENT=production` | yes | yes | | plain |
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `YAHOO_CLIENT_ID` | yes | | | plain |
 | `GOOGLE_PICKER_APP_ID` (the Cloud project number; tfvar `google_picker_app_id`, empty leaves Google Drive off) and `GOOGLE_PICKER_API_KEY` (secret `bodha/staging/google-picker-api-key`, made by hand; [OPERATIONS](OPERATIONS.md#google-drive-set-up-the-picker)) | yes | | | plain, secret |
+| `DRIVE_TOKEN_ENCRYPTION_KEY` (Fernet keys, comma-separated for rotation, that seal each person's Google Drive refresh token; empty, or no `GOOGLE_CLIENT_SECRET`, leaves Google Drive off, [0132](decisions/0132-lasting-drive-connection-and-folders.md)) | yes | | | secret |
+| `GOOGLE_DRIVE_REDIRECT_URI` (optional; the code exchange's `redirect_uri`, default the scheme and host of `APP_URL`; `postmessage` if Google answers `redirect_uri_mismatch`) | yes | | | plain |
 | `SELF_SIGNUP_ENABLED`, `TRIAL_DAYS`, `TRIAL_SEATS`, `TERMS_URL`, `BAA_URL`, `PRIVACY_URL`, `AGREEMENT_VERSION` | yes | | | plain |
 | `S3_BUCKET`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION=` (empty) | yes | yes | | plain |
 | `SIGNING_KEY_ID` (the ARN of the `ECC_NIST_P256` `SIGN_VERIFY` KMS key that seals signed records) | yes | | | plain |
@@ -509,9 +513,12 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
 
    While it is above 0, wait for the next worker run (every five minutes) and count again; a count that does
    not fall means sends are failing (`a chart read was not reported yet` in `/bodha-staging/worker`). At 0,
-   stop the worker and the reader so the old release reads, records and sends nothing more:
+   stop the reader's scaling, the worker and the reader so the old release reads, records and sends nothing more:
 
    ```
+   aws application-autoscaling register-scalable-target --service-namespace ecs \
+     --scalable-dimension ecs:service:DesiredCount --resource-id service/bodha-staging/reader \
+     --suspended-state DynamicScalingInSuspended=true,DynamicScalingOutSuspended=true,ScheduledScalingSuspended=true
    aws ecs update-service --cluster bodha-staging --service worker --desired-count 0
    aws ecs update-service --cluster bodha-staging --service reader --desired-count 0
    aws ecs wait services-stable --cluster bodha-staging --services worker reader
@@ -546,13 +553,15 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
    what is left and moves the key on the first run that holds none. Then run it once more without `--apply`:
    every subscription reads "nothing to move" and the lookup key names the 50 cent price. No price id goes into
    settings or `tfvars`; the app finds the new price by its lookup key.
-5. **Start the worker and the reader** at their usual one task each (`desired_counts` in
-   `infra/tofu/envs/production/main.tf`):
+5. **Start the worker** at its usual one task (`desired_counts` in `infra/tofu/envs/production/main.tf`) and resume
+   the reader's scaling:
 
    ```
    aws ecs update-service --cluster bodha-staging --service worker --desired-count 1
-   aws ecs update-service --cluster bodha-staging --service reader --desired-count 1
-   aws ecs wait services-stable --cluster bodha-staging --services worker reader
+   aws ecs wait services-stable --cluster bodha-staging --services worker
+   aws application-autoscaling register-scalable-target --service-namespace ecs \
+     --scalable-dimension ecs:service:DesiredCount --resource-id service/bodha-staging/reader \
+     --suspended-state DynamicScalingInSuspended=false,DynamicScalingOutSuspended=false,ScheduledScalingSuspended=false
    ```
 
    Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`,
@@ -644,7 +653,9 @@ each charge; Bodha sends no invoice of its own yet.
   5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its jobs: two shared
   job slots of two connections, and evaluation, queue metrics and stale read recovery with one each. No read holds one while the model reads. Production's `db.t4g.micro` has about 80
   (`SHOW max_connections`), about 75 after the administrators' reserve. The built stack holds at most 54
-  (15 + 23 + 16), and 69 during a release while two api tasks overlap. The reference fleet at its maximum size (six
+  (15 + 23 + 16), and 69 during a release while two api tasks overlap. `reader_max` refuses more readers than
+  fit: 30 + 23 + 16 a reader, one break-glass session and the 5 reserves must stay within `database_max_connections`,
+  so 79 or 80 allows one. The reference fleet at its maximum size (six
   api tasks, a worker and four readers at 16 reads) holds 90 + 23 + 64 = 177, which needs `max_connections` of
   about 200: `db.m7g.large` has far more. Never add a reader task to `db.t4g.micro`.
 
@@ -716,6 +727,7 @@ generated ones are written once during apply and never appear in a plan or the s
 | `mfa-encryption-key` | `MFA_ENCRYPTION_KEY` (generated) | api |
 | `clearinghouse-encryption-key` | `CLEARINGHOUSE_ENCRYPTION_KEY` (generated) | api, worker |
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
+| `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (generated) | api, once `google_picker_app_id` is set |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
 | `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
 | `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
@@ -743,8 +755,10 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
   `/aws/lambda/bodha-staging-ses-intake`, kept seven years (2557 days); the reference also encrypts them
   with KMS. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
   period (7 to 10 years) and hash-chained.
-- CloudTrail records management events for the account, and data events for the documents bucket, to a
-  separate locked log bucket kept seven years.
+- CloudTrail records management events for the account except KMS calls, and data events for the documents
+  bucket, to a separate locked log bucket kept seven years. KMS calls are left out because the account's
+  other trail, `chartmate-audit`, already records every management event, KMS included; a second copy is
+  billed per event and cost about $32 a month, almost all of it another application's KMS decrypts.
 - Metric filters: `{ $.logger = "bodha.access" && $.status >= 500 }` on the API group and
   `{ $.level = "ERROR" }` on the worker and reader groups.
 - Alarms, all to one SNS topic for the on-call rota (alarm text names metrics, never data):
@@ -782,9 +796,28 @@ it and the browser never receives it.
 
 ### Reader autoscaling
 
-OpenTofu runs one worker task and one reader task without autoscaling today ([0111](decisions/0111-parallel-reading.md)).
-In the reference, keep the `worker` at one task and scale the `reader` service with target tracking on queued
-analyses per running reader task (it needs Container Insights on):
+Built today ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)): the worker always runs and reads 16 notes
+at once; the reader runs only while notes wait. Application Auto Scaling holds the `reader` service between 0 and
+`reader_max` tasks with two step policies on the worker's `BodhaCoder` queue metrics (published every minute; Container
+Insights stays off):
+
+| Alarm | Condition | Policy |
+|---|---|---|
+| `bodha-staging-reader-wanted` | `QueuedAnalyses` above 0 for two one-minute periods: the worker's 16 reads are full and notes wait | one more reader, at most every 5 minutes, up to `reader_max` |
+| `bodha-staging-reader-idle` | `QueuedAnalyses + RunningAnalyses` at 0 for 15 one-minute periods | no reader, at most every 10 minutes |
+
+Missing data counts as neither, so readers neither start nor stop while the worker is not reporting. The reader
+stops only when nothing is queued or being read anywhere, so a scale-in never cuts off a paid model call; a read it
+does catch is handed back on SIGTERM and the worker reads it. A new reader on Fargate Spot starts in about a minute.
+`reader_max = 0` removes the scaling (the reader then keeps whatever count it has).
+
+The worker and the reader run on Fargate Spot (`spot_reading`, default true). Spot gives a task SIGTERM and two
+minutes; `stopTimeout` is 120 seconds, and a stopped task hands its reads back at once. ECS does not fall back to
+on-demand when Spot has no capacity: if the worker cannot start (service events show it), apply with
+`spot_reading = false`.
+
+In the reference fleet, with Container Insights on, the reader can instead scale with target tracking on queued
+analyses per running reader task:
 
 ```json
 {
@@ -848,7 +881,8 @@ flowchart TD
    (OpenTofu creates it); without it the release stops here, before the migrations, and changes nothing.
 5. It runs `migrate` as a one-off Fargate task in the task subnets with the worker's security group, waits
    for it to stop and reads its exit code. Anything but `0` stops the release before a service changes.
-6. It updates `api`, `worker`, `reader` and `web` to the new revisions, leaving their task counts as they are,
+6. It updates `api`, `worker`, `reader` and `web` to the new revisions, leaving their task counts as they are (the
+   reader's, 0 or more, is the autoscaler's),
    and waits for `aws ecs wait services-stable`; the deployment circuit breaker rolls back a revision whose
    tasks cannot start. The worker and the reader stop their old task before starting the new one.
 7. `curl -fsS https://www.bodhaai.co/api/health/ready` confirms readiness; the Route 53 health check
@@ -859,7 +893,8 @@ release back: add columns and tables first, remove them a release later. Roll ba
 the previous task definition revisions; the schema is never downgraded automatically. Never roll the worker
 back by releasing a commit from before [0111](decisions/0111-parallel-reading.md): `release.sh` would put
 that code on today's task definition, with `AI_WORKERS=16`, and that code holds a connection through every
-model call. Set `reader_count = 0` and apply first, then redeploy the worker's earlier revision. The first HQ
+model call. Set `reader_max = 0` and apply first, set the reader's count to 0 (`aws ecs update-service --cluster
+bodha-staging --service reader --desired-count 0`), then redeploy the worker's earlier revision. The first HQ
 account is created once with the same image and `python -m app.scripts.bootstrap_hq` as a one-off
 task reading `bootstrap-hq`; further HQ owners are invited with `python -m app.scripts.invite_hq` or on
 `/hq/team`. Migration 0010 gives `user_identities.realm` the default `practice` so the release before it
@@ -873,23 +908,28 @@ after it drops the trigger and both columns
 
 A migration that changes what the reading loops or the scheduled jobs touch runs with both reading services
 stopped, at a quiet hour; notes uploaded meanwhile wait in the queue. Never apply OpenTofu while they are stopped:
-apply sets each back to its count (`desired_counts`).
+apply sets the worker back to its count (`desired_counts`) and may resume the reader's scaling.
 
-1. Stop the worker and the reader:
+1. Stop the reader's scaling, then the worker and the reader (otherwise the waiting notes start a reader again):
 
    ```
+   aws application-autoscaling register-scalable-target --service-namespace ecs \
+     --scalable-dimension ecs:service:DesiredCount --resource-id service/bodha-staging/reader \
+     --suspended-state DynamicScalingInSuspended=true,DynamicScalingOutSuspended=true,ScheduledScalingSuspended=true
    aws ecs update-service --cluster bodha-staging --service worker --desired-count 0
    aws ecs update-service --cluster bodha-staging --service reader --desired-count 0
    aws ecs wait services-stable --cluster bodha-staging --services worker reader
    ```
 
 2. Release as usual. `release.sh` updates both services without touching their counts, so they stay at 0.
-3. Start both again:
+3. Start the worker and resume the reader's scaling; the reader starts once notes have waited two minutes:
 
    ```
    aws ecs update-service --cluster bodha-staging --service worker --desired-count 1
-   aws ecs update-service --cluster bodha-staging --service reader --desired-count 1
-   aws ecs wait services-stable --cluster bodha-staging --services worker reader
+   aws ecs wait services-stable --cluster bodha-staging --services worker
+   aws application-autoscaling register-scalable-target --service-namespace ecs \
+     --scalable-dimension ecs:service:DesiredCount --resource-id service/bodha-staging/reader \
+     --suspended-state DynamicScalingInSuspended=false,DynamicScalingOutSuspended=false,ScheduledScalingSuspended=false
    ```
 
 Only the worker sends charts and mail, but the reader reads and records chart usage like the worker, so a

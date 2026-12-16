@@ -1,5 +1,18 @@
 import { request, requestNothing } from "./client";
-import type { ComplianceList, FlaggedNotes, QueueBatch, QueuePage, QueueQuery, QueueViewBody, QueueViews, SavedView, TodayFigures, TodaySummary } from "./types";
+import type {
+  ComplianceList,
+  FlaggedNotes,
+  QueueBatch,
+  QueueFolderQuery,
+  QueueFolders,
+  QueuePage,
+  QueueQuery,
+  QueueViewBody,
+  QueueViews,
+  SavedView,
+  TodayFigures,
+  TodaySummary,
+} from "./types";
 
 export function getToday(): Promise<TodaySummary> {
   return request<TodaySummary>("/api/today");
@@ -15,6 +28,10 @@ export function getQueue(query: QueueQuery): Promise<QueuePage> {
 
 export function getQueueBatches(query: Omit<QueueQuery, "batch" | "offset">): Promise<QueueBatch[]> {
   return request<QueueBatch[]>("/api/notes/batches", { query: { ...query } });
+}
+
+export function getQueueFolders(query: QueueFolderQuery): Promise<QueueFolders> {
+  return request<QueueFolders>("/api/notes/folders", { query: { ...query } });
 }
 
 export function getCompliance(): Promise<ComplianceList> {

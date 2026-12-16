@@ -2,7 +2,7 @@ from typing import Literal
 
 from app.api.responses.base import NoteStatus, View
 from app.api.responses.rounds import SampledGroup
-from app.api.responses.work import GroupCounts, LaneCounts, ProjectRef
+from app.api.responses.work import GroupCounts, LaneCounts, ProjectRef, VisitFolder
 from app.models.quality import AUDIT_PROJECT_STATUSES, AUDIT_VERDICT_REASONS
 from app.models.review_rounds import LEVEL_GROUPS, ROUND_STATUSES
 from app.services.audit_notes import CHECKLIST_MARKS, LEVEL_ELEMENTS, MISSING_MODIFIER
@@ -26,6 +26,8 @@ __all__ = [
     "NoteVisit",
     "PatientSeenOften",
     "ProjectFlags",
+    "ProjectFolder",
+    "ProjectFolders",
     "ProjectShare",
     "ProviderShare",
     "ReadFailure",
@@ -184,6 +186,17 @@ class AuditNotePage(View):
     total: int
     offset: int
     page_size: int
+
+
+class ProjectFolder(VisitFolder):
+    total: int
+    billed_higher: int
+    billed_lower: int
+    level_correct: int
+
+
+class ProjectFolders(View):
+    folders: list[ProjectFolder]
 
 
 class CoderImport(View):

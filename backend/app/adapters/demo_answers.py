@@ -312,6 +312,7 @@ def _audit(request: DemoRequest) -> dict[str, Any]:
         "overallComplianceScore": 58 if risky else 94,
         "auditSummary": "Critical audit risk in the plan." if risky else "No audit risk found.",
         "findings": [FOLLOW_UP_FINDING] if request.outcome == FIXING_OUTCOME else [],
+        "outsideAiTool": {"drafted": False, "quote": ""},
     }
 
 

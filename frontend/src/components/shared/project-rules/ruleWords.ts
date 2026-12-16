@@ -1,26 +1,20 @@
-import type { ExamSystem, ProjectRule } from "@/lib/api/types";
+import type { ProjectRule, RuleParams } from "@/lib/api/types";
 import { RULE_TEXT } from "./strings";
 
 const words = RULE_TEXT;
 
-function systemNames(systems: readonly ExamSystem[]): string[] {
-  return systems.map((system) => words.systems[system]);
-}
+type DescribedRule = Pick<ProjectRule, "kind" | "params">;
 
 function inWords(names: readonly string[]): string {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
 }
 
-export function ruleTitle(rule: ProjectRule): string {
+export function ruleTitle(rule: DescribedRule): string {
   const { params } = rule;
   switch (rule.kind) {
-    case "ros_minimal":
-      return words.kinds.ros_minimal;
-    case "exam_systems_below":
-      return words.kinds.exam_systems_below(params.count ?? 0);
-    case "exam_vitals_only":
-      return words.kinds.exam_vitals_only(inWords(systemNames(params.systems ?? [])));
+    case "custom":
+      return params.question ?? "";
     case "billed_code_in":
       return words.kinds.billed_code_in(inWords(params.codes ?? []));
     case "required_element_absent":
@@ -33,12 +27,8 @@ export function ruleTitle(rule: ProjectRule): string {
 export function ruleChips(rule: ProjectRule, others: readonly ProjectRule[]): string[] {
   const { params } = rule;
   switch (rule.kind) {
-    case "ros_minimal":
-      return [words.chips.ros, words.chips.rosShort];
-    case "exam_systems_below":
-      return [words.chips.exam, words.chips.below(params.count ?? 0)];
-    case "exam_vitals_only":
-      return [words.chips.exam, ...systemNames(params.systems ?? []).map(words.chips.vitalsOnly)];
+    case "custom":
+      return params.codes && params.codes.length > 0 ? [words.chips.billed(params.codes.join(", "))] : [];
     case "billed_code_in":
       return [words.chips.billed((params.codes ?? []).join(", "))];
     case "required_element_absent":
@@ -49,5 +39,16 @@ export function ruleChips(rule: ProjectRule, others: readonly ProjectRule[]): st
 }
 
 export function editable(rule: ProjectRule): boolean {
-  return rule.kind !== "ros_minimal" && rule.kind !== "all_of";
+  return rule.kind !== "all_of";
+}
+
+export function codeList(text: string): string[] {
+  const listed = text.split(",").flatMap((piece) => piece.split(" "));
+  return [...new Set(listed.map((code) => code.trim().toUpperCase()).filter((code) => code.length > 0))];
+}
+
+export function savedParams(rule: ProjectRule, params: RuleParams, codes: string): RuleParams {
+  if (rule.kind === "billed_code_in") return { codes: codeList(codes) };
+  if (rule.kind === "custom") return { question: params.question ?? "", codes: codeList(codes) };
+  return params;
 }

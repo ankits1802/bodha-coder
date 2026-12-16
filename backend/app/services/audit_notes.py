@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, Subquery, and_, func, select
@@ -20,6 +21,7 @@ from app.services.estimates import money
 from app.services.finding import VISIT_KIND
 from app.services.level_card import ABSENT, NOT_REQUIRED, PRESENT
 from app.services.level_tables import NOT_MENTIONED, YES
+from app.services.visit_folders import DayRange, FolderKind, folder_key, folder_view, in_days
 
 __all__ = [
     "ALL_OUTCOMES",
@@ -30,6 +32,7 @@ __all__ = [
     "NOTES_PAGE",
     "NoteChoice",
     "note_outcome",
+    "project_folders",
     "project_notes",
     "visit_whys",
     "why_view",
@@ -52,6 +55,7 @@ class NoteChoice:
     code: str | None = None
     offset: int = 0
     rule: str | None = None
+    folder: DayRange | None = None
 
 
 async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice: NoteChoice) -> dict[str, Any]:
@@ -66,6 +70,17 @@ async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice:
         "offset": choice.offset,
         "page_size": NOTES_PAGE,
     }
+
+
+async def project_folders(
+    db: AsyncSession, actor: Actor, project_id: str, choice: NoteChoice, by: FolderKind
+) -> list[dict[str, Any]]:
+    project = await project_for(db, actor, project_id)
+    rows = _chosen(project, choice).subquery()
+    folder = folder_key(rows.c.service_date, by)
+    outcomes = (func.count().filter(and_(rows.c.read, rows.c.outcome == group)) for group in OUTCOME_GROUPS.values())
+    found = await db.execute(select(folder, func.count(), *outcomes).group_by(folder).order_by(folder.desc()))
+    return [_folder_row(start, by, figures) for start, *figures in found.tuples()]
 
 
 def why_view(reasoning: str, detail: dict[str, Any]) -> dict[str, Any]:
@@ -116,7 +131,8 @@ async def _page(db: AsyncSession, chosen: Subquery, offset: int) -> tuple[list[A
 
 
 def _chosen(project: AuditProject, choice: NoteChoice) -> Select[tuple[object, ...]]:
-    rows = audit_rows(Note.project_id == project.id).subquery()
+    days = () if choice.folder is None else (in_days(Note.service_date, choice.folder),)
+    rows = audit_rows(Note.project_id == project.id, *days).subquery()
     conditions: list[ColumnElement[bool]] = []
     group = OUTCOME_GROUPS.get(choice.outcome)
     if group is not None:
@@ -129,6 +145,11 @@ def _chosen(project: AuditProject, choice: NoteChoice) -> Select[tuple[object, .
         )
         conditions.append(rows.c.note_id.in_(hits))
     return select(rows).where(*conditions)
+
+
+def _folder_row(start: date, by: FolderKind, figures: Sequence[int]) -> dict[str, Any]:
+    total, *outcomes = figures
+    return {**folder_view(start, by), "total": total, **dict(zip(OUTCOME_GROUPS, outcomes, strict=True))}
 
 
 def _row(visit: AuditVisit, why: dict[str, Any] | None) -> dict[str, Any]:

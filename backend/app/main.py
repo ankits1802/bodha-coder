@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from app.adapters.billing_providers import build_billing_providers
 from app.adapters.dns_txt import DnsTxtResolver
 from app.adapters.file_readers import build_file_reader
+from app.adapters.google_drive_auth import build_drive_authorizer
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.image_models import build_image_model
 from app.adapters.messenger import build_messenger
@@ -52,6 +53,7 @@ from app.api.routes.claims import router as claims_router
 from app.api.routes.clearinghouse import router as clearinghouse_router
 from app.api.routes.defensibility import router as defensibility_router
 from app.api.routes.domains import router as domains_router
+from app.api.routes.drive import router as drive_router
 from app.api.routes.ehr_connection import router as ehr_connection_router
 from app.api.routes.email_intake import router as email_intake_router
 from app.api.routes.expenditure import router as expenditure_router
@@ -64,6 +66,7 @@ from app.api.routes.query_governance import router as query_governance_router
 from app.api.routes.remittances import router as remittances_router
 from app.api.routes.repeat_visits import router as repeat_visits_router
 from app.api.routes.review_records import router as review_records_router
+from app.api.routes.rule_check_runs import router as rule_check_runs_router
 from app.api.routes.saml import router as saml_router
 from app.api.routes.sso import router as sso_router
 from app.api.routes.usage import router as usage_router
@@ -96,6 +99,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.metadata_source = HttpsMetadataSource()
     app.state.file_link = ParamikoLink(timeout_seconds=settings.clearinghouse_timeout_seconds)
     app.state.outbound = OutboundHttp()
+    app.state.drive_auth = build_drive_authorizer(settings)
     yield
     await app.state.image_model.aclose()
     await app.state.text_model.aclose()
@@ -134,6 +138,7 @@ app.include_router(defensibility_router, prefix="/api")
 app.include_router(quality_router, prefix="/api")
 app.include_router(blind_review_router, prefix="/api")
 app.include_router(remittances_router, prefix="/api")
+app.include_router(rule_check_runs_router, prefix="/api")
 app.include_router(intake_router, prefix="/api")
 app.include_router(email_intake_router, prefix="/api")
 app.include_router(ehr_connection_router, prefix="/api")
@@ -152,6 +157,7 @@ app.include_router(sso_router, prefix="/api")
 app.include_router(repeat_visits_router, prefix="/api")
 app.include_router(audits_router, prefix="/api")
 app.include_router(audit_rules_router, prefix="/api")
+app.include_router(drive_router, prefix="/api")
 
 
 @app.exception_handler(AppError)

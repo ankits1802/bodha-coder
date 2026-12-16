@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from pydantic import BaseModel, Field, ValidationError
+
+from app.ai.audit import AuditChecklistOutput, AuditWithRuleChecks, RuleCheck
+from app.ai.contracts import ModelClient, ModelReply, ReviewInputs, RuleQuestion
+from app.ai.errors import ModelUnavailable
+from app.ai.json_text import parse_json_loose
+from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
+from app.ai.prompts.rule_questions import render_rule_check_prompt
+from app.ai.schema import gemini_schema
+from app.codes.project_rules import ANSWERS, NOT_APPLICABLE
+from app.core.quotes import NoteQuotes
+
+__all__ = [
+    "ANSWERS",
+    "NOT_APPLICABLE",
+    "RULE_CHECK_PROMPT_VERSION",
+    "RuleCheckAnswer",
+    "RuleCheckOutcome",
+    "ask_rule_checks",
+    "audit_answer_type",
+    "verified_rule_checks",
+    "with_verified_rule_checks",
+]
+
+RULE_CHECK_PROMPT_VERSION = "2026.12.1"
+UNREADABLE_ANSWER = "The model's answer to the rule questions could not be read."
+
+
+class RuleCheckAnswer(BaseModel):
+    ruleChecks: list[RuleCheck] = Field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class RuleCheckOutcome:
+    checks: tuple[RuleCheck, ...]
+    reply: ModelReply
+    prompt_version: str
+    prompt_sha256: str
+
+
+def audit_answer_type(inputs: ReviewInputs) -> type[AuditChecklistOutput]:
+    return AuditWithRuleChecks if inputs.rule_questions else AuditChecklistOutput
+
+
+def verified_rule_checks(
+    checks: Sequence[RuleCheck], note_text: str | None, asked: Sequence[RuleQuestion]
+) -> list[RuleCheck]:
+    known = {question.id for question in asked}
+    quotes = NoteQuotes(note_text or "")
+    kept: dict[str, RuleCheck] = {}
+    for check in checks:
+        if check.ruleId not in known or check.ruleId in kept:
+            continue
+        kept[check.ruleId] = check if quotes.contains(check.quote) else check.model_copy(update={"quote": ""})
+    return list(kept.values())
+
+
+def with_verified_rule_checks(
+    audit: AuditChecklistOutput, note_text: str | None, asked: Sequence[RuleQuestion]
+) -> AuditChecklistOutput:
+    return audit.model_copy(update={"ruleChecks": verified_rule_checks(audit.ruleChecks, note_text, asked)})
+
+
+async def ask_rule_checks(client: ModelClient, inputs: ReviewInputs) -> RuleCheckOutcome:
+    prompt = render_rule_check_prompt(inputs)
+    reply = await client.generate(prompt, schema=gemini_schema(RuleCheckAnswer), system=SYSTEM_INSTRUCTION)
+    answer = _read_answer(reply)
+    checks = verified_rule_checks(answer.ruleChecks, note_text_to_review(inputs), inputs.rule_questions)
+    digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    return RuleCheckOutcome(tuple(checks), reply, RULE_CHECK_PROMPT_VERSION, digest)
+
+
+def _read_answer(reply: ModelReply) -> RuleCheckAnswer:
+    try:
+        return RuleCheckAnswer.model_validate(parse_json_loose(reply.text))
+    except (ValueError, ValidationError) as error:
+        raise ModelUnavailable(UNREADABLE_ANSWER, spent=(reply,)) from error

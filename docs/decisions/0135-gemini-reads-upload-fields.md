@@ -59,7 +59,7 @@ or filled it wrongly.
     to check. Email intake refuses such an attachment as "does not name an active provider".
   - Nothing falls back to a regular expression.
 - **Cache and spend.**
-  - The new append-only table `file_reads` (migration 0052) keeps, per practice:
+  - The new append-only table `file_reads` (migration 0057, [OPERATIONS](../OPERATIONS.md#migration-0057-file-reads)) keeps, per practice:
     - the file's digest and the digest of the request;
     - the model, the tokens and the cost with its price snapshot;
     - the answer.
@@ -87,9 +87,11 @@ or filled it wrongly.
   - **The visit code waiting in the note**, the "note documents X; claim bills Y" finding and evaluation runs
     use the kept answer.
 - **The outside-AI flag is a judgment of the read.**
-  - The audit part answers `outsideAiTool {drafted, quote}` from its own section, "8. OUTSIDE AI TOOL".
+  - The audit part answers `outsideAiTool {drafted, quote}` from its own section, "8. OUTSIDE AI TOOL", after the
+    actionable findings and before WORDS AND LEVELS; OUTPUT names it with the other audit fields.
   - The finding is raised, severity High, only when `drafted` is true and the quote is found in the note.
-  - `PROMPT_VERSION` is 2026.12.6.
+  - `PROMPT_VERSION` is 2026.12.6, the same version that asks for the review of systems, the exam and the rule
+    checks ([0134](0134-rules-answered-by-the-model.md)); one release carries both.
 - **Removed.**
   - The regular expressions and word lists of `upload_matching`, `payer_matching` and `note_codes`.
   - `parse_note_filename` and `FilenameFacts`.

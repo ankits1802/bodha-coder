@@ -10,6 +10,7 @@ import type { Lane, LaneReason, QueueRow } from "@/lib/api/types";
 import { formatDueIn, formatMoneyChange } from "@/lib/format";
 import { NOTE_ROW_ATTRIBUTE, canOpen, isAwaitingProvider, isSelectable, noteHref, patientName, type Member } from "../queueRules";
 import { QUEUE_TEXT } from "../strings";
+import type { QueueGrouping } from "../useQueueFilters";
 import { AssigneeChip } from "./AssigneeChip";
 import { SuggestedCodes } from "./SuggestedCodes";
 
@@ -17,6 +18,7 @@ export interface RowControls {
   lane: Lane | undefined;
   reason: LaneReason | undefined;
   project: string;
+  grouping: QueueGrouping;
   member: Member;
   selectable: boolean;
   canRemind: boolean;
@@ -112,7 +114,7 @@ export function QueueRowView({ row, selected, controls }: { row: QueueRow; selec
       ) : null}
       <Td>
         {canOpen(row) ? (
-          <Link href={noteHref(row.id, controls.lane, controls.reason, controls.project)} className="font-medium hover:underline">
+          <Link href={noteHref(row.id, controls.lane, controls.reason, controls.project, controls.grouping)} className="font-medium hover:underline">
             {patientName(row)}
           </Link>
         ) : (

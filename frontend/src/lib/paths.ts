@@ -32,19 +32,34 @@ export const QUEUE_PATH = "/queue";
 export const PROJECT_PARAM = "project";
 export const BATCH_PARAM = "batch";
 export const EARLIER_BATCH = "earlier";
+export const FOLDERS_PARAM = "folders";
+export const FOLDER_PARAM = "folder";
 
 export interface QueueBatchView {
   lane?: string | null;
   reason?: string | null;
   project?: string | null;
+  folders?: string | null;
 }
 
-export function queueBatchPath(batchId: string | null, view: QueueBatchView = {}): string {
+function queueViewQuery(view: QueueBatchView): URLSearchParams {
   const query = new URLSearchParams();
   if (view.lane) query.set("lane", view.lane);
   if (view.reason) query.set("reason", view.reason);
   if (view.project) query.set(PROJECT_PARAM, view.project);
+  if (view.folders) query.set(FOLDERS_PARAM, view.folders);
+  return query;
+}
+
+export function queueBatchPath(batchId: string | null, view: QueueBatchView = {}): string {
+  const query = queueViewQuery(view);
   query.set(BATCH_PARAM, batchId ?? EARLIER_BATCH);
+  return `${QUEUE_PATH}?${query.toString()}`;
+}
+
+export function queueFolderPath(folderId: string, view: QueueBatchView = {}): string {
+  const query = queueViewQuery(view);
+  query.set(FOLDER_PARAM, folderId);
   return `${QUEUE_PATH}?${query.toString()}`;
 }
 

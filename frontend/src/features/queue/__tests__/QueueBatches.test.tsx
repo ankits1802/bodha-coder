@@ -2,13 +2,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProviders } from "@/lib/api/uploads";
-import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
+import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
-import { BATCH, CODER, READING_BATCH, ROW, batchToggleName, page } from "./fixtures";
+import { BATCH, CODER, NOVEMBER, READING_BATCH, ROW, batchToggleName, page } from "./fixtures";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
-const search = vi.hoisted(() => ({ value: "" }));
+const UPLOAD = "folders=upload";
+const search = vi.hoisted(() => ({ value: "folders=upload" }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search.value),
@@ -24,7 +25,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({
+  getQueue: vi.fn(),
+  getQueueBatches: vi.fn(),
+  getQueueFolders: vi.fn(),
+  getQueueViews: vi.fn(),
+  saveQueueView: vi.fn(),
+  deleteQueueView: vi.fn(),
+}));
 vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
@@ -44,12 +52,13 @@ function toggle(name: string): HTMLElement {
   return screen.getByRole("button", { name: batchToggleName(name) });
 }
 
-describe("the queue in batches", () => {
+describe("the queue grouped by upload", () => {
   beforeEach(() => {
     setSession({ access_token: "token", user: CODER });
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
     vi.mocked(getQueueBatches).mockResolvedValue([READING_BATCH, BATCH]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [NOVEMBER] });
     vi.mocked(getQueue).mockResolvedValue(page([ROW]));
   });
 
@@ -57,7 +66,7 @@ describe("the queue in batches", () => {
     clearSession();
     vi.mocked(getQueue).mockReset();
     router.replace.mockReset();
-    search.value = "";
+    search.value = UPLOAD;
     window.localStorage.clear();
   });
 
@@ -75,7 +84,7 @@ describe("the queue in batches", () => {
   });
 
   it("opens the batch the address names, as the back link from a note does", async () => {
-    search.value = "batch=run-3";
+    search.value = `${UPLOAD}&batch=run-3`;
     render(<QueueScreen />);
     await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-3" })));
     expect(toggle(ADAM)).toHaveAttribute("aria-expanded", "true");
@@ -83,7 +92,7 @@ describe("the queue in batches", () => {
   });
 
   it("opens no batch and says so when the batch the address names has no notes in this view", async () => {
-    search.value = "lane=approve&batch=run-gone";
+    search.value = `${UPLOAD}&lane=approve&batch=run-gone`;
     const ready = { ...ROW, lane: "approve" as const, lane_reason: null };
     vi.mocked(getQueue).mockImplementation(async (query) => page(query.batch === "run-gone" ? [] : [ready]));
     render(<QueueScreen />);
@@ -107,19 +116,19 @@ describe("the queue in batches", () => {
     expect(router.replace).not.toHaveBeenCalled();
 
     fireEvent.click(toggle(ADAM));
-    expect(router.replace).toHaveBeenLastCalledWith("/queue?batch=run-3", { scroll: false });
+    expect(router.replace).toHaveBeenLastCalledWith(`/queue?${UPLOAD}&batch=run-3`, { scroll: false });
   });
 
   it("reviews the next note of a batch and chooses a batch from the filters", async () => {
     render(<QueueScreen />);
     await screen.findByRole("link", { name: "Marisol Reyes" });
 
-    expect(screen.getByRole("link", { name: `Review this batch, ${PRIYA}` })).toHaveAttribute("href", "/notes/note-1");
+    expect(screen.getByRole("link", { name: `Review this batch, ${PRIYA}` })).toHaveAttribute("href", `/notes/note-1?${UPLOAD}`);
     expect(screen.queryByRole("link", { name: `Review this batch, ${ADAM}` })).not.toBeInTheDocument();
     const filter = screen.getByRole("combobox", { name: "Batch" });
     expect(filter).toHaveTextContent("Every batch");
     fireEvent.click(filter);
     fireEvent.click(screen.getByRole("option", { name: PRIYA }));
-    expect(router.replace).toHaveBeenLastCalledWith("/queue?batch=run-1", { scroll: false });
+    expect(router.replace).toHaveBeenLastCalledWith(`/queue?${UPLOAD}&batch=run-1`, { scroll: false });
   });
 });

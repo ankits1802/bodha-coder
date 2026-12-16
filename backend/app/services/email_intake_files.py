@@ -49,9 +49,9 @@ __all__ = [
 
 ACCEPTED = "accepted"
 REFUSED = "refused"
-NO_PROVIDER = "page 1 does not name an active provider clearly enough"
-NO_SERVICE_DATE = "page 1 does not show the date of service clearly enough"
-NO_PLACE = "page 1 shows no place of service and intake has none set"
+NO_PROVIDER = "the file does not name an active provider clearly enough"
+NO_SERVICE_DATE = "the file does not show the date of service clearly enough"
+NO_PLACE = "the file shows no place of service and intake has none set"
 UNNAMED = "attachment.pdf"
 
 

@@ -7,6 +7,8 @@ from app.core.calendar import (
     calendar_day,
     day_bounds,
     day_range,
+    monday_bounds,
+    monday_of,
     month_bounds,
     month_of,
     quarter_bounds,
@@ -76,10 +78,33 @@ def test_the_month_of_a_day_is_written_year_dash_month():
     assert month_of(date(2026, 3, 31)) == "2026-03"
 
 
-@pytest.mark.parametrize("month", ["2026-13", "2026-00", "0000-05", "2026-1", "November", "2026-11-01", ""])
+NOT_MONTHS = ["2026-13", "2026-00", "0000-05", "2026-1", "November", "2026-11-01", "", " 2026-11", "+2026-11"]
+
+
+@pytest.mark.parametrize("month", NOT_MONTHS)
 def test_text_that_is_not_a_month_is_refused(month):
     with pytest.raises(Invalid):
         month_bounds(month)
+
+
+def test_the_monday_of_a_day_is_the_monday_on_or_before_it():
+    assert monday_of(date(2026, 11, 22)) == date(2026, 11, 16)
+    assert monday_of(date(2026, 11, 23)) == date(2026, 11, 23)
+    assert monday_of(date(2026, 1, 1)) == date(2025, 12, 29)
+
+
+def test_a_week_runs_from_its_monday_to_the_next_monday_across_a_month_and_a_year():
+    assert monday_bounds("2026-11-16") == (date(2026, 11, 16), date(2026, 11, 23))
+    assert monday_bounds("2026-11-30") == (date(2026, 11, 30), date(2026, 12, 7))
+    assert monday_bounds("2025-12-29") == (date(2025, 12, 29), date(2026, 1, 5))
+
+
+@pytest.mark.parametrize(
+    "week", ["2026-11-17", "2026-11-22", "2026-11-31", "2026-11-1", "20261116", "2026-W47-1", "", "9999-12-27"]
+)
+def test_anything_but_a_monday_written_year_month_day_is_refused(week):
+    with pytest.raises(Invalid):
+        monday_bounds(week)
 
 
 def test_the_last_month_and_quarter_the_calendar_can_end_are_the_last_counted():

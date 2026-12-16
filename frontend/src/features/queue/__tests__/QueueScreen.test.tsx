@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import type { QueuePage } from "@/lib/api/types";
 import { getProviders } from "@/lib/api/uploads";
-import { getQueue, getQueueBatches, getQueueViews } from "@/lib/api/work";
+import { getQueue, getQueueBatches, getQueueFolders, getQueueViews } from "@/lib/api/work";
 import { clearSession, setSession } from "@/lib/session/store";
 import { QueueScreen } from "../QueueScreen";
-import { BATCH, CODER, ROW, page } from "./fixtures";
+import { BATCH, CODER, NOVEMBER, ROW, page } from "./fixtures";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 
@@ -25,7 +25,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getQueueBatches: vi.fn(), getQueueViews: vi.fn(), saveQueueView: vi.fn(), deleteQueueView: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({
+  getQueue: vi.fn(),
+  getQueueBatches: vi.fn(),
+  getQueueFolders: vi.fn(),
+  getQueueViews: vi.fn(),
+  saveQueueView: vi.fn(),
+  deleteQueueView: vi.fn(),
+}));
 vi.mock("@/lib/api/uploads", () => ({ getProviders: vi.fn(), renameBatch: vi.fn(), voidBatch: vi.fn() }));
 vi.mock("@/lib/api/notes", () => ({
   approveNotes: vi.fn(),
@@ -44,6 +51,7 @@ describe("QueueScreen", () => {
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
     vi.mocked(getQueueBatches).mockResolvedValue([BATCH]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [NOVEMBER] });
   });
 
   afterEach(() => {
@@ -61,6 +69,7 @@ describe("QueueScreen", () => {
 
   it("shows the empty state when no note waits", async () => {
     vi.mocked(getQueueBatches).mockResolvedValue([]);
+    vi.mocked(getQueueFolders).mockResolvedValue({ folders: [] });
     vi.mocked(getQueue).mockResolvedValue(page([]));
     render(<QueueScreen />);
     expect(await screen.findByText("No notes here")).toBeInTheDocument();

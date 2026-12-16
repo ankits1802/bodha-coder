@@ -9,6 +9,8 @@ from app.ai.choices import matched_choice
 from app.ai.item_ids import stamp_ids
 from app.ai.outside_ai import OutsideAiTool
 from app.ai.replacement_target import ReplacementTarget
+from app.codes.organ_systems import ORGAN_SYSTEMS
+from app.codes.project_rules import ANSWERS
 
 __all__ = [
     "MEDICAL_NECESSITY",
@@ -16,10 +18,14 @@ __all__ = [
     "RISK_AREA_ID_PREFIX",
     "AuditChecklistOutput",
     "AuditFinding",
+    "AuditWithRuleChecks",
     "CMSCDICompliance",
     "CodingComplianceCheck",
+    "Examination",
     "RequiredElement",
+    "ReviewOfSystems",
     "RiskArea",
+    "RuleCheck",
     "stamp_audit_ids",
     "with_medical_necessity_risk",
 ]
@@ -89,6 +95,43 @@ class AuditFinding(ReplacementTarget):
         return snapped if isinstance(snapped, str) and snapped.strip() else DEFAULT_FINDING_SEVERITY
 
 
+class RuleCheck(BaseModel):
+    ruleId: str
+    answer: Literal[ANSWERS]
+    quote: str = ""
+
+    @field_validator("ruleId", mode="before")
+    @classmethod
+    def _trim_id(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("answer", mode="before")
+    @classmethod
+    def _normalize_answer(cls, value: Any) -> Any:
+        return matched_choice(value, ANSWERS)
+
+
+class _OrganSystems(BaseModel):
+    systems: list[Literal[ORGAN_SYSTEMS]] = Field(default_factory=list)
+    bySystem: bool = False
+
+    @field_validator("systems", mode="before")
+    @classmethod
+    def _known_systems(cls, value: Any) -> Any:
+        if not isinstance(value, list):
+            return value
+        named = {matched_choice(item, ORGAN_SYSTEMS) for item in value if isinstance(item, str)}
+        return [system for system in ORGAN_SYSTEMS if system in named]
+
+
+class ReviewOfSystems(_OrganSystems):
+    minimal: bool = False
+
+
+class Examination(_OrganSystems):
+    vitalsOnly: bool = False
+
+
 class AuditChecklistOutput(BaseModel):
     requiredElements: list[RequiredElement]
     codingCompliance: list[CodingComplianceCheck]
@@ -97,7 +140,14 @@ class AuditChecklistOutput(BaseModel):
     overallComplianceScore: int | float
     auditSummary: str
     findings: list[AuditFinding] = Field(default_factory=list)
+    reviewOfSystems: ReviewOfSystems | None = None
+    examination: Examination | None = None
     outsideAiTool: OutsideAiTool = Field(default_factory=OutsideAiTool)
+    ruleChecks: SkipJsonSchema[list[RuleCheck]] = Field(default_factory=list)
+
+
+class AuditWithRuleChecks(AuditChecklistOutput):
+    ruleChecks: list[RuleCheck] = Field(default_factory=list)
 
 
 def with_medical_necessity_risk(audit: AuditChecklistOutput) -> AuditChecklistOutput:

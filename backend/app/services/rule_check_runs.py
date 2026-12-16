@@ -1,0 +1,193 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai.contracts import BilledCode, ModelClient, ModelReply, ReviewInputs
+from app.ai.rule_questions import RuleCheckOutcome, ask_rule_checks
+from app.codes.billing_codes import Code
+from app.codes.places import setting_for
+from app.core.model_prices import PriceBook
+from app.models import VOIDED, Analysis, Note, utcnow
+from app.models.rule_answers import (
+    CHECK_ANSWERED,
+    CHECK_ERROR_LENGTH,
+    CHECK_FAILED,
+    CHECK_QUEUED,
+    CHECK_RUNNING,
+    CHECK_SKIPPED,
+    AuditRuleCheck,
+)
+from app.services.code_sets import latest_codes
+from app.services.job_control import retry_delay
+from app.services.note_source import joined_text
+from app.services.note_texts import current_texts, note_texts
+from app.services.rule_answers import rule_questions, store_check_answers
+from app.services.rule_checks import evaluate_read_note, hold_rules_lock
+
+__all__ = [
+    "STOPPED_WHILE_CHECKING",
+    "CheckFailure",
+    "add_check_spend",
+    "claim_check",
+    "fail_check",
+    "hand_back_check",
+    "recover_stale_checks",
+    "run_check",
+]
+
+STOPPED_WHILE_CHECKING = "worker stopped while checking"
+
+
+@dataclass(frozen=True)
+class CheckFailure:
+    reason: str
+    retry_in: timedelta | None
+    postpone_by: timedelta | None
+    spent: tuple[ModelReply, ...]
+    most_postpones: int
+
+
+@dataclass(frozen=True)
+class CheckAsk:
+    inputs: ReviewInputs
+    analysis_id: str
+    text: str
+    billed: tuple[Code, ...]
+    audit: dict[str, Any] | None
+
+
+async def claim_check(db: AsyncSession) -> AuditRuleCheck | None:
+    check = await db.scalar(
+        select(AuditRuleCheck)
+        .where(AuditRuleCheck.status == CHECK_QUEUED, AuditRuleCheck.requested_at <= utcnow())
+        .order_by(AuditRuleCheck.requested_at, AuditRuleCheck.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    if check is None:
+        return None
+    check.status, check.started_at, check.attempts = CHECK_RUNNING, utcnow(), check.attempts + 1
+    await db.commit()
+    return check
+
+
+async def run_check(db: AsyncSession, check: AuditRuleCheck, client: ModelClient, prices: PriceBook) -> None:
+    claimed_at = check.started_at
+    ask = await _check_inputs(db, check)
+    if ask is None:
+        check.status, check.finished_at = CHECK_SKIPPED, utcnow()
+        await db.commit()
+        return
+    await db.commit()
+    outcome = await ask_rule_checks(client, ask.inputs)
+    if not await _still_claimed(db, check.id, claimed_at):
+        await db.rollback()
+        return
+    await hold_rules_lock(db, check.project_id)
+    note = await db.get_one(Note, check.note_id, populate_existing=True)
+    _record_outcome(check, outcome, prices)
+    check.status, check.finished_at = CHECK_SKIPPED, utcnow()
+    if note.status != VOIDED and note.current_analysis_id == ask.analysis_id:
+        await store_check_answers(db, check, ask.inputs.rule_questions, outcome.checks)
+        await evaluate_read_note(db, note, ask.text, ask.billed, ask.audit)
+        check.status = CHECK_ANSWERED
+    await db.commit()
+
+
+async def _check_inputs(db: AsyncSession, check: AuditRuleCheck) -> CheckAsk | None:
+    note = await db.get_one(Note, check.note_id)
+    if note.status == VOIDED or note.current_analysis_id is None:
+        return None
+    wanted = set(check.rule_ids)
+    questions = tuple(question for question in await rule_questions(db, check.project_id) if question.id in wanted)
+    text = joined_text(current_texts(await note_texts(db, note.id)))
+    if not questions or not text.strip():
+        return None
+    billed = await latest_codes(db, note.id, "billed")
+    audit = await db.scalar(select(Analysis.report["audit"]).where(Analysis.id == note.current_analysis_id))
+    inputs = ReviewInputs(
+        sections=frozenset(),
+        setting=setting_for(note.place_code),
+        place_of_service=note.place_code,
+        visit_type=note.visit_type,
+        service_date=note.service_date,
+        billed_codes=tuple(BilledCode(code.code, code.type, code.modifiers, code.units) for code in billed),
+        note_text=text,
+        rule_questions=questions,
+    )
+    return CheckAsk(inputs, note.current_analysis_id, text, billed, audit if isinstance(audit, dict) else None)
+
+
+def _record_outcome(check: AuditRuleCheck, outcome: RuleCheckOutcome, prices: PriceBook) -> None:
+    check.answer = {"ruleChecks": [found.model_dump() for found in outcome.checks]}
+    check.prompt_version, check.prompt_sha256 = outcome.prompt_version, outcome.prompt_sha256
+    check.error = None
+    add_check_spend(check, (outcome.reply,), prices)
+
+
+def add_check_spend(check: AuditRuleCheck, replies: Sequence[ModelReply], prices: PriceBook) -> None:
+    if not replies:
+        return
+    check.model = replies[-1].model
+    check.input_tokens = (check.input_tokens or 0) + sum(reply.input_tokens for reply in replies)
+    check.output_tokens = (check.output_tokens or 0) + sum(reply.output_tokens for reply in replies)
+    costing = prices.costing(replies)
+    if costing is not None:
+        check.cost_microusd = (check.cost_microusd or 0) + costing.microusd
+        check.price_snapshot = {**(check.price_snapshot or {}), **costing.snapshot}
+
+
+async def _still_claimed(db: AsyncSession, check_id: str, claimed_at: datetime | None) -> bool:
+    query = select(AuditRuleCheck.status, AuditRuleCheck.started_at).where(AuditRuleCheck.id == check_id)
+    status, started_at = (await db.execute(query.with_for_update())).one()
+    return status == CHECK_RUNNING and started_at == claimed_at
+
+
+async def fail_check(
+    db: AsyncSession, check_id: str, claimed_at: datetime | None, failure: CheckFailure, prices: PriceBook
+) -> None:
+    if not await _still_claimed(db, check_id, claimed_at):
+        await db.rollback()
+        return
+    check = await db.get_one(AuditRuleCheck, check_id, populate_existing=True)
+    add_check_spend(check, failure.spent, prices)
+    postpone = failure.postpone_by if check.attempts < failure.most_postpones else None
+    _end_attempt(check, failure.reason, postpone or failure.retry_in)
+    await db.commit()
+
+
+def _end_attempt(check: AuditRuleCheck, reason: str, retry_in: timedelta | None) -> None:
+    check.error = reason[:CHECK_ERROR_LENGTH]
+    if retry_in is None:
+        check.status, check.finished_at = CHECK_FAILED, utcnow()
+        return
+    check.status, check.started_at, check.requested_at = CHECK_QUEUED, None, utcnow() + retry_in
+
+
+async def hand_back_check(db: AsyncSession, check_id: str) -> None:
+    check = await db.get(AuditRuleCheck, check_id, with_for_update=True, populate_existing=True)
+    if check is None or check.status != CHECK_RUNNING:
+        return
+    check.status, check.started_at, check.requested_at = CHECK_QUEUED, None, utcnow()
+    check.attempts = max(0, check.attempts - 1)
+    await db.commit()
+
+
+async def recover_stale_checks(db: AsyncSession, *, older_than: timedelta, max_attempts: int) -> int:
+    stale = await db.scalars(
+        select(AuditRuleCheck)
+        .where(AuditRuleCheck.status == CHECK_RUNNING, AuditRuleCheck.started_at < utcnow() - older_than)
+        .order_by(AuditRuleCheck.started_at, AuditRuleCheck.id)
+        .with_for_update(skip_locked=True)
+    )
+    found = list(stale.all())
+    for check in found:
+        _end_attempt(check, STOPPED_WHILE_CHECKING, retry_delay(check.attempts, max_attempts))
+    await db.commit()
+    return len(found)

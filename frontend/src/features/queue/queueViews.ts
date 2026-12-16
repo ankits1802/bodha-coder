@@ -1,8 +1,9 @@
 import type { QueryChanges } from "@/hooks/useQueryParams";
 import type { QueueViewFilters, QueueViews } from "@/lib/api/types";
 import { LANE_VIEWS, type LaneViewKey } from "@/lib/labels";
+import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM } from "@/lib/paths";
 import { QUEUE_TEXT } from "./strings";
-import type { QueueFilters } from "./useQueueFilters";
+import type { QueueFilters, QueueGrouping } from "./useQueueFilters";
 
 export type LaneChoice = LaneViewKey | "all";
 
@@ -73,4 +74,8 @@ export function laneChoice(filters: Pick<QueueFilters, "lane" | "reason">): Lane
 export function laneChanges(choice: LaneChoice): QueryChanges {
   const view = LANE_VIEWS.find((item) => item.key === choice);
   return { lane: view?.lane ?? null, reason: view?.reason ?? null, long_wait: null, offset: null };
+}
+
+export function groupingChanges(grouping: QueueGrouping): QueryChanges {
+  return { [FOLDERS_PARAM]: grouping === "month" ? null : grouping, [BATCH_PARAM]: null, [FOLDER_PARAM]: null, offset: null };
 }
