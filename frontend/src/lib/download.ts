@@ -9,10 +9,16 @@ export function saveFile(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-const QUOTED_MARKS = ['"', ",", "\n"];
+const QUOTED_MARKS = ['"', ",", "\n", "\r"];
+const FORMULA_STARTS = ["=", "+", "-", "@", "\t", "\r"];
+
+function inertText(text: string): string {
+  return FORMULA_STARTS.some((mark) => text.startsWith(mark)) ? `'${text}` : text;
+}
 
 function csvCell(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
+  if (value === null) return "";
+  const text = typeof value === "number" ? String(value) : inertText(value);
   const needsQuotes = QUOTED_MARKS.some((mark) => text.includes(mark));
   return needsQuotes ? `"${text.replaceAll('"', '""')}"` : text;
 }

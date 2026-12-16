@@ -80,7 +80,7 @@ async def test_the_demo_answers_a_focused_check_as_it_answers_the_read(client):
 
     assert read is not None
     assert list(checked.checks) == read.ruleChecks
-    assert checked.reply.input_tokens > 0
+    assert [reply.input_tokens > 0 for reply in checked.replies] == [True]
 
 
 async def test_a_demo_read_without_questions_returns_no_rule_answers(client):

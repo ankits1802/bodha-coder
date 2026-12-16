@@ -29,6 +29,7 @@ export interface DriveSource {
   google: GoogleNamespace;
   settings: PickerSettings;
   tokens: TokenSource;
+  signal?: AbortSignal;
 }
 
 const NOTHING_LISTED: FolderListing = { items: [], folders: [] };
@@ -43,7 +44,7 @@ export async function importFromDrive(source: DriveSource, maxFileMb: number, st
   const inside = within ? [safeName(within.name)] : [];
   const loose = picked.filter((item) => !isFolder(item)).map((item) => ({ item, folders: inside }));
   const sorted = sortPlaced([...loose, ...listing.items], maxFileMb);
-  const { errors, ...downloaded } = await downloadAll(source.tokens, sorted.notes, steps.progress);
+  const { errors, ...downloaded } = await downloadAll(source.tokens, sorted.notes, steps.progress, source.signal);
   reportDriveFailures(errors);
   return { ...downloaded, skipped: sorted.skipped, folders: listing.folders };
 }

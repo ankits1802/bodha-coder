@@ -14,7 +14,7 @@ import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { PracticeRuleGroup, practiceCopies } from "./PracticeRuleGroup";
 import { RULE_TEXT } from "./strings";
-import { DRAFTING, useProjectRules, type ProjectRulesState } from "./useProjectRules";
+import { DRAFTING, type ProjectRulesState } from "./useProjectRules";
 import { RuleAsk } from "./RuleAsk";
 import { RuleRow } from "./RuleRow";
 
@@ -134,8 +134,4 @@ export function AddPracticeRules() {
       </ButtonLink>
     </div>
   );
-}
-
-export function RulesEditor({ projectId }: { projectId: string }) {
-  return <RulesPanel state={useProjectRules(projectId)} addLink={<AddPracticeRules />} />;
 }

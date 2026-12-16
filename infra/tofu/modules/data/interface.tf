@@ -66,6 +66,14 @@ variable "google_picker" {
   default = false
 }
 
+variable "phi_isolation" {
+  type = bool
+}
+
+variable "phi_principals" {
+  type = list(string)
+}
+
 variable "runtime_password_version" {
   type    = number
   default = 1
@@ -99,6 +107,10 @@ output "bucket_arn" {
 
 output "database_identifier" {
   value = aws_db_instance.this.identifier
+}
+
+output "database_address" {
+  value = aws_db_instance.this.address
 }
 
 output "secret_arns" {

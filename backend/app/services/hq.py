@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
@@ -16,7 +15,6 @@ from app.core.roles import ADMIN_ROLE
 from app.models import (
     CLOSED_STATUSES,
     PRACTICE_REALM,
-    Activity,
     Analysis,
     Note,
     Organization,
@@ -49,11 +47,9 @@ from app.services.retention import purge_after
 from app.services.subscriptions import refuse_combined_change, refuse_manual_change
 from app.services.team import EMAIL_TAKEN, send_added, send_invite
 from app.services.user_sessions import end_practice_sessions
-from app.services.worklists import count_of
 
 STATUSES = ("trial", "active", "ended", "blocked")
 WAITING_STATUSES = ("queued", "reading", "ready")
-ACTIVITY_PAGE = 100
 ADMIN_ORDER = (
     (PracticeMembership.status == BLOCKED).asc(),
     PracticeMembership.created_at,
@@ -75,7 +71,11 @@ async def overview(db: AsyncSession) -> dict[str, Any]:
     read = await db.scalar(
         select(func.count())
         .select_from(Analysis)
-        .where(Analysis.finished_at >= since, Analysis.status.in_(("succeeded", "superseded")))
+        .where(
+            Analysis.finished_at >= since,
+            Analysis.status.in_(("succeeded", "superseded")),
+            Analysis.input_tokens.is_not(None),
+        )
     )
     spent = await spend_since(db, since)
     failed = await db.scalar(
@@ -321,24 +321,6 @@ async def _close_sessions(db: AsyncSession, actor: Actor, practice_id: str) -> N
     members = select(User).join(PracticeMembership, PracticeMembership.user_id == User.id)
     for user in (await db.scalars(members.where(PracticeMembership.practice_id == practice_id))).all():
         await end_practice_sessions(db, user, practice_id, reason=PRACTICE_CLOSED, client=actor.client)
-
-
-@dataclass(frozen=True)
-class ActivityPage:
-    rows: list[Activity]
-    total: int
-    actions: list[str]
-
-
-async def activity(db: AsyncSession, *, practice_id: str | None, action: str | None, offset: int) -> ActivityPage:
-    query = select(Activity)
-    if practice_id:
-        query = query.where(Activity.practice_id == practice_id)
-    if action:
-        query = query.where(Activity.action == action)
-    rows = await db.scalars(query.order_by(Activity.created_at.desc(), Activity.id).offset(offset).limit(ACTIVITY_PAGE))
-    actions = await db.scalars(select(Activity.action).distinct().order_by(Activity.action))
-    return ActivityPage(list(rows.all()), await count_of(db, query), list(actions.all()))
 
 
 async def send_admin_link(db: AsyncSession, messenger: Messenger, actor: Actor, practice_id: str) -> str:

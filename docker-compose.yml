@@ -49,7 +49,7 @@ x-backend: &backend
 
 services:
   postgres:
-    image: postgres:17.12-trixie
+    image: public.ecr.aws/docker/library/postgres:17.12-trixie
     restart: unless-stopped
     environment:
       POSTGRES_USER: bodha

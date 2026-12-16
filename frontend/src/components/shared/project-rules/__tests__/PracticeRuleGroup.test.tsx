@@ -5,7 +5,7 @@ import { CODER } from "@/features/queue/__tests__/fixtures";
 import { excludeProjectRule, getProjectRules, includeProjectRule } from "@/lib/api/audits";
 import type { ProjectRule, ProjectRules } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
-import { RulesEditor } from "../RulesEditor";
+import { RulesEditor } from "./RulesEditor";
 import { NO_RULES, QUESTION, ROS_QUESTION, SIGNATURE } from "./ruleFixtures";
 
 vi.mock("@/lib/api/audits", () => ({

@@ -8,7 +8,6 @@ import { ruleChips, ruleTitle } from "@/components/shared/project-rules/ruleWord
 import type { ProjectFlags as Flags, ProjectRule, ProjectShare } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
 import { AUDIT_TEXT } from "../strings";
-import { patientCount } from "../auditFacts";
 import { FlagCard } from "./FlagCard";
 
 const words = AUDIT_TEXT.flags;
@@ -17,7 +16,7 @@ function SeenOftenFlag({ flags }: { flags: Flags }) {
   const [most] = flags.seen_often;
   const facts = most ? words.seenOftenFacts(flags.threshold, most.visits, monthLabel(most.month)) : words.noneSeenOften(flags.threshold);
   return (
-    <FlagCard title={words.seenOften} tone={most ? "warn" : "ok"} value={words.patients(patientCount(flags.seen_often))} facts={facts}>
+    <FlagCard title={words.seenOften} tone={most ? "warn" : "ok"} value={words.patients(flags.patients)} facts={facts}>
       {most ? <SeenOftenList patients={flags.seen_often} withProvider={false} heading="h4" /> : null}
     </FlagCard>
   );

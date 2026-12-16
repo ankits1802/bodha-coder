@@ -106,7 +106,7 @@ docker run --rm -i --volume "$PWD/tools/load:/scripts:ro" \
   -e BASE_URL=https://coder.staging.example.com \
   -e LOAD_EMAIL=load-coder@example.com -e LOAD_PASSWORD -e LOAD_PROVIDER_ID=<provider id> \
   -e PEAK_FACTOR=3 -e DURATION=30m \
-  grafana/k6:2.4.0 run /scripts/coder_day.js
+  ghcr.io/grafana/k6:2.4.0 run /scripts/coder_day.js
 ```
 
 Export `LOAD_PASSWORD` in the shell first so it never appears in the command history. With a local

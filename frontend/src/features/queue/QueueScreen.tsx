@@ -81,6 +81,7 @@ function QueueContent({ user }: { user: User }) {
       approvable={approvable.length}
       approving={actions.approving}
       onApprove={() => void actions.approveSelected(approvable.map((row) => row.id))}
+      selecting={selectedRows.length > 0}
     />
   );
 

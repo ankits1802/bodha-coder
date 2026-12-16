@@ -37,7 +37,6 @@ const DICTATION_PROBLEMS = {
 
 export const RULE_TEXT = {
   title: "Rules",
-  needsProject: "Fill in the name and dates above to add rules",
   back: "Bulk audit",
   loading: "Loading rules",
   retry: "Try again",

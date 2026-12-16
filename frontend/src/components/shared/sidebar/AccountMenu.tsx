@@ -7,6 +7,7 @@ import { MenuButton } from "@/components/ui/MenuButton";
 import type { PracticeChoice, User } from "@/lib/api/types";
 import { ROLE_LABELS } from "@/lib/labels";
 import { signOut } from "@/lib/session/signOut";
+import { mayLeave } from "../leave-guard/leaveGuard";
 import { LeavePracticeDialog } from "../practices/LeavePracticeDialog";
 import { SHARED_TEXT } from "../strings";
 import { startTour } from "../tour/startTour";
@@ -32,6 +33,7 @@ export function AccountMenu({ user, collapsed, onNavigate }: AccountMenuProps) {
   const role = ROLE_LABELS[user.role];
   const items = accountMenuItems(user, {
     open: (path) => {
+      if (!mayLeave()) return;
       onNavigate();
       router.push(path);
     },

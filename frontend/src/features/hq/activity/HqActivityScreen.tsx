@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Button } from "@/components/ui/Button";
+import { DownloadButton } from "@/components/ui/DownloadButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pager, offsetFrom } from "@/components/ui/Pager";
 import { Panel } from "@/components/ui/Panel";
@@ -10,31 +11,31 @@ import { RemoteView } from "@/components/ui/RemoteView";
 import { useQueryParams } from "@/hooks/useQueryParams";
 import { useAction } from "@/hooks/useAction";
 import { useRemote } from "@/hooks/useRemote";
+import type { DownloadedFile } from "@/lib/api/client";
 import { getHqActivity, getHqPractices, verifyAuditLog } from "@/lib/api/hq";
 import type { AuditVerification } from "@/lib/api/types";
-import { saveFile } from "@/lib/download";
 import { HQ_TEXT } from "../strings";
 import { ActivityFilters } from "./ActivityFilters";
 import { ActivityTable } from "./ActivityTable";
-import { activityCsv, matchesSearch } from "./activityModel";
+import { everyEntry, type ActivityFilter } from "./activityExport";
+import { activityCsv } from "./activityModel";
 import { AuditCheck } from "./AuditCheck";
+import { useActivitySearch } from "./useActivitySearch";
 
 const words = HQ_TEXT.activity;
 
 export function HqActivityScreen() {
   const query = useQueryParams();
-  const practiceId = query.get("practice");
-  const action = query.get("action");
+  const filter: ActivityFilter = { practice_id: query.get("practice"), action: query.get("action"), search: query.get("q") };
   const offset = offsetFrom(query.get("offset"));
-  const [search, setSearch] = useState(() => query.get("q") ?? "");
-  const activity = useRemote(`hq-activity:${practiceId ?? ""}:${action ?? ""}:${offset}`, () =>
-    getHqActivity({ practice_id: practiceId, action, offset }),
+  const [search, setSearch] = useActivitySearch(filter.search ?? "", query.update);
+  const activity = useRemote(`hq-activity:${filter.practice_id ?? ""}:${filter.action ?? ""}:${filter.search ?? ""}:${offset}`, () =>
+    getHqActivity({ ...filter, offset }),
   );
   const practices = useRemote("hq-activity-practices", getHqPractices);
   const practiceList = practices.state.status === "success" ? practices.state.data : [];
   const names = new Map(practiceList.map((practice) => [practice.id, practice.name]));
   const page = activity.state.status === "success" ? activity.state.data : null;
-  const shown = (page?.items ?? []).filter((entry) => matchesSearch(entry, search, names));
   const verify = useAction(verifyAuditLog);
   const [check, setCheck] = useState<AuditVerification | null>(null);
 
@@ -45,8 +46,9 @@ export function HqActivityScreen() {
     activity.reload();
   }
 
-  function exportCsv(): void {
-    saveFile(new Blob([activityCsv(shown, names)], { type: "text/csv" }), words.fileName);
+  async function exportFile(): Promise<DownloadedFile> {
+    const entries = await everyEntry(filter);
+    return { blob: new Blob([activityCsv(entries, names)], { type: "text/csv" }), fileName: null };
   }
 
   return (
@@ -58,23 +60,18 @@ export function HqActivityScreen() {
             <Button pending={verify.pending} onClick={() => void runCheck()}>
               {words.verify}
             </Button>
-            <Button disabled={shown.length === 0} onClick={exportCsv}>
-              {words.export}
-            </Button>
+            <DownloadButton label={words.export} fileName={words.fileName} download={exportFile} disabled={!page || page.total === 0} />
           </>
         }
       />
       <AuditCheck result={check} error={verify.error} />
       <ActivityFilters
         search={search}
-        action={action}
-        practiceId={practiceId}
+        action={filter.action}
+        practiceId={filter.practice_id}
         actions={page?.actions ?? []}
         practices={practiceList}
-        onSearch={(value) => {
-          setSearch(value);
-          query.update({ q: value });
-        }}
+        onSearch={setSearch}
         onAction={(value) => query.update({ action: value, offset: null })}
         onPractice={(value) => query.update({ practice: value, offset: null })}
       />
@@ -82,10 +79,10 @@ export function HqActivityScreen() {
         <RemoteView
           state={activity.state}
           text={{ loading: words.loading, empty: words.empty, retry: HQ_TEXT.retry }}
-          isEmpty={(data) => data.offset === 0 && data.items.filter((entry) => matchesSearch(entry, search, names)).length === 0}
+          isEmpty={(data) => data.items.length === 0}
           onRetry={activity.reload}
         >
-          {() => <ActivityTable entries={shown} names={names} />}
+          {(data) => <ActivityTable entries={data.items} names={names} />}
         </RemoteView>
       </Panel>
       {page ? (

@@ -6,7 +6,7 @@ import { Panel, PanelHeader } from "@/components/ui/Panel";
 import { StatusDot } from "@/components/ui/StatusDot";
 import type { ProviderShare, ShareStanding, VisitLevelShares } from "@/lib/api/types";
 import { formatPercent } from "@/lib/format";
-import { VISIT_LEVELS_TEXT } from "../visitLevelText";
+import { VISIT_LEVELS_TEXT } from "../strings";
 
 const words = VISIT_LEVELS_TEXT;
 const BAR_FILLS: Record<ShareStanding, string> = {

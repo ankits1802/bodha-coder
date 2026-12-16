@@ -1,9 +1,9 @@
 "use client";
 
+import { useLeaveGuard } from "@/components/shared/leave-guard/useLeaveGuard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { UPLOAD_TEXT } from "../strings";
 import { useFocusWhen } from "../useFocusWhen";
-import { useLeaveGuard } from "../useLeaveGuard";
 import type { SendProgress } from "../useUploadSending";
 
 export function UploadProgress({ progress }: { progress: SendProgress }) {

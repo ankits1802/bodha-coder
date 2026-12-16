@@ -96,3 +96,11 @@ export const SECURITY_TEXT = {
     ],
   },
 } as const;
+
+export const DIGEST_TEXT = {
+  title: "Email",
+  summary: "Email me a daily summary",
+  requestUpdates: "Email me when a provider answers or a request expires",
+  loading: "Loading email settings",
+  retry: "Try again",
+} as const;

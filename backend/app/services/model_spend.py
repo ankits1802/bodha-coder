@@ -9,7 +9,7 @@ from app.core.model_prices import PriceBook
 from app.models import Analysis, Note
 from app.services.costly_notes import alert_if_costly
 
-__all__ = ["add_spend"]
+__all__ = ["add_spend", "add_unfinished_spend"]
 
 
 async def add_spend(
@@ -21,5 +21,14 @@ async def add_spend(
     added = costing.microusd if costing is not None else 0
     if costing is not None:
         analysis.cost_microusd = (analysis.cost_microusd or 0) + costing.microusd
-        analysis.price_snapshot = {**(analysis.price_snapshot or {}), **costing.snapshot}
+        analysis.price_snapshot = {**costing.snapshot, **(analysis.price_snapshot or {})}
     await alert_if_costly(db, note, analysis, added=added)
+
+
+async def add_unfinished_spend(
+    db: AsyncSession, analysis: Analysis, replies: Sequence[ModelReply], prices: PriceBook
+) -> None:
+    if not replies:
+        return
+    analysis.model = analysis.model or replies[-1].model
+    await add_spend(db, analysis, await db.get_one(Note, analysis.note_id), replies, prices)

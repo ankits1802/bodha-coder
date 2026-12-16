@@ -17,7 +17,8 @@ import type { VisitLevelPeriod, VisitLevelShares } from "@/lib/api/types";
 import { canReach } from "@/lib/roles";
 import { useSession } from "@/lib/session/useSession";
 import { ProviderShares } from "./components/ProviderShares";
-import { VISIT_LEVELS_TEXT, chosenValue, quarterLabel, recentQuarters } from "./visitLevelText";
+import { VISIT_LEVELS_TEXT } from "./strings";
+import { chosenValue, quarterLabel, recentQuarters } from "./visitLevelPeriods";
 
 const words = VISIT_LEVELS_TEXT;
 const PERIODS: readonly VisitLevelPeriod[] = ["quarter", "month"];

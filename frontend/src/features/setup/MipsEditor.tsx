@@ -79,7 +79,7 @@ export function MipsEditor({ overview, onReload }: MipsEditorProps) {
             {MIPS_TEXT.saved}
           </span>
         ) : null}
-        <Button variant="primary" pending={save.pending} onClick={() => void submit()}>
+        <Button pending={save.pending} onClick={() => void submit()}>
           {MIPS_TEXT.save}
         </Button>
       </div>

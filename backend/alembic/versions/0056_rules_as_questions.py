@@ -57,6 +57,7 @@ SYSTEM_WORDS = {
 }
 ROS_QUESTION = "Does the note have a review of systems that names one body system or none?"
 NO_EXAM_QUESTION = "Does the physical exam cover no body system?"
+MAX_QUESTION_CHARACTERS = 300
 
 
 class StoredRule(NamedTuple):
@@ -105,6 +106,8 @@ def combined_question(rule: StoredRule, by_id: Mapping[str, StoredRule]) -> dict
     if not retired or len(billed) > 1 or len(retired) + len(billed) != len(parts):
         return None
     question = joined_questions([retired_question(part.kind, part.params) for part in retired])
+    if len(question) > MAX_QUESTION_CHARACTERS:
+        return None
     return {"question": question, "codes": list(billed[0].params["codes"]) if billed else []}
 
 

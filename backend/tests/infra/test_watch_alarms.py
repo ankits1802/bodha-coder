@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from app.adapters.gemini_failures import SCHEMA_FALLBACK_WARNING
 from app.core.config import IN_REQUEST_MODEL_SECONDS
+from tests.infra.tofu import TOFU, resource
 
-TOFU = Path(__file__).resolve().parents[3] / "infra" / "tofu"
 WATCH = TOFU / "modules" / "watch" / "main.tf"
 EDGE = TOFU / "modules" / "app" / "edge.tf"
 
@@ -17,14 +16,9 @@ def _local(text: str, name: str) -> str:
     return found.group(1)
 
 
-def _block(text: str, kind: str, name: str) -> str:
-    start = text.index(f'resource "{kind}" "{name}" {{')
-    return text[start : text.index("\n}\n", start)]
-
-
 def test_the_schema_fallback_filter_counts_the_warning_the_adapter_logs() -> None:
     text = WATCH.read_text(encoding="utf-8")
-    log_filter = _block(text, "aws_cloudwatch_log_metric_filter", "schema_fallback")
+    log_filter = resource(text, "aws_cloudwatch_log_metric_filter", "schema_fallback")
 
     assert _local(text, "schema_fallback") == SCHEMA_FALLBACK_WARNING
     assert 'pattern        = "{ $.message = \\"${local.schema_fallback}*\\" }"' in log_filter
@@ -32,7 +26,7 @@ def test_the_schema_fallback_filter_counts_the_warning_the_adapter_logs() -> Non
 
 
 def test_the_schema_fallback_alarm_tells_the_same_people_as_the_other_alarms() -> None:
-    alarm = _block(WATCH.read_text(encoding="utf-8"), "aws_cloudwatch_metric_alarm", "schema_fallback")
+    alarm = resource(WATCH.read_text(encoding="utf-8"), "aws_cloudwatch_metric_alarm", "schema_fallback")
 
     assert "metric_name         = local.schema_fallback_metric" in alarm
     assert "alarm_actions       = [aws_sns_topic.alerts.arn]" in alarm

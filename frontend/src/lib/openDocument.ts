@@ -1,10 +1,9 @@
 import { UserFacingError } from "@/lib/api/errors";
-
-export const POPUP_BLOCKED = "Allow pop-ups for Bodha Assure to open the PDF.";
+import { API_MESSAGES } from "@/lib/api/messages";
 
 export async function openDocument(loadUrl: () => Promise<{ url: string }>): Promise<void> {
   const tab = window.open("about:blank", "_blank");
-  if (!tab) throw new UserFacingError(POPUP_BLOCKED);
+  if (!tab) throw new UserFacingError(API_MESSAGES.popupBlocked);
   try {
     const { url } = await loadUrl();
     tab.opener = null;

@@ -1,4 +1,4 @@
-FROM python:3.14.10-slim-trixie AS build
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie AS build
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -15,7 +15,7 @@ RUN python -c "import pathlib, tomllib; project = tomllib.loads(pathlib.Path('py
 COPY app ./app
 RUN pip install --no-deps .
 
-FROM python:3.14.10-slim-trixie
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
@@ -28,6 +28,7 @@ RUN groupadd --system --gid 10001 bodha \
 
 COPY --from=build /opt/venv /opt/venv
 WORKDIR /app
+ADD --checksum=sha256:90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds-global-bundle.pem
 COPY alembic.ini docker-entrypoint.sh ./
 COPY alembic ./alembic
 

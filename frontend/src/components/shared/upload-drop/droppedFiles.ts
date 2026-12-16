@@ -7,10 +7,14 @@ type Receiver = (files: File[]) => void;
 let pending: File[] = [];
 let receiver: Receiver | null = null;
 
-export function handOffFiles(files: File[]): void {
-  if (files.length === 0) return;
-  if (receiver) receiver(files);
-  else pending = [...pending, ...files];
+export function handOffFiles(files: File[]): boolean {
+  if (files.length === 0) return false;
+  if (receiver) {
+    receiver(files);
+    return true;
+  }
+  pending = [...pending, ...files];
+  return false;
 }
 
 export function takeDroppedFiles(): File[] {

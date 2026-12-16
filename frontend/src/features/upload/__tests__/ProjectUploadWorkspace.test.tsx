@@ -115,7 +115,7 @@ describe("files a project upload leaves out", () => {
     act(() => handOffFiles(chosen));
     const table = await screen.findByRole("region", { name: PROJECT_UPLOAD_TEXT.files.toCheck });
 
-    expect(screen.getByText("Only PDF and Word (.docx) files can be added. Skipped: notes.txt")).toBeInTheDocument();
+    expect(screen.getByText("Not PDF or Word, skipped: notes.txt")).toBeInTheDocument();
     await waitFor(() => expect(within(table).getByText("held.pdf")).toBeInTheDocument());
     expect(within(table).queryByText("ready.pdf")).not.toBeInTheDocument();
     expect(within(rowOf("held.pdf")).getByText("Already uploaded")).toBeInTheDocument();

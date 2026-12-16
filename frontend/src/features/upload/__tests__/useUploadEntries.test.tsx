@@ -71,7 +71,7 @@ describe("a project's files on page one", () => {
       await result.current.addFiles([visit]);
     });
 
-    expect(previewFiles).toHaveBeenCalledWith([visit], "project-1");
+    expect(previewFiles).toHaveBeenCalledWith([visit], "project-1", expect.any(AbortSignal));
     expect(result.current.entries.map(entryStatus)).toEqual(["uploaded"]);
   });
 

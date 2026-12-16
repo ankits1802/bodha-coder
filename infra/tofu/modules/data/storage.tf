@@ -9,13 +9,61 @@ data "aws_iam_policy_document" "key" {
       identifiers = ["arn:aws:iam::${var.account_id}:root"]
     }
   }
+
+  dynamic "statement" {
+    for_each = local.isolation
+    content {
+      sid       = "OnlyBodhaUsesTheKey"
+      effect    = "Deny"
+      actions   = local.isolated_actions.key
+      resources = ["*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      dynamic "condition" {
+        for_each = local.outside_bodha
+        content {
+          test     = condition.value.test
+          variable = condition.value.variable
+          values   = condition.value.values
+        }
+      }
+    }
+  }
+}
+
+data "aws_iam_policy_document" "data_key" {
+  source_policy_documents = [data.aws_iam_policy_document.key.json]
+
+  statement {
+    sid       = "CloudWatchLogs"
+    actions   = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${data.aws_region.current.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "kms:EncryptionContext:aws:logs:arn"
+      values = [
+        "arn:aws:logs:${data.aws_region.current.region}:${var.account_id}:log-group:/${var.name}/*",
+        "arn:aws:logs:${data.aws_region.current.region}:${var.account_id}:log-group:/aws/rds/instance/${var.name}/*",
+      ]
+    }
+  }
 }
 
 resource "aws_kms_key" "this" {
   description             = "${var.name} documents, database and secrets"
   enable_key_rotation     = true
   deletion_window_in_days = 30
-  policy                  = data.aws_iam_policy_document.key.json
+  policy                  = data.aws_iam_policy_document.data_key.json
 }
 
 resource "aws_kms_alias" "this" {
@@ -145,6 +193,30 @@ data "aws_iam_policy_document" "documents" {
       test     = "StringEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = ["AES256"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = local.isolation
+    content {
+      sid       = "OnlyBodhaReadsDocuments"
+      effect    = "Deny"
+      actions   = local.isolated_actions.bucket
+      resources = ["${aws_s3_bucket.documents.arn}/*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      dynamic "condition" {
+        for_each = local.outside_bodha
+        content {
+          test     = condition.value.test
+          variable = condition.value.variable
+          values   = condition.value.values
+        }
+      }
     }
   }
 }

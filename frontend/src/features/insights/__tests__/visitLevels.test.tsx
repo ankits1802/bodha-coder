@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { VisitLevelShares } from "@/lib/api/types";
 import { ProviderShares } from "../components/ProviderShares";
-import { chosenValue, quarterLabel, quarterOf, recentQuarters } from "../visitLevelText";
+import { chosenValue, quarterLabel, quarterOf, recentQuarters } from "../visitLevelPeriods";
 
 const SHARES: VisitLevelShares = {
   period: "quarter",

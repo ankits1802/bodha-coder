@@ -14,6 +14,17 @@ resource "aws_ecs_cluster" "this" {
     name  = "containerInsights"
     value = "disabled"
   }
+
+  configuration {
+    execute_command_configuration {
+      logging = "OVERRIDE"
+
+      log_configuration {
+        cloud_watch_log_group_name     = aws_cloudwatch_log_group.break_glass.name
+        cloud_watch_encryption_enabled = true
+      }
+    }
+  }
 }
 
 resource "aws_ecs_cluster_capacity_providers" "this" {

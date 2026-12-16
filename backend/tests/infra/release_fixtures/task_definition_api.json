@@ -1,0 +1,114 @@
+{
+  "taskDefinition": {
+    "taskDefinitionArn": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-api:42",
+    "containerDefinitions": [
+      {
+        "name": "api",
+        "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/bodha-staging-api:1c0f4e7d2b9a8c6e5f3d1b0a9e8c7d6f5e4d3c2b",
+        "cpu": 0,
+        "portMappings": [
+          {
+            "containerPort": 8000,
+            "hostPort": 8000,
+            "protocol": "tcp"
+          }
+        ],
+        "essential": true,
+        "command": [
+          "api"
+        ],
+        "environment": [
+          {
+            "name": "APP_ENVIRONMENT",
+            "value": "production"
+          },
+          {
+            "name": "APP_VERSION",
+            "value": "1c0f4e7d2b9a8c6e5f3d1b0a9e8c7d6f5e4d3c2b"
+          },
+          {
+            "name": "WEB_CONCURRENCY",
+            "value": "1"
+          }
+        ],
+        "mountPoints": [
+          {
+            "sourceVolume": "scratch",
+            "containerPath": "/tmp",
+            "readOnly": false
+          }
+        ],
+        "volumesFrom": [],
+        "secrets": [
+          {
+            "name": "SECRET_KEY",
+            "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:bodha/staging/secret-key-Ab12Cd"
+          }
+        ],
+        "stopTimeout": 30,
+        "readonlyRootFilesystem": true,
+        "logConfiguration": {
+          "logDriver": "awslogs",
+          "options": {
+            "awslogs-group": "/bodha-staging/api",
+            "awslogs-region": "us-east-1",
+            "awslogs-stream-prefix": "api"
+          }
+        },
+        "systemControls": []
+      }
+    ],
+    "family": "bodha-staging-api",
+    "taskRoleArn": "arn:aws:iam::123456789012:role/bodha-staging-app",
+    "executionRoleArn": "arn:aws:iam::123456789012:role/bodha-staging-execution",
+    "networkMode": "awsvpc",
+    "revision": 42,
+    "volumes": [
+      {
+        "name": "scratch",
+        "host": {}
+      }
+    ],
+    "status": "ACTIVE",
+    "requiresAttributes": [
+      {
+        "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
+      },
+      {
+        "name": "ecs.capability.execution-role-awslogs"
+      },
+      {
+        "name": "com.amazonaws.ecs.capability.ecr-auth"
+      },
+      {
+        "name": "ecs.capability.secrets.asm.environment-variables"
+      },
+      {
+        "name": "ecs.capability.execution-role-ecr-pull"
+      },
+      {
+        "name": "ecs.capability.task-eni"
+      }
+    ],
+    "placementConstraints": [],
+    "compatibilities": [
+      "EC2",
+      "FARGATE"
+    ],
+    "runtimePlatform": {
+      "cpuArchitecture": "X86_64",
+      "operatingSystemFamily": "LINUX"
+    },
+    "requiresCompatibilities": [
+      "FARGATE"
+    ],
+    "cpu": "256",
+    "memory": "1024",
+    "ephemeralStorage": {
+      "sizeInGiB": 30
+    },
+    "registeredAt": "2026-12-16T21:04:11.902000+00:00",
+    "registeredBy": "arn:aws:sts::123456789012:assumed-role/bodha-staging-deploy/GitHubActions",
+    "enableFaultInjection": false
+  }
+}

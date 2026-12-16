@@ -35,21 +35,21 @@ export function FileStatusCell({ entry, onKeep, onUploadAnyway, onConfirm, onRem
         {status === "noCodeSet" ? <span className="text-footnote text-bad-text">{entry.codeSetGap?.reason}</span> : null}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {status === "duplicate" ? (
-            <TextButton className="text-subhead" aria-label={words.keepLabel(entry.file.name)} onClick={() => onKeep(entry.id)}>
+            <TextButton className="text-subhead" data-row-action="" aria-label={words.keepLabel(entry.file.name)} onClick={() => onKeep(entry.id)}>
               {words.keep}
             </TextButton>
           ) : null}
           {status === "sameVisit" ? (
-            <TextButton className="text-subhead" aria-label={words.uploadAnywayLabel(entry.file.name)} onClick={() => onUploadAnyway(entry.id)}>
+            <TextButton className="text-subhead" data-row-action="" aria-label={words.uploadAnywayLabel(entry.file.name)} onClick={() => onUploadAnyway(entry.id)}>
               {words.uploadAnyway}
             </TextButton>
           ) : null}
           {confirmable ? (
-            <TextButton className="text-subhead" aria-label={words.confirmLabel(entry.file.name)} onClick={() => onConfirm(entry.id)}>
+            <TextButton className="text-subhead" data-row-action="" aria-label={words.confirmLabel(entry.file.name)} onClick={() => onConfirm(entry.id)}>
               {words.confirm}
             </TextButton>
           ) : null}
-          <TextButton className="text-subhead" aria-label={words.removeLabel(entry.file.name)} onClick={() => onRemove(entry.id)}>
+          <TextButton className="text-subhead" data-row-action="" data-row-remove="" aria-label={words.removeLabel(entry.file.name)} onClick={() => onRemove(entry.id)}>
             {UPLOAD_TEXT.table.remove}
           </TextButton>
         </span>

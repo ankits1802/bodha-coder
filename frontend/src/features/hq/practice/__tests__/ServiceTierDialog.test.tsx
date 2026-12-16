@@ -84,6 +84,7 @@ describe("ServiceTierDialog", () => {
     vi.mocked(setServiceTier).mockResolvedValue(undefined);
     const user = renderDialog(PAGE.service);
 
+    expect(screen.getByRole("textbox", { name: "Rate per chart in cents, optional" })).toHaveAttribute("placeholder", "20");
     expect(screen.getByRole("combobox", { name: "Tier" })).toHaveTextContent("Coding · $0.20");
     await user.click(screen.getByRole("combobox", { name: "Tier" }));
     await user.click(await screen.findByRole("option", { name: "Complete · $0.50" }));

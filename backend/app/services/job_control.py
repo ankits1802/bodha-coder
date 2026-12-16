@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from collections.abc import Sequence
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, select, update
@@ -10,12 +11,15 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.pdf_text import DocumentUnreadable
+from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRefused, ModelRequestRejected, ModelUnavailable
 from app.codes.em import VisitRulesUnavailable
 from app.codes.icd import IcdReleaseUnavailable
 from app.core.config import MEGABYTE
 from app.core.db import is_lock_conflict
+from app.core.model_prices import PriceBook
 from app.models import Analysis, AnalysisFailure, Note, utcnow
+from app.services.model_spend import add_unfinished_spend
 
 __all__ = [
     "LARGE_READS_AT_ONCE",
@@ -104,13 +108,21 @@ async def quota_given_up(db: AsyncSession, analysis: Analysis, *, refusals: int,
     return count + 1 >= refusals or (first is not None and utcnow() - first >= timedelta(hours=hours))
 
 
-async def requeue_interrupted(db: AsyncSession, analysis_id: str) -> None:
+async def requeue_interrupted(
+    db: AsyncSession,
+    analysis_id: str,
+    *,
+    claimed_at: datetime | None,
+    spent: Sequence[ModelReply],
+    prices: PriceBook,
+) -> None:
     analysis = await db.get(Analysis, analysis_id, with_for_update=True)
-    if analysis is None or analysis.status != RUNNING:
+    if analysis is None or analysis.status != RUNNING or analysis.started_at != claimed_at:
         return
     analysis.status, analysis.started_at = QUEUED, None
     analysis.attempts, analysis.requested_at = max(0, analysis.attempts - 1), utcnow()
     await db.execute(update(Note).where(Note.id == analysis.note_id, Note.status == "reading").values(status="queued"))
+    await add_unfinished_spend(db, analysis, spent, prices)
     await db.commit()
 
 

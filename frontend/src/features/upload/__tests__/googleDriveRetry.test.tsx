@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pause } from "../uploadRetry";
 import { PDF, PICKER, bytes, driveError, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
+import { held } from "./uploadFixtures";
 import { DriveHarness as Harness, answerInTurn, answerWith, fetchMock, pressDrive, requestsTo } from "./googleDriveHarness";
 import { serveDrive } from "./googleDriveServer";
 
@@ -46,7 +47,7 @@ describe("Google Drive's busy answers", () => {
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
     expect((onFiles.mock.calls[0]?.[0] ?? []).map((file: File) => file.name)).toEqual([NOTE]);
     expect(requestsTo(download("pdf-1"))).toBe(4);
-    expect(vi.mocked(pause).mock.calls).toEqual([[1_000], [2_000], [4_000]]);
+    expect(vi.mocked(pause).mock.calls.map(([milliseconds]) => milliseconds)).toEqual([1_000, 2_000, 4_000]);
   });
 
   it("calls a rate limit that outlasts four tries busy, a refused file refused at once, and a server that keeps failing a failure", async () => {
@@ -70,5 +71,30 @@ describe("Google Drive's busy answers", () => {
     expect(screen.getByText("locked.pdf · Google Drive refused access")).toBeInTheDocument();
     expect(screen.getByText("down.pdf · Could not be fetched from Google Drive")).toBeInTheDocument();
     expect([requestsTo(download("busy-1")), requestsTo(download("locked-1")), requestsTo(download("down-1"))]).toEqual([4, 1, 4]);
+  });
+});
+
+describe("leaving the page during a Google Drive import", () => {
+  it("cancels the downloads in flight and starts no more", async () => {
+    const ids = ["one", "two", "three", "four", "five", "six"];
+    installGoogle({ picked: pickedDocs(...ids.map((id) => ({ id, name: `${id}.pdf`, mimeType: PDF }))) });
+    const answers = held();
+    const later = async () => {
+      await answers.wait;
+      return bytes("%PDF");
+    };
+    answerWith(Object.fromEntries(ids.map((id) => [download(id), later])));
+    const onFiles = vi.fn();
+    const { unmount } = render(<Harness picker={PICKER} onFiles={onFiles} />);
+    await pressDrive();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+
+    unmount();
+    answers.release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock.mock.calls.map(([, init]) => init?.signal?.aborted)).toEqual([true, true, true, true]);
+    expect(onFiles).not.toHaveBeenCalled();
   });
 });

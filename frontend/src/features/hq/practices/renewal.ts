@@ -1,5 +1,5 @@
 import type { HqPractice } from "@/lib/api/types";
-import { addDays, addMonths, isoDateInZone } from "@/lib/dates";
+import { addDays, addMonths } from "@/lib/dates";
 
 export type RenewalPreset = "days14" | "month1" | "month3" | "month6" | "year1" | "noEnd";
 
@@ -10,10 +10,6 @@ const MONTHS: Record<Exclude<RenewalPreset, "days14" | "noEnd">, number> = { mon
 export interface RenewalChoice {
   preset: RenewalPreset | null;
   until: string | null;
-}
-
-export function practiceToday(practice: Pick<HqPractice, "time_zone">, moment: Date = new Date()): string {
-  return isoDateInZone(moment, practice.time_zone);
 }
 
 export function renewalBase(practice: Pick<HqPractice, "renews_on">, today: string): string {

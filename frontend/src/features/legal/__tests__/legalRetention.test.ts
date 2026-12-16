@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LEGAL_SLUGS, type LegalSlug } from "@/components/shared/legal/legalLinks";
 import { SERVICE_FACTS } from "../config";
 import { LEGAL_DOCUMENTS } from "../documents";
-import { documentTexts } from "../placeholders";
+import { documentTexts } from "./legalTexts";
 
 function textOf(slug: LegalSlug): string {
   return documentTexts(LEGAL_DOCUMENTS[slug]).join(" ");

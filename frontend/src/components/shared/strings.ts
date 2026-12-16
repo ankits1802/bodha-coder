@@ -24,6 +24,8 @@ export const SHARED_TEXT = {
     description:
       "Pre-bill coding and compliance review: every visit note checked against the codes you bill, too high or too low, with the sentence behind each change.",
     shareAlt: "Bodha Assure: bill the level you can defend.",
+    shareLead: "Bill the level you can",
+    shareStress: "defend.",
   },
   errors: {
     notFoundCode: "404",
@@ -44,7 +46,7 @@ export const SHARED_TEXT = {
     copied: "Copied",
     copyFailed: "Couldn't copy",
     download: "Download",
-    fileName: "bodha-coder-recovery-codes.txt",
+    fileName: "bodha-assure-recovery-codes.txt",
   },
   codeAdded: "add",
   codeChanged: "changes to",

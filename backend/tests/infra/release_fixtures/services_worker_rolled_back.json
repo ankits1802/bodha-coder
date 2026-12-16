@@ -1,0 +1,130 @@
+{
+  "services": [
+    {
+      "serviceArn": "arn:aws:ecs:us-east-1:123456789012:service/bodha-staging/api",
+      "serviceName": "api",
+      "clusterArn": "arn:aws:ecs:us-east-1:123456789012:cluster/bodha-staging",
+      "status": "ACTIVE",
+      "desiredCount": 2,
+      "runningCount": 2,
+      "pendingCount": 0,
+      "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-api:43",
+      "deployments": [
+        {
+          "id": "ecs-svc/4510392281736465083",
+          "status": "PRIMARY",
+          "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-api:43",
+          "desiredCount": 2,
+          "pendingCount": 0,
+          "runningCount": 2,
+          "failedTasks": 0,
+          "createdAt": "2026-12-17T10:02:04.511000+00:00",
+          "updatedAt": "2026-12-17T10:05:48.090000+00:00",
+          "rolloutState": "COMPLETED",
+          "rolloutStateReason": "ECS deployment ecs-svc/4510392281736465083 completed."
+        }
+      ],
+      "deploymentController": {
+        "type": "ECS"
+      }
+    },
+    {
+      "serviceArn": "arn:aws:ecs:us-east-1:123456789012:service/bodha-staging/worker",
+      "serviceName": "worker",
+      "clusterArn": "arn:aws:ecs:us-east-1:123456789012:cluster/bodha-staging",
+      "status": "ACTIVE",
+      "desiredCount": 1,
+      "runningCount": 0,
+      "pendingCount": 1,
+      "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-worker:17",
+      "deployments": [
+        {
+          "id": "ecs-svc/7781203369910042711",
+          "status": "PRIMARY",
+          "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-worker:17",
+          "desiredCount": 1,
+          "pendingCount": 1,
+          "runningCount": 0,
+          "failedTasks": 0,
+          "createdAt": "2026-12-17T10:09:52.317000+00:00",
+          "updatedAt": "2026-12-17T10:09:52.317000+00:00",
+          "rolloutState": "IN_PROGRESS",
+          "rolloutStateReason": "ECS deployment ecs-svc/7781203369910042711 in progress."
+        },
+        {
+          "id": "ecs-svc/2293470815526670324",
+          "status": "ACTIVE",
+          "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-worker:18",
+          "desiredCount": 0,
+          "pendingCount": 0,
+          "runningCount": 0,
+          "failedTasks": 3,
+          "createdAt": "2026-12-17T10:02:05.102000+00:00",
+          "updatedAt": "2026-12-17T10:09:52.301000+00:00",
+          "rolloutState": "FAILED",
+          "rolloutStateReason": "ECS deployment circuit breaker: tasks failed to start."
+        }
+      ],
+      "deploymentController": {
+        "type": "ECS"
+      }
+    },
+    {
+      "serviceArn": "arn:aws:ecs:us-east-1:123456789012:service/bodha-staging/reader",
+      "serviceName": "reader",
+      "clusterArn": "arn:aws:ecs:us-east-1:123456789012:cluster/bodha-staging",
+      "status": "ACTIVE",
+      "desiredCount": 0,
+      "runningCount": 0,
+      "pendingCount": 0,
+      "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-reader:17",
+      "deployments": [
+        {
+          "id": "ecs-svc/8813025563309127496",
+          "status": "PRIMARY",
+          "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-reader:17",
+          "desiredCount": 0,
+          "pendingCount": 0,
+          "runningCount": 0,
+          "failedTasks": 0,
+          "createdAt": "2026-12-17T10:02:05.640000+00:00",
+          "updatedAt": "2026-12-17T10:02:41.215000+00:00",
+          "rolloutState": "COMPLETED",
+          "rolloutStateReason": "ECS deployment ecs-svc/8813025563309127496 completed."
+        }
+      ],
+      "deploymentController": {
+        "type": "ECS"
+      }
+    },
+    {
+      "serviceArn": "arn:aws:ecs:us-east-1:123456789012:service/bodha-staging/web",
+      "serviceName": "web",
+      "clusterArn": "arn:aws:ecs:us-east-1:123456789012:cluster/bodha-staging",
+      "status": "ACTIVE",
+      "desiredCount": 1,
+      "runningCount": 1,
+      "pendingCount": 0,
+      "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-web:40",
+      "deployments": [
+        {
+          "id": "ecs-svc/6640017782943315520",
+          "status": "PRIMARY",
+          "taskDefinition": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-web:40",
+          "desiredCount": 1,
+          "pendingCount": 0,
+          "runningCount": 1,
+          "failedTasks": 0,
+          "createdAt": "2026-12-17T10:02:06.233000+00:00",
+          "updatedAt": "2026-12-17T10:05:12.408000+00:00",
+          "rolloutState": "COMPLETED",
+          "rolloutStateReason": "ECS deployment ecs-svc/6640017782943315520 completed."
+        }
+      ],
+      "deploymentController": {
+        "type": "ECS"
+      }
+    }
+  ],
+  "failures": []
+}

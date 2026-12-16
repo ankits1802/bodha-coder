@@ -2,7 +2,7 @@
 
 import { AreaGuard } from "@/components/shared/AreaGuard";
 import { RuleChecks } from "@/components/shared/project-rules/RuleChecks";
-import { AddPracticeRules, RulesPanel } from "@/components/shared/project-rules/RulesEditor";
+import { AddPracticeRules, RulesPanel } from "@/components/shared/project-rules/RulesPanel";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { useProjectRules } from "@/components/shared/project-rules/useProjectRules";
 import { ButtonLink } from "@/components/ui/ButtonLink";

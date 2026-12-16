@@ -1,0 +1,177 @@
+[
+  {
+    "total_count": 10,
+    "check_runs": [
+      {
+        "id": 61000000011,
+        "name": "e2e",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:41:12Z",
+        "completed_at": "2026-12-17T09:58:40Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000007,
+        "name": "load",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:05Z",
+        "completed_at": "2026-12-17T09:16:31Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000006,
+        "name": "e2e",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "failure",
+        "started_at": "2026-12-17T09:02:04Z",
+        "completed_at": "2026-12-17T09:19:52Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000005,
+        "name": "infra",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:03Z",
+        "completed_at": "2026-12-17T09:02:31Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000004,
+        "name": "images",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:03Z",
+        "completed_at": "2026-12-17T09:04:01Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000003,
+        "name": "frontend",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:02Z",
+        "completed_at": "2026-12-17T09:06:20Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000002,
+        "name": "backend",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:02Z",
+        "completed_at": "2026-12-17T09:39:47Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000001,
+        "name": "hygiene",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:01Z",
+        "completed_at": "2026-12-17T09:02:14Z",
+        "check_suite": {
+          "id": 52000000001
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000008,
+        "name": "analyze (python)",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:06Z",
+        "completed_at": "2026-12-17T09:07:45Z",
+        "check_suite": {
+          "id": 52000000002
+        },
+        "app": {
+          "id": 15368,
+          "slug": "github-actions",
+          "name": "GitHub Actions"
+        }
+      },
+      {
+        "id": 61000000009,
+        "name": "Preview deployment",
+        "head_sha": "7a1d3c5e9b2f4a6c8e0d1b3f5a7c9e1d3b5f7a9c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-17T09:02:10Z",
+        "completed_at": "2026-12-17T09:03:55Z",
+        "check_suite": {
+          "id": 52000000003
+        },
+        "app": {
+          "id": 8329,
+          "slug": "vercel",
+          "name": "Vercel"
+        }
+      }
+    ]
+  }
+]

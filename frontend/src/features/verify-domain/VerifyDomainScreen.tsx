@@ -7,6 +7,7 @@ import { InlineAlert } from "@/components/ui/InlineAlert";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAction } from "@/hooks/useAction";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
+import { SIGN_IN_PATH } from "@/lib/api/client";
 import { verifyDomainLink } from "@/lib/api/domainVerification";
 import type { VerifiedDomain } from "@/lib/api/types";
 import { VERIFY_DOMAIN_TEXT } from "./strings";
@@ -39,7 +40,7 @@ export function VerifyDomainScreen() {
   return (
     <AuthFrame>
       {token === undefined ? <LoadingState label={words.loading} /> : null}
-      {token === null ? <ExpiredLink /> : null}
+      {token === null ? <ExpiredLink action={{ href: SIGN_IN_PATH, label: words.signIn }} /> : null}
       {token ? <Confirm token={token} /> : null}
     </AuthFrame>
   );

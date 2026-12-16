@@ -266,7 +266,8 @@ billed chart at its rate when it was read.
 - **Single sign-on** connects your identity provider (SAML) so staff sign in with their work account.
   Copy the **Entity ID** and **Reply URL (ACS)** or **Download metadata** for your identity provider,
   then add its metadata, choose which verified **Domains** use single sign-on, whether to **Create people
-  on first sign-in** and the **Role for new people** (never Admin), and **Test sign-in**. **Require single
+  on first sign-in** and the **Role for new people** (never Admin), **Save**, and **Test sign-in** (it tests
+  what is saved, so it waits until your changes are saved). **Require single
   sign-on** turns off passwords for those domains except for the **Break-glass admins** you name. **Turn
   off single sign-on** removes it.
 
@@ -965,7 +966,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   their own. Bodha also emails the alerts address when a note passes 20 cents. Nothing is stopped or capped.
 - **Usage**: time per task and stalls across practices for a period.
 - **Activity log** (the page is headed **Activity**): every HQ action, filtered by search, action and
-  practice, with **Export**. **Verify audit log** checks that no entry was changed or removed.
+  practice. The search looks through the whole log (who, the action, the detail and the practice's name)
+  once you pause typing, and starts again from the first page; **Export** saves every entry that matches,
+  not only the page on screen. **Verify audit log** checks that no entry was changed or removed.
 - **Demo requests**: requests sent from the website.
 - **Team**: **Invite** another HQ account; **More** offers **Resend invite**, **Deactivate** and
   **Reactivate**.
@@ -1026,7 +1029,7 @@ flowchart LR
 1. Open the link. The page names the practice and how many visit notes need your answers, and asks you to
    **Verify it's you**: **Send code**, then type the **Six-digit code** sent to your email or phone.
    **Remember this device for 30 days** (not ticked; tick it only on a device that is yours) lets this device skip the code next time; **Forget this
-   device**, at the foot of the page, undoes it. **Send a new code** if it does not arrive.
+   device**, at the foot of the page, undoes it. Then **Verify**. **Send a new code** if it does not arrive.
 2. Every note waiting on you at that practice is listed, each headed **Visit** and its date, then **What to
    fix**: each thing the practice asks you to look at, in the words it sent, with its kind under it (**Visit
    level**, **Medical necessity**, **Diagnosis detail** or **Question**); for a visit level, in plain words
@@ -1159,12 +1162,14 @@ You can add a provider's whole history in one go; 5,000 notes is the size Bodha 
   many files are still **Reading**. For 1,000 notes expect a few minutes, for 5,000 about a quarter of an
   hour, depending on your connection. **Start reading** waits until every file is read. A file Bodha cannot
   take shows **Left out** with the reason and is not sent; a file that could not be read stays in
-  the table for you to fill in.
+  the table for you to fill in. Leaving the page, **Upload more** or removing a row stops the reading
+  of those files, and leaving the page stops a Google Drive import's downloads.
 - The table shows 50 files a page; **Previous** and **Next** above it move between pages, and **Show** opens
   the page with the next file to fix.
 - **Start reading** sends the notes 25 at a time, oldest date of service first, and the page shows **Sending
   notes** with how many are sent. Keep the page open until it finishes: your browser asks before you close
-  or reload it, and a link to another page asks **Stop sending notes and leave this page?** first. Leaving
+  or reload it, and a link to another page, **Back**, a note opened from search or the tour asks **Stop sending
+  notes and leave this page?** first. Leaving
   stops the sending; the notes already sent are being read. All the notes of one provider, date and place
   stay one batch. Reading files and sending count as using Bodha, so you are not signed out for
   inactivity while they run.
@@ -1287,7 +1292,8 @@ device remembers them for the sign-in page. HQ finds Appearance on its **Securit
 - If your email's domain uses single sign-on, **Continue with single sign-on** appears. When single
   sign-on is required the password field is hidden; break-glass admins choose **Use a password**.
 - **Two-step verification**: enter the six-digit code from your authenticator app. The first time,
-  **Set up two-step verification** shows a QR code to scan (the same code until you sign in again, and
+  **Set up two-step verification** shows a QR code to scan with Google Authenticator or Microsoft
+  Authenticator (open that row for the steps) (the same code until you sign in again, and
   you have 15 minutes), then **Save your recovery codes**. If you lose
   your phone, **Use a recovery code**; if you lose both, ask an admin to **Reset two-step**.
 - A new team member opens the invite email, chooses a password (**Set password**) and is signed in. A new

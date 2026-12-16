@@ -41,11 +41,42 @@ filter level = "ERROR"
 | sort @timestamp desc
 ```
 
-For SQL, start a break-glass task from `postgres:17.12-trixie` in the task subnets with the
-worker's security group and ECS Exec on, run `psql` with the `bodha_runtime` credentials from the
-`bodha/staging/runtime-database-url` secret, and stop the task when done. The
-`bodha/staging/database-url` secret holds the schema owner `bodha_app`: use it only for the maintenance
-runbook below.
+For SQL, run the `bodha-staging-break-glass` task (`postgres:17.12-trixie` from ECR Public, defined by OpenTofu) in
+the task subnets with the worker's security group, and open `psql` in it:
+
+```
+aws ecs run-task --cluster bodha-staging --task-definition bodha-staging-break-glass --launch-type FARGATE \
+  --enable-execute-command --network-configuration "awsvpcConfiguration={subnets=[<task subnets>],securityGroups=[<worker security group>],assignPublicIp=ENABLED}"
+aws ecs execute-command --cluster bodha-staging --task <task id> --container psql --interactive --command psql
+```
+
+`psql` signs in as `bodha_breakglass` with `sslmode=verify-full` against the region's RDS certificates; the
+password comes from `bodha/staging/break-glass-database-password`. The task stops itself after an hour; stop it
+sooner when done. Everything shown in the session is logged to `/bodha-staging/break-glass` and every statement
+`bodha_breakglass` runs to the database log, both kept seven years and treated as PHI. The
+`bodha/staging/database-url` secret holds the schema owner `bodha_app`: use it only for the maintenance runbook
+below, in the same task, with `--command "env -u PGPASSWORD psql --username=bodha_app --password"` and the
+password from that secret typed at the prompt.
+
+### Break-glass SQL, once
+
+After the first apply that loads pgaudit, reboot the database at a quiet time (about a minute without the
+database): `aws rds reboot-db-instance --db-instance-identifier bodha-staging`, then wait for `available`.
+`aws rds describe-db-instances` must show the parameter group `in-sync`. Then, in a break-glass session as
+`bodha_app` (above):
+
+```
+create extension if not exists pgaudit;
+create role bodha_breakglass login in role bodha_runtime;
+alter role bodha_breakglass set pgaudit.log = 'all';
+\password bodha_breakglass
+```
+
+At the `\password` prompt paste the value of `bodha/staging/break-glass-database-password` (psql sends only its
+hash). `bodha_breakglass` holds what `bodha_runtime` may do and nothing more, and cannot turn its own auditing off.
+To undo pgaudit, first run `drop extension pgaudit;` as `bodha_app` in a break-glass session, because the
+extension's event triggers call the preloaded library; then set `shared_preload_libraries` back to
+`pg_stat_statements` in `modules/data/database.tf`, apply and reboot again.
 
 ## Production canary
 
@@ -90,7 +121,8 @@ points at production or the canary accounts rather than the script.
 
    Optional environment variables `CANARY_SITE_URL` and `CANARY_ADMIN_URL` point it at other hosts
    (defaults `https://www.bodhaai.co` and `https://admin.bodhaai.co`). The environment must let the
-   default branch deploy, and it must not require a reviewer, or every night's run waits for one.
+   default branch deploy (its deployment branch rule allows `main` only), and it must not require a reviewer, or
+   every night's run waits for one.
 5. Run it once from Actions and check that both sign-ins pass.
 
 ### When it fails
@@ -279,10 +311,11 @@ queued for more than a few minutes.
 Symptoms: notes show "reading" for longer than `AI_JOB_TIMEOUT_SECONDS` (20 minutes by default).
 
 1. A read is cut off after `AI_JOB_TIMEOUT_SECONDS` and retried. A worker or reader that is stopped normally
-   (SIGTERM, a deploy) hands its reads back to the queue immediately. A read whose task died, or whose
-   failure could not be recorded (`a read could not be finished or recorded` in its log), is found by the
-   recovery loop once it has run for twice the timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`).
-   Waiting 40 minutes usually resolves it.
+   (SIGTERM, a deploy, a Spot interruption) hands its reads and rule checks back to the queue within 60 seconds,
+   without spending an attempt (`handed back to the queue on shutdown` in its log). A read whose task died,
+   whose hand-back failed (`could not be handed back on shutdown`), or whose failure could not be recorded
+   (`a read could not be finished or recorded`), is found by the recovery loop once it has run for twice the
+   timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`). Waiting 40 minutes usually resolves it.
 2. If it does not, the recovery loop is not running: it runs in the worker only, not the reader, so check
    that the worker task is up and logging.
 
@@ -457,7 +490,23 @@ Work from the outside in. Never open a stored message to find out: the records s
 3. Storage: `aws s3 ls s3://<inbound bucket>/ses-inbound/` (the bucket in `EMAIL_INTAKE_BUCKET`, `bodha-staging-mail-inbound-<account>`) lists messages not yet handled; unread objects expire after 14 days. A message without its
    `.json` envelope means the function did not run or failed: read its log group (and the function's
    errors metric). An envelope that stays more than a few minutes means the worker failed on it: search
-   the worker log for `email intake message <message id> failed`; the worker retries it every minute.
+   the worker log for `email intake message <message id> failed`. Each failure is also an
+   `email intake failed` activity entry with no practice, giving the error's type; the worker tries the
+   message again 10 minutes later, 6 times at most, and the sixth entry says Bodha left it unread:
+
+   ```
+   select detail, created_at from activity where action = 'email intake failed'
+   and changes @> '[{"field": "message", "after": "<message id>"}]' order by created_at;
+   ```
+
+   To have a message that was left unread taken in once the cause is fixed, within 14 days of its arrival,
+   give it a new message id; the activity log is append-only, so a new id is what starts the count again.
+   Copy the message first, then the envelope with its `message_id` changed to the new id:
+   `aws s3 cp s3://<inbound bucket>/ses-inbound/<message id> s3://<inbound bucket>/ses-inbound/<message id>-r1`,
+   `aws s3 cp s3://<inbound bucket>/ses-inbound/<message id>.json envelope.json`, set `message_id` in
+   `envelope.json` to `<message id>-r1`, `aws s3 cp envelope.json s3://<inbound bucket>/ses-inbound/<message id>-r1.json`,
+   then delete `envelope.json` and the two old objects. The copy kept under `ses-retained/<message id>` stays;
+   the new id gets its own.
    `AMAZON_SES_SETUP_NOTIFICATION` is the test object SES writes when the rule is created and stays.
 4. Worker: `EMAIL_INTAKE_DOMAIN` must be set on the worker task, or it skips email intake, and `EMAIL_INTAKE_BUCKET` must name the inbound bucket, or it looks in the documents bucket.
 5. Records: the message's row in Received (or, for an address no practice holds, in SQL) gives the
@@ -560,8 +609,8 @@ aws secretsmanager create-secret --name bodha/staging/google-picker-api-key --se
 (`put-secret-value --secret-id bodha/staging/google-picker-api-key` to change it later; delete `picker-key.txt`
 afterwards). Set `google_picker_app_id = "<project number>"` in `production.auto.tfvars` and apply: the plan
 fails if the secret does not exist yet, so create it first. The api task gains `GOOGLE_PICKER_APP_ID` and
-`GOOGLE_PICKER_API_KEY`; force a new deployment of the api service if it does not roll by itself. To turn Drive off,
-set `google_picker_app_id = ""` and apply.
+`GOOGLE_PICKER_API_KEY` in a new task definition: re-run `deploy.yml` for the current SHA to put it in effect. To
+turn Drive off, set `google_picker_app_id = ""`, apply and re-run the deploy.
 
 The refresh-token key `bodha/staging/drive-token-encryption-key` is generated by apply like the EHR key, and the
 api task gets it as `DRIVE_TOKEN_ENCRYPTION_KEY` whenever `google_picker_app_id` is set. Rotate it as the EHR key: the new key first, the old one after it, redeploy the
@@ -579,9 +628,9 @@ the screen then reads "Connected as …"; the Picker lists PDF and Word files an
 folder lists its files ("Listing … files…"); and the browser console shows no Content Security Policy refusal. A
 connection refused with `redirect_uri_mismatch` reads "Google refused the Drive redirect address" in the API's 422
 answer: set `google_drive_redirect_uri = "postmessage"` in `production.auto.tfvars` and apply. Apply registers a new
-api task definition with `GOOGLE_DRIVE_REDIRECT_URI`; the next release runs it, or run it at once with `aws ecs
-update-service --cluster bodha-staging --service api --task-definition bodha-staging-api` (the family's newest
-revision). A failure
+api task definition with `GOOGLE_DRIVE_REDIRECT_URI`; the next release runs it, or re-run `deploy.yml` for the
+current SHA to run it at once (never point the service at OpenTofu's newest revision: its image is the `image_tag`
+placeholder). A failure
 reaches the error reports named `GoogleDrive <type> [status]` (for example `GoogleDrive DriveRequestError 403`), with
 no file name or token.
 
@@ -596,7 +645,8 @@ Database to a point in time:
    instance with the same parameter group, subnet group, security group and KMS key.
 2. Stop the reader's scaling and scale `worker` and `reader` to zero (DEPLOY, Releases that stop reading) and put
    the app in maintenance (a fixed-response rule on the load balancer's
-   listener, which CloudFront reaches on port 80) so nothing writes to the old instance.
+   listener CloudFront reaches: port 443 while `edge_https = true`, port 80 before) so nothing writes to the old
+   instance.
 3. Update `bodha/staging/database-url` and `bodha/staging/runtime-database-url` to the new endpoint (the
    restored instance keeps both roles), run the `migrate` task (it should be a
    no-op), then redeploy `api`, `worker` and `reader` (the worker back to one task, the reader's scaling resumed) and remove
@@ -848,13 +898,15 @@ job is failing for that project (the worker logs "re-checking the rules of proje
 
 0056 rewrites project rules of the retired kinds (`ros_minimal`, `exam_systems_below`, `exam_vitals_only`) as `custom`
 questions, and a combined rule made only of those and at most one `billed_code_in` as one question scoped to that
-rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). It removes the proposed parts folded into a
-converted combination that no other live combination names, and, in open projects, deletes the hits of every rule it
-changed and of the combinations whose parts changed kind. A closed project keeps its hits: its rules are converted the
-same way, but nothing there can be checked again, so what it flagged stays flagged. It reads every rule once with its
-project's status (a few rows per project), runs in one transaction under a 30-second lock timeout with
-`bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its downgrade stops
-with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
+rule's codes ([0131](decisions/0131-system-wise-checks-and-note-rules.md)). A combination whose joined question would
+pass the 300 characters an edit allows is not joined: it stays combined, and each of its retired parts becomes a
+question of its own ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)). It removes the proposed
+parts folded into a converted combination that no other live combination names, and, in open projects, deletes the
+hits of every rule it changed and of the combinations whose parts changed kind. A closed project keeps its hits: its
+rules are converted the same way, but nothing there can be checked again, so what it flagged stays flagged. It reads
+every rule once with its project's status (a few rows per project), runs in one transaction under a 30-second lock
+timeout with `bodha.maintenance` on, because `kind` is written once, and sets it off again. It follows 0055. Its
+downgrade stops with "rules written as questions exist; 0056 is not downgraded" once a custom rule exists.
 
 The converted questions have no answers until their notes are read again, so they show Not checked on each note and
 count as not checked on the project, except a note a closed project's kept hit flags, which shows Flagged and is not
@@ -902,6 +954,35 @@ row and no grant. If it stops part way (a cancelled task), run the release again
 is dropped and built again, and a valid one is kept. Its downgrade drops the index `CONCURRENTLY`. To check it:
 `SELECT indisvalid, pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid =
 'ix_suggestions_analysis_kind'::regclass`.
+
+## Migration 0059: spend only grows
+
+0059 takes `input_tokens`, `output_tokens`, `cost_microusd` and `price_snapshot` out of the `bodha_write_once`
+trigger on `analyses` (`CREATE OR REPLACE TRIGGER`, the other columns, `model` among them, stay written once) and
+guards them with a new trigger, `bodha_spend_only_grows`: once set, the counts and the cost never go down or back to
+null, and the price snapshot keeps every model and price it holds and may only gain models. A read that failed after
+the model was paid records that spend on its analysis; before 0059 the attempt that then succeeded could not add to
+it, and the read failed for good with "Something went wrong while reading this note (...)" while the worker logged
+"analysis … failed unexpectedly" with "bodha: analyses.input_tokens is written once". It runs in one transaction
+under a 30-second lock timeout, changes no row and no grant, and follows 0058. Its downgrade puts the four columns
+back under `bodha_write_once` and drops the new trigger and its function.
+
+Reads that failed this way before the release stay failed; Read again on the failed notes
+(`review_actions.retry_failed`) reads them once more. To find them: `SELECT id, note_id, finished_at FROM analyses
+WHERE status = 'failed' AND input_tokens IS NOT NULL AND error LIKE 'Something went wrong while reading this note%'`.
+
+## Migration 0061: foreign key indexes
+
+0061 builds an index for each of the 151 foreign keys that no primary key, unique constraint or other index starts
+with, `ix_<table>_<columns>` on 75 tables ([0143](decisions/0143-migration-lock-and-foreign-key-indexes.md)), each
+`CONCURRENTLY` outside a transaction, so reads and writes go on while it builds; it follows 0059. Deleting a row
+that other tables refer to, or changing its key, then finds the rows that refer to it through an index instead of
+reading each of those tables whole. It changes no row and no grant. How long it takes, and how the release waits
+for it: [DEPLOY, Releases that build indexes](DEPLOY.md#releases-that-build-indexes). If it stops part way (a
+cancelled task), run the release again: the indexes already built are kept, and one a failed build left invalid is
+dropped and built again. Its downgrade drops them `CONCURRENTLY`. While it runs: `SELECT relid::regclass, phase,
+blocks_done, blocks_total FROM pg_stat_progress_create_index`. Once it has run, none is invalid: `SELECT
+indexrelid::regclass FROM pg_index WHERE NOT indisvalid` lists nothing.
 
 ## Load the synthetic gold set and report its accuracy
 

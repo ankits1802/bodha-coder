@@ -8,11 +8,14 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from app import worker
+from app.ai.contracts import ModelReply
 from app.core.config import get_settings
 from app.core.db import DEADLOCK, LOCK_NOT_AVAILABLE, SERIALIZATION_FAILURE, SessionFactory
+from app.core.model_prices import PriceBook
 from app.models import Analysis, AnalysisFailure, Note, utcnow
 from app.services.analysis import STOPPED_WHILE_READING, claim_next, recover_stale_reads
 from app.services.job_control import LOCK_CONFLICT_REASON, queue_counts, requeue_interrupted
+from tests.api.rule_answer_helpers import FAKE_MODEL, fake_prices
 from tests.builders import analysis_deps, marisol_report, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FailingReviewer, ScriptedReviewer
 
@@ -50,12 +53,34 @@ async def test_an_interrupted_read_goes_back_to_the_queue_without_using_an_attem
         assert (claimed.status, claimed.attempts) == ("running", 1)
         assert await queue_counts(db) == (0, 1)
     async with SessionFactory() as db:
-        await requeue_interrupted(db, claimed.id)
+        await requeue_interrupted(db, claimed.id, claimed_at=claimed.started_at, spent=(), prices=PriceBook({}))
     async with SessionFactory() as db:
         analysis = await db.get_one(Analysis, claimed.id)
         note = await db.get_one(Note, analysis.note_id)
         assert (analysis.status, analysis.attempts, note.status) == ("queued", 0, "queued")
+        assert (analysis.input_tokens, analysis.cost_microusd) == (None, None)
         assert await queue_counts(db) == (1, 0)
+
+
+async def test_a_read_handed_back_keeps_the_spend_of_its_calls_and_never_hands_back_a_later_claim(harness):
+    practice = await practice_with_provider(harness)
+    await upload_note(harness, practice)
+    async with SessionFactory() as db:
+        claimed = await claim_next(db)
+    spent = (ModelReply(text="{}", model=FAKE_MODEL, input_tokens=100, output_tokens=50),)
+    earlier = claimed.started_at - timedelta(seconds=1)
+    async with SessionFactory() as db:
+        await requeue_interrupted(db, claimed.id, claimed_at=earlier, spent=spent, prices=fake_prices())
+    async with SessionFactory() as db:
+        untouched = await db.get_one(Analysis, claimed.id)
+        assert (untouched.status, untouched.attempts, untouched.input_tokens) == ("running", 1, None)
+    async with SessionFactory() as db:
+        await requeue_interrupted(db, claimed.id, claimed_at=claimed.started_at, spent=spent, prices=fake_prices())
+    async with SessionFactory() as db:
+        analysis = await db.get_one(Analysis, claimed.id)
+        assert (analysis.status, analysis.attempts, analysis.started_at) == ("queued", 0, None)
+        spend = (analysis.input_tokens, analysis.output_tokens, analysis.cost_microusd, analysis.model)
+        assert spend == (100, 50, 100 * 1000 + 50 * 2000, FAKE_MODEL)
 
 
 async def test_requeueing_a_finished_read_changes_nothing(harness):
@@ -66,7 +91,7 @@ async def test_requeueing_a_finished_read_changes_nothing(harness):
         claimed.status = "succeeded"
         await db.commit()
     async with SessionFactory() as db:
-        await requeue_interrupted(db, claimed.id)
+        await requeue_interrupted(db, claimed.id, claimed_at=claimed.started_at, spent=(), prices=PriceBook({}))
         assert (await db.get_one(Analysis, claimed.id)).status == "succeeded"
 
 

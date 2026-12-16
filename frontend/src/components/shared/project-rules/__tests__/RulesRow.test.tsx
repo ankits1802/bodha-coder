@@ -12,8 +12,9 @@ describe("the Rules row on a new project", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("says what to fill in when the project cannot be saved yet", () => {
-    render(<RulesRow approved={0} needsProject onOpen={vi.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Fill in the name and dates above to add rules");
+  it("is the one button with nothing under it, since the form itself names a missing name or date", () => {
+    const { container } = render(<RulesRow approved={0} onOpen={vi.fn()} />);
+    expect(container.childElementCount).toBe(1);
+    expect(container.firstElementChild).toBe(screen.getByRole("button", { name: /Rules/ }));
   });
 });

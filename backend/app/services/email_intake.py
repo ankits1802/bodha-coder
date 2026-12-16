@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
@@ -16,7 +17,14 @@ from app.core.db import exclusive_job
 from app.core.security import same_digest
 from app.models import SENDER_LENGTH, IntakeAddress, IntakeMessage, IntakeSender, IntakeTest, Practice, utcnow
 from app.services.email_intake_files import ACCEPTED, FileOutcome, deliver_attachments
-from app.services.email_intake_retries import MessageReads, read_tries, record_read_later
+from app.services.email_intake_retries import (
+    MessageReads,
+    ReadTries,
+    failed_tries,
+    read_tries,
+    record_failed_try,
+    record_read_later,
+)
 from app.services.file_reads import FieldReader
 from app.services.intake import accepts_intake
 from app.services.intake_mail import (
@@ -108,14 +116,23 @@ async def _poll(db: AsyncSession, stores: Sources, domain: str, now: datetime) -
         message_id = envelope_message_id(key)
         if message_id is None:
             continue
+        tries = await failed_tries(db, message_id)
+        if tries.used_up or tries.waiting(now):
+            continue
         try:
             await _handle(db, stores, key, domain, now)
-        except Exception:
-            await db.rollback()
-            logger.exception("email intake message %s failed", message_id)
+        except Exception as error:
+            await _record_failure(db, message_id, now, tries, error)
             continue
         handled += 1
     return handled
+
+
+async def _record_failure(db: AsyncSession, message_id: str, now: datetime, tries: ReadTries, error: Exception) -> None:
+    await db.rollback()
+    logger.error("email intake message %s failed", message_id, exc_info=error)
+    record_failed_try(db, message_id, now, tries, error)
+    await db.commit()
 
 
 async def _handle(db: AsyncSession, stores: Sources, key: str, domain: str, now: datetime) -> None:
@@ -123,14 +140,19 @@ async def _handle(db: AsyncSession, stores: Sources, key: str, domain: str, now:
     if envelope.envelope_key != key:
         raise ValueError("an intake envelope names another message than its key")
     raw = await stores.inbound.get(envelope.raw_key)
-    await stores.documents.put(envelope.retained_key, raw, content_type=MESSAGE_TYPE)
-    mail = read_mail(raw)
+    await _retain(stores.documents, envelope.retained_key, raw)
+    mail = await asyncio.to_thread(read_mail, raw)
     later = [
         await _record_once(db, stores, Delivery(envelope, mail, address, now))
         for address in await _addresses(db, envelope, domain)
     ]
     if not any(later):
         await stores.inbound.delete([key, envelope.raw_key])
+
+
+async def _retain(documents: ListingStore, key: str, raw: bytes) -> None:
+    if not await documents.exists(key):
+        await documents.put(key, raw, content_type=MESSAGE_TYPE)
 
 
 async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Sequence[IntakeAddress | None]:

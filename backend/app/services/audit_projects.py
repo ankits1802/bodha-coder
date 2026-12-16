@@ -27,6 +27,7 @@ __all__ = [
     "close_project",
     "create_project",
     "held_open",
+    "hold_project_open",
     "may_be_in_scope",
     "open_project",
     "practice_projects",
@@ -140,6 +141,11 @@ async def close_project(db: AsyncSession, actor: Actor, project_id: str) -> Audi
 async def held_open(db: AsyncSession, project_id: str) -> bool:
     query = select(AuditProject.status).where(AuditProject.id == project_id).with_for_update(read=True)
     return await db.scalar(query) == AUDIT_OPEN
+
+
+async def hold_project_open(db: AsyncSession, project_id: str | None) -> None:
+    if project_id is not None and not await held_open(db, project_id):
+        raise ProjectClosed(CLOSED_PROJECT)
 
 
 async def practice_projects(db: AsyncSession, practice_id: str) -> list[AuditProject]:

@@ -22,11 +22,11 @@ export async function getPickerConfig(): Promise<PickerConfig | null> {
   return (await request<PickerSetup>("/api/config/picker")).picker;
 }
 
-export function previewFiles(files: File[], projectId: string | null = null): Promise<FilePreview[]> {
+export function previewFiles(files: File[], projectId: string | null = null, signal?: AbortSignal): Promise<FilePreview[]> {
   const form = new FormData();
   if (projectId) form.set("project_id", projectId);
   for (const file of files) form.append("files", file, file.name);
-  return request<FilePreview[]>("/api/uploads/preview", { method: "POST", form });
+  return request<FilePreview[]>("/api/uploads/preview", { method: "POST", form, signal });
 }
 
 export function buildUploadForm(visitType: string, files: File[], details: FileDetail[], run: string | null = null, projectId: string | null = null): FormData {

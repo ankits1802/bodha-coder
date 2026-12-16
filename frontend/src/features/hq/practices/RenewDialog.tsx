@@ -13,10 +13,11 @@ import type { HqPractice, Plan, Renewal } from "@/lib/api/types";
 import { addDays } from "@/lib/dates";
 import { formatCalendarDay } from "@/lib/format";
 import { PLAN_LABELS } from "@/lib/labels";
+import { practiceToday } from "../practiceStatus";
 import { HQ_TEXT } from "../strings";
 import { ChoiceField } from "./FormFields";
 import { PLANS } from "./practiceForm";
-import { canRenew, choosePreset, practiceToday, RENEWAL_PRESETS, renewalBase, type RenewalChoice } from "./renewal";
+import { canRenew, choosePreset, RENEWAL_PRESETS, renewalBase, type RenewalChoice } from "./renewal";
 
 const FORM_ID = "renew-practice";
 

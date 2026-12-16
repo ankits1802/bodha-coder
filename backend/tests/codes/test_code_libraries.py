@@ -9,6 +9,7 @@ from app.codes.icd import (
     code_set_gap,
     fiscal_year_for,
     format_icd,
+    is_icd_shaped,
     load_catalog,
     served_from,
     served_through,
@@ -85,6 +86,19 @@ def test_code_lists_split_cpt_modifiers_and_icd_codes():
 
 def test_malformed_codes_are_reported_not_dropped():
     assert parse_code_list("9921, I10").invalid == ("9921",)
+
+
+def test_the_u_category_codes_for_emergency_use_read_as_icd_10_codes(icd):
+    parsed = parse_code_list("U07.1, u09.9, I10")
+    assert parsed.codes == (Code("U07.1", "ICD-10"), Code("U09.9", "ICD-10"), Code("I10", "ICD-10"))
+    assert parsed.invalid == ()
+    assert is_icd_shaped("U071") is True
+    release = icd.for_service_date(date(2026, 11, 25))
+    assert (release.get("U07.1").billable, release.get("U09.9").billable, release.get("U07").billable) == (
+        True,
+        True,
+        False,
+    )
 
 
 @pytest.mark.parametrize(

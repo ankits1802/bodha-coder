@@ -37,6 +37,30 @@ resource "aws_db_parameter_group" "this" {
     name  = "jit"
     value = "0"
   }
+
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_stat_statements,pgaudit"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "log_connections"
+    value        = "1"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "log_disconnections"
+    value        = "1"
+    apply_method = "pending-reboot"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "database" {
+  name              = "/aws/rds/instance/${var.name}/postgresql"
+  retention_in_days = var.retention_days
+  kms_key_id        = aws_kms_key.this.arn
 }
 
 resource "aws_db_instance" "this" {
@@ -67,4 +91,8 @@ resource "aws_db_instance" "this" {
   skip_final_snapshot        = false
   final_snapshot_identifier  = "${var.name}-final"
   apply_immediately          = true
+
+  enabled_cloudwatch_logs_exports = ["postgresql"]
+
+  depends_on = [aws_cloudwatch_log_group.database]
 }

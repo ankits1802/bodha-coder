@@ -37,10 +37,12 @@ from app.api.service_bodies import ServiceTierBody
 from app.api.wiring import Mail, Store, client_of
 from app.core.deps import Actor, Db, require
 from app.core.roles import HQ
+from app.core.text_search import MAX_SEARCH_LENGTH
 from app.models import DemoRequest
 from app.services import (
     audit_chain,
     hq,
+    hq_activity,
     hq_admins,
     hq_checks,
     hq_places,
@@ -160,11 +162,15 @@ async def set_place(code: str, body: PlaceBody, db: Db, actor: HqActor) -> None:
 async def activity(
     db: Db,
     actor: HqActor,
+    *,
     practice_id: str | None = None,
     action: str | None = None,
+    search: Annotated[str | None, Query(max_length=MAX_SEARCH_LENGTH)] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=hq_activity.ACTIVITY_EXPORT_PAGE)] = hq_activity.ACTIVITY_PAGE,
 ) -> dict[str, Any]:
-    page = await hq.activity(db, practice_id=practice_id, action=action, offset=offset)
+    chosen = hq_activity.ActivityFilter(practice_id=practice_id, action=action, search=search)
+    page = await hq_activity.activity(db, chosen, offset=offset, limit=limit)
     return {
         "items": [
             {
@@ -179,7 +185,7 @@ async def activity(
         ],
         "total": page.total,
         "offset": offset,
-        "page_size": hq.ACTIVITY_PAGE,
+        "page_size": limit,
         "actions": page.actions,
     }
 

@@ -119,3 +119,5 @@ and `users.status`.
   people with no membership in any other practice.
 
 Amended by [0089](0089-provider-accounts.md): providers sign in with a role of their own, which is not a staff role and holds no seat.
+
+Amendment (2026-12-17): the two-step reset is also refused (409 "this person also belongs to an organization; they reset two-step with a recovery code") for anyone with a live organization membership, in the team and beside a provider's sign-in: a practice admin's reset reaches only people whose sign-in the practice alone governs.

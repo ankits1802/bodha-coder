@@ -5,10 +5,11 @@ import logging
 import random
 import signal
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
@@ -59,6 +60,7 @@ from app.services.rule_check_runs import CheckFailure, claim_check, fail_check, 
 __all__ = [
     "POOL_BUSY_DELAY",
     "READER",
+    "STOP_SECONDS",
     "Claim",
     "Failure",
     "RateLimitPause",
@@ -70,6 +72,7 @@ __all__ = [
     "process_loops",
     "process_one",
     "run",
+    "serve",
     "work_once",
     "worker_loop",
 ]
@@ -78,6 +81,7 @@ logger = logging.getLogger("bodha.worker")
 READER = "reader"
 PROCESS_NAMES = {"all": "worker", READER: "reader"}
 POOL_BUSY_DELAY = timedelta(seconds=30)
+STOP_SECONDS = 60
 
 
 @dataclass
@@ -129,7 +133,7 @@ async def process_one(
             reading = run_analysis(db, claimed, replace(deps, client=metered))
             await asyncio.wait_for(reading, timeout=settings.ai_job_timeout_seconds)
         except asyncio.CancelledError:
-            await asyncio.shield(_hand_back(db, claim.analysis_id))
+            await asyncio.shield(_hand_back(db, claim, tuple(metered.spent), deps.prices))
             raise
         except Exception as error:
             failure = classify_failure(error, claim.analysis_id, claim.attempts, settings, pause=pause)
@@ -204,11 +208,22 @@ async def _claim(db: AsyncSession, largest: int | None) -> Analysis | None:
         return None
 
 
-async def _hand_back(db: AsyncSession, analysis_id: str) -> None:
-    await db.close()
-    async with SessionFactory() as fresh:
-        await requeue_interrupted(fresh, analysis_id)
-    logger.info("analysis %s handed back to the queue on shutdown", analysis_id)
+async def _hand_back(db: AsyncSession, claim: Claim, spent: tuple[ModelReply, ...], prices: PriceBook) -> None:
+    async def requeue(fresh: AsyncSession) -> None:
+        await requeue_interrupted(fresh, claim.analysis_id, claimed_at=claim.started_at, spent=spent, prices=prices)
+
+    await _give_back(db, f"analysis {claim.analysis_id}", requeue)
+
+
+async def _give_back(db: AsyncSession, job: str, give_back: Callable[[AsyncSession], Awaitable[None]]) -> None:
+    try:
+        await db.close()
+        async with SessionFactory() as fresh:
+            await give_back(fresh)
+    except Exception:
+        logger.exception("%s could not be handed back on shutdown; stale recovery queues it again", job)
+        return
+    logger.info("%s handed back to the queue on shutdown", job)
 
 
 async def worker_loop(
@@ -255,7 +270,7 @@ async def check_one(deps: AnalysisDeps, settings: Settings, *, pause: RateLimitP
             checking = run_check(db, claimed, metered, deps.prices)
             await asyncio.wait_for(checking, timeout=settings.ai_job_timeout_seconds)
         except asyncio.CancelledError:
-            await asyncio.shield(_hand_back_check(db, check_id))
+            await asyncio.shield(_hand_back_check(db, check_id, claimed_at, tuple(metered.spent), deps.prices))
             raise
         except Exception as error:
             failure = classify_failure(error, check_id, attempts, settings, pause=pause)
@@ -278,11 +293,13 @@ async def _claim_check(db: AsyncSession) -> AuditRuleCheck | None:
         return None
 
 
-async def _hand_back_check(db: AsyncSession, check_id: str) -> None:
-    await db.close()
-    async with SessionFactory() as fresh:
-        await hand_back_check(fresh, check_id)
-    logger.info("rule check %s handed back to the queue on shutdown", check_id)
+async def _hand_back_check(
+    db: AsyncSession, check_id: str, claimed_at: datetime | None, spent: tuple[ModelReply, ...], prices: PriceBook
+) -> None:
+    async def requeue(fresh: AsyncSession) -> None:
+        await hand_back_check(fresh, check_id, claimed_at=claimed_at, spent=spent, prices=prices)
+
+    await _give_back(db, f"rule check {check_id}", requeue)
 
 
 def connections_needed(settings: Settings) -> int:
@@ -315,11 +332,35 @@ async def run() -> None:
     prices = PriceBook(settings.model_prices)
     fields = FieldReader(build_file_reader(settings), prices, file_reader_model(settings))
     deps = AnalysisDeps(review_note, model_client(settings, icd), S3ObjectStore(settings), icd, prices, fields=fields)
-    everything = asyncio.gather(*process_loops(deps, settings))
+    stopping = asyncio.Event()
     with suppress(NotImplementedError):
-        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, everything.cancel)
-    with suppress(asyncio.CancelledError):
-        await everything
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stopping.set)
+    await serve(process_loops(deps, settings), stopping)
+
+
+async def serve(loops: Sequence[Awaitable[None]], stopping: asyncio.Event) -> None:
+    running = [asyncio.ensure_future(loop) for loop in loops]
+    stopped = asyncio.ensure_future(stopping.wait())
+    ended, _ = await asyncio.wait([stopped, *running], return_when=asyncio.FIRST_COMPLETED)
+    await _stop_all([stopped, *running])
+    _log_failures(set(running) - ended)
+    for task in ended - {stopped}:
+        task.result()
+
+
+async def _stop_all(tasks: list[asyncio.Future[Any]]) -> None:
+    logger.info("stopping; the reads and rule checks in flight go back to the queue")
+    for task in tasks:
+        task.cancel()
+    _, late = await asyncio.wait(tasks, timeout=STOP_SECONDS)
+    if late:
+        logger.error("%d loops or jobs had not stopped %d seconds after the stop", len(late), STOP_SECONDS)
+
+
+def _log_failures(tasks: set[asyncio.Future[Any]]) -> None:
+    for task in tasks:
+        if task.done() and not task.cancelled() and task.exception() is not None:
+            logger.error("a loop or job failed while stopping", exc_info=task.exception())
 
 
 if __name__ == "__main__":
