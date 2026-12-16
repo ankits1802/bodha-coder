@@ -143,6 +143,7 @@ class EvalCaseResult(View):
     prompt_version: Omittable[str] = None
     input_tokens: Omittable[int] = None
     output_tokens: Omittable[int] = None
+    cost_microusd: Omittable[int | None] = None
     schema_fallbacks: Omittable[int] = None
     runs: Omittable[list[ClaimElements]] = None
     agreement: Omittable[ElementComparison] = None

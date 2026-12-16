@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SpendStats } from "../SpendStats";
-import { NOVEMBER_SPEND } from "./spendFixtures";
+import { NO_CALLS, NOVEMBER_SPEND } from "./spendFixtures";
 
 const PRICED = { ...NOVEMBER_SPEND, totals: { ...NOVEMBER_SPEND.totals, unpriced_analyses: 0 }, unpriced_models: [] };
 
@@ -21,6 +21,13 @@ describe("SpendStats", () => {
     const many = { reads: 10_000, input_tokens: 30_000_000, output_tokens: 3_000_000, cost_usd: 24, unpriced_reads: 0 };
     render(<SpendStats report={{ ...PRICED, file_reads: many }} />);
     expect(within(costCell()).getByText("$24.00 more reading 10,000 uploaded files")).toBeInTheDocument();
+  });
+
+  it("names what drafting rules and re-reading evaluation cases cost under the model cost", () => {
+    const drafts = { ...NO_CALLS, calls: 3, input_tokens: 6_000, output_tokens: 1_500, cost_usd: 0.02 };
+    const evaluations = { ...NO_CALLS, calls: 1, input_tokens: 40_000, output_tokens: 4_000, cost_usd: 0.06 };
+    render(<SpendStats report={{ ...PRICED, file_reads: { ...PRICED.file_reads, reads: 0 }, other_calls: { rule_drafts: drafts, evaluations } }} />);
+    expect(within(costCell()).getByText("$0.08 more on 3 rule drafts and 1 evaluation case")).toBeInTheDocument();
   });
 
   it("adds no note when no file was read and every analysis has a price", () => {

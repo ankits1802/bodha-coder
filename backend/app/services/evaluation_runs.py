@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
 
@@ -9,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, evaluation_response_key
 from app.adapters.pdf_text import DocumentUnreadable
-from app.ai.contracts import BilledCode, ReviewInputs, ReviewOutcome
+from app.ai.contracts import BilledCode, ModelReply, ReviewInputs, ReviewOutcome
 from app.ai.errors import ModelError
+from app.ai.metering import MeteredClient
 from app.ai.prompts.context import labelled_addendum
 from app.codes.billing_codes import Code
 from app.codes.em import VisitRulesUnavailable, require_visit_rules
@@ -18,6 +20,7 @@ from app.codes.icd import IcdReleaseUnavailable
 from app.codes.mips_scope import MipsScope, practice_scope
 from app.codes.payer_rules import Payer
 from app.codes.places import setting_for
+from app.core.model_prices import PriceBook
 from app.models import Analysis, EvalCase, EvalRun, Note, NoteText, Practice, utcnow
 from app.services.agreement import compare_elements, elements_from_json, elements_of
 from app.services.analysis import AnalysisDeps
@@ -39,6 +42,7 @@ from app.services.visit_types import visit_type_source
 __all__ = [
     "RUNS_PER_CASE",
     "CaseUnavailable",
+    "case_spend",
     "fail_evaluation",
     "fail_stale_evaluations",
     "next_queued_evaluation",
@@ -120,13 +124,15 @@ async def _claim(db: AsyncSession, run_id: str) -> EvalRun | None:
 async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: AnalysisDeps) -> dict[str, Any]:
     note = await db.get_one(Note, case.note_id)
     base = {"case_id": case.id, "note_id": note.id, "expected": case.expected}
+    metered = MeteredClient(deps.client)
     try:
         inputs, billed = await _case_inputs(db, note, deps.store)
         release = deps.icd.for_service_date(note.service_date)
         await db.commit()
-        outcomes = [await deps.review(deps.client, inputs) for _ in range(RUNS_PER_CASE)]
+        outcomes = [await deps.review(metered, inputs) for _ in range(RUNS_PER_CASE)]
     except (CaseUnavailable, *CASE_FAILURES) as error:
-        return {**base, "error": (str(error) or type(error).__name__)[:ERROR_LENGTH]}
+        spent = case_spend(metered.spent, deps.prices)
+        return {**base, **spent, "error": (str(error) or type(error).__name__)[:ERROR_LENGTH]}
     await _store_replies(deps.store, run, case, outcomes)
     encounter = await encounter_of(db, note)
     templated = await is_templated_time(db, note.id)
@@ -135,21 +141,28 @@ async def _evaluate_case(db: AsyncSession, run: EvalRun, case: EvalCase, deps: A
         for outcome in outcomes
     ]
     suggested = [elements_of(codes) for codes in claims]
-    replies = [reply for outcome in outcomes for reply in outcome.replies]
     reference = lines_from_expected(case.expected, note.place_code)
     fallbacks = sum(_schema_fallbacks(outcome) for outcome in outcomes)
     lines = {"lines": compare_lines(reference, lines_of(claims[0], inputs.place_of_service))} if reference else {}
     return {
         **base,
-        "model": replies[-1].model if replies else None,
+        **case_spend(metered.spent, deps.prices),
         "prompt_version": outcomes[0].prompt_version,
-        "input_tokens": sum(reply.input_tokens for reply in replies),
-        "output_tokens": sum(reply.output_tokens for reply in replies),
         "schema_fallbacks": fallbacks,
         "runs": [elements.as_json() for elements in suggested],
         "agreement": compare_elements(elements_from_json(case.expected), suggested[0]),
         "repeat": compare_elements(suggested[0], suggested[1]),
         **lines,
+    }
+
+
+def case_spend(replies: Sequence[ModelReply], prices: PriceBook) -> dict[str, Any]:
+    costing = prices.costing(replies) if replies else None
+    return {
+        "model": replies[-1].model if replies else None,
+        "input_tokens": sum(reply.input_tokens for reply in replies),
+        "output_tokens": sum(reply.output_tokens for reply in replies),
+        "cost_microusd": costing.microusd if costing else None,
     }
 
 

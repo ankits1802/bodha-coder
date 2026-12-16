@@ -6,10 +6,13 @@ import { HQ_TEXT } from "../strings";
 const words = HQ_TEXT.spend;
 
 export function SpendStats({ report }: { report: HqExpenditure }) {
-  const { totals, file_reads: reads } = report;
+  const { totals, file_reads: reads, other_calls: others } = report;
   const unpriced = totals.unpriced_analyses > 0 ? words.unpriced(totals.unpriced_analyses, report.unpriced_models) : undefined;
   const fileReads = reads.reads > 0 ? words.fileReads(formatMoney(reads.cost_usd), reads.reads) : undefined;
-  const costNote = [unpriced, fileReads].filter(Boolean).join(" · ") || undefined;
+  const { rule_drafts: drafts, evaluations } = others;
+  const otherCost = formatMoney(drafts.cost_usd + evaluations.cost_usd);
+  const otherCalls = drafts.calls + evaluations.calls > 0 ? words.otherCalls(otherCost, drafts.calls, evaluations.calls) : undefined;
+  const costNote = [unpriced, fileReads, otherCalls].filter(Boolean).join(" · ") || undefined;
   return (
     <StatGrid label={words.totalsLabel} columns={6}>
       <StatCell label={words.stats.cost} value={formatMoney(totals.cost_usd)} note={costNote} />
