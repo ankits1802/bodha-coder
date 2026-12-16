@@ -14,11 +14,16 @@ def _workflows() -> dict[str, dict]:
     return {path.name: yaml.safe_load(path.read_text(encoding="utf-8")) for path in sorted(WORKFLOWS.glob("*.yml"))}
 
 
-def _steps() -> Iterator[tuple[str, dict]]:
+def _jobs() -> Iterator[tuple[str, dict]]:
     for name, workflow in _workflows().items():
         for job_name, job in workflow["jobs"].items():
-            for step in job.get("steps", []):
-                yield f"{name} {job_name}", step
+            yield f"{name} {job_name}", job
+
+
+def _steps() -> Iterator[tuple[str, dict]]:
+    for where, job in _jobs():
+        for step in job.get("steps", []):
+            yield where, step
 
 
 def _action(uses: str) -> str:
@@ -55,3 +60,26 @@ def test_each_action_runs_at_the_same_commit_in_every_job() -> None:
         "github/codeql-action",
         "opentofu/setup-opentofu",
     ]
+
+
+def test_every_workflow_sets_what_its_token_may_do() -> None:
+    assert [name for name, workflow in _workflows().items() if "permissions" not in workflow] == []
+    assert _workflows()["ci.yml"]["permissions"] == {"contents": "read"}
+
+
+def test_no_checkout_leaves_the_token_in_the_workspace() -> None:
+    checkouts = [(where, step) for where, step in _steps() if _action(step.get("uses", "")) == "actions/checkout"]
+
+    assert checkouts
+    assert [where for where, step in checkouts if step.get("with", {}).get("persist-credentials") is not False] == []
+
+
+def test_every_job_has_a_time_limit() -> None:
+    assert [where for where, job in _jobs() if "timeout-minutes" not in job] == []
+
+
+def test_a_push_to_main_never_cancels_the_ci_run_of_an_earlier_commit() -> None:
+    assert _workflows()["ci.yml"]["concurrency"] == {
+        "group": "ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
+        "cancel-in-progress": True,
+    }
