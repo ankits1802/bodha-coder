@@ -6,8 +6,9 @@ Amends [0085](0085-release-notes-to-hq.md) and [0111](0111-parallel-reading.md).
 
 ## Context
 
-The 17 December audit of the AI pipeline and background jobs (findings 2, 9, 10 and 13) found four ways the worker
-lost or repeated work:
+The 17 December audit of the AI pipeline and background jobs (findings 2, 9, 10 and 13) and its second pass on
+security and jobs (findings 10, 11, 12, 14 and 17) found ways the worker lost or repeated work, held locks or slots
+too long, or left patient documents behind:
 
 - **Release notes** ([0085](0085-release-notes-to-hq.md)) were recorded as sent only after the last email of a
   release went out. A stop or an error partway through left no record, so the next start mailed everyone again.
@@ -31,6 +32,10 @@ lost or repeated work:
   shared jobs, the morning's daily rounds among them, ran in one slot for as long as the pass lasted. Practices were
   taken in the order they were created, so a long pass always served the same ones first, and a run an unexpected
   error stopped was never finished.
+- **Note PDFs in the browser cache.** "Open PDF" (note review and the provider's request page) opens a signed S3
+  link in a new tab. S3 sent no `Cache-Control`, so the browser could keep the PDF and show it again from its cache
+  after the link expired and the person signed out, on a shared computer. Every PDF the API serves itself is
+  already `no-store, private`.
 
 ## Decision
 
@@ -95,6 +100,11 @@ lost or repeated work:
 - A run an unexpected error stops is finished as `failed` with `server_error` ("EHR error" on the EHR panel), the
   reason the pull already gives a failure it cannot name, and the error is raised on so the pass logs it.
 
+### Note links tell the browser to keep no copy
+
+- `S3ObjectStore.signed_url` asks S3 to answer `Cache-Control: no-store, private` (`ResponseCacheControl`) beside
+  `inline`. Both of its callers sign note documents.
+
 ## Consequences
 
 - Every active HQ member gets each release once, across restarts, failed sends and errors partway; the HQ
@@ -111,4 +121,4 @@ Code: `backend/app/services/release_notes.py`, `backend/app/adapters/object_stor
 `backend/app/services/ehr_pull.py`.
 Tests: `backend/tests/api/test_release_notes_delivery.py`, `backend/tests/adapters/test_object_store_errors.py`,
 `backend/tests/api/test_storage_errors.py`, `backend/tests/api/test_reads_store_before_locking.py`,
-`backend/tests/api/test_ehr_pass.py`.
+`backend/tests/api/test_ehr_pass.py`, `backend/tests/adapters/test_object_store_links.py`.

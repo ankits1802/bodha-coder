@@ -319,7 +319,8 @@ the queue without spending an attempt, with the spend of the calls it made
 | `practices/{practice}/signatures/{signature}.png` | a provider's signature captured on the secure link |
 
 Keys carry ids only, never names. PDFs are opened in a new tab through signed links that expire after
-`PDF_LINK_SECONDS`; note review's PDF view reads the bytes through the API instead,
+`PDF_LINK_SECONDS` and have S3 answer `Cache-Control: no-store, private` (`ResponseCacheControl`), so the browser
+keeps no copy of the PDF past the tab ([0148](decisions/0148-storage-errors-locks-ehr-pull-and-release-notes.md)); note review's PDF view reads the bytes through the API instead,
 `GET /api/notes/{id}/document/file` (note readers; the current `notes.file_key`, inline,
 `Cache-Control: no-store, private`, a file name of `bodha-note-` and the note id's first eight characters,
 and `opened PDF` in the access log, as the link writes; [0090](decisions/0090-original-pdf-in-note-review.md)), the

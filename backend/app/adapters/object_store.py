@@ -118,6 +118,7 @@ DELETE_BATCH = 1000
 MISSING_OBJECT_CODES = ("404", "NoSuchKey", "NotFound")
 MISSING_OR_REFUSED = frozenset({403, 404})
 STORE_UNANSWERED = "the document store did not answer"
+NOT_CACHED = "no-store, private"
 
 
 class StoreUnavailable(Unavailable):
@@ -165,7 +166,12 @@ class S3ObjectStore:
         return await asyncio.to_thread(
             self._client.generate_presigned_url,
             "get_object",
-            Params={"Bucket": self._bucket, "Key": key, "ResponseContentDisposition": "inline"},
+            Params={
+                "Bucket": self._bucket,
+                "Key": key,
+                "ResponseContentDisposition": "inline",
+                "ResponseCacheControl": NOT_CACHED,
+            },
             ExpiresIn=seconds,
         )
 
