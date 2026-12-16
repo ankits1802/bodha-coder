@@ -18,6 +18,7 @@ __all__ = [
     "SENT",
     "ClaimState",
     "claim_states",
+    "is_open",
     "latest_deliveries",
     "latest_items",
     "state_of",
@@ -80,6 +81,10 @@ async def claim_states(db: AsyncSession, note_ids: Sequence[str], now: datetime)
         )
         for note_id, item in items.items()
     }
+
+
+def is_open(state: ClaimState | None) -> bool:
+    return state is None or state.resendable
 
 
 def state_of(

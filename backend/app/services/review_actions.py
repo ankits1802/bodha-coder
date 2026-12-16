@@ -18,6 +18,7 @@ from app.services.analysis_records import billed_context, derive_analysis, level
 from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.billed_from_note import code_waiting_in_note
+from app.services.claim_status import claim_states, is_open
 from app.services.code_sets import EDITED_BY_PERSON
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
@@ -35,6 +36,7 @@ from app.services.visit_types import VISIT_TYPE_READ, follow_billed_codes
 
 INFO_KINDS = ("cdi_gap", "audit_risk", "audit_finding", "mips")
 REOPENABLE = ("approved", AUDITED)
+WITH_CLEARINGHOUSE = "this visit's claim is with the clearinghouse; reopen it if the claim comes back rejected"
 RETRY_LIMIT = 500
 PAYER_READ = "payer"
 PROMPT_READ = "prompt"
@@ -263,6 +265,8 @@ async def reopen_many(db: AsyncSession, actor: Actor, note_ids: list[str]) -> li
 async def reopen_note(db: AsyncSession, actor: Actor, note: Note) -> None:
     if note.status not in REOPENABLE:
         raise Conflict("only an approved note that has not been exported can be reopened")
+    if not is_open((await claim_states(db, [note.id], utcnow())).get(note.id)):
+        raise Conflict(WITH_CLEARINGHOUSE)
     note.status, note.approved_by, note.approved_at = "ready", None, None
     await cancel_level_confirmations(db, note.id)
     await refresh_placement(db, note)

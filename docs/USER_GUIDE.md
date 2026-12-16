@@ -274,7 +274,8 @@ billed chart at its rate when it was read.
 
 ### What admins cannot do
 
-- Reopen a note once it is exported (a claim the clearinghouse rejects comes back and can be reopened).
+- Reopen a note once it is exported or its claim file is sent (a claim the clearinghouse rejects comes back
+  and can be reopened).
 - Void a note while Bodha is reading it.
 - Decide a compliance note they flagged themselves.
 - See another practice without holding a role there (see

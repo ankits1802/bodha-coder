@@ -14,7 +14,7 @@ from app.services.claim_exports import HELD, approved_unexported
 from app.services.claim_holds import held_for_confirmation
 from app.services.claim_inputs import ClaimContext, ClaimSource, claim_context, claim_sources
 from app.services.claim_readiness import missing_items
-from app.services.claim_status import SENDING, ClaimState, claim_states
+from app.services.claim_status import SENDING, ClaimState, claim_states, is_open
 from app.services.clearinghouse_settings import current_connection
 
 __all__ = ["ReadyClaims", "claim_columns", "clearinghouse_summary", "ready_claims"]
@@ -39,7 +39,7 @@ async def ready_claims(db: AsyncSession, actor: Actor, note_ids: list[str] | Non
     if note_ids is not None and held:
         raise Conflict(HELD)
     states = await claim_states(db, found, utcnow())
-    open_rows = [(note, provider) for note, provider in rows if note.id not in held and _open(states.get(note.id))]
+    open_rows = [(note, provider) for note, provider in rows if note.id not in held and is_open(states.get(note.id))]
     context = await claim_context(db, actor.own_practice)
     sources = [source for source in await claim_sources(db, open_rows) if not missing_items(context, source)]
     if note_ids is not None and len(sources) != len(set(note_ids)):
@@ -71,10 +71,6 @@ async def clearinghouse_summary(db: AsyncSession, practice_id: str) -> dict[str,
     if connection is None:
         return None
     return {"name": connection.name, "transport": connection.transport, "usage": connection.usage}
-
-
-def _open(state: ClaimState | None) -> bool:
-    return state is None or state.resendable
 
 
 def _column(context: ClaimContext, source: ClaimSource, state: ClaimState | None) -> dict[str, Any] | None:
