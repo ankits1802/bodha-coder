@@ -51,15 +51,18 @@ def inputs(note_text: str | None, *, pdf: bytes | None = None) -> ReviewInputs:
     )
 
 
+TRANSCRIBED_AND_REVIEWED = 2
+
+
 @pytest.fixture(scope="module")
 def client(icd_catalog) -> DemoModelClient:
     return DemoModelClient(DemoCodeBook(em_ladder=em_ladder, icd_name=icd_catalog.describe))
 
 
-async def reviewed(client: DemoModelClient, review: ReviewInputs) -> ReviewReport:
+async def reviewed(client: DemoModelClient, review: ReviewInputs, *, calls: int = 1) -> ReviewReport:
     outcome = await review_note(client, review)
     assert outcome.failed_sections == frozenset()
-    assert [reply.model for reply in outcome.replies] == [DEMO_MODEL]
+    assert [reply.model for reply in outcome.replies] == [DEMO_MODEL] * calls
     return outcome.report
 
 
@@ -139,14 +142,14 @@ async def test_each_diagnosis_is_assessed_and_treated_with_quotes_the_note_holds
 
 
 async def test_a_scan_is_read_from_the_pdf_checksum(client):
-    report = await reviewed(client, inputs(None, pdf=b"abc"))
+    report = await reviewed(client, inputs(None, pdf=b"abc"), calls=TRANSCRIBED_AND_REVIEWED)
     assert report.extracted_text == "Scanned visit note."
     assert report.em is not None and report.em.code == "99213"
 
 
 async def test_a_page_without_a_text_layer_is_transcribed_under_its_marker(client):
     review = replace(inputs(REYES, pdf=b"abc"), pdf_layer=PdfLayer((REYES, ""), (2,)))
-    report = await reviewed(client, review)
+    report = await reviewed(client, review, calls=TRANSCRIBED_AND_REVIEWED)
     assert report.extracted_text == f"{REYES}\nScanned visit note."
 
 

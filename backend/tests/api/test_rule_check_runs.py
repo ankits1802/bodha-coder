@@ -308,7 +308,8 @@ async def test_a_closed_practice_s_queued_checks_never_reach_the_model(harness, 
     practice, project, _, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
     await _started(harness, practice, project, rule)
     async with SessionFactory() as db:
-        await db.execute(update(PracticeRow).where(PracticeRow.id == practice.id).values(status="closed"))
+        closed = {"status": "closed", "closed_at": utcnow()}
+        await db.execute(update(PracticeRow).where(PracticeRow.id == practice.id).values(**closed))
         await db.commit()
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
 

@@ -1,28 +1,15 @@
 from sqlalchemy import select
 
-from app.ai.contracts import ReviewReport
 from app.core.db import SessionFactory
 from app.models import CodeSet, Note
 from app.services import auto_approval
 from app.services import findings as finding_builder
 from app.services.auto_approval import auto_approve, auto_approve_eligible
-from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id
+from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id, verified_matching_report
 from tests.builders import practice_with_provider
-from tests.verified_meat import verified_meat
 
 ADMIN_EMAIL = "admin@lakeside.example.com"
 CPT_ONLY = "99215"
-ELEMENTS = {
-    "I10": verified_meat("Hypertension above goal", treat="add amlodipine"),
-    "E11.9": verified_meat("Type 2 diabetes with hyperglycemia", evaluate="A1c 8.4"),
-    "N18.30": verified_meat("CKD, stable", evaluate="eGFR 38"),
-}
-
-
-def _verified_report() -> ReviewReport:
-    report = matching_report()
-    diagnoses = [item.model_copy(update={"meat_elements": ELEMENTS[item.icd10]}) for item in report.diagnoses or []]
-    return report.model_copy(update={"diagnoses": diagnoses})
 
 
 async def _eligible_provider(harness, practice, note_id: str, monkeypatch) -> None:
@@ -42,7 +29,7 @@ async def _placed(note_id: str) -> tuple[str | None, str | None, bool]:
 
 async def test_diagnoses_added_with_verified_evidence_are_approved_automatically(harness, icd_catalog, monkeypatch):
     practice = await practice_with_provider(harness)
-    note_id = await read_note(harness, practice, icd_catalog, 1, _verified_report(), billed=CPT_ONLY)
+    note_id = await read_note(harness, practice, icd_catalog, 1, verified_matching_report(), billed=CPT_ONLY)
     await _eligible_provider(harness, practice, note_id, monkeypatch)
 
     assert await _placed(note_id) == ("approve", "matches", True)

@@ -5,7 +5,7 @@ from app.models import CodeSet, Note
 from app.services import auto_approval, placement
 from app.services.auto_approval import auto_approve_eligible
 from app.services.finding import Finding
-from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id
+from tests.api.quality_helpers import matching_report, read_note, seed_audit, user_id, verified_matching_report
 from tests.builders import FILE_NAME, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT
 
@@ -87,7 +87,7 @@ async def test_a_note_whose_visit_code_was_read_from_its_text_is_never_approved_
     practice = await practice_with_provider(harness)
     uploaded = await upload_note(harness, practice, body=f"{NOTE_TEXT} CPT coded: 99215", billed="")
     assert uploaded.status_code == 200, uploaded.text
-    await read_next_note(harness, icd_catalog, matching_report())
+    await read_next_note(harness, icd_catalog, verified_matching_report())
     note_id = (await harness.client.get("/api/notes", headers=practice.admin)).json()["items"][0]["id"]
     await _auto_approving(harness, practice, note_id, monkeypatch)
 

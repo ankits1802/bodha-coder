@@ -39,7 +39,7 @@ def test_a_reading_stored_before_the_elements_still_reads_and_has_none():
     stored = {"name": "Hypertension", "icd10": "I10", "status": "supported", "meat": "Assessed.", "evidence": ["BP"]}
     diagnosis = DiagnosisFinding.model_validate(stored)
     assert diagnosis.meat_elements is None
-    assert verified_diagnoses([diagnosis], NOTE) == [diagnosis]
+    assert verified_diagnoses([diagnosis], NOTE) == [diagnosis.model_copy(update={"found": []})]
 
 
 def test_an_element_is_met_only_when_its_quote_is_found_in_the_note():

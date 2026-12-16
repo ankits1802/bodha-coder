@@ -16,7 +16,7 @@ def test_exec_sessions_are_logged_in_full_to_an_encrypted_group_kept_seven_years
     assert "cloud_watch_log_group_name     = aws_cloudwatch_log_group.break_glass.name" in cluster
     assert "cloud_watch_encryption_enabled = true" in cluster
     assert re.search(r"retention_in_days = 2557\n", group)
-    assert re.search(r"kms_key_id\s+= var\.kms_key_arn\n", group)
+    assert re.search(r"kms_key_id\s+= var\.kms_key_arn(?:\n|$)", group)
 
 
 def test_the_break_glass_task_signs_in_as_the_audited_person_role_and_checks_the_certificate() -> None:

@@ -26,6 +26,7 @@ from tests.builders import (
 )
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT
+from tests.verified_meat import verified_meat
 
 SERVICE_DAY = "2026-11-25"
 CODER_EMAIL = "coder@lakeside.example.com"
@@ -53,6 +54,21 @@ def matching_report() -> ReviewReport:
             DiagnosisFinding(name="CKD stage 3", icd10="N18.30", status="supported", evidence=["CKD, stable"]),
         ],
     )
+
+
+MATCHING_ELEMENTS = {
+    "I10": verified_meat("Hypertension above goal", treat="add amlodipine"),
+    "E11.9": verified_meat("Type 2 diabetes with hyperglycemia", evaluate="A1c 8.4"),
+    "N18.30": verified_meat("CKD, stable", evaluate="eGFR 38"),
+}
+
+
+def verified_matching_report() -> ReviewReport:
+    report = matching_report()
+    diagnoses = [
+        item.model_copy(update={"meat_elements": MATCHING_ELEMENTS[item.icd10]}) for item in report.diagnoses or []
+    ]
+    return report.model_copy(update={"diagnoses": diagnoses})
 
 
 def raise_report() -> ReviewReport:
