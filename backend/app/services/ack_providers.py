@@ -42,18 +42,32 @@ async def _billed_under(store: ObjectStore, submission: ClaimSubmission, provide
 
 def billing_groups(text: str) -> dict[tuple[str, str], set[str]]:
     groups: dict[tuple[str, str], set[str]] = {}
-    keys: list[tuple[str, str]] = []
+    for keys, claim_refs in _billing_levels(text):
+        for key in keys:
+            groups.setdefault(key, set()).update(claim_refs)
+    return groups
+
+
+def _billing_levels(text: str) -> list[tuple[list[tuple[str, str]], set[str]]]:
+    levels: list[tuple[list[tuple[str, str]], set[str]]] = []
     level = ""
     for segment in _segments(text):
-        if segment.id == "HL":
-            level = segment.get(3)
-            keys = [] if level == BILLING_LEVEL else keys
-        elif level == BILLING_LEVEL:
-            keys += _identifiers(segment)
-        elif segment.id == "CLM":
-            for key in keys:
-                groups.setdefault(key, set()).add(segment.get(1).strip().upper())
-    return groups
+        level = segment.get(3) if segment.id == "HL" else level
+        _read(levels, level, segment)
+    return levels
+
+
+def _read(levels: list[tuple[list[tuple[str, str]], set[str]]], level: str, segment: Segment) -> None:
+    if segment.id == "HL":
+        if level == BILLING_LEVEL:
+            levels.append(([], set()))
+        return
+    if not levels:
+        return
+    if level == BILLING_LEVEL:
+        levels[-1][0].extend(_identifiers(segment))
+    elif segment.id == "CLM":
+        levels[-1][1].add(segment.get(1).strip().upper())
 
 
 def _segments(text: str) -> Iterator[Segment]:

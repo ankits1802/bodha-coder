@@ -121,16 +121,22 @@ def parse_277ca(data: bytes) -> list[BatchStatus]:
 def _batches(transaction: Transaction) -> list[BatchStatus]:
     batches: list[_Batch] = []
     for block in _levels(transaction.segments[1:-1]):
-        level = block[0].get(3)
-        if level == RECEIVER_LEVEL:
-            batches.append(_Batch(block))
-        elif level in (PROVIDER_LEVEL, PATIENT_LEVEL):
-            if not batches:
-                raise X12Invalid(f"the level at segment {block[0].position} comes before any information receiver")
-            batches[-1].add(level, block)
+        _place(batches, block)
     if not batches:
         raise X12Invalid(f"277 transaction {transaction.control} has no information receiver level")
     return [batch.status() for batch in batches]
+
+
+def _place(batches: list[_Batch], block: list[Segment]) -> None:
+    level = block[0].get(3)
+    if level == RECEIVER_LEVEL:
+        batches.append(_Batch(block))
+        return
+    if level not in (PROVIDER_LEVEL, PATIENT_LEVEL):
+        return
+    if not batches:
+        raise X12Invalid(f"the level at segment {block[0].position} comes before any information receiver")
+    batches[-1].add(level, block)
 
 
 def _claims(block: list[Segment]) -> list[ClaimStatus]:
