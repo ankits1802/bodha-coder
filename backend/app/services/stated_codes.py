@@ -8,7 +8,7 @@ from app.codes.billing_codes import Code
 from app.codes.em import is_em_code
 from app.codes.note_codes import WrittenCode, visit_codes
 from app.models import Note
-from app.services.file_reads import stored_answer
+from app.services.file_reads import stated_answer
 from app.services.finding import Finding
 from app.services.upload_matching import stated_codes
 
@@ -43,6 +43,6 @@ def stated_code_finding(written: Sequence[WrittenCode], billed: Sequence[Code]) 
 
 
 async def stated_code_findings(db: AsyncSession, note: Note, billed: Sequence[Code]) -> list[Finding]:
-    answer = await stored_answer(db, note.practice_id, note.file_sha256)
+    answer = await stated_answer(db, note.practice_id, note.file_sha256)
     found = stated_code_finding(stated_codes(answer), billed)
     return [found] if found is not None else []

@@ -20,7 +20,7 @@ from app.models import VOIDED, Batch, CodeSet, Note, PlaceOfService, Practice, P
 from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
-from app.services.file_reads import FieldReader, SentFile, read_unread, stored_answer
+from app.services.file_reads import FileReading, SentFile, read_unread, stored_answer
 from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
@@ -128,13 +128,13 @@ async def create_upload(
     *,
     run: str | None = None,
     project_id: str | None = None,
-    fields: FieldReader | None = None,
+    reading: FileReading,
 ) -> UploadResult:
     run_id = await upload_run(db, RunOwner(actor.practice_id, actor.user.id, project_id), run)
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)
     received = [(plan, [await received_file(file) for file in files]) for plan, files in batches]
     sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]
-    await read_unread(db, fields, actor.own_practice, sent)
+    await read_unread(db, reading.fields, actor.own_practice, sent, deadline=reading.deadline)
     named = [(plan, [await _named_billing(db, actor.practice_id, file) for file in files]) for plan, files in received]
     result = await _store_batches(db, store, uploader, named, {})
     record_access(db, actor, UPLOADED_NOTES, detail=result.detail())
@@ -149,9 +149,15 @@ async def _named_billing(db: AsyncSession, practice_id: str, file: UploadFile) -
 
 
 async def create_intake_upload(
-    db: AsyncSession, store: ObjectStore, practice: Practice, plan: UploadPlan, files: list[UploadFile]
+    db: AsyncSession,
+    store: ObjectStore,
+    practice: Practice,
+    plan: UploadPlan,
+    files: list[UploadFile],
+    *,
+    opened: OpenBatches | None = None,
 ) -> UploadResult:
-    result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL)
+    result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL, opened=opened)
     await db.commit()
     return result
 

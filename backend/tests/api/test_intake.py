@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.adapters.object_store import word_original_key
 from app.core.db import SessionFactory
 from app.models import AccessLog, Batch, CodeSet, Note
-from app.services.intake import arrival_name, sort_inbox
+from app.services.intake_inbox import arrival_name, sort_inbox
 from app.services.intake_settings import IntakeConfig
 from tests.api.intake_helpers import DROPPED_PDF, NOTE_NAME, checksum, poll, turn_on
 from tests.builders import Practice, practice_with_provider

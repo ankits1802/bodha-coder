@@ -1,14 +1,28 @@
 from __future__ import annotations
 
-from time import monotonic
+import asyncio
 
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.ocr import OcrUnavailable, PageLines
-from app.services.scanned_text import PageScanner, pages_to_scan, with_scanned_text
+from app.core.deadlines import Deadline
+from app.services.scanned_text import PageScanner, page_scanner, pages_to_scan, with_scanned_text
 from tests.fakes import NOTE_TEXT
 from tests.scans import SCAN_LINES, scanned_pdf
+from tests.timing import SteppedClock, promptly
 
 CPT_LINE = "CPT coded - 99214"
+
+
+class StalledReader:
+    name = "stalled"
+
+    def __init__(self) -> None:
+        self.started = 0
+
+    async def read_page(self, page_pdf: bytes) -> PageLines:
+        self.started += 1
+        await asyncio.sleep(60)
+        return SCAN_LINES
 
 
 class UnavailableReader:
@@ -34,10 +48,21 @@ async def test_a_page_keeps_its_text_layer_when_page_reading_fails_or_the_time_i
     pdf = scanned_pdf([None, None])
     unavailable = await with_scanned_text(pdf, ("", CPT_LINE), PageScanner(UnavailableReader()))
     late = FakePageReader(SCAN_LINES)
-    out_of_time = await with_scanned_text(pdf, ("", ""), PageScanner(late, ends_at=monotonic() - 1))
+    clock = SteppedClock()
+    out_of_time = await with_scanned_text(pdf, ("", ""), PageScanner(late, deadline=Deadline(clock.now - 1, clock)))
     assert unavailable == ("", CPT_LINE)
     assert (out_of_time, late.pages) == (("", ""), [])
 
 
 async def test_without_a_page_reader_no_page_is_scanned():
     assert await with_scanned_text(b"never opened", ("",), None) == ("",)
+
+
+async def test_a_page_read_that_starts_near_the_deadline_is_cut_off_at_the_deadline_not_after_its_own_limit():
+    clock = SteppedClock()
+    stalled = StalledReader()
+    scanner = page_scanner(stalled, deadline=Deadline(clock.now + 0.05, clock))
+
+    pages = await promptly(with_scanned_text(scanned_pdf([None]), ("",), scanner))
+
+    assert (pages, stalled.started) == (("",), 1)

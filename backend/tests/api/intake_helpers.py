@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
+from app.adapters.file_readers import file_reader_model
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.model_prices import PriceBook
@@ -37,7 +38,9 @@ async def turn_on(harness, practice, **changes):
 
 
 async def poll(store: FakeListingStore, model: FakeFileModel | None = None) -> int:
-    fields = FieldReader(model, PriceBook(get_settings().model_prices)) if model is not None else None
+    settings = get_settings()
+    book = PriceBook(settings.model_prices)
+    fields = None if model is None else FieldReader(model, book, file_reader_model(settings))
     async with SessionFactory() as db:
         return await poll_intake(db, store, NOW, fields=fields)
 

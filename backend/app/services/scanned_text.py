@@ -4,11 +4,11 @@ import asyncio
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from time import monotonic
 
 from app.adapters.ocr import OcrRefused, OcrUnavailable, PageReader, page_text
 from app.adapters.pdf_pages import page_pdf
 from app.adapters.pdf_text import MIN_TEXT_LAYER_CHARS, DocumentUnreadable
+from app.core.deadlines import Deadline
 
 __all__ = [
     "OCR_AT_ONCE",
@@ -32,11 +32,13 @@ OCR_SECONDS = 75.0
 class PageScanner:
     reader: PageReader
     gate: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(OCR_AT_ONCE))
-    ends_at: float = field(default_factory=lambda: monotonic() + OCR_SECONDS)
+    deadline: Deadline = field(default_factory=lambda: Deadline.after(OCR_SECONDS))
 
 
-def page_scanner(reader: PageReader | None) -> PageScanner | None:
-    return None if reader is None else PageScanner(reader)
+def page_scanner(reader: PageReader | None, *, deadline: Deadline | None = None) -> PageScanner | None:
+    if reader is None:
+        return None
+    return PageScanner(reader) if deadline is None else PageScanner(reader, deadline=deadline)
 
 
 def pages_to_scan(pages: Sequence[str]) -> tuple[int, ...]:
@@ -59,11 +61,11 @@ async def with_scanned_text(pdf: bytes, pages: tuple[str, ...], scanner: PageSca
 
 async def _scanned(pdf: bytes, number: int, scanner: PageScanner) -> str | None:
     async with scanner.gate:
-        if monotonic() >= scanner.ends_at:
+        if scanner.deadline.passed:
             return None
         try:
             page = await asyncio.to_thread(page_pdf, pdf, number)
-            lines = await asyncio.wait_for(scanner.reader.read_page(page), OCR_PAGE_SECONDS)
+            lines = await asyncio.wait_for(scanner.reader.read_page(page), scanner.deadline.capped(OCR_PAGE_SECONDS))
         except (DocumentUnreadable, OcrRefused, OcrUnavailable, TimeoutError) as error:
             logger.warning("page %d of a file was not read before upload (%s)", number, type(error).__name__)
             return None

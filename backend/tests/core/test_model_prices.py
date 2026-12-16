@@ -87,3 +87,11 @@ def test_a_negative_missing_or_unknown_price_is_refused(monkeypatch, prices):
     monkeypatch.setenv("MODEL_PRICES", json.dumps(prices))
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_the_free_demo_model_is_priced_at_nothing_so_its_calls_cost_zero_and_warn_about_nothing(caplog):
+    caplog.set_level(logging.WARNING, logger=SPEND_LOGGER)
+    book = PriceBook(Settings(_env_file=None).model_prices)
+
+    assert book.costing([Call("bodha-demo", 3_000, 300)]) == Costing(0, {"bodha-demo": {"input": 0.0, "output": 0.0}})
+    assert [record for record in caplog.records if record.name == SPEND_LOGGER] == []

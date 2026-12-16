@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Any
 
+from app.adapters.file_readers import file_reader_model
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.model_prices import PriceBook
@@ -60,7 +61,7 @@ def arrive(store: FakeListingStore, message_id: str, recipient: str, sent: Email
 
 def reader(model: FakeFileModel | None = None) -> FieldReader:
     chosen = model if model is not None else FakeFileModel({NOTE_NAME: PLACED})
-    return FieldReader(chosen, PriceBook(get_settings().model_prices))
+    return FieldReader(chosen, PriceBook(get_settings().model_prices), file_reader_model(get_settings()))
 
 
 async def poll(store: FakeListingStore, model: FakeFileModel | None = None) -> int:

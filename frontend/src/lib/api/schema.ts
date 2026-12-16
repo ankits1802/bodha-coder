@@ -6280,11 +6280,11 @@ export interface components {
             units?: components["schemas"]["Rate"];
         };
         ExamMeasure: {
-            by_system: boolean;
+            by_system: boolean | null;
             count: number;
             minimal: boolean;
             systems: string[];
-            vitals_only: boolean;
+            vitals_only: boolean | null;
         };
         ExpectedClaim: {
             analysis_id: string;
@@ -8182,7 +8182,7 @@ export interface components {
             sample_percent_lower: number;
         };
         RosMeasure: {
-            by_system: boolean;
+            by_system: boolean | null;
             count: number;
             minimal: boolean;
             systems: string[];

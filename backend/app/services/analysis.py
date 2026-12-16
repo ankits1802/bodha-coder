@@ -26,7 +26,7 @@ from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
-from app.services.file_reads import FieldReader, note_answer, text_answer
+from app.services.file_reads import FieldReader, note_answer, transcription_answer
 from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
 from app.services.mips_lists import practice_mips_scope
@@ -152,9 +152,9 @@ async def _stated_in_transcription(
     db: AsyncSession, read: ReadInputs, outcome: ReviewOutcome, deps: AnalysisDeps
 ) -> Code | None:
     kept = text_to_keep(read.source, outcome.report)
-    if kept is None or read.billed:
+    if kept is None:
         return None
-    answer = await text_answer(db, deps.fields, read.note, kept)
+    answer = await transcription_answer(db, deps.fields, read.note, kept)
     await db.commit()
     return note_visit_code(answer)
 

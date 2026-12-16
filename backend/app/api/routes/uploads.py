@@ -20,7 +20,7 @@ from app.api.responses.uploads import (
     VoidedBatch,
 )
 from app.api.responses.work import BatchRef
-from app.api.wiring import Fields, Pages, Store
+from app.api.wiring import Fields, Pages, RequestDeadline, Store
 from app.codes.em import VISIT_RULES_FROM
 from app.codes.icd import served_through
 from app.codes.service_dates import first_readable_date
@@ -40,6 +40,7 @@ from app.services import (
 )
 from app.services.batch_voids import RUN_KEY, UPLOAD_KEY, BatchKey
 from app.services.drive_connections import lasting_picker
+from app.services.file_reads import FileReading
 
 router = APIRouter(tags=["uploads"], route_class=ExactRoute)
 Uploader = Annotated[Actor, Depends(require(*UPLOADERS))]
@@ -95,6 +96,7 @@ async def preview(
     db: Db,
     actor: Uploader,
     *,
+    deadline: RequestDeadline,
     reader: Pages,
     fields: Fields,
     files: Annotated[list[UploadFile], File()],
@@ -103,7 +105,8 @@ async def preview(
     if project_id is not None:
         project_id = (await audit_projects.open_project(db, actor, project_id)).id
     chosen = [upload_preview.PreviewFile(file.filename or DEFAULT_FILE_NAME, await file.read()) for file in files]
-    return await upload_preview.preview_files(db, actor, chosen, reader=reader, fields=fields, project_id=project_id)
+    readers = upload_preview.Readers(deadline, reader, fields)
+    return await upload_preview.preview_files(db, actor, chosen, readers, project_id=project_id)
 
 
 @router.post(
@@ -117,6 +120,7 @@ async def upload(
     db: Db,
     store: Store,
     actor: Uploader,
+    deadline: RequestDeadline,
     fields: Fields,
     visit_type: Annotated[str, Form(max_length=40)],
     details: Annotated[str, Form()],
@@ -131,12 +135,13 @@ async def upload(
     chosen = await _chosen_files(files, details, payer)
     default = uploads.FilePlacement(provider_id, service_date, place_code)
     run = str(upload_run) if upload_run else None
+    reading = FileReading(fields, deadline)
     if project_id is not None:
-        request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run, fields)
+        request = audit_uploads.ProjectUploadRequest(project_id, chosen, default, visit_type, run, reading)
         found = await audit_uploads.upload_into_project(db, store, actor, request)
         return _result_view(found.result, found.outside_codes)
     planned = uploads.grouped_files(chosen, default, visit_type)
-    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run, fields=fields), [])
+    return _result_view(await uploads.create_upload(db, store, actor, planned, run=run, reading=reading), [])
 
 
 def _result_view(result: upload_results.UploadResult, outside_codes: list[str]) -> dict[str, Any]:

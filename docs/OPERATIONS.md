@@ -872,10 +872,25 @@ practice, file and time, and time) and a purge step before the notes'. It runs i
 lock timeout, scans nothing and follows 0056. Its downgrade stops with "files have been read into file_reads; 0057 is
 not downgraded" once a row exists.
 
-A call is cut at `FILE_READ_TIMEOUT_SECONDS` (20 s), at most `FILE_READ_CONCURRENCY` (8) at once in one request or
-poll; a row with a null answer is a failed call whose tokens were still paid. To see a practice's reads and their
-cost: `SELECT count(*), count(answer), sum(cost_microusd) FROM file_reads WHERE practice_id = :id AND created_at >=
-:since`. The spend screen shows the same figure as "more reading N uploaded files".
+A call is cut at `FILE_READ_TIMEOUT_SECONDS` (20 s) or at the end of its request's 45 seconds, whichever comes first,
+at most `FILE_READ_CONCURRENCY` (8) at once in one request or poll; a row with a null answer is a failed call whose
+tokens were still paid. A call cut off by a timeout or the deadline leaves no row: what it spent is not known, and
+the worker log says "a file's fields were not read within N s; what the call spent is not known". A file whose read
+failed in any other unexpected way is logged as "a file's fields were not read (<exception type>)", with nothing
+of the file. To see a practice's reads and their cost: `SELECT count(*), count(answer), sum(cost_microusd) FROM
+file_reads WHERE practice_id = :id AND created_at >= :since`. The spend screen shows the same figure as "more
+reading N uploaded files".
+
+The request digest includes the model name, so the first preview of each file after this release, or after a change
+of `FILE_READ_MODEL`, reads it again and costs about $0.002 a file.
+
+The watched folder reads 25 new files at a time within 180 seconds a poll. A file the model could not read now
+stays in the inbox under its own name and is read again at the next poll; while Gemini is down every poll asks
+for at most one batch. Email intake keeps a mail whose files could not be read now in `ses-inbound/` for up to 6
+tries 10 minutes apart; each try is an `email intake read later` activity entry naming the message and address.
+After the last try the file is refused as "Bodha could not read the file; send it again later". To see mails
+waiting: `SELECT practice_id, changes, created_at FROM activity WHERE action = 'email intake read later' AND
+created_at > now() - interval '2 hours'`.
 
 ## Load the synthetic gold set and report its accuracy
 

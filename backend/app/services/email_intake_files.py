@@ -13,12 +13,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore
 from app.adapters.ocr import PageReader
-from app.ai.file_fields import FileFieldsAnswer
 from app.codes.service_dates import service_date_gap
+from app.core.config import BACKGROUND_MODEL_SECONDS
+from app.core.deadlines import Deadline
 from app.core.errors import AppError, Invalid
 from app.models import Note, Practice
-from app.services.file_reads import FieldReader, FileToRead, read_files
-from app.services.intake import ALREADY_UPLOADED, arrival_name
+from app.services.file_reads import ANSWERED, FieldReader, FileToRead, ReadOutcome, read_files
+from app.services.intake import ALREADY_UPLOADED
+from app.services.intake_inbox import arrival_name
 from app.services.intake_mail import Attachment
 from app.services.intake_settings import IntakeConfig, intake_config
 from app.services.note_files import ONLY_NOTE_FILES, page_texts
@@ -42,6 +44,8 @@ __all__ = [
     "NO_PROVIDER",
     "NO_SERVICE_DATE",
     "REFUSED",
+    "UNREAD_REASON",
+    "Delivered",
     "FileOutcome",
     "deliver_attachments",
     "plan_for",
@@ -52,6 +56,7 @@ REFUSED = "refused"
 NO_PROVIDER = "the file does not name an active provider clearly enough"
 NO_SERVICE_DATE = "the file does not show the date of service clearly enough"
 NO_PLACE = "the file shows no place of service and intake has none set"
+UNREAD_REASON = "Bodha could not read the file; send it again later"
 UNNAMED = "attachment.pdf"
 
 
@@ -71,6 +76,12 @@ class FileOutcome:
             "reason": self.reason,
             "note_id": self.note_id,
         }
+
+
+@dataclass(frozen=True)
+class Delivered:
+    files: list[FileOutcome]
+    read_later: int = 0
 
 
 @dataclass(frozen=True)
@@ -106,17 +117,22 @@ async def deliver_attachments(
     today: date,
     reader: PageReader | None = None,
     fields: FieldReader | None = None,
-) -> list[FileOutcome]:
+    last_try: bool = True,
+) -> Delivered:
     providers, places, payers = await active_providers(db, practice.id), await active_places(db), payer_refs(practice)
     directory = Directory(providers, places, intake_config(practice), today, payers)
     scanner = page_scanner(reader)
     received = [await _received(attachment, scanner) for attachment in attachments]
     readable = [item for item in received if item.reason is None]
     sent = [FileToRead(item.name, file_digest(item.file), item.pages) for item in readable]
-    read = await read_files(db, fields, practice.id, sent, field_lists(providers, places, payers))
-    answers = iter(read)
-    placed = [_placed(item, next(answers) if item.reason is None else None, directory) for item in received]
-    return await _stage(db, store, practice, placed)
+    lists = field_lists(providers, places, payers)
+    read = await read_files(db, fields, practice.id, sent, lists, deadline=Deadline.after(BACKGROUND_MODEL_SECONDS))
+    unread = sum(not outcome.settled for outcome in read)
+    if unread and fields is not None and not last_try:
+        return Delivered([], unread)
+    outcomes = iter(read)
+    placed = [_placed(item, next(outcomes) if item.reason is None else None, directory) for item in received]
+    return Delivered(await _stage(db, store, practice, placed))
 
 
 async def _stage(
@@ -168,9 +184,12 @@ async def _received(attachment: Attachment, scanner: PageScanner | None) -> Rece
     return ReceivedFile(name, file, tuple(pages), None)
 
 
-def _placed(item: ReceivedFile, answer: FileFieldsAnswer | None, directory: Directory) -> PlacedFile:
+def _placed(item: ReceivedFile, read: ReadOutcome | None, directory: Directory) -> PlacedFile:
     if item.reason is not None:
         return PlacedFile(item.file, None, item.reason)
+    if read is None or read.state != ANSWERED:
+        return PlacedFile(item.file, None, UNREAD_REASON)
+    answer = read.answer
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
     payer = confident_payer(payer_of(answer, directory.payers))

@@ -147,6 +147,24 @@ async def test_each_load_test_note_gets_its_own_patient_and_birth_date_even_acro
     assert {answer.provider.id for answer in answers} == {"p-haddad"}
 
 
+async def test_the_patient_ends_with_its_line_so_short_names_never_take_the_next_line():
+    first = await demo_answer("visit c.pdf", ("Lakeside progress note\nPatient: Quiet C\nVisit marker C.\nHistory:",))
+    second = await demo_answer("visit d.pdf", ("Lakeside progress note\nPatient: Quiet D\nVisit marker D.\nHistory:",))
+
+    assert [(answer.patient.name, answer.patient.quote) for answer in (first, second)] == [
+        ("Quiet C", "Patient: Quiet C"),
+        ("Quiet D", "Patient: Quiet D"),
+    ]
+
+
+async def test_a_conventional_file_name_names_its_patient_without_a_code():
+    answer = await demo_answer("2026-11-21 - OKAFOR JAMES - Visit.pdf", ("2026-11-21 - OKAFOR JAMES - Visit.pdf",))
+
+    assert (answer.patient.name, answer.patient.found) == ("OKAFOR JAMES", ON_PAGE)
+    assert answer.billedCodes == []
+    assert seen_patient(answer, on=TODAY).name == "Okafor James"
+
+
 async def test_the_demo_names_no_provider_place_or_payer_outside_the_lists():
     answer = await demo_answer("note.pdf", (LABELLED,), FieldLists())
 

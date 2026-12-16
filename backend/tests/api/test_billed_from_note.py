@@ -64,8 +64,8 @@ async def _read_with_fields(
     return reviewer
 
 
-async def _scanned_upload(harness, practice, pdf: bytes | None = None) -> None:
-    details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": ""}]
+async def _scanned_upload(harness, practice, pdf: bytes | None = None, *, billed: str = "") -> None:
+    details = [{"provider_id": practice.provider_id, "service_date": SERVICE_DAY, "place_code": "11", "billed": billed}]
     uploaded = await harness.client.post(
         "/api/uploads",
         headers=practice.admin,
@@ -203,6 +203,25 @@ async def test_a_scanned_note_takes_the_code_from_its_read_text_and_is_read_agai
     inputs = again.calls[0]
     assert (inputs.note_text, inputs.billed_codes) == (STATED, (BilledCode("99306", "CPT"),))
     assert (inputs.visit_type, inputs.visit_type_source) == ("Initial visit", "billed_code")
+    assert len(file_model.asked) == 2
+    assert file_model.asked[-1]["pages"] == [STATED]
+
+
+async def test_a_scanned_note_billed_at_upload_is_flagged_when_its_transcription_documents_another_code(
+    harness, icd_catalog, file_model
+):
+    file_model.answers[SCAN_NAME] = WRITTEN_99306
+    practice = await practice_with_provider(harness)
+    await _scanned_upload(harness, practice, billed="99214")
+
+    report = marisol_report().model_copy(update={"extracted_text": STATED})
+    first = await _read_with_fields(harness, icd_catalog, file_model, report)
+    detail = await note_detail(harness, practice, await _only_note(harness, practice))
+
+    assert first.calls[0].billed_codes == (BilledCode("99214", "CPT"),)
+    flagged = [row["title"] for row in detail["findings"] if row["key"] == "note_code"]
+    assert flagged == ["Note documents 99306; claim bills 99214"]
+    assert (detail["note"]["billed_source"], [row[:2] for row in _billed_sets(detail)]) == ("upload", [(1, "upload")])
     assert len(file_model.asked) == 2
     assert file_model.asked[-1]["pages"] == [STATED]
 

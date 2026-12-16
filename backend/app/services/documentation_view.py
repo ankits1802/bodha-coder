@@ -21,6 +21,11 @@ def _systems(measure: Mapping[str, Any]) -> list[str]:
     return [str(system) for system in found] if isinstance(found, list) else []
 
 
+def _known(measure: Mapping[str, Any], key: str) -> bool | None:
+    found = measure.get(key)
+    return found if isinstance(found, bool) else None
+
+
 def _ros_view(ros: Any) -> dict[str, Any] | None:
     if not isinstance(ros, Mapping):
         return None
@@ -28,8 +33,8 @@ def _ros_view(ros: Any) -> dict[str, Any] | None:
     return {
         "systems": systems,
         "count": len(systems),
-        "minimal": bool(ros.get("minimal")),
-        "by_system": bool(ros.get("bySystem")),
+        "minimal": _known(ros, "minimal") is True or len(systems) <= 1,
+        "by_system": _known(ros, "bySystem") if systems else None,
     }
 
 
@@ -40,7 +45,7 @@ def _exam_view(exam: Any) -> dict[str, Any] | None:
     return {
         "systems": systems,
         "count": len(systems),
-        "vitals_only": bool(exam.get("vitalsOnly")),
+        "vitals_only": _known(exam, "vitalsOnly"),
         "minimal": 0 < len(systems) <= MINIMAL_EXAM_SYSTEMS,
-        "by_system": bool(exam.get("bySystem")),
+        "by_system": _known(exam, "bySystem") if systems else None,
     }
