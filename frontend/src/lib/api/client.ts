@@ -29,9 +29,13 @@ const REFRESH_PATH = "/api/auth/refresh";
 const LOGOUT_PATH = "/api/auth/logout";
 const PLAN_ENDED = "plan_ended";
 const SIGN_IN_AGAIN = "sign_in_again";
+const TYPED_TEXT_PARAMS = ["q", "search", "patient", "born", "birth_date"];
 
 export function signInReturningHere(): string {
-  const here = `${window.location.pathname}${window.location.search}`;
+  const kept = new URLSearchParams(window.location.search);
+  TYPED_TEXT_PARAMS.forEach((name) => kept.delete(name));
+  const query = kept.toString();
+  const here = `${window.location.pathname}${query ? `?${query}` : ""}`;
   return here.startsWith(SIGN_IN_PATH) || here === "/" ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(here)}`;
 }
 

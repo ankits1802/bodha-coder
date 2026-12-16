@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { signInReturningHere } from "@/lib/api/client";
 import { searchHq } from "@/lib/api/hq";
 import { getAccessLog } from "@/lib/api/practice";
 import { searchNotes } from "@/lib/api/search";
@@ -44,5 +45,19 @@ describe("text a person types to find a patient", () => {
     await getQueue({ lane: "coder", offset: 50 });
 
     expect(sent(fetchMock)).toEqual({ url: "/api/notes?lane=coder&offset=50", method: "GET", body: null });
+  });
+});
+
+describe("the address the sign-in page returns to", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps the page and its other filters but drops anything typed to find a patient", () => {
+    window.history.replaceState(null, "", `/insights/access-log?start=2026-11-01&patient=Reyes&born=${BORN}&birth_date=${BORN}&note=note-1`);
+    expect(signInReturningHere()).toBe(`/sign-in?next=${encodeURIComponent("/insights/access-log?start=2026-11-01&note=note-1")}`);
+
+    window.history.replaceState(null, "", "/queue?lane=coder&search=Reyes&q=Reyes");
+    expect(signInReturningHere()).toBe(`/sign-in?next=${encodeURIComponent("/queue?lane=coder")}`);
   });
 });
