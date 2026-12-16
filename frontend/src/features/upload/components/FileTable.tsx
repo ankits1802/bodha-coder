@@ -3,6 +3,7 @@ import { Pager } from "@/components/ui/Pager";
 import { Table, Th } from "@/components/ui/Table";
 import { UPLOAD_TEXT } from "../strings";
 import type { References, UploadEntry } from "../uploadEntries";
+import { useRowFocus } from "../useRowFocus";
 import { FileRow, type FileRowActions } from "./FileRow";
 import { FileSummary } from "./FileSummary";
 
@@ -39,8 +40,15 @@ export function FileTable({ entries, references, reading, page, onPage, onConfir
   const shownPage = Math.min(page, filePageOf(entries.length - 1));
   const offset = shownPage * FILE_PAGE_SIZE;
   const rows = entries.slice(offset, offset + FILE_PAGE_SIZE);
+  const { tableRef, onClickCapture } = useRowFocus(rows.map((entry) => entry.id));
   return (
-    <section aria-label={UPLOAD_TEXT.files.label} className="overflow-hidden rounded-panel bg-surface shadow-panel">
+    <section
+      ref={tableRef}
+      aria-label={UPLOAD_TEXT.files.label}
+      tabIndex={-1}
+      onClickCapture={onClickCapture}
+      className="overflow-hidden rounded-panel bg-surface shadow-panel outline-none"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator px-4 py-3.5">
         <FileSummary entries={entries} reading={reading} onConfirmAll={onConfirmAll} />
         <Pager
