@@ -198,10 +198,18 @@ def _end_attempt(check: AuditRuleCheck, reason: str, retry_in: timedelta | None)
     check.status, check.started_at, check.requested_at = CHECK_QUEUED, None, utcnow() + retry_in
 
 
-async def hand_back_check(db: AsyncSession, check_id: str) -> None:
+async def hand_back_check(
+    db: AsyncSession,
+    check_id: str,
+    *,
+    claimed_at: datetime | None,
+    spent: Sequence[ModelReply],
+    prices: PriceBook,
+) -> None:
     check = await db.get(AuditRuleCheck, check_id, with_for_update=True, populate_existing=True)
-    if check is None or check.status != CHECK_RUNNING:
+    if check is None or check.status != CHECK_RUNNING or check.started_at != claimed_at:
         return
+    add_check_spend(check, spent, prices)
     check.status, check.started_at, check.requested_at = CHECK_QUEUED, None, utcnow()
     check.attempts = max(0, check.attempts - 1)
     await db.commit()

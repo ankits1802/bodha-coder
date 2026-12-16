@@ -70,6 +70,11 @@ deploys (minimum 0%, maximum 100%) and zone rebalancing off. The capacity provid
 since the services set `force_new_deployment`, which the AWS provider asks for on a strategy change; the plan must
 show an update, not a replacement, before it is applied.
 
+Amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) (2026-12-17): the signal did not hand the reads
+back. It cancelled the gathered loops, `run` returned at once, and `asyncio.run` cancelled the shielded hand-backs
+before they committed. SIGTERM now sets a stop event; `worker.serve` cancels each loop once and waits up to 60 s for
+every hand-back, which also keeps the spend of the calls already made.
+
 ### A reader that follows the queue
 
 The reader leaves the services' `for_each` for its own resource that ignores its task count, with a `moved` block so

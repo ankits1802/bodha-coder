@@ -140,9 +140,10 @@ line; their date is the commit that added them.
 | [0130](0130-practice-rules.md) | Practice rules, copied into each bulk audit and unchecked per audit | 2026-12-16 | current |
 | [0131](0131-system-wise-checks-and-note-rules.md) | Project rules as questions Gemini answers, and a note's rules on its Overview | 2026-12-16 | amended by [0134](0134-rules-answered-by-the-model.md) |
 | [0132](0132-lasting-drive-connection-and-folders.md) | A lasting Google Drive connection held on the server, and folders | 2026-12-16 | current |
-| [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
+| [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | amended by [0136](0136-a-stop-hands-back-every-read-and-check.md) |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
+| [0136](0136-a-stop-hands-back-every-read-and-check.md) | A stopped worker or reader hands back every read and rule check in flight, with its spend | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

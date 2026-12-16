@@ -279,10 +279,11 @@ queued for more than a few minutes.
 Symptoms: notes show "reading" for longer than `AI_JOB_TIMEOUT_SECONDS` (20 minutes by default).
 
 1. A read is cut off after `AI_JOB_TIMEOUT_SECONDS` and retried. A worker or reader that is stopped normally
-   (SIGTERM, a deploy) hands its reads back to the queue immediately. A read whose task died, or whose
-   failure could not be recorded (`a read could not be finished or recorded` in its log), is found by the
-   recovery loop once it has run for twice the timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`).
-   Waiting 40 minutes usually resolves it.
+   (SIGTERM, a deploy, a Spot interruption) hands its reads and rule checks back to the queue within 60 seconds,
+   without spending an attempt (`handed back to the queue on shutdown` in its log). A read whose task died,
+   whose hand-back failed (`could not be handed back on shutdown`), or whose failure could not be recorded
+   (`a read could not be finished or recorded`), is found by the recovery loop once it has run for twice the
+   timeout, and queued again (or failed after `AI_MAX_ATTEMPTS`). Waiting 40 minutes usually resolves it.
 2. If it does not, the recovery loop is not running: it runs in the worker only, not the reader, so check
    that the worker task is up and logging.
 

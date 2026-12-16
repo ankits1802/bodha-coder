@@ -285,7 +285,10 @@ and one `analysis_failures` row per failed attempt. A refusal over the model's q
 database connection, also writes a row and queues the read again without spending an attempt. The worker hands the
 read a `ai.metering.MeteredClient`, which keeps every reply the model returned, so a read that fails or is cut at
 `AI_JOB_TIMEOUT_SECONDS` still records the tokens and cost of the calls that finished
-([0124](decisions/0124-reading-reliability.md), Amended 2026-12-15).
+([0124](decisions/0124-reading-reliability.md), Amended 2026-12-15). SIGTERM sets a stop event: `worker.serve`
+cancels each loop once and waits up to `STOP_SECONDS` (60 s), and each read or rule check in flight goes back to
+the queue without spending an attempt, with the spend of the calls it made
+([0136](decisions/0136-a-stop-hands-back-every-read-and-check.md)).
 
 ## Object storage (S3 or R2)
 
