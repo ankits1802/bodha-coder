@@ -27,13 +27,6 @@ export function actionChoices(actions: readonly string[], current: string | null
   return current && !actions.includes(current) ? [...actions, current].sort() : [...actions];
 }
 
-export function matchesSearch(entry: HqActivityEntry, search: string, names: Map<string, string>): boolean {
-  const needle = search.trim().toLowerCase();
-  if (!needle) return true;
-  const haystack = [entry.actor, entry.action, entry.detail ?? "", practiceLabel(entry.practice_id, names)];
-  return haystack.some((value) => value.toLowerCase().includes(needle));
-}
-
 function shownValue(value: string | number | null): string {
   return value === null ? HQ_TEXT.activity.notSet : String(value);
 }

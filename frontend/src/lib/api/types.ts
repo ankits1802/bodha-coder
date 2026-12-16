@@ -624,7 +624,9 @@ export interface PracticeUpdate {
 export interface HqActivityQuery {
   practice_id: string | null;
   action: string | null;
+  search?: string | null;
   offset: number;
+  limit?: number;
 }
 
 export interface SpendRange {

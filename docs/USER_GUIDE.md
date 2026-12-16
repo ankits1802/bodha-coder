@@ -964,7 +964,9 @@ The sidebar holds **Overview**, **Practices**, **Organizations**, **Spend**, **U
   their own. Bodha also emails the alerts address when a note passes 20 cents. Nothing is stopped or capped.
 - **Usage**: time per task and stalls across practices for a period.
 - **Activity log** (the page is headed **Activity**): every HQ action, filtered by search, action and
-  practice, with **Export**. **Verify audit log** checks that no entry was changed or removed.
+  practice. The search looks through the whole log (who, the action, the detail and the practice's name)
+  once you pause typing, and starts again from the first page; **Export** saves every entry that matches,
+  not only the page on screen. **Verify audit log** checks that no entry was changed or removed.
 - **Demo requests**: requests sent from the website.
 - **Team**: **Invite** another HQ account; **More** offers **Resend invite**, **Deactivate** and
   **Reactivate**.
