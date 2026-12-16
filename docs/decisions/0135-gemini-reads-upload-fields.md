@@ -40,37 +40,63 @@ or filled it wrongly.
 - **Plain checks decide what is kept.** These are membership and parsing checks, not pattern matching:
   - The provider must be one of the practice's active providers, either:
     - by the NPI written in its quote (0.99), or
-    - by the id the model names from the list, with a quote found in the file (0.9).
+    - by the id the model names from the list, with a quote found in the file (0.9). When the model also reads an
+      NPI that is not the provider's NPI on file, or the provider has none on file, the provider is only the
+      model's suggestion (0.6), to check.
   - The date must parse with `date.fromisoformat` and not be after today. It is 0.95 when quoted from a page and
     0.85 when quoted from the file name. When the model says the file name starts with a different date than the
-    pages (`serviceDate.disagrees`), it is 0.6 (`DATES_DISAGREE`), to check, as before.
+    pages (`serviceDate.disagrees`), it is 0.6 (`DATES_DISAGREE`), to check, as before. The date's quote must hold
+    its four-digit year and its day as written (a whole word, or the digits a word such as "24th" starts with);
+    otherwise the date is `MODEL_ONLY`. A quote with a two-digit year is therefore always to check.
   - The place must be in the practice's places:
     - quoted, it is 0.95 and counts as read;
     - otherwise the provider's usual place, 0.8.
   - The payor must be one of the practice's payors (0.9).
   - Each code must be in the CPT catalogue (`is_known_cpt`). Only visit modifiers are kept.
+  - A code counts only when its quote holds the code as a whole word (`core.quotes.folded_words`), and a code
+    counts as named by the file name only when the file name holds it as a whole word, so 99214 is not named by
+    992145.
   - A quote counts when `NoteQuotes` finds it on a page or in the file name.
   - A value the model gives without a quote found in the file is `MODEL_ONLY`, 0.6, below `CHECK_BELOW` (0.8),
     so the row says Check.
   - A code the file name holds fills the row's billed code (`cpt`), wherever its quote was found. A code quoted on
     a page is the code the note states (`note_code`, Read from note). Two different visit codes give none.
-- **Failures leave the row empty.**
-  - A call that fails, times out or answers outside the schema leaves provider, date and place empty and marked
-    to check. Email intake refuses such an attachment as "does not name an active provider".
+- **Failures leave the row empty, and say which failure it was.**
+  - `read_files` returns a `ReadOutcome` per file: answered, refused (an answer outside the schema, a refusal, a
+    rejected request) or unread (a timeout, no time left, the model unavailable, rate limited or not configured,
+    an account refusal such as no credits, an unexpected exception). Refused and unread both leave provider,
+    date and place empty and marked to check.
+  - An unexpected exception reading one file leaves only that file unread; the log names the exception's type
+    and nothing of the file.
+  - The watched folder renames only answered and refused files; an unread file stays under its own name for the
+    next poll.
+  - Email intake keeps a mail with an unread file in the inbound store for a later poll, at most `READ_TRIES` (6)
+    tries `READ_WAIT` (10 minutes) apart, each try an `email intake read later` activity entry. A refused read,
+    or a file still unread at the last try, is refused as "Bodha could not read the file; send it again later",
+    never as "does not name an active provider".
   - Nothing falls back to a regular expression.
 - **Cache and spend.**
   - The new append-only table `file_reads` (migration 0057, [OPERATIONS](../OPERATIONS.md#migration-0057-file-reads)) keeps, per practice:
     - the file's digest and the digest of the request;
     - the model, the tokens and the cost with its price snapshot;
     - the answer.
-  - A repeat of the same request for the same file digest (the same bytes, name and lists) is answered from the
-    table and costs nothing. Two files with the same name and text but different bytes are each read, so each
-    digest has its own answer.
-  - A failed call keeps its spend with no answer, so the next preview asks again.
+  - A repeat of the same request for the same file digest (the same bytes, name and lists) to the same model is
+    answered from the table and costs nothing. The request digest includes the model name, so changing
+    `file_read_model` reads each file again. Two files with the same name and text but different bytes are each
+    read, so each digest has its own answer.
+  - A failed call keeps its spend with no answer, so the next preview asks again. A call cut off by the deadline
+    has no reply, so what it spent is not known and nothing is kept.
+  - Each answer records whether it was read from a transcription the read kept (`transcribed`).
   - The expenditure report gains `file_reads`, shown under Model cost on the spend screen.
-- **Bounded concurrency.**
+- **Bounded concurrency and one deadline.**
   - The calls of one request run at once, at most `file_read_concurrency` (8) at a time.
-  - They share the request's model deadline.
+  - `core.deadlines.Deadline` is the one clock of a request's model work. The preview and the upload start it
+    when the request starts (`RequestDeadline`, `IN_REQUEST_MODEL_SECONDS` 45), so page parsing and OCR count.
+    The preview's OCR stops `file_read_timeout_seconds` before it, and each call is cut at the smaller of
+    `file_read_timeout_seconds` and the time left. A call that does not fit is not started. A preview therefore
+    answers well within CloudFront's 60 seconds whatever the model does.
+  - Background reads use `BACKGROUND_MODEL_SECONDS` (180): per watched-folder poll, per email message and per
+    read of a note.
   - The upload screen sends 25 files a request, so a 10,000-file bulk audit is 400 requests of at most 25 calls.
 - **Every caller takes the fields from this read.**
   - **The preview** reads all of its files in one batch.
@@ -78,14 +104,19 @@ or filled it wrongly.
     patient name and the same-visit check come from the answer kept for the file, and a file sent without billed
     codes is billed the codes its file name holds, as before.
   - **Email intake** reads the attachments with their original names.
-  - **The watched folder** reads each new file its folders place (a known provider folder and a valid date)
-    with its original name before renaming it to its digest; a file it will reject is not read. The
-    renamed file no longer carries the code. The payor and the billed code come from the kept answer.
+  - **The watched folder** (`intake_arrivals`) fetches, reads and renames new files `INTAKE_BATCH` (25) at a
+    time. It reads each file its folders place (a known provider folder and a valid date) with its original name
+    before renaming it to its digest; a file it will reject is not read. A batch the model could not read at
+    all, or the end of the poll's deadline, leaves the rest for the next poll. Files are taken 25 at a time into
+    one batch of notes, so a poll holds at most one batch of files. The renamed file no longer carries the code.
+    The payor and the billed code come from the kept answer.
   - **The read of the note.** Before the read, it fills an empty billed visit code from the kept answer, or asks
-    with the note's text when there is none. After the read, it asks once more with a transcription it keeps,
-    before any row is locked.
+    with the note's text when there is none. After the read, when it keeps a transcription, it asks once with
+    that transcription unless an answer from it is already kept, before any row is locked, also when the note
+    was billed at upload. At most one extra call per scanned note.
   - **The visit code waiting in the note**, the "note documents X; claim bills Y" finding and evaluation runs
-    use the kept answer.
+    use `stated_answer`, which prefers the answer read from the transcription. Upload-time uses (patient,
+    payor, the file name's code) use `stored_answer`, which prefers the answer read from the file itself.
 - **The outside-AI flag is a judgment of the read.**
   - The audit part answers `outsideAiTool {drafted, quote}` from its own section, "8. OUTSIDE AI TOOL", after the
     actionable findings and before WORDS AND LEVELS; OUTPUT names it with the other audit fields.
@@ -113,3 +144,9 @@ This amends 0100, 0101, 0121, 0125 and 0127 wherever they describe reading these
   name that appears only there, and not in the printed text, is not seen.
 - **In-flight files lose their code.** A file renamed in the watched folder before this release (`<digest> - <code>`)
   has no kept answer, so its billed code from the name is not filled.
+- **The first reads after this release are fresh.** The request digest now includes the model, so no earlier
+  `file_reads` row answers a new request; each file is read once more.
+- **A file the model never reads waits.** The watched folder has no age limit for an unread file; it stays in the
+  inbox, read again each poll, until the model answers it.
+- **An upload whose read did not happen** in its request has no kept answer, so a file sent without billed codes
+  is not billed the code its file name holds; the note's read fills only a code written on its pages.

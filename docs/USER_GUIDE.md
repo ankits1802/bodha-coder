@@ -184,11 +184,15 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
     domain such as gmail.com can only be allowed address by address), and **Send a test**. Every message
     received is listed, with the reason when it was refused (for example **Sender not allowed** or
     **Sender not verified**). A file is accepted only when Bodha can read the provider and date of
-    service from the note with confidence; a scanned note's pages are read first.
+    service from the note with confidence; a scanned note's pages are read first. When Bodha cannot read
+    a file at the moment, the message waits and Bodha tries again for about an hour; the message is
+    listed once it is read. A file Bodha still cannot read is refused as **Bodha could not read the file;
+    send it again later**.
   - **Watched folder**: Bodha's team sets the folder up with you. Turn on **Read dropped notes**, choose
     the **Place of service** and **Visit type**, and map each **Provider folder** to a provider (**Add
     folder**). Files go in the provider's folder, inside a folder named for the date of service, and are
-    read about once a minute.
+    read about once a minute. A file Bodha cannot read at the moment stays in the folder under its own name
+    and is read at a later check.
 - **EHR connection**: Bodha pulls signed visit notes from your EHR over FHIR, the standard way EHRs share
   records. **Create key**, give the EHR vendor the JWKS URL and Key ID shown, then fill in the FHIR base
   URL, client ID, scopes, **Note types** and **Start date**, **Save** and **Test connection**. Bodha
@@ -410,7 +414,7 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   systems that covers one organ system or none, **ROS not by system** beside a fuller one not written system by
   system, **Exam: 2 systems** beside an exam of one or two systems, **Exam is vitals only** beside an exam of vital
   signs alone and **Exam not by system** beside a fuller exam not written system by system, as Gemini judged them
-  when it read the note; a section the note does not have gets nothing), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
+  when it read the note; a section the note does not have, or one whose layout Gemini did not judge, gets nothing), the **Findings and risk areas** (each a row that opens to its recommendation), and the **Coding
   checks** and **CMS documentation** folded with how many pass. The visit level check is Bodha's own line, and
   audit wording never states a level other than Bodha's or says upcoding or downcoding (it says billed higher
   or billed lower). The same section is also its own **Audit readiness** tab, between CDI and To fix; old links open that tab.
@@ -1089,9 +1093,12 @@ upload**) to be taken there with the files.
    - a code must be a real CPT code.
 
    A value whose words are not found in the file is marked **Check**, and so is a date of service when the file
-   name starts with a different date than the pages. Bodha never takes a bare date such as a
-   lab or vital-sign date as the date of service. A scanned file's pages (the first five and the last) are read
-   first, which takes a few seconds. If the reading fails or takes too long, the row is left for you to fill in.
+   name starts with a different date than the pages, a date whose words do not show its year and day, a code
+   whose words do not show the code, and a provider whose NPI on the note is not the one in your list. Bodha
+   never takes a bare date such as a lab or vital-sign date as the date of service. A scanned file's pages (the
+   first five and the last) are read first, which takes a few seconds. If the reading fails or takes too long, the
+   row is left for you to fill in; the screen answers within a minute whatever happens, and the next time the file
+   is added it is read again.
 
    A file named like `2026-11-25 - REYES MARISOL - 99215.pdf` fills the patient and billed code. A name such as
    `Office Visit`, or the provider's own name, is not taken as the patient. A visit code the note states (such as
