@@ -26,18 +26,16 @@ import { useNoProviders } from "./useNoProviders";
 function useRulesDrawer(prepare: () => Promise<string | null>) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [needsProject, setNeedsProject] = useState(false);
   const rules = useProjectRules(projectId);
 
   async function show(): Promise<void> {
     const id = projectId ?? (await prepare());
-    setNeedsProject(!id);
     if (!id) return;
     setProjectId(id);
     setOpen(true);
   }
 
-  const row = <RulesRow approved={approvedCount(rules)} needsProject={needsProject} onOpen={() => void show()} />;
+  const row = <RulesRow approved={approvedCount(rules)} onOpen={() => void show()} />;
   const drawer = (
     <Drawer open={open} onClose={() => setOpen(false)} title={RULE_TEXT.title} closeLabel={RULE_TEXT.close}>
       {projectId ? (
