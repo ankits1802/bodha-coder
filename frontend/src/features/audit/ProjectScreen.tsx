@@ -22,6 +22,7 @@ import { ProjectHeader } from "./components/ProjectHeader";
 import { ProjectNotes } from "./components/ProjectNotes";
 import { ProjectReview } from "./components/ProjectReview";
 import { AUDIT_TEXT } from "./strings";
+import { useReloadOnChange } from "@/hooks/useReloadOnChange";
 import { useWhileReading } from "@/hooks/useWhileReading";
 
 const REMOTE_TEXT = { loading: AUDIT_TEXT.project.loading, empty: AUDIT_TEXT.empty, retry: AUDIT_TEXT.retry };
@@ -46,13 +47,15 @@ function RulesFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 function Review({ projectId, version }: { projectId: string; version: number }) {
-  const review = useRemote(`audit-review:${projectId}:${version}`, () => getAuditProjectReview(projectId));
+  const review = useRemote(`audit-review:${projectId}`, () => getAuditProjectReview(projectId));
+  useReloadOnChange(version, review.reload);
   return <RemoteView state={review.state} text={REVIEW_TEXT} onRetry={review.reload}>{(data) => <ProjectReview review={data} />}</RemoteView>;
 }
 
 function ProjectBody({ project, version, onChanged }: { project: AuditProjectDetail; version: number; onChanged: () => void }) {
   const [imported, setImported] = useState<CoderImport | null>(null);
-  const loaded = useRemote(`audit-rules:${project.id}:${version}`, () => getProjectRules(project.id));
+  const loaded = useRemote(`project-page-rules:${project.id}`, () => getProjectRules(project.id));
+  useReloadOnChange(version, loaded.reload);
   const rules = loaded.state.status === "success" ? loaded.state.data.rules : [];
   const updating = loaded.state.status === "success" && loaded.state.data.pending;
   useWhileReading(updating, loaded.reload);

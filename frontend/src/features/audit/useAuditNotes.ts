@@ -4,6 +4,7 @@ import { useState } from "react";
 import { folderKindFrom, folderKindParam, openFolder } from "@/components/shared/visit-folders/visitFolders";
 import { offsetFrom } from "@/components/ui/Pager";
 import { useQueryParams, type QueryParams } from "@/hooks/useQueryParams";
+import { useReloadOnChange } from "@/hooks/useReloadOnChange";
 import { useRemote, type Remote } from "@/hooks/useRemote";
 import { getAuditNoteFolders, getAuditNotes, type AuditNoteQuery, type AuditOutcome } from "@/lib/api/audits";
 import type { AuditNotePage, FolderKind, ProjectFolders } from "@/lib/api/types";
@@ -46,12 +47,14 @@ export function useAuditNotes(projectId: string, version: number): AuditNotes {
   const params = useQueryParams();
   const query = queryFrom(params);
   const kind = folderKindFrom(params.get(FOLDERS_PARAM));
-  const filtered = `${projectId}:${version}:${query.outcome}:${query.code ?? ""}:${query.rule ?? ""}`;
+  const filtered = `${projectId}:${query.outcome}:${query.code ?? ""}:${query.rule ?? ""}`;
   const folders = useRemote(`audit-folders:${filtered}:${kind}`, () => getAuditNoteFolders(projectId, query, kind));
   const [foldedId, setFoldedId] = useState<string | null>(null);
   const openId = folders.state.status === "success" ? openFolder(query.folder ?? "", folders.state.data.folders) : null;
   const asked: AuditNoteQuery = { ...query, folder: openId };
   const notes = useRemote(openId ? `audit-notes:${filtered}:${openId}:${query.offset}` : null, () => getAuditNotes(projectId, asked));
+  useReloadOnChange(version, folders.reload);
+  useReloadOnChange(version, notes.reload);
 
   function choose(change: Partial<AuditNoteQuery>): void {
     const next = { ...query, offset: 0, ...change };

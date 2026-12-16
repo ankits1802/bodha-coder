@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuditNoteFolders, getAuditNotes } from "@/lib/api/audits";
-import type { ProjectFolder } from "@/lib/api/types";
+import type { ProjectFolder, ProjectFolders } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
 import { ProjectNotes } from "../components/ProjectNotes";
 import { COMPLIANCE_USER, NOTE } from "./auditFixtures";
@@ -102,6 +102,30 @@ describe("a project's notes in visit folders", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Group by" }));
     fireEvent.click(await screen.findByRole("option", { name: "Visit week" }));
     expect(router.replace).toHaveBeenLastCalledWith("/audit/project-1?outcome=all&folders=week", { scroll: false });
+  });
+
+  it("keeps the folders and notes on screen while a project being read refreshes", async () => {
+    const { rerender } = render(<ProjectNotes projectId="project-1" codes={[]} version={0} />);
+    await screen.findByText("Marion Hale");
+    const folderCalls = vi.mocked(getAuditNoteFolders).mock.calls.length;
+    const noteCalls = vi.mocked(getAuditNotes).mock.calls.length;
+    let finish: (folders: ProjectFolders) => void = () => undefined;
+    vi.mocked(getAuditNoteFolders).mockReturnValueOnce(
+      new Promise<ProjectFolders>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    rerender(<ProjectNotes projectId="project-1" codes={[]} version={1} />);
+
+    await waitFor(() => expect(getAuditNoteFolders).toHaveBeenCalledTimes(folderCalls + 1));
+    await waitFor(() => expect(getAuditNotes).toHaveBeenCalledTimes(noteCalls + 1));
+    expect(screen.getByText("Marion Hale")).toBeInTheDocument();
+    expect(toggle("October 2025")).toHaveAttribute("aria-expanded", "true");
+    finish({ folders: [OCTOBER, SEPTEMBER] });
+    await waitFor(() => expect(toggle("October 2025")).toHaveTextContent("812 notes"));
+    expect(screen.getByText("Marion Hale")).toBeInTheDocument();
+    expect(getAuditNotes).toHaveBeenCalledTimes(noteCalls + 1);
   });
 
   it("says when no note matches the filters", async () => {
