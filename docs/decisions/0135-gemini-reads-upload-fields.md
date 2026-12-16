@@ -51,8 +51,8 @@ or filled it wrongly.
   - A quote counts when `NoteQuotes` finds it on a page or in the file name.
   - A value the model gives without a quote found in the file is `MODEL_ONLY`, 0.6, below `CHECK_BELOW` (0.8),
     so the row says Check.
-  - A code quoted in the file name fills the row's billed code (`cpt`). A code quoted on a page is the code the
-    note states (`note_code`, Read from note). Two different visit codes give none.
+  - A code the file name holds fills the row's billed code (`cpt`), wherever its quote was found. A code quoted on
+    a page is the code the note states (`note_code`, Read from note). Two different visit codes give none.
 - **Failures leave the row empty.**
   - A call that fails, times out or answers outside the schema leaves provider, date and place empty and marked
     to check. Email intake refuses such an attachment as "does not name an active provider".
