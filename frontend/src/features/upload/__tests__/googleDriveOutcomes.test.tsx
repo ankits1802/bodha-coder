@@ -2,10 +2,13 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportError } from "@/lib/errorReports/client";
 import { folderOf } from "../projectFolders";
+import { UPLOAD_TEXT } from "../strings";
 import { DOCX, PDF, PICKER, TOKEN, bytes, driveError, installGoogle, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, driveButton, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+import { serveDrive } from "./googleDriveServer";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
+vi.mock("@/lib/api/drive");
 
 const NOTE = "2026-10-02 - SYNTHETIC PATIENT - 99309.pdf";
 const LIMIT_BYTES = 50 * 1024 * 1024;
@@ -21,6 +24,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.mocked(reportError).mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  serveDrive();
 });
 
 afterEach(() => {
@@ -48,7 +52,7 @@ describe("what a Google Drive pick brings back", () => {
     await waitFor(() => expect(onFiles).toHaveBeenCalledTimes(1));
     expect(handedOn(onFiles).map((file) => file.name)).toEqual([NOTE]);
     expect(requestedUrls()).toEqual([DOWNLOAD_PDF]);
-    expect(screen.getByText("Census · Google file, not a document")).toBeInTheDocument();
+    expect(screen.getByText("Census · Not PDF, Word or Google Docs")).toBeInTheDocument();
     expect(screen.getByText("Facility census Oct.xlsx · Not PDF, Word or Google Docs")).toBeInTheDocument();
     expect(screen.getByText("scan.pdf · Too large to upload")).toBeInTheDocument();
     expect(screen.getByText("fax.pdf · Too large to upload")).toBeInTheDocument();
@@ -102,9 +106,8 @@ describe("what a Google Drive pick brings back", () => {
     expect(requestedUrls().sort()).toEqual([DOWNLOAD_DOCX, DOWNLOAD_MISSING, DOWNLOAD_PDF]);
     const reports = vi.mocked(reportError).mock.calls.map(([error]) => error as Error);
     expect(reports.map((error) => error.name).sort()).toEqual(["GoogleDrive DriveRequestError 403", "GoogleDrive DriveRequestError 404"]);
-    for (const error of reports) {
-      expect(`${error.name} ${error.message}`).not.toMatch(new RegExp(`${TOKEN}|locked|gone|SYNTHETIC`));
-    }
+    const told = reports.map((error) => `${error.name} ${error.message}`).join(" ");
+    expect([TOKEN, "locked", "gone", "SYNTHETIC"].filter((word) => told.includes(word))).toEqual([]);
   });
 
   it("counts the notes fetched while they arrive", async () => {
@@ -120,21 +123,24 @@ describe("what a Google Drive pick brings back", () => {
     expect(screen.getByRole("progressbar", { name: "Notes fetched from Google Drive" })).toHaveAttribute("aria-valuenow", "1");
     expect(driveButton()).toHaveAttribute("aria-busy", "true");
     release();
-    await waitFor(() => expect(screen.queryByText(/Fetching/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("progressbar")).not.toBeInTheDocument());
   });
 
   it.each([
-    ["cancelling the Picker", { picked: { action: "cancel" } }],
-    ["closing the Google window", { picked: pickedDocs(), token: { error: "popup_closed" } }],
-    ["refusing Drive access", { picked: pickedDocs(), token: { response: { error: "access_denied" } } }],
-  ])("changes nothing and reports nothing after %s", async (_case, options) => {
+    ["cancelling the Picker", true, { picked: { action: "cancel" } }],
+    ["closing the Google window", false, { picked: pickedDocs(), code: { error: "popup_closed" } }],
+    ["refusing Drive access", false, { picked: pickedDocs(), code: { response: { error: "access_denied" } } }],
+    ["granting less than Drive files", false, { picked: pickedDocs(), code: { response: { code: "synthetic-code", scope: "openid" } } }],
+  ])("changes nothing and reports nothing after %s", async (_case, connected, options) => {
+    serveDrive({ connected });
     installGoogle(options);
     const onFiles = vi.fn();
+    const label = connected ? UPLOAD_TEXT.drive.choose : UPLOAD_TEXT.drive.connect;
     render(<Harness picker={PICKER} onFiles={onFiles} />);
 
-    await pressDrive();
+    await pressDrive(label);
 
-    await waitFor(() => expect(driveButton()).not.toHaveAttribute("aria-busy"));
+    await waitFor(() => expect(driveButton(label)).not.toHaveAttribute("aria-busy"));
     expect(onFiles).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(reportError).not.toHaveBeenCalled();

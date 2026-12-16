@@ -3,10 +3,10 @@
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import type { DriveFailure, DriveSkip } from "../driveImport";
+import { TextButton } from "@/components/ui/TextButton";
 import { UPLOAD_TEXT } from "../strings";
-import { isPending, type DriveRun, type GoogleDrive } from "../useGoogleDrive";
-import { NAMES_LISTED } from "./UploadDone";
+import { isPending, type GoogleDrive } from "../useGoogleDrive";
+import { DriveOutcome } from "./DriveOutcome";
 
 const words = UPLOAD_TEXT.drive;
 
@@ -29,44 +29,20 @@ export function DriveButton({ drive }: { drive: GoogleDrive }) {
   return (
     <Button pending={pending} onClick={drive.open} onPointerEnter={drive.warm} onFocus={drive.warm}>
       {pending ? null : <DriveMark />}
-      {words.button}
+      {drive.account.kind === "connected" ? words.choose : words.connect}
     </Button>
   );
 }
 
-function Lines({ lines }: { lines: string[] }) {
+function Account({ drive }: { drive: GoogleDrive }) {
+  if (!drive.available || drive.account.kind !== "connected") return null;
   return (
-    <span className="flex flex-col gap-0.5">
-      {lines.map((line, index) => (
-        <span key={`${line}-${index}`}>{line}</span>
-      ))}
-    </span>
-  );
-}
-
-function skippedCounts(skipped: DriveSkip[]): string[] {
-  const tooLarge = skipped.filter((skip) => skip.reason === "tooLarge").length;
-  const notNotes = skipped.length - tooLarge;
-  return [notNotes > 0 ? words.skippedCount(notNotes) : null, tooLarge > 0 ? words.tooLargeCount(tooLarge) : null].filter((line) => line !== null);
-}
-
-function Skipped({ skipped }: { skipped: DriveSkip[] }) {
-  if (skipped.length === 0) return null;
-  const lines = skipped.length > NAMES_LISTED ? skippedCounts(skipped) : skipped.map((skip) => words.line(skip.name, words.skip[skip.reason]));
-  return (
-    <InlineAlert tone="warn">
-      <Lines lines={lines} />
-    </InlineAlert>
-  );
-}
-
-function Failed({ failed }: { failed: DriveFailure[] }) {
-  if (failed.length === 0) return null;
-  if (failed.length > NAMES_LISTED) return <InlineAlert tone="bad">{words.failedCount(failed.length)}</InlineAlert>;
-  return (
-    <InlineAlert tone="bad">
-      <Lines lines={failed.map((failure) => words.line(failure.name, words.fail[failure.reason]))} />
-    </InlineAlert>
+    <div className="flex flex-wrap items-center gap-3 text-subhead text-secondary">
+      <span>{words.connectedAs(drive.account.email)}</span>
+      <TextButton onClick={drive.disconnect} disabled={isPending(drive.run)}>
+        {words.disconnect}
+      </TextButton>
+    </div>
   );
 }
 
@@ -79,15 +55,19 @@ function Fetching({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function DriveStatus({ run }: { run: DriveRun }) {
+function RunStatus({ drive }: { drive: GoogleDrive }) {
+  const { run } = drive;
+  if (run.kind === "listing") return <span className="text-subhead text-secondary tabular-nums">{words.listing(run.found)}</span>;
   if (run.kind === "busy") return run.total > 0 ? <Fetching done={run.done} total={run.total} /> : null;
   if (run.kind === "error") return <InlineAlert tone="bad">{run.message}</InlineAlert>;
-  if (run.kind !== "done") return null;
-  const { skipped, failed } = run.outcome;
+  return run.kind === "done" ? <DriveOutcome outcome={run.outcome} onReopen={drive.reopen} /> : null;
+}
+
+export function DriveStatus({ drive }: { drive: GoogleDrive }) {
   return (
     <>
-      <Failed failed={failed} />
-      <Skipped skipped={skipped} />
+      <Account drive={drive} />
+      <RunStatus drive={drive} />
     </>
   );
 }

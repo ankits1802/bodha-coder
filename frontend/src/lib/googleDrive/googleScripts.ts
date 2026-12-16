@@ -10,16 +10,18 @@ export class GoogleScriptError extends Error {
   }
 }
 
-export interface TokenResponse {
-  access_token?: string;
+export interface CodeResponse {
+  code?: string;
+  scope?: string;
   error?: string;
 }
 
-export interface TokenClientConfig {
+export interface CodeClientConfig {
   client_id: string;
   scope: string;
   include_granted_scopes: boolean;
-  callback: (response: TokenResponse) => void;
+  ux_mode: "popup";
+  callback: (response: CodeResponse) => void;
   error_callback: (error: { type: string }) => void;
 }
 
@@ -67,8 +69,7 @@ export interface PickerNamespace {
 export interface GoogleNamespace {
   accounts: {
     oauth2: {
-      initTokenClient(config: TokenClientConfig): { requestAccessToken(): void };
-      hasGrantedAllScopes(response: TokenResponse, scope: string): boolean;
+      initCodeClient(config: CodeClientConfig): { requestCode(): void };
     };
   };
   picker: PickerNamespace;

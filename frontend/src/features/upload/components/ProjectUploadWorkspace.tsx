@@ -72,7 +72,7 @@ export function ProjectUploadWorkspace({ references, maxFileMb, picker, scope, c
       {children}
       <ProjectFiles entries={files.entries} codes={codes} onFiles={addFiles} drive={drive} />
       <SkippedFiles names={files.skipped} />
-      <DriveStatus run={drive.run} />
+      <DriveStatus drive={drive} />
       {attention.length > 0 ? (
         <section aria-label={PROJECT_UPLOAD_TEXT.files.toCheck} className="flex flex-col gap-3">
           <h2 className="m-0 text-headline font-semibold">{PROJECT_UPLOAD_TEXT.files.toCheck}</h2>

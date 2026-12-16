@@ -10,8 +10,8 @@ export const SECURITY: LegalDocumentData = {
   slug: "security",
   title: LEGAL_TITLES.security,
   summary: `The safeguards built into ${product}.`,
-  version: "1.4",
-  updated: "2026-12-15",
+  version: "1.5",
+  updated: "2026-12-16",
   numbered: false,
   sections: [
     section(
@@ -31,6 +31,7 @@ export const SECURITY: LegalDocumentData = {
         "Connections to the Service use HTTPS, and the database accepts only encrypted connections.",
         "Passwords are stored as salted bcrypt hashes. Two-step verification secrets are stored encrypted and recovery codes only as hashes.",
         "A connection to a practice’s EHR signs in with a key pair made for that practice: only its public half is published, and the private half is stored encrypted and never shown. Bodha reads only from the EHR address the practice sets, over HTTPS with the certificate checked, and never follows a link to another host or to a private network address.",
+        "A person who connects Google Drive grants Bodha access only to the files and folders they pick. Google’s lasting grant is stored encrypted on the server, is never sent to the browser, and is used only to issue that person one-hour Drive tokens; disconnecting revokes it at Google.",
       ),
     ),
     section(

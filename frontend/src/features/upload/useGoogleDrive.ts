@@ -1,39 +1,53 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { GoogleWindowError, type OpenPicker, type PickerSettings } from "@/lib/googleDrive/googlePicker";
+import { ApiError } from "@/lib/api/errors";
+import { isDriveDisconnected } from "@/lib/googleDrive/driveTokens";
+import { GoogleWindowError, type OpenPicker, type PickerPlace, type PickerSettings } from "@/lib/googleDrive/googlePicker";
 import { loadGoogle, type GoogleNamespace } from "@/lib/googleDrive/googleScripts";
-import { importFromDrive, type DriveImport } from "./driveImport";
+import { importFromDrive, type DriveImport, type DriveSteps } from "./driveImport";
 import { reportDriveFailures } from "./driveReports";
 import { UPLOAD_TEXT } from "./strings";
+import { useDriveConnection, type DriveAccount } from "./useDriveConnection";
 
 export type DriveRun =
   | { kind: "idle" }
   | { kind: "opening" }
+  | { kind: "listing"; found: number }
   | { kind: "busy"; done: number; total: number }
   | { kind: "done"; outcome: Omit<DriveImport, "files"> }
   | { kind: "error"; message: string };
 
 export interface GoogleDrive {
   available: boolean;
+  account: DriveAccount;
   run: DriveRun;
   warm: () => void;
   open: () => void;
+  reopen: (folder: PickerPlace) => void;
+  disconnect: () => void;
 }
 
 const IDLE: DriveRun = { kind: "idle" };
 const OPENING: DriveRun = { kind: "opening" };
+const CONSENT_AGAIN = "drive_consent_again";
+
+function asksToConnectAgain(error: unknown): boolean {
+  return isDriveDisconnected(error) || (error instanceof ApiError && error.code === CONSENT_AGAIN);
+}
 
 function problemOf(error: unknown): string {
-  return error instanceof GoogleWindowError ? UPLOAD_TEXT.drive.popup : UPLOAD_TEXT.drive.unavailable;
+  if (error instanceof GoogleWindowError) return UPLOAD_TEXT.drive.popup;
+  return asksToConnectAgain(error) ? UPLOAD_TEXT.drive.reconnect : UPLOAD_TEXT.drive.unavailable;
 }
 
 export function isPending(run: DriveRun): boolean {
-  return run.kind === "opening" || run.kind === "busy";
+  return run.kind === "opening" || run.kind === "listing" || run.kind === "busy";
 }
 
 export function useGoogleDrive(settings: PickerSettings | null | undefined, maxFileMb: number, onFiles: (files: File[]) => void): GoogleDrive {
   const [run, setRun] = useState<DriveRun>(IDLE);
+  const connection = useDriveConnection(Boolean(settings));
   const loading = useRef<Promise<GoogleNamespace> | null>(null);
   const attempts = useRef(0);
   const shownPicker = useRef<OpenPicker | null>(null);
@@ -58,50 +72,89 @@ export function useGoogleDrive(settings: PickerSettings | null | undefined, maxF
     return loading.current;
   }
 
-  async function fetchFromDrive(chosen: PickerSettings): Promise<void> {
+  function closePicker(): number {
     shownPicker.current?.close();
     shownPicker.current = null;
-    const attempt = (attempts.current += 1);
+    return (attempts.current += 1);
+  }
+
+  function stepsFor(isCurrent: () => boolean, before: DriveRun): DriveSteps {
+    return {
+      shown: (picker) => {
+        if (!isCurrent()) return picker.close();
+        shownPicker.current = picker;
+        setRun(before);
+      },
+      listing: (found) => {
+        if (isCurrent()) setRun({ kind: "listing", found });
+      },
+      progress: (done, total) => {
+        if (isCurrent()) setRun({ kind: "busy", done, total });
+      },
+    };
+  }
+
+  async function pickAndFetch(chosen: PickerSettings, within: PickerPlace | null, steps: DriveSteps): Promise<DriveImport | null> {
+    const google = await warm();
+    if (connection.account.kind !== "connected" && !(await connection.connect(google, chosen.client_id))) return null;
+    return importFromDrive({ google, settings: chosen, tokens: connection.tokens() }, maxFileMb, steps, within);
+  }
+
+  function finish(outcome: DriveImport | null, before: DriveRun): void {
+    shownPicker.current = null;
+    if (!outcome) return setRun(before);
+    const { files, ...rest } = outcome;
+    if (files.length > 0) onFiles(files);
+    if (rest.failed.some((failure) => failure.reason === "disconnected")) connection.lost();
+    setRun({ kind: "done", outcome: rest });
+  }
+
+  function fail(error: unknown): void {
+    shownPicker.current = null;
+    if (isDriveDisconnected(error)) connection.lost();
+    if (!asksToConnectAgain(error)) reportDriveFailures([error]);
+    setRun({ kind: "error", message: problemOf(error) });
+  }
+
+  async function fetchFromDrive(chosen: PickerSettings, within: PickerPlace | null): Promise<void> {
+    const attempt = closePicker();
     const isCurrent = () => attempts.current === attempt;
     const before = run.kind === "done" ? run : IDLE;
     setRun(OPENING);
     try {
-      const outcome = await importFromDrive(await warm(), chosen, maxFileMb, {
-        shown: (picker) => {
-          if (isCurrent()) {
-            shownPicker.current = picker;
-            setRun(before);
-          } else picker.close();
-        },
-        progress: (done, total) => {
-          if (isCurrent()) setRun({ kind: "busy", done, total });
-        },
-      });
-      if (!isCurrent()) return;
-      shownPicker.current = null;
-      if (!outcome) {
-        setRun(before);
-        return;
-      }
-      const { files, ...rest } = outcome;
-      if (files.length > 0) onFiles(files);
-      setRun({ kind: "done", outcome: rest });
+      const outcome = await pickAndFetch(chosen, within, stepsFor(isCurrent, before));
+      if (isCurrent()) finish(outcome, before);
     } catch (error) {
-      if (!isCurrent()) return;
-      shownPicker.current = null;
-      reportDriveFailures([error]);
-      setRun({ kind: "error", message: problemOf(error) });
+      if (isCurrent()) fail(error);
     }
   }
 
+  async function disconnect(): Promise<void> {
+    const attempt = closePicker();
+    setRun(OPENING);
+    try {
+      await connection.disconnect();
+      if (attempts.current === attempt) setRun(IDLE);
+    } catch (error) {
+      if (attempts.current === attempt) fail(error);
+    }
+  }
+
+  function start(within: PickerPlace | null): void {
+    if (settings && !isPending(run)) void fetchFromDrive(settings, within);
+  }
+
   return {
-    available: Boolean(settings),
+    available: Boolean(settings) && connection.account.kind !== "loading",
+    account: connection.account,
     run,
     warm: () => {
       if (settings) void warm().catch(() => undefined);
     },
-    open: () => {
-      if (settings && !isPending(run)) void fetchFromDrive(settings);
+    open: () => start(null),
+    reopen: (folder) => start({ id: folder.id, name: folder.name }),
+    disconnect: () => {
+      if (!isPending(run)) void disconnect();
     },
   };
 }
