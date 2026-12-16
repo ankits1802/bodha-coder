@@ -20,7 +20,9 @@ Reading the upload path, the worker's claim and the read pipeline at 10,000 note
 - Reading the queries, no index the measured lists need looked missing: the project queue, its folders and the
   project pages can filter on `ix_notes_project (project_id, service_date)`, the regular queue on
   `ix_notes_regular_work`, and every foreign key a hot path joins on is indexed. No plan was taken at 10,000 notes;
-  the load job's p95s are the check, so no migration is added.
+  the load job's p95s are the check, so no migration is added. The load job's first run then failed the bulk audit
+  folder lists, and their plans were taken: see [Bulk audit lists at 10,000 notes](#bulk-audit-lists-at-10000-notes),
+  which adds migration 0058.
 
 ## Choice
 
@@ -91,6 +93,93 @@ one reader, as before; a second needs a larger database or smaller pools.
 Releases do not change: `release.sh` updates the reader's task definition and leaves its count to the scaling. A
 release that stops reading suspends the reader's scaling first and resumes it afterwards (DEPLOY, Releases that stop
 reading).
+
+### Bulk audit lists at 10,000 notes
+
+The load job's first run, 20 calls each on 10,000 notes of one project:
+
+| Call | p95 in CI | Limit |
+|---|---|---|
+| `GET /api/audits/{id}/notes/folders`, by month and by week | 2.8 to 3.3 s, failed | 1.5 s |
+| `GET /api/audits/{id}/notes`, first page | 1.30 to 1.42 s | 1.5 s |
+| `GET /api/audits/{id}` | 0.35 to 0.39 s, 1.5 to 1.9 s while reading | 2 s |
+| a folder page, the page at offset 5,000 | about 170 ms | 1.5 s |
+
+Production is a `db.t4g.micro`, and the project page asks for its detail every 5 seconds while a project is read.
+
+**What the plans showed.** On a local Postgres 17 with the load job's project (10,000 notes, every one `ready`), the
+time was not spent reading rows: it was LLVM compiling the query. `audit_rows` looked up each note's verdict, uploaded
+billed level, coder level, added modifier and both Medicare prices as correlated subqueries, which Postgres costs once
+per note. The folders query was estimated at 2.05 million and crossed `jit_inline_above_cost` and
+`jit_optimize_above_cost` (500,000): JIT took 3,510 ms of its 3,569, while every price subquery was never executed.
+The first page (448,000) took only JIT's cheap tier, 93 ms of 149; the page at offset 5,000 (720,000) took it all,
+1,133 ms of 1,199; the detail's grouped figures (1.09 million) 1,081 of 1,130. That is why a later page was faster
+than the first in CI, and why a few more rows in the statistics moved a list from fast to failed. With `jit` off the
+same folders query ran in about 250 ms.
+
+Two more costs came to light once that was gone:
+
+- **Generic plans.** asyncpg prepares every statement, and from the sixth call on a pooled connection Postgres may
+  keep a generic plan when its estimate is lower. For these rows the generic estimate is one note: `status <> $n`
+  reads as no rows when every note shares one status, and a folder's dates as 0.5%. The old query happened to run
+  that plan in about 140 to 330 ms, which is why CI's later calls passed; the joined query below, planned for one
+  note, rescanned the latest billed codes for each note and took 3.7 to 8.9 s.
+- **Parameters sent each call.** The price table's four arrays of 516 values were bound on every call; on the local
+  machine that doubled the folders statement as the client saw it (86 ms against 44 ms on the server).
+
+**What changed** (`audit_rows`, `audit_prices`, `audit_verdicts`, `audit_notes`, `visit_patterns`; results unchanged):
+
+1. Each lookup is a join: the latest uploaded billed codes and the latest verdict as `DISTINCT ON` subqueries,
+   the first E/M line of the billed codes by `jsonb_path_query_first`, the E/M family and rank and the Medicare
+   prices as joins to two small tables of constants. With the index of 6, no list's plan is costed over 42,000,
+   so none is compiled.
+2. The family, rank and price joins run over the audited notes only; every other note takes its level group.
+3. The coder level is a left join Postgres drops when a query does not read it (the folders, the figures), and the
+   added modifier an `EXISTS` evaluated after a page is cut.
+4. Every read of these rows sets `plan_cache_mode` to `force_custom_plan` for its transaction first
+   (`audit_rows.plan_with_values`), so each call is planned with its project and dates, about 2 ms.
+5. The price and place arrays are written into the statement (`audit_prices.inline_array`); a call binds only its
+   project, dates and filters.
+6. Migration 0058 adds `ix_suggestions_analysis_kind` on `suggestions (analysis_id, kind) INCLUDE (code_before,
+   code_after, action)`, built `CONCURRENTLY`, so the visit finding and the added modifier are read from the index
+   instead of the wide suggestion rows (on the mixed copy below the table is 475 MB at 330,000 rows, past a
+   `db.t4g.micro`'s 1 GB of memory; the index is 29 MB). It took the page at offset 5,000 from an estimated 155,000 to
+   162,000, still compiled, to 33,000 to 42,000, and from 140 to 226 ms to 60 to 109 ms.
+7. Patients seen often are looked up by the pairs of name words a match must share, not by any shared word: the
+   detail's grouping of 10,000 visits fell from about 140 ms to about 55 ms, and 16,000 random visit sets group
+   exactly as before.
+
+Every list and figure was compared with the old code's on a mixed copy before each change was kept: 9,900 live
+notes with unread, failed, voided, audited (several verdicts, other families, unpriced), coder levels imported twice,
+modifiers, second billed revisions and patients seen often, beside 30,000 notes of regular work; 327 results, every
+column, no difference. `tests/api/test_audit_mixed_project.py` checks the same cases on a small project against
+values worked out by hand.
+
+**Measured** on the load job's project, 20 calls each in a row through the services on one pooled connection,
+local Postgres 17 on Docker, before (release-1216 at ef36d733, without the index) and after, back to back; median
+(calls 1 to 5; calls 6 to 20):
+
+| Call | Before | After |
+|---|---|---|
+| Folders by month | 217 ms (3,346; 172) | 51 ms (50; 52) |
+| Folders by week | 200 ms (3,435; 183) | 53 ms (54; 53) |
+| Notes, first page | 191 ms (260; 190) | 69 ms (72; 68) |
+| Notes at offset 5,000 | 196 ms (201; 194) | 78 ms (72; 82) |
+| Notes in a month folder | 108 ms (198; 103) | 40 ms (46; 39) |
+| Notes billed higher | 181 ms (2,333; 178) | 73 ms (67; 74) |
+| Folders billed higher | 177 ms (3,671; 167) | 50 ms (50; 50) |
+| Project detail | 369 ms (1,662; 353) | 161 ms (160; 162) |
+
+On the mixed copy, with three times as many regular notes beside the project: folders 815 ms before (4,778 for the
+first five calls), 96 ms after; first page 335 to 118 ms; offset 5,000 342 to 124 ms; detail 924 to 268 ms, of which
+about 60 ms is the practice's 99310 share over its 30,000 regular notes. EXPLAIN (ANALYZE) after, on the load
+job's project: folders 44 ms (cost 12,300), first page 52 ms (12,990), offset 5,000 60 ms (41,800), billed higher
+54 ms (12,300), detail figures 61 ms (12,960), no JIT in any.
+
+**For infra.** RDS leaves `jit` at Postgres's default, on. Nothing in Bodha gains from it; a list whose plan crosses
+500,000 again pays seconds for compilation. Setting `jit = 0` in the database's parameter group
+(`infra/tofu/modules/data/database.tf`; a dynamic parameter, no restart) would make that impossible. It is not done
+here: the parameter group is infra's, and the queries no longer need it.
 
 ## What to expect
 
