@@ -6,7 +6,8 @@ from pathlib import Path
 
 import yaml
 
-WORKFLOWS = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parents[3]
+WORKFLOWS = ROOT / ".github" / "workflows"
 PINNED = re.compile(r"[\w.-]+/[\w.-]+(/[\w.-]+)*@[0-9a-f]{40}")
 
 
@@ -83,3 +84,37 @@ def test_a_push_to_main_never_cancels_the_ci_run_of_an_earlier_commit() -> None:
         "group": "ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
         "cancel-in-progress": True,
     }
+
+
+def _deploy() -> dict:
+    return _workflows()["deploy.yml"]["jobs"]["deploy"]
+
+
+def _script_minutes(name: str) -> int:
+    script = (ROOT / "infra" / "deploy" / "release.sh").read_text(encoding="utf-8")
+    return int(re.search(rf"^{name}=(\d+)$", script, re.MULTILINE).group(1))
+
+
+def test_the_release_runs_on_credentials_taken_just_before_it() -> None:
+    steps = _deploy()["steps"]
+    taken = steps[[step.get("run") for step in steps].index("bash infra/deploy/release.sh release") - 1]
+
+    assert _action(taken["uses"]) == "aws-actions/configure-aws-credentials"
+    assert taken["with"] == {
+        "role-to-assume": "${{ vars.AWS_DEPLOY_ROLE_ARN }}",
+        "aws-region": "${{ vars.AWS_REGION }}",
+        "unset-current-credentials": True,
+    }
+
+
+def test_the_release_waits_end_inside_one_role_session_and_the_job_time_limit() -> None:
+    role = (ROOT / "infra" / "tofu" / "modules" / "deploy" / "main.tf").read_text(encoding="utf-8")
+    session_minutes = int(re.search(r"max_session_duration\s*=\s*(\d+)", role).group(1)) // 60
+    waits = _script_minutes("MIGRATION_MINUTES") + _script_minutes("ROLLOUT_MINUTES")
+
+    assert waits + 10 <= session_minutes
+    assert waits + 30 <= _deploy()["timeout-minutes"]
+
+
+def test_the_release_decides_from_what_ecs_reports_rather_than_from_a_waiter() -> None:
+    assert "aws ecs wait" not in (ROOT / "infra" / "deploy" / "release.sh").read_text(encoding="utf-8")
