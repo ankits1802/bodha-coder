@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-8 pb-12 outline-none sm:px-8 lg:px-12 lg:pt-10">
         <div className="flex w-full flex-col gap-6">
-          <PlanBanner role={user.role} />
+          <PlanBanner user={user} />
           {children}
         </div>
       </main>

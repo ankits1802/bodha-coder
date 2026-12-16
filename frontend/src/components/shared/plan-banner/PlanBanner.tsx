@@ -6,23 +6,32 @@ import { useState } from "react";
 import { InlineAlert } from "@/components/ui/InlineAlert";
 import { usePlanStatus } from "@/hooks/usePlanStatus";
 import { localIsoDate } from "@/lib/dates";
-import type { Role } from "@/lib/api/types";
+import type { User } from "@/lib/api/types";
 import { PLAN_PATH } from "@/lib/roles";
-import { bannerFor, readDismissal, saveDismissal } from "./bannerModel";
+import { bannerFor, dismissalKey, dismissalOf, readDismissal, saveDismissal } from "./bannerModel";
 import { PLAN_BANNER_TEXT } from "./strings";
 
-export function PlanBanner({ role }: { role: Role }) {
+interface Dismissal {
+  key: string;
+  value: string | null;
+}
+
+export function PlanBanner({ user }: { user: User }) {
   const pathname = usePathname();
-  const admin = role === "admin";
+  const admin = user.role === "admin";
   const remote = usePlanStatus(admin);
-  const [dismissedOn, setDismissedOn] = useState<string | null>(() => (admin ? readDismissal() : null));
+  const key = dismissalKey(user.practice?.id ?? "", user.id);
+  const [dismissal, setDismissal] = useState<Dismissal>(() => ({ key, value: admin ? readDismissal(key) : null }));
   const today = localIsoDate();
   const view = remote.state.status === "success" ? bannerFor(remote.state.data) : null;
-  if (!view || dismissedOn === today || pathname === PLAN_PATH) return null;
+  const dismissed = dismissal.key === key ? dismissal.value : readDismissal(key);
+  if (!view || pathname === PLAN_PATH) return null;
+  const hiding = dismissalOf(view.kind, today);
+  if (dismissed === hiding) return null;
 
   function dismiss(): void {
-    saveDismissal(today);
-    setDismissedOn(today);
+    saveDismissal(key, hiding);
+    setDismissal({ key, value: hiding });
   }
 
   return (
