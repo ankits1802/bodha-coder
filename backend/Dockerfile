@@ -1,4 +1,4 @@
-FROM python:3.14.10-slim-trixie AS build
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie AS build
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -15,7 +15,7 @@ RUN python -c "import pathlib, tomllib; project = tomllib.loads(pathlib.Path('py
 COPY app ./app
 RUN pip install --no-deps .
 
-FROM python:3.14.10-slim-trixie
+FROM public.ecr.aws/docker/library/python:3.14.10-slim-trixie
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \

@@ -8,8 +8,8 @@ procedures are in [OPERATIONS.md](OPERATIONS.md); the load test is in
 
 | Image | Built from | Base | Runs as | Starts |
 |---|---|---|---|---|
-| `bodha-coder-api` | `backend/Dockerfile` | `python:3.14.10-slim-trixie` | uid 10001 | `api` (default), `worker`, `migrate`, or any command |
-| `bodha-coder-web` | `frontend/Dockerfile` | `node:24.22.3-trixie-slim` | uid 1000 | `node server.js` (Next standalone) |
+| `bodha-coder-api` | `backend/Dockerfile` | `python:3.14.10-slim-trixie` (pulled from `public.ecr.aws/docker/library`, the same digests as Docker Hub without its pull limits) | uid 10001 | `api` (default), `worker`, `migrate`, or any command |
+| `bodha-coder-web` | `frontend/Dockerfile` | `node:24.22.3-trixie-slim` (from `public.ecr.aws/docker/library`) | uid 1000 | `node server.js` (Next standalone) |
 
 The API image installs the dependencies pinned in `backend/pyproject.toml` from wheels only (the
 build fails rather than compile), then the app itself, in a build stage; the final stage holds the
