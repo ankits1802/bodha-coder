@@ -17,7 +17,10 @@ vi.mock("@/lib/api/invitations", () => ({
   acceptInvitation: vi.fn(),
   declineInvitation: vi.fn(),
 }));
-vi.mock("@/lib/api/client", () => ({ refreshSession: vi.fn() }));
+vi.mock("@/lib/api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/client")>()),
+  refreshSession: vi.fn(),
+}));
 vi.mock("@/lib/session/practiceEntry", () => ({ enterPractice: vi.fn() }));
 vi.mock("@/lib/session/signOut", () => ({ signOut: vi.fn() }));
 
