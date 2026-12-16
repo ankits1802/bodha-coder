@@ -55,7 +55,10 @@ patterns over the note text, which the owner's rule forbids.
   a start writes `started project rule checks` to the access log. The Rules page header shows the primary button
   **Check 1,240 read notes · about $12.40** and, while a run is active, **Checking 312 of 1,240**.
 - **Which notes.** `rule_answers.notes_to_check`: the project's read notes (a current analysis, not voided) with no
-  answer to at least one asked question and no queued or running check already holding that question.
+  answer to at least one asked question and no queued or running check already holding that question. A question
+  limited to billed codes counts a note only when the note's latest billed codes hold one of them
+  (`codes.project_rules.in_code_scope`, the membership the note's status uses), so a question on 99214 is never
+  paid for on a note it does not apply to. The estimate and the start count the same notes.
   `queue_rule_checks(db, actor, project_id, rule_ids)` writes one `audit_rule_checks` row per note with its rule ids
   and one run id, 1,000 rows per insert.
 - **Where it runs.** The worker's reading loops only: `worker.work_once` takes a read first and a rule check only
@@ -64,7 +67,10 @@ patterns over the note text, which the owner's rule forbids.
   mid-call; in the worker it is not. A claim takes the oldest queued check `FOR UPDATE SKIP LOCKED`, marks it
   running and commits; the model call holds no connection.
 - **The call.** One per note (`ai.rule_questions.ask_rule_checks`): the encounter context, the note's current
-  document text as the read joins it, the questions block, and an answer of `{"ruleChecks": [...]}` only.
+  document text as the read joins it, the questions block, and an answer of `{"ruleChecks": [...]}` only. Before
+  the call the check drops the questions its note has answered since it was queued (an answer is always to the
+  current wording, because rewording deletes it) and those outside the note's billed codes now; with none left it
+  ends `skipped` and makes no call.
   `RULE_CHECK_PROMPT_VERSION` 2026.12.1 and the prompt's SHA-256 are kept on the row. Quotes are checked as in a
   read. Under the project's rules lock the answers are stored and the hits worked out again; a note voided or read
   again meanwhile is `skipped`, its spend kept.

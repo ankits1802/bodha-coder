@@ -8,10 +8,11 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.contracts import BilledCode, ModelClient, ModelReply, ReviewInputs
+from app.ai.contracts import BilledCode, ModelClient, ModelReply, ReviewInputs, RuleQuestion
 from app.ai.rule_questions import RuleCheckOutcome, ask_rule_checks
 from app.codes.billing_codes import Code
 from app.codes.places import setting_for
+from app.codes.project_rules import in_code_scope
 from app.core.model_prices import PriceBook
 from app.models import VOIDED, Analysis, Note, utcnow
 from app.models.rule_answers import (
@@ -27,7 +28,7 @@ from app.services.code_sets import latest_codes
 from app.services.job_control import retry_delay
 from app.services.note_source import joined_text
 from app.services.note_texts import current_texts, note_texts
-from app.services.rule_answers import rule_questions, store_check_answers
+from app.services.rule_answers import answers_for_notes, rule_questions, rule_specs, store_check_answers
 from app.services.rule_checks import evaluate_read_note, hold_rules_lock
 
 __all__ = [
@@ -104,14 +105,25 @@ async def _check_inputs(db: AsyncSession, check: AuditRuleCheck) -> CheckAsk | N
     note = await db.get_one(Note, check.note_id)
     if note.status == VOIDED or note.current_analysis_id is None:
         return None
-    wanted = set(check.rule_ids)
-    questions = tuple(question for question in await rule_questions(db, check.project_id) if question.id in wanted)
+    billed = await latest_codes(db, note.id, "billed")
+    questions = await _still_to_ask(db, check, frozenset(code.code for code in billed))
     text = joined_text(current_texts(await note_texts(db, note.id)))
     if not questions or not text.strip():
         return None
-    billed = await latest_codes(db, note.id, "billed")
     audit = await db.scalar(select(Analysis.report["audit"]).where(Analysis.id == note.current_analysis_id))
-    inputs = ReviewInputs(
+    inputs = _review_inputs(note, billed, text, questions)
+    return CheckAsk(inputs, note.current_analysis_id, text, billed, audit if isinstance(audit, dict) else None)
+
+
+async def _still_to_ask(db: AsyncSession, check: AuditRuleCheck, billed: frozenset[str]) -> tuple[RuleQuestion, ...]:
+    answered = (await answers_for_notes(db, check.project_id, [check.note_id])).get(check.note_id, {})
+    specs = await rule_specs(db, check.project_id, [rule_id for rule_id in check.rule_ids if rule_id not in answered])
+    wanted = {rule_id for rule_id, spec in specs.items() if in_code_scope(spec, billed)}
+    return tuple(question for question in await rule_questions(db, check.project_id) if question.id in wanted)
+
+
+def _review_inputs(note: Note, billed: Sequence[Code], text: str, questions: tuple[RuleQuestion, ...]) -> ReviewInputs:
+    return ReviewInputs(
         sections=frozenset(),
         setting=setting_for(note.place_code),
         place_of_service=note.place_code,
@@ -121,7 +133,6 @@ async def _check_inputs(db: AsyncSession, check: AuditRuleCheck) -> CheckAsk | N
         note_text=text,
         rule_questions=questions,
     )
-    return CheckAsk(inputs, note.current_analysis_id, text, billed, audit if isinstance(audit, dict) else None)
 
 
 def _record_outcome(check: AuditRuleCheck, outcome: RuleCheckOutcome, prices: PriceBook) -> None:

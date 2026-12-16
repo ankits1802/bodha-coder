@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,6 +37,7 @@ __all__ = [
     "checked_params",
     "element_check",
     "hit_rule_ids",
+    "in_code_scope",
     "rule_part_ids",
     "rule_status",
     "shown_status",
@@ -102,6 +103,11 @@ def rule_part_ids(rule: RuleSpec) -> list[str]:
     return list(rule.params["rule_ids"]) if rule.kind == ALL_OF else []
 
 
+def in_code_scope(rule: RuleSpec, billed_codes: Collection[str]) -> bool:
+    scope = set(rule.params.get("codes") or ())
+    return not scope or not scope.isdisjoint(billed_codes)
+
+
 def rule_status(rule: RuleSpec, facts: NoteFacts, live: Mapping[str, RuleSpec]) -> str:
     if rule.kind != ALL_OF:
         return _part_status(rule, facts)
@@ -139,8 +145,7 @@ def _part_status(rule: RuleSpec, facts: NoteFacts) -> str:
 
 
 def _answered(rule: RuleSpec, facts: NoteFacts) -> str:
-    scope = set(rule.params.get("codes") or ())
-    if scope and not facts.billed_codes & scope:
+    if not in_code_scope(rule, facts.billed_codes):
         return NOT_APPLICABLE
     answer = facts.answers.get(rule.id)
     return answer if answer in ANSWERS else NOT_CHECKED

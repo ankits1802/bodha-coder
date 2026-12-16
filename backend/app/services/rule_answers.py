@@ -10,22 +10,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.audit import RuleCheck
 from app.ai.contracts import RuleQuestion
-from app.codes.project_rules import CUSTOM, RuleSpec, rule_part_ids
+from app.codes.project_rules import CUSTOM, RuleSpec, in_code_scope, rule_part_ids
 from app.core.deps import Actor
 from app.models import VOIDED, Note, new_id, utcnow
 from app.models.quality import RULE_APPROVED, RULE_REMOVED, AuditProjectRule
 from app.models.rule_answers import CHECK_QUEUED, CHECK_RUNNING, AuditRuleAnswer, AuditRuleCheck
+from app.services.code_sets import latest_codes_for
 
 __all__ = [
     "ACTIVE_CHECKS",
     "NoteToCheck",
     "answers_for_notes",
+    "billed_code_sets",
     "forget_answers",
     "notes_to_check",
     "queue_rule_checks",
     "quotes_for_note",
     "reworded",
     "rule_questions",
+    "rule_specs",
     "store_check_answers",
     "store_read_answers",
 ]
@@ -33,7 +36,9 @@ __all__ = [
 ANSWER_CONSTRAINT = "uq_audit_rule_answers_rule_note"
 ACTIVE_CHECKS = (CHECK_QUEUED, CHECK_RUNNING)
 QUESTION = "question"
+CODES = "codes"
 ROWS_PER_INSERT = 1000
+NOTES_PER_LOOKUP = 1000
 
 
 @dataclass
@@ -152,13 +157,34 @@ def _answer_rows(
 
 
 async def notes_to_check(db: AsyncSession, project_id: str, rule_ids: Collection[str]) -> dict[str, NoteToCheck]:
+    specs = await rule_specs(db, project_id, rule_ids)
+    if not specs:
+        return {}
+    unanswered = await _unanswered(db, project_id, list(specs))
+    return await _within_codes(db, unanswered, specs)
+
+
+async def rule_specs(db: AsyncSession, project_id: str, rule_ids: Collection[str]) -> dict[str, RuleSpec]:
     if not rule_ids:
         return {}
-    rules = (
-        select(AuditProjectRule.id.label("rule_id"))
-        .where(AuditProjectRule.project_id == project_id, AuditProjectRule.id.in_(list(rule_ids)))
-        .subquery()
+    rows = await db.execute(
+        select(AuditProjectRule.id, AuditProjectRule.kind, AuditProjectRule.params).where(
+            AuditProjectRule.project_id == project_id, AuditProjectRule.id.in_(list(rule_ids))
+        )
     )
+    return {rule_id: RuleSpec(rule_id, kind, dict(params)) for rule_id, kind, params in rows.tuples()}
+
+
+async def billed_code_sets(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, frozenset[str]]:
+    found: dict[str, frozenset[str]] = {}
+    for start in range(0, len(note_ids), NOTES_PER_LOOKUP):
+        billed = await latest_codes_for(db, "billed", note_ids[start : start + NOTES_PER_LOOKUP])
+        found.update({note_id: frozenset(code.code for code in codes) for note_id, codes in billed.items()})
+    return found
+
+
+async def _unanswered(db: AsyncSession, project_id: str, rule_ids: list[str]) -> dict[str, NoteToCheck]:
+    rules = select(AuditProjectRule.id.label("rule_id")).where(AuditProjectRule.id.in_(rule_ids)).subquery()
     answered = exists().where(AuditRuleAnswer.note_id == Note.id, AuditRuleAnswer.rule_id == rules.c.rule_id)
     asked = exists().where(
         AuditRuleCheck.note_id == Note.id,
@@ -180,6 +206,21 @@ async def notes_to_check(db: AsyncSession, project_id: str, rule_ids: Collection
     found: dict[str, NoteToCheck] = {}
     for note_id, practice_id, rule_id in rows.tuples():
         found.setdefault(note_id, NoteToCheck(practice_id)).rule_ids.append(rule_id)
+    return found
+
+
+async def _within_codes(
+    db: AsyncSession, unanswered: Mapping[str, NoteToCheck], specs: Mapping[str, RuleSpec]
+) -> dict[str, NoteToCheck]:
+    scoped = {rule_id for rule_id, spec in specs.items() if spec.params.get(CODES)}
+    looked_up = [note_id for note_id, note in unanswered.items() if scoped.intersection(note.rule_ids)]
+    billed = await billed_code_sets(db, looked_up)
+    found: dict[str, NoteToCheck] = {}
+    for note_id, note in unanswered.items():
+        codes = billed.get(note_id, frozenset())
+        in_scope = [rule_id for rule_id in note.rule_ids if in_code_scope(specs[rule_id], codes)]
+        if in_scope:
+            found[note_id] = NoteToCheck(note.practice_id, in_scope)
     return found
 
 
