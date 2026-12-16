@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from tests.e2e_seed.accounts import practice_caller
+from tests.e2e_seed.api import practice_host
 from tests.e2e_seed.notes import SyntheticNote, upload_notes, write_pdfs
 from tests.e2e_seed.organizations import create_organization
 from tests.e2e_seed.practices import VARGA_NPI, away_from_daily_draw, turn_audit_off
@@ -194,6 +195,13 @@ async def verify_day(run: SeedRun) -> dict[str, Any]:
     return {"code": code, "practice": practice.name, "signer": practice.admin.name}
 
 
+async def load_day(run: SeedRun) -> dict[str, Any]:
+    practice = await run.practice("Load Clinic")
+    coder = await run.member(practice, name="Casey Coder", role="coder")
+    provider = await run.provider(practice, name="Loadtest Provider", npi=VARGA_NPI)
+    return {"coder": coder.view(), "provider": provider.view(), "host": practice_host()}
+
+
 async def canary_day(run: SeedRun) -> dict[str, Any]:
     practice = await run.practice("Canary Clinic")
     person = await run.hq_person("Casey Canary")
@@ -214,5 +222,6 @@ SCENARIOS: dict[str, Scenario] = {
     "hq-day": hq_day,
     "verify-day": verify_day,
     "canary-day": canary_day,
+    "load-day": load_day,
     "sweep-day": sweep_day,
 }
