@@ -74,7 +74,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   useReviewShortcuts({
     nextNote: next ? () => onGo(next) : undefined,
     previousNote: previous ? () => onGo(previous) : undefined,
-    approve: permissions.approve && !prompt.pending ? () => void actions.approve() : undefined,
+    approve: permissions.approve && !prompt.pending && !actions.pending ? () => void actions.approve() : undefined,
     askProvider: openAsk ?? undefined,
   });
 
