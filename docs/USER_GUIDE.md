@@ -294,7 +294,10 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   still being read or could not be read, and the queue's title says how many notes are in how many months, weeks or
   batches. The newest month or week is open and the others are folded; press one to open it, press the open one to
   fold it. **Review this month** or **Review this week** opens the first note of it that is ready to review. The
-  **Batch** filter works under every grouping. The queue keeps your grouping the next time you open it.
+  **Batch** filter works under every grouping; when it leaves nothing the queue says "That batch has no notes in
+  this view". The queue keeps your grouping the next time you open it, also from a link on **Today** or **Upload
+  complete**. A note opened from a month, a week or a batch keeps to it: **Next** and **Previous** move inside it and
+  the way back returns to it.
 - Under **Upload** the queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
   day ("Casey's batch · 14 Dec", then "Casey's batch · 14 Dec · 2" for their second upload that day), and notes Bodha took in by itself make one batch a day for each way they came
   ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
@@ -1071,14 +1074,16 @@ upload**) to be taken there with the files.
    **Shared with me** or **Shared drives**, select notes or whole folders (several at once) and choose **Select**.
    Only PDF, Word and Google Docs files and folders can be selected; the rest are greyed out. A picked folder is read
    with every folder inside it ("Listing 1,240 files…"), and each picked folder shows how many files it held, with
-   **Open folder** to go back into it. When Google will not list a folder, or lists nothing, it reads **Open the
+   **Open folder** to go back into it. When Google will not list a folder, cannot list all of it, or lists nothing, it reads **Open the
    folder and select its files**: press **Open folder** and select the notes inside it. Bodha fetches the notes in
    your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word file, and adds them
    as if you had chosen them; files over the upload limit are skipped with the reason, a Google Docs file over
    Google's 10 MB export limit is named, and a file Google would not give is named. A long pick does not stop after
    an hour. **Google Drive is busy, try again** means Google asked Bodha to slow down: wait a minute and pick those
    files again. **Connect Google Drive again.** means Google ended the connection (you removed Bodha's access in
-   your Google account, or did not use it for six months): connect again. Cancelling changes nothing; if the Google
+   your Google account, or did not use it for six months): connect again. **That Google account is already connected
+   by another person.** means a colleague connected the same Google account to Bodha: connect your own Google
+   account. Cancelling changes nothing; if the Google
    window does not appear, allow pop-ups for this site and press the button again.
 2. Bodha reads each file and fills in what it finds (**Read from note**): patient, provider,
    date of service, place and payor. Gemini reads every page and the file name, and gives the exact words

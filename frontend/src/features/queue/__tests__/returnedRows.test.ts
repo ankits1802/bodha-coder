@@ -19,8 +19,8 @@ describe("returned notes in the queue", () => {
   });
 
   it("open with the lane and its split so next and previous stay inside it", () => {
-    expect(noteHref("note-1", "provider", "questions")).toBe("/notes/note-1?lane=provider&reason=questions");
-    expect(noteHref("note-1", "coder")).toBe("/notes/note-1?lane=coder");
-    expect(noteHref("note-1", undefined)).toBe("/notes/note-1");
+    expect(noteHref("note-1", { lane: "provider", reason: "questions" })).toBe("/notes/note-1?lane=provider&reason=questions");
+    expect(noteHref("note-1", { lane: "coder" })).toBe("/notes/note-1?lane=coder");
+    expect(noteHref("note-1")).toBe("/notes/note-1");
   });
 });

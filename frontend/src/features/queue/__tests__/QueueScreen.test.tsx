@@ -91,7 +91,7 @@ describe("QueueScreen", () => {
     vi.mocked(getQueue).mockResolvedValue(page([ROW]));
     render(<QueueScreen />);
     const link = await screen.findByRole("link", { name: "Marisol Reyes" });
-    expect(link).toHaveAttribute("href", "/notes/note-1");
+    expect(link).toHaveAttribute("href", "/notes/note-1?folders=month&folder=2026-11");
     expect(screen.getByText("Billed too high")).toBeInTheDocument();
     expect(screen.getByText("99215")).toBeInTheDocument();
     expect(screen.getByText("I10")).toBeInTheDocument();

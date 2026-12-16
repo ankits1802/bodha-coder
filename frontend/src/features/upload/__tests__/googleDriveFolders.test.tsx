@@ -6,32 +6,15 @@ import { folderOf } from "../projectFolders";
 import { UPLOAD_TEXT } from "../strings";
 import { FOLDER, GOOGLE_DOC, PDF, PICKER, bytes, driveError, installGoogle, json, pickedDocs, removeGoogle } from "./googleDriveFakes";
 import { DriveHarness as Harness, answerWith, fetchMock, pressDrive, requestedUrls } from "./googleDriveHarness";
+import { FILES, MY_DRIVE, download, listing, place } from "./googleDriveListing";
 import { serveDrive } from "./googleDriveServer";
 
 vi.mock("@/lib/errorReports/client", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/api/drive");
 
 const words = UPLOAD_TEXT.drive;
-const FILES = "https://www.googleapis.com/drive/v3/files";
 const EXPORT_DOC = `${FILES}/doc-1/export?mimeType=application%2Fvnd.openxmlformats-officedocument.wordprocessingml.document`;
 const VISITS = { id: "folder-1", name: "Visits", mimeType: FOLDER };
-
-function listing(folderId: string, pageToken: string | null = null): string {
-  const params = new URLSearchParams({
-    q: `'${folderId}' in parents and trashed = false`,
-    fields: "nextPageToken,files(id,name,mimeType,size)",
-    pageSize: "1000",
-    supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-    corpora: "allDrives",
-  });
-  if (pageToken) params.set("pageToken", pageToken);
-  return `${FILES}?${params.toString()}`;
-}
-
-function download(id: string): string {
-  return `${FILES}/${id}?alt=media&supportsAllDrives=true`;
-}
 
 function handedOn(onFiles: ReturnType<typeof vi.fn>): File[] {
   return onFiles.mock.calls[0]?.[0] ?? [];
@@ -53,6 +36,7 @@ describe("a folder picked in Google Drive", () => {
   it("is listed page by page with every folder inside it, and its notes arrive in folders named like Drive's", async () => {
     installGoogle({ picked: pickedDocs(VISITS) });
     answerWith({
+      [place("folder-1")]: MY_DRIVE,
       [listing("folder-1")]: () =>
         json({ nextPageToken: "page-2", files: [{ id: "pdf-1", name: "a.pdf", mimeType: PDF, size: "1200" }, { id: "folder-2", name: "Week 1", mimeType: FOLDER }] }),
       [listing("folder-1", "page-2")]: () =>
@@ -72,7 +56,7 @@ describe("a folder picked in Google Drive", () => {
       ["a.pdf", "Visits/a.pdf", "Visits"],
       ["b.docx", "Visits/Week 1/b.docx", "Week 1"],
     ]);
-    expect(requestedUrls().slice(0, 4)).toEqual([listing("folder-1"), listing("folder-1", "page-2"), listing("folder-2"), listing("folder-4")]);
+    expect(requestedUrls().slice(0, 5)).toEqual([place("folder-1"), listing("folder-1"), listing("folder-1", "page-2"), listing("folder-2"), listing("folder-4")]);
     expect(screen.getByText("Census · Not PDF, Word or Google Docs")).toBeInTheDocument();
     expect(screen.getByText("Visits · 3 files")).toBeInTheDocument();
     expect(screen.getByText(`Week 2 · ${words.folderRefused}`)).toBeInTheDocument();
@@ -84,6 +68,7 @@ describe("a folder picked in Google Drive", () => {
     let release: () => void = () => undefined;
     const held = new Promise<Response>((resolve) => (release = () => resolve(json({ files: [] }))));
     answerWith({
+      [place("folder-1")]: MY_DRIVE,
       [listing("folder-1")]: () => json({ nextPageToken: "page-2", files: [{ id: "pdf-1", name: "a.pdf", mimeType: PDF }, { id: "pdf-2", name: "b.pdf", mimeType: PDF }] }),
       [listing("folder-1", "page-2")]: () => held,
       [download("pdf-1")]: () => bytes("%PDF"),
@@ -101,6 +86,8 @@ describe("a folder picked in Google Drive", () => {
   it("names a folder Google Drive refused or listed as empty, and opens the Picker inside it to select its files", async () => {
     const google = installGoogle({ picked: null });
     answerWith({
+      [place("folder-1")]: MY_DRIVE,
+      [place("folder-3")]: MY_DRIVE,
       [listing("folder-1")]: () => driveError(403, "insufficientFilePermissions"),
       [listing("folder-3")]: () => json({ files: [] }),
       [download("pdf-9")]: () => bytes("%PDF"),

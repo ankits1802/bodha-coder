@@ -13,6 +13,7 @@ CODE_BY_STATUS = {
     503: "unavailable",
 }
 CODE_STATUS_EXTRAS = {
+    "drive_account_in_use": 409,
     "drive_consent_again": 409,
     "drive_not_connected": 409,
     "plan_ended": 403,
@@ -68,6 +69,10 @@ class DriveNotConnected(Conflict):
 
 class DriveConsentAgain(Conflict):
     code = "drive_consent_again"
+
+
+class DriveAccountInUse(Conflict):
+    code = "drive_account_in_use"
 
 
 class Invalid(AppError):

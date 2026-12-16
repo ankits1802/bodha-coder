@@ -150,6 +150,11 @@ variable "google_picker_app_id" {
   type = string
 }
 
+variable "google_drive_redirect_uri" {
+  type    = string
+  default = ""
+}
+
 variable "email_intake_domain" {
   type = string
 }

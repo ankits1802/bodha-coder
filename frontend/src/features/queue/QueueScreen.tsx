@@ -25,7 +25,7 @@ import { QueueTable } from "./components/QueueTable";
 import { QueueViewsBar } from "./components/QueueViewsBar";
 import { RoundPanel } from "./components/RoundPanel";
 import { noteTotal } from "./queueBatches";
-import { isApprovable, noteHref } from "./queueRules";
+import { isApprovable, nextToReview, noteHref, noteScopeOf } from "./queueRules";
 import { rowControls } from "./rowControls";
 import { QUEUE_TEXT } from "./strings";
 import { useQueueActions } from "./useQueueActions";
@@ -36,11 +36,12 @@ import { useQueueShortcuts } from "./useQueueShortcuts";
 
 const REMOTE_TEXT = { loading: QUEUE_TEXT.loading, empty: QUEUE_TEXT.empty, retry: QUEUE_TEXT.retry };
 const REMEMBERED = ["lane", "reason", "assigned", "provider_id", "sort", FOLDERS_PARAM] as const;
+const LASTING = [FOLDERS_PARAM] as const;
 
 function QueueContent({ user }: { user: User }) {
   const filters = useQueueFilters();
   const scoped = filters.projectId !== "";
-  useRememberedParams(scoped ? "audit-queue" : "queue", REMEMBERED);
+  useRememberedParams(scoped ? "audit-queue" : "queue", REMEMBERED, LASTING);
   useUsageTask("queue");
   const sections = useQueueSections(filters);
   const selection = useQueueSelection(filters.key);
@@ -53,11 +54,11 @@ function QueueContent({ user }: { user: User }) {
   }, filters.projectId);
   const page = sections.page;
   const rows = page?.items ?? [];
-  const reviewHref = (noteId: string) => noteHref(noteId, filters.lane, filters.reason, filters.projectId, filters.grouping);
-  const next = rows.find((row) => row.status === "ready")?.id ?? sections.list.find((section) => section.next_note_id)?.next_note_id;
-  const nextHref = next ? reviewHref(next) : null;
+  const reviewHref = (noteId: string, section: string | null) => noteHref(noteId, { ...noteScopeOf(filters), section });
+  const next = nextToReview(rows, sections.openId, sections.list);
+  const nextHref = next ? reviewHref(next.id, next.section) : null;
   const selectedRows = rows.filter((row) => selection.selectedIds.includes(row.id));
-  const controls = rowControls(user, filters, actions, selection);
+  const controls = rowControls(user, actions, selection, (noteId) => reviewHref(noteId, sections.openId));
   const openDialog = () => {
     actions.clearDialogErrors();
     setDialog("assign");

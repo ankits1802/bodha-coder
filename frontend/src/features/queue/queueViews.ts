@@ -77,5 +77,5 @@ export function laneChanges(choice: LaneChoice): QueryChanges {
 }
 
 export function groupingChanges(grouping: QueueGrouping): QueryChanges {
-  return { [FOLDERS_PARAM]: grouping === "month" ? null : grouping, [BATCH_PARAM]: null, [FOLDER_PARAM]: null, offset: null };
+  return { [FOLDERS_PARAM]: grouping, [BATCH_PARAM]: null, [FOLDER_PARAM]: null, offset: null };
 }

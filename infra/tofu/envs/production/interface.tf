@@ -141,6 +141,16 @@ variable "google_picker_app_id" {
   }
 }
 
+variable "google_drive_redirect_uri" {
+  type    = string
+  default = ""
+
+  validation {
+    condition     = contains(["", "postmessage"], var.google_drive_redirect_uri) || startswith(var.google_drive_redirect_uri, "https://")
+    error_message = "google_drive_redirect_uri is empty (the origin of the app's address), postmessage, or an https origin."
+  }
+}
+
 variable "email_intake_subdomain" {
   type    = string
   default = ""

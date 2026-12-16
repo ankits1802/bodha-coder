@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.main import app
 from app.models.drive import DriveConnection
-from tests.api.membership_helpers import SAM, access_log, bearer, signed_in, switch, two_practices
+from tests.api.membership_helpers import RIVERBEND_ADMIN, SAM, access_log, bearer, signed_in, switch, two_practices
 from tests.builders import practice_with_member, practice_with_provider, sign_in
 from tests.drive_fakes import ACCOUNT, CODE, LIFETIME, MINTED, REFRESH_TOKEN, REFUSED_CODE, FakeDriveAuth
 
@@ -93,16 +93,48 @@ async def test_no_lasting_token_keeps_the_one_this_person_already_holds_for_that
     assert {row.practice_id for row in await connections()} == {both.lakeside.id, both.riverbend.id}
 
 
-async def test_another_persons_token_for_the_same_account_is_never_borrowed(harness, drive):
+async def test_another_persons_token_for_the_same_account_is_never_borrowed_nor_ended(harness, drive):
     practice = await practice_with_member(harness, name="Casey Coder", email=CODER, role="coder")
     coder = await sign_in(harness.client, CODER)
     assert (await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})).status_code == 200
     drive.refresh_token = None
 
     answer = await harness.client.post(CONNECTION, headers=coder, json={"code": CODE})
+    minted = await harness.client.get(ACCESS, headers=practice.admin)
+
+    assert (answer.status_code, answer.json()["error"]) == (409, "drive_account_in_use")
+    assert drive.revoked == []
+    assert (await harness.client.get(CONNECTION, headers=coder)).json() == DISCONNECTED
+    assert (minted.status_code, drive.refreshed) == (200, [REFRESH_TOKEN])
+    [row] = await connections()
+    assert (row.revoked_at, row.sealed_refresh_token is not None) == (None, True)
+
+
+async def test_a_google_account_connected_in_another_practice_is_left_connected(harness, drive):
+    lakeside = await practice_with_provider(harness)
+    riverbend = await practice_with_provider(harness, name="Riverbend", admin_email=RIVERBEND_ADMIN)
+    assert (await harness.client.post(CONNECTION, headers=lakeside.admin, json={"code": CODE})).status_code == 200
+    drive.refresh_token = None
+
+    answer = await harness.client.post(CONNECTION, headers=riverbend.admin, json={"code": CODE})
+
+    assert (answer.status_code, answer.json()["error"]) == (409, "drive_account_in_use")
+    assert drive.revoked == []
+    assert (await harness.client.get(CONNECTION, headers=lakeside.admin)).json() == CONNECTED
+    assert {row.practice_id for row in await connections()} == {lakeside.id}
+
+
+async def test_a_connection_another_person_ended_holds_no_google_account(harness, drive):
+    practice = await practice_with_member(harness, name="Casey Coder", email=CODER, role="coder")
+    coder = await sign_in(harness.client, CODER)
+    await harness.client.post(CONNECTION, headers=practice.admin, json={"code": CODE})
+    await harness.client.delete(CONNECTION, headers=practice.admin)
+    drive.refresh_token = None
+
+    answer = await harness.client.post(CONNECTION, headers=coder, json={"code": CODE})
 
     assert (answer.status_code, answer.json()["error"]) == (409, "drive_consent_again")
-    assert (await harness.client.get(CONNECTION, headers=coder)).json() == DISCONNECTED
+    assert drive.revoked == [REFRESH_TOKEN, drive.issued[-1]]
 
 
 async def test_google_ending_the_grant_marks_the_connection_revoked_and_asks_to_connect_again(harness, drive):

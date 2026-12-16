@@ -6,7 +6,7 @@ import type { RemoteStatus } from "@/components/ui/RemoteView";
 import { useRemote } from "@/hooks/useRemote";
 import type { FolderKind, QueueBatch, QueueFolderQuery, QueueFolders, QueuePage, QueueQuery } from "@/lib/api/types";
 import { getQueue, getQueueBatches, getQueueFolders } from "@/lib/api/work";
-import { BATCH_PARAM, FOLDER_PARAM } from "@/lib/paths";
+import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM } from "@/lib/paths";
 import { openBatch, type OpenBatch } from "./queueBatches";
 import { batchSection, folderSection, type QueueSection } from "./queueSections";
 import type { QueueFilters } from "./useQueueFilters";
@@ -37,9 +37,13 @@ function sectionsOf(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>, 
   return folders.status === "success" ? { status: "success", data: folders.data.folders.map((folder) => folderSection(folder, grouping)) } : folders;
 }
 
-function openSection(filters: QueueFilters, list: QueueSection[]): OpenBatch {
+function batchMissing(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>): boolean {
+  return filters.batchId !== "" && batches.status === "success" && !batches.data.some((batch) => batch.id === filters.batchId);
+}
+
+function openSection(filters: QueueFilters, list: QueueSection[], batches: RemoteStatus<QueueBatch[]>): OpenBatch {
   if (filters.grouping === "upload") return openBatch(filters.batchId, list.flatMap((section) => (section.batch ? [section.batch] : [])));
-  return { id: openFolder(filters.folderId, list), missing: false };
+  return { id: openFolder(filters.folderId, list), missing: batchMissing(filters, batches) };
 }
 
 function rowsQuery(filters: QueueFilters, open: OpenBatch): QueueQuery {
@@ -55,7 +59,7 @@ export function useQueueSections(filters: QueueFilters): QueueSections {
   const [foldedId, setFoldedId] = useState<string | null>(null);
   const state = sectionsOf(filters, batches.state, folders.state);
   const list = state.status === "success" ? state.data : [];
-  const open = state.status === "success" ? openSection(filters, list) : NOTHING_OPEN;
+  const open = state.status === "success" ? openSection(filters, list, batches.state) : NOTHING_OPEN;
   const query = rowsQuery(filters, open);
   const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}` : null, () => getQueue(query));
 
@@ -65,7 +69,7 @@ export function useQueueSections(filters: QueueFilters): QueueSections {
       return;
     }
     setFoldedId(null);
-    filters.update({ [kind ? FOLDER_PARAM : BATCH_PARAM]: sectionId, offset: null });
+    filters.update(kind ? { [FOLDERS_PARAM]: kind, [FOLDER_PARAM]: sectionId, offset: null } : { [BATCH_PARAM]: sectionId, offset: null });
   }
 
   return {

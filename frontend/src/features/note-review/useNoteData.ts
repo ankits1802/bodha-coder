@@ -6,7 +6,7 @@ import { useRemote } from "@/hooks/useRemote";
 import type { Lane, LaneReason, ProviderReason, QueuePage } from "@/lib/api/types";
 import { getQueue } from "@/lib/api/work";
 import { isLane, isLaneReason } from "@/lib/labels";
-import { PROJECT_PARAM } from "@/lib/paths";
+import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
 
 export interface Neighbours {
   previous: string | null;
@@ -19,15 +19,27 @@ export interface ReviewScope {
   lane: Lane | null;
   reason: LaneReason | null;
   project: string | null;
+  folders: string | null;
+  folder: string | null;
+  batch: string | null;
 }
 
 const NO_NEIGHBOURS: Neighbours = { previous: null, next: null, index: null, total: 0 };
 const ORDER_SECONDS = 120;
 
-const orderKey = (scope: ReviewScope): string => `neighbours:${scope.project ?? "regular"}:${scope.lane ?? "all"}:${scope.reason ?? "any"}`;
+const orderKey = (scope: ReviewScope): string => `neighbours:${JSON.stringify(scopeQuery(scope))}`;
 
-export function parseScope(lane: string | null, reason: string | null, project: string | null = null): ReviewScope {
-  return { lane: isLane(lane) ? lane : null, reason: isLaneReason(reason) ? reason : null, project: project || null };
+export function parseScope(params: Pick<URLSearchParams, "get">): ReviewScope {
+  const lane = params.get("lane");
+  const reason = params.get("reason");
+  return {
+    lane: isLane(lane) ? lane : null,
+    reason: isLaneReason(reason) ? reason : null,
+    project: params.get(PROJECT_PARAM) || null,
+    folders: params.get(FOLDERS_PARAM) || null,
+    folder: params.get(FOLDER_PARAM) || null,
+    batch: params.get(BATCH_PARAM) || null,
+  };
 }
 
 export function isScoped(scope: ReviewScope): boolean {
@@ -35,7 +47,14 @@ export function isScoped(scope: ReviewScope): boolean {
 }
 
 export function scopeQuery(scope: ReviewScope): Record<string, string | null> {
-  return { lane: scope.lane, reason: scope.reason, [PROJECT_PARAM]: scope.project };
+  return {
+    lane: scope.lane,
+    reason: scope.reason,
+    [PROJECT_PARAM]: scope.project,
+    [FOLDERS_PARAM]: scope.folders,
+    [FOLDER_PARAM]: scope.folder,
+    [BATCH_PARAM]: scope.batch,
+  };
 }
 
 export function neighboursIn(page: QueuePage, noteId: string, scope: ReviewScope): Neighbours {
@@ -64,7 +83,13 @@ export function withoutNote(page: QueuePage, noteId: string, scope: ReviewScope)
 }
 
 function loadOrder(scope: ReviewScope): Promise<QueuePage> {
-  return getQueue({ lane: scope.lane ?? undefined, reason: scope.reason ?? undefined, project_id: scope.project ?? undefined });
+  return getQueue({
+    lane: scope.lane ?? undefined,
+    reason: scope.reason ?? undefined,
+    project_id: scope.project ?? undefined,
+    folder: scope.folder ?? undefined,
+    batch: scope.batch ?? undefined,
+  });
 }
 
 export function reviewOrder(scope: ReviewScope): Promise<QueuePage> {

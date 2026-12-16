@@ -21,8 +21,9 @@ reaches the server" and its 15 December amendment "A folder cannot be picked".
   mode it is "the exact origin of the calling page (e.g. https://www.example.com) without a path or trailing slash",
   the default the library itself sends. The value `postmessage` appears only in the older `oauth2client` and community
   code. So `Settings.drive_redirect_uri` is the scheme and host of `APP_URL` (`https://www.bodhaai.co`), and
-  `GOOGLE_DRIVE_REDIRECT_URI` overrides it (for example with `postmessage`) without a release if the first live
-  connection answers `redirect_uri_mismatch`, which the adapter names apart from every other refusal.
+  `GOOGLE_DRIVE_REDIRECT_URI` overrides it (for example with `postmessage`) without a code change if the first live
+  connection answers `redirect_uri_mismatch`, which the adapter names apart from every other refusal. OpenTofu's
+  `google_drive_redirect_uri` (empty by default) puts it in the api task's environment.
 - **The exchange.** `POST /api/drive/connection {code}` sends the code, the client id, `GOOGLE_CLIENT_SECRET` and
   the redirect address to `https://oauth2.googleapis.com/token`. A grant without `drive.file` is refused (422). The
   Google account is read with the new access token from Drive's `about.get`
@@ -30,9 +31,13 @@ reaches the server" and its 15 December amendment "A folder cannot be picked".
   shown, the `permissionId` names the account (`google_subject`).
 - **No lasting token.** Google sends a refresh token only on the first consent for this client. When none comes back:
   if this person already holds a live connection for the same Google account (in this or another practice), its
-  token is kept (sealed again); otherwise the new access token is revoked, which drops Google's grant, and the answer
-  is 409 `drive_consent_again`, so the next Connect shows Google's consent and returns a refresh token. Another
-  person's token is never borrowed.
+  token is kept (sealed again). Otherwise, if anyone else holds a live connection for that Google account (any person,
+  any practice), the answer is 409 `drive_account_in_use`, "That Google account is already connected by another
+  person", and nothing is revoked: revoking the new token would end Google's whole grant for this client and that
+  account, and with it the other person's refresh token. Only when no live row uses the account is the new access
+  token revoked, which drops Google's grant, and the answer is 409 `drive_consent_again`, so the next Connect shows
+  Google's consent and returns a refresh token. Another person's token is never borrowed. (Amended 16 December: the
+  first version revoked whenever this person held no row, which ended another person's connection to the same account.)
 - **Cross-site requests.** Google suggests an `X-Requested-With` header on the code endpoint for popup mode. Bodha's
   API takes the session from the `Authorization` header, which another site cannot send, so nothing more is needed.
 
@@ -79,11 +84,16 @@ of the moment; the four download lanes ask before each file, so a run of thousan
 - **Folders can be picked.** My Drive and Shared drives show folders (`setIncludeFolders(true)`) and every view,
   Shared with me included, lets one be selected (`setSelectFolderEnabled(true)`); the folder type joins
   `setSelectableMimeTypes`. Shared with me still does not call `setIncludeFolders`, as the reference asks.
-- **Listing.** Each picked folder is listed with `files.list`, `q='<id>' in parents and trashed = false`,
-  `fields=nextPageToken,files(id,name,mimeType,size)`, `pageSize=1000`, `supportsAllDrives`,
-  `includeItemsFromAllDrives` and `corpora=allDrives`, page by page, and every folder inside it the same way (each
-  once). Rate limits and 5xx are asked again after 1, 2 and 4 seconds. The screen says "Listing 1,240 files…" as pages
-  arrive.
+- **Listing.** Each picked folder is first asked where it sits, `files.get` with `fields=driveId` and
+  `supportsAllDrives` (the Picker's document names no shared drive), then listed with `files.list`,
+  `q='<id>' in parents and trashed = false`, `fields=nextPageToken,incompleteSearch,files(id,name,mimeType,size)`,
+  `pageSize=1000` and `supportsAllDrives`, in its own corpus: `corpora=user` for a folder of My Drive or Shared with
+  me, `corpora=drive&driveId=<shared drive>` with `includeItemsFromAllDrives` for a folder of a shared drive. Every
+  folder inside it is listed the same way, in the same drive, each once. `corpora=allDrives`, used at first, may leave
+  results out and says so only through `incompleteSearch`, which was not asked for; Google's reference advises `user`
+  or `drive` instead. A page answering `incompleteSearch: true` makes its folder refused like a listing Google refuses,
+  and so does a folder whose place Google will not give. Rate limits and 5xx are asked again after 1, 2 and 4
+  seconds. The screen says "Listing 1,240 files…" as pages arrive. (Amended 16 December.)
 - **What is taken** is decided by Drive's `mimeType` alone, compared with a set: PDF, Word (`.docx`) and Google Docs.
   The upload accepts no pictures (`NOTE_TYPES` is PDF and Word), so none are taken. Everything else is named as "Not
   PDF, Word or Google Docs" (the earlier "Google file, not a document" is folded into it, since telling them apart
@@ -122,6 +132,7 @@ of the moment; the four download lanes ask before each file, so a run of thousan
   connects again; once it is **In production**, a token lasts until it is revoked or unused for 6 months. Publishing
   the app is the owner's step.
 - To check on the first live connection: the exchange succeeds with the page's origin (else set
-  `GOOGLE_DRIVE_REDIRECT_URI=postmessage`), what a picked folder lists, and a run that crosses the hour.
+  `google_drive_redirect_uri = "postmessage"` in `production.auto.tfvars` and apply, which puts
+  `GOOGLE_DRIVE_REDIRECT_URI` in the api task), what a picked folder lists, and a run that crosses the hour.
 - Downloaded notes are still held in the browser's memory until sent; a folder of many thousands of notes is better
   sent in several picks.

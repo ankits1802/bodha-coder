@@ -41,6 +41,7 @@ describe("HelpScreen", () => {
     expect(screen.getByText("Approve")).toBeInTheDocument();
     expect(screen.getByText(/Choose New project/)).toBeInTheDocument();
     expect(screen.queryByText(/choose a row of its Review panel/)).not.toBeInTheDocument();
+    expect(screen.getByText(/the menu under your name in the sidebar/).className).not.toContain("max-w");
   });
 
   it("shows a viewer only what applies to them", async () => {

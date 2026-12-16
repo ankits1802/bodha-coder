@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { nextLaneView } from "../nextLane";
+import { parseScope } from "../useNoteData";
 import { queueTotals } from "./fixtures";
 
-const CODER = { lane: "coder", reason: null, project: null } as const;
-const QUESTIONS = { lane: "provider", reason: "questions", project: null } as const;
+const CODER = parseScope(new URLSearchParams("lane=coder"));
+const QUESTIONS = parseScope(new URLSearchParams("lane=provider&reason=questions"));
 
 describe("the next lane after a lane empties", () => {
   it("stays on the lane while it still has notes", () => {

@@ -3,8 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { BackLink } from "@/components/ui/BackLink";
 import type { BatchRef } from "@/lib/api/types";
-import { FOLDERS_PARAM, queueBatchPath, queueFolderPath, type QueueBatchView } from "@/lib/paths";
-import { folderAround, folderKindFrom, folderKindParam, folderName } from "./visitFolders";
+import { BATCH_PARAM, FOLDERS_PARAM, queueBatchPath, queueFolderPath, type QueueBatchView } from "@/lib/paths";
+import { folderAround, folderKindFrom, folderName } from "./visitFolders";
 
 const UPLOAD = "upload";
 
@@ -17,10 +17,10 @@ interface QueueBackLinkProps {
 export function QueueBackLink({ batch, serviceDate, projectId }: QueueBackLinkProps) {
   const params = useSearchParams();
   const grouping = params.get(FOLDERS_PARAM);
-  const view: QueueBatchView = { lane: params.get("lane"), reason: params.get("reason"), project: projectId };
+  const view: QueueBatchView = { lane: params.get("lane"), reason: params.get("reason"), project: projectId, batch: params.get(BATCH_PARAM) };
   const kind = folderKindFrom(grouping);
   const folder = grouping === UPLOAD ? null : folderAround(serviceDate, kind);
-  if (folder) return <BackLink href={queueFolderPath(folder.id, { ...view, folders: folderKindParam(kind) })}>{folderName(folder, kind)}</BackLink>;
+  if (folder) return <BackLink href={queueFolderPath(folder.id, { ...view, folders: kind })}>{folderName(folder, kind)}</BackLink>;
   if (!batch) return null;
   return <BackLink href={queueBatchPath(batch.id, { ...view, folders: grouping === UPLOAD ? UPLOAD : null })}>{batch.name}</BackLink>;
 }

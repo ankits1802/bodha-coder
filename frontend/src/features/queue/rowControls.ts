@@ -3,15 +3,11 @@ import { canDo } from "@/lib/roles";
 import type { RowControls } from "./components/QueueRowView";
 import { selectsRows } from "./queueRules";
 import type { QueueActions } from "./useQueueActions";
-import type { QueueFilters } from "./useQueueFilters";
 import type { QueueSelection } from "./useQueueSelection";
 
-export function rowControls(user: User, filters: QueueFilters, actions: QueueActions, selection: QueueSelection): RowControls {
+export function rowControls(user: User, actions: QueueActions, selection: QueueSelection, reviewHref: (noteId: string) => string): RowControls {
   return {
-    lane: filters.lane,
-    reason: filters.reason,
-    project: filters.projectId,
-    grouping: filters.grouping,
+    reviewHref,
     member: user,
     selectable: selectsRows(user),
     canRemind: canDo(user.role, "ask"),

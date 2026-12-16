@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { QueuePage, QueueRow } from "@/lib/api/types";
 import { choiceFor, nextInOrder, shownChoice, stepInOrder, withChoice } from "../decisionFlow";
 import { currentFindingKey } from "../useFindingFocus";
-import { neighboursIn, withoutNote, type ReviewScope } from "../useNoteData";
+import { neighboursIn, parseScope, withoutNote } from "../useNoteData";
 import { finding, noteDetail, queueTotals } from "./fixtures";
 
 const EM = finding({ kind: "em", key: "em", action: "lower", code_before: "99215", code_after: "99214", choice: "accept", allowed: ["accept", "keep"] });
@@ -15,8 +15,8 @@ function row(id: string): QueueRow {
   return { id } as QueueRow;
 }
 
-const CODER: ReviewScope = { lane: "coder", reason: null, project: null };
-const QUESTIONS: ReviewScope = { lane: "provider", reason: "questions", project: null };
+const CODER = parseScope(new URLSearchParams("lane=coder"));
+const QUESTIONS = parseScope(new URLSearchParams("lane=provider&reason=questions"));
 const PAGE: QueuePage = {
   items: [row("a"), row("b"), row("c")],
   ...queueTotals({ coder: 3, provider: 2 }, { questions: 2 }),

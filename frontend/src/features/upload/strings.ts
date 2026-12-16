@@ -203,5 +203,6 @@ export const UPLOAD_TEXT = {
     popup: "The Google window could not open. Allow pop-ups for this site and try again.",
     unavailable: "Google Drive could not be opened. Try again.",
     reconnect: "Connect Google Drive again.",
+    accountInUse: "That Google account is already connected by another person. Connect a different Google account.",
   },
 } as const;

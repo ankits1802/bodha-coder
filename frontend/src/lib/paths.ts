@@ -40,6 +40,7 @@ export interface QueueBatchView {
   reason?: string | null;
   project?: string | null;
   folders?: string | null;
+  batch?: string | null;
 }
 
 function queueViewQuery(view: QueueBatchView): URLSearchParams {
@@ -48,6 +49,7 @@ function queueViewQuery(view: QueueBatchView): URLSearchParams {
   if (view.reason) query.set("reason", view.reason);
   if (view.project) query.set(PROJECT_PARAM, view.project);
   if (view.folders) query.set(FOLDERS_PARAM, view.folders);
+  if (view.batch) query.set(BATCH_PARAM, view.batch);
   return query;
 }
 
