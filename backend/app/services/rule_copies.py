@@ -77,6 +77,7 @@ async def sync_open_projects(
     rules = await practice_rules_of(db, practice_id, also=rule_ids)
     changed = {}
     for project in await _open(db, practice_id):
+        await _lock_if_reworded(db, project.id, rules, rule_ids)
         target = _Target(db, project, await _copies(db, project.id), actor_id)
         changes = await _sync(target, rules, rule_ids)
         if changes.changed:
@@ -92,6 +93,18 @@ async def _open(db: AsyncSession, practice_id: str) -> list[AuditProject]:
         .with_for_update(read=True)
     )
     return list(rows.all())
+
+
+async def _lock_if_reworded(
+    db: AsyncSession, project_id: str, rules: Mapping[str, AuditPracticeRule], rule_ids: list[str]
+) -> None:
+    copies = await db.execute(
+        select(AuditProjectRule.practice_rule_id, AuditProjectRule.params).where(
+            AuditProjectRule.project_id == project_id, AuditProjectRule.practice_rule_id.in_(rule_ids)
+        )
+    )
+    if any(rule_id in rules and reworded(params, rules[rule_id].params) for rule_id, params in copies.tuples()):
+        await hold_rules_lock(db, project_id)
 
 
 async def _copies(db: AsyncSession, project_id: str) -> Copies:
@@ -113,9 +126,6 @@ async def _sync(target: _Target, rules: Mapping[str, AuditPracticeRule], rule_id
 
 
 async def _forget_reworded(target: _Target) -> None:
-    if not target.changes.reworded:
-        return
-    await hold_rules_lock(target.db, target.project.id)
     for copy_id in target.changes.reworded:
         await forget_answers(target.db, copy_id)
 
