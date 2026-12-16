@@ -11,7 +11,7 @@ from app.core.deps import Actor, Client
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.realms import realm_url
 from app.core.roles import INVITABLE_ROLES, ROLE_TITLES, STAFF_ROLES
-from app.models import PRACTICE_REALM, Practice, PracticeMembership, User, utcnow
+from app.models import PRACTICE_REALM, OrganizationMembership, Practice, PracticeMembership, User, utcnow
 from app.services.account_lookup import account_by_email, email_in_use, hold_email
 from app.services.audit_log import record_access, record_activity, record_practice_access
 from app.services.auth import INVITE_PURPOSE, issue_user_token
@@ -36,6 +36,7 @@ from app.services.user_sessions import end_all_sessions, end_practice_sessions
 __all__ = [
     "ALREADY_MEMBER",
     "EMAIL_TAKEN",
+    "IN_AN_ORGANIZATION",
     "PROVIDER_SIGN_IN",
     "PROVIDER_SIGN_IN_FOR_HQ",
     "Arrival",
@@ -63,6 +64,7 @@ PROVIDER_SIGN_IN_FOR_HQ = (
     "this person signs in to the practice as a provider; the practice's admin removes that sign-in first"
 )
 OTHER_PRACTICES = "this person also works in another practice; they reset two-step with a recovery code"
+IN_AN_ORGANIZATION = "this person also belongs to an organization; they reset two-step with a recovery code"
 MEMBER_INVITED = "member invited"
 MEMBER_ADDED = "member added"
 ROLE_CHANGED = "member role changed"
@@ -241,6 +243,8 @@ async def reset_mfa(db: AsyncSession, actor: Actor, user_id: str) -> None:
 async def reset_two_step(db: AsyncSession, actor: Actor, person: User) -> None:
     if await _practices_counted(db, person.id) > 1:
         raise Conflict(OTHER_PRACTICES)
+    if await _in_an_organization(db, person.id):
+        raise Conflict(IN_AN_ORGANIZATION)
     forget_two_step(person)
     await clear_recovery_codes(db, person)
     await record_auth_event(db, "two_step_off", person, AuthEventFacts(actor.client, detail=f"by {actor.user.name}"))
@@ -254,6 +258,15 @@ async def _practices_counted(db: AsyncSession, user_id: str) -> int:
         select(func.count()).select_from(PracticeMembership).where(PracticeMembership.user_id == user_id, LIVE)
     )
     return count or 0
+
+
+async def _in_an_organization(db: AsyncSession, user_id: str) -> bool:
+    found = await db.scalar(
+        select(OrganizationMembership.id)
+        .where(OrganizationMembership.user_id == user_id, OrganizationMembership.ended_at.is_(None))
+        .limit(1)
+    )
+    return found is not None
 
 
 async def send_password_reset(db: AsyncSession, messenger: Messenger, actor: Actor, user_id: str) -> None:

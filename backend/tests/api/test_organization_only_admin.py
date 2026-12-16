@@ -2,11 +2,15 @@ from sqlalchemy import update
 
 from app.core.db import SessionFactory
 from app.models import Practice
+from app.services.team import IN_AN_ORGANIZATION
 from tests.api.organization_helpers import Group, organization_of_two, organization_path
-from tests.builders import PASSWORD, invite_member, sign_in
+from tests.api.provider_account_helpers import invite_to_sign_in, second_provider, sign_in_path
+from tests.builders import PASSWORD, accept_invite, invite_member, practice_with_provider, sign_in
+from tests.builders import Practice as BuiltPractice
 
 NEW_ADMIN = "casey@acme.example.com"
 OFFICE = "dana@lakeside.example.com"
+HARBOR_ADMIN = "admin@harbor.example.com"
 PRACTICE_ROUTES = ("/api/today", "/api/team", "/api/plan", "/api/notes", "/api/auth/preferences")
 ACCOUNT_ROUTES = ("/api/auth/sessions", "/api/auth/recovery-codes", "/api/auth/appearance")
 
@@ -91,3 +95,36 @@ async def test_hq_resends_an_organization_admin_invite_only_while_it_is_pending(
     again = await harness.client.post(path, headers=group.hq)
     unknown = await harness.client.post(path.replace(admin_id, "nobody"), headers=group.hq)
     assert (again.status_code, unknown.status_code) == (409, 404)
+
+
+async def _organization_admin_and_harbor(harness) -> tuple[Group, str, BuiltPractice]:
+    group = await organization_of_two(harness)
+    admin_id = await _add_admin(group, harness, name="Casey Fox", email=NEW_ADMIN)
+    await accept_invite(harness)
+    return group, admin_id, await practice_with_provider(harness, name="Harbor", admin_email=HARBOR_ADMIN)
+
+
+async def test_a_practice_that_adds_an_organization_admin_cannot_turn_off_their_two_step(harness):
+    group, admin_id, harbor = await _organization_admin_and_harbor(harness)
+    added = await harness.client.post(
+        "/api/team", headers=harbor.admin, json={"name": "Casey Fox", "email": NEW_ADMIN, "role": "viewer"}
+    )
+    assert added.status_code == 200, added.text
+    reset = f"/api/team/{added.json()['id']}/reset-mfa"
+
+    refused = await harness.client.post(reset, headers=harbor.admin)
+
+    assert (refused.status_code, refused.json()["message"]) == (409, IN_AN_ORGANIZATION)
+    removed = await harness.client.delete(f"/api/hq/organizations/{group.id}/admins/{admin_id}", headers=group.hq)
+    assert removed.status_code == 204
+    assert (await harness.client.post(reset, headers=harbor.admin)).status_code == 204
+
+
+async def test_a_practice_cannot_turn_off_two_step_of_an_organization_admin_who_signs_in_as_its_provider(harness):
+    _, _, harbor = await _organization_admin_and_harbor(harness)
+    provider = await second_provider(harness, harbor, email=NEW_ADMIN)
+    assert (await invite_to_sign_in(harness, provider)).status_code == 204
+
+    refused = await harness.client.post(sign_in_path(provider.provider_id, "/reset-two-step"), headers=harbor.admin)
+
+    assert (refused.status_code, refused.json()["message"]) == (409, IN_AN_ORGANIZATION)
