@@ -143,6 +143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audits/{project_id}/notes/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["note_folders_api_audits__project_id__notes_folders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audits/{project_id}/report": {
         parameters: {
             query?: never;
@@ -2087,6 +2103,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["batches_api_notes_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["folders_api_notes_folders_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7370,6 +7402,18 @@ export interface components {
             share: components["schemas"]["ProjectShare"] | null;
             threshold: number;
         };
+        ProjectFolder: {
+            billed_higher: number;
+            billed_lower: number;
+            end: string;
+            id: string;
+            level_correct: number;
+            start: string;
+            total: number;
+        };
+        ProjectFolders: {
+            folders: components["schemas"]["ProjectFolder"][];
+        };
         ProjectRef: {
             id: string;
             name: string;
@@ -7654,6 +7698,19 @@ export interface components {
             total: number;
             uploaded_by_name: string | null;
             uploaded_on: string | null;
+        };
+        QueueFolder: {
+            end: string;
+            failed: number;
+            id: string;
+            next_note_id: string | null;
+            reading: number;
+            ready: number;
+            start: string;
+            total: number;
+        };
+        QueueFolders: {
+            folders: components["schemas"]["QueueFolder"][];
         };
         QueuePage: {
             all_total: number;
@@ -9086,10 +9143,11 @@ export interface operations {
     notes_api_audits__project_id__notes_get: {
         parameters: {
             query?: {
-                outcome?: string;
+                outcome?: "billed_higher" | "billed_lower" | "level_correct" | "all";
                 code?: string | null;
                 offset?: number;
                 rule?: string | null;
+                folder?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -9107,6 +9165,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditNotePage"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    note_folders_api_audits__project_id__notes_folders_get: {
+        parameters: {
+            query?: {
+                outcome?: "billed_higher" | "billed_lower" | "level_correct" | "all";
+                code?: string | null;
+                rule?: string | null;
+                by?: "month" | "week";
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectFolders"];
                 };
             };
             401: {
@@ -15703,6 +15821,7 @@ export interface operations {
                 long_wait?: boolean;
                 sort?: "due" | "impact";
                 project_id?: string | null;
+                folder?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -15896,6 +16015,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueBatch"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    folders_api_notes_folders_get: {
+        parameters: {
+            query?: {
+                batch?: string | null;
+                by?: "month" | "week";
+                lane?: ("approve" | "coder" | "provider" | "compliance") | null;
+                reason?: ("flagged" | "levels_too_high" | "audit_risk" | "waiting_on_provider" | "code_changes" | "questions" | "matches" | "returned" | "same_visit") | null;
+                search?: string | null;
+                provider_id?: string | null;
+                group?: ("level_correct" | "billed_lower" | "billed_higher") | null;
+                assigned?: string | null;
+                overdue?: boolean;
+                long_wait?: boolean;
+                sort?: "due" | "impact";
+                project_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueFolders"];
                 };
             };
             401: {
