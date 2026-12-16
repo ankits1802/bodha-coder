@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import date
 
 from app.ai.contracts import EmReview
 from app.codes.billing_codes import Code
@@ -14,13 +15,18 @@ __all__ = ["TIME_BASIS", "setting_reason", "telehealth_visit", "with_setting_rea
 TIME_BASIS = "Time"
 
 
-def telehealth_visit(em: EmReview, billed: tuple[Code, ...], place_code: str | None) -> EmReview:
+def telehealth_visit(
+    em: EmReview, billed: tuple[Code, ...], place_code: str | None, *, service_date: date | None = None
+) -> EmReview:
     if place_code not in TELEHEALTH_PLACES:
         return em
     billed_em = next((code.code for code in billed if code.type == "CPT" and is_em_code(code.code)), None)
     answered = level_of(em.code)
     mdm = answered.mdm if answered else None
-    kept = setting_family_code(billed_em, em.code, mdm=mdm, minutes=em.time_minutes, by_time=em.basis == TIME_BASIS)
+    by_time = em.basis == TIME_BASIS
+    kept = setting_family_code(
+        billed_em, em.code, mdm=mdm, minutes=em.time_minutes, by_time=by_time, service_date=service_date
+    )
     if kept is None:
         return em
     reason = setting_reason(billed_em, kept)

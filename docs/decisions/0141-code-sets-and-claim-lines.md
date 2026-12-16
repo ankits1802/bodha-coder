@@ -101,6 +101,13 @@ and Z23, could not be approved.
   on the CY 2024 change to POS 02 and 10 ([0019](0019-ncci-edits-and-payer-rules.md)). Through 2023 CMS asked for
   the in-person place with modifier 95, so the flag starts with 1 Jan 2024 dates of service
   (`payer_rules.TELEHEALTH_PLACES_FROM`).
+- **Nursing facility times.** CPT 2023 printed 99306 at 45 minutes and 99308 at 15; CPT 2024 changed them to 50
+  and 20 ([0080](0080-coding-rule-fixes.md)), and [0117](0117-engine-fixes-after-review.md) opened 2023 dates of
+  service to reads. A visit dated before 1 Jan 2024 is now judged by the CPT 2023 times
+  (`codes.visit_times.CPT_2023_MINUTES`: 99306 45, 99307 10-14, 99308 15-29), and 99418 with 99306 starts at 60
+  minutes (45 plus 15) instead of 65. The level read by time, the level tables and gaps, the telehealth and
+  visit-type recoding and the prolonged check all take the date. The review-round doubt sample
+  (`level_doubt`) still reads the CPT 2024 times; it only orders notes for sampling.
 
 ## Amends
 
@@ -109,6 +116,7 @@ and Z23, could not be approved.
   `KNOWN_CPT_CODES` remains for add-ons and listed codes.
 - [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
   reason, like the visit level.
+- [0080](0080-coding-rule-fixes.md): its CPT 2024 nursing facility times apply from 2024-01-01.
 - [0108](0108-meat-by-element.md): the elements now decide whether a supported diagnosis that is not billed is
   added or asked about.
 - [0113](0113-bulk-audit.md): a billed procedure code is checked against the code sets of its date of service, not

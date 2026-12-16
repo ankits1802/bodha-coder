@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import Any
 
 from app.ai.audit import AuditChecklistOutput, with_medical_necessity_risk
@@ -89,7 +90,8 @@ def supported_level(
         return SupportedLevel(None, None, None)
     family = position[0]
     by_mdm = code_by_mdm(family, count.mdm) if count.mdm else None
-    by_time = code_by_time(family, count.minutes) if count.minutes is not None else None
+    minutes = count.minutes
+    by_time = code_by_time(family, minutes, service_date=count.service_date) if minutes is not None else None
     evidence = higher_em(by_mdm, by_time)
     if evidence is None:
         return SupportedLevel(None, by_mdm, by_time)
@@ -110,10 +112,13 @@ def em_finding(
     templated_time: bool = False,
     diagnoses: Sequence[DiagnosisFinding] = (),
     conventions: bool = True,
+    service_date: date | None = None,
 ) -> Finding:
     billed_em = billed_visit(billed)
     verdict = _billed_verdict(review, billed_em)
-    count = count_evidence(em, templated_time=templated_time, diagnoses=diagnoses, conventions=conventions)
+    count = count_evidence(
+        em, templated_time=templated_time, diagnoses=diagnoses, conventions=conventions, service_date=service_date
+    )
     level = supported_level(em, count, billed_em, verdict, critical=has_critical_risk(audit))
     action = compare_em(billed_em, level.code).direction if level.code and is_em_code(em.code) else "review"
     because = _because(level, count, em, verdict) if action != "review" else _unconfirmed_because(em, review)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from types import MappingProxyType
 
 from app.ai.contracts import DataEvidence, DiagnosisFinding, EmReview, RiskEvidence
@@ -94,6 +95,7 @@ class EvidenceCount:
     risk: str
     minutes: int | None
     items: tuple[CountedItem, ...]
+    service_date: date | None = None
 
     @property
     def mdm(self) -> str | None:
@@ -128,6 +130,7 @@ def count_evidence(
     templated_time: bool = False,
     diagnoses: Sequence[DiagnosisFinding] = (),
     conventions: bool = True,
+    service_date: date | None = None,
 ) -> EvidenceCount:
     listed = problem_items(em.problems)
     drugs = changed_drugs(em.risk)
@@ -144,6 +147,7 @@ def count_evidence(
         risk=risk_level(item.level for item in risk if item.counted and item.level),
         minutes=em.time_minutes if time is not None and time.counted else None,
         items=tuple([*problems, *unlisted, *data, *risk, *([time] if time else [])]),
+        service_date=service_date,
     )
 
 

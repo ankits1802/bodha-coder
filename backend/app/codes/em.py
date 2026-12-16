@@ -7,6 +7,8 @@ from datetime import date
 from types import MappingProxyType
 from typing import Literal
 
+from app.codes.visit_times import minutes_on
+
 Direction = Literal["keep", "lower", "raise", "replace", "add", "not_applicable"]
 
 MDM_LEVELS = ("Straightforward", "Low", "Moderate", "High")
@@ -244,14 +246,16 @@ def visit_type_of(code: str) -> str | None:
     return VISIT_TYPE_BY_FAMILY.get(position[0].id) if position else None
 
 
-def visit_type_family_code(code: str, visit_type: str, *, minutes: int | None, by_time: bool) -> str | None:
+def visit_type_family_code(
+    code: str, visit_type: str, *, minutes: int | None, by_time: bool, service_date: date | None = None
+) -> str | None:
     position = em_position(code)
     sibling_id = SIBLING_FAMILIES.get(position[0].id) if position else None
     if position is None or sibling_id is None or VISIT_TYPE_BY_FAMILY[sibling_id] != visit_type:
         return None
     sibling = _FAMILY_BY_ID[sibling_id]
     mdm = position[0].levels[position[1]].mdm
-    timed = code_by_time(sibling, minutes) if by_time and minutes is not None else None
+    timed = code_by_time(sibling, minutes, service_date=service_date) if by_time and minutes is not None else None
     return timed or (code_by_mdm(sibling, mdm) if mdm in MDM_LEVELS else None)
 
 
@@ -305,21 +309,25 @@ def code_by_mdm(family: EmFamily, level: str) -> str | None:
     return (reached[-1] if reached else leveled[0]).code
 
 
-def code_by_time(family: EmFamily, minutes: int) -> str | None:
+def code_by_time(family: EmFamily, minutes: int, *, service_date: date | None = None) -> str | None:
     timed = [
-        (threshold, item.code) for item in family.levels if (threshold := _time_threshold(item.minutes)) is not None
+        (threshold, item.code)
+        for item in family.levels
+        if (threshold := _time_threshold(minutes_on(item.code, item.minutes, service_date))) is not None
     ]
     reached = [code for threshold, code in timed if threshold <= minutes]
     return reached[-1] if reached else None
 
 
-def highest_supported(code: str, *, mdm: str | None, minutes: int | None) -> str | None:
+def highest_supported(
+    code: str, *, mdm: str | None, minutes: int | None, service_date: date | None = None
+) -> str | None:
     position = em_position(code)
     if position is None:
         return None
     family = position[0]
     by_mdm = code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None
-    by_time = code_by_time(family, minutes) if minutes is not None else None
+    by_time = code_by_time(family, minutes, service_date=service_date) if minutes is not None else None
     reached = [found for found in (by_mdm, by_time) if found is not None]
     return max(reached, key=_level_index) if reached else None
 
@@ -329,9 +337,9 @@ def level_of(code: str) -> EmLevel | None:
     return position[0].levels[position[1]] if position else None
 
 
-def minutes_needed(code: str) -> int | None:
+def minutes_needed(code: str, *, service_date: date | None = None) -> int | None:
     level = level_of(code)
-    return _time_threshold(level.minutes) if level else None
+    return _time_threshold(minutes_on(level.code, level.minutes, service_date)) if level else None
 
 
 def step_up(code: str, steps: int = 1) -> str | None:

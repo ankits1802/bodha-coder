@@ -24,9 +24,12 @@ def binding_visit_type(encounter: Encounter | None, billed: tuple[Code, ...]) ->
 
 def visit_type_visit(em: EmReview, billed: tuple[Code, ...], encounter: Encounter | None) -> EmReview:
     visit_type = binding_visit_type(encounter, billed)
-    if visit_type is None:
+    if visit_type is None or encounter is None:
         return em
-    kept = visit_type_family_code(em.code, visit_type, minutes=em.time_minutes, by_time=em.basis == TIME_BASIS)
+    by_time = em.basis == TIME_BASIS
+    kept = visit_type_family_code(
+        em.code, visit_type, minutes=em.time_minutes, by_time=by_time, service_date=encounter.service_date
+    )
     if kept is None:
         return em
     changes = {"code": kept, "alternative_code": None, "alternative_reason": None}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from datetime import date
 
 from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
@@ -60,16 +61,18 @@ def visit_code(visit: Finding | None) -> str | None:
     return visit.code_before
 
 
-def visit_time(em: EmReview, visit: Finding | None) -> VisitTime:
+def visit_time(em: EmReview, visit: Finding | None, *, service_date: date | None = None) -> VisitTime:
     if visit is not None and "time_minutes" in visit.detail:
         minutes = visit.detail.get("time_minutes")
-        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes)
-    return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes)
+        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes, service_date)
+    return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes, service_date)
 
 
-def add_on_findings(em: EmReview, billed: tuple[Code, ...], visit: Finding | None) -> list[Finding]:
+def add_on_findings(
+    em: EmReview, billed: tuple[Code, ...], visit: Finding | None, *, service_date: date | None = None
+) -> list[Finding]:
     taken = {code.code for code in billed if code.type == "CPT"} | {visit_code(visit)}
-    timing = visit_time(em, visit)
+    timing = visit_time(em, visit, service_date=service_date)
     found: dict[str, Finding] = {}
     for item in em.add_on_codes:
         code = item.code.strip().upper()

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 from app.codes.em import MDM_LEVELS, code_by_mdm, code_by_time, em_position
 
 __all__ = ["OFFICE_FAMILIES", "SETTING_FAMILIES", "setting_family_code"]
@@ -21,7 +23,13 @@ SETTING_FAMILIES = frozenset(
 
 
 def setting_family_code(
-    billed: str | None, supported: str | None, *, mdm: str | None, minutes: int | None, by_time: bool
+    billed: str | None,
+    supported: str | None,
+    *,
+    mdm: str | None,
+    minutes: int | None,
+    by_time: bool,
+    service_date: date | None = None,
 ) -> str | None:
     billed_at = em_position(billed) if billed else None
     supported_at = em_position(supported) if supported else None
@@ -30,5 +38,5 @@ def setting_family_code(
     family = billed_at[0]
     if family.id not in SETTING_FAMILIES or supported_at[0].id not in OFFICE_FAMILIES:
         return None
-    timed = code_by_time(family, minutes) if by_time and minutes is not None else None
+    timed = code_by_time(family, minutes, service_date=service_date) if by_time and minutes is not None else None
     return timed or (code_by_mdm(family, mdm) if mdm in MDM_LEVELS else None)

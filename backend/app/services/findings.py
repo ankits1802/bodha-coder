@@ -84,7 +84,9 @@ def _visit_part(
 ) -> tuple[list[Finding], VisitTime | None]:
     if report.em is None:
         return ([unread_visit(billed)] if VISIT_KIND in unread else []), None
-    setting = telehealth_visit(report.em, billed, encounter.place_code if encounter else None)
+    service_date = _service_date(encounter)
+    place_code = encounter.place_code if encounter else None
+    setting = telehealth_visit(report.em, billed, place_code, service_date=service_date)
     em = visit_type_visit(setting, billed, encounter)
     found = visit_findings(
         em,
@@ -92,12 +94,12 @@ def _visit_part(
         report.code_review,
         audit=report.audit,
         templated_time=templated_time,
-        service_date=_service_date(encounter),
+        service_date=service_date,
         diagnoses=report.diagnoses or (),
         encounter=encounter,
     )
     found[0] = with_visit_type_reason(with_setting_reason(found[0], report.em, setting), setting, em)
-    return found, additions.visit_time(em, found[0])
+    return found, additions.visit_time(em, found[0], service_date=service_date)
 
 
 def suggested_claim(
@@ -126,9 +128,9 @@ def visit_findings(
 ) -> list[Finding]:
     conventions = encounter.practice_coders if encounter else True
     counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
-    visit = held_if_paid_more(em_finding(em, billed, review, audit=audit, **counting), service_date)
-    visit = held_beside_procedure(visit, billed)
-    add_ons = additions.add_on_findings(em, billed, visit)
+    visit = em_finding(em, billed, review, audit=audit, service_date=service_date, **counting)
+    visit = held_beside_procedure(held_if_paid_more(visit, service_date), billed)
+    add_ons = additions.add_on_findings(em, billed, visit, service_date=service_date)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
     return [visit, *modifiers, *add_ons, *([planning] if planning else []), *level_questions(visit)]
