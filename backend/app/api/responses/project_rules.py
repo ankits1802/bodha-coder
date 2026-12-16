@@ -1,18 +1,16 @@
 from typing import Literal
 
 from app.api.responses.base import View
-from app.codes.project_rules import DRAFT_REASONS, EXAM_SYSTEMS, REQUIRED_ELEMENTS, RULE_KINDS
+from app.codes.project_rules import DRAFT_REASONS, NOTE_RULE_STATUSES, REQUIRED_ELEMENTS, RULE_KINDS
 from app.models.quality import RULE_STATUSES
 
-__all__ = ["ProjectRule", "ProjectRules", "RuleDraft", "RuleParams", "UnmappedPart"]
+__all__ = ["NoteRule", "ProjectRule", "ProjectRules", "RuleDraft", "RuleParams", "UnmappedPart"]
 
-ExamSystem = Literal[EXAM_SYSTEMS]
 RequiredElement = Literal[tuple(REQUIRED_ELEMENTS)]
 
 
 class RuleParams(View):
-    count: int | None = None
-    systems: list[ExamSystem] | None = None
+    question: str | None = None
     codes: list[str] | None = None
     element: RequiredElement | None = None
     rule_ids: list[str] | None = None
@@ -27,6 +25,15 @@ class ProjectRule(View):
     hits: int
     unchecked: int
     part_of: list[str]
+
+
+class NoteRule(View):
+    id: str
+    kind: Literal[RULE_KINDS]
+    params: RuleParams
+    source: str
+    status: Literal[NOTE_RULE_STATUSES]
+    quote: str | None
 
 
 class ProjectRules(View):
