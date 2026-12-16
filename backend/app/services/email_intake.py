@@ -16,6 +16,7 @@ from app.core.db import exclusive_job
 from app.core.security import same_digest
 from app.models import SENDER_LENGTH, IntakeAddress, IntakeMessage, IntakeSender, IntakeTest, Practice, utcnow
 from app.services.email_intake_files import ACCEPTED, FileOutcome, deliver_attachments
+from app.services.file_reads import FieldReader
 from app.services.intake import accepts_intake
 from app.services.intake_mail import (
     INBOUND_PREFIX,
@@ -51,6 +52,7 @@ class Sources:
     inbound: ListingStore
     documents: ListingStore
     reader: PageReader | None = None
+    fields: FieldReader | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ async def poll_email_intake(
     *,
     inbound: ListingStore | None = None,
     reader: PageReader | None = None,
+    fields: FieldReader | None = None,
 ) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
@@ -77,7 +80,7 @@ async def poll_email_intake(
     async with exclusive_job(db, EMAIL_INTAKE_LOCK) as held:
         if not held:
             return 0
-        return await _poll(db, Sources(inbound or store, store, reader), domain, now)
+        return await _poll(db, Sources(inbound or store, store, reader, fields), domain, now)
 
 
 def refusal_of(envelope: Envelope, mail: Mail, gate: Gate) -> str | None:
@@ -167,8 +170,15 @@ async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery, addres
         db.add(_message(delivery, practice.id, "refused", refusal))
         return
     today = delivery.now.astimezone(zone_named(practice.time_zone)).date()
-    attachments = delivery.mail.attachments
-    files = await deliver_attachments(db, stores.documents, practice, attachments, today=today, reader=stores.reader)
+    files = await deliver_attachments(
+        db,
+        stores.documents,
+        practice,
+        delivery.mail.attachments,
+        today=today,
+        reader=stores.reader,
+        fields=stores.fields,
+    )
     accepted = any(file.outcome == ACCEPTED for file in files)
     record = _message(
         delivery, practice.id, "accepted" if accepted else "refused", None if accepted else "files_refused"

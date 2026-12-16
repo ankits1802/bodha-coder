@@ -26,6 +26,7 @@ from app.services.chart_usage import record_chart_read
 from app.services.code_sets import latest_codes, next_revision
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
+from app.services.file_reads import FieldReader, note_answer, text_answer
 from app.services.findings import build_findings
 from app.services.job_control import QUEUED, RUNNING, fair_candidates, regular_first, retry_delay
 from app.services.mips_lists import practice_mips_scope
@@ -41,6 +42,7 @@ from app.services.repeat_visit_refresh import refresh_later_visits
 from app.services.rule_checks import evaluate_read_note, hold_rules_lock
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
+from app.services.upload_matching import note_visit_code
 from app.services.visit_types import VISIT_TYPE_READ, visit_type_source
 
 SECTION_BY_CHECK = {"em": "em", "icd": "diagnoses", "cdi": "cdi", "audit": AUDIT_SECTION, "mips": "mips", "hcc": "hcc"}
@@ -61,6 +63,7 @@ class AnalysisDeps:
     store: ObjectStore
     icd: IcdCatalog
     prices: PriceBook
+    fields: FieldReader | None = None
 
 
 async def request_analysis(db: AsyncSession, note: Note, *, reason: str) -> Analysis:
@@ -105,6 +108,7 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     await db.commit()
     await refuse_too_long(read.source.text, read.source.pdf)
     outcome = await deps.review(deps.client, read.inputs)
+    stated = await _stated_in_transcription(db, read, outcome, deps)
     if not await still_claimed(db, analysis_id, read.claimed_at):
         await db.rollback()
         logger.warning("analysis %s was taken back while the model read it; its answer is not kept", analysis_id)
@@ -115,7 +119,7 @@ async def run_analysis(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     if moved is not None:
         await _set_aside(db, analysis, read.note, outcome, deps, reason=moved)
         return
-    await _keep_read(db, analysis, read, outcome, deps)
+    await _keep_read(db, analysis, read, outcome, deps, stated=stated)
 
 
 @dataclass(frozen=True)
@@ -135,11 +139,23 @@ async def _read_inputs(db: AsyncSession, analysis: Analysis, deps: AnalysisDeps)
     release = deps.icd.for_service_date(note.service_date)
     practice = await db.get_one(Practice, note.practice_id)
     source = await note_source(db, note, deps.store)
-    billing = await billed_with_note_code(db, note, await latest_codes(db, note.id, "billed"), source.document)
+    stated = note_visit_code(await note_answer(db, deps.fields, note, source.document))
+    billing = await billed_with_note_code(db, note, await latest_codes(db, note.id, "billed"), stated)
     billed = billing.codes
     inputs = await _inputs(db, note, practice, billed, source)
     analysis.text_revision, analysis.context = source.revision, _context(inputs)
     return ReadInputs(note, practice, source, billed, inputs, analysis.started_at, release)
+
+
+async def _stated_in_transcription(
+    db: AsyncSession, read: ReadInputs, outcome: ReviewOutcome, deps: AnalysisDeps
+) -> Code | None:
+    kept = text_to_keep(read.source, outcome.report)
+    if kept is None or read.billed:
+        return None
+    answer = await text_answer(db, deps.fields, read.note, kept)
+    await db.commit()
+    return note_visit_code(answer)
 
 
 async def still_claimed(db: AsyncSession, analysis_id: str, claimed_at: datetime | None) -> bool:
@@ -184,7 +200,13 @@ async def _set_aside(
 
 
 async def _keep_read(
-    db: AsyncSession, analysis: Analysis, read: ReadInputs, outcome: ReviewOutcome, deps: AnalysisDeps
+    db: AsyncSession,
+    analysis: Analysis,
+    read: ReadInputs,
+    outcome: ReviewOutcome,
+    deps: AnalysisDeps,
+    *,
+    stated: Code | None,
 ) -> None:
     note, source = await db.get_one(Note, read.note.id, populate_existing=True), read.source
     await _store_outcome(db, analysis, note, outcome, deps)
@@ -196,7 +218,7 @@ async def _keep_read(
         revision = await next_revision(db, NoteText, note.id)
         db.add(NoteText(note_id=note.id, revision=revision, source="document", text=kept))
         analysis.text_revision = revision
-        billing = await billed_with_note_code(db, note, read.billed, kept)
+        billing = await billed_with_note_code(db, note, read.billed, stated)
     _adopt_patient(note, outcome)
     await index_note(db, note)
     await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes)

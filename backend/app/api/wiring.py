@@ -20,8 +20,10 @@ from app.codes.icd import IcdCatalog
 from app.core.config import get_settings
 from app.core.deps import Client, PracticeAccess, billing_only_since
 from app.core.errors import NotFound
+from app.core.model_prices import PriceBook
 from app.models import HQ_REALM, User
 from app.services.auth import MfaChallenge, Tokens
+from app.services.file_reads import FieldReader
 from app.services.memberships import practices_of
 from app.services.organizations import organizations_of
 from app.services.service_tiers import asks_providers, checks_in_tier, entitlement_view
@@ -54,6 +56,10 @@ def icd(request: Request) -> IcdCatalog:
 
 def text_model(request: Request) -> TextModel:
     return request.app.state.text_model
+
+
+def field_reader(request: Request) -> FieldReader:
+    return FieldReader(request.app.state.file_model, PriceBook(get_settings().model_prices))
 
 
 def identity_providers(request: Request) -> dict[str, IdentityProvider]:
@@ -108,6 +114,7 @@ Pages = Annotated[PageReader, Depends(page_reader)]
 Mail = Annotated[Messenger, Depends(messenger)]
 Icd = Annotated[IcdCatalog, Depends(icd)]
 TextModels = Annotated[TextModel, Depends(text_model)]
+Fields = Annotated[FieldReader, Depends(field_reader)]
 IdentityProviders = Annotated[dict[str, IdentityProvider], Depends(identity_providers)]
 ChosenProvider = Annotated[IdentityProvider, Depends(identity_provider)]
 BillingProviders = Annotated[dict[str, BillingProvider], Depends(billing_providers)]

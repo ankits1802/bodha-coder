@@ -13,7 +13,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_listing import ListingStore
-from app.codes.billing_codes import parse_note_filename
 from app.codes.service_dates import service_date_gap
 from app.core.calendar import zone_named
 from app.core.db import exclusive_job
@@ -21,6 +20,7 @@ from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.core.errors import AppError, Invalid
 from app.models import Practice
 from app.services.audit_log import record_activity
+from app.services.file_reads import FieldReader, FileToRead, read_files, stored_answer
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
 from app.services.note_files import (
     DOCX_SUFFIX,
@@ -31,8 +31,17 @@ from app.services.note_files import (
     PDF_TYPE,
     page_texts,
 )
-from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
-from app.services.uploads import UploadFile, UploadPlan, create_intake_upload, file_problem, received_file
+from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.practice_directory import practice_lists
+from app.services.upload_matching import named_codes_text
+from app.services.uploads import (
+    UploadFile,
+    UploadPlan,
+    create_intake_upload,
+    file_digest,
+    file_problem,
+    received_file,
+)
 
 __all__ = ["ALREADY_UPLOADED", "InboxGroup", "InboxSort", "accepts_intake", "arrival_name", "poll_intake", "sort_inbox"]
 
@@ -69,6 +78,12 @@ class Stamp:
 
 
 @dataclass(frozen=True)
+class Arrival:
+    key: str
+    data: bytes
+
+
+@dataclass(frozen=True)
 class IntakeRun:
     practice: Practice
     config: IntakeConfig
@@ -76,21 +91,21 @@ class IntakeRun:
     payers: Sequence[PayerRef]
 
 
-async def poll_intake(db: AsyncSession, store: ListingStore, now: datetime) -> int:
+async def poll_intake(
+    db: AsyncSession, store: ListingStore, now: datetime, *, fields: FieldReader | None = None
+) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
     created = 0
     for practice in await _intake_practices(db, now):
-        created += await _locked_poll(db, store, practice, now)
+        created += await _locked_poll(db, store, practice, now, fields=fields)
     return created
 
 
 def arrival_name(name: str, data: bytes) -> str:
     suffix = PurePosixPath(name).suffix.lower()
     kept = suffix if KEPT_SUFFIX.fullmatch(suffix) else ""
-    cpt = parse_note_filename(name).cpt if kept in NOTE_SUFFIXES else None
-    coded = f" - {cpt}" if cpt else ""
-    return f"{hashlib.sha256(data).hexdigest()}{coded}{kept}"
+    return f"{hashlib.sha256(data).hexdigest()}{kept}"
 
 
 def sort_inbox(inbox: str, keys: Sequence[str], config: IntakeConfig, today: date) -> InboxSort:
@@ -164,18 +179,26 @@ def accepts_intake(practice: Practice, now: datetime) -> bool:
     return practice.renews_on is None or practice.renews_on >= now.astimezone(zone_named(practice.time_zone)).date()
 
 
-async def _locked_poll(db: AsyncSession, store: ListingStore, practice: Practice, now: datetime) -> int:
+async def _locked_poll(
+    db: AsyncSession, store: ListingStore, practice: Practice, now: datetime, *, fields: FieldReader | None
+) -> int:
     async with exclusive_job(db, f"intake:{practice.id}") as held:
         if not held:
             return 0
-        return await _poll_practice(db, store, practice, now)
+        return await _poll_practice(db, store, practice, now, fields=fields)
 
 
-async def _poll_practice(db: AsyncSession, store: ListingStore, practice: Practice, now: datetime) -> int:
+async def _poll_practice(
+    db: AsyncSession, store: ListingStore, practice: Practice, now: datetime, *, fields: FieldReader | None
+) -> int:
     config = intake_config(practice)
     inbox = inbox_prefix(practice.id, config)
     stamp = Stamp(inbox, now, now.astimezone(zone_named(practice.time_zone)).date())
-    arrived = await _rename_arrivals(store, inbox, await store.list_keys(inbox))
+    keys = await store.list_keys(inbox)
+    arriving = await _arrivals(store, inbox, keys)
+    await _read_arrivals(db, fields, practice, arriving)
+    renamed = [await _rename(store, inbox, item) for item in arriving]
+    arrived = sorted({*_named_arrivals(inbox, keys), *renamed})
     found = sort_inbox(inbox, arrived, config, stamp.day)
     if not found.groups and not found.rejects:
         return 0
@@ -191,20 +214,45 @@ async def _poll_practice(db: AsyncSession, store: ListingStore, practice: Practi
     return counts["created"]
 
 
-async def _rename_arrivals(store: ListingStore, inbox: str, keys: Sequence[str]) -> list[str]:
-    arrived: set[str] = set()
-    for key in keys:
-        if _relative(inbox, key) is None:
-            continue
-        path = PurePosixPath(key)
-        if ARRIVAL_NAME.fullmatch(path.name):
-            arrived.add(key)
-            continue
-        data = await store.get(key)
-        target = f"{path.parent}/{arrival_name(path.name, data)}"
-        await _move(store, inbox, key, target, data)
-        arrived.add(target)
-    return sorted(arrived)
+def _named_arrivals(inbox: str, keys: Sequence[str]) -> list[str]:
+    return [key for key in keys if _relative(inbox, key) is not None and _is_arrival_name(key)]
+
+
+async def _arrivals(store: ListingStore, inbox: str, keys: Sequence[str]) -> list[Arrival]:
+    fresh = [key for key in keys if _relative(inbox, key) is not None and not _is_arrival_name(key)]
+    return [Arrival(key, await store.get(key)) for key in fresh]
+
+
+def _is_arrival_name(key: str) -> bool:
+    return ARRIVAL_NAME.fullmatch(PurePosixPath(key).name) is not None
+
+
+async def _rename(store: ListingStore, inbox: str, item: Arrival) -> str:
+    path = PurePosixPath(item.key)
+    target = f"{path.parent}/{arrival_name(path.name, item.data)}"
+    await _move(store, inbox, item.key, target, item.data)
+    return target
+
+
+async def _read_arrivals(
+    db: AsyncSession, fields: FieldReader | None, practice: Practice, arriving: Sequence[Arrival]
+) -> None:
+    if fields is None or not arriving:
+        return
+    sent = [found for item in arriving if (found := await _file_to_read(item)) is not None]
+    if sent:
+        await read_files(db, fields, practice.id, sent, await practice_lists(db, practice))
+        await db.commit()
+
+
+async def _file_to_read(item: Arrival) -> FileToRead | None:
+    name = PurePosixPath(item.key).name
+    if not name.lower().endswith(NOTE_SUFFIXES):
+        return None
+    file, problem = await _readable(UploadFile(name, item.data, None, None))
+    if problem is not None:
+        return None
+    return FileToRead(name, file_digest(file), tuple(await asyncio.to_thread(page_texts, file.data)))
 
 
 async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: InboxGroup) -> Counter[str]:
@@ -214,7 +262,7 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
         sent = UploadFile(PurePosixPath(key).name, await store.get(key), None, None)
         file, problem = await _readable(sent)
         if problem is None:
-            ready.append((key, await _with_document_payer(file, run.payers)))
+            ready.append((key, await _with_read_fields(db, run, file)))
             continue
         await _reject(store, run.stamp, key, sent.data, problem)
         counts["rejected"] += 1
@@ -250,9 +298,9 @@ async def _readable(sent: UploadFile) -> tuple[UploadFile, str | None]:
     return file, file_problem(file)
 
 
-async def _with_document_payer(file: UploadFile, payers: Sequence[PayerRef]) -> UploadFile:
-    text = "\n".join(await asyncio.to_thread(page_texts, file.data))
-    return replace(file, payer=confident_payer(payer_in(text, payers)))
+async def _with_read_fields(db: AsyncSession, run: IntakeRun, file: UploadFile) -> UploadFile:
+    answer = await stored_answer(db, run.practice.id, file_digest(file))
+    return replace(file, payer=confident_payer(payer_of(answer, run.payers)), billed=named_codes_text(answer))
 
 
 def _content_type(key: str) -> str:

@@ -111,6 +111,10 @@ class Settings(BaseSettings):
     gemini_max_output_tokens: int = Field(default=65_536, ge=1_024)
     text_model_timeout_seconds: int = Field(default=40, ge=1, le=50)
     text_model_thinking_budget: int = Field(default=1_024, ge=0)
+    file_read_model: str = DEFAULT_GEMINI_MODEL
+    file_read_timeout_seconds: int = Field(default=20, ge=1, le=IN_REQUEST_MODEL_SECONDS)
+    file_read_thinking_budget: int = Field(default=0, ge=0)
+    file_read_concurrency: int = Field(default=8, ge=1, le=32)
     ai_workers: int = Field(default=8, ge=1, le=64)
     worker_role: Literal["all", "reader"] = "all"
     ai_job_timeout_seconds: int = Field(default=1200, ge=1)

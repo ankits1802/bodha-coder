@@ -20,7 +20,7 @@ from app.api.responses.uploads import (
     VoidedBatch,
 )
 from app.api.responses.work import BatchRef
-from app.api.wiring import Pages, Store
+from app.api.wiring import Fields, Pages, Store
 from app.codes.em import VISIT_RULES_FROM
 from app.codes.icd import served_through
 from app.codes.service_dates import first_readable_date
@@ -93,14 +93,16 @@ async def picker_config(actor: Uploader) -> dict[str, dict[str, str] | None]:
 async def preview(
     db: Db,
     actor: Uploader,
+    *,
     reader: Pages,
+    fields: Fields,
     files: Annotated[list[UploadFile], File()],
     project_id: Annotated[str | None, Form(max_length=36)] = None,
 ) -> list[dict[str, Any]]:
     if project_id is not None:
         project_id = (await audit_projects.open_project(db, actor, project_id)).id
     chosen = [upload_preview.PreviewFile(file.filename or DEFAULT_FILE_NAME, await file.read()) for file in files]
-    return await upload_preview.preview_files(db, actor, chosen, reader=reader, project_id=project_id)
+    return await upload_preview.preview_files(db, actor, chosen, reader=reader, fields=fields, project_id=project_id)
 
 
 @router.post(

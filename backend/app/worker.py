@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.demo_answers import DemoCodeBook
 from app.adapters.demo_model import DemoModelClient
+from app.adapters.file_readers import build_file_reader
 from app.adapters.gemini import GeminiClient
 from app.adapters.object_store import S3ObjectStore
 from app.ai.contracts import ModelClient, ModelReply
@@ -39,6 +40,7 @@ from app.services.analysis import (
     run_analysis,
     still_claimed,
 )
+from app.services.file_reads import FieldReader
 from app.services.job_control import (
     LARGE_READ_BYTES,
     LARGE_READS_AT_ONCE,
@@ -249,9 +251,9 @@ async def run() -> None:
     settings.refuse_small_pool(connections_needed(settings))
     start_error_reports(settings, process=PROCESS_NAMES[settings.worker_role])
     icd = await asyncio.to_thread(load_catalog)
-    deps = AnalysisDeps(
-        review_note, model_client(settings, icd), S3ObjectStore(settings), icd, PriceBook(settings.model_prices)
-    )
+    prices = PriceBook(settings.model_prices)
+    fields = FieldReader(build_file_reader(settings), prices)
+    deps = AnalysisDeps(review_note, model_client(settings, icd), S3ObjectStore(settings), icd, prices, fields=fields)
     everything = asyncio.gather(*process_loops(deps, settings))
     with suppress(NotImplementedError):
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, everything.cancel)

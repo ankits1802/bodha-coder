@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.ocr import PageReader
-from app.codes.billing_codes import FilenameFacts, parse_note_filename
-from app.codes.note_codes import visit_code_in_note
+from app.ai.file_fields import FileFieldsAnswer
 from app.codes.service_dates import service_date_gap
 from app.core.calendar import today_in
 from app.core.config import UPLOAD_REQUEST_FILES
@@ -19,16 +18,25 @@ from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.core.plurals import counted
 from app.core.roles import NOTE_READERS
-from app.models import PlaceOfService, Provider
 from app.services.audit_log import record_access
+from app.services.file_reads import FieldReader, FileToRead, read_files
 from app.services.held_files import held_digests
 from app.services.note_files import read_note_file, readable_page_texts
-from app.services.payer_matching import PayerRef, confident_payer, payer_in, payer_refs
+from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.same_visits import SameVisit, Visit, same_day_notes
-from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
-from app.services.upload_matching import FileMatch, Matched, ProviderRef, conventional_patient, match_file, seen_patient
+from app.services.scanned_text import page_scanner, with_scanned_text
+from app.services.upload_matching import (
+    FileMatch,
+    Matched,
+    ProviderRef,
+    match_file,
+    named_codes_text,
+    note_visit_code,
+    seen_patient,
+)
 
-__all__ = ["PreviewFile", "active_places", "active_providers", "preview_files"]
+__all__ = ["PreviewFile", "preview_files"]
 
 PREVIEWED = "previewed uploads"
 
@@ -46,8 +54,7 @@ class PreviewFile:
 @dataclass(frozen=True)
 class PageOne:
     file: PreviewFile
-    facts: FilenameFacts
-    text: str
+    answer: FileFieldsAnswer | None
     match: FileMatch
     visit: Visit
 
@@ -67,6 +74,7 @@ async def preview_files(
     sent: list[PreviewFile],
     *,
     reader: PageReader | None = None,
+    fields: FieldReader | None = None,
     project_id: str | None = None,
 ) -> list[dict[str, Any]]:
     if not sent:
@@ -82,16 +90,13 @@ async def preview_files(
         project_id,
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
-    texts = [await asyncio.to_thread(readable_page_texts, file.name, file.data) for file in files]
-    scanner = page_scanner(reader)
-    pages = await asyncio.gather(
-        *(_placement(file, text, directory, scanner) for file, text in zip(files, texts, strict=True))
-    )
+    answers = await _read(db, files, directory, reader=reader, fields=fields, practice_id=actor.practice_id)
+    pages = [_placement(file, answer, directory) for file, answer in zip(files, answers, strict=True)]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
     previews = [
         _view(page, duplicate=page.file.sha256 in held, same_visits=shown(page, found))
-        | _payer_view(payer_in(page.text, directory.payers))
+        | _payer_view(payer_of(page.answer, directory.payers))
         for page, found in zip(pages, seen, strict=True)
     ]
     record_access(db, actor, PREVIEWED, detail=counted(len(files), "file"))
@@ -99,40 +104,39 @@ async def preview_files(
     return previews
 
 
-async def active_places(db: AsyncSession) -> dict[str, str]:
-    rows = await db.execute(select(PlaceOfService.code, PlaceOfService.name).where(PlaceOfService.active))
-    return dict(rows.tuples().all())
-
-
-async def active_providers(db: AsyncSession, practice_id: str) -> list[ProviderRef]:
-    rows = await db.execute(
-        select(Provider.id, Provider.name, Provider.npi, Provider.place_code)
-        .where(Provider.practice_id == practice_id, Provider.active)
-        .order_by(Provider.name, Provider.id)
+async def _read(
+    db: AsyncSession,
+    files: Sequence[PreviewFile],
+    directory: Directory,
+    *,
+    reader: PageReader | None,
+    fields: FieldReader | None,
+    practice_id: str,
+) -> list[FileFieldsAnswer | None]:
+    texts = [await asyncio.to_thread(readable_page_texts, file.name, file.data) for file in files]
+    scanner = page_scanner(reader)
+    pages = await asyncio.gather(
+        *(with_scanned_text(file.data, text, scanner) for file, text in zip(files, texts, strict=True))
     )
-    return [ProviderRef(*row) for row in rows.tuples()]
+    sent = [FileToRead(file.name, file.sha256, read) for file, read in zip(files, pages, strict=True)]
+    lists = field_lists(directory.providers, directory.places, directory.payers)
+    return await read_files(db, fields, practice_id, sent, lists)
 
 
-async def _placement(
-    file: PreviewFile, texts: tuple[str, ...], directory: Directory, scanner: PageScanner | None
-) -> PageOne:
-    facts = parse_note_filename(file.name)
-    pages = await with_scanned_text(file.data, texts, scanner)
-    text = "\n".join(pages)
-    match = match_file(pages, facts, directory.providers, directory.places, today=directory.today)
-    patient = seen_patient(text, conventional_patient(facts, [item.name for item in directory.providers]))
-    visit = Visit(
-        match.provider.value, match.service_date.value, patient.name, patient.birth_date, directory.project_id
-    )
-    return PageOne(file, facts, text, match, visit)
+def _placement(file: PreviewFile, answer: FileFieldsAnswer | None, directory: Directory) -> PageOne:
+    match = match_file(answer, directory.providers, directory.places, today=directory.today)
+    seen = seen_patient(answer, on=directory.today)
+    visit = Visit(match.provider.value, match.service_date.value, seen.name, seen.birth_date, directory.project_id)
+    return PageOne(file, answer, match, visit)
 
 
 def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | None]]) -> dict[str, Any]:
     match = page.match
+    stated = note_visit_code(page.answer)
     return {
         "file_name": page.file.name,
-        "cpt": page.facts.cpt,
-        "note_code": _note_code(page.text),
+        "cpt": named_codes_text(page.answer),
+        "note_code": stated.as_text() if stated else None,
         "duplicate": duplicate,
         "same_visits": same_visits,
         "provider_id": match.provider.value,
@@ -150,11 +154,6 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
         "to_check": match.to_check,
         "place_read": match.place_read,
     }
-
-
-def _note_code(text: str) -> str | None:
-    code = visit_code_in_note(text)
-    return code.as_text() if code else None
 
 
 def _named_visits(page: PageOne, found: list[SameVisit]) -> list[dict[str, str | None]]:

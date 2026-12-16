@@ -238,7 +238,7 @@ async def _read_again_reason(db: AsyncSession, actor: Actor, note: Note) -> str:
         return PAYER_READ
     if is_outdated(analysis):
         return PROMPT_READ
-    if await code_waiting_in_note(db, note.id):
+    if await code_waiting_in_note(db, note):
         return NOTE_CODE_READ
     if level_unread(analysis):
         return LEVEL_READ
