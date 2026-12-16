@@ -29,7 +29,7 @@ describe("the part of the queue a note was opened from", () => {
 
     await reviewOrder(WEEK);
 
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "coder", folder: "2026-11-23", batch: "run-1" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ lane: "coder", folder: "2026-11-23", batch: "run-1" }), "");
   });
 
   it("asks for each folder's own order every time a note moves on", async () => {

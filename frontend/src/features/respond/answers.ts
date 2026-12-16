@@ -1,7 +1,6 @@
 import type { AddendumAnswer, AddendumQuestion, DraftBody, ProviderRequest, SignItemBody } from "@/lib/api/types";
+import { NOT_APPLICABLE, OTHER_ANSWER } from "@/lib/questionAnswers";
 
-export const OTHER_ANSWER = "Other";
-export const NOT_APPLICABLE = "Doesn't apply";
 const OPEN_OPTIONS: readonly string[] = [OTHER_ANSWER, NOT_APPLICABLE];
 
 export interface AnswerDraft {

@@ -7,6 +7,7 @@ import { ExportAddendumLink } from "@/components/shared/query-governance/ExportA
 import type { AddendumRequestView, RequestStatus } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { CHANNEL_LABELS } from "@/lib/labels";
+import { OTHER_ANSWER } from "@/lib/questionAnswers";
 import { remindWaits, requestActivity } from "../requestActivity";
 import { REVIEW_TEXT } from "../strings";
 import { SectionLabel } from "./SectionLabel";
@@ -34,7 +35,7 @@ interface RequestListProps {
 function answerFor(request: AddendumRequestView, key: string): string | null {
   const answer = request.answers?.find((item) => item.key === key);
   if (!answer) return null;
-  return [answer.choice === REVIEW_TEXT.questions.other ? null : answer.choice, answer.comment].filter(Boolean).join(" · ");
+  return [answer.choice === OTHER_ANSWER ? null : answer.choice, answer.comment].filter(Boolean).join(" · ");
 }
 
 function SentActions({ request, controls }: { request: AddendumRequestView; controls: RequestControls }) {

@@ -38,7 +38,7 @@ export function getHqPractices(): Promise<HqPractice[]> {
 }
 
 export function searchHq(text: string): Promise<HqSearchResults> {
-  return request<HqSearchResults>("/api/hq/search", { query: { q: text } });
+  return request<HqSearchResults>("/api/hq/search", { body: { q: text } });
 }
 
 export function addPractice(body: NewPractice): Promise<Created> {

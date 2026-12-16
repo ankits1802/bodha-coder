@@ -14,10 +14,10 @@ interface QueueHeaderActionsProps {
   approvable: number;
   approving: boolean;
   onApprove: () => void;
-  selecting: boolean;
+  primary: boolean;
 }
 
-export function QueueHeaderActions({ project, failed, retrying, onRetry, nextHref, approvable, approving, onApprove, selecting }: QueueHeaderActionsProps) {
+export function QueueHeaderActions({ project, failed, retrying, onRetry, nextHref, approvable, approving, onApprove, primary }: QueueHeaderActionsProps) {
   const count = formatCount(approvable);
   return (
     <>
@@ -33,7 +33,7 @@ export function QueueHeaderActions({ project, failed, retrying, onRetry, nextHre
       ) : null}
       {nextHref ? <ButtonLink href={nextHref}>{QUEUE_TEXT.reviewNext}</ButtonLink> : null}
       {approvable > 0 ? (
-        <Button variant={selecting ? "secondary" : "primary"} pending={approving} onClick={onApprove}>
+        <Button variant={primary ? "primary" : "secondary"} pending={approving} onClick={onApprove}>
           {project ? QUEUE_TEXT.confirmAll(count, approvable) : QUEUE_TEXT.approveAll(count)}
         </Button>
       ) : null}

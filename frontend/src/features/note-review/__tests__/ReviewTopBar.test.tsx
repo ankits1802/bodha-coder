@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ReviewTopBar } from "../components/ReviewTopBar";
+import type { Step } from "../useNoteData";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children: ReactNode }) => (
@@ -11,12 +12,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-function renderBar(onGo: (noteId: string) => void) {
+function renderBar(onGo: (step: Step) => void) {
   return render(
     <ReviewTopBar
       backHref="/queue"
       title="Elena Varga"
-      neighbours={{ previous: "note-1", next: null, index: 2, total: 2 }}
+      neighbours={{ previous: { id: "note-1", offset: 0 }, next: null, index: 2, total: 2 }}
       onGo={onGo}
       onOpenPdf={null}
       pdfPending={false}
@@ -34,7 +35,7 @@ describe("ReviewTopBar", () => {
     expect(previous).toHaveAttribute("title", "Previous note (Shift+K)");
     expect(next).toBeDisabled();
     fireEvent.click(previous);
-    expect(onGo).toHaveBeenCalledWith("note-1");
+    expect(onGo).toHaveBeenCalledWith({ id: "note-1", offset: 0 });
   });
 
   it("shows the note's place in the lane", () => {

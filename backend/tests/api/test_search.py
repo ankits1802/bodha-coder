@@ -3,7 +3,7 @@ from tests.builders import DOCUMENTED, invite_member, practice_with_provider, re
 
 
 async def _found(harness, headers, text: str) -> list[str]:
-    response = await harness.client.get("/api/search", headers=headers, params={"q": text})
+    response = await harness.client.post("/api/search", headers=headers, json={"q": text})
     assert response.status_code == 200, response.text
     return [item["id"] for item in response.json()["items"]]
 
@@ -26,7 +26,7 @@ async def test_search_reaches_approved_notes_and_their_final_codes(harness, icd_
     )
     assert (await harness.client.post(f"/api/notes/{note_id}/approve", headers=practice.admin)).status_code == 200
 
-    response = await harness.client.get("/api/search", headers=practice.admin, params={"q": "99214"})
+    response = await harness.client.post("/api/search", headers=practice.admin, json={"q": "99214"})
     assert [(item["id"], item["status"]) for item in response.json()["items"]] == [(note_id, "approved")]
 
 
@@ -46,9 +46,18 @@ async def test_search_needs_two_characters_and_a_note_reading_role(harness, icd_
     await invite_member(harness, practice, name="Sam Okafor", email="sam@lakeside.example.com", role="viewer")
     viewer = await sign_in(harness.client, "sam@lakeside.example.com")
 
-    short = await harness.client.get("/api/search", headers=practice.admin, params={"q": " m "})
+    short = await harness.client.post("/api/search", headers=practice.admin, json={"q": " m "})
     assert short.status_code == 422
-    assert (await harness.client.get("/api/search", headers=viewer, params={"q": "marisol"})).status_code == 403
+    assert (await harness.client.post("/api/search", headers=viewer, json={"q": "marisol"})).status_code == 403
+
+
+async def test_search_text_travels_in_the_request_body_and_never_in_the_address(harness, icd_catalog):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+
+    in_address = await harness.client.get("/api/search", headers=practice.admin, params={"q": "marisol"})
+
+    assert in_address.status_code == 405
+    assert await _found(harness, practice.admin, "marisol") == [note_id]
 
 
 async def test_search_finds_a_bulk_audit_note_only_for_the_roles_that_review_audits(harness, icd_catalog):

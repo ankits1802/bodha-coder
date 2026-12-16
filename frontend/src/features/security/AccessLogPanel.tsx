@@ -3,17 +3,16 @@
 import { SHARED_TEXT } from "@/components/shared/strings";
 import { Button } from "@/components/ui/Button";
 import { InlineAlert } from "@/components/ui/InlineAlert";
-import { Pager, offsetFrom } from "@/components/ui/Pager";
+import { Pager } from "@/components/ui/Pager";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { RemoteView } from "@/components/ui/RemoteView";
 import { useAction } from "@/hooks/useAction";
 import { usePracticeToday } from "@/hooks/usePracticeToday";
-import { useQueryParams } from "@/hooks/useQueryParams";
 import { useRemote } from "@/hooks/useRemote";
 import { exportAccessLog, getAccessLog } from "@/lib/api/practice";
 import { saveFile } from "@/lib/download";
-import { accessLogFilters, filterChanges, filtersKey } from "./accessLog";
+import { useAccessLogFilters } from "./accessLog";
 import { AccessLogFilterBar } from "./AccessLogFilterBar";
 import { AccessLogTable } from "./AccessLogTable";
 import { SECURITY_TEXT } from "./strings";
@@ -21,11 +20,10 @@ import { SECURITY_TEXT } from "./strings";
 const words = SECURITY_TEXT.log;
 
 export function AccessLogPanel() {
-  const query = useQueryParams();
   const today = usePracticeToday();
-  const filters = accessLogFilters(query.get, today);
-  const offset = offsetFrom(query.get("offset"));
-  const log = useRemote(filtersKey(filters, offset), () => getAccessLog(filters, offset));
+  const view = useAccessLogFilters(today);
+  const { filters, offset } = view;
+  const log = useRemote(view.key, () => getAccessLog(filters, offset));
   const download = useAction(exportAccessLog);
   const page = log.state.status === "success" ? log.state.data : null;
 
@@ -49,7 +47,7 @@ export function AccessLogPanel() {
           today={today}
           people={page?.people ?? []}
           actions={page?.actions ?? []}
-          onChange={(changes) => query.update(filterChanges(changes))}
+          onChange={view.change}
         />
         {download.error ? (
           <div className="px-4 pb-3">
@@ -72,7 +70,7 @@ export function AccessLogPanel() {
                   shown={data.items.length}
                   total={data.total}
                   text={SHARED_TEXT.pager}
-                  onOffset={(next) => query.update({ offset: next > 0 ? String(next) : null })}
+                  onOffset={view.turnTo}
                 />
               </div>
             </>

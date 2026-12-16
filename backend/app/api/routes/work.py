@@ -6,7 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.api.bodies import QueueViewBody
-from app.api.folder_params import FolderDays
+from app.api.folder_params import FolderDays, folder_days
 from app.api.responses.base import ExactRoute, Lane
 from app.api.responses.work import (
     ComplianceList,
@@ -22,6 +22,13 @@ from app.api.responses.work import (
     SearchResults,
     TodayFigures,
     TodaySummary,
+)
+from app.api.search_bodies import (
+    TEXT_FREE,
+    QueueFolderSearchBody,
+    QueuePageSearchBody,
+    QueueSearchBody,
+    TextSearchBody,
 )
 from app.core.calendar import month_of, today_in
 from app.core.deps import Actor, Db, require
@@ -46,6 +53,7 @@ router = APIRouter(tags=["work"], route_class=ExactRoute)
 ALL_LANES = "All lanes"
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 BatchId = Annotated[str | None, Query(max_length=36)]
+SEARCHED_FIELDS = {"lane", "reason", "search", "provider_id", "group", "overdue", "long_wait", "sort", "project_id"}
 
 
 def _listing_words(lane: str | None, project_id: str | None, count: int) -> str:
@@ -66,12 +74,15 @@ async def figures(db: Db, actor: Annotated[Actor, Depends(require(*APPROVERS))])
     return await today_figures.today_figures(db, actor, now=utcnow())
 
 
+def _assignee(actor: Actor, assigned: str | None) -> str | None:
+    return actor.user.id if assigned == "me" else assigned
+
+
 async def queue_filter(
     *,
     actor: Reader,
     lane: Lane | None = None,
     reason: LaneReason | None = None,
-    search: Annotated[str | None, Query(max_length=100)] = None,
     provider_id: str | None = None,
     group: LevelGroup | None = None,
     assigned: Annotated[str | None, Query(pattern=ASSIGNED_PATTERN)] = None,
@@ -83,10 +94,9 @@ async def queue_filter(
     return QueueFilter(
         lane=lane,
         reason=reason,
-        search=search,
         provider_id=provider_id,
         group=group,
-        assigned=actor.user.id if assigned == "me" else assigned,
+        assigned=_assignee(actor, assigned),
         overdue=overdue,
         long_wait=long_wait,
         sort=sort,
@@ -97,18 +107,13 @@ async def queue_filter(
 Wanted = Annotated[QueueFilter, Depends(queue_filter)]
 
 
-@router.get("/notes", response_model=QueuePage)
-async def queue(
-    *,
-    db: Db,
-    actor: Reader,
-    wanted: Wanted,
-    days: FolderDays,
-    batch: BatchId = None,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> dict[str, Any]:
+def _searched(actor: Actor, body: QueueSearchBody) -> QueueFilter:
+    return QueueFilter(**body.model_dump(include=SEARCHED_FIELDS), assigned=_assignee(actor, body.assigned))
+
+
+async def _queue_page(db: Db, actor: Actor, wanted: QueueFilter, offset: int) -> dict[str, Any]:
     project = await audit_projects.project_to_review(db, actor, wanted.project_id) if wanted.project_id else None
-    query = worklists.queue_query(actor.practice_id, replace(wanted, batch=batch, service_days=days))
+    query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
     record_access(db, actor, "listed notes", detail=_listing_words(wanted.lane, wanted.project_id, len(rows)))
     await db.commit()
@@ -118,20 +123,57 @@ async def queue(
     return {"items": rows, "total": total, **counts, "project": reference}
 
 
-@router.get("/notes/batches", response_model=list[QueueBatch])
-async def batches(db: Db, actor: Reader, wanted: Wanted) -> list[dict[str, Any]]:
+async def _batches(db: Db, actor: Actor, wanted: QueueFilter) -> list[dict[str, Any]]:
     if wanted.project_id:
         await audit_projects.project_to_review(db, actor, wanted.project_id)
     return await queue_batches.queue_batches(db, actor, wanted)
 
 
-@router.get("/notes/folders", response_model=QueueFolders)
+async def _folders(db: Db, actor: Actor, wanted: QueueFilter, by: FolderKind) -> dict[str, Any]:
+    if wanted.project_id:
+        await audit_projects.project_to_review(db, actor, wanted.project_id)
+    return {"folders": await queue_folders.queue_folders(db, actor, wanted, by)}
+
+
+@router.get("/notes", response_model=QueuePage, dependencies=[TEXT_FREE])
+async def queue(
+    *,
+    db: Db,
+    actor: Reader,
+    wanted: Wanted,
+    days: FolderDays,
+    batch: BatchId = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    return await _queue_page(db, actor, replace(wanted, batch=batch, service_days=days), offset)
+
+
+@router.post("/notes/search", response_model=QueuePage)
+async def search_queue(body: QueuePageSearchBody, db: Db, actor: Reader) -> dict[str, Any]:
+    wanted = replace(_searched(actor, body), batch=body.batch, service_days=folder_days(body.folder))
+    return await _queue_page(db, actor, wanted, body.offset)
+
+
+@router.get("/notes/batches", response_model=list[QueueBatch], dependencies=[TEXT_FREE])
+async def batches(db: Db, actor: Reader, wanted: Wanted) -> list[dict[str, Any]]:
+    return await _batches(db, actor, wanted)
+
+
+@router.post("/notes/batches/search", response_model=list[QueueBatch])
+async def search_batches(body: QueueSearchBody, db: Db, actor: Reader) -> list[dict[str, Any]]:
+    return await _batches(db, actor, _searched(actor, body))
+
+
+@router.get("/notes/folders", response_model=QueueFolders, dependencies=[TEXT_FREE])
 async def folders(
     db: Db, actor: Reader, wanted: Wanted, batch: BatchId = None, by: FolderKind = MONTH
 ) -> dict[str, Any]:
-    if wanted.project_id:
-        await audit_projects.project_to_review(db, actor, wanted.project_id)
-    return {"folders": await queue_folders.queue_folders(db, actor, replace(wanted, batch=batch), by)}
+    return await _folders(db, actor, replace(wanted, batch=batch), by)
+
+
+@router.post("/notes/folders/search", response_model=QueueFolders)
+async def search_folders(body: QueueFolderSearchBody, db: Db, actor: Reader) -> dict[str, Any]:
+    return await _folders(db, actor, replace(_searched(actor, body), batch=body.batch), body.by)
 
 
 @router.get("/queue-views", response_model=QueueViews)
@@ -149,9 +191,9 @@ async def delete_view(view_id: str, db: Db, actor: Reader) -> None:
     await queue_views.delete_view(db, actor, view_id)
 
 
-@router.get("/search", response_model=SearchResults)
-async def find_notes(db: Db, actor: Reader, q: Annotated[str, Query(max_length=200)]) -> dict[str, Any]:
-    return {"items": await search_notes(db, actor, q), "limit": SEARCH_LIMIT}
+@router.post("/search", response_model=SearchResults)
+async def find_notes(body: TextSearchBody, db: Db, actor: Reader) -> dict[str, Any]:
+    return {"items": await search_notes(db, actor, body.q), "limit": SEARCH_LIMIT}
 
 
 @router.get("/compliance", response_model=ComplianceList)

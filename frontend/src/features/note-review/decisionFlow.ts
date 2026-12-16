@@ -39,7 +39,3 @@ export function withChoices(detail: NoteDetail, choices: Record<string, Choice>)
     }),
   };
 }
-
-export function withChoice(detail: NoteDetail, key: string, choice: Choice): NoteDetail {
-  return withChoices(detail, { [key]: choice });
-}

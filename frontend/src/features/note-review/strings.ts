@@ -322,7 +322,6 @@ export const REVIEW_TEXT = {
     requestStatus: { sent: "Waiting for answer", answered: "Answered", expired: "Expired", cancelled: "Cancelled" },
     sentOn: (when: string) => `Sent ${when}`,
     answeredOn: (when: string) => `Answered ${when}`,
-    other: "Other",
   },
   wording: {
     current: "In the note",
@@ -590,6 +589,7 @@ export const REVIEW_TEXT = {
     cancel: "Cancel",
     tooShort: "Write at least 3 characters.",
   },
+  decisionsNotSaved: "A decision did not save. Check it and try again.",
   keepDialog: {
     title: "Keep the billed level",
     reason: "Reason",

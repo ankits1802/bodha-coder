@@ -524,7 +524,8 @@ which check brought it down: the verified decision making, the verified total ti
    this note was read) or **Read again for the code in the note**, **Original Word file** (only for a note that arrived
    as `.docx`: the file as it was sent), **Defense packet** (a PDF of the evidence for an audit) and
    **Void note**. The top bar has **Review queue** to go back, **Original PDF** and **Replace
-   PDF** (for an amended note).
+   PDF** (for an amended note). Next and Previous follow the queue as you left it: the same filters,
+   sort and page, on into the next page; going back, and voiding a note, return you to the same place.
 6. **Approve**. The first time, Bodha asks you to add your signature (**Approving needs your
    signature.**). The message **Approved** with the patient's name has **Undo**, and the next note opens.
 
@@ -820,7 +821,9 @@ by one provider in a month.
   runs and each provider's auto-approval eligibility; running an evaluation and switching auto-approval
   are for admins.
 - **Insights**, **Access log** lists who opened, changed or exported each note. Filter by person, dates,
-  action, note, patient name or date of birth, and **Export** the result.
+  action, note, patient name or date of birth, and **Export** the result. The patient name and date of birth
+  stay on the page only: they are not part of the page's address, so a copied link or the browser's history
+  never holds them.
 - **Insights**, **Overview** is described under [Viewer](#viewer).
 
 What you cannot do: ask the provider, assign notes, void, read again, replace the PDF or change the
@@ -1327,8 +1330,10 @@ practice has no free seat. Ask an admin.**, an admin needs to free or add a seat
 
 Bodha Assure keeps you signed in on a device until you have not used it for 7 days, unless your admin
 chose a shorter time (15 minutes up to 7 days). After 30 days you sign in again even if you used it every
-day. Sending notes and reading them before they are sent count as using it. When you are signed out for not using
-it, the sign-in page says **Signed out after inactivity**.
+day. Sending notes and reading them before they are sent count as using it, and using any tab keeps every tab
+signed in. When you are signed out for not using it, every tab goes to the sign-in page, which says **Signed out
+after inactivity**. Signing out in one tab signs out every tab. Switching practice or signing in as someone else in
+one tab reloads the other tabs in that practice or as that person.
 Signing out, **Sign out everywhere else**, a password change, a two-step reset and being blocked end
 sessions at once. HQ always stays signed in for 7 days without use.
 

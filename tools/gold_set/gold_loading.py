@@ -215,7 +215,7 @@ def _load_case(context: LoadContext, case: GoldCase) -> Outcome:
 
 
 def find_note(api: BodhaApi, case: GoldCase) -> dict[str, Any] | None:
-    rows = api.get("/api/search", params={"q": case.id})["items"]
+    rows = api.post("/api/search", json={"q": case.id})["items"]
     named = [row for row in rows if row["file_name"] == case.file_name and row["status"] != VOIDED]
     if len(named) > 1:
         raise LoadError(f"{len(named)} notes are named {case.file_name}; void the extra ones in the app")

@@ -39,7 +39,7 @@ export function MentionInput({ label, labelHidden, value, maxLength, people, onC
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      onSubmit();
+      if (!event.repeat) onSubmit();
     } else if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       setActive((current) => (current + (event.key === "ArrowDown" ? 1 : options.length - 1)) % options.length);

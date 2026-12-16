@@ -1,8 +1,9 @@
 import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { reasonAtKey, reasonProblem } from "@/components/shared/reason-picker/reasonDraft";
 import { DecisionOverride, OverrideStatus } from "../components/DecisionOverride";
-import { overrideProblem, reasonForKey, toOverride } from "../overrideReasons";
+import { OVERRIDE_REASONS, toOverride } from "../overrideReasons";
 import type { Decisions } from "../useDecisions";
 import { useOverridePrompt } from "../useOverridePrompt";
 import { finding } from "./fixtures";
@@ -16,6 +17,7 @@ function renderPicker() {
 
 describe("override reasons", () => {
   it("maps the number keys 1 to 6 to the reasons in order", () => {
+    const reasonForKey = (key: string) => reasonAtKey(OVERRIDE_REASONS, key);
     expect(["1", "2", "3", "4", "5", "6"].map(reasonForKey)).toEqual([
       "documentation",
       "payer_policy",
@@ -30,9 +32,9 @@ describe("override reasons", () => {
   });
 
   it("needs a reason, a note for Other, and at most 500 characters", () => {
-    expect(overrideProblem({ reason: null, note: "" })).toBe("choose");
-    expect(overrideProblem({ reason: "other", note: "  " })).toBe("note");
-    expect(overrideProblem({ reason: "payer_policy", note: "x".repeat(501) })).toBe("long");
+    expect(reasonProblem({ reason: null, note: "" })).toBe("choose");
+    expect(reasonProblem({ reason: "other", note: "  " })).toBe("note");
+    expect(reasonProblem({ reason: "payer_policy", note: "x".repeat(501) })).toBe("long");
     expect(toOverride({ reason: "payer_policy", note: "  " })).toEqual({ reason: "payer_policy", note: null });
     expect(toOverride({ reason: "other", note: " Contract 12 " })).toEqual({ reason: "other", note: "Contract 12" });
   });
@@ -111,7 +113,7 @@ describe("reason status", () => {
 describe("adding a reason", () => {
   it("keeps a billed code CMS does not list with the reason given", () => {
     const choose = vi.fn();
-    const decisions: Decisions = { choose, acceptAll: vi.fn(), idle: vi.fn(), savingKey: null, error: null };
+    const decisions: Decisions = { choose, acceptAll: vi.fn(), saved: vi.fn(async () => true), savingKey: null, error: null };
     const { result } = renderHook(() => useOverridePrompt(decisions));
 
     act(() => result.current.addReason(UNLISTED));

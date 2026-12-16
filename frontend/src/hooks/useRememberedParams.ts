@@ -48,7 +48,7 @@ export function useRememberedParams(screen: string, keys: readonly string[], las
   const router = useRouter();
   const pathname = usePathname();
   const restored = useRef(false);
-  const storageKey = user ? `bodha.${screen}.${user.id}` : null;
+  const storageKey = user ? `bodha.${screen}.${user.practice?.id ?? "none"}.${user.id}` : null;
   const current = rememberedParams(search, keys);
   const address = search.toString();
 

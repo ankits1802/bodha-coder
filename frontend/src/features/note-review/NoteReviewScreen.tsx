@@ -16,6 +16,7 @@ import { reviewPermissions, withAuditLimits, withPracticeLimits } from "./permis
 import { canReplacePdf } from "./replacePdf";
 import { REVIEW_TEXT } from "./strings";
 import { parseScope, type ReviewScope } from "./useNoteData";
+import { useReadingNote } from "./useReadingNote";
 import { useReviewActions } from "./useReviewActions";
 import { useReviewNavigation } from "./useReviewNavigation";
 
@@ -37,7 +38,9 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
       nav.complianceDone((detail?.note.project ? REVIEW_TEXT.auditDone : REVIEW_TEXT.complianceDone)[decision]);
     },
     changed: note.reload,
+    voided: nav.voided,
   });
+  useReadingNote(noteId, detail?.note.status ?? null, note.reload);
   const placeNames = usePlaceNames();
   const code = detail?.note.place_code ?? null;
   const name = placeName(placeNames, code);
@@ -45,7 +48,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
   const title = detail
     ? [detail.note.provider.name, placeLabel, formatCalendarDay(detail.note.service_date)].filter(Boolean).join(" · ")
     : null;
-  const next = nav.neighbours.next;
+  const next = nav.neighbours.next?.id ?? null;
   const loaded = detail !== null;
 
   useEffect(() => {

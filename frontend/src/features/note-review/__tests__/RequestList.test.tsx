@@ -53,4 +53,39 @@ describe("the requests on a note", () => {
     expect(controls.remind).toHaveBeenCalledWith("r-2", true);
     expect(controls.cancel).toHaveBeenCalledWith("r-2");
   });
+
+  it("shows a provider's own words for an Other answer, and the choice beside any comment otherwise", () => {
+    const answered: AddendumRequestView = {
+      ...sent("r-3"),
+      status: "answered",
+      answered_at: "2026-12-04T15:00:00+00:00",
+      questions: [
+        { key: "q-1", text: "What type of diabetes is it?", options: ["Type 1", "Type 2", "Other"], context: [] },
+        { key: "q-2", text: "Is it controlled?", options: ["Controlled", "Uncontrolled", "Other"], context: [] },
+        { key: "q-3", text: "What stage is the kidney disease?", options: ["Stage 3a", "Stage 3b", "Other"], context: [] },
+      ],
+      answers: [
+        { key: "q-1", choice: "Other", comment: "Secondary to steroids" },
+        { key: "q-2", choice: "Controlled", comment: null },
+        { key: "q-3", choice: "Stage 3b", comment: "Since March" },
+      ],
+    };
+    const controls: RequestControls = {
+      canManage: () => false,
+      canAskAgain: false,
+      remind: vi.fn(),
+      remindPending: false,
+      remindMessage: null,
+      cancel: vi.fn(),
+      cancelPending: false,
+      askAgain: vi.fn(),
+      askAgainPending: false,
+    };
+    render(<RequestList noteId="note-1" requests={[answered]} controls={controls} />);
+
+    expect(screen.getByText("Secondary to steroids")).toBeInTheDocument();
+    expect(screen.queryByText(/Other/)).not.toBeInTheDocument();
+    expect(screen.getByText("Controlled")).toBeInTheDocument();
+    expect(screen.getByText("Stage 3b · Since March")).toBeInTheDocument();
+  });
 });

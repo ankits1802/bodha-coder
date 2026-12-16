@@ -1,3 +1,5 @@
+import { placeParams, unpaged, type QueuePlace } from "./queuePlace";
+
 export const ACCOUNT_PATH = "/account";
 export const APPEARANCE_PATH = `${ACCOUNT_PATH}#appearance`;
 export const HQ_APPEARANCE_PATH = "/hq/security#appearance";
@@ -41,6 +43,7 @@ export interface QueueBatchView {
   project?: string | null;
   folders?: string | null;
   batch?: string | null;
+  place?: QueuePlace;
 }
 
 function queueViewQuery(view: QueueBatchView): URLSearchParams {
@@ -50,6 +53,9 @@ function queueViewQuery(view: QueueBatchView): URLSearchParams {
   if (view.project) query.set(PROJECT_PARAM, view.project);
   if (view.folders) query.set(FOLDERS_PARAM, view.folders);
   if (view.batch) query.set(BATCH_PARAM, view.batch);
+  for (const [key, value] of Object.entries(view.place ? placeParams(unpaged(view.place)) : {})) {
+    if (value) query.set(key, value);
+  }
   return query;
 }
 

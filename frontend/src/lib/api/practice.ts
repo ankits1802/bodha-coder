@@ -153,7 +153,7 @@ export function retirePracticeMeasure(key: string, expectedVersion: number): Pro
 }
 
 export function getAccessLog(filters: AccessLogFilters, offset: number): Promise<AccessLogPage> {
-  return request<AccessLogPage>("/api/access-log", { query: { ...filters, offset } });
+  return request<AccessLogPage>("/api/access-log/search", { body: { ...filters, offset } });
 }
 
 export function exportAccessLog(filters: AccessLogFilters): Promise<DownloadedFile> {

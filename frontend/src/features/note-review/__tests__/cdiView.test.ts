@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { medicalNecessity, meatMissed, meatRows, priorityTone } from "../cdiView";
+import { medicalNecessity, meatRows, priorityTone } from "../cdiView";
 import { DIABETES, LIPIDS, NECESSITY_MET, REPLACED, SUSPECT, analysis } from "./cdiFixtures";
 import { finding, noteDetail } from "./fixtures";
 
@@ -49,8 +49,7 @@ describe("MEAT for each condition", () => {
 });
 
 describe("the summaries on the rows", () => {
-  it("dots each gap's priority and counts the conditions whose MEAT is not met", () => {
+  it("dots each gap's priority", () => {
     expect([priorityTone("High"), priorityTone("Medium"), priorityTone("Low"), priorityTone(null)]).toEqual(["bad", "warn", "low", "neutral"]);
-    expect(meatMissed(meatRows([DIABETES, LIPIDS, SUSPECT]))).toBe(1);
   });
 });

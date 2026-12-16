@@ -1,14 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadAuditPackage } from "@/lib/api/defensibility";
-import { downloadWordOriginal } from "@/lib/api/notes";
+import { downloadWordOriginal, voidNotes } from "@/lib/api/notes";
 import type { NoteHeader } from "@/lib/api/types";
 import { saveFile } from "@/lib/download";
 import { headingStatus } from "../components/NoteHeading";
 import { NoteTools } from "../components/NoteTools";
 import type { ReviewPermissions } from "../permissions";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/api/notes", () => ({ downloadWordOriginal: vi.fn(), voidNotes: vi.fn(), assignNotes: vi.fn() }));
 vi.mock("@/lib/api/defensibility", () => ({ downloadAuditPackage: vi.fn(), downloadDefensePacket: vi.fn() }));
 vi.mock("@/lib/download", () => ({ saveFile: vi.fn() }));
@@ -40,7 +39,7 @@ function header(wordOriginal: boolean): NoteHeader {
 }
 
 function renderTools(note: NoteHeader, permissions: ReviewPermissions = NOTHING) {
-  return render(<NoteTools note={note} permissions={permissions} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+  return render(<NoteTools note={note} permissions={permissions} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} onVoided={vi.fn()} />);
 }
 
 describe("NoteTools downloads", () => {
@@ -54,7 +53,7 @@ describe("NoteTools downloads", () => {
     const { rerender } = renderTools(header(false));
     expect(screen.queryByRole("button", { name: WORD })).not.toBeInTheDocument();
 
-    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+    rerender(<NoteTools note={header(true)} permissions={NOTHING} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} onVoided={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: WORD })).toBeInTheDocument();
   });
@@ -95,19 +94,34 @@ describe("NoteTools read again", () => {
     const onReadAgain = vi.fn();
     const permissions = { ...NOTHING, readAgain: true };
     const { rerender } = render(
-      <NoteTools note={header(false)} permissions={permissions} readAgain="prompt" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />,
+      <NoteTools note={header(false)} permissions={permissions} readAgain="prompt" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} onVoided={vi.fn()} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Read again" }));
     expect(onReadAgain).toHaveBeenCalledTimes(1);
-    rerender(<NoteTools note={header(false)} permissions={permissions} readAgain="payer" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} />);
+    rerender(<NoteTools note={header(false)} permissions={permissions} readAgain="payer" pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={onReadAgain} onChanged={vi.fn()} onVoided={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Read again with this payor" })).toBeInTheDocument();
+  });
+});
+
+describe("voiding a note", () => {
+  it("hands the review back once the note is voided, so it can leave the order and return to the queue", async () => {
+    vi.mocked(voidNotes).mockResolvedValue({ voided: ["note-1"] } as unknown as Awaited<ReturnType<typeof voidNotes>>);
+    const onVoided = vi.fn();
+    render(<NoteTools note={header(false)} permissions={{ ...NOTHING, voidNote: true }} readAgain={null} pending={false} onReopen={null} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} onVoided={onVoided} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Void note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), { target: { value: "Uploaded twice" } });
+    fireEvent.click(screen.getByRole("button", { name: "Void" }));
+
+    await vi.waitFor(() => expect(onVoided).toHaveBeenCalledTimes(1));
+    expect(voidNotes).toHaveBeenCalledWith(["note-1"], "Uploaded twice");
   });
 });
 
 describe("a settled note", () => {
   it("offers Reopen among the note's tools, where a banner would only repeat the status", () => {
     const onReopen = vi.fn();
-    render(<NoteTools note={header(false)} permissions={NOTHING} readAgain={null} pending={false} onReopen={onReopen} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} />);
+    render(<NoteTools note={header(false)} permissions={NOTHING} readAgain={null} pending={false} onReopen={onReopen} onVisitType={vi.fn()} onReadAgain={vi.fn()} onChanged={vi.fn()} onVoided={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
     expect(onReopen).toHaveBeenCalledTimes(1);
   });

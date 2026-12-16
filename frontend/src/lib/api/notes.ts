@@ -29,6 +29,10 @@ export function getNote(noteId: string): Promise<NoteDetail> {
   return request<NoteDetail>(notePath(noteId));
 }
 
+export function getNoteState(noteId: string): Promise<NoteState> {
+  return request<NoteState>(notePath(noteId, "/state"));
+}
+
 export function getNoteDocument(noteId: string): Promise<DocumentLink> {
   return request<DocumentLink>(notePath(noteId, "/document"));
 }

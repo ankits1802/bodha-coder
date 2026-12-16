@@ -7,41 +7,44 @@ import { messageOf } from "@/lib/api/errors";
 import { reopenNote } from "@/lib/api/notes";
 import { getToday } from "@/lib/api/work";
 import { COMPLIANCE_PATH, PROJECT_PARAM, QUEUE_PATH, notePath } from "@/lib/paths";
+import { SEARCHED_PARAM } from "@/lib/queueSearch";
 import { useSession } from "@/lib/session/useSession";
 import { nextLaneView } from "./nextLane";
 import { REVIEW_TEXT } from "./strings";
 import {
+  atOffset,
   forgetReviewOrder,
   leaveReviewOrder,
-  neighboursIn,
-  reviewOrder,
+  nextStepAfter,
+  offsetOf,
   scopeQuery,
   useNeighbours,
   type Neighbours,
   type ReviewScope,
+  type Step,
 } from "./useNoteData";
 
 export interface ReviewNavigation {
   neighbours: Neighbours;
   backHref: string;
-  go: (noteId: string) => void;
+  go: (step: Step) => void;
   moveOn: () => void;
   approved: (patient: string | null, audited?: boolean) => void;
   complianceDone: (message: string) => void;
+  voided: () => void;
 }
 
 export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewNavigation {
   const router = useRouter();
   const { user } = useSession();
   const neighbours = useNeighbours(noteId, scope);
-  const query = scopeQuery(scope);
-  const backHref = urlFor(QUEUE_PATH, query);
-  const go = (target: string) => router.push(urlFor(notePath(target), query));
+  const backHref = urlFor(QUEUE_PATH, { ...scopeQuery(scope), [SEARCHED_PARAM]: null });
+  const go = (step: Step) => router.push(urlFor(notePath(step.id), scopeQuery(atOffset(scope, step.offset))));
 
-  async function nextNote(): Promise<string | null> {
-    if (neighbours.next !== null || neighbours.index !== null) return neighbours.next;
-    const page = await reviewOrder(scope).catch(() => null);
-    return page ? neighboursIn(page, noteId, scope).next : null;
+  async function nextNote(): Promise<Step | null> {
+    if (neighbours.next !== null) return neighbours.next;
+    if (neighbours.index !== null && neighbours.index >= neighbours.total) return null;
+    return nextStepAfter(noteId, scope).catch(() => null);
   }
 
   async function nextLaneHref(): Promise<string> {
@@ -51,7 +54,7 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     return view ? urlFor(QUEUE_PATH, { lane: view.lane, reason: view.reason }) : backHref;
   }
 
-  function goOn(next: string | null): void {
+  function goOn(next: Step | null): void {
     if (next) go(next);
     else void nextLaneHref().then((href) => router.push(href));
   }
@@ -60,7 +63,7 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     reopenNote(noteId).then(
       () => {
         forgetReviewOrder(scope);
-        go(noteId);
+        go({ id: noteId, offset: offsetOf(scope) });
       },
       (error: unknown) => showToast(messageOf(error)),
     );
@@ -81,5 +84,10 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     router.push(scope.project ? backHref : COMPLIANCE_PATH);
   }
 
-  return { neighbours, backHref, go, moveOn: () => void nextNote().then(goOn), approved, complianceDone };
+  function voided(): void {
+    leaveReviewOrder(noteId, scope);
+    router.push(backHref);
+  }
+
+  return { neighbours, backHref, go, moveOn: () => void nextNote().then(goOn), approved, complianceDone, voided };
 }

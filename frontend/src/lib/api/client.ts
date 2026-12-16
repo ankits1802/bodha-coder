@@ -1,4 +1,6 @@
-import { clearSession, getAccessToken, setSession } from "@/lib/session/store";
+import { reloadPage, replacePage } from "@/lib/openPage";
+import { clearSession, getAccessToken, getSession, keyOf, sameKey, setSession } from "@/lib/session/store";
+import { oneTabAtATime } from "@/lib/session/tabs";
 import { ApiError, errorFromResponse } from "./errors";
 import { API_MESSAGES } from "./messages";
 import type { SignedIn } from "./types";
@@ -27,24 +29,32 @@ const REFRESH_PATH = "/api/auth/refresh";
 const LOGOUT_PATH = "/api/auth/logout";
 const PLAN_ENDED = "plan_ended";
 const SIGN_IN_AGAIN = "sign_in_again";
+const TYPED_TEXT_PARAMS = ["q", "search", "patient", "born", "birth_date"];
 
 export function signInReturningHere(): string {
-  const here = `${window.location.pathname}${window.location.search}`;
+  const kept = new URLSearchParams(window.location.search);
+  TYPED_TEXT_PARAMS.forEach((name) => kept.delete(name));
+  const query = kept.toString();
+  const here = `${window.location.pathname}${query ? `?${query}` : ""}`;
   return here.startsWith(SIGN_IN_PATH) || here === "/" ? SIGN_IN_PATH : `${SIGN_IN_PATH}?next=${encodeURIComponent(here)}`;
 }
 
-let sessionEndedHandler: () => void = () => {
-  window.location.replace(signInReturningHere());
-};
 let refreshing: Promise<boolean> | null = null;
+let scopedSignal: AbortSignal | undefined;
 
-export function onSessionEnded(handler: () => void): void {
-  sessionEndedHandler = handler;
+export function withAbortSignal<T>(signal: AbortSignal, start: () => Promise<T>): Promise<T> {
+  const outer = scopedSignal;
+  scopedSignal = signal;
+  try {
+    return start();
+  } finally {
+    scopedSignal = outer;
+  }
 }
 
 export function endSession(): void {
   clearSession();
-  sessionEndedHandler();
+  replacePage(signInReturningHere());
 }
 
 export function urlFor(path: string, query?: Record<string, QueryValue>): string {
@@ -79,10 +89,18 @@ function send(path: string, options: RequestOptions, auth: Auth): Promise<Respon
   return fetch(urlFor(path, options.query), options.keepalive ? { ...init, keepalive: true } : init);
 }
 
+function reloadForAnotherSession(): Promise<boolean> {
+  reloadPage();
+  return new Promise<boolean>(() => undefined);
+}
+
 async function performRefresh(): Promise<boolean> {
-  const response = await fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" });
+  const response = await oneTabAtATime(() => fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }));
   if (!response.ok) return false;
-  setSession((await response.json()) as SignedIn);
+  const signedIn = (await response.json()) as SignedIn;
+  const held = getSession().user;
+  if (held !== null && !sameKey(keyOf(held), keyOf(signedIn.user))) return reloadForAnotherSession();
+  setSession(signedIn);
   return true;
 }
 
@@ -103,11 +121,12 @@ async function refusal(response: Response): Promise<unknown> {
 }
 
 async function signInAgain(): Promise<void> {
-  await fetch(LOGOUT_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }).catch(() => null);
+  await oneTabAtATime(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" })).catch(() => null);
   endSession();
 }
 
-async function authorised(path: string, options: RequestOptions): Promise<Response> {
+async function authorised(path: string, given: RequestOptions): Promise<Response> {
+  const options = given.signal || !scopedSignal ? given : { ...given, signal: scopedSignal };
   const auth = options.auth ?? "session";
   const response = await send(path, options, auth);
   const refused = auth === "session" ? await refusal(response) : null;

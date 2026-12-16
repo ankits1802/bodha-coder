@@ -1,12 +1,15 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
-import type { FolderKind, Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
-import { isLane, isLaneReason, isLevelGroup } from "@/lib/labels";
+import type { FolderKind, Lane, LaneReason, LevelGroup, QueueListQuery, QueueQuery, QueueSort } from "@/lib/api/types";
+import { isLane, isLaneReason } from "@/lib/labels";
 import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
+import { placeFrom, type QueuePlace } from "@/lib/queuePlace";
+import { holdQueueSearch, searchTag, useQueueSearch } from "@/lib/queueSearch";
 
 export type AssignedFilter = "" | "me" | "none";
-export type BatchListQuery = Omit<QueueQuery, "batch" | "folder" | "offset">;
+export type BatchListQuery = QueueListQuery;
 export type QueueGrouping = FolderKind | "upload";
 export const QUEUE_GROUPINGS: readonly QueueGrouping[] = ["month", "week", "upload"];
 
@@ -15,6 +18,7 @@ export interface QueueFilters {
   reason: LaneReason | undefined;
   group: LevelGroup | undefined;
   search: string;
+  searchTag: string;
   providerId: string;
   batchId: string;
   grouping: QueueGrouping;
@@ -25,27 +29,22 @@ export interface QueueFilters {
   sort: QueueSort;
   offset: number;
   projectId: string;
+  place: QueuePlace;
   listQuery: BatchListQuery;
   query: QueueQuery;
   key: string;
   update: (changes: QueryChanges) => void;
+  find: (text: string) => void;
 }
 
-const ON_VALUES = ["1", "true"];
-const IMPACT: QueueSort = "impact";
-const WAITING: LaneReason = "waiting_on_provider";
+const LEGACY_SEARCH_PARAM = "search";
 
-function assignedFrom(text: string | null): AssignedFilter {
+function assignedFrom(text: string | undefined): AssignedFilter {
   return text === "me" || text === "none" ? text : "";
 }
 
 export function groupingFrom(text: string | null): QueueGrouping {
   return QUEUE_GROUPINGS.find((grouping) => grouping === text) ?? "month";
-}
-
-function offsetFrom(text: string | null): number {
-  const value = Number(text ?? "0");
-  return Number.isInteger(value) && value > 0 ? value : 0;
 }
 
 export function useQueueFilters(): QueueFilters {
@@ -54,50 +53,55 @@ export function useQueueFilters(): QueueFilters {
   const reasonParam = params.get("reason");
   const lane = isLane(laneParam) ? laneParam : undefined;
   const reason = isLaneReason(reasonParam) ? reasonParam : undefined;
-  const groupParam = params.get("group");
-  const group = isLevelGroup(groupParam) ? groupParam : undefined;
-  const search = params.get("search") ?? "";
-  const providerId = params.get("provider_id") ?? "";
+  const place = placeFrom(params, reason);
+  const typed = useQueueSearch();
+  const legacy = params.get(LEGACY_SEARCH_PARAM) !== null;
+  const { update } = params;
   const batchId = params.get(BATCH_PARAM) ?? "";
   const grouping = groupingFrom(params.get(FOLDERS_PARAM));
   const folderId = grouping === "upload" ? "" : (params.get(FOLDER_PARAM) ?? "");
-  const assigned = assignedFrom(params.get("assigned"));
-  const overdue = ON_VALUES.includes(params.get("overdue") ?? "");
-  const longWait = reason === WAITING && ON_VALUES.includes(params.get("long_wait") ?? "");
-  const sort: QueueSort = params.get("sort") === IMPACT ? IMPACT : "due";
-  const offset = offsetFrom(params.get("offset"));
   const projectId = params.get(PROJECT_PARAM) ?? "";
   const listQuery: BatchListQuery = {
     lane,
     reason,
-    group,
-    search: search || undefined,
-    provider_id: providerId || undefined,
-    assigned: assigned || undefined,
-    overdue: overdue || undefined,
-    long_wait: longWait || undefined,
-    sort: sort === IMPACT ? IMPACT : undefined,
+    group: place.group,
+    provider_id: place.provider_id,
+    assigned: place.assigned,
+    overdue: place.overdue,
+    long_wait: place.long_wait,
+    sort: place.sort,
     project_id: projectId || undefined,
   };
-  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: offset || undefined };
+  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: place.offset };
+
+  useEffect(() => {
+    if (legacy) update({ [LEGACY_SEARCH_PARAM]: null });
+  }, [legacy, update]);
+
   return {
     lane,
     reason,
-    group,
-    search,
-    providerId,
+    group: place.group,
+    search: typed.text,
+    searchTag: searchTag(typed),
+    providerId: place.provider_id ?? "",
     batchId,
     grouping,
     folderId,
-    assigned,
-    overdue,
-    longWait,
-    sort,
-    offset,
+    assigned: assignedFrom(place.assigned),
+    overdue: place.overdue ?? false,
+    longWait: place.long_wait ?? false,
+    sort: place.sort ?? "due",
+    offset: place.offset ?? 0,
     projectId,
+    place,
     listQuery,
     query,
-    key: JSON.stringify({ ...query, grouping }),
-    update: params.update,
+    key: `${JSON.stringify({ ...query, grouping })}${searchTag(typed)}`,
+    update,
+    find: (text) => {
+      holdQueueSearch(text);
+      if (place.offset) update({ offset: null });
+    },
   };
 }

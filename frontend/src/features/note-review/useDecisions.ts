@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { messageOf } from "@/lib/api/errors";
-import { saveDecisions } from "@/lib/api/notes";
+import { getNote, saveDecisions } from "@/lib/api/notes";
 import type { Choice, Finding, NoteDetail, OverrideChoice } from "@/lib/api/types";
 import { withChoices } from "./decisionFlow";
 
 export interface Decisions {
   choose: (finding: Finding, choice: Choice, override?: OverrideChoice) => void;
   acceptAll: (findings: Finding[]) => void;
-  idle: () => Promise<void>;
+  saved: () => Promise<boolean>;
   savingKey: string | null;
   error: string | null;
 }
@@ -21,41 +21,60 @@ export function useDecisions(
   onReplace: (detail: NoteDetail) => void,
   onDecided: (count: number) => void = () => undefined,
 ): Decisions {
+  const noteId = detail.note.id;
   const shown = useRef(detail);
-  const confirmed = useRef(detail);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const ticket = useRef(0);
+  const unsettled = useRef(0);
+  const failures = useRef(0);
+  const showsUnsaved = useRef(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (detail === shown.current) return;
     shown.current = detail;
+    if (unsettled.current === 0) showsUnsaved.current = false;
   }, [detail]);
 
-  function settle(mine: number, next: NoteDetail): void {
-    confirmed.current = next;
+  function settle(mine: number, next: NoteDetail | null): void {
+    unsettled.current -= 1;
     if (mine !== ticket.current) return;
     setSavingKey(null);
-    onReplace(next);
+    if (next) onReplace(next);
+  }
+
+  function failed(mine: number, caught: unknown): Promise<void> {
+    failures.current += 1;
+    showsUnsaved.current = true;
+    setError(messageOf(caught));
+    return getNote(noteId).then(
+      (server) => settle(mine, server),
+      () => settle(mine, null),
+    );
   }
 
   function save(savingFor: string, choices: Record<string, Choice>, reasons: Record<string, OverrideChoice>): void {
     const optimistic = withChoices(shown.current, choices);
     shown.current = optimistic;
     ticket.current += 1;
+    unsettled.current += 1;
     const mine = ticket.current;
-    setError(null);
+    if (!showsUnsaved.current) setError(null);
     setSavingKey(savingFor);
     onReplace(optimistic);
     queue.current = queue.current.then(() =>
-      saveDecisions(detail.note.id, choices, reasons).then(
+      saveDecisions(noteId, choices, reasons).then(
         (saved) => settle(mine, saved),
-        (caught: unknown) => {
-          setError(messageOf(caught));
-          settle(mine, confirmed.current);
-        },
+        (caught: unknown) => failed(mine, caught),
       ),
     );
+  }
+
+  function saved(): Promise<boolean> {
+    const clean = !showsUnsaved.current;
+    const before = failures.current;
+    return queue.current.then(() => clean && failures.current === before);
   }
 
   function choose(finding: Finding, choice: Choice, override?: OverrideChoice): void {
@@ -72,5 +91,5 @@ export function useDecisions(
     save(ALL_KEYS, choices, {});
   }
 
-  return { choose, acceptAll, idle: () => queue.current, savingKey, error };
+  return { choose, acceptAll, saved, savingKey, error };
 }

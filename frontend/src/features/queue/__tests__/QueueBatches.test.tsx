@@ -78,7 +78,7 @@ describe("the queue grouped by upload", () => {
     expect(toggle(PRIYA)).toHaveTextContent("10 notes · 8 ready · 1 reading · 1 couldn't read");
     expect(toggle(ADAM)).toHaveAttribute("aria-expanded", "false");
     expect(toggle(ADAM)).toHaveTextContent("2 notes · 2 reading");
-    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
+    expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }), "");
     expect(getQueue).not.toHaveBeenCalledWith(expect.objectContaining({ batch: "run-3" }));
     expect(screen.getByText("12 notes in 2 batches")).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe("the queue grouped by upload", () => {
   it("opens the batch the address names, as the back link from a note does", async () => {
     search.value = `${UPLOAD}&batch=run-3`;
     render(<QueueScreen />);
-    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-3" })));
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-3" }), ""));
     expect(toggle(ADAM)).toHaveAttribute("aria-expanded", "true");
     expect(toggle(PRIYA)).toHaveAttribute("aria-expanded", "false");
   });
@@ -98,7 +98,7 @@ describe("the queue grouped by upload", () => {
     render(<QueueScreen />);
 
     expect(await screen.findByText("That batch has no notes in this view")).toBeInTheDocument();
-    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone" })));
+    await waitFor(() => expect(getQueue).toHaveBeenCalledWith(expect.objectContaining({ batch: "run-gone" }), ""));
     expect(getQueue).not.toHaveBeenCalledWith(expect.objectContaining({ batch: "run-1" }));
     expect(toggle(PRIYA)).toHaveAttribute("aria-expanded", "false");
     expect(toggle(ADAM)).toHaveAttribute("aria-expanded", "false");

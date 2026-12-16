@@ -43,13 +43,13 @@ export function useNoteComments(noteId: string, canSeeRemoved: boolean): NoteCom
 
   async function post(findingKey: string | null, body: string, mentions: string[]): Promise<boolean> {
     const outcome = await posting.run(noteId, { finding_key: findingKey, body, mentions });
-    if (outcome.ok) remote.replace({ items: [...items, outcome.value] });
+    if (outcome.ok) remote.edit((current) => ({ ...current, items: [...current.items, outcome.value] }));
     return outcome.ok;
   }
 
   async function remove(commentId: string): Promise<void> {
     const outcome = await removing.run(commentId);
-    if (outcome.ok) remote.replace({ items: replaced(items, outcome.value, removed) });
+    if (outcome.ok) remote.edit((current) => ({ ...current, items: replaced(current.items, outcome.value, removed) }));
   }
 
   return {

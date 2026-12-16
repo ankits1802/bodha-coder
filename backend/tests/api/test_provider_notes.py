@@ -26,6 +26,9 @@ MONEY_AND_RISK = ("$", "upcoded", "downcoded", "audit", "estimate", "impact", "M
 STAFF_ROUTES = (
     ("GET", "/api/today"),
     ("GET", "/api/notes"),
+    ("POST", "/api/notes/search"),
+    ("POST", "/api/notes/batches/search"),
+    ("POST", "/api/notes/folders/search"),
     ("GET", "/api/batches"),
     ("POST", "/api/uploads"),
     ("GET", "/api/billing"),
@@ -38,8 +41,9 @@ STAFF_ROUTES = (
     ("GET", "/api/plan"),
     ("GET", "/api/compliance"),
     ("GET", "/api/access-log"),
+    ("POST", "/api/access-log/search"),
     ("GET", "/api/rounds/level_correct"),
-    ("GET", "/api/search"),
+    ("POST", "/api/search"),
     ("GET", "/api/auth/preferences"),
 )
 

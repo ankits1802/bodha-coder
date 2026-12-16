@@ -555,7 +555,6 @@ export interface QueueQuery {
   lane?: Lane;
   reason?: LaneReason;
   group?: LevelGroup;
-  search?: string;
   provider_id?: string;
   batch?: string;
   assigned?: string;
@@ -570,6 +569,8 @@ export interface QueueQuery {
 export type FolderKind = "month" | "week";
 
 export type QueueFolderQuery = Omit<QueueQuery, "folder" | "offset"> & { by?: FolderKind };
+
+export type QueueListQuery = Omit<QueueQuery, "batch" | "folder" | "offset">;
 
 export interface FilePlacement {
   provider_id: string;

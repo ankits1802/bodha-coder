@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOpenPath, homeFor, isOrganizationAdmin, type SessionUser } from "@/lib/roles";
+import { canOpenPath, homeFor, type SessionUser } from "@/lib/roles";
 
 const ORGANIZATIONS = [{ id: "org-1", name: "Acme Health", role: "admin" as const }];
 const BILLING_ONLY_COORDINATOR: SessionUser = { role: "coder", billing_only: true, organizations: ORGANIZATIONS };
@@ -25,12 +25,5 @@ describe("organization access", () => {
     expect(canOpenPath(organizationOnly, "/account")).toBe(true);
     expect(canOpenPath(organizationOnly, "/today")).toBe(false);
     expect(canOpenPath(organizationOnly, "/settings/plan")).toBe(false);
-  });
-
-  it("knows which organizations a person runs", () => {
-    expect(isOrganizationAdmin(BILLING_ONLY_COORDINATOR, "org-1")).toBe(true);
-    expect(isOrganizationAdmin(BILLING_ONLY_COORDINATOR, "org-2")).toBe(false);
-    expect(isOrganizationAdmin({ role: "admin", billing_only: false }, "org-1")).toBe(false);
-    expect(isOrganizationAdmin(null, "org-1")).toBe(false);
   });
 });

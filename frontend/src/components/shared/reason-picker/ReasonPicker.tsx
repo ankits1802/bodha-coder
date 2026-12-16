@@ -48,7 +48,7 @@ export function ReasonPicker<R extends string>(props: ReasonPickerProps<R>) {
       group.current?.querySelector<HTMLInputElement>(`input[value="${picked}"]`)?.focus();
     } else if (event.key === "Enter" && onConfirm && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
-      onConfirm();
+      if (!event.repeat) onConfirm();
     } else if (event.key === "Escape" && onCancel) {
       event.preventDefault();
       event.stopPropagation();

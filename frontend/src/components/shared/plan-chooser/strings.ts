@@ -44,7 +44,7 @@ export const PLAN_CHOOSER_TEXT = {
     keep: "Keep subscription",
     requested: "Cancellation requested",
   },
-  checkout: { done: "Checkout complete", cancelled: "Checkout cancelled" },
+  checkout: { done: "Checkout complete", cancelled: "Checkout cancelled", confirmingPayPal: "Confirming PayPal" },
   sales: {
     button: "Contact sales",
     title: "Contact sales",

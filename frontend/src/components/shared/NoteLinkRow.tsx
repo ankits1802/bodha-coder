@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { LinkRow } from "@/components/ui/LinkRow";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { placeName, type PlaceNames } from "@/hooks/usePlaceNames";
+import { urlFor } from "@/lib/api/client";
 import type { Lane, QueueRow } from "@/lib/api/types";
 import { formatCalendarDay, formatDueIn } from "@/lib/format";
+import { notePath } from "@/lib/paths";
 import { noteStatus } from "./noteStatus";
 import { SHARED_TEXT } from "./strings";
 
@@ -19,7 +21,7 @@ export function NoteLinkRow({ row, lane, placeNames, codes }: NoteLinkRowProps) 
   const words = SHARED_TEXT.noteRow;
   return (
     <li>
-      <LinkRow href={`/notes/${encodeURIComponent(row.id)}?lane=${lane}`}>
+      <LinkRow href={urlFor(notePath(row.id), { lane })}>
         <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="truncate text-body-lg font-semibold">{row.patient_name ?? row.file_name}</span>
           <span className="text-subhead text-secondary">{words.meta(row.provider_name, placeName(placeNames, row.place_code) ?? row.place_code, formatCalendarDay(row.service_date))}</span>

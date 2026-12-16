@@ -1,5 +1,6 @@
 import { TextArea } from "@/components/ui/Input";
 import type { Finding } from "@/lib/api/types";
+import { OTHER_ANSWER } from "@/lib/questionAnswers";
 import type { QuestionDraft } from "../askRequest";
 import { stringList } from "../findings";
 import { REVIEW_TEXT } from "../strings";
@@ -14,7 +15,7 @@ interface AskQuestionItemProps {
 
 export function AskQuestionItem({ index, finding, draft, showError, onChange }: AskQuestionItemProps) {
   const words = REVIEW_TEXT.askDialog;
-  const options = [...new Set([...stringList(finding.detail.options), REVIEW_TEXT.questions.other])];
+  const options = [...new Set([...stringList(finding.detail.options), OTHER_ANSWER])];
   const empty = draft.include && draft.text.trim() === "";
   return (
     <li className="flex items-start gap-3 border-t border-hairline px-4 py-3.5 first:border-t-0">

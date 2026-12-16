@@ -21,7 +21,7 @@ function person(role: Role): SessionUser {
 }
 
 function remoteOf(state: RemoteStatus<TodayFigures>, reload = vi.fn()): Remote<TodayFigures> {
-  return { state, refreshing: false, reload, replace: vi.fn() };
+  return { state, refreshing: false, reload, replace: vi.fn(), edit: vi.fn() };
 }
 
 function success(data: TodayFigures): Remote<TodayFigures> {

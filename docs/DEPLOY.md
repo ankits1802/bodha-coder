@@ -250,9 +250,13 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
   `strictest`, deletion protection on.
 - AWS WAF with the managed common, known-bad-inputs and IP reputation rule groups, and a
   rate-based rule on `/api/auth/*` in front of the app's own limits.
-- ALB access logs record full request URLs, and the queue search sends what people type (often a
-  patient name) in the query string. Either leave access logs off or send them to a bucket handled
-  as PHI (SSE-KMS, restricted, same lifecycle as the documents).
+- ALB access logs record full request URLs. Since 17 December 2026 no address carries what people
+  type to find a patient: the queue search, the search palette, HQ search and the access log's patient
+  name and birth date go in POST bodies, the GETs refuse them, and the sign-in page's `next` drops
+  them ([0144](decisions/0144-frontend-data-layer-review-queue-session-and-search-fixes.md)). Access
+  logs written before that release can still hold typed names and birth dates until they expire, so
+  keep any such logs in a bucket handled as PHI (SSE-KMS, restricted, same lifecycle as the documents)
+  or leave access logs off until they age out.
 
 ### ECS on Fargate
 

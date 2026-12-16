@@ -9,8 +9,9 @@ import { askCount, includedFixes, noteFixes } from "../fixChoices";
 import { SectionsContext, useOpenSections } from "../openSections";
 import type { ReviewPermissions } from "../permissions";
 import { reviewView } from "../reviewView";
-import type { Neighbours } from "../useNoteData";
+import type { Neighbours, Step } from "../useNoteData";
 import type { ReviewActions } from "../useReviewActions";
+import { afterDecisions } from "../decisionGate";
 import { useDecisions } from "../useDecisions";
 import { useFixChoices } from "../useFixChoices";
 import { CommentsContext, useNoteComments } from "../useNoteComments";
@@ -32,7 +33,7 @@ interface ReviewWorkspaceProps {
   permissions: ReviewPermissions;
   actions: ReviewActions;
   neighbours: Neighbours;
-  onGo: (noteId: string) => void;
+  onGo: (step: Step) => void;
   onReplace: (detail: NoteDetail) => void;
   onReload: () => void;
   onComplianceDone: (message: string) => void;
@@ -50,13 +51,8 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   const quotes = useFocusedQuote();
   const sections = useOpenSections(detail);
   const entries = useNoteEntries(detail, view.tab, sections);
-  const actions: ReviewActions = {
-    ...props.actions,
-    approve: async () => {
-      await decisions.idle();
-      await props.actions.approve();
-    },
-  };
+  const actions = afterDecisions(props.actions, decisions);
+  const saving = decisions.savingKey !== null;
   const questions = askableQuestions(detail.findings, detail.requests);
   const fixes = useFixChoices(detail.note.id, onReplace);
   const included = includedFixes(noteFixes(detail));
@@ -74,7 +70,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
   useReviewShortcuts({
     nextNote: next ? () => onGo(next) : undefined,
     previousNote: previous ? () => onGo(previous) : undefined,
-    approve: permissions.approve && !prompt.pending ? () => void actions.approve() : undefined,
+    approve: permissions.approve && !prompt.pending && !actions.pending && !saving ? () => void actions.approve() : undefined,
     askProvider: openAsk ?? undefined,
   });
 
@@ -119,7 +115,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
           <ClaimBar
             detail={detail}
             permissions={permissions}
-            actions={actions}
+            actions={{ ...actions, pending: actions.pending || saving }}
             questionCount={askCount(questions.length, included)}
             onAsk={() => setDialog("ask")}
             onFlag={() => setDialog("flag")}
@@ -138,6 +134,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
               }}
               onComplianceDone={onComplianceDone}
               gate={actions.signatureGate}
+              saved={decisions.saved}
             />
             <SignatureGateDialog gate={actions.signatureGate} />
           </div>

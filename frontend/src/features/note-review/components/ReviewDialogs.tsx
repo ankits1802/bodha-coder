@@ -2,6 +2,7 @@
 
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import type { SignatureGate } from "@/components/shared/signature/useSignatureGate";
+import { UserFacingError } from "@/lib/api/errors";
 import { decideCompliance, flagNote } from "@/lib/api/notes";
 import type { Finding, FixItem, NoteDetail } from "@/lib/api/types";
 import { COMPLIANCE_REASON_MAX } from "@/lib/validation";
@@ -19,13 +20,14 @@ interface ReviewDialogsProps {
   onChanged: () => void;
   onComplianceDone: (message: string) => void;
   gate: SignatureGate;
+  saved: () => Promise<boolean>;
 }
 
 const FLAG_TEXT = { ...REVIEW_TEXT.flagDialog, invalid: REVIEW_TEXT.flagDialog.tooShort };
 const KEEP_TEXT = { ...REVIEW_TEXT.keepDialog, invalid: REVIEW_TEXT.keepDialog.required };
 const FLAG_MAX = 2000;
 
-export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onComplianceDone, gate }: ReviewDialogsProps) {
+export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onComplianceDone, gate, saved }: ReviewDialogsProps) {
   const noteId = detail.note.id;
   if (open === "ask") {
     const inCompliance = detail.note.lane === "compliance";
@@ -36,6 +38,7 @@ export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChang
     return <ReasonDialog text={FLAG_TEXT} minLength={3} maxLength={FLAG_MAX} onClose={onClose} onDone={onChanged} submit={(reason) => flagNote(noteId, reason)} />;
   }
   if (open === "keep") {
+    const keep = gate.gated((reason: string) => decideCompliance(noteId, "keep", reason));
     return (
       <ReasonDialog
         text={KEEP_TEXT}
@@ -43,7 +46,10 @@ export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChang
         maxLength={COMPLIANCE_REASON_MAX}
         onClose={onClose}
         onDone={() => onComplianceDone((detail.note.project ? REVIEW_TEXT.auditDone : REVIEW_TEXT.complianceDone).keep)}
-        submit={gate.gated((reason: string) => decideCompliance(noteId, "keep", reason))}
+        submit={async (reason: string) => {
+          if (!(await saved())) throw new UserFacingError(REVIEW_TEXT.decisionsNotSaved);
+          return keep(reason);
+        }}
       />
     );
   }

@@ -79,7 +79,7 @@ const FILTERS = {
 describe("AccessLogPanel", () => {
   beforeEach(() => {
     setSession({ access_token: "token", user: COMPLIANCE });
-    search.value = "start=2026-11-01&end=2026-11-27&action=opened+note&patient=Reyes";
+    search.value = "start=2026-11-01&end=2026-11-27&action=opened+note";
     vi.mocked(getAccessLog).mockResolvedValue(PAGE);
   });
 
@@ -92,9 +92,12 @@ describe("AccessLogPanel", () => {
     const blob = new Blob(["at,actor"], { type: "text/csv" });
     vi.mocked(exportAccessLog).mockResolvedValue({ blob, fileName: "bodha-access-log-20261128-1500.csv" });
     render(<AccessLogPanel />);
+    await screen.findByText("Priya Nair");
+    const patient = screen.getByRole("searchbox", { name: "Patient name" });
+    fireEvent.change(patient, { target: { value: "Reyes" } });
+    fireEvent.keyDown(patient, { key: "Enter" });
 
-    expect(await screen.findByText("Priya Nair")).toBeInTheDocument();
-    expect(getAccessLog).toHaveBeenCalledWith(FILTERS, 0);
+    await waitFor(() => expect(getAccessLog).toHaveBeenLastCalledWith(FILTERS, 0));
     expect(screen.getByRole("combobox", { name: "Person" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
@@ -111,9 +114,24 @@ describe("AccessLogPanel", () => {
     expect(router.replace).not.toHaveBeenCalled();
     fireEvent.keyDown(note, { key: "Enter" });
 
-    expect(router.replace).toHaveBeenCalledWith(
-      "/insights/access-log?start=2026-11-01&end=2026-11-27&action=opened+note&patient=Reyes&note=note-1",
-      { scroll: false },
-    );
+    expect(router.replace).toHaveBeenCalledWith("/insights/access-log?start=2026-11-01&end=2026-11-27&action=opened+note&note=note-1", { scroll: false });
+  });
+
+  it("keeps a typed patient name and birth date out of the address, and takes them out of an older link", async () => {
+    search.value = "start=2026-11-01&end=2026-11-27&action=opened+note&patient=Reyes&born=1959-03-02";
+    router.replace.mockImplementation((address: string) => {
+      search.value = address.split("?")[1] ?? "";
+    });
+    render(<AccessLogPanel />);
+    await screen.findByText("Priya Nair");
+
+    expect(router.replace).toHaveBeenCalledWith("/insights/access-log?start=2026-11-01&end=2026-11-27&action=opened+note", { scroll: false });
+    expect(getAccessLog).toHaveBeenCalledWith({ ...FILTERS, patient: null }, 0);
+    const patient = screen.getByRole("searchbox", { name: "Patient name" });
+    fireEvent.change(patient, { target: { value: "Reyes" } });
+    fireEvent.keyDown(patient, { key: "Enter" });
+
+    await waitFor(() => expect(getAccessLog).toHaveBeenLastCalledWith(FILTERS, 0));
+    expect(router.replace.mock.calls.flat().join(" ")).not.toMatch(/Reyes|1959/);
   });
 });

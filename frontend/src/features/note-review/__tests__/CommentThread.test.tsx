@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { NoteComment } from "@/lib/api/types";
@@ -79,6 +79,18 @@ describe("comment thread", () => {
     expect(api.remove).toHaveBeenCalledWith("c-1");
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
     expect(screen.getByText(/^Removed by Ana Admin/)).toBeInTheDocument();
+  });
+
+  it("posts once however long Ctrl+Enter is held", () => {
+    const api = fakeApi([]);
+    render(<CommentThread api={api} findingKey="em" label="Comment on Office visit" />);
+    const box = screen.getByRole("combobox", { name: "Comment on Office visit" });
+    fireEvent.change(box, { target: { value: "Exam is cloned" } });
+
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true, repeat: true });
+
+    expect(api.post).toHaveBeenCalledTimes(1);
   });
 
   it("does not post an empty comment", async () => {

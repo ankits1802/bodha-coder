@@ -32,7 +32,7 @@ def _today() -> date:
 
 
 async def _rows(harness, headers, **params) -> set[tuple[str, str | None]]:
-    page = await harness.client.get("/api/access-log", headers=headers, params=params)
+    page = await harness.client.post("/api/access-log/search", headers=headers, json=params)
     assert page.status_code == 200, page.text
     return {(row["action"], row["note_id"]) for row in page.json()["items"]}
 
@@ -68,6 +68,18 @@ async def test_the_access_log_filters_by_note_patient_person_action_and_days(har
         "/api/access-log", headers=practice.admin, params={"start": week["end"], "end": week["start"]}
     )
     assert backwards.status_code == 422
+
+
+async def test_the_access_log_takes_a_patient_or_birth_date_only_in_the_body_of_a_post(harness, icd_catalog):
+    practice, note_id = await _opened_note(harness, icd_catalog)
+
+    refused = [
+        (await harness.client.get("/api/access-log", headers=practice.admin, params=params)).status_code
+        for params in ({"patient": "marisol"}, {"birth_date": BIRTH.isoformat()})
+    ]
+
+    assert refused == [422, 422]
+    assert ("opened note", note_id) in await _rows(harness, practice.admin, patient="marisol", offset=0)
 
 
 async def test_the_access_log_names_the_people_seen_in_the_range(harness, icd_catalog):

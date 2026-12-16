@@ -52,6 +52,15 @@ describe("the way back to a note's place in the queue", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("keeps the filters and sort the note was opened under, so the queue remembers them", () => {
+    search.value = "lane=coder&folders=month&folder=2026-11&assigned=me&provider_id=provider-2&sort=impact&offset=50";
+    render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId={null} />);
+    expect(screen.getByRole("link", { name: "November 2026" })).toHaveAttribute(
+      "href",
+      "/queue?lane=coder&folders=month&provider_id=provider-2&assigned=me&sort=impact&folder=2026-11",
+    );
+  });
+
   it("takes the project from the note, never from the address", () => {
     search.value = "project=project-9";
     render(<QueueBackLink batch={BATCH} serviceDate="2026-11-25" projectId={null} />);

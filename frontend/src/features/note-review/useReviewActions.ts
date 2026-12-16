@@ -20,6 +20,7 @@ interface ReviewCallbacks {
   approved: () => void;
   complianceDone: (decision: ComplianceDecision) => void;
   changed: () => void;
+  voided: () => void;
 }
 
 export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
@@ -74,6 +75,7 @@ export function useReviewActions(noteId: string, callbacks: ReviewCallbacks) {
       if ((await visit.run(visitType)).ok) callbacks.changed();
     },
     openPdf: () => void pdf.run(),
+    voided: callbacks.voided,
   };
 }
 

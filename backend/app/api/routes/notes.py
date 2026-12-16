@@ -98,6 +98,11 @@ async def detail(note_id: str, db: Db, actor: SightedReader, store: Store) -> di
     return await note_view.note_detail(db, store, actor, note_id)
 
 
+@router.get("/{note_id}/state", response_model=NoteState)
+async def state(note_id: str, db: Db, actor: SightedReader) -> dict[str, str]:
+    return {"status": (await review_actions.note_for(db, actor, note_id)).status}
+
+
 @router.get("/{note_id}/document", response_model=DocumentLink)
 async def document(note_id: str, db: Db, actor: SightedReader, store: Store) -> dict[str, str]:
     return {"url": await note_view.pdf_link(db, store, actor, note_id)}

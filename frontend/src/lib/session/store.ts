@@ -5,6 +5,11 @@ export interface SessionState {
   user: User | null;
 }
 
+export interface SessionKey {
+  user: string | null;
+  practice: string | null;
+}
+
 const EMPTY: SessionState = { accessToken: null, user: null };
 
 let state: SessionState = EMPTY;
@@ -16,6 +21,14 @@ function emit(): void {
 
 export function getSession(): SessionState {
   return state;
+}
+
+export function keyOf(user: Pick<User, "id" | "practice"> | null): SessionKey {
+  return { user: user?.id ?? null, practice: user?.practice?.id ?? null };
+}
+
+export function sameKey(first: SessionKey, second: SessionKey): boolean {
+  return first.user === second.user && first.practice === second.practice;
 }
 
 export function getServerSession(): SessionState {

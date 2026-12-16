@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { messageOf } from "@/lib/api/errors";
 
 export type Outcome<R> = { ok: true; value: R } | { ok: false; error: string };
@@ -13,10 +13,12 @@ export interface Action<A extends unknown[], R> {
 }
 
 export function useAction<A extends unknown[], R>(action: (...args: A) => Promise<R>): Action<A, R> {
+  const running = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(...args: A): Promise<Outcome<R>> {
+  async function execute(args: A): Promise<Outcome<R>> {
+    running.current = true;
     setPending(true);
     setError(null);
     try {
@@ -26,8 +28,13 @@ export function useAction<A extends unknown[], R>(action: (...args: A) => Promis
       setError(message);
       return { ok: false, error: message };
     } finally {
+      running.current = false;
       setPending(false);
     }
+  }
+
+  function run(...args: A): Promise<Outcome<R>> {
+    return running.current ? new Promise<Outcome<R>>(() => undefined) : execute(args);
   }
 
   return { run, pending, error, clearError: () => setError(null) };

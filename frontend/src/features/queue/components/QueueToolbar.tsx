@@ -52,7 +52,7 @@ export function QueueToolbar({ filters, counts, batches, providers }: QueueToolb
         onChange={(choice) => update(laneChanges(choice))}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <QueueSearch value={filters.search} onSearch={(search) => update({ search, offset: null })} />
+        <QueueSearch value={filters.search} onSearch={filters.find} />
         {filters.reason === "waiting_on_provider" ? (
           <Select<WaitChoice>
             variant="filter"

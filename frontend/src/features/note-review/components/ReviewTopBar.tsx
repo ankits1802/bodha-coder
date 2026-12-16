@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { Chevron } from "@/components/ui/Chevron";
 import { REVIEW_TEXT } from "../strings";
-import type { Neighbours } from "../useNoteData";
+import type { Neighbours, Step } from "../useNoteData";
 import { ReplacePdfButton } from "./ReplacePdfButton";
 
 export interface ReplacePdf {
@@ -19,13 +19,13 @@ interface ReviewTopBarProps {
   backHref: string;
   title: string | null;
   neighbours: Neighbours;
-  onGo: (noteId: string) => void;
+  onGo: (step: Step) => void;
   onOpenPdf: (() => void) | null;
   pdfPending: boolean;
   replacePdf?: ReplacePdf | null;
 }
 
-function StepButton({ target, label, direction, onGo }: { target: string | null; label: string; direction: "left" | "right"; onGo: (id: string) => void }) {
+function StepButton({ target, label, direction, onGo }: { target: Step | null; label: string; direction: "left" | "right"; onGo: (step: Step) => void }) {
   return (
     <button
       type="button"
