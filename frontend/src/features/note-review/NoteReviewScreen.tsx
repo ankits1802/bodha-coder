@@ -16,6 +16,7 @@ import { reviewPermissions, withAuditLimits, withPracticeLimits } from "./permis
 import { canReplacePdf } from "./replacePdf";
 import { REVIEW_TEXT } from "./strings";
 import { parseScope, type ReviewScope } from "./useNoteData";
+import { useReadingNote } from "./useReadingNote";
 import { useReviewActions } from "./useReviewActions";
 import { useReviewNavigation } from "./useReviewNavigation";
 
@@ -38,6 +39,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
     },
     changed: note.reload,
   });
+  useReadingNote(noteId, detail?.note.status ?? null, note.reload);
   const placeNames = usePlaceNames();
   const code = detail?.note.place_code ?? null;
   const name = placeName(placeNames, code);
