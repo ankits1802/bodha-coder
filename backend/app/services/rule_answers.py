@@ -85,9 +85,12 @@ async def quotes_for_note(db: AsyncSession, note_id: str) -> dict[str, str | Non
 async def store_read_answers(
     db: AsyncSession, note: Note, analysis_id: str, asked: Sequence[RuleQuestion], checks: Sequence[RuleCheck]
 ) -> None:
-    if note.project_id is None:
+    if note.project_id is None or not asked:
         return
-    await db.execute(delete(AuditRuleAnswer).where(AuditRuleAnswer.note_id == note.id))
+    asked_ids = [question.id for question in asked]
+    await db.execute(
+        delete(AuditRuleAnswer).where(AuditRuleAnswer.note_id == note.id, AuditRuleAnswer.rule_id.in_(asked_ids))
+    )
     kept = await _still_worded(db, note.project_id, asked, checks)
     if kept:
         rows = _answer_rows(note.practice_id, note.project_id, note.id, kept, analysis_id=analysis_id)

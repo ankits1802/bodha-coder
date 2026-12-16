@@ -36,9 +36,10 @@ patterns over the note text, which the owner's rule forbids.
   a quote `NoteQuotes` cannot find in the text read is dropped and the answer kept. `answer` is matched to
   `codes.project_rules.ANSWERS` in any case.
 - **Stored.** `audit_rule_answers`: one row per rule and note (result, quote, when, and the analysis or the rule
-  check that answered, exactly one of them). `services.analysis._keep_read` replaces the note's answers
-  (`store_read_answers`) before `rule_checks.evaluate_read_note` works out the hits, under the project's rules
-  lock. An answer to a question whose wording changed while the note was read is not stored.
+  check that answered, exactly one of them). `services.analysis._keep_read` replaces the note's answers to
+  the questions that read asked, and only those (`store_read_answers`), before `rule_checks.evaluate_read_note`
+  works out the hits, under the project's rules lock; an answer a paid check stored to a question the read did not
+  ask is kept. An answer to a question whose wording changed while the note was read is not stored.
   `rule_answers.forget_answers(db, rule_id)` deletes a rule's answers: `services.project_rules.edit_rule` calls it
   when an edit rewords a project rule's question (a change of billed codes keeps them), and `rule_copies` when a
   practice rule's new wording reaches its copy in an open audit, under that project's rules lock, before the

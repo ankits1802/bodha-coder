@@ -83,6 +83,22 @@ async def test_a_later_read_replaces_the_answers_of_the_note(harness, icd_catalo
     assert await stored_answers(note) == []
 
 
+async def test_a_later_read_replaces_only_the_answers_to_the_questions_it_asked(harness, icd_catalog, text_model):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    ros = await question_rule(harness, practice, project, text_model, ROS_QUESTION)
+    exam = await question_rule(harness, practice, project, text_model, EXAM_QUESTION)
+    first = answered(
+        RuleCheck(ruleId=ros, answer="flagged", quote=HELD_QUOTE), RuleCheck(ruleId=exam, answer="met", quote="")
+    )
+    note, _ = await read_into(harness, practice, icd_catalog, project, 1, report=first)
+    await _edited(harness, practice, f"{rules_path(project)}/{exam}", EXAM_QUESTION, ["99214"])
+
+    await _read_again(harness, icd_catalog, note, RuleCheck(ruleId=ros, answer="met", quote=""))
+
+    assert await stored_answers(note) == sorted([(ros, "met", None, True, False), (exam, "met", None, True, False)])
+
+
 async def test_a_note_whose_audit_has_no_approved_question_is_asked_nothing(harness, icd_catalog, text_model):
     practice = await practice_with_provider(harness)
     project = await project_id(harness, practice)
