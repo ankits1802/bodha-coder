@@ -32,7 +32,7 @@ from app.models import VOIDED, Analysis, CodeSet, Note, Suggestion
 from app.models.quality import AuditCoderLevel
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.models.tables import AUDITED
-from app.services.audit_prices import price_match, price_table, priced_on
+from app.services.audit_prices import inline_array, price_match, price_table, priced_on
 from app.services.audit_verdicts import latest_visit_codes
 from app.services.estimates import estimate_difference
 from app.services.finding import VISIT_KIND
@@ -172,9 +172,9 @@ def _outcome_of(base: CTE, places: tuple[CTE, CTE], gain: ColumnElement[Decimal]
 def _em_places() -> CTE:
     codes = sorted(EM_PLACES)
     return select(
-        func.unnest(literal(codes, ARRAY(String))).label("code"),
-        func.unnest(literal([EM_PLACES[code][0] for code in codes], ARRAY(String))).label("family"),
-        func.unnest(literal([EM_PLACES[code][1] for code in codes], ARRAY(Integer))).label("rank"),
+        func.unnest(inline_array(codes, ARRAY(String))).label("code"),
+        func.unnest(inline_array([EM_PLACES[code][0] for code in codes], ARRAY(String))).label("family"),
+        func.unnest(inline_array([EM_PLACES[code][1] for code in codes], ARRAY(Integer))).label("rank"),
     ).cte(PLACE_TABLE)
 
 
