@@ -11,7 +11,9 @@ branch_labels = None
 depends_on = None
 
 RULES = "audit_project_rules"
+PROJECTS = "audit_projects"
 HITS = "audit_rule_hits"
+OPEN = "open"
 CUSTOM, BILLED, ALL_OF = "custom", "billed_code_in", "all_of"
 ROS_MINIMAL, EXAM_BELOW, EXAM_VITALS = "ros_minimal", "exam_systems_below", "exam_vitals_only"
 RETIRED = (ROS_MINIMAL, EXAM_BELOW, EXAM_VITALS)
@@ -19,7 +21,11 @@ PROPOSED, REMOVED = "proposed", "removed"
 LOCK_TIMEOUT = "SET LOCAL lock_timeout = '30s'"
 MAINTENANCE_ON = "SET LOCAL bodha.maintenance = 'on'"
 MAINTENANCE_OFF = "SET LOCAL bodha.maintenance = 'off'"
-READ_RULES = f"SELECT id, kind, params::text, status FROM {RULES} ORDER BY created_at, id"
+READ_RULES = (
+    f"SELECT stored.id, stored.kind, stored.params::text, stored.status, project.status <> '{OPEN}' "
+    f"FROM {RULES} AS stored JOIN {PROJECTS} AS project ON project.id = stored.project_id "
+    "ORDER BY stored.created_at, stored.id"
+)
 ASK = f"UPDATE {RULES} SET kind = '{CUSTOM}', params = CAST(:params AS jsonb) WHERE id = :id"
 RETIRE = (
     f"UPDATE {RULES} SET status = '{REMOVED}', removed_at = clock_timestamp(), approved_by = NULL, "
@@ -58,6 +64,7 @@ class StoredRule(NamedTuple):
     kind: str
     params: Mapping[str, Any]
     status: str
+    closed: bool = False
 
 
 class Conversion(NamedTuple):
@@ -119,16 +126,19 @@ def conversion(rules: Sequence[StoredRule]) -> Conversion:
         for rule in rules
         if rule.kind == ALL_OF and combined[rule.id] is None and set(part_ids(rule)) & set(questions)
     ]
-    return Conversion(questions, retired_parts, list(dict.fromkeys([*questions, *retired_parts, *reading_changed])))
+    changed = dict.fromkeys([*questions, *retired_parts, *reading_changed])
+    return Conversion(questions, retired_parts, [rule_id for rule_id in changed if not by_id[rule_id].closed])
 
 
 def stored_rules(rows: Iterable[Sequence[Any]]) -> list[StoredRule]:
-    return [StoredRule(rule_id, kind, json.loads(params), status) for rule_id, kind, params, status in rows]
+    return [
+        StoredRule(rule_id, kind, json.loads(params), status, closed) for rule_id, kind, params, status, closed in rows
+    ]
 
 
 def convert(bind: sa.Connection) -> Conversion:
     found = conversion(stored_rules(bind.execute(sa.text(READ_RULES)).all()))
-    if not found.stale_hits:
+    if not (found.questions or found.retired_parts or found.stale_hits):
         return found
     steps = [
         (MAINTENANCE_ON, {}),

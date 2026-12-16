@@ -4,9 +4,17 @@ from app.core.db import SessionFactory
 from app.models import new_id
 from app.models.quality import RULE_APPROVED, RULE_REMOVED, AuditProjectRule, AuditRuleHit
 from tests.api.audit_helpers import project_id, read_audit_note
-from tests.api.rule_helpers import drafted, drafted_rule, rules_beside
+from tests.api.review_helpers import note_detail
+from tests.api.rule_answer_helpers import estimate_checks
+from tests.api.rule_helpers import drafted, drafted_rule, rules_beside, rules_path
 from tests.builders import practice_with_provider
 from tests.migrations.test_0056_rules_as_questions import FOUR_SYSTEMS, MIGRATION
+
+
+async def _convert() -> None:
+    async with SessionFactory() as db:
+        await db.run_sync(lambda session: MIGRATION.convert(session.connection()))
+        await db.commit()
 
 
 async def test_the_conversion_rewrites_the_stored_rules_removes_folded_parts_and_forgets_their_hits(
@@ -32,9 +40,7 @@ async def test_the_conversion_rewrites_the_stored_rules_removes_folded_parts_and
         )
         await db.commit()
 
-    async with SessionFactory() as db:
-        await db.run_sync(lambda session: MIGRATION.convert(session.connection()))
-        await db.commit()
+    await _convert()
 
     async with SessionFactory() as db:
         rows = (await db.scalars(select(AuditProjectRule).where(AuditProjectRule.project_id == project))).all()
@@ -47,3 +53,39 @@ async def test_the_conversion_rewrites_the_stored_rules_removes_folded_parts_and
         combined: ("custom", {"question": FOUR_SYSTEMS, "codes": ["99214"]}, RULE_APPROVED),
     }
     assert hits == [kept["id"]]
+
+
+async def test_a_closed_project_keeps_the_hits_of_a_converted_rule_and_offers_no_paid_check(
+    harness, icd_catalog, text_model
+):
+    practice = await practice_with_provider(harness)
+    project = await project_id(harness, practice)
+    flagged = await read_audit_note(harness, practice, icd_catalog, project, 1)
+    other = await read_audit_note(harness, practice, icd_catalog, project, 2)
+    unsigned = drafted_rule("required_element_absent", "Flag thin exams.", element="signature")
+    [beside] = (await drafted(harness, practice, project, text_model, "Flag thin exams.", rules=[unsigned]))["rules"]
+    [exam] = await rules_beside(beside["id"], [("exam_systems_below", {"count": 4})])
+    async with SessionFactory() as db:
+        stored = await db.get_one(AuditProjectRule, exam)
+        stored.status, stored.approved_by, stored.approved_at = RULE_APPROVED, stored.created_by, stored.created_at
+        db.add(AuditRuleHit(id=new_id(), practice_id=practice.id, project_id=project, rule_id=exam, note_id=flagged))
+        await db.commit()
+    closed = await harness.client.post(f"/api/audits/{project}/close", headers=practice.admin)
+    assert closed.status_code == 200, closed.text
+
+    await _convert()
+
+    async with SessionFactory() as db:
+        stored = await db.get_one(AuditProjectRule, exam)
+        hits = (await db.execute(select(AuditRuleHit.rule_id, AuditRuleHit.note_id))).tuples().all()
+    assert (stored.kind, stored.params, stored.status) == (
+        "custom",
+        {"question": FOUR_SYSTEMS, "codes": []},
+        RULE_APPROVED,
+    )
+    assert hits == [(exam, flagged)]
+    listed = (await harness.client.get(rules_path(project), headers=practice.admin)).json()
+    assert [(rule["hits"], rule["unchecked"]) for rule in listed["rules"] if rule["id"] == exam] == [(1, 1)]
+    for note, status in ((flagged, "flagged"), (other, "not_checked")):
+        assert [item["status"] for item in (await note_detail(harness, practice, note))["rules"]] == [status]
+    assert await estimate_checks(harness, practice, project) == {"notes": 0, "cents": 0, "rule_ids": []}

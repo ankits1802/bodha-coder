@@ -92,7 +92,9 @@ patterns over the note text, which the owner's rule forbids.
   (`rule_answers.cancel_queued_checks`; an update of run columns, which the runtime role may make). A check already
   running is left to its worker: before and after its call it takes the project row `FOR SHARE`
   (`audit_projects.held_open`), and once the project is closed it asks nothing, or keeps its spend and stores no
-  answer and no hit. A closed project's estimate is no notes, and the Rules page shows no button for it.
+  answer and no hit. A closed project's estimate is no notes, and the Rules page shows no button for it. Migration
+  0056 keeps the hits of a closed project's converted rules ([0131](0131-system-wise-checks-and-note-rules.md)), so
+  those notes stay Flagged and the rest show Not checked.
 - **Spend.** Model, tokens, `cost_microusd` and the price snapshot are written on the check row, priced as reads
   are. `services.expenditure` counts reads and rule checks together (a `model_calls` union of `analyses` and
   `audit_rule_checks`, dated by `finished_at`) in HQ spend and the 24-hour figures; `analyses` in the report counts
