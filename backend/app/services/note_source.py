@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -32,7 +33,7 @@ async def note_source(db: AsyncSession, note: Note, store: ObjectStore) -> NoteS
     if current and current[0].text.strip():
         written = current[0].text if current[0].source == "document" else None
         return NoteSource(joined_text(current), pdf, current[-1].revision, written)
-    layer = pdf_layer(pdf)
+    layer = await asyncio.to_thread(pdf_layer, pdf)
     if len(layer.text) < MIN_TEXT_LAYER_CHARS:
         return NoteSource(None, pdf, current[-1].revision if current else None)
     if not layer_text_to_store(layer):
