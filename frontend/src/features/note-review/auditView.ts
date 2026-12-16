@@ -24,13 +24,25 @@ function names(label: string, element: string): boolean {
   return label.trim().toLowerCase().startsWith(element);
 }
 
+type Ros = NonNullable<NoteDocumentation["ros"]>;
+type Exam = NonNullable<NoteDocumentation["exam"]>;
+
+function rosFlag(ros: Ros): string | null {
+  if (ros.minimal) return WORDS.rosMinimal(ros.count);
+  return ros.by_system ? null : WORDS.rosNotBySystem;
+}
+
+function examFlag(exam: Exam): string | null {
+  if (exam.vitals_only) return WORDS.vitalsOnly;
+  if (exam.minimal) return WORDS.examSystems(exam.count);
+  return exam.count > 0 && !exam.by_system ? WORDS.examNotBySystem : null;
+}
+
 export function documentationFlag(label: string, documentation: NoteDocumentation | null): string | null {
   if (documentation === null) return null;
   const { ros, exam } = documentation;
-  if (names(label, ROS_ELEMENT)) return ros?.minimal ? WORDS.rosMinimal(ros.count) : null;
-  if (!names(label, EXAM_ELEMENT) || !exam) return null;
-  const notes = [...(exam.minimal ? [WORDS.examSystems(exam.count)] : []), ...exam.vitals_only.map(WORDS.vitalsOnly)];
-  return notes.length > 0 ? notes.join(" · ") : null;
+  if (names(label, ROS_ELEMENT)) return ros ? rosFlag(ros) : null;
+  return names(label, EXAM_ELEMENT) && exam ? examFlag(exam) : null;
 }
 
 export function flaggedLines(lines: CheckLine[], documentation: NoteDocumentation | null): CheckLine[] {

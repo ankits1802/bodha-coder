@@ -38,6 +38,7 @@ from app.services.placement import place_read
 from app.services.practice_rules import practice_rules, rules_record
 from app.services.reading_limits import refuse_too_long
 from app.services.repeat_visit_refresh import refresh_later_visits
+from app.services.rule_answers import rule_questions, store_read_answers
 from app.services.rule_checks import evaluate_read_note, hold_rules_lock
 from app.services.same_visits import lock_visit
 from app.services.service_tiers import checks_in_tier
@@ -201,6 +202,8 @@ async def _keep_read(
     await index_note(db, note)
     await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes)
     text = kept or source.text
+    answers = outcome.report.audit.ruleChecks if outcome.report.audit else []
+    await store_read_answers(db, note, analysis.id, read.inputs.rule_questions, answers)
     await evaluate_read_note(db, note, text, billing.codes, (analysis.report or {}).get("audit"))
     await lock_visit(db, note)
     await _place_kept_read(db, note, billing)
@@ -266,6 +269,7 @@ async def _inputs(
         mips_scope=await practice_mips_scope(db, practice.id),
         payer=review_payer(practice, note.payer),
         practice_rules=practice_rules(practice),
+        rule_questions=await rule_questions(db, note.project_id) if AUDIT_SECTION in sections else (),
     )
 
 
@@ -283,6 +287,7 @@ def _context(inputs: ReviewInputs) -> dict[str, Any]:
         "source": "pdf" if inputs.note_text is None else "text and pdf" if inputs.pdf else "text",
         "payer": payer_record(inputs.payer),
         "practice_rules": rules_record(inputs.practice_rules),
+        "rule_questions": [question.id for question in inputs.rule_questions],
     }
 
 

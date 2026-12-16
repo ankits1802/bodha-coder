@@ -18,6 +18,8 @@ from app.models.quality import (
     AuditProject,
     AuditProjectRule,
 )
+from app.services.rule_answers import forget_answers, reworded
+from app.services.rule_checks import hold_rules_lock
 
 __all__ = [
     "CopyChanges",
@@ -35,6 +37,7 @@ Copies = dict[str, AuditProjectRule]
 class CopyChanges:
     changed: bool = False
     in_force: list[str] = field(default_factory=list)
+    reworded: list[str] = field(default_factory=list)
 
 
 async def hold_practice_rules_lock(db: AsyncSession, practice_id: str) -> None:
@@ -74,6 +77,7 @@ async def sync_open_projects(
     rules = await practice_rules_of(db, practice_id, also=rule_ids)
     changed = {}
     for project in await _open(db, practice_id):
+        await _lock_if_reworded(db, project.id, rules, rule_ids)
         target = _Target(db, project, await _copies(db, project.id), actor_id)
         changes = await _sync(target, rules, rule_ids)
         if changes.changed:
@@ -91,6 +95,18 @@ async def _open(db: AsyncSession, practice_id: str) -> list[AuditProject]:
     return list(rows.all())
 
 
+async def _lock_if_reworded(
+    db: AsyncSession, project_id: str, rules: Mapping[str, AuditPracticeRule], rule_ids: list[str]
+) -> None:
+    copies = await db.execute(
+        select(AuditProjectRule.practice_rule_id, AuditProjectRule.params).where(
+            AuditProjectRule.project_id == project_id, AuditProjectRule.practice_rule_id.in_(rule_ids)
+        )
+    )
+    if any(rule_id in rules and reworded(params, rules[rule_id].params) for rule_id, params in copies.tuples()):
+        await hold_rules_lock(db, project_id)
+
+
 async def _copies(db: AsyncSession, project_id: str) -> Copies:
     rows = await db.scalars(
         select(AuditProjectRule)
@@ -105,7 +121,13 @@ async def _sync(target: _Target, rules: Mapping[str, AuditPracticeRule], rule_id
         if rule_id in rules:
             _mirror_into(target, rules[rule_id])
     await target.db.flush()
+    await _forget_reworded(target)
     return target.changes
+
+
+async def _forget_reworded(target: _Target) -> None:
+    for copy_id in target.changes.reworded:
+        await forget_answers(target.db, copy_id)
 
 
 def _mirror_into(target: _Target, rule: AuditPracticeRule) -> None:
@@ -118,6 +140,8 @@ def _mirror_into(target: _Target, rule: AuditPracticeRule) -> None:
         target.db.add(copy)
     elif not _differs(copy, rule):
         return
+    elif reworded(copy.params, rule.params):
+        target.changes.reworded.append(copy.id)
     _mirror(copy, rule)
     target.changes.changed = True
     if copy.status == RULE_APPROVED and before != RULE_APPROVED:

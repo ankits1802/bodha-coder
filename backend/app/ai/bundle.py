@@ -51,8 +51,9 @@ _ADAPTERS: Mapping[Part, TypeAdapter[Any]] = MappingProxyType(
 )
 
 
-def bundle_schema(parts: Iterable[Part]) -> dict[str, Any]:
-    fields: dict[str, Any] = {part: (_PART_TYPES[part] | None, None) for part in parts}
+def bundle_schema(parts: Iterable[Part], *, audit: type[AuditChecklistOutput] = AuditChecklistOutput) -> dict[str, Any]:
+    kinds = {**_PART_TYPES, "audit": audit}
+    fields: dict[str, Any] = {part: (kinds[part] | None, None) for part in parts}
     return gemini_schema(create_model("ReviewBundle", **fields))
 
 

@@ -38,7 +38,7 @@ describe("Audit readiness on the overview", () => {
   it("shows the review of systems and exam notes on their rows when the reading has them, and nothing more without", () => {
     renderSection("coder", DOCUMENTATION);
     expect(requiredRows()[3]).toHaveTextContent("Review of systems, PassROS minimal · 0 systems");
-    expect(requiredRows()[4]).toHaveTextContent("Physical examination, PassExam: 2 systems · cardiovascular is vitals only");
+    expect(requiredRows()[4]).toHaveTextContent("Physical examination, PassExam: 2 systems");
     expect(screen.getByText("2 findings · 4 of 5 required elements")).toBeInTheDocument();
   });
 

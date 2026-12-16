@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.ai.audit import stamp_audit_ids
+from app.ai.audit import AuditChecklistOutput, stamp_audit_ids
 from app.ai.bundle import bundle_schema, validated_parts
 from app.ai.cdi import stamp_cdi_ids
 from app.ai.contracts import (
@@ -28,10 +28,11 @@ from app.ai.page_transcripts import scanned_pages, with_transcribed_pages
 from app.ai.parts import SECTION_ORDER, TOP_UP_OPTIONAL, Part, in_part_order
 from app.ai.prompts.context import SYSTEM_INSTRUCTION, note_text_to_review
 from app.ai.prompts.frame import render_review_prompt
+from app.ai.rule_questions import audit_answer_type, with_verified_rule_checks
 
 __all__ = ["PROMPT_VERSION", "review_note"]
 
-PROMPT_VERSION = "2026.12.5"
+PROMPT_VERSION = "2026.12.6"
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +90,8 @@ def _pdf_for(inputs: ReviewInputs) -> bytes | None:
 
 
 def _request(inputs: ReviewInputs, parts: Sequence[Part]) -> ModelRequest:
-    return ModelRequest(render_review_prompt(inputs, parts), bundle_schema(parts), SYSTEM_INSTRUCTION)
+    schema = bundle_schema(parts, audit=audit_answer_type(inputs))
+    return ModelRequest(render_review_prompt(inputs, parts), schema, SYSTEM_INSTRUCTION)
 
 
 async def _ask(client: ModelClient, inputs: ReviewInputs, parts: Sequence[Part]) -> tuple[ModelRequest, ModelReply]:
@@ -129,7 +131,7 @@ def _report(valid: Mapping[Part, Any], inputs: ReviewInputs) -> ReviewReport:
         diagnoses=verified_diagnoses(valid["diagnoses"], read_text) if "diagnoses" in valid else None,
         code_review=_code_review(valid, inputs),
         cdi=stamp_cdi_ids(valid["cdi"]) if "cdi" in valid else None,
-        audit=stamp_audit_ids(valid["audit"]) if "audit" in valid else None,
+        audit=_audit(valid, inputs, read_text),
         mips=_mips(valid, inputs),
         hcc=_hcc(valid, inputs),
     )
@@ -140,6 +142,12 @@ def _read_text(inputs: ReviewInputs, transcript: str | None) -> str | None:
     if inputs.pdf_layer is None or note_text is None or transcript is None:
         return note_text or transcript
     return with_transcribed_pages(inputs.pdf_layer, transcript)
+
+
+def _audit(valid: Mapping[Part, Any], inputs: ReviewInputs, read_text: str | None) -> AuditChecklistOutput | None:
+    if "audit" not in valid:
+        return None
+    return with_verified_rule_checks(stamp_audit_ids(valid["audit"]), read_text, inputs.rule_questions)
 
 
 def _code_review(valid: Mapping[Part, Any], inputs: ReviewInputs) -> CodeReview | None:

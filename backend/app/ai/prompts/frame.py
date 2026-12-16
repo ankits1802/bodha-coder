@@ -6,7 +6,7 @@ from types import MappingProxyType
 from app.ai.contracts import ReviewInputs
 from app.ai.page_transcripts import scanned_pages
 from app.ai.parts import Part
-from app.ai.prompts.audit import AUDIT_TASK
+from app.ai.prompts.audit import render_audit_task
 from app.ai.prompts.cdi import CDI_TASK
 from app.ai.prompts.code_review import CODE_REVIEW_TASK
 from app.ai.prompts.context import note_text_to_review, render_context, render_note, render_practice_rules
@@ -69,7 +69,6 @@ _FIXED_TASKS: Mapping[Part, str] = MappingProxyType(
         "diagnoses": DIAGNOSES_TASK,
         "code_review": CODE_REVIEW_TASK,
         "cdi": CDI_TASK,
-        "audit": AUDIT_TASK,
         "hcc": HCC_TASK,
     }
 )
@@ -109,6 +108,8 @@ def _transcribed(inputs: ReviewInputs, parts: Sequence[Part]) -> tuple[int, ...]
 def _task_text(part: Part, inputs: ReviewInputs) -> str:
     if part == "mips":
         return render_mips_task(inputs.mips_scope)
+    if part == "audit":
+        return render_audit_task(inputs.rule_questions)
     scanned = scanned_pages(inputs)
     if part == "extracted_text" and scanned:
         return render_scanned_pages_task(scanned)
