@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canRenew, choosePreset, practiceToday, presetUntil, RENEWAL_PRESETS, renewalBase } from "../renewal";
+import { practiceToday } from "../../practiceStatus";
+import { canRenew, choosePreset, presetUntil, RENEWAL_PRESETS, renewalBase } from "../renewal";
 
 describe("renewal presets", () => {
   it("counts from the later of today and the current end date, so renewing early loses no days", () => {

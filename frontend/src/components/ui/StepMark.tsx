@@ -1,12 +1,12 @@
+import { CheckMark } from "./CheckMark";
+
 export type StepState = "complete" | "incomplete" | "attention";
 
 export function StepMark({ state, label }: { state: StepState; label: string }) {
   if (state === "complete") {
     return (
       <span className="flex size-4.5 flex-none items-center justify-center rounded-full bg-ok">
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <polyline points="2.2,5.2 4.2,7.2 7.8,2.9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" className="text-white" />
-        </svg>
+        <CheckMark size={10} className="text-white" />
         <span className="sr-only">{label}</span>
       </span>
     );
