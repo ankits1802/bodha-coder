@@ -14,6 +14,9 @@ vi.mock("@/lib/api/practice", () => ({
 const VARGA: Provider = {
   id: "prov-1",
   name: "Elena Varga",
+  last_name: null,
+  first_name: null,
+  name_suffix: null,
   credential: "MD",
   specialty: null,
   npi: null,

@@ -50,6 +50,9 @@ describe("credentialing details", () => {
     const provider: Provider = {
       id: "prov-1",
       name: "Amara Okafor",
+      last_name: "Okafor",
+      first_name: "Amara",
+      name_suffix: null,
       credential: "DO",
       specialty: null,
       npi: null,
@@ -66,6 +69,7 @@ describe("credentialing details", () => {
     const providerDraft = draftFrom(provider, true);
     expect(inputFrom(providerDraft).details).toEqual(provider.details);
     expect(inputFrom(providerDraft).payer).toBe("payer-medicare");
+    expect(inputFrom(providerDraft)).toMatchObject({ last_name: "Okafor", first_name: "Amara", name_suffix: "" });
     expect(inputFrom({ ...providerDraft, payer: "" }).payer).toBeNull();
     const wrong = { ...providerDraft, details: { ...providerDraft.details, dea_number: "AB12" } };
     expect(validateProvider(wrong)).toEqual({ dea_number: "Use 2 letters and 7 digits" });

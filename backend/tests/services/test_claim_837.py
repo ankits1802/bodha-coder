@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from app.services.claim_837 import Address, BillingProvider, Payer, Person, Subscriber, write_837p
-from tests.claim_files import GROUP, MARISOL, PATIENT, SCREENING, VARGA, claim_file, self_claim
+from tests.claim_files import GROUP, MARISOL, PATIENT, RENDERING, SCREENING, VARGA, claim_file, self_claim
 
 SELF_INSURED = [
     "ISA*00*          *00*          *ZZ*SUB123         *ZZ*OFFALLY        *261128*1430*^*00501*000000007*0*T*:",
@@ -87,6 +87,18 @@ def test_claims_with_one_billing_provider_share_its_level_and_others_get_their_o
     assert levels == ["HL*1**20*1", "HL*2*1*22*0", "HL*3*1*22*0", "HL*4**20*1", "HL*5*4*22*0"]
     assert "NM1*85*1*VARGA*ELENA****XX*1234567893" in found
     assert found.count("NM1*82*1*VARGA*ELENA****XX*1234567893") == 2
+
+
+def test_a_provider_name_suffix_is_sent_in_nm107_for_the_rendering_and_the_billing_provider():
+    junior = replace(VARGA, suffix="Jr")
+    solo = BillingProvider("Elena Varga", junior, "1234567893", "123456789", "207R00000X", GROUP.address)
+    rendered = self_claim(rendering=replace(RENDERING, person=junior))
+    billed = self_claim(claim_ref="2A2B3C4D-5E6F-7A8B-9", billing=solo, rendering=None)
+
+    found = _segments(write_837p(claim_file(rendered, billed)))
+
+    assert "NM1*82*1*VARGA*ELENA***JR*XX*1234567893" in found
+    assert "NM1*85*1*VARGA*ELENA***JR*XX*1234567893" in found
 
 
 def test_names_and_addresses_keep_only_the_basic_character_set():

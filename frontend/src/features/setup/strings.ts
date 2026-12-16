@@ -195,6 +195,9 @@ export const PROVIDER_TEXT = {
     addTitle: "Add provider",
     editTitle: "Edit provider",
     name: "Name",
+    lastName: "Last name",
+    firstName: "First name",
+    nameSuffix: "Suffix",
     credential: "Credential",
     active: "Active",
     specialty: "Specialty",
@@ -243,7 +246,7 @@ export const PROVIDER_TEXT = {
     title: "Import providers",
     csv: "CSV",
     columns:
-      "name, credential, specialty, npi, place_code, email, phone, channel, taxonomy_code, license_number, license_state, dea_number, bills_under, group_npi, supervising_physician, signature_on_file",
+      "name, last_name, first_name, name_suffix, credential, specialty, npi, place_code, email, phone, channel, taxonomy_code, license_number, license_state, dea_number, bills_under, group_npi, supervising_physician, signature_on_file",
     file: "Choose a CSV file",
     cancel: "Cancel",
     submit: "Import",

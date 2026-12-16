@@ -13,6 +13,8 @@ from tests.fakes import FAKE_HOST_KEY, NOTE_TEXT
 BILLED = "99215, 96127x2, I10, E11.9, N18.30"
 ELENA = {
     "name": "Elena Varga",
+    "last_name": "Varga",
+    "first_name": "Elena",
     "credential": "MD",
     "specialty": "Internal medicine",
     "npi": "1234567893",

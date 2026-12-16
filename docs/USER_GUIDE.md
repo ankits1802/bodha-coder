@@ -119,8 +119,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   policies guide the review where the coding rules leave a choice, never against them.
 - **Providers**: **Add provider** or **Import** a CSV file. Each provider has a name, credential,
   specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
-  and **Send questions by** (email or text), and an **Active** switch; **More** holds credentialing
-  details. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
+  and **Send questions by** (email or text), and an **Active** switch; **More** holds the last name, first
+  name and suffix that claims carry (a claim shows **Missing information** until the last and first name are
+  set) and credentialing details. An import may give them in `last_name`, `first_name` and `name_suffix`
+  columns. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
   notes yet off the list (one added by mistake frees its place on the plan at once; Bodha keeps the record);
   a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
   inactive ones are listed last. The **Sign-in** column offers **Invite to sign in** for an active provider
