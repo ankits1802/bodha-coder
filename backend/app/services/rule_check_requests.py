@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.contracts import ModelReply, RuleQuestion
 from app.ai.prompts.rule_questions import rule_check_overhead
+from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import EstimateChanged
 from app.core.model_prices import MICROUSD_PER_USD, PriceBook
@@ -32,6 +33,7 @@ __all__ = [
     "ShownEstimate",
     "check_estimate",
     "check_progress",
+    "check_tokens",
     "costs_more_than_shown",
     "start_checks",
 ]
@@ -108,9 +110,7 @@ async def _pending(
     notes = await notes_to_check(db, project_id, [question.id for question in questions])
     if not notes:
         return Pending(tuple(questions), notes, 0)
-    per_note = await _recorded_cost(db)
-    if per_note is None:
-        per_note = await _modelled_cost(db, project_id, questions, prices, model)
+    per_note = await _estimated_cost(db, project_id, questions, prices, model)
     cents = None if per_note is None else math.ceil(len(notes) * per_note * CENTS_PER_USD / MICROUSD_PER_USD)
     return Pending(tuple(questions), notes, cents)
 
@@ -127,19 +127,15 @@ async def _progress(db: AsyncSession, project_id: str) -> dict[str, int]:
     return {"done": int(done), "total": int(total)}
 
 
-async def _recorded_cost(db: AsyncSession) -> Decimal | None:
-    recent = (
-        select(AuditRuleCheck.cost_microusd)
-        .where(AuditRuleCheck.status == CHECK_ANSWERED, AuditRuleCheck.cost_microusd.is_not(None))
-        .order_by(AuditRuleCheck.finished_at.desc())
-        .limit(RECENT_CHECKS)
-        .subquery()
-    )
-    average = await db.scalar(select(func.avg(recent.c.cost_microusd)))
-    return None if average is None else Decimal(average)
+def check_tokens(
+    characters: int, questions: int, answer_per_question: Decimal | None, thinking: int
+) -> tuple[int, int]:
+    if answer_per_question is None:
+        return characters // CHARACTERS_PER_TOKEN, ANSWER_TOKENS_PER_QUESTION * questions + thinking
+    return characters // CHARACTERS_PER_TOKEN, math.ceil(answer_per_question * questions)
 
 
-async def _modelled_cost(
+async def _estimated_cost(
     db: AsyncSession, project_id: str, questions: Sequence[RuleQuestion], prices: PriceBook, model: str
 ) -> Decimal | None:
     characters = await db.scalar(
@@ -147,7 +143,30 @@ async def _modelled_cost(
         .join(Note, Note.id == NoteText.note_id)
         .where(Note.project_id == project_id, Note.status != VOIDED, NoteText.source == "document")
     )
-    input_tokens = (int(characters or 0) + rule_check_overhead(questions)) // CHARACTERS_PER_TOKEN
-    call = ModelReply("", model, input_tokens, ANSWER_TOKENS_PER_QUESTION * len(questions))
-    costing = prices.costing([call])
+    sent = int(characters or 0) + rule_check_overhead(questions)
+    answer = await _recorded_answer_tokens(db, model)
+    tokens = check_tokens(sent, len(questions), answer, _thinking_tokens())
+    costing = prices.costing([ModelReply("", model, *tokens)])
     return None if costing is None else Decimal(costing.microusd)
+
+
+async def _recorded_answer_tokens(db: AsyncSession, model: str) -> Decimal | None:
+    recent = (
+        select(AuditRuleCheck.output_tokens, func.jsonb_array_length(AuditRuleCheck.rule_ids).label("asked"))
+        .where(
+            AuditRuleCheck.status == CHECK_ANSWERED,
+            AuditRuleCheck.output_tokens.is_not(None),
+            AuditRuleCheck.model == model,
+        )
+        .order_by(AuditRuleCheck.finished_at.desc())
+        .limit(RECENT_CHECKS)
+        .subquery()
+    )
+    tokens, asked = (await db.execute(select(func.sum(recent.c.output_tokens), func.sum(recent.c.asked)))).one()
+    return Decimal(tokens) / Decimal(asked) if tokens is not None and asked else None
+
+
+def _thinking_tokens() -> int:
+    settings = get_settings()
+    budget = settings.gemini_thinking_budget
+    return settings.gemini_max_output_tokens if budget is None else budget

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -175,17 +174,37 @@ async def test_a_check_refused_for_quota_keeps_its_attempts_and_fails_once_the_r
     assert len(deps.client.calls) == 2
 
 
-async def test_the_estimate_follows_the_recorded_spend_of_answered_checks(harness, icd_catalog, text_model):
+async def _checked_then_asked_again(harness, icd_catalog, text_model) -> tuple[Practice, str]:
     practice, project, notes, rule = await _two_read_notes_then_a_question(harness, icd_catalog, text_model)
     await start_checks_as_shown(harness, practice, project)
     deps = checking_deps(harness, icd_catalog, check_reply((rule, "met", "")), check_reply((rule, "met", "")))
     for _ in notes:
         await check_one(deps, get_settings(), pause=RateLimitPause())
     await question_rule(harness, practice, project, text_model, EXAM_QUESTION)
+    return practice, project
+
+
+async def test_checks_recorded_on_another_model_do_not_set_the_estimate_and_the_first_one_counts_thinking(
+    harness, icd_catalog, text_model
+):
+    practice, project = await _checked_then_asked_again(harness, icd_catalog, text_model)
 
     estimate = await estimate_checks(harness, practice, project)
 
-    assert (estimate["notes"], estimate["cents"]) == (2, math.ceil(2 * CHECK_MICROUSD * 100 / 1_000_000))
+    assert (estimate["notes"], estimate["cents"]) == (2, 6)
+
+
+async def test_the_estimate_prices_this_project_s_text_with_the_answer_tokens_recorded_on_the_same_model(
+    harness, icd_catalog, text_model
+):
+    practice, project = await _checked_then_asked_again(harness, icd_catalog, text_model)
+    async with SessionFactory() as db:
+        await db.execute(update(AuditRuleCheck).values(model=get_settings().gemini_model, output_tokens=30_000))
+        await db.commit()
+
+    estimate = await estimate_checks(harness, practice, project)
+
+    assert (estimate["notes"], estimate["cents"]) == (2, 37)
 
 
 async def test_a_closed_audit_starts_no_check_and_a_stale_check_is_queued_again(harness, icd_catalog, text_model):
