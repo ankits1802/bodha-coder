@@ -122,9 +122,10 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   specialty, NPI (the 10-digit National Provider Identifier), **Usual place of service**, **Usual payor**
   and **Send questions by** (email or text), and an **Active** switch; **More** holds the last name, first
   name and suffix that claims carry (a claim shows **Missing information** until the last and first name are
-  set) and credentialing details. An import may give them in `last_name`, `first_name` and `name_suffix`
-  columns. A provider without an NPI shows **Add NPI**. **Remove** on a row takes a provider who has no
-  notes yet off the list (one added by mistake frees its place on the plan at once; Bodha keeps the record);
+  set) and credentialing details; it opens by itself for a provider without them. An import may give them in
+  `last_name`, `first_name` and `name_suffix` columns. A provider without an NPI shows **Add NPI**. **Remove**
+  on a row takes a provider who has no notes yet off the list (one added by mistake frees its place on the
+  plan at once; Bodha keeps the record);
   a provider with notes is made inactive instead and keeps every note. The count beside **Providers** counts active providers, and
   inactive ones are listed last. The **Sign-in** column offers **Invite to sign in** for an active provider
   with an email: they get an email to set a password and then sign in to see their own notes
