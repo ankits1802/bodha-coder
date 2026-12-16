@@ -39,7 +39,3 @@ export function isQuietDay(day: ProviderDay): boolean {
 export function daySummary(day: ProviderDay): string {
   return day.flags.length === 0 ? DAY_TEXT.clear : day.flags.map((flag) => DAY_TEXT.flags[flag]).join(", ");
 }
-
-export function noteHref(noteId: string): string {
-  return `/notes/${encodeURIComponent(noteId)}`;
-}

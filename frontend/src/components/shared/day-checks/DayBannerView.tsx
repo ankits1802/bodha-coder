@@ -6,7 +6,8 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { TextButton } from "@/components/ui/TextButton";
 import type { DayFlag, DayNote, ProviderDay } from "@/lib/api/types";
 import { FORMAT_WORDS } from "@/lib/format";
-import { FLAG_TONES, clonedWith, dayFacts, noteHref } from "./dayFacts";
+import { notePath } from "@/lib/paths";
+import { FLAG_TONES, clonedWith, dayFacts } from "./dayFacts";
 import { DAY_TEXT } from "./strings";
 
 export function DayFlags({ flags }: { flags: DayFlag[] }) {
@@ -25,7 +26,7 @@ export function DayFlags({ flags }: { flags: DayFlag[] }) {
 function OtherNote({ note, cloned }: { note: DayNote; cloned: boolean }) {
   return (
     <li className="inline-flex flex-wrap items-center gap-2">
-      <Link href={noteHref(note.id)} className="font-medium hover:underline">
+      <Link href={notePath(note.id)} className="font-medium hover:underline">
         {note.patient_name ?? DAY_TEXT.untitled}
       </Link>
       <span className="text-secondary tabular-nums">{note.em_code ?? FORMAT_WORDS.empty}</span>

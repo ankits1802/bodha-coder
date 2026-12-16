@@ -4,6 +4,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { RemittanceLine } from "@/lib/api/types";
 import { FORMAT_WORDS, formatCalendarDay, formatCents } from "@/lib/format";
+import { notePath } from "@/lib/paths";
 import { STATUS_TONES, canAppeal } from "../remittanceModel";
 import { REMITTANCE_TEXT } from "../strings";
 
@@ -16,7 +17,7 @@ function PatientCell({ line }: { line: RemittanceLine }) {
   const name = line.patient_name ?? line.claim_ref ?? FORMAT_WORDS.empty;
   if (!line.note_id) return <span className="font-medium">{name}</span>;
   return (
-    <Link href={`/notes/${encodeURIComponent(line.note_id)}`} className="font-medium hover:underline">
+    <Link href={notePath(line.note_id)} className="font-medium hover:underline">
       {name}
     </Link>
   );

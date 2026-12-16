@@ -9,6 +9,7 @@ import { GroupRow, Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { BillingRow } from "@/lib/api/types";
 import { localIsoDate } from "@/lib/dates";
 import { formatCalendarDay, formatCount, formatMoney } from "@/lib/format";
+import { notePath } from "@/lib/paths";
 import { groupByServiceDate, momentLabel } from "../billingRows";
 import { BILLING_TEXT, CLAIM_TEXT } from "../strings";
 import { DefensePacketButton } from "@/components/shared/defense/DefensePacketButton";
@@ -41,7 +42,7 @@ function BillingRowView({ row, today, showClaims, onDetails }: { row: BillingRow
   return (
     <Tr>
       <Td className="whitespace-nowrap">
-        <Link href={`/notes/${encodeURIComponent(row.id)}`} className="font-medium hover:underline">
+        <Link href={notePath(row.id)} className="font-medium hover:underline">
           {row.patient_name ?? row.id}
         </Link>
       </Td>

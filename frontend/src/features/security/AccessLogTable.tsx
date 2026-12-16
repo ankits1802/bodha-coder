@@ -3,6 +3,7 @@ import { EmptyValue } from "@/components/ui/EmptyValue";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
 import type { AccessLogEntry } from "@/lib/api/types";
 import { FORMAT_WORDS, formatDateTime } from "@/lib/format";
+import { notePath } from "@/lib/paths";
 import { deviceOf } from "./accessLog";
 import { SECURITY_TEXT } from "./strings";
 
@@ -37,7 +38,7 @@ export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
             <Td className="text-secondary">{entry.detail ?? FORMAT_WORDS.empty}</Td>
             <Td className="whitespace-nowrap">
               {entry.note_id ? (
-                <Link href={`/notes/${encodeURIComponent(entry.note_id)}`} className="font-medium underline-offset-2 hover:underline">
+                <Link href={notePath(entry.note_id)} className="font-medium underline-offset-2 hover:underline">
                   {words.openNote}
                 </Link>
               ) : (

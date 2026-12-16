@@ -1,7 +1,8 @@
 import { LinkRow } from "@/components/ui/LinkRow";
 import type { ProviderDay } from "@/lib/api/types";
 import { formatCalendarDay } from "@/lib/format";
-import { dayFacts, noteHref } from "./dayFacts";
+import { notePath } from "@/lib/paths";
+import { dayFacts } from "./dayFacts";
 import { DayFlags } from "./DayBannerView";
 import { DAY_TEXT } from "./strings";
 
@@ -22,7 +23,7 @@ function DayRow({ day }: { day: ProviderDay }) {
   return (
     <li>
       {first ? (
-        <LinkRow href={noteHref(first.id)}>{content}</LinkRow>
+        <LinkRow href={notePath(first.id)}>{content}</LinkRow>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-inset py-3.5">{content}</div>
       )}
