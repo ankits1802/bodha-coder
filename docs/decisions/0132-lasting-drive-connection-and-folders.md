@@ -83,11 +83,16 @@ of the moment; the four download lanes ask before each file, so a run of thousan
 - **Folders can be picked.** My Drive and Shared drives show folders (`setIncludeFolders(true)`) and every view,
   Shared with me included, lets one be selected (`setSelectFolderEnabled(true)`); the folder type joins
   `setSelectableMimeTypes`. Shared with me still does not call `setIncludeFolders`, as the reference asks.
-- **Listing.** Each picked folder is listed with `files.list`, `q='<id>' in parents and trashed = false`,
-  `fields=nextPageToken,files(id,name,mimeType,size)`, `pageSize=1000`, `supportsAllDrives`,
-  `includeItemsFromAllDrives` and `corpora=allDrives`, page by page, and every folder inside it the same way (each
-  once). Rate limits and 5xx are asked again after 1, 2 and 4 seconds. The screen says "Listing 1,240 files…" as pages
-  arrive.
+- **Listing.** Each picked folder is first asked where it sits, `files.get` with `fields=driveId` and
+  `supportsAllDrives` (the Picker's document names no shared drive), then listed with `files.list`,
+  `q='<id>' in parents and trashed = false`, `fields=nextPageToken,incompleteSearch,files(id,name,mimeType,size)`,
+  `pageSize=1000` and `supportsAllDrives`, in its own corpus: `corpora=user` for a folder of My Drive or Shared with
+  me, `corpora=drive&driveId=<shared drive>` with `includeItemsFromAllDrives` for a folder of a shared drive. Every
+  folder inside it is listed the same way, in the same drive, each once. `corpora=allDrives`, used at first, may leave
+  results out and says so only through `incompleteSearch`, which was not asked for; Google's reference advises `user`
+  or `drive` instead. A page answering `incompleteSearch: true` makes its folder refused like a listing Google refuses,
+  and so does a folder whose place Google will not give. Rate limits and 5xx are asked again after 1, 2 and 4
+  seconds. The screen says "Listing 1,240 files…" as pages arrive. (Amended 16 December.)
 - **What is taken** is decided by Drive's `mimeType` alone, compared with a set: PDF, Word (`.docx`) and Google Docs.
   The upload accepts no pictures (`NOTE_TYPES` is PDF and Word), so none are taken. Everything else is named as "Not
   PDF, Word or Google Docs" (the earlier "Google file, not a document" is folded into it, since telling them apart

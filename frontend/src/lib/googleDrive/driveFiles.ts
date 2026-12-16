@@ -3,7 +3,8 @@ import { GOOGLE_DOC_TYPE, isDriveId, sizeOf, textOf, type DriveItem } from "./dr
 import type { TokenSource } from "./driveTokens";
 
 export const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
-const LIST_FIELDS = "nextPageToken,files(id,name,mimeType,size)";
+const LIST_FIELDS = "nextPageToken,incompleteSearch,files(id,name,mimeType,size)";
+const PLACE_FIELDS = "driveId";
 const PAGE_SIZE = "1000";
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
@@ -14,6 +15,12 @@ const EXPORT_LIMIT_REASON = "exportSizeLimitExceeded";
 export interface DrivePage {
   items: DriveItem[];
   next: string | null;
+  incomplete: boolean;
+}
+
+export interface DriveFolder {
+  id: string;
+  sharedDrive: string | null;
 }
 
 export class DriveRequestError extends Error {
@@ -86,14 +93,22 @@ function itemUrl(item: DriveItem): URL {
   return withSearch(file, { alt: "media", supportsAllDrives: "true" });
 }
 
-export function folderListUrl(folderId: string, pageToken: string | null): URL {
+function corpusOf(folder: DriveFolder): Record<string, string> {
+  if (folder.sharedDrive === null) return { corpora: "user" };
+  return { corpora: "drive", driveId: driveId(folder.sharedDrive), includeItemsFromAllDrives: "true" };
+}
+
+export function folderPlaceUrl(folderId: string): URL {
+  return withSearch(`${DRIVE_FILES_URL}/${encodeURIComponent(driveId(folderId))}`, { fields: PLACE_FIELDS, supportsAllDrives: "true" });
+}
+
+export function folderListUrl(folder: DriveFolder, pageToken: string | null): URL {
   const params: Record<string, string> = {
-    q: `'${driveId(folderId)}' in parents and trashed = false`,
+    q: `'${driveId(folder.id)}' in parents and trashed = false`,
     fields: LIST_FIELDS,
     pageSize: PAGE_SIZE,
     supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-    corpora: "allDrives",
+    ...corpusOf(folder),
   };
   return withSearch(DRIVE_FILES_URL, pageToken ? { ...params, pageToken } : params);
 }
@@ -110,8 +125,13 @@ export async function downloadItem(tokens: TokenSource, item: DriveItem): Promis
   return (await authorizedGet(itemUrl(item), tokens)).arrayBuffer();
 }
 
-export async function listPage(tokens: TokenSource, folderId: string, pageToken: string | null): Promise<DrivePage> {
-  const body = (await (await authorizedGet(folderListUrl(folderId, pageToken), tokens)).json()) as { files?: unknown; nextPageToken?: unknown } | null;
+export async function folderPlace(tokens: TokenSource, folderId: string): Promise<DriveFolder> {
+  const body = (await (await authorizedGet(folderPlaceUrl(folderId), tokens)).json()) as { driveId?: unknown } | null;
+  return { id: folderId, sharedDrive: textOf(body?.driveId) };
+}
+
+export async function listPage(tokens: TokenSource, folder: DriveFolder, pageToken: string | null): Promise<DrivePage> {
+  const body = (await (await authorizedGet(folderListUrl(folder, pageToken), tokens)).json()) as { files?: unknown; nextPageToken?: unknown; incompleteSearch?: unknown } | null;
   const files = Array.isArray(body?.files) ? body.files : [];
-  return { items: files.flatMap(listedItem), next: textOf(body?.nextPageToken) };
+  return { items: files.flatMap(listedItem), next: textOf(body?.nextPageToken), incomplete: body?.incompleteSearch === true };
 }

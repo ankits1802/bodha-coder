@@ -1074,7 +1074,7 @@ upload**) to be taken there with the files.
    **Shared with me** or **Shared drives**, select notes or whole folders (several at once) and choose **Select**.
    Only PDF, Word and Google Docs files and folders can be selected; the rest are greyed out. A picked folder is read
    with every folder inside it ("Listing 1,240 files…"), and each picked folder shows how many files it held, with
-   **Open folder** to go back into it. When Google will not list a folder, or lists nothing, it reads **Open the
+   **Open folder** to go back into it. When Google will not list a folder, cannot list all of it, or lists nothing, it reads **Open the
    folder and select its files**: press **Open folder** and select the notes inside it. Bodha fetches the notes in
    your browser ("Fetching 12 of 48 from Google Drive"), brings a Google Docs file in as a Word file, and adds them
    as if you had chosen them; files over the upload limit are skipped with the reason, a Google Docs file over
