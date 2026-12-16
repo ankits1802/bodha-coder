@@ -74,7 +74,7 @@ export async function listFolders(tokens: TokenSource, folders: DriveItem[], onF
     seen.add(waiting.folder.id);
     const before = found;
     const children = await childrenOf(tokens, waiting.folder.id, (listed) => onFound(before + listed));
-    if (children === null) refuse(listing, waiting);
+    if (children === null || children.length === 0) refuse(listing, waiting);
     else found += place(listing, waiting, children, queue);
   }
   for (const top of listing.folders) top.refused ||= top.found === 0;

@@ -7,6 +7,7 @@ export const NOT_CONNECTED = { connected: false, email: null };
 export const LIFETIME_SECONDS = 3599;
 
 export function serveDrive({ connected = true }: { connected?: boolean } = {}): void {
+  for (const call of [getDriveConnection, connectDrive, disconnectDrive, mintDriveToken]) vi.mocked(call).mockReset();
   vi.mocked(getDriveConnection).mockResolvedValue(connected ? CONNECTED : NOT_CONNECTED);
   vi.mocked(connectDrive).mockResolvedValue(CONNECTED);
   vi.mocked(disconnectDrive).mockResolvedValue(NOT_CONNECTED);

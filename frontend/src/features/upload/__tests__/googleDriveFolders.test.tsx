@@ -55,8 +55,10 @@ describe("a folder picked in Google Drive", () => {
     answerWith({
       [listing("folder-1")]: () =>
         json({ nextPageToken: "page-2", files: [{ id: "pdf-1", name: "a.pdf", mimeType: PDF, size: "1200" }, { id: "folder-2", name: "Week 1", mimeType: FOLDER }] }),
-      [listing("folder-1", "page-2")]: () => json({ files: [{ id: "sheet-1", name: "Census", mimeType: "application/vnd.google-apps.spreadsheet" }] }),
+      [listing("folder-1", "page-2")]: () =>
+        json({ files: [{ id: "sheet-1", name: "Census", mimeType: "application/vnd.google-apps.spreadsheet" }, { id: "folder-4", name: "Week 2", mimeType: FOLDER }] }),
       [listing("folder-2")]: () => json({ files: [{ id: "doc-1", name: "b", mimeType: GOOGLE_DOC }] }),
+      [listing("folder-4")]: () => json({ files: [] }),
       [download("pdf-1")]: () => bytes("%PDF"),
       [EXPORT_DOC]: () => bytes("PK"),
     });
@@ -70,10 +72,11 @@ describe("a folder picked in Google Drive", () => {
       ["a.pdf", "Visits/a.pdf", "Visits"],
       ["b.docx", "Visits/Week 1/b.docx", "Week 1"],
     ]);
-    expect(requestedUrls().slice(0, 3)).toEqual([listing("folder-1"), listing("folder-1", "page-2"), listing("folder-2")]);
+    expect(requestedUrls().slice(0, 4)).toEqual([listing("folder-1"), listing("folder-1", "page-2"), listing("folder-2"), listing("folder-4")]);
     expect(screen.getByText("Census · Not PDF, Word or Google Docs")).toBeInTheDocument();
     expect(screen.getByText("Visits · 3 files")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: words.openFolder })).toBeInTheDocument();
+    expect(screen.getByText(`Week 2 · ${words.folderRefused}`)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: words.openFolder })).toHaveLength(2);
   });
 
   it("counts the files listed while the listing goes on", async () => {
