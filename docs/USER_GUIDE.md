@@ -429,8 +429,10 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   Monitor, Evaluate, Assess and Treat (a tick when the note documents it and Bodha found the quote in the
   note, a cross when it is not documented, an orange dash when the quote could not be found in the note, so
   it does not count), and **Met** or **Not met**. Click a condition to see the sentence Bodha wrote and each
-  element's quote; click a quote to mark it in the note. The marks never change the diagnosis Bodha
-  suggests. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
+  element's quote; click a quote to mark it in the note. The marks never change a billed diagnosis's
+  suggestion; a documented diagnosis the claim does not bill is offered with **Add** only when Assess and one
+  of Monitor, Evaluate or Treat have a tick, and otherwise becomes a question for the provider, so Bodha
+  never adds or approves it on its own. Notes Bodha read before the marks existed show the sentence only. Then the **Specificity gaps**,
   each with its priority, opening to the code change, the quote and the wording. Then **Documented, not
   billed**: the codes the note documents and the claim does not bill (diagnoses, add-on codes) with **Add** or
   **Skip**, and how many wait for a decision; J and K move through them. Then **Guidance** and **Claim checks** (**Same-day

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -18,6 +19,7 @@ __all__ = [
     "VISIT_KIND",
     "Encounter",
     "Finding",
+    "has_verified_meat",
     "is_level_unread",
     "is_pattern_risk",
 ]
@@ -31,6 +33,10 @@ COPIED_TEXT_SOURCE = "copied_text"
 REPEAT_VISIT_SOURCE = "repeat_visit"
 OUTSIDE_AI_SOURCE = "outside_ai"
 PATTERN_SOURCES = (COPIED_TEXT_SOURCE, REPEAT_VISIT_SOURCE, OUTSIDE_AI_SOURCE)
+MEAT_ELEMENTS_KEY = "meat_elements"
+MET_STATE = "met"
+ASSESS_ELEMENT = "assess"
+SUPPORTING_ELEMENTS = ("monitor", "evaluate", "treat")
 
 
 @dataclass(frozen=True)
@@ -66,3 +72,11 @@ def is_pattern_risk(finding: Finding) -> bool:
 
 def is_level_unread(finding: Finding) -> bool:
     return finding.kind == VISIT_KIND and finding.detail.get(LEVEL_UNREAD) is True
+
+
+def has_verified_meat(detail: Mapping[str, Any]) -> bool:
+    elements = detail.get(MEAT_ELEMENTS_KEY)
+    if not isinstance(elements, Mapping):
+        return False
+    met = {name for name, item in elements.items() if isinstance(item, Mapping) and item.get("state") == MET_STATE}
+    return ASSESS_ELEMENT in met and not met.isdisjoint(SUPPORTING_ELEMENTS)

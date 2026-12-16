@@ -58,11 +58,26 @@ and Z23, could not be approved.
     ([OPERATIONS.md](../OPERATIONS.md#refresh-the-cms-code-sets)).
   - A note already read keeps its findings until it is read again or its billed codes change.
 
+### Diagnoses added only with verified evidence
+
+- **Context.** A supported diagnosis the claim does not bill was offered as an addition whatever its MEAT elements
+  showed: [0108](0108-meat-by-element.md) showed the elements and never used them.
+- **Rule.** A supported diagnosis that is not billed is an `add` only when its elements show Assess met and at
+  least one of Monitor, Evaluate or Treat met (`finding.has_verified_meat`). The states come from the quote check
+  of `ai.evidence.verified_diagnoses`, so an element is met only when its quote is in the note.
+- **Otherwise an ask.** It becomes an `ask`: a question for the provider, never on the claim until a person adds
+  it. The reasoning says Bodha could not find the condition assessed with its monitoring, evaluation or
+  treatment, and the Why panel names the coexisting-conditions rule and what would change it.
+- **Auto-approval.** A note with an accepted diagnosis addition whose stored elements are not verified, as in a
+  reading stored before this rule, waits for a person (`auto_approval`).
+
 ## Amends
 
 - [0054](0054-prolonged-service-99417.md): the code list is now the CMS code sets for the date of service.
   `KNOWN_CPT_CODES` remains for add-ons and listed codes.
 - [0078](0078-evidence-locked-visit-levels.md): a billed code that is no CMS code for the date may be kept with a
   reason, like the visit level.
+- [0108](0108-meat-by-element.md): the elements now decide whether a supported diagnosis that is not billed is
+  added or asked about.
 - [0113](0113-bulk-audit.md): a billed procedure code is checked against the code sets of its date of service, not
   the 2026 list.

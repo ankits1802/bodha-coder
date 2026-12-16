@@ -18,7 +18,7 @@ from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
 from app.services.billed_code_checks import is_cms_code, unconfirmed_code_finding, unpriced_code_finding
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
-from app.services.finding import VISIT_KIND, Encounter, Finding
+from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
@@ -36,6 +36,12 @@ __all__ = [
     "suggested_claim",
     "visit_findings",
 ]
+
+SUPPORTED = "supported"
+UNVERIFIED_MEAT = (
+    "Bodha could not find this condition assessed, with its monitoring, evaluation or treatment, in the note's own "
+    "words, so it asks before adding it."
+)
 
 
 def build_findings(
@@ -271,19 +277,22 @@ def _unbilled_diagnosis(code: str, dx: DiagnosisFinding, icd: IcdRelease) -> lis
     entry = icd.get(code)
     if dx.status == "unsupported" or entry is None or not entry.billable:
         return []
-    action, choice = ("add", "add") if dx.status == "supported" else ("ask", "ask")
+    detail = _diagnosis_detail(dx)
+    unverified = dx.status == SUPPORTED and not has_verified_meat(detail)
+    action = "add" if dx.status == SUPPORTED and not unverified else "ask"
+    reasoning = " ".join(part for part in (UNVERIFIED_MEAT if unverified else "", dx.meat or dx.suggestion) if part)
     return [
         Finding(
             "diagnosis",
             f"dx:{code}",
             action,
             dx.name,
-            dx.meat or dx.suggestion,
+            reasoning,
             None,
             code,
             tuple(dx.evidence),
-            detail=_diagnosis_detail(dx),
-            default_choice=choice,
+            detail=detail,
+            default_choice=action,
         )
     ]
 

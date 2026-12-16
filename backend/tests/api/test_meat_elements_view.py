@@ -20,9 +20,9 @@ STORED = {
 
 def _with_ckd_elements() -> ReviewReport:
     report = marisol_report()
-    elements = MeatElements.model_validate(CKD_ELEMENTS)
+    elements = {"N18.30": MeatElements.model_validate(CKD_ELEMENTS), "I12.9": None}
     diagnoses = [
-        item.model_copy(update={"meat_elements": elements}) if item.icd10 == "N18.30" else item
+        item.model_copy(update={"meat_elements": elements[item.icd10]}) if item.icd10 in elements else item
         for item in report.diagnoses or []
     ]
     return report.model_copy(update={"diagnoses": diagnoses})

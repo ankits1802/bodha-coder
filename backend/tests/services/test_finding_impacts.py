@@ -9,6 +9,7 @@ from app.services.finding_impacts import ClaimContext, amount_changes
 from app.services.findings import Finding, build_findings
 from app.services.routing import choices_for
 from tests.em_reports import em_at
+from tests.verified_meat import verified_meat
 
 SERVICE_DATE = date(2026, 11, 25)
 BILLED = (Code("99215", "CPT"), Code("I10", "ICD-10"), Code("E11.9", "ICD-10"), Code("N18.30", "ICD-10"))
@@ -16,7 +17,10 @@ LEVEL_FIVE, LEVEL_FOUR = 192.39, 135.61
 
 
 def _diagnosis(code: str, status: str, name: str) -> DiagnosisFinding:
-    return DiagnosisFinding(name=name, icd10=code, status=status, meat="documented", evidence=[name])
+    elements = verified_meat(name, treat="documented")
+    return DiagnosisFinding(
+        name=name, icd10=code, status=status, meat="documented", evidence=[name], meat_elements=elements
+    )
 
 
 @pytest.fixture(scope="module")

@@ -36,6 +36,7 @@ from tests.fakes import (
     signature_data_url,
     text_pdf,
 )
+from tests.verified_meat import verified_meat
 
 FILE_NAME = "2026-11-25 - REYES MARISOL - 99215 - Progress.pdf"
 BILLED = "99215, I10, E11.9, N18.30"
@@ -188,10 +189,18 @@ def marisol_report() -> ReviewReport:
         em=marisol_visit(),
         diagnoses=[
             DiagnosisFinding(
-                name="Type 2 diabetes with hyperglycemia", icd10="E11.65", status="supported", evidence=["A1c 8.4"]
+                name="Type 2 diabetes with hyperglycemia",
+                icd10="E11.65",
+                status="supported",
+                evidence=["A1c 8.4"],
+                meat_elements=verified_meat("Type 2 diabetes with hyperglycemia", evaluate="A1c 8.4"),
             ),
             DiagnosisFinding(
-                name="Hypertensive CKD", icd10="I12.9", status="supported", evidence=["Hypertension above goal"]
+                name="Hypertensive CKD",
+                icd10="I12.9",
+                status="supported",
+                evidence=["Hypertension above goal"],
+                meat_elements=verified_meat("Hypertension above goal", evaluate="eGFR 38"),
             ),
             DiagnosisFinding(
                 name="CKD, stable",
@@ -201,7 +210,11 @@ def marisol_report() -> ReviewReport:
                 suggestion="Stage not documented",
             ),
             DiagnosisFinding(
-                name="Tingling in both feet", icd10="R20.2", status="supported", evidence=["tingling in both feet"]
+                name="Tingling in both feet",
+                icd10="R20.2",
+                status="supported",
+                evidence=["tingling in both feet"],
+                meat_elements=verified_meat("Occasional tingling in both feet", monitor="tingling in both feet"),
             ),
         ],
     )

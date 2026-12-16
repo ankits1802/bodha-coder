@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.codes.billing_codes import Code, format_code_list
@@ -16,9 +18,9 @@ from app.services.autonomy import provider_eligibility
 from app.services.billed_from_note import visit_code_from_note
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import codes_edited, latest_codes, next_revision
-from app.services.finding import SEVERE_AUDIT, Finding, is_pattern_risk
+from app.services.finding import SEVERE_AUDIT, Finding, has_verified_meat, is_pattern_risk
 from app.services.round_members import kept_by_round
-from app.services.routing import choices_for, claim, open_questions
+from app.services.routing import ACCEPTING_CHOICES, choices_for, claim, open_questions
 from app.services.same_visits import open_same_visits
 
 __all__ = [
@@ -42,6 +44,8 @@ AUTO_APPROVER = Approver(None, AUTO_ACTOR_NAME, "system")
 MATCHES = "matches"
 BILLED = "billed"
 HELD_ACTIONS = ("review", "raise")
+DIAGNOSIS_KIND = "diagnosis"
+ADD_ACTION = "add"
 
 
 def held_for_quality_check(note_id: str) -> bool:
@@ -133,5 +137,13 @@ async def _clean_findings(db: AsyncSession, note: Note) -> bool:
         return False
     if any(is_pattern_risk(item) for item in findings):
         return False
-    decisions = await placement.current_decisions(db, note.id)
-    return not open_questions(findings, choices_for(findings, decisions))
+    choices = choices_for(findings, await placement.current_decisions(db, note.id))
+    if any(_unverified_addition(item, choices) for item in findings):
+        return False
+    return not open_questions(findings, choices)
+
+
+def _unverified_addition(item: Finding, choices: Mapping[str, str]) -> bool:
+    if item.kind != DIAGNOSIS_KIND or item.action != ADD_ACTION or choices[item.key] not in ACCEPTING_CHOICES:
+        return False
+    return not has_verified_meat(item.detail)

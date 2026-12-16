@@ -47,7 +47,7 @@ def test_a_diagnosis_keeps_each_checked_element_with_its_state_and_quote(finding
     assert findings["dx:I10"].detail["meat"] == "MEAT for I10."
 
 
-def test_the_elements_never_move_the_status_or_the_suggestion(findings):
+def test_the_elements_never_move_the_status_and_a_verified_addition_stays_an_add(findings):
     assert (findings["dx:I10"].action, findings["dx:I10"].default_choice) == ("remove", "accept")
     assert findings["dx:I10"].detail["status"] == "unsupported"
     assert (findings["dx:R20.2"].action, findings["dx:R20.2"].code_after) == ("add", "R20.2")
