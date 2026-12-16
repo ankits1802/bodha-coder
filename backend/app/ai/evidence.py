@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import re
+from collections.abc import Mapping
+from typing import Any
 
 from app.ai.assessment_lines import with_assessment_lines
 from app.ai.contracts import (
@@ -15,11 +16,10 @@ from app.ai.contracts import (
     RiskEvidence,
     UnverifiedQuote,
 )
+from app.core.passages import StatedTime, states_minutes
 from app.core.quotes import NoteQuotes
 
-__all__ = ["meat_states", "verified_diagnoses", "verified_em"]
-
-_NUMBER = re.compile(r"\d+")
+__all__ = ["meat_states", "stated_time", "verified_diagnoses", "verified_em"]
 
 
 def verified_em(em: EmReview, note_text: str | None) -> EmReview:
@@ -48,6 +48,16 @@ def verified_diagnoses(diagnoses: list[DiagnosisFinding], note_text: str | None)
 
 def meat_states(elements: MeatElements) -> dict[str, dict[str, str]]:
     return {name: _stored_element(element) for name, element in elements.by_name().items()}
+
+
+def stated_time(report: Mapping[str, Any] | None) -> StatedTime | None:
+    em = (report or {}).get("em")
+    if not isinstance(em, Mapping):
+        return None
+    minutes, quote = em.get("time_minutes"), em.get("time_quote")
+    if isinstance(minutes, int) and isinstance(quote, str) and quote.strip():
+        return StatedTime(quote, minutes)
+    return None
 
 
 def _problem(item: ProblemEvidence, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> ProblemEvidence | None:
@@ -90,8 +100,7 @@ def _risk(item: RiskEvidence, quotes: NoteQuotes, dropped: list[UnverifiedQuote]
 def _time(em: EmReview, quotes: NoteQuotes, dropped: list[UnverifiedQuote]) -> tuple[int | None, str]:
     if em.time_minutes is None:
         return None, ""
-    stated = str(em.time_minutes) in _NUMBER.findall(em.time_quote)
-    if stated and quotes.contains(em.time_quote):
+    if states_minutes(em.time_quote, em.time_minutes) and quotes.contains(em.time_quote):
         return em.time_minutes, em.time_quote
     dropped.append(
         UnverifiedQuote(element="time", item=f"{em.time_minutes} minutes", field="time_quote", quote=em.time_quote)

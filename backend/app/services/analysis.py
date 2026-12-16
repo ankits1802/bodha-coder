@@ -221,7 +221,7 @@ async def _keep_read(
         analysis.text_revision = revision
         billing = await billed_with_note_code(db, note, read.billed, stated)
     _adopt_patient(note, outcome)
-    await index_note(db, note)
+    await index_note(db, note, refresh=True)
     text = kept or source.text
     await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes, text=text)
     answers = outcome.report.audit.ruleChecks if outcome.report.audit else []
