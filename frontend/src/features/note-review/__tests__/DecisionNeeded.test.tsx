@@ -22,6 +22,12 @@ const CLONED = finding({ kind: "audit_risk", key: "risk-1", action: "info", code
 const RETURNED_DIAGNOSIS = finding({ key: "dx:E11.65", action: "add", code_before: null, code_after: "E11.65", choice: "add", allowed: ["add", "skip"], title: "Diabetes with hyperglycemia", decide_again: true });
 const WITH_COMPLIANCE = { note: { ...noteDetail([]).note, lane: "compliance" } } as never;
 const DECIDED_LEVEL = { ...EM, decided: true };
+const ROS = "Is the review of systems missing or not documented system by system?";
+const SOURCE = "Look for system wise ROS and physical exam";
+const FLAGGED_ROS = { id: "ros", kind: "custom", params: { question: ROS, codes: [] }, source: SOURCE, status: "flagged", quote: null } as const;
+const MET_EXAM = { ...FLAGGED_ROS, id: "exam", params: { question: "Is the physical exam missing or not documented system by system?", codes: [] }, status: "met" } as const;
+const RULES = [MET_EXAM, FLAGGED_ROS] as never;
+const WITH_RULES = { rules: RULES };
 
 function runFrames(): void {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -91,6 +97,33 @@ describe("what needs a decision, from the overview", () => {
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByRole("button", { name: /^Cloned exam/ })).toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("lists a flagged rule after what holds approval, without holding approval or marking a tab", () => {
+    renderPanel([RETURNED_LEVEL], WITH_RULES);
+    const card = screen.getByRole("region", { name: "Needs a decision" });
+    expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(["Visit level 99215 to 99213 · Changes", `${ROS} Flagged`]);
+    expect(within(card).getByText("Flagged").querySelector("[aria-hidden='true']")).toHaveClass("bg-bad");
+    expect(screen.getByRole("tab", { name: "Overview, 1 needs a decision" })).toBeInTheDocument();
+  });
+
+  it("shows the card for flagged rules alone, and a click scrolls to the Rules section and focuses it", async () => {
+    const user = renderPanel([DECIDED_LEVEL, QUERY], WITH_RULES);
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Needs a decision" });
+    await user.click(within(card).getByRole("button", { name: `${ROS} Flagged` }));
+    const section = screen.getByRole("region", { name: "Rules" });
+    expect(section).toHaveFocus();
+    expect(section.scrollIntoView).toHaveBeenCalled();
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("puts the Rules section on the overview just before Audit readiness", () => {
+    renderPanel([DECIDED_LEVEL, CLONED], { note: { ...noteDetail([]).note, lane: "compliance" }, rules: RULES });
+    const rules = screen.getByRole("region", { name: "Rules" });
+    const readiness = document.getElementById("audit-readiness") as HTMLElement;
+    expect(rules.compareDocumentPosition(readiness) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rules.nextElementSibling).toBe(readiness);
   });
 
   it("shows nothing when every change is decided and no item holds approval", () => {

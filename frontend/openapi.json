@@ -14076,6 +14076,13 @@
             "title": "Requests",
             "type": "array"
           },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/NoteRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "same_visits": {
             "items": {
               "$ref": "#/components/schemas/SameVisitNote"
@@ -14126,7 +14133,8 @@
           "sample",
           "same_visits",
           "fixes",
-          "documentation"
+          "documentation",
+          "rules"
         ],
         "title": "NoteDetail",
         "type": "object"
@@ -14658,6 +14666,63 @@
           "verdict"
         ],
         "title": "NoteProject",
+        "type": "object"
+      },
+      "NoteRule": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "custom",
+              "required_element_absent",
+              "billed_code_in",
+              "all_of"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "$ref": "#/components/schemas/RuleParams"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "flagged",
+              "not_checked",
+              "met",
+              "not_applicable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "params",
+          "source",
+          "status",
+          "quote"
+        ],
+        "title": "NoteRule",
         "type": "object"
       },
       "NoteSample": {
@@ -17602,11 +17667,9 @@
           },
           "kind": {
             "enum": [
-              "ros_minimal",
-              "exam_systems_below",
-              "exam_vitals_only",
-              "billed_code_in",
+              "custom",
               "required_element_absent",
+              "billed_code_in",
               "all_of"
             ],
             "title": "Kind",
@@ -21876,17 +21939,6 @@
             ],
             "title": "Codes"
           },
-          "count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Count"
-          },
           "element": {
             "anyOf": [
               {
@@ -21912,6 +21964,17 @@
             ],
             "title": "Element"
           },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
           "rule_ids": {
             "anyOf": [
               {
@@ -21925,37 +21988,6 @@
               }
             ],
             "title": "Rule Ids"
-          },
-          "systems": {
-            "anyOf": [
-              {
-                "items": {
-                  "enum": [
-                    "constitutional",
-                    "eyes",
-                    "ent",
-                    "neck",
-                    "cardiovascular",
-                    "respiratory",
-                    "gastrointestinal",
-                    "genitourinary",
-                    "musculoskeletal",
-                    "skin",
-                    "neurological",
-                    "psychiatric",
-                    "hematologic/lymphatic",
-                    "endocrine",
-                    "allergic/immunologic"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Systems"
           }
         },
         "title": "RuleParams",
@@ -21980,17 +22012,6 @@
             ],
             "title": "Codes"
           },
-          "count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Count"
-          },
           "element": {
             "anyOf": [
               {
@@ -22002,6 +22023,18 @@
               }
             ],
             "title": "Element"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
           },
           "rule_ids": {
             "anyOf": [
@@ -22018,22 +22051,6 @@
               }
             ],
             "title": "Rule Ids"
-          },
-          "systems": {
-            "anyOf": [
-              {
-                "items": {
-                  "maxLength": 40,
-                  "type": "string"
-                },
-                "maxItems": 15,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Systems"
           }
         },
         "title": "RuleParamsBody",
@@ -24783,11 +24800,11 @@
         "properties": {
           "reason": {
             "enum": [
-              "not_recorded",
               "outside_records",
-              "no_check",
               "incomplete",
-              "not_sent"
+              "not_sent",
+              "not_recorded",
+              "no_check"
             ],
             "title": "Reason",
             "type": "string"

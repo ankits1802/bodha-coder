@@ -31,18 +31,18 @@ function ClosablePanel() {
 describe("RulesPanel", () => {
   it("keeps the request and what Bodha could not map while the drawer holding it is closed", async () => {
     vi.mocked(getProjectRules).mockResolvedValue(NO_RULES);
-    vi.mocked(draftProjectRules).mockResolvedValue({ rules: [], unmapped: [{ text: "Note how long each call lasted.", reason: "not_recorded" }] });
+    vi.mocked(draftProjectRules).mockResolvedValue({ rules: [], unmapped: [{ text: "Note how long each call lasted.", reason: "outside_records" }] });
     render(<ClosablePanel />);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("What should Bodha look for?"), "Note how long each call lasted.");
     await user.click(screen.getByRole("button", { name: "Turn into rules" }));
-    await screen.findByText("Note how long each call lasted. · A note doesn't record it in a way Bodha can check");
+    await screen.findByText("Note how long each call lasted. · It needs records outside the note");
     fireEvent.change(screen.getByLabelText("What should Bodha look for?"), { target: { value: "Flag 99310 visits." } });
 
     await user.click(screen.getByRole("button", { name: "Toggle" }));
     await user.click(screen.getByRole("button", { name: "Toggle" }));
 
     expect(screen.getByLabelText("What should Bodha look for?")).toHaveValue("Flag 99310 visits.");
-    expect(screen.getByText("Note how long each call lasted. · A note doesn't record it in a way Bodha can check")).toBeInTheDocument();
+    expect(screen.getByText("Note how long each call lasted. · It needs records outside the note")).toBeInTheDocument();
   });
 });
