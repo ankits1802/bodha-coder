@@ -173,6 +173,7 @@ may choose a shorter inactivity sign-out, down to 15 minutes ([0063](docs/decisi
 | One person in several practices, with a role in each | [Memberships](docs/ARCHITECTURE.md#security), [0037](docs/decisions/0037-multi-practice-membership.md) |
 | Organizations, combined billing and joining by email domain | [Organizations and email domains](docs/ARCHITECTURE.md#organizations-and-email-domains), [0044](docs/decisions/0044-organizations-and-domain-join.md) |
 | SAML 2.0 single sign-on for verified domains | [Single sign-on](docs/ARCHITECTURE.md#security), [OPERATIONS.md](docs/OPERATIONS.md#single-sign-on-set-up-and-recover), [0061](docs/decisions/0061-saml-single-sign-on.md) |
+| Google Drive connected once per person and practice, with folders | [Google Drive](docs/ARCHITECTURE.md#intake), [OPERATIONS.md](docs/OPERATIONS.md#google-drive-set-up-the-picker), [0132](docs/decisions/0132-lasting-drive-connection-and-folders.md) |
 | Practice-defined quality measures and usage timing | [Quality measures and usage timing](docs/ARCHITECTURE.md#quality-measures-and-usage-timing), [0045](docs/decisions/0045-practice-measures-and-usage-timing.md) |
 
 ### EHR connection

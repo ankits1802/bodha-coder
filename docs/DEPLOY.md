@@ -295,6 +295,8 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `APP_URL=https://www.bodhaai.co`, `ADMIN_URL=https://admin.bodhaai.co`, `COOKIE_SECURE=true`, `APP_ENVIRONMENT=production` | yes | yes | | plain |
 | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT`, `YAHOO_CLIENT_ID` | yes | | | plain |
 | `GOOGLE_PICKER_APP_ID` (the Cloud project number; tfvar `google_picker_app_id`, empty leaves Google Drive off) and `GOOGLE_PICKER_API_KEY` (secret `bodha/staging/google-picker-api-key`, made by hand; [OPERATIONS](OPERATIONS.md#google-drive-set-up-the-picker)) | yes | | | plain, secret |
+| `DRIVE_TOKEN_ENCRYPTION_KEY` (Fernet keys, comma-separated for rotation, that seal each person's Google Drive refresh token; empty, or no `GOOGLE_CLIENT_SECRET`, leaves Google Drive off, [0132](decisions/0132-lasting-drive-connection-and-folders.md)) | yes | | | secret |
+| `GOOGLE_DRIVE_REDIRECT_URI` (optional; the code exchange's `redirect_uri`, default the scheme and host of `APP_URL`; `postmessage` if Google answers `redirect_uri_mismatch`) | yes | | | plain |
 | `SELF_SIGNUP_ENABLED`, `TRIAL_DAYS`, `TRIAL_SEATS`, `TERMS_URL`, `BAA_URL`, `PRIVACY_URL`, `AGREEMENT_VERSION` | yes | | | plain |
 | `S3_BUCKET`, `S3_REGION`, `S3_SERVER_SIDE_ENCRYPTION=` (empty) | yes | yes | | plain |
 | `SIGNING_KEY_ID` (the ARN of the `ECC_NIST_P256` `SIGN_VERIFY` KMS key that seals signed records) | yes | | | plain |
@@ -715,6 +717,7 @@ generated ones are written once during apply and never appear in a plan or the s
 | `mfa-encryption-key` | `MFA_ENCRYPTION_KEY` (generated) | api |
 | `clearinghouse-encryption-key` | `CLEARINGHOUSE_ENCRYPTION_KEY` (generated) | api, worker |
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
+| `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (to be generated like the others; until infra adds it, made by hand, [OPERATIONS](OPERATIONS.md#google-drive-set-up-the-picker)) | api |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
 | `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
 | `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
