@@ -1,4 +1,6 @@
-import { clearSession, getAccessToken, setSession } from "@/lib/session/store";
+import { reloadPage } from "@/lib/openPage";
+import { clearSession, getAccessToken, getSession, keyOf, sameKey, setSession } from "@/lib/session/store";
+import { oneTabAtATime } from "@/lib/session/tabs";
 import { ApiError, errorFromResponse } from "./errors";
 import { API_MESSAGES } from "./messages";
 import type { SignedIn } from "./types";
@@ -90,10 +92,18 @@ function send(path: string, options: RequestOptions, auth: Auth): Promise<Respon
   return fetch(urlFor(path, options.query), options.keepalive ? { ...init, keepalive: true } : init);
 }
 
+function reloadForAnotherSession(): Promise<boolean> {
+  reloadPage();
+  return new Promise<boolean>(() => undefined);
+}
+
 async function performRefresh(): Promise<boolean> {
-  const response = await fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" });
+  const response = await oneTabAtATime(() => fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }));
   if (!response.ok) return false;
-  setSession((await response.json()) as SignedIn);
+  const signedIn = (await response.json()) as SignedIn;
+  const held = getSession().user;
+  if (held !== null && !sameKey(keyOf(held), keyOf(signedIn.user))) return reloadForAnotherSession();
+  setSession(signedIn);
   return true;
 }
 
@@ -114,7 +124,7 @@ async function refusal(response: Response): Promise<unknown> {
 }
 
 async function signInAgain(): Promise<void> {
-  await fetch(LOGOUT_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }).catch(() => null);
+  await oneTabAtATime(() => fetch(LOGOUT_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" })).catch(() => null);
   endSession();
 }
 

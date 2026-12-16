@@ -1,5 +1,5 @@
 import { withAbortSignal } from "@/lib/api/client";
-import { getSession, subscribeSession } from "@/lib/session/store";
+import { getSession, keyOf, sameKey, subscribeSession } from "@/lib/session/store";
 
 interface Entry {
   data: unknown;
@@ -29,14 +29,16 @@ const running = new Set<Flight>();
 const watchers = new Map<string, Set<() => void>>();
 const newest = new Map<string, number>();
 let counter = 0;
-let signedOutAt = 0;
+let heldSince = 0;
+let holder = keyOf(null);
 
 subscribeSession(() => {
-  if (getSession().user === null) {
-    entries.clear();
-    loading.clear();
-    signedOutAt = counter;
-  }
+  const now = keyOf(getSession().user);
+  if (sameKey(now, holder)) return;
+  holder = now;
+  entries.clear();
+  loading.clear();
+  heldSince = counter;
 });
 
 export function readRemote<T>(key: string, now = Date.now()): T | undefined {
@@ -94,7 +96,7 @@ export function forgetRemote(key: string): void {
 }
 
 function landed(flight: Flight, data: unknown, keepSeconds: number): void {
-  if (flight.number <= signedOutAt || flight.number <= (newest.get(flight.key) ?? 0)) return;
+  if (flight.number <= heldSince || flight.number <= (newest.get(flight.key) ?? 0)) return;
   newest.set(flight.key, flight.number);
   if (keepSeconds > 0) keepRemote(flight.key, data, keepSeconds);
 }

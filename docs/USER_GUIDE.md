@@ -1299,8 +1299,10 @@ practice has no free seat. Ask an admin.**, an admin needs to free or add a seat
 
 Bodha Assure keeps you signed in on a device until you have not used it for 7 days, unless your admin
 chose a shorter time (15 minutes up to 7 days). After 30 days you sign in again even if you used it every
-day. Sending notes and reading them before they are sent count as using it. When you are signed out for not using
-it, the sign-in page says **Signed out after inactivity**.
+day. Sending notes and reading them before they are sent count as using it, and using any tab keeps every tab
+signed in. When you are signed out for not using it, every tab goes to the sign-in page, which says **Signed out
+after inactivity**. Signing out in one tab signs out every tab. Switching practice or signing in as someone else in
+one tab reloads the other tabs in that practice or as that person.
 Signing out, **Sign out everywhere else**, a password change, a two-step reset and being blocked end
 sessions at once. HQ always stays signed in for 7 days without use.
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CODER } from "@/features/queue/__tests__/fixtures";
 import { request } from "@/lib/api/client";
+import { clearSession, setSession } from "@/lib/session/store";
 import { editRemote, forgetRemote, holdRemote, keepRemote, loadRemote, prefetchRemote, readRemote, watchRemote, writeRemote } from "../remoteCache";
 import { rememberedParams } from "../useRememberedParams";
 
@@ -48,6 +50,21 @@ describe("remote cache", () => {
     answer(["Aetna"]);
     await read;
     expect(readRemote("payers")).toBeUndefined();
+  });
+
+  it("forgets every entry once another practice or person holds the session", () => {
+    setSession({ access_token: "first-token", user: CODER });
+    keepRemote("practice-payers", ["Aetna"], 300);
+    setSession({ access_token: "renewed-token", user: CODER });
+    expect(readRemote("practice-payers")).toEqual(["Aetna"]);
+
+    setSession({ access_token: "hillside-token", user: { ...CODER, practice: CODER.practice && { ...CODER.practice, id: "practice-2" } } });
+    expect(readRemote("practice-payers")).toBeUndefined();
+
+    keepRemote("practice-payers", ["Cigna"], 300);
+    setSession({ access_token: "omar-token", user: { ...CODER, id: "user-2", practice: CODER.practice && { ...CODER.practice, id: "practice-2" } } });
+    expect(readRemote("practice-payers")).toBeUndefined();
+    clearSession();
   });
 
   it("tells whoever watches an entry when a read keeps a new copy", async () => {

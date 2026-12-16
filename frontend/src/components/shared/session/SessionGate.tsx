@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session/useSession";
 import { SHARED_TEXT } from "../strings";
 import { usePracticeLink } from "./practiceLink";
 import { useIdleSignOut } from "./useIdleSignOut";
+import { useTabSync } from "./useTabSync";
 
 export type SessionScope = "practice" | "hq";
 
@@ -49,6 +50,7 @@ export function SessionGate({ scope, children }: SessionGateProps) {
   }, [user, admitted, switching, router]);
 
   useIdleSignOut(user);
+  useTabSync(user);
 
   if (failure) {
     const retry = () => {
