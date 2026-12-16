@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AreaGuard } from "@/components/shared/AreaGuard";
-import { RulesPanel } from "@/components/shared/project-rules/RulesEditor";
+import { RulesPanel } from "@/components/shared/project-rules/RulesPanel";
 import { RulesRow } from "@/components/shared/project-rules/RulesRow";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { approvedCount, useProjectRules } from "@/components/shared/project-rules/useProjectRules";

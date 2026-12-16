@@ -10,7 +10,8 @@ import {
   TERMS_HEADINGS,
 } from "../content/headings";
 import { LEGAL_DOCUMENTS } from "../documents";
-import { documentTexts, placeholdersIn, splitPlaceholders } from "../placeholders";
+import { splitPlaceholders } from "../placeholders";
+import { documentTexts, placeholdersIn } from "./legalTexts";
 
 const HEADINGS: Record<LegalSlug, Record<string, string>> = {
   terms: TERMS_HEADINGS,

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { approveProjectRule, draftProjectRules, getProjectRules } from "@/lib/api/audits";
-import { RulesEditor } from "../RulesEditor";
+import { RulesEditor } from "./RulesEditor";
 import { APPROVED, COMBINED, HIGH, NO_RULES, PROPOSED, REQUEST, SIGNATURE, rowOf } from "./ruleFixtures";
 
 vi.mock("@/lib/api/audits", () => ({
