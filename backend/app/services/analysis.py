@@ -221,8 +221,8 @@ async def _keep_read(
         billing = await billed_with_note_code(db, note, read.billed, stated)
     _adopt_patient(note, outcome)
     await index_note(db, note)
-    await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes)
     text = kept or source.text
+    await _save_read_findings(db, analysis, note, read, outcome, billed=billing.codes, text=text)
     await evaluate_read_note(db, note, text, billing.codes, (analysis.report or {}).get("audit"))
     await lock_visit(db, note)
     await _place_kept_read(db, note, billing)
@@ -247,6 +247,7 @@ async def _save_read_findings(
     outcome: ReviewOutcome,
     *,
     billed: tuple[Code, ...],
+    text: str | None,
 ) -> None:
     findings = build_findings(
         outcome.report,
@@ -257,7 +258,7 @@ async def _save_read_findings(
         failed_sections=outcome.failed_sections,
     )
     patterns = await pattern_findings(db, note, analysis, billed, at=utcnow())
-    drafted = await outside_ai_findings(db, note, analysis, read.source.pdf)
+    drafted = outside_ai_findings(analysis, outcome.report, text)
     save_findings(db, analysis, [*findings, *patterns, *drafted])
 
 

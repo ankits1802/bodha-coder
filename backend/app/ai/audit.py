@@ -7,6 +7,7 @@ from pydantic.json_schema import SkipJsonSchema
 
 from app.ai.choices import matched_choice
 from app.ai.item_ids import stamp_ids
+from app.ai.outside_ai import OutsideAiTool
 from app.ai.replacement_target import ReplacementTarget
 
 __all__ = [
@@ -96,6 +97,7 @@ class AuditChecklistOutput(BaseModel):
     overallComplianceScore: int | float
     auditSummary: str
     findings: list[AuditFinding] = Field(default_factory=list)
+    outsideAiTool: OutsideAiTool = Field(default_factory=OutsideAiTool)
 
 
 def with_medical_necessity_risk(audit: AuditChecklistOutput) -> AuditChecklistOutput:

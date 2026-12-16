@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.ai.prompts.audit_elements import REQUIRED_ELEMENTS
+from app.ai.prompts.outside_ai import OUTSIDE_AI_TASK
 from app.ai.prompts.targeting import SUGGESTED_TEXT_RULES, TARGETING_INSTRUCTION
 
 __all__ = ["AUDIT_TASK"]
@@ -215,4 +216,5 @@ AUDIT_TASK = (
     + SUGGESTED_TEXT_RULES
     + _WORDS
     + _OUTPUT
+    + OUTSIDE_AI_TASK
 )
