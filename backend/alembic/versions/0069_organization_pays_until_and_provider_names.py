@@ -12,12 +12,24 @@ PAYS_UNTIL = "organization_pays_until"
 PROVIDERS = "providers"
 LAST_LENGTH, FIRST_LENGTH, SUFFIX_LENGTH = 60, 35, 10
 NAME_PARTS = (("last_name", LAST_LENGTH), ("first_name", FIRST_LENGTH), ("name_suffix", SUFFIX_LENGTH))
-TITLES = ("dr", "mr", "mrs", "ms", "mx", "jr", "sr", "ii", "iii", "iv")
-CREDENTIALS = ("md", "do", "np", "pa", "rn", "cns", "cnm", "dds", "dmd", "dpm", "od", "phd")
-PARTICLES = ("da", "de", "del", "della", "den", "der", "di", "du", "la", "le", "st", "van", "von", "mac", "mc")
-NOT_A_NAME = frozenset(TITLES + CREDENTIALS + PARTICLES)
+TITLES = ("Dr", "Mr", "Mrs", "Ms", "Mx")
+SUFFIXES = ("Jr", "Sr", "II", "III", "IV")
+DOCTORS = ("MD", "DO", "MBBS", "PhD", "DPM", "DMD", "DDS", "OD", "DC", "PharmD", "PsyD", "MPH")
+NURSES = ("NP", "NP-C", "RN", "BSN", "MSN", "APRN", "FNP", "FNP-C", "FNP-BC", "AGNP", "AGNP-C", "ANP", "PNP", "DNP")
+OTHERS = ("CNM", "CNS", "CRNA", "PA", "PA-C", "LCSW", "FACP", "FAAP", "FAAFP", "FACS", "FACC")
+CREDENTIALS = DOCTORS + NURSES + OTHERS
+PARTICLES = frozenset(
+    ("da", "de", "del", "della", "den", "der", "di", "du", "la", "le", "st", "van", "von", "mac", "mc")
+)
+NOT_A_NAME = frozenset(word.lower() for word in TITLES + SUFFIXES + CREDENTIALS)
+COMMA = ","
 READ_NAMES = "SELECT id, name FROM providers ORDER BY id"
-FILL_NAMES = "UPDATE providers SET last_name = :last, first_name = :first WHERE id = :id"
+FILL_NAMES = "UPDATE providers SET last_name = :last, first_name = :first, name_suffix = :suffix WHERE id = :id"
+
+
+def known(word: str, forms: tuple[str, ...]) -> str | None:
+    bare = word.replace(".", "")
+    return next((form for form in forms if bare == form or (bare.isupper() and bare == form.upper())), None)
 
 
 def plain_word(word: str) -> bool:
@@ -26,17 +38,41 @@ def plain_word(word: str) -> bool:
     return letters and word == word.title() and word.lower() not in NOT_A_NAME
 
 
-def name_parts(name: str) -> tuple[str, str] | None:
-    words = name.split()
-    if len(words) != 2 or not all(plain_word(word) for word in words):
+def initial(word: str) -> bool:
+    bare = word.removesuffix(".")
+    return len(bare) == 1 and bare.isalpha() and bare.isupper()
+
+
+def without_last(words: list[str]) -> list[str]:
+    kept = words[:-1]
+    return kept[:-1] if kept[-1:] == [COMMA] else kept
+
+
+def name_words(name: str) -> tuple[list[str], str | None]:
+    words = name.replace(COMMA, f" {COMMA} ").split()
+    if words and known(words[0], TITLES):
+        words = words[1:]
+    while words and known(words[-1], CREDENTIALS):
+        words = without_last(words)
+    suffix = known(words[-1], SUFFIXES) if words else None
+    return (without_last(words) if suffix else words), suffix
+
+
+def name_parts(name: str) -> tuple[str, str, str | None] | None:
+    words, suffix = name_words(name)
+    if len(words) == 3 and initial(words[1]):
+        words = [words[0], words[2]]
+    if len(words) != 2 or not all(plain_word(word) for word in words) or words[0].lower() in PARTICLES:
         return None
     first, last = words
-    return (last, first) if len(last) <= LAST_LENGTH and len(first) <= FIRST_LENGTH else None
+    return (last, first, suffix) if len(last) <= LAST_LENGTH and len(first) <= FIRST_LENGTH else None
 
 
 def fill_names(bind: sa.Connection) -> int:
     found = [(row_id, name_parts(name)) for row_id, name in bind.execute(sa.text(READ_NAMES)).all()]
-    filled = [{"id": row_id, "last": parts[0], "first": parts[1]} for row_id, parts in found if parts]
+    filled = [
+        {"id": row_id, "last": parts[0], "first": parts[1], "suffix": parts[2]} for row_id, parts in found if parts
+    ]
     for values in filled:
         bind.execute(sa.text(FILL_NAMES), values)
     return len(filled)

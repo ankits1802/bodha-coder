@@ -1032,10 +1032,11 @@ downgrade drops the three columns.
 
 0069 adds `practices.organization_pays_until` and the provider name parts `providers.last_name` (60 characters),
 `first_name` (35) and `name_suffix` (10) ([0150](decisions/0150-leaving-combined-billing-and-engine-guards.md)). It
-fills the last and first name only where the provider's name is exactly two plain words, neither a title, a
-credential nor a particle; any other provider's claims show the provider name as missing until an admin sets both
-parts under More in the provider dialog. It runs in one transaction under a 30-second lock timeout, changes no
-grant and follows 0062. Its downgrade drops the four columns.
+drops a leading title and trailing credentials (with or without commas and periods), takes a trailing Jr, Sr, II,
+III or IV as the suffix and drops one middle initial, then fills the last and first name only where two plain words
+are left; any other provider's claims show the provider name as missing until an admin sets both parts under
+More, which the provider dialog opens by itself for such a provider. It runs in one transaction under a 30-second
+lock timeout, changes no grant and follows 0062. Its downgrade drops the four columns.
 
 A practice that left combined billing before this release has no `organization_pays_until`, so the rest of the
 period it kept is not billed to its organization unless HQ sets that day. Such a practice still belongs to an

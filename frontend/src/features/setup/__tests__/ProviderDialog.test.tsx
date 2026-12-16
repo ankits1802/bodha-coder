@@ -26,7 +26,7 @@ const PREFERS_TEXT: Provider = {
   email: "varga@clinic.example.com",
   phone: PHONE,
   channel: "sms",
-  sign_in: null, sign_in_email: null, last_name: null, first_name: null, name_suffix: null,
+  sign_in: null, sign_in_email: null, last_name: "Varga", first_name: "Elena", name_suffix: null,
   active: true,
   details: {
     taxonomy_code: null,

@@ -45,15 +45,21 @@ A second review of the engine on 17 December asked for five rules. Every example
 ### 3. Provider names are kept in parts (amends 0051)
 
 - `providers.last_name`, `first_name` and `name_suffix` (at most 60, 35 and 10 characters: NM103, NM104 and
-  NM107) are set in the provider dialog under More and by the CSV import's columns of the same names. In the API a
+  NM107) are set in the provider dialog under More, which opens by itself for a provider without a last or first
+  name, and by the CSV import's columns of the same names. In the API a
   part left out or null keeps what is stored and an empty one clears it, so a client written before these fields
   cannot wipe them.
 - A claim takes the provider's person from these fields only (`claim_inputs.provider_person`); readiness reports
   `provider.name` until the last and first name are set. NM107 carries the suffix and the 837 check holds it to 10.
-- Migration 0069 fills the parts only where the name is exactly two plain words: capitalised letters with at most
-  one hyphen or apostrophe, neither word a title, credential, suffix or name particle. One word, three words, a
-  comma, a period, a digit or all capitals (a file-name order puts the last name first) are left for the practice.
-  The rule reads a setting the practice typed, not note content, and uses string methods only.
+- Migration 0069 drops a leading title (Dr, Mr, Mrs, Ms, Mx) and trailing credentials (MD, DO, NP, PA-C, FNP-C,
+  PhD and the like, after spaces or commas, with or without periods, written in capitals or their usual form),
+  takes a trailing Jr, Sr, II, III or IV as the suffix, and drops one middle initial between two words. It fills
+  the parts only where two plain words are left: capitalised letters with at most one hyphen or apostrophe, neither
+  word a title, credential or suffix, the first not a name particle. "Dr. Jane Doe", "Jane Doe MD, PhD" and "John
+  A. Smith" are split; "Maria De La Cruz", "Smith, John", other word counts, a period or digit left in a word, all
+  capitals (a file-name order puts the last name first) and a credential-like word in another case ("Anh Do") are
+  left for the practice. The rule reads a setting the practice typed, not note content, and uses string methods
+  only.
 
 ### 4. Only a note ready for review is asked about
 

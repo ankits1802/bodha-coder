@@ -17,6 +17,7 @@ import {
   draftFrom,
   hidesError,
   inputFrom,
+  needsNameParts,
   touchedErrors,
   validateProvider,
   type ProviderDraft,
@@ -45,7 +46,7 @@ export function ProviderDialog({ provider, places, payers, onClose, onSaved }: P
   const [draft, setDraft] = useState<ProviderDraft>(() => draftFrom(provider, canSendTexts));
   const [touched, setTouched] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(() => needsNameParts(provider));
   const found = validateProvider(draft);
   const errors: ProviderErrors = tried ? found : touchedErrors(found, touched);
   const save = useAction(saveProvider);

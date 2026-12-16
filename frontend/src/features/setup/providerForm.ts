@@ -43,6 +43,10 @@ export function draftFrom(provider: Provider | null, canSendTexts: boolean): Pro
   };
 }
 
+export function needsNameParts(provider: Provider | null): boolean {
+  return provider !== null && !(provider.last_name && provider.first_name);
+}
+
 export function validateProvider(draft: ProviderDraft): ProviderErrors {
   const words = PROVIDER_TEXT.dialog.errors;
   const errors: ProviderErrors = { ...validateCredentials(draft.details) };
