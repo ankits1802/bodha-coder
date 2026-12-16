@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProviders } from "@/lib/api/uploads";
@@ -57,6 +57,7 @@ describe("the grouping the queue remembers", () => {
   });
 
   afterEach(() => {
+    cleanup();
     clearSession();
     vi.mocked(getQueue).mockReset();
     router.replace.mockReset();

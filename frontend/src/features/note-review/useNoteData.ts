@@ -1,7 +1,7 @@
 "use client";
 
 import { forgetNoteDetail } from "@/components/shared/noteDetail";
-import { editRemote, forgetRemote, loadRemote } from "@/hooks/remoteCache";
+import { editRemote, forgetRemote, loadRemote, readRemote } from "@/hooks/remoteCache";
 import { useRemote } from "@/hooks/useRemote";
 import type { Lane, LaneReason, ProviderReason, QueuePage } from "@/lib/api/types";
 import { getQueue } from "@/lib/api/work";
@@ -93,7 +93,8 @@ function loadOrder(scope: ReviewScope): Promise<QueuePage> {
 }
 
 export function reviewOrder(scope: ReviewScope): Promise<QueuePage> {
-  return loadRemote(orderKey(scope), () => loadOrder(scope), ORDER_SECONDS);
+  const kept = readRemote<QueuePage>(orderKey(scope));
+  return kept ? Promise.resolve(kept) : loadRemote(orderKey(scope), () => loadOrder(scope), ORDER_SECONDS);
 }
 
 export function useNeighbours(noteId: string, scope: ReviewScope): Neighbours {

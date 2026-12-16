@@ -53,7 +53,7 @@ async def test_a_note_without_a_review_of_systems_shows_none_and_an_exam_of_vita
 
     assert read["documentation"] == {
         "ros": None,
-        "exam": {"systems": [], "count": 0, "vitals_only": True, "minimal": False, "by_system": False},
+        "exam": {"systems": [], "count": 0, "vitals_only": True, "minimal": False, "by_system": None},
     }
 
 
