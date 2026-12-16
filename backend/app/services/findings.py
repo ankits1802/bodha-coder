@@ -13,6 +13,7 @@ from app.codes.em import is_em_code
 from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
+from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.codes.prolonged import VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
@@ -38,6 +39,8 @@ __all__ = [
 ]
 
 SUPPORTED = "supported"
+BESIDE_PROCEDURE_KEY = "beside_procedure"
+BESIDE_PROCEDURE = "A procedure is billed without a visit code, so the coder decides; accepting adds {added}."
 UNVERIFIED_MEAT = (
     "Bodha could not find this condition assessed, with its monitoring, evaluation or treatment, in the note's own "
     "words, so it asks before adding it."
@@ -124,6 +127,7 @@ def visit_findings(
     conventions = encounter.practice_coders if encounter else True
     counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
     visit = held_if_paid_more(em_finding(em, billed, review, audit=audit, **counting), service_date)
+    visit = held_beside_procedure(visit, billed)
     add_ons = additions.add_on_findings(em, billed, visit)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
@@ -136,6 +140,16 @@ def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
     if not pays_more(visit.code_after, visit.code_before, service_date=service_date):
         return visit
     return replace(visit, default_choice="keep", detail={**visit.detail, "pays_more": True})
+
+
+def held_beside_procedure(visit: Finding, billed: tuple[Code, ...]) -> Finding:
+    procedure = any(code.type == "CPT" and not is_em_code(code.code) for code in billed)
+    if visit.action != "add" or not procedure or not visit.code_after:
+        return visit
+    added = f"{visit.code_after}-{SEPARATE_VISIT_MODIFIER}"
+    reasoning = " ".join(part for part in (visit.reasoning, BESIDE_PROCEDURE.format(added=added)) if part)
+    detail = {**visit.detail, BESIDE_PROCEDURE_KEY: True}
+    return replace(visit, reasoning=reasoning, default_choice="keep", detail=detail)
 
 
 def _service_date(encounter: Encounter | None) -> date | None:

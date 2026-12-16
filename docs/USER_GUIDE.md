@@ -390,7 +390,8 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   decision clears both notes and is kept in **History** with who made it and why. Then it leads with the
   **Suggested code** in large figures and, beside it, **Coded by provider**: the code the provider billed, where
   it came from (**From the upload** or **Read from the note**) and the estimated difference. A visit with no
-  billed visit code says **No billed visit code**. One line gives the verdict: **Level correct** (green), **Billed higher** than the
+  billed visit code says **No billed visit code**; when the claim bills a procedure, the suggested visit is not
+  added until you accept it, and accepting adds it with modifier 25. One line gives the verdict: **Level correct** (green), **Billed higher** than the
   note supports (red), **Billed lower** (orange) or **Could not confirm** (grey), with the decision making it
   rests on. **Why 99309** follows: Bodha's reasoning in one sentence, then one row for each table of the
   decision-making grid, named as your coders name them (**Number and Complexity of Problems Addressed**,

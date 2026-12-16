@@ -71,6 +71,18 @@ and Z23, could not be approved.
 - **Auto-approval.** A note with an accepted diagnosis addition whose stored elements are not verified, as in a
   reading stored before this rule, waits for a person (`auto_approval`).
 
+### A visit beside a billed procedure
+
+- **Context.** A claim billing a procedure and no visit code, whose note supports a visit (20610 and M17.11 with
+  a note supporting 99213), got "No billed visit code" with 99213 accepted by default, yet the claim never took
+  the visit: it was inserted only when no procedure line was kept.
+- **Owner's choice: the coder decides, adding with 25.** With a procedure billed and no visit code, the
+  suggestion starts as not added (default keep, `detail.beside_procedure`), and its reasoning says accepting
+  adds the visit with modifier 25. Accepted, the visit goes first on the claim as 99213-25, and the price impact
+  of the suggestion is the visit's amount. With no procedure billed the visit is added by default, as before.
+- **Evaluation.** `suggested_claim` reads the default choices, so an evaluation scores these notes without the
+  visit.
+
 ### Rules by the date of service
 
 - **Telehealth place.** Medicare's `telehealth_place` flag (modifier 95 at an in-person place of service) rests

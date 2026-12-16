@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 from app.codes.billing_codes import MAX_MODIFIERS, MIN_UNITS, Code
 from app.codes.em import is_em_code
+from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.finding import (
     CODE_CHANGE_ACTIONS,
@@ -188,13 +189,22 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
     em = next(
         (item for item in accepted if item.kind == VISIT_KIND and item.code_before is None and item.code_after), None
     )
-    if em is not None and choices[em.key] == "accept" and not any(code.type == "CPT" for code in kept):
-        kept.insert(0, Code(em.code_after or "", "CPT"))
+    if em is not None and choices[em.key] == "accept" and not any(_is_visit(code) for code in kept):
+        kept.insert(0, _added_visit(em.code_after or "", kept))
     codes = _unique(kept + [code for item in accepted if (code := _added_code(item)) is not None])
     for item in accepted:
         if item.kind == "modifier" and item.action == "add":
             codes = _with_modifier(codes, item)
     return tuple(codes)
+
+
+def _is_visit(code: Code) -> bool:
+    return code.type == "CPT" and is_em_code(code.code)
+
+
+def _added_visit(code: str, kept: list[Code]) -> Code:
+    beside_procedure = any(item.type == "CPT" for item in kept)
+    return Code(code, "CPT", (SEPARATE_VISIT_MODIFIER,) if beside_procedure else ())
 
 
 def _apply(code: Code, item: Finding | None, choice: str) -> list[Code]:

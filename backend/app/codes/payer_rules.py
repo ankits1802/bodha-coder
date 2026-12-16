@@ -28,6 +28,7 @@ __all__ = [
     "DOWNCODE_LEVELS",
     "PLAN_TYPES",
     "SAME_DAY_REDUCTION_FROM",
+    "SEPARATE_VISIT_MODIFIER",
     "TELEHEALTH_FLEXIBILITIES_THROUGH",
     "Payer",
     "PayerClaim",
