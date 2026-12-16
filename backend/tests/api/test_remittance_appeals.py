@@ -7,10 +7,13 @@ from sqlalchemy import select, update
 from app.core.db import SessionFactory
 from app.models import RemittanceLine
 from app.services.remittance_outcomes import DEFAULT_APPEAL_DAYS, line_appeal_by
-from tests.api.remittance_helpers import era, post_era, three_notes
+from tests.api.payer_helpers import add_payer
+from tests.api.remittance_helpers import BODY, era, post_era, three_notes
 from tests.builders import maintenance, practice_with_provider
 
 PAID_ON = date(2026, 11, 24)
+DENIED_CI = "CLP*{denied}*4*150*0*0*CI*PCN0003~"
+UNMATCHED_CI = "CLP*ACCT9999*4*90*0*0*CI*PCN0004~"
 
 
 async def _uploaded(harness):
@@ -103,3 +106,65 @@ def test_the_appeal_date_is_the_payment_date_plus_the_current_window():
     assert line_appeal_by(PAID_ON, "medicare", date(2026, 1, 1), windows) == date(2027, 3, 24)
     assert line_appeal_by(PAID_ON, None, date(2027, 1, 15), windows) == date(2027, 1, 15)
     assert line_appeal_by(PAID_ON, None, None, windows) is None
+
+
+async def _filed(harness, practice, notes: tuple[str, str, str], body: str) -> list[dict]:
+    reyes, _, lindqvist = notes
+    uploaded = await post_era(harness, practice.admin, era(reyes, lindqvist, body=body))
+    assert uploaded.status_code == 200, uploaded.text
+    return await _lines(harness, practice, uploaded.json()["ids"][0])
+
+
+async def test_a_medicare_advantage_denial_gets_the_medicare_advantage_window(harness):
+    practice = await practice_with_provider(harness)
+    notes = await three_notes(harness, practice)
+
+    lines = await _filed(harness, practice, notes, BODY.replace(DENIED_CI, DENIED_CI.replace("*CI*", "*16*")))
+    assert [(line["status"], line["appeal_by"]) for line in lines] == [
+        ("downcoded", "2027-03-24"),
+        ("paid_as_billed", None),
+        ("denied", "2027-01-23"),
+        ("unmatched", "2027-05-23"),
+    ]
+
+
+async def test_the_visit_payor_sets_the_plan_type_before_the_payor_named_in_the_file(harness):
+    practice = await practice_with_provider(harness)
+    notes = await three_notes(harness, practice)
+    await add_payer(harness, practice, "Acme Health Plan", "commercial")
+    advantage = await add_payer(harness, practice, "Sunrise Advantage", "medicare_advantage")
+    chosen = await harness.client.put(f"/api/notes/{notes[2]}/payer", headers=practice.admin, json={"payer": advantage})
+    assert chosen.status_code == 200, chosen.text
+
+    lines = await _filed(harness, practice, notes, BODY.replace(DENIED_CI, DENIED_CI.replace("*CI*", "*12*")))
+    assert [(line["status"], line["appeal_by"]) for line in lines][2:] == [
+        ("denied", "2027-01-23"),
+        ("unmatched", "2027-05-23"),
+    ]
+
+
+async def test_a_line_whose_plan_type_is_unknown_gets_the_shortest_window(harness):
+    practice = await practice_with_provider(harness)
+    notes = await three_notes(harness, practice)
+    body = BODY.replace(UNMATCHED_CI, UNMATCHED_CI.replace("*CI*", "*12*"))
+
+    lines = await _filed(harness, practice, notes, body)
+    assert (lines[3]["status"], lines[3]["appeal_by"]) == ("unmatched", "2027-01-23")
+
+    await _save_windows(harness, practice, {"medicaid": 45})
+    after = await _lines(harness, practice, (await _remittance_ids(harness, practice))[0])
+    assert [(line["status"], line["appeal_by"]) for line in after] == [
+        ("downcoded", "2027-03-24"),
+        ("paid_as_billed", None),
+        ("denied", "2027-05-23"),
+        ("unmatched", "2027-01-08"),
+    ]
+    assert await _next_appeal_by(harness, practice) == "2027-01-08"
+    draft = await harness.client.get(f"/api/remittances/lines/{after[3]['id']}/appeal", headers=practice.admin)
+    assert draft.status_code == 200, draft.text
+    assert draft.json()["appeal_by"] == "2027-01-08"
+
+
+async def _remittance_ids(harness, practice) -> list[str]:
+    listing = (await harness.client.get("/api/remittances", headers=practice.admin)).json()
+    return [item["id"] for item in listing["items"]]

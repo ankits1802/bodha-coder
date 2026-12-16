@@ -104,7 +104,8 @@ You can do everything a [coder](#coder), [CDI specialist](#cdi-specialist),
 - In **Insights**, **Usage**: **Time per task** and **Stalls** show how long reviewing, the queue,
   uploading and billing export take for each role, and where people pause. Nothing about patients is
   recorded for these figures.
-- In **Billing**, **Remittances**: set the **Appeal windows** for each plan type.
+- In **Billing**, **Remittances**: set the **Appeal windows** for each plan type. A line whose plan type
+  the file, the visit's payor and the payor list do not give gets the shortest window.
 
 ### Settings, Setup
 
@@ -175,10 +176,11 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   not checked. Coders and compliance see the practice's rules in each audit but cannot change them here.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
-  sign-in, **Read host key**, then **Test connection** and **Save**. Before the first claim file, fill in
-  **Practice details** (legal name, EIN, group NPI, street, city, state, ZIP+4, phone and billing
-  contact), give each payor its payor ID, add a charge for every code you bill, and give each provider an
-  NPI. Billing lists what each claim still needs.
+  sign-in, **Read host key**, then **Test connection** and **Save**. Once saved, **Responses checked**
+  shows when Bodha last looked for clearinghouse responses and, if something went wrong, what it was.
+  Before the first claim file, fill in **Practice details** (legal name, EIN, group NPI, street, city,
+  state, ZIP+4, phone and billing contact), give each payor its payor ID, add a charge for every code you
+  bill, and give each provider an NPI. Billing lists what each claim still needs.
 - **Automatic intake** has two ways for notes to arrive without anyone opening Upload notes:
   - **Email**: **Get an address**, add **Allowed senders** (an address or a whole domain; a public mail
     domain such as gmail.com can only be allowed address by address), and **Send a test**. Every message
@@ -273,7 +275,8 @@ billed chart at its rate when it was read.
 
 ### What admins cannot do
 
-- Reopen a note once it is exported (a claim the clearinghouse rejects comes back and can be reopened).
+- Reopen a note once it is exported or its claim file is sent (a claim the clearinghouse rejects comes back
+  and can be reopened).
 - Void a note while Bodha is reading it.
 - Decide a compliance note they flagged themselves.
 - See another practice without holding a role there (see
@@ -857,7 +860,8 @@ information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or *
 **Upload 835** reads the payor's electronic remittance file. **Files** lists each one; choose a file to
 see its lines and **Show lines**: **All**, **Downcoded**, **Denied** or **Unmatched**. **Draft appeal**
 writes an **Appeal letter** to **Copy** or **Download**, with the **Defense packet**, before the **Appeal
-by** date.
+by** date. A line the payor reverses in a later file loses its **Appeal by** date and has no appeal; the
+reversal itself shows as Other.
 
 What you cannot do: decide findings, approve, reopen, flag or ask the provider (you can read notes and
 comment), assign notes, set the appeal windows, set up the clearinghouse or charges, or open

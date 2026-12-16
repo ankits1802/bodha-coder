@@ -20,6 +20,7 @@ import {
 } from "./connectionModel";
 import { ConnectionIdentityFields } from "./ConnectionIdentityFields";
 import { HostKeyField } from "./HostKeyField";
+import { ResponseCheck } from "./ResponseCheck";
 import { SftpFields } from "./SftpFields";
 import { CLEARINGHOUSE_TEXT } from "./strings";
 
@@ -65,6 +66,7 @@ export function ClearinghouseForm({ view, onSaved, onRemoved }: ClearinghouseFor
             <HostKeyField draft={draft} error={errors.host_key_sha256} onChange={change} />
           </>
         ) : null}
+        {connection ? <ResponseCheck connection={connection} /> : null}
         <div className="flex flex-wrap items-center justify-end gap-3 sm:col-span-2">
           {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
           {connection ? <ClearinghouseActions connection={connection} onRemoved={onRemoved} /> : null}

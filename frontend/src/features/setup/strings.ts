@@ -400,6 +400,7 @@ export const CLEARINGHOUSE_TEXT = {
   saved: "Saved",
   test: "Test connection",
   tested: "Connection works",
+  responsesChecked: "Responses checked",
   remove: "Remove",
   noKey: "SFTP connections are not available on this server yet",
   confirm: { title: "Remove the clearinghouse connection?", action: "Remove", cancel: "Cancel" },

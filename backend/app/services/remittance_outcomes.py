@@ -6,6 +6,7 @@ from typing import Any
 
 from app.codes.adjustment_reasons import CONTRACTUAL, DOWNCODE_REASONS, PATIENT_RESPONSIBILITY
 from app.codes.em import compare_em
+from app.codes.x12_codes import filing_plan_type
 from app.core.errors import Invalid
 from app.services.payers import PLAN_TYPES
 from app.services.remittance_835 import ServicePayment
@@ -17,6 +18,7 @@ __all__ = [
     "DOWNCODED",
     "OTHER",
     "PAID_AS_BILLED",
+    "UNKNOWN_PLAN",
     "UNMATCHED",
     "appeal_deadline",
     "appeal_days",
@@ -34,7 +36,8 @@ OTHER = "matched"
 UNMATCHED = "unmatched"
 APPEALABLE = (DOWNCODED, DENIED)
 DENIED_CLAIM = "4"
-COMMERCIAL = "commercial"
+REVERSAL_CLAIM = "22"
+UNKNOWN_PLAN = "unknown"
 DEFAULT_APPEAL_DAYS: dict[str, int] = {
     "commercial": 180,
     "medicare": 120,
@@ -42,11 +45,12 @@ DEFAULT_APPEAL_DAYS: dict[str, int] = {
     "medicaid": 180,
     "other": 180,
 }
-FILING_PLAN_TYPES = {"MA": "medicare", "MB": "medicare", "MC": "medicaid"}
 MAX_APPEAL_DAYS = 730
 
 
 def line_outcome(line: ServicePayment, claim_status: str) -> str:
+    if claim_status == REVERSAL_CLAIM:
+        return OTHER
     if claim_status == DENIED_CLAIM or _unpaid(line):
         return DENIED
     if line.paid_cents < 0:
@@ -71,8 +75,8 @@ def is_downcode(billed: str | None, paid: str | None) -> bool:
     return compare_em(billed, paid).direction == "lower"
 
 
-def plan_type_for(filing_indicator: str | None, listed: str | None) -> str:
-    return FILING_PLAN_TYPES.get((filing_indicator or "").upper()) or listed or COMMERCIAL
+def plan_type_for(filing_indicator: str | None, *known: str | None) -> str:
+    return filing_plan_type(filing_indicator) or next((plan_type for plan_type in known if plan_type), UNKNOWN_PLAN)
 
 
 def appeal_days(stored: Mapping[str, Any] | None) -> dict[str, int]:
@@ -91,7 +95,7 @@ def validated_appeal_days(values: Mapping[str, int]) -> dict[str, int]:
 
 
 def appeal_deadline(remitted_on: date, plan_type: str, days: Mapping[str, int]) -> date:
-    return remitted_on + timedelta(days=days[plan_type])
+    return remitted_on + timedelta(days=days.get(plan_type) or min(days.values()))
 
 
 def line_appeal_by(

@@ -6,6 +6,7 @@ GS_277 = "GS*HN*OFFALLY*SUB123*20261128*1500*102*X*005010X214~"
 SEGMENT_ERRORS = ["IK3*NM1*16*2010BA*8", "IK4*9*67*1"]
 ACCEPTED_CLAIM = ["STC*A2:20:PR*20261128*WQ*170", "REF*1K*PAYER123"]
 REJECTED_CLAIM = ["STC*A7:562:85*20261128*U*170********Billing provider NPI invalid"]
+REJECTED_PROVIDER = ["TRN*1*0", "STC*A3:562:85*20261128*U"]
 
 
 def ack_999(control: int, *, accepted: bool) -> bytes:
@@ -20,7 +21,9 @@ def ack_999(control: int, *, accepted: bool) -> bytes:
     return _interchange(GS_999, body, "101")
 
 
-def ack_277(batch_ref: str, claims: list[tuple[str, list[str]]]) -> bytes:
+def ack_277(
+    batch_ref: str, claims: list[tuple[str, list[str]]], *, provider: tuple[str, ...] = (), npi: str = "1245319599"
+) -> bytes:
     body = [
         "ST*277*0001*005010X214",
         "BHT*0085*08*T1*20261128*1500*TH",
@@ -33,8 +36,9 @@ def ack_277(batch_ref: str, claims: list[tuple[str, list[str]]]) -> bytes:
         "NM1*41*2*LAKESIDE*****46*SUB123",
         f"TRN*2*{batch_ref}",
         "STC*A1:19:PR*20261128*WQ*170",
-        "HL*3*2*19*1",
-        "NM1*85*2*LAKESIDE*****XX*1245319599",
+        f"HL*3*2*19*{1 if claims else 0}",
+        f"NM1*85*2*LAKESIDE*****XX*{npi}",
+        *provider,
     ]
     for number, (claim_ref, statuses) in enumerate(claims, start=4):
         body += [f"HL*{number}*3*PT", "NM1*QC*1*PATIENT*TEST****MI*X1", f"TRN*2*{claim_ref}", *statuses]

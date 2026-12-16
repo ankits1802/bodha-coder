@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from app.ai.contracts import PatientFacts, ReviewReport
 from app.core.db import SessionFactory
 from app.models import Note
+from tests.api.audit_helpers import project_id
 from tests.builders import marisol_report, patient_named, practice_with_provider, read_next_note, upload_note
 from tests.em_reports import em_at
 from tests.fakes import NOTE_TEXT, text_pdf
@@ -123,6 +124,28 @@ async def test_an_office_visit_on_the_day_of_the_facility_admission_is_named(har
     assert await payer_flags(harness, practice, admitted) == [
         {"rule": "admission_same_day", "severity": "denial", "codes": ["99306"], "others": ["99214"]}
     ]
+    assert await payer_flags(harness, practice, office) == [
+        {"rule": "admission_same_day", "severity": "denial", "codes": ["99214"], "others": ["99306"]}
+    ]
+
+
+async def in_project(note_id: str, project: str | None) -> None:
+    async with SessionFactory() as db:
+        await db.execute(update(Note).where(Note.id == note_id).values(project_id=project))
+        await db.commit()
+
+
+async def test_a_bulk_audit_copy_of_a_chart_is_never_an_earlier_visit_of_regular_work_or_the_reverse(harness):
+    practice = await practice_with_provider(harness)
+    admitted = await nursing_note(harness, practice, "2026-11-12", "99306, I10")
+    office = await nursing_note(harness, practice, "2026-11-12", "99214, I10", place="11", upload_anyway=True)
+    audit = await project_id(harness, practice)
+
+    await in_project(office, audit)
+    assert await payer_flags(harness, practice, admitted) == []
+    assert await payer_flags(harness, practice, office) == []
+
+    await in_project(admitted, audit)
     assert await payer_flags(harness, practice, office) == [
         {"rule": "admission_same_day", "severity": "denial", "codes": ["99214"], "others": ["99306"]}
     ]

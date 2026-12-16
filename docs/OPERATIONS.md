@@ -359,8 +359,12 @@ with it, so the old key stays listed until every SFTP connection has been saved 
 ## Clearinghouse responses not arriving
 
 The worker polls each SFTP connection's response folder every ten minutes and logs only counts and
-error codes: `clearinghouse responses fetched` (`practice`, `files`) and `clearinghouse poll failed`
-(`practice`, `reason`, the error code such as `unavailable` or `invalid`).
+error codes: `clearinghouse responses fetched` (`practice`, `files`), `clearinghouse poll failed`
+(`practice`, `reason`, the error code such as `unavailable` or `invalid`, or the exception class when
+the poll failed unexpectedly), `clearinghouse file unreadable` (`practice`, `reason`, the exception
+class) and `clearinghouse file too large` (`practice`, `files`, `limit_mb`). Each poll also writes its
+outcome on the connection, and Setup → Clearinghouse shows it to the practice as **Responses checked**
+with the time and, after a problem, what it was.
 
 ```
 filter message like /clearinghouse/
@@ -371,7 +375,15 @@ A repeated failure is almost always on the practice's side: a changed password, 
 admin reads and confirms the new one in Setup), a removed folder, or an address allowlist at the
 clearinghouse that lacks the NAT gateways' addresses. Test connection in Setup shows the same message
 the poll meets. Files that are not 999 or 277CA acknowledgments (reports, 835s) are stored and kept as
-`other` or `unreadable` and never fetched again.
+`other` or `unreadable` and never fetched again. A file larger than `MAX_UPLOAD_MB` (40 by default) is
+never fetched and holds nothing up; `clearinghouse file too large` repeats every poll until the
+clearinghouse ages it out. 999 and 277CA files are far smaller, so it is almost always a report or an 835.
+A poll reads at most 100 MB and a session lasts at most two minutes; a larger backlog continues at the next
+poll. A file whose reading fails three times is set aside (the connection shows `1 response file could
+not be read`): the biller can download it from the clearinghouse and add it with **Upload response**.
+Saving the connection again with the same host, port and response folder keeps the cut-off of the first
+connection to them; a new response folder starts its own cut-off a day before the save, so a response
+that arrived there earlier has to be uploaded by hand.
 
 ## Stored files without records
 
@@ -1001,6 +1013,15 @@ cancelled task), run the release again: the indexes already built are kept, and 
 dropped and built again. Its downgrade drops them `CONCURRENTLY`. While it runs: `SELECT relid::regclass, phase,
 blocks_done, blocks_total FROM pg_stat_progress_create_index`. Once it has run, none is invalid: `SELECT
 indexrelid::regclass FROM pg_index WHERE NOT indisvalid` lists nothing.
+
+## Migration 0062: clearinghouse polls
+
+0062 adds `polled_at`, `poll_error` (up to 300 characters) and `read_failures` (JSON, `{}` by default) to
+`clearinghouse_connections`, outside the written-once guard
+([0142](decisions/0142-claims-responses-remittances-and-stripe-order.md)). Each poll records its outcome there, and
+Setup shows it as Responses checked; a response file that fails to read is tried three times and then set aside. It
+runs in one transaction under a 30-second lock timeout, rewrites no row, changes no grant and follows 0061. Its
+downgrade drops the three columns.
 
 ## Load the synthetic gold set and report its accuracy
 

@@ -21,6 +21,7 @@ from app.codes.payer_rules import PayerClaim, PayerFlag, payer_flags, payer_for
 from app.codes.same_day import same_day_flags
 from app.core.deps import Actor
 from app.models import VOIDED, Note, Provider
+from app.services.audit_guard import in_scope
 from app.services.audit_log import record_access
 from app.services.finding import VISIT_KIND, Finding
 from app.services.payers import listed_payer
@@ -78,6 +79,7 @@ async def stay_history(db: AsyncSession, note: Note, *, since: date | None = Non
         .join(Provider, Provider.id == Note.provider_id)
         .where(
             Note.practice_id == note.practice_id,
+            in_scope(note.project_id),
             Note.id != note.id,
             Note.status != VOIDED,
             Note.patient_name.is_not(None),

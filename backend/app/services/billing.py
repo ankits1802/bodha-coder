@@ -57,6 +57,7 @@ EXPORT_COLUMNS = (
 class BillingFilter:
     exported: bool | None = None
     exported_within: tuple[datetime, datetime] | None = None
+    note_ids: tuple[str, ...] | None = None
 
 
 def billing_filter(show: str, zone: ZoneInfo) -> BillingFilter:
@@ -66,9 +67,17 @@ def billing_filter(show: str, zone: ZoneInfo) -> BillingFilter:
 
 
 async def billing_rows(
-    db: AsyncSession, practice_id: str, wanted: BillingFilter, *, offset: int = 0, limit: int = ROW_LIMIT
+    db: AsyncSession,
+    practice_id: str,
+    wanted: BillingFilter,
+    *,
+    offset: int = 0,
+    limit: int = ROW_LIMIT,
+    claiming: bool = False,
 ) -> list[dict[str, Any]]:
     query = _billing_query(practice_id, wanted)
+    if claiming:
+        query = query.with_for_update(of=Note, skip_locked=True)
     rows = (await db.execute(query.offset(offset).limit(limit))).all()
     held = await held_for_confirmation(db, [note.id for note, _, _ in rows])
     return [_row(note, provider, snapshot, held=note.id in held) for note, provider, snapshot in rows]
@@ -97,6 +106,8 @@ def _billing_query(practice_id: str, wanted: BillingFilter) -> Select[Any]:
     if wanted.exported_within is not None:
         start, end = wanted.exported_within
         query = query.where(Note.exported_at >= start, Note.exported_at < end)
+    if wanted.note_ids is not None:
+        query = query.where(Note.id.in_(wanted.note_ids))
     return query
 
 

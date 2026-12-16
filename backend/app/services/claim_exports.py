@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.object_store import ObjectStore, claim_export_key
@@ -23,6 +23,7 @@ from app.services.billing import ROW_LIMIT, BillingFilter, billing_csv, billing_
 from app.services.claim_holds import held_for_confirmation
 from app.services.claim_lines import Claim, add_on_primaries, build_claim, claim_party, claims_csv, claims_json
 from app.services.claim_snapshots import latest_snapshots, snapshot_codes
+from app.services.claim_status import claim_states, is_open
 from app.services.worklists import count_of
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
 EXPORT_PAGE = 50
 AGENT_LENGTH = 300
 HELD = "a visit waiting for the provider to confirm its level cannot be exported"
+WITH_CLEARINGHOUSE = "a visit whose claim is with the clearinghouse cannot be exported"
 FILES = {
     "csv": ("csv", "text/csv", "bodha-claims"),
     "claim_lines_csv": ("csv", "text/csv", "bodha-claim-lines"),
@@ -67,10 +69,11 @@ async def export_csv(
 ) -> ExportedFile:
     if again and not note_ids:
         raise Invalid("choose the visits to download again")
-    listed = await billing_rows(db, actor.practice_id, BillingFilter(exported=again))
-    rows = [row for row in listed if _wanted(row["id"], note_ids)]
+    chosen = BillingFilter(exported=again, note_ids=None if note_ids is None else tuple(note_ids))
+    rows = await billing_rows(db, actor.practice_id, chosen, claiming=not again)
     if not again:
         rows = _unheld(rows, {row["id"] for row in rows if row["held"]}, named=note_ids is not None)
+        rows = await _off_the_clearinghouse(db, rows, named=note_ids is not None)
     if not rows:
         raise Invalid("nothing to export")
     notes = [ExportedNote(row["id"], row["snapshot_id"], row["snapshot_revision"]) for row in rows]
@@ -86,12 +89,13 @@ async def export_csv(
 async def export_claim_lines(
     db: AsyncSession, store: ObjectStore, actor: Actor, note_ids: list[str] | None, *, as_json: bool
 ) -> ExportedFile:
-    query = approved_unexported(actor.practice_id)
+    query = approved_unexported(actor.practice_id).with_for_update(of=Note, skip_locked=True)
     if note_ids is not None:
         query = query.where(Note.id.in_(note_ids))
     found = list((await db.execute(query)).all())
     held = await held_for_confirmation(db, [note.id for note, _ in found])
     rows = _unheld(found, held, named=note_ids is not None, key=lambda row: row[0].id)
+    rows = await _off_the_clearinghouse(db, rows, named=note_ids is not None, key=lambda row: row[0].id)
     if not rows:
         raise Invalid("no approved visits are waiting for export")
     snapshots = await latest_snapshots(db, [note.id for note, _ in rows])
@@ -138,15 +142,18 @@ async def note_exports(db: AsyncSession, note_id: str) -> list[tuple[ClaimExport
     return [(export, item) for export, item in rows.all()]
 
 
-def _wanted(note_id: str, note_ids: list[str] | None) -> bool:
-    return note_ids is None or note_id in note_ids
-
-
-def _unheld(rows: Sequence[Any], held: set[str], *, named: bool, key: Any = None) -> list[Any]:
+def _unheld(rows: Sequence[Any], held: set[str], *, named: bool, key: Any = None, refusal: str = HELD) -> list[Any]:
     identify = key or (lambda row: row["id"])
     if named and any(identify(row) in held for row in rows):
-        raise Conflict(HELD)
+        raise Conflict(refusal)
     return [row for row in rows if identify(row) not in held]
+
+
+async def _off_the_clearinghouse(db: AsyncSession, rows: list[Any], *, named: bool, key: Any = None) -> list[Any]:
+    identify = key or (lambda row: row["id"])
+    states = await claim_states(db, [identify(row) for row in rows], utcnow())
+    sent = {note_id for note_id, state in states.items() if not is_open(state)}
+    return _unheld(rows, sent, named=named, key=key, refusal=WITH_CLEARINGHOUSE)
 
 
 def _snapshot_claim(tables: NcciTables, note: Note, provider: Provider, snapshot: ApprovedClaim | None) -> Claim:
@@ -226,10 +233,15 @@ def approved_unexported(practice_id: str) -> Select[tuple[Note, Provider]]:
     )
 
 
-async def mark_exported(db: AsyncSession, note_ids: list[str]) -> None:
-    stamp = utcnow()
-    for note in (await db.scalars(select(Note).where(Note.id.in_(note_ids)))).all():
-        note.status, note.exported_at = "exported", stamp
+async def mark_exported(db: AsyncSession, note_ids: list[str]) -> list[str]:
+    marked = await db.scalars(
+        update(Note)
+        .where(Note.id.in_(note_ids), Note.status == "approved", Note.exported_at.is_(None))
+        .values(status="exported", exported_at=utcnow())
+        .returning(Note.id)
+        .execution_options(synchronize_session="fetch")
+    )
+    return list(marked.all())
 
 
 def _stamp(moment: datetime) -> str:

@@ -48,7 +48,8 @@ async def test_a_saved_connection_keeps_its_password_sealed_and_never_returns_it
     assert SFTP["password"] not in response.text
     connection = response.json()["connection"]
     assert {key: connection[key] for key in SHOWN} == SHOWN
-    assert set(connection) == {*SHOWN, "id", "saved_at"}
+    assert set(connection) == {*SHOWN, "id", "saved_at", "polled_at", "poll_error"}
+    assert (connection["polled_at"], connection["poll_error"]) == (None, None)
     (row,) = await _rows()
     assert row.secret.startswith("v1:") and SFTP["password"] not in row.secret
     assert Fernet(clearinghouse_key).decrypt(row.secret.removeprefix("v1:").encode()).decode() == SFTP["password"]

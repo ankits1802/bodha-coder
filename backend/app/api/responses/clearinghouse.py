@@ -49,6 +49,8 @@ class ClearinghouseConnectionView(View):
     outbound_folder: str | None
     inbound_folder: str | None
     saved_at: str
+    polled_at: str | None
+    poll_error: str | None
 
 
 class ClearinghouseView(View):
