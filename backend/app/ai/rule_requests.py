@@ -15,10 +15,6 @@ class DraftRequest:
     codes: tuple[str, ...]
     left_out: tuple[str, ...] = ()
 
-    @property
-    def parts(self) -> tuple[str, ...]:
-        return (self.text,) if self.text else ()
-
 
 def draft_request(text: str, project_codes: Sequence[str] | None) -> DraftRequest:
     words = " ".join(text.split())

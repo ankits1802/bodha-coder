@@ -16,12 +16,15 @@ of them out. This record changes 0123 where it says what a project's rules are; 
   apart, and the scope triggers of 0051 would lose their meaning).
 - **Drafted like a project's rules.** `POST /api/practice/rules/draft {text}` runs the same model call, limits,
   ledger and two-minute repeat as a project draft (`rule_drafts.DraftScope`). Its ledger row in `audit_rule_drafts`
-  has `project_id` null, keeps tokens, cost and price snapshot, and is counted wherever drafts are counted. The draft
-  offers the model the codes named in the words only, since a practice has no billed codes of its own.
-- **Approved, edited and removed like a project's rules**, by the same rules: a combination joins two to five rules
-  of the same list that are not removed and not combined themselves, editing returns a rule to proposed, and a part
-  is removed only after its combination. The shared steps live in `services.rule_lifecycle`; the project and the
-  practice each find their own rule and its siblings and lock their own scope.
+  has `project_id` null, keeps tokens, cost and price snapshot, and is counted wherever drafts are counted. A practice
+  has no billed codes of its own, so the model is given none as context; the codes a question names are checked
+  against the catalogue, as in a project.
+- **Questions and missing elements only.** Drafting proposes a yes or no question (`custom`, limited to billed codes
+  or not) or a missing required element (`required_element_absent`), as in a project
+  ([0131](0131-system-wise-checks-and-note-rules.md)). A practice rule is never a combination, so nothing at the
+  practice level joins, remaps or refuses parts.
+- **Approved, edited and removed like a project's rules**: editing returns a rule to proposed. The shared steps live
+  in `services.rule_lifecycle`; the project and the practice each find their own rule and lock their own scope.
 - **Who.** Reading the list (`GET /api/practice/rules`) is for `AUDITORS`, as a project's rules are; drafting,
   approving, editing and removing are for the roles that change practice setup (`ADMINS`). The web shows them in
   Settings, Setup, under the new section **Rules**.
@@ -37,10 +40,8 @@ of them out. This record changes 0123 where it says what a project's rules are; 
   its copies in open projects. Closed projects never change. One idempotent step, `rule_copies`, mirrors a practice
   rule into a project: the copy's status follows the practice rule's (approved, proposed after an edit, removed), and
   its settings follow too. A practice rule that was never approved is never copied.
-- **Combinations.** An approved practice combination is copied with its parts; each part copy mirrors its practice
-  part (often proposed, which flags nothing on its own, as in a project), and the copy's `rule_ids` point at the part
-  copies, never at practice rules. Settings are otherwise copied as they are, whatever the kind; only `all_of` is
-  remapped, so new kinds need no change here.
+- **Settings as they are.** A copy's settings are the practice rule's, whatever the kind, so a new kind needs no
+  change here.
 - **Locks.** A practice change takes `practice-rules:<practice id>` (a transaction advisory lock) before it reads
   its rule, then holds each open project `FOR SHARE` and its copies `FOR UPDATE`. Creating a project takes the same
   lock after inserting the project and before copying, so a project being created and a practice change never miss
@@ -60,14 +61,8 @@ of them out. This record changes 0123 where it says what a project's rules are; 
   practice rule can be checked or unchecked for one audit"), and so does a copy the practice has not approved (409,
   "approve it in Setup first").
 - **A copy is changed in Setup only.** Approving, editing or removing a copy in a project answers 409 ("this rule
-  comes from the practice's rules; change it in Setup, or uncheck it for this audit"). A project's own combination
-  joins only the project's own rules.
-- **Parts of a checked combination.** Unchecking a rule that is part of a checked combination answers 409 ("uncheck
-  the combined rule first"), and checking a combination one of whose parts is unchecked answers 409 ("check them
-  first"). A combination is judged on its parts' settings whether or not they are checked, so the two refusals only
-  keep the checkboxes from saying something the hits do not. A practice approval can still bring a checked
-  combination into a project where a part was unchecked earlier; the project then unchecks the combination if it
-  wants it out.
+  comes from the practice's rules; change it in Setup, or uncheck it for this audit"). A combined rule a project
+  already has from before 0131 joins only the project's own rules, so a copy is never a part.
 - Each choice judges the project's notes again in the request, as a project rule change does (0123).
 
 ## Choice: judging open projects again in the background
@@ -88,11 +83,13 @@ of them out. This record changes 0123 where it says what a project's rules are; 
 
 ## Choice: what the copy leaves to the model checks
 
-Rules are becoming yes/no questions the model answers per note (another change). This work never calls the model:
-the background job runs the code checks only (`reevaluate_project`). `rule_copies.sync_open_projects` returns, for
-each open project it changed, the copies that came into force (`CopyChanges.in_force`); that is where
-`queue_rule_checks(db, project_id, rule_ids)` belongs, behind the person's click once the cost is shown. Until then a
-new question rule's read notes stay unanswered and show "Not checked".
+A question is answered by the model as it reads a note ([0131](0131-system-wise-checks-and-note-rules.md)). This
+work never calls the model: the background job runs `reevaluate_project`, which judges the answers already stored
+and asks nothing. A question copied into an open project is not asked of the notes the project has already read; it
+shows "Not checked" on them until they are answered. `rule_copies.sync_open_projects` returns, for each open project
+it changed, the copies that came into force (`CopyChanges.in_force`). Asking those notes is the paid job
+`rule_answers.queue_rule_checks(db, actor, project_id, rule_ids)`, started only by the person's click once the cost
+is shown; nothing here starts it.
 
 ## What follows
 
@@ -101,5 +98,7 @@ new question rule's read notes stay unanswered and show "Not checked".
   changes.
 - Exclusion depends on `rule_checks` treating status `approved`, and nothing else, as in force. If that changes,
   `excluded` must be revisited with it.
+- 0052 and 0056 ship together, so no practice rule has a kind 0056 retires. 0056 converts project rules only; if
+  0052 were released alone, its practice rules would need the same conversion.
 - HQ Spend and Costly notes still read analyses only, so practice drafts, like project drafts, are in
   `audit_rule_drafts` but not in those figures (0123).

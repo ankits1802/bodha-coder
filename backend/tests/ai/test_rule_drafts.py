@@ -30,14 +30,13 @@ def test_the_whole_request_goes_as_one_text_with_its_spacing_tidied_and_the_proj
     request = draft_request(f"  {SYSTEM_WISE}\n\n{THIN_SENTENCE}  ", ["99214", "99215", "99214"])
 
     assert (request.text, request.codes, request.left_out) == (f"{SYSTEM_WISE} {THIN_SENTENCE}", ("99214", "99215"), ())
-    assert request.parts == (request.text,)
 
 
 def test_a_request_past_the_character_limit_is_cut_there_and_the_rest_named_as_left_out():
     request = draft_request("a" * (MAX_REQUEST_CHARACTERS + 5), None)
 
     assert (len(request.text), request.left_out) == (MAX_REQUEST_CHARACTERS, ("aaaaa",))
-    assert draft_request(" \n ", None).parts == ()
+    assert draft_request(" \n ", None).text == ""
 
 
 def test_a_system_wise_ros_and_exam_request_drafts_two_questions_that_quote_it():
@@ -65,7 +64,6 @@ def test_a_question_keeps_the_billed_codes_it_names_and_words_that_need_outside_
 
     assert [drafted_params(rule)["codes"] for _, rule in outcome.rules] == [[], [], ["99214"]]
     assert outcome.unmapped_words == ((CALLS_SENTENCE, "outside_records"),)
-    assert outcome.unmapped == ((0, "outside_records"),)
 
 
 def test_an_element_rule_names_its_element_and_a_question_its_words_with_spacing_tidied():
@@ -148,7 +146,7 @@ def test_the_record_keeps_what_came_back_the_rules_proposed_and_the_words_left_u
     assert record == {
         "returned": json.loads(returned),
         "proposed": [{"position": 0, **asked(ROS_QUESTION, SYSTEM_WISE)}],
-        "unmapped": [{"part": 0, "text": CALLS_SENTENCE, "reason": "outside_records"}],
+        "unmapped": [{"text": CALLS_SENTENCE, "reason": "outside_records"}],
     }
 
 

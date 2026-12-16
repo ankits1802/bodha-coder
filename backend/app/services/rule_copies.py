@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.codes.project_rules import ALL_OF
 from app.core.db import hold_transaction_lock
 from app.models import new_id
 from app.models.quality import (
@@ -103,32 +101,24 @@ async def _copies(db: AsyncSession, project_id: str) -> Copies:
 
 
 async def _sync(target: _Target, rules: Mapping[str, AuditPracticeRule], rule_ids: list[str]) -> CopyChanges:
-    chosen = [rules[rule_id] for rule_id in dict.fromkeys(rule_ids) if rule_id in rules]
-    for rule in sorted(chosen, key=lambda rule: rule.kind == ALL_OF):
-        if rule.id not in target.copies and rule.status != RULE_APPROVED:
-            continue
-        parts = [rules[part] for part in _part_ids(rule) if part in rules]
-        for each in [*parts, rule]:
-            _mirror_into(target, each)
+    for rule_id in dict.fromkeys(rule_ids):
+        if rule_id in rules:
+            _mirror_into(target, rules[rule_id])
     await target.db.flush()
     return target.changes
 
 
-def _part_ids(rule: AuditPracticeRule) -> list[str]:
-    return list(rule.params.get("rule_ids", [])) if rule.kind == ALL_OF else []
-
-
 def _mirror_into(target: _Target, rule: AuditPracticeRule) -> None:
     copy = target.copies.get(rule.id)
-    if copy is None and rule.status == RULE_REMOVED:
+    if copy is None and rule.status != RULE_APPROVED:
         return
     before = None if copy is None else copy.status
     if copy is None:
         copy = target.copies[rule.id] = _new_copy(target, rule)
         target.db.add(copy)
-    elif not _differs(copy, rule, target.copies):
+    elif not _differs(copy, rule):
         return
-    _mirror(copy, rule, target.copies)
+    _mirror(copy, rule)
     target.changes.changed = True
     if copy.status == RULE_APPROVED and before != RULE_APPROVED:
         target.changes.in_force.append(copy.id)
@@ -149,23 +139,17 @@ def _new_copy(target: _Target, rule: AuditPracticeRule) -> AuditProjectRule:
     )
 
 
-def _differs(copy: AuditProjectRule, rule: AuditPracticeRule, copies: Copies) -> bool:
-    return (copy.params, copy.status) != (_copied_params(rule, copies), _copy_status(copy, rule))
+def _differs(copy: AuditProjectRule, rule: AuditPracticeRule) -> bool:
+    return (copy.params, copy.status) != (dict(rule.params), _copy_status(copy, rule))
 
 
-def _mirror(copy: AuditProjectRule, rule: AuditPracticeRule, copies: Copies) -> None:
-    copy.params, copy.status = _copied_params(rule, copies), _copy_status(copy, rule)
+def _mirror(copy: AuditProjectRule, rule: AuditPracticeRule) -> None:
+    copy.params, copy.status = dict(rule.params), _copy_status(copy, rule)
     copy.edited_by, copy.edited_at = rule.edited_by, rule.edited_at
     in_force = copy.status == RULE_APPROVED
     copy.approved_by, copy.approved_at = (rule.approved_by, rule.approved_at) if in_force else (None, None)
     if copy.status == RULE_REMOVED:
         copy.removed_by, copy.removed_at = rule.removed_by, rule.removed_at
-
-
-def _copied_params(rule: AuditPracticeRule, copies: Copies) -> dict[str, Any]:
-    if rule.kind != ALL_OF:
-        return dict(rule.params)
-    return {**rule.params, "rule_ids": [copies[part].id for part in _part_ids(rule) if part in copies]}
 
 
 def _copy_status(copy: AuditProjectRule, rule: AuditPracticeRule) -> str:

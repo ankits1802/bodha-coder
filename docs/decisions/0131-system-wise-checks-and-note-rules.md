@@ -115,10 +115,6 @@ It selects columns, not entities, so it holds one page in memory. `unchecked_cou
 
 ## What follows
 
-- **The service still uses a shim.** `services/rule_drafts.py` still takes a rule's source from `request.parts` and
-  the unmapped words from `(part, reason)` pairs. Until it reads `drafted.source` and `outcome.unmapped_words`, the
-  shims (`DraftRequest.parts`, `DraftedRule.part`, `DraftOutcome.unmapped`) give the whole request as the source and
-  the unmapped text.
 - **Order in `_keep_read`.** The read's answers must be stored before `evaluate_read_note`, or a read note's questions
   wait for the next recheck.
 - **Edited questions.** Answers are stored by rule id, so an edited question keeps its old answers until its notes are

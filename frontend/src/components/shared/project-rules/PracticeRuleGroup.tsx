@@ -1,8 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { Panel, PanelHeader } from "@/components/ui/Panel";
 import type { ProjectRule } from "@/lib/api/types";
-import { RuleCounts } from "./RuleRow";
+import { RuleChips, RuleCounts } from "./RuleRow";
 import { RULE_TEXT } from "./strings";
 import { ruleTitle } from "./ruleWords";
 
@@ -15,24 +16,32 @@ export function practiceCopies(rules: readonly ProjectRule[]): ProjectRule[] {
 
 interface PracticeRuleRowProps {
   rule: ProjectRule;
+  others: readonly ProjectRule[];
   busy: boolean;
   onChange: (checked: boolean) => void;
 }
 
-function PracticeRuleRow({ rule, busy, onChange }: PracticeRuleRowProps) {
+function PracticeRuleRow({ rule, others, busy, onChange }: PracticeRuleRowProps) {
   const checked = rule.status === "approved";
+  const id = useId();
   return (
-    <li className="flex items-center justify-between gap-3 border-t border-hairline px-4.5 py-3">
-      <label className="flex min-w-0 items-center gap-3">
+    <li className="flex items-start justify-between gap-3 border-t border-hairline px-4.5 py-3">
+      <div className="flex min-w-0 items-start gap-3">
         <input
+          id={id}
           type="checkbox"
-          className="size-4 flex-none accent-label"
+          className="mt-0.5 size-4 flex-none accent-label"
           checked={checked}
           disabled={busy}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span className={checked ? "text-body" : "text-body text-secondary"}>{ruleTitle(rule)}</span>
-      </label>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor={id} className={checked ? "text-body" : "text-body text-secondary"}>
+            {ruleTitle(rule)}
+          </label>
+          <RuleChips rule={rule} others={others} />
+        </div>
+      </div>
       <RuleCounts rule={rule} />
     </li>
   );
@@ -54,6 +63,7 @@ export function PracticeRuleGroup({ rules, busy, onInclude, onExclude }: Practic
           <PracticeRuleRow
             key={rule.id}
             rule={rule}
+            others={rules}
             busy={busy}
             onChange={(checked) => (checked ? onInclude(rule.id) : onExclude(rule.id))}
           />

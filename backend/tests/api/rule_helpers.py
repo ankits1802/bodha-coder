@@ -88,9 +88,15 @@ async def rules_beside(beside: str, rows: Sequence[tuple[str, dict[str, Any]]]) 
 
 
 async def practice_drafted(
-    harness: Harness, practice: Practice, model: FakeModelClient, text: str, *, rules: list[dict[str, Any]]
+    harness: Harness,
+    practice: Practice,
+    model: FakeModelClient,
+    text: str,
+    *,
+    rules: list[dict[str, Any]],
+    unmapped: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    model.answers.append(json.dumps({"rules": rules, "unmapped": []}))
+    model.answers.append(json.dumps({"rules": rules, "unmapped": unmapped or []}))
     answer = await harness.client.post(f"{PRACTICE_RULES}/draft", headers=practice.admin, json={"text": text})
     assert answer.status_code == 200, answer.text
     return answer.json()

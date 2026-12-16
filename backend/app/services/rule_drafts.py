@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.contracts import ModelClient, ModelReply
 from app.ai.errors import ModelError
 from app.ai.rule_drafts import DraftedRule, DraftOutcome, ask_for_rules, drafted_params
-from app.ai.rule_requests import MAX_OFFERED_CODES, DraftRequest, draft_request
-from app.codes.project_rules import ALL_OF, NOT_SENT, checked_params
+from app.ai.rule_requests import MAX_OFFERED_CODES, MAX_REQUEST_CHARACTERS, DraftRequest, draft_request
+from app.codes.project_rules import NOT_SENT, checked_params
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
 from app.core.errors import Invalid, Unavailable
@@ -42,7 +42,6 @@ __all__ = [
     "draft_rules",
 ]
 
-MAX_REQUEST_CHARACTERS = 2000
 NOTHING_TO_DRAFT = "write what Bodha should look for"
 TOO_MANY_CODES = f"name at most {MAX_OFFERED_CODES} billed codes in one request, with the project's own"
 DRAFT_FAILED = "Bodha could not turn this into rules just now; try again"
@@ -104,7 +103,7 @@ async def _draft(
     draft = _ledger(actor, scope, text, (outcome, reply), prices=prices, repeat_of=earlier)
     db.add(draft)
     await db.flush()
-    rules = [] if earlier is not None else _proposed_rules(actor, draft, outcome, request)
+    rules = [] if earlier is not None else _proposed_rules(actor, draft, outcome)
     db.add_all(rules)
     await db.flush()
     action = DRAFTED if scope.project_id else DRAFTED_FOR_PRACTICE
@@ -112,12 +111,12 @@ async def _draft(
     await db.commit()
     if earlier is not None:
         return await _draft_view(db, earlier, request, scope)
-    return {"rules": [rule_view(rule, 0) for rule in rules], "unmapped": _unmapped(outcome.unmapped, request)}
+    return {"rules": [rule_view(rule, 0) for rule in rules], "unmapped": _unmapped(outcome.unmapped_words, request)}
 
 
 def _checked_request(text: str, scope: DraftScope) -> DraftRequest:
     request = draft_request(text, scope.billed_codes)
-    if not request.parts:
+    if not request.text:
         raise Invalid(NOTHING_TO_DRAFT)
     if len(request.codes) > MAX_OFFERED_CODES:
         raise Invalid(TOO_MANY_CODES)
@@ -168,12 +167,12 @@ async def _draft_view(
     rules = await db.scalars(
         select(kind).where(kind.draft_id == draft.id, kind.status != RULE_REMOVED).order_by(kind.created_at, kind.id)
     )
-    said = [(item["part"], item["reason"]) for item in draft.answer.get("unmapped", [])]
+    said = [(item.get("text") or request.text, item["reason"]) for item in draft.answer.get("unmapped", [])]
     return {"rules": [rule_view(rule, 0) for rule in rules.all()], "unmapped": _unmapped(said, request)}
 
 
-def _unmapped(said: Iterable[tuple[int, str]], request: DraftRequest) -> list[dict[str, str]]:
-    named = [{"text": request.parts[part], "reason": reason} for part, reason in said if part < len(request.parts)]
+def _unmapped(said: Iterable[tuple[str, str]], request: DraftRequest) -> list[dict[str, str]]:
+    named = [{"text": words, "reason": reason} for words, reason in said]
     return [*named, *({"text": text, "reason": NOT_SENT} for text in request.left_out)]
 
 
@@ -203,9 +202,7 @@ def _ledger(
     )
 
 
-def _rule(
-    actor: Actor, draft: AuditRuleDraft, drafted: DraftedRule, params: dict[str, Any], request: DraftRequest
-) -> Rule:
+def _rule(actor: Actor, draft: AuditRuleDraft, drafted: DraftedRule) -> Rule:
     scope = {} if draft.project_id is None else {"project_id": draft.project_id}
     kind = AuditPracticeRule if draft.project_id is None else AuditProjectRule
     return kind(
@@ -214,22 +211,12 @@ def _rule(
         **scope,
         draft_id=draft.id,
         kind=drafted.kind,
-        params=checked_params(drafted.kind, params),
-        source=request.parts[drafted.part][:RULE_SOURCE_LENGTH],
+        params=checked_params(drafted.kind, drafted_params(drafted)),
+        source=drafted.source[:RULE_SOURCE_LENGTH],
         status=RULE_PROPOSED,
         created_by=actor.user.id,
     )
 
 
-def _proposed_rules(actor: Actor, draft: AuditRuleDraft, outcome: DraftOutcome, request: DraftRequest) -> list[Rule]:
-    made: dict[int, Rule] = {
-        position: _rule(actor, draft, drafted, drafted_params(drafted), request)
-        for position, drafted in outcome.rules
-        if drafted.kind != ALL_OF
-    }
-    combined = [
-        _rule(actor, draft, drafted, {"rule_ids": [made[part].id for part in dict.fromkeys(drafted.combines)]}, request)
-        for _, drafted in outcome.rules
-        if drafted.kind == ALL_OF
-    ]
-    return [*made.values(), *combined]
+def _proposed_rules(actor: Actor, draft: AuditRuleDraft, outcome: DraftOutcome) -> list[Rule]:
+    return [_rule(actor, draft, drafted) for _, drafted in outcome.rules]

@@ -5,7 +5,6 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.codes.project_rules import ALL_OF
 from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.models import utcnow
@@ -35,9 +34,7 @@ __all__ = [
     "NOT_A_COPY",
     "NOT_IN_FORCE",
     "NO_RULE",
-    "PART_OF_CHECKED",
     "PART_OF_COMBINED",
-    "PARTS_UNCHECKED",
     "PRACTICE_COPY",
     "approve_rule",
     "edit_rule",
@@ -51,8 +48,6 @@ NO_RULE = "rule not found"
 PRACTICE_COPY = "this rule comes from the practice's rules; change it in Setup, or uncheck it for this audit"
 NOT_A_COPY = "only a practice rule can be checked or unchecked for one audit"
 NOT_IN_FORCE = "this practice rule is not approved; approve it in Setup first"
-PART_OF_CHECKED = "this rule is part of a checked combined rule; uncheck the combined rule first"
-PARTS_UNCHECKED = "this combined rule joins unchecked rules; check them first"
 APPROVED, EDITED, REMOVED = "approved project rule", "edited project rule", "removed project rule"
 INCLUDED, EXCLUDED = "checked practice rule in project", "unchecked practice rule in project"
 
@@ -111,8 +106,6 @@ async def remove_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id: 
 async def exclude_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id: str) -> dict[str, Any]:
     project, rule = await _copy_for(db, actor, project_id, rule_id)
     if rule.status == RULE_APPROVED:
-        if combinations_by_part(specs_of(await live_rules(db, project.id)).approved).get(rule.id):
-            raise Conflict(PART_OF_CHECKED)
         rule.status, rule.approved_by, rule.approved_at = RULE_EXCLUDED, None, None
         rule.excluded_by, rule.excluded_at = actor.user.id, utcnow()
         await _changed(db, actor, project, rule, EXCLUDED)
@@ -123,8 +116,6 @@ async def exclude_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id:
 async def include_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id: str) -> dict[str, Any]:
     project, rule = await _copy_for(db, actor, project_id, rule_id)
     if rule.status == RULE_EXCLUDED:
-        if _joins_excluded(rule, await live_rules(db, project.id)):
-            raise Conflict(PARTS_UNCHECKED)
         rule.status, rule.approved_by, rule.approved_at = RULE_APPROVED, actor.user.id, utcnow()
         rule.excluded_by, rule.excluded_at = None, None
         await _changed(db, actor, project, rule, INCLUDED)
@@ -134,11 +125,6 @@ async def include_rule(db: AsyncSession, actor: Actor, project_id: str, rule_id:
 
 def _to_approve(rule: AuditProjectRule, combined: Mapping[str, Sequence[str]]) -> bool:
     return rule.status == RULE_PROPOSED and rule.practice_rule_id is None and rule.id not in combined
-
-
-def _joins_excluded(rule: AuditProjectRule, rules: Sequence[AuditProjectRule]) -> bool:
-    parts = set(rule.params.get("rule_ids", [])) if rule.kind == ALL_OF else set()
-    return any(each.id in parts and each.status == RULE_EXCLUDED for each in rules)
 
 
 async def _changed(db: AsyncSession, actor: Actor, project: AuditProject, rule: AuditProjectRule, action: str) -> None:
