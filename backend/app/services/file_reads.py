@@ -4,13 +4,14 @@ import asyncio
 import logging
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from time import monotonic
+from http import HTTPStatus
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.contracts import ModelClient, ModelReply, ModelRequest
-from app.ai.errors import ModelError
+from app.ai.errors import ModelRefused, ModelRequestRejected, spent_replies
 from app.ai.file_fields import (
     FILE_FIELDS_VERSION,
     FieldLists,
@@ -20,7 +21,8 @@ from app.ai.file_fields import (
     read_file_fields,
     request_key,
 )
-from app.core.config import IN_REQUEST_MODEL_SECONDS, get_settings
+from app.core.config import BACKGROUND_MODEL_SECONDS, get_settings
+from app.core.deadlines import Deadline
 from app.core.model_prices import PriceBook
 from app.models import Note, Practice
 from app.models.file_reads import FILE_READ_MODEL_LENGTH, FileRead
@@ -28,16 +30,30 @@ from app.services.note_files import page_texts
 from app.services.practice_directory import practice_lists
 
 __all__ = [
+    "ANSWERED",
+    "REFUSED",
+    "UNREAD",
     "FieldReader",
+    "FileReading",
     "FileToRead",
+    "ReadOutcome",
     "SentFile",
     "note_answer",
     "read_files",
     "read_unread",
+    "stated_answer",
     "stored_answer",
-    "text_answer",
+    "transcription_answer",
     "unread_digests",
 ]
+
+ReadState = Literal["answered", "refused", "unread"]
+ANSWERED: ReadState = "answered"
+REFUSED: ReadState = "refused"
+UNREAD: ReadState = "unread"
+ACCOUNT_REFUSALS = frozenset(
+    {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND}
+)
 
 logger = logging.getLogger("bodha.file_reads")
 
@@ -46,6 +62,13 @@ logger = logging.getLogger("bodha.file_reads")
 class FieldReader:
     client: ModelClient
     prices: PriceBook
+    model: str
+
+
+@dataclass(frozen=True)
+class FileReading:
+    fields: FieldReader | None
+    deadline: Deadline
 
 
 @dataclass(frozen=True)
@@ -53,6 +76,7 @@ class FileToRead:
     name: str
     sha256: str
     pages: tuple[str, ...]
+    transcribed: bool = False
 
 
 @dataclass(frozen=True)
@@ -63,16 +87,30 @@ class SentFile:
 
 
 @dataclass(frozen=True)
+class ReadOutcome:
+    answer: FileFieldsAnswer | None
+    state: ReadState
+
+    @property
+    def settled(self) -> bool:
+        return self.state != UNREAD
+
+
+@dataclass(frozen=True)
 class _Asked:
     answer: FileFieldsAnswer | None
     replies: tuple[ModelReply, ...]
+    state: ReadState
 
 
 @dataclass(frozen=True)
 class _Gate:
     slots: asyncio.Semaphore
     seconds: float
-    ends_at: float
+    deadline: Deadline
+
+
+NOT_ASKED = _Asked(None, (), UNREAD)
 
 
 async def read_files(
@@ -82,24 +120,25 @@ async def read_files(
     files: Sequence[FileToRead],
     lists: FieldLists,
     *,
-    seconds: float = IN_REQUEST_MODEL_SECONDS,
-) -> list[FileFieldsAnswer | None]:
-    texts = [FileText(file.name, file.pages) for file in files]
+    deadline: Deadline,
+) -> list[ReadOutcome]:
+    if reader is None:
+        return [ReadOutcome(None, UNREAD) for _ in files]
+    texts = [FileText(file.name, file.pages, file.transcribed) for file in files]
     requests = [file_fields_request(text, lists) for text in texts]
-    keys = [(file.sha256, request_key(request)) for file, request in zip(files, requests, strict=True)]
+    keys = [(file.sha256, request_key(request, reader.model)) for file, request in zip(files, requests, strict=True)]
     known = await _cached(db, practice_id, set(keys))
     wanted = {key: index for index, key in enumerate(keys) if key not in known}
-    gate = _gate(seconds)
+    gate = _gate(deadline)
     asked = await asyncio.gather(*(_ask(reader, gate, requests[index], texts[index]) for index in wanted.values()))
     fresh = dict(zip(wanted, asked, strict=True))
-    if reader is not None:
-        for key in wanted:
-            _record(db, reader.prices, (practice_id, key[0], key[1]), fresh[key])
-    return [known[key] if key in known else fresh[key].answer for key in keys]
+    for key in wanted:
+        _record(db, reader.prices, (practice_id, key[0], key[1]), fresh[key])
+    return [ReadOutcome(known[key], ANSWERED) if key in known else _outcome(fresh[key]) for key in keys]
 
 
 async def read_unread(
-    db: AsyncSession, reader: FieldReader | None, practice: Practice, files: Sequence[SentFile]
+    db: AsyncSession, reader: FieldReader | None, practice: Practice, files: Sequence[SentFile], *, deadline: Deadline
 ) -> None:
     if reader is None:
         return
@@ -110,21 +149,17 @@ async def read_unread(
         if file.sha256 in unread
     ]
     if sent:
-        await read_files(db, reader, practice.id, sent, await practice_lists(db, practice))
+        await read_files(db, reader, practice.id, sent, await practice_lists(db, practice), deadline=deadline)
 
 
 async def stored_answer(db: AsyncSession, practice_id: str, file_sha256: str) -> FileFieldsAnswer | None:
-    answer = await db.scalar(
-        select(FileRead.answer)
-        .where(
-            FileRead.practice_id == practice_id,
-            FileRead.file_sha256 == file_sha256,
-            FileRead.answer.is_not(None),
-        )
-        .order_by(FileRead.created_at.desc(), FileRead.id.desc())
-        .limit(1)
-    )
-    return FileFieldsAnswer.model_validate(answer) if answer else None
+    answers = await _kept_answers(db, practice_id, file_sha256)
+    return next((answer for answer in answers if not answer.transcribed), answers[0] if answers else None)
+
+
+async def stated_answer(db: AsyncSession, practice_id: str, file_sha256: str) -> FileFieldsAnswer | None:
+    answers = await _kept_answers(db, practice_id, file_sha256)
+    return next((answer for answer in answers if answer.transcribed), answers[0] if answers else None)
 
 
 async def unread_digests(db: AsyncSession, practice_id: str, digests: Collection[str]) -> set[str]:
@@ -143,19 +178,44 @@ async def unread_digests(db: AsyncSession, practice_id: str, digests: Collection
 async def note_answer(
     db: AsyncSession, reader: FieldReader | None, note: Note, text: str | None
 ) -> FileFieldsAnswer | None:
-    stored = await stored_answer(db, note.practice_id, note.file_sha256)
-    return stored if stored is not None else await text_answer(db, reader, note, text)
+    kept = await stated_answer(db, note.practice_id, note.file_sha256)
+    if kept is not None:
+        return kept
+    return await _read_note_text(db, reader, note, FileToRead(note.file_name, note.file_sha256, (text or "",)))
 
 
-async def text_answer(
-    db: AsyncSession, reader: FieldReader | None, note: Note, text: str | None
+async def transcription_answer(
+    db: AsyncSession, reader: FieldReader | None, note: Note, transcription: str
 ) -> FileFieldsAnswer | None:
-    if reader is None or not (text or "").strip():
+    kept = await stated_answer(db, note.practice_id, note.file_sha256)
+    if kept is not None and kept.transcribed:
+        return kept
+    file = FileToRead(note.file_name, note.file_sha256, (transcription,), transcribed=True)
+    return await _read_note_text(db, reader, note, file)
+
+
+async def _read_note_text(
+    db: AsyncSession, reader: FieldReader | None, note: Note, file: FileToRead
+) -> FileFieldsAnswer | None:
+    if reader is None or not "".join(file.pages).strip():
         return None
     lists = await practice_lists(db, await db.get_one(Practice, note.practice_id))
-    found = FileToRead(note.file_name, note.file_sha256, (text or "",))
-    answers = await read_files(db, reader, note.practice_id, [found], lists)
-    return answers[0]
+    deadline = Deadline.after(BACKGROUND_MODEL_SECONDS)
+    [outcome] = await read_files(db, reader, note.practice_id, [file], lists, deadline=deadline)
+    return outcome.answer
+
+
+async def _kept_answers(db: AsyncSession, practice_id: str, file_sha256: str) -> list[FileFieldsAnswer]:
+    rows = await db.scalars(
+        select(FileRead.answer)
+        .where(
+            FileRead.practice_id == practice_id,
+            FileRead.file_sha256 == file_sha256,
+            FileRead.answer.is_not(None),
+        )
+        .order_by(FileRead.created_at.desc(), FileRead.id.desc())
+    )
+    return [FileFieldsAnswer.model_validate(answer) for answer in rows.all() if answer]
 
 
 async def _cached(
@@ -176,28 +236,50 @@ async def _cached(
     return {(file, request): FileFieldsAnswer.model_validate(answer) for file, request, answer in found}
 
 
-def _gate(seconds: float) -> _Gate:
+def _gate(deadline: Deadline) -> _Gate:
     settings = get_settings()
     slots = asyncio.Semaphore(settings.file_read_concurrency)
-    return _Gate(slots, float(settings.file_read_timeout_seconds), monotonic() + seconds)
+    return _Gate(slots, float(settings.file_read_timeout_seconds), deadline)
 
 
-async def _ask(reader: FieldReader | None, gate: _Gate, request: ModelRequest, text: FileText) -> _Asked:
-    if reader is None:
-        return _Asked(None, ())
+async def _ask(reader: FieldReader, gate: _Gate, request: ModelRequest, text: FileText) -> _Asked:
     async with gate.slots:
-        if monotonic() >= gate.ends_at:
-            return _Asked(None, ())
+        seconds = gate.deadline.capped(gate.seconds)
+        if seconds <= 0:
+            return NOT_ASKED
         try:
-            async with asyncio.timeout(gate.seconds):
+            async with asyncio.timeout(seconds):
                 reply = await reader.client.generate(request.prompt, schema=request.schema, system=request.system)
-        except ModelError as error:
-            logger.warning("a file's fields were not read (%s)", type(error).__name__)
-            return _Asked(None, error.spent)
         except TimeoutError:
-            logger.warning("a file's fields were not read within %g s", gate.seconds)
-            return _Asked(None, ())
-    return _Asked(read_file_fields(reply.text, text), (reply,))
+            logger.warning("a file's fields were not read within %g s; what the call spent is not known", seconds)
+            return NOT_ASKED
+        except Exception as error:
+            return _failed(error)
+    return _answered(reply, text)
+
+
+def _failed(error: Exception) -> _Asked:
+    logger.warning("a file's fields were not read (%s)", type(error).__name__)
+    return _Asked(None, spent_replies(error), _state_after(error))
+
+
+def _state_after(error: Exception) -> ReadState:
+    if isinstance(error, ModelRequestRejected):
+        return UNREAD if error.status in ACCOUNT_REFUSALS else REFUSED
+    return REFUSED if isinstance(error, ModelRefused) else UNREAD
+
+
+def _answered(reply: ModelReply, text: FileText) -> _Asked:
+    try:
+        answer = read_file_fields(reply.text, text)
+    except Exception as error:
+        logger.warning("a file's answer was not read (%s)", type(error).__name__)
+        return _Asked(None, (reply,), UNREAD)
+    return _Asked(answer, (reply,), REFUSED if answer is None else ANSWERED)
+
+
+def _outcome(asked: _Asked) -> ReadOutcome:
+    return ReadOutcome(asked.answer, asked.state)
 
 
 def _record(db: AsyncSession, prices: PriceBook, keys: tuple[str, str, str], asked: _Asked) -> None:

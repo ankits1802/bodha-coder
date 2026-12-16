@@ -13,7 +13,8 @@ from app.adapters.ocr import PageReader
 from app.ai.file_fields import FileFieldsAnswer
 from app.codes.service_dates import service_date_gap
 from app.core.calendar import today_in
-from app.core.config import UPLOAD_REQUEST_FILES
+from app.core.config import UPLOAD_REQUEST_FILES, get_settings
+from app.core.deadlines import Deadline
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.core.plurals import counted
@@ -36,7 +37,7 @@ from app.services.upload_matching import (
     seen_patient,
 )
 
-__all__ = ["PreviewFile", "preview_files"]
+__all__ = ["PreviewFile", "Readers", "preview_files"]
 
 PREVIEWED = "previewed uploads"
 
@@ -68,14 +69,15 @@ class Directory:
     project_id: str | None = None
 
 
+@dataclass(frozen=True)
+class Readers:
+    deadline: Deadline
+    pages: PageReader | None = None
+    fields: FieldReader | None = None
+
+
 async def preview_files(
-    db: AsyncSession,
-    actor: Actor,
-    sent: list[PreviewFile],
-    *,
-    reader: PageReader | None = None,
-    fields: FieldReader | None = None,
-    project_id: str | None = None,
+    db: AsyncSession, actor: Actor, sent: list[PreviewFile], readers: Readers, *, project_id: str | None = None
 ) -> list[dict[str, Any]]:
     if not sent:
         raise Invalid("add at least one note")
@@ -90,7 +92,7 @@ async def preview_files(
         project_id,
     )
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
-    answers = await _read(db, files, directory, reader=reader, fields=fields, practice_id=actor.practice_id)
+    answers = await _read(db, files, directory, readers, practice_id=actor.practice_id)
     pages = [_placement(file, answer, directory) for file, answer in zip(files, answers, strict=True)]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
@@ -105,22 +107,19 @@ async def preview_files(
 
 
 async def _read(
-    db: AsyncSession,
-    files: Sequence[PreviewFile],
-    directory: Directory,
-    *,
-    reader: PageReader | None,
-    fields: FieldReader | None,
-    practice_id: str,
+    db: AsyncSession, files: Sequence[PreviewFile], directory: Directory, readers: Readers, *, practice_id: str
 ) -> list[FileFieldsAnswer | None]:
     texts = [await asyncio.to_thread(readable_page_texts, file.name, file.data) for file in files]
-    scanner = page_scanner(reader)
+    scanning = readers.deadline.sooner_by(get_settings().file_read_timeout_seconds)
+    scanner = page_scanner(readers.pages, deadline=scanning)
     pages = await asyncio.gather(
         *(with_scanned_text(file.data, text, scanner) for file, text in zip(files, texts, strict=True))
     )
     sent = [FileToRead(file.name, file.sha256, read) for file, read in zip(files, pages, strict=True)]
     lists = field_lists(directory.providers, directory.places, directory.payers)
-    return await read_files(db, fields, practice_id, sent, lists)
+    read = await read_files(db, readers.fields, practice_id, sent, lists, deadline=readers.deadline)
+    await db.commit()
+    return [outcome.answer for outcome in read]
 
 
 def _placement(file: PreviewFile, answer: FileFieldsAnswer | None, directory: Directory) -> PageOne:

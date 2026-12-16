@@ -86,14 +86,15 @@ def test_a_prompt_without_a_file_is_refused():
         requested_file("Read the file.")
 
 
-def test_the_request_key_is_the_same_for_the_same_request_and_changes_with_the_file():
-    first = request_key(file_fields_request(FileText(NAME, PAGES), LISTS))
-    again = request_key(file_fields_request(FileText(NAME, PAGES), LISTS))
-    renamed = request_key(file_fields_request(FileText("other.pdf", PAGES), LISTS))
-    fewer_lists = request_key(file_fields_request(FileText(NAME, PAGES), FieldLists()))
+def test_the_request_key_is_the_same_for_the_same_request_and_model_and_changes_with_the_file_or_model():
+    first = request_key(file_fields_request(FileText(NAME, PAGES), LISTS), "gemini-3.8-flash")
+    again = request_key(file_fields_request(FileText(NAME, PAGES), LISTS), "gemini-3.8-flash")
+    renamed = request_key(file_fields_request(FileText("other.pdf", PAGES), LISTS), "gemini-3.8-flash")
+    fewer_lists = request_key(file_fields_request(FileText(NAME, PAGES), FieldLists()), "gemini-3.8-flash")
+    other_model = request_key(file_fields_request(FileText(NAME, PAGES), LISTS), "gemini-3.8-pro")
 
     assert first == again
-    assert len({first, renamed, fewer_lists}) == 3
+    assert len({first, renamed, fewer_lists, other_model}) == 4
     assert len(first) == 64
 
 
@@ -174,3 +175,31 @@ def test_a_found_value_the_model_sends_is_replaced_by_the_check():
 
     assert answer is not None
     assert answer.patient.found == NOT_FOUND
+
+
+def test_an_answer_records_whether_it_was_read_from_a_transcription_whatever_the_model_says():
+    sent = json.dumps({"transcribed": True, "billedCodes": [{"code": "99214", "quote": "CPT coded - 99214"}]})
+
+    from_pages = read_file_fields(sent, FileText(NAME, ("CPT coded - 99214",)))
+    from_transcription = read_file_fields(sent, FileText(NAME, ("CPT coded - 99214",), transcribed=True))
+
+    assert from_pages is not None and from_transcription is not None
+    assert (from_pages.transcribed, from_transcription.transcribed) == (False, True)
+    assert "transcribed" not in json.dumps(file_fields_schema())
+
+
+def test_a_code_is_named_by_the_file_name_only_as_a_whole_word_of_it():
+    longer = "2026-11-24 - QUILL ADA - 992145 - Progress.pdf"
+    answer = located(
+        FileFieldsAnswer.model_validate(
+            {"billedCodes": [{"code": "99214", "quote": "99214"}, {"code": "9921", "quote": "9921"}]}
+        ),
+        FileText(NAME, PAGES),
+    )
+    inside = located(
+        FileFieldsAnswer.model_validate({"billedCodes": [{"code": "99214", "quote": "992145"}]}),
+        FileText(longer, PAGES),
+    )
+
+    assert [(code.code, code.named) for code in answer.billedCodes] == [("99214", True), ("9921", False)]
+    assert (inside.billedCodes[0].found, inside.billedCodes[0].named) == (IN_NAME, False)

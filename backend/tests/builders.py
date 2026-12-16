@@ -10,6 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.file_readers import file_reader_model
 from app.ai.contracts import DiagnosisFinding, ModelClient, PatientFacts, ReviewReport
 from app.core.config import get_settings
 from app.core.db import SessionFactory
@@ -312,7 +313,7 @@ def analysis_deps(
     fields: ModelClient | None = None,
 ) -> AnalysisDeps:
     book = prices if prices is not None else PriceBook(get_settings().model_prices)
-    reader = FieldReader(fields, book) if fields is not None else None
+    reader = FieldReader(fields, book, file_reader_model(get_settings())) if fields is not None else None
     return AnalysisDeps(reviewer, None, harness.store, icd_catalog, book, fields=reader)
 
 

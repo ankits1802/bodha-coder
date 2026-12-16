@@ -26,7 +26,7 @@ from app.services.code_sets import original_codes
 from app.services.coding_conventions import encounter_of
 from app.services.copied_text import is_templated_time
 from app.services.evaluation_scores import evaluation_summary
-from app.services.file_reads import stored_answer
+from app.services.file_reads import stated_answer
 from app.services.findings import suggested_claim
 from app.services.line_agreement import compare_lines, lines_from_expected, lines_of
 from app.services.note_change_history import value_at
@@ -166,7 +166,7 @@ async def _case_inputs(db: AsyncSession, note: Note, store: ObjectStore) -> tupl
         raise CaseUnavailable("this note has no review to repeat")
     texts = current_texts(await note_texts(db, note.id))
     text = _note_text(texts)
-    stated = note_visit_code(await stored_answer(db, note.practice_id, note.file_sha256))
+    stated = note_visit_code(await stated_answer(db, note.practice_id, note.file_sha256))
     billed = with_note_visit_code(await original_codes(db, note.id, "billed"), stated)
     inputs = ReviewInputs(
         sections=frozenset(sections),

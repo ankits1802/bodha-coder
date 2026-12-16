@@ -14,7 +14,7 @@ from app.ai.contracts import ModelRequest
 from app.ai.json_text import parse_json_loose
 from app.ai.prompts.file_fields import FILE_FIELDS_SYSTEM, FILE_FIELDS_TASK, FILE_HEADING
 from app.ai.schema import gemini_schema, without_bounds
-from app.core.quotes import NoteQuotes
+from app.core.quotes import NoteQuotes, folded_words
 
 __all__ = [
     "FILE_FIELDS_VERSION",
@@ -102,6 +102,7 @@ class FileFieldsAnswer(BaseModel):
     patient: PatientAnswer = Field(default_factory=PatientAnswer)
     billedCodes: list[CodeAnswer] = Field(default_factory=list)
     payer: PayerAnswer = Field(default_factory=PayerAnswer)
+    transcribed: SkipJsonSchema[bool] = False
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ class FieldLists:
 class FileText:
     name: str
     pages: tuple[str, ...]
+    transcribed: bool = False
 
 
 def file_fields_schema() -> dict[str, Any]:
@@ -153,9 +155,9 @@ def file_fields_request(file: FileText, lists: FieldLists) -> ModelRequest:
     return ModelRequest(f"{FILE_FIELDS_TASK}\n{FILE_HEADING}\n{body}\n", file_fields_schema(), FILE_FIELDS_SYSTEM)
 
 
-def request_key(request: ModelRequest) -> str:
+def request_key(request: ModelRequest, model: str) -> str:
     digest = hashlib.sha256()
-    for part in (FILE_FIELDS_VERSION, request.system or "", request.prompt):
+    for part in (FILE_FIELDS_VERSION, model, request.system or "", request.prompt):
         digest.update(part.encode())
         digest.update(b"\0")
     return digest.hexdigest()
@@ -198,7 +200,7 @@ def read_file_fields(text: str, file: FileText) -> FileFieldsAnswer | None:
 
 
 def located(answer: FileFieldsAnswer, file: FileText) -> FileFieldsAnswer:
-    pages, name = NoteQuotes("\n".join(file.pages)), NoteQuotes(file.name)
+    pages, name, named = NoteQuotes("\n".join(file.pages)), NoteQuotes(file.name), folded_words(file.name)
 
     def placed[Item: Quoted](item: Item) -> Item:
         return item.model_copy(update={"found": _where(item.quote, pages, name)})
@@ -210,9 +212,11 @@ def located(answer: FileFieldsAnswer, file: FileText) -> FileFieldsAnswer:
             "place": placed(answer.place),
             "patient": placed(answer.patient),
             "billedCodes": [
-                placed(code).model_copy(update={"named": name.contains(code.code)}) for code in answer.billedCodes
+                placed(code).model_copy(update={"named": code.code.strip().casefold() in named})
+                for code in answer.billedCodes
             ],
             "payer": placed(answer.payer),
+            "transcribed": file.transcribed,
         }
     )
 

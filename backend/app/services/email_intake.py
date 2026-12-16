@@ -16,6 +16,7 @@ from app.core.db import exclusive_job
 from app.core.security import same_digest
 from app.models import SENDER_LENGTH, IntakeAddress, IntakeMessage, IntakeSender, IntakeTest, Practice, utcnow
 from app.services.email_intake_files import ACCEPTED, FileOutcome, deliver_attachments
+from app.services.email_intake_retries import MessageReads, read_tries, record_read_later
 from app.services.file_reads import FieldReader
 from app.services.intake import accepts_intake
 from app.services.intake_mail import (
@@ -124,9 +125,12 @@ async def _handle(db: AsyncSession, stores: Sources, key: str, domain: str, now:
     raw = await stores.inbound.get(envelope.raw_key)
     await stores.documents.put(envelope.retained_key, raw, content_type=MESSAGE_TYPE)
     mail = read_mail(raw)
-    for address in await _addresses(db, envelope, domain):
+    later = [
         await _record_once(db, stores, Delivery(envelope, mail, address, now))
-    await stores.inbound.delete([key, envelope.raw_key])
+        for address in await _addresses(db, envelope, domain)
+    ]
+    if not any(later):
+        await stores.inbound.delete([key, envelope.raw_key])
 
 
 async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Sequence[IntakeAddress | None]:
@@ -138,7 +142,7 @@ async def _addresses(db: AsyncSession, envelope: Envelope, domain: str) -> Seque
     return found or [None]
 
 
-async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) -> None:
+async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) -> bool:
     address_id = delivery.address.id if delivery.address else None
     recorded = await db.scalar(
         select(IntakeMessage.id).where(
@@ -147,43 +151,59 @@ async def _record_once(db: AsyncSession, stores: Sources, delivery: Delivery) ->
         )
     )
     if recorded is not None:
-        return
+        return False
+    later = False
     if delivery.address is None:
         db.add(_message(delivery, None, "refused", "unknown_address"))
     else:
-        await _deliver(db, stores, delivery, delivery.address)
+        later = await _deliver(db, stores, delivery, delivery.address)
     await db.commit()
+    return later
 
 
-async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery, address: IntakeAddress) -> None:
+async def _deliver(db: AsyncSession, stores: Sources, delivery: Delivery, address: IntakeAddress) -> bool:
     probe = await _probe(db, address, delivery.mail)
     if probe is not None:
         record = _message(delivery, address.practice_id, "test", None)
         db.add(record)
         await db.flush()
         probe.arrived_at, probe.message_id = utcnow(), record.id
-        return
+        return False
     practice = await db.get_one(Practice, address.practice_id)
     gate = Gate(address.retired_at is None, accepts_intake(practice, delivery.now), await _allowed(db, practice.id))
     refusal = refusal_of(delivery.envelope, delivery.mail, gate)
     if refusal is not None:
         db.add(_message(delivery, practice.id, "refused", refusal))
-        return
-    today = delivery.now.astimezone(zone_named(practice.time_zone)).date()
-    files = await deliver_attachments(
+        return False
+    return await _deliver_files(
+        db, stores, delivery, MessageReads(practice.id, delivery.envelope.message_id, address.id)
+    )
+
+
+async def _deliver_files(db: AsyncSession, stores: Sources, delivery: Delivery, message: MessageReads) -> bool:
+    tries = await read_tries(db, message)
+    if tries.waiting(delivery.now):
+        return True
+    practice = await db.get_one(Practice, message.practice_id)
+    delivered = await deliver_attachments(
         db,
         stores.documents,
         practice,
         delivery.mail.attachments,
-        today=today,
+        today=delivery.now.astimezone(zone_named(practice.time_zone)).date(),
         reader=stores.reader,
         fields=stores.fields,
+        last_try=tries.last_try,
     )
-    accepted = any(file.outcome == ACCEPTED for file in files)
+    if delivered.read_later:
+        record_read_later(db, message, delivery.now, delivered.read_later)
+        return True
+    accepted = any(file.outcome == ACCEPTED for file in delivered.files)
     record = _message(
         delivery, practice.id, "accepted" if accepted else "refused", None if accepted else "files_refused"
     )
-    db.add(_with_files(record, files))
+    db.add(_with_files(record, delivered.files))
+    return False
 
 
 async def _probe(db: AsyncSession, address: IntakeAddress, mail: Mail) -> IntakeTest | None:

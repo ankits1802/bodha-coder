@@ -18,7 +18,7 @@ from app.services.code_sets import (
     latest_codes,
     next_revision,
 )
-from app.services.file_reads import stored_answer
+from app.services.file_reads import stated_answer
 from app.services.upload_matching import note_visit_code
 from app.services.visit_types import follow_billed_codes
 
@@ -114,7 +114,7 @@ async def code_waiting_in_note(db: AsyncSession, note: Note) -> bool:
     if await codes_edited(db, note.id, BILLED):
         return False
     billed = await latest_codes(db, note.id, BILLED)
-    stated = note_visit_code(await stored_answer(db, note.practice_id, note.file_sha256))
+    stated = note_visit_code(await stated_answer(db, note.practice_id, note.file_sha256))
     return with_note_visit_code(billed, stated) != billed
 
 

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import BillingProvider
 from app.adapters.dns_txt import TxtResolver
+from app.adapters.file_readers import file_reader_model
 from app.adapters.google_drive_auth import DriveAuthorizer
 from app.adapters.guarded_http import OutboundHttp
 from app.adapters.messenger import Messenger
@@ -18,7 +19,8 @@ from app.adapters.seal_keys import RecordSigner
 from app.adapters.sftp import FileLink
 from app.adapters.text_models import TextModel
 from app.codes.icd import IcdCatalog
-from app.core.config import get_settings
+from app.core.config import IN_REQUEST_MODEL_SECONDS, get_settings
+from app.core.deadlines import Deadline
 from app.core.deps import Client, PracticeAccess, billing_only_since
 from app.core.errors import NotFound
 from app.core.model_prices import PriceBook
@@ -60,7 +62,12 @@ def text_model(request: Request) -> TextModel:
 
 
 def field_reader(request: Request) -> FieldReader:
-    return FieldReader(request.app.state.file_model, PriceBook(get_settings().model_prices))
+    settings = get_settings()
+    return FieldReader(request.app.state.file_model, PriceBook(settings.model_prices), file_reader_model(settings))
+
+
+def request_deadline() -> Deadline:
+    return Deadline.after(IN_REQUEST_MODEL_SECONDS)
 
 
 def identity_providers(request: Request) -> dict[str, IdentityProvider]:
@@ -120,6 +127,7 @@ Mail = Annotated[Messenger, Depends(messenger)]
 Icd = Annotated[IcdCatalog, Depends(icd)]
 TextModels = Annotated[TextModel, Depends(text_model)]
 Fields = Annotated[FieldReader, Depends(field_reader)]
+RequestDeadline = Annotated[Deadline, Depends(request_deadline)]
 IdentityProviders = Annotated[dict[str, IdentityProvider], Depends(identity_providers)]
 ChosenProvider = Annotated[IdentityProvider, Depends(identity_provider)]
 BillingProviders = Annotated[dict[str, BillingProvider], Depends(billing_providers)]

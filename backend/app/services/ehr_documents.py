@@ -40,7 +40,7 @@ from app.services.ehr_resources import (
     service_day,
 )
 from app.services.held_files import holder_of
-from app.services.intake import arrival_name
+from app.services.intake_inbox import arrival_name
 from app.services.note_files import NoteFile, read_note_file
 from app.services.upload_matching import ProviderRef
 from app.services.uploads import FHIR_SOURCE, OpenBatches, UploadFile, UploadPlan, file_problem, stage_intake_upload
