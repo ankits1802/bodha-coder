@@ -231,8 +231,9 @@ resource "aws_cloudtrail" "this" {
   enable_log_file_validation    = true
 
   event_selector {
-    read_write_type           = "All"
-    include_management_events = true
+    read_write_type                  = "All"
+    include_management_events        = true
+    exclude_management_event_sources = ["kms.amazonaws.com"]
 
     data_resource {
       type   = "AWS::S3::Object"

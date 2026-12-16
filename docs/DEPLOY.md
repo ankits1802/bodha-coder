@@ -742,8 +742,10 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
   `/aws/lambda/bodha-staging-ses-intake`, kept seven years (2557 days); the reference also encrypts them
   with KMS. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
   period (7 to 10 years) and hash-chained.
-- CloudTrail records management events for the account, and data events for the documents bucket, to a
-  separate locked log bucket kept seven years.
+- CloudTrail records management events for the account except KMS calls, and data events for the documents
+  bucket, to a separate locked log bucket kept seven years. KMS calls are left out because the account's
+  other trail, `chartmate-audit`, already records every management event, KMS included; a second copy is
+  billed per event and cost about $32 a month, almost all of it another application's KMS decrypts.
 - Metric filters: `{ $.logger = "bodha.access" && $.status >= 500 }` on the API group and
   `{ $.level = "ERROR" }` on the worker and reader groups.
 - Alarms, all to one SNS topic for the on-call rota (alarm text names metrics, never data):
