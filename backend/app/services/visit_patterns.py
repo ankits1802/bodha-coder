@@ -30,6 +30,7 @@ __all__ = [
     "ShareCount",
     "month_shares",
     "often_seen_view",
+    "patient_count",
     "patient_visits",
     "patients_seen_often",
     "provider_shares",
@@ -99,6 +100,13 @@ def patients_seen_often(visits: Iterable[PatientVisit], *, threshold: int = SEEN
         if len(patient) >= threshold
     ]
     return sorted(found, key=lambda item: (-len(item.visits), item.month, item.patient_name, item.provider_id))
+
+
+def patient_count(seen: Iterable[OftenSeen]) -> int:
+    by_provider: dict[str, list[PatientVisit]] = {}
+    for item in seen:
+        by_provider.setdefault(item.provider_id, []).extend(item.visits)
+    return sum(len(_patients(visits)) for visits in by_provider.values())
 
 
 def share_of(counts: Iterable[ShareCount]) -> CodeShare:

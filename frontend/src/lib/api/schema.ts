@@ -7587,6 +7587,7 @@ export interface components {
             until: string | null;
         };
         ProjectFlags: {
+            patients: number;
             seen_often: components["schemas"]["PatientSeenOften"][];
             share: components["schemas"]["ProjectShare"] | null;
             threshold: number;
@@ -13159,7 +13160,9 @@ export interface operations {
             query?: {
                 practice_id?: string | null;
                 action?: string | null;
+                search?: string | null;
                 offset?: number;
+                limit?: number;
             };
             header?: {
                 authorization?: string | null;

@@ -245,7 +245,7 @@ async def test_a_patient_seen_six_times_in_a_month_is_flagged_with_each_visit(ha
     [patient] = flags["seen_often"]
     assert (patient["patient_name"], patient["month"], patient["visits"]) == ("Reyes Marisol", "2026-10", 6)
     assert [visit["service_date"] for visit in patient["notes"]] == days
-    assert flags["threshold"] == SEEN_OFTEN_VISITS
+    assert (flags["threshold"], flags["patients"]) == (SEEN_OFTEN_VISITS, 1)
 
 
 async def test_a_note_that_cannot_be_read_is_reported_failed_with_its_reason_and_its_uploaded_billed_level(

@@ -9,7 +9,6 @@ import type {
   NewPracticeRequest,
   SignedIn,
   SignInProviders,
-  User,
 } from "./types";
 
 export const FORGOT_PASSWORD_PATH = "/forgot-password";
@@ -71,10 +70,6 @@ export async function logout(): Promise<void> {
 
 export function setPassword(token: string, password: string): Promise<LoginResult> {
   return request<LoginResult>("/api/auth/password", { body: { token, password }, auth: "none" });
-}
-
-export function currentUser(): Promise<User> {
-  return request<User>("/api/auth/me");
 }
 
 export function switchPractice(practiceId: string): Promise<LoginResult> {

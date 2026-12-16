@@ -1,3 +1,6 @@
+import type { VisitLevelPeriod } from "@/lib/api/types";
+import { formatCount } from "@/lib/format";
+
 export const INSIGHTS_TEXT = {
   title: "Insights",
   range: (start: string, end: string) => `${start} – ${end}`,
@@ -78,4 +81,21 @@ export const INSIGHTS_TEXT = {
     loading: "Loading usage",
     empty: "No usage recorded in this period",
   },
+} as const;
+
+export const VISIT_LEVELS_TEXT = {
+  title: "Visit levels by provider",
+  periodLabel: "Period",
+  periods: { month: "Month", quarter: "Quarter" } satisfies Record<VisitLevelPeriod, string>,
+  chosenLabel: { month: "Month", quarter: "Quarter" } satisfies Record<VisitLevelPeriod, string>,
+  quarter: (year: string, number: string) => `Q${number} ${year}`,
+  loading: "Loading visit levels",
+  empty: "No visits read in this period",
+  retry: "Try again",
+  shareTitle: (code: string, period: string) => `${code} share · ${period}`,
+  practice: (share: string) => `Practice ${share}`,
+  noShares: "No subsequent nursing facility visits read in this period",
+  seenOftenTitle: (period: string) => `Patients seen often · ${period}`,
+  threshold: (count: number) => `${formatCount(count)} or more visits by one provider`,
+  noneSeenOften: "No patient seen this often",
 } as const;

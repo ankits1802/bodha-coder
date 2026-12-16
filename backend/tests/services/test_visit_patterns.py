@@ -9,6 +9,7 @@ from app.services.visit_patterns import (
     PatientVisit,
     ShareCount,
     month_shares,
+    patient_count,
     patients_seen_often,
     provider_shares,
     share_of,
@@ -45,6 +46,19 @@ def test_five_visits_or_six_split_across_months_providers_or_birth_dates_are_not
     )
 
     assert patients_seen_often(five + months + providers + births) == []
+
+
+def test_patients_seen_often_count_once_across_months_and_apart_when_their_birth_dates_differ():
+    october = _visits(ORTIZ, "Marisol Reyes", [1, 2, 3, 4, 5, 6], born=BORN)
+    november = _visits(ORTIZ, "REYES Marisol", [3, 4, 5, 6, 7, 8], month=11, born=BORN)
+    first_ada = _visits(ORTIZ, "Ada Okafor", [1, 2, 3, 4, 5, 6], born=BORN)
+    second_ada = _visits(ORTIZ, "Ada Okafor", [11, 12, 13, 14, 15, 16], born=date(1990, 1, 1))
+    elsewhere = _visits(PARK, "Marisol Reyes", [1, 2, 3, 4, 5, 6], born=BORN)
+
+    seen = patients_seen_often(october + november + first_ada + second_ada + elsewhere)
+
+    assert (len(seen), patient_count(seen)) == (5, 4)
+    assert patient_count([]) == 0
 
 
 def test_a_visit_without_a_birth_date_never_joins_two_patients_of_the_same_name_together():

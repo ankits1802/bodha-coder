@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import { Table, Td, Th, Tr } from "@/components/ui/Table";
@@ -7,6 +6,7 @@ import { formatCount } from "@/lib/format";
 import { PLAN_LABELS } from "@/lib/labels";
 import { organizationRenewal } from "../organizationStatus";
 import { billingView } from "../practices/practiceBilling";
+import { Fact } from "../Fact";
 import { HQ_TEXT } from "../strings";
 
 const words = HQ_TEXT.organization.plan;
@@ -19,15 +19,6 @@ const STANDING_TONES: Record<PlanStanding, StatusTone> = {
   ended: "bad",
   managed: "ok",
 };
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-b border-hairline px-4.5 py-3.5 last:border-b-0 sm:flex-row sm:gap-6">
-      <dt className="text-subhead text-secondary sm:w-44 sm:flex-none">{label}</dt>
-      <dd className="m-0 min-w-0">{children}</dd>
-    </div>
-  );
-}
 
 function limitOf(limit: number | null): string | null {
   return limit === null ? null : formatCount(limit);

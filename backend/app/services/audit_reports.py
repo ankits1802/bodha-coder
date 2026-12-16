@@ -23,6 +23,7 @@ from app.services.visit_patterns import (
     SHARE_CODE,
     month_shares,
     often_seen_view,
+    patient_count,
     patient_visits,
     patients_seen_often,
     share_counts,
@@ -149,6 +150,7 @@ async def project_flags(db: AsyncSession, project: AuditProject, provider_name: 
     return {
         "threshold": SEEN_OFTEN_VISITS,
         "seen_often": [often_seen_view(item, names) for item in seen],
+        "patients": patient_count(seen),
         "share": share,
     }
 

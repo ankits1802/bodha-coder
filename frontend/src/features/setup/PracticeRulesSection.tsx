@@ -1,6 +1,6 @@
 "use client";
 
-import { RulesPanel } from "@/components/shared/project-rules/RulesEditor";
+import { RulesPanel } from "@/components/shared/project-rules/RulesPanel";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { usePracticeRules } from "@/components/shared/project-rules/useProjectRules";
 

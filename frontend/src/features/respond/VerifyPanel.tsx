@@ -39,11 +39,6 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
     if (outcome.ok) onVerified(outcome.value.provider_token);
   }
 
-  function typed(value: string): void {
-    setCode(value);
-    if (isSixDigitCode(value) && !verify.pending) void check(value);
-  }
-
   return (
     <div className="flex flex-col gap-5.5">
       <h1 className="m-0 text-center text-title2 font-bold tracking-headline">{RESPOND_TEXT.verifyTitle}</h1>
@@ -65,7 +60,7 @@ export function VerifyPanel({ token, expired, onVerified }: VerifyPanelProps) {
           <p className="m-0 text-center text-body text-secondary">{RESPOND_TEXT.codeSentTo(sentTo)}</p>
           <CodeInput
             value={code}
-            onChange={typed}
+            onChange={setCode}
             label={RESPOND_TEXT.codeLabel}
             digitLabel={RESPOND_TEXT.digitLabel}
             disabled={verify.pending}

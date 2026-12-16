@@ -17,6 +17,7 @@ const PATIENT = { provider_id: "p1", provider_name: "Rena Ortiz", visits: 6, not
 
 const FLAGS: Flags = {
   threshold: 6,
+  patients: 2,
   seen_often: [
     { ...PATIENT, month: "2025-10", patient_name: "Marion Hale" },
     { ...PATIENT, month: "2025-11", patient_name: "Marion Hale" },
@@ -31,9 +32,9 @@ const FLAGS: Flags = {
 };
 
 describe("a project's flags", () => {
-  it("counts a patient seen often in two months once and says the share's standing in words", () => {
+  it("shows the patients the server counts, two of one name told apart, and says the share's standing in words", () => {
     render(<ProjectFlags flags={FLAGS} />);
-    expect(screen.getByRole("button", { name: /Patients seen often/ })).toHaveTextContent("1 patient");
+    expect(screen.getByRole("button", { name: /Patients seen often/ })).toHaveTextContent("2 patients");
     expect(screen.getByRole("button", { name: /99310 share/ })).toHaveTextContent("Above practice · Of this provider's visits · practice 18%");
   });
 

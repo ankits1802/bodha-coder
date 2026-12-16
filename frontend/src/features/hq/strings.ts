@@ -236,7 +236,7 @@ export const HQ_TEXT = {
       title: (name: string) => `Service tier for ${name}`,
       tier: "Tier",
       rate: "Rate per chart in cents",
-      optional: "tier rate when empty",
+      optional: "optional",
       invalidRate: "Whole cents from 0 to 10000",
       cancel: "Cancel",
       save: "Save",

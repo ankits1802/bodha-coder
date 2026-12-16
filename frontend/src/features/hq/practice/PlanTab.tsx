@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ChecksEditor } from "@/components/shared/practice-checks/ChecksEditor";
 import { lockedChecks } from "@/components/shared/practice-checks/checkList";
 import { ServiceUsageGrid } from "@/components/shared/service-tier/ServiceUsageGrid";
@@ -13,18 +12,10 @@ import { PLAN_LABELS } from "@/lib/labels";
 import { organizationHref } from "../organization/organizationTabs";
 import { renewalLine } from "../practiceStatus";
 import { billingView } from "../practices/practiceBilling";
+import { Fact } from "../Fact";
 import { HQ_TEXT } from "../strings";
 
 const words = HQ_TEXT.practice.plan;
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1 border-b border-hairline px-4.5 py-3.5 last:border-b-0 sm:flex-row sm:gap-6">
-      <dt className="text-subhead text-secondary sm:w-44 sm:flex-none">{label}</dt>
-      <dd className="m-0 min-w-0">{children}</dd>
-    </div>
-  );
-}
 
 function Billing({ practice }: { practice: HqPractice }) {
   const view = billingView(practice);

@@ -4,7 +4,7 @@ import type { FilePreview, Provider } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { entryStatus, includedEntries, type References } from "../uploadEntries";
 import { useUploadEntries } from "../useUploadEntries";
-import { CODE_SETS } from "./uploadFixtures";
+import { CODE_SETS, held } from "./uploadFixtures";
 
 vi.mock("@/lib/api/uploads", async (original) => ({ ...(await original<typeof import("@/lib/api/uploads")>()), previewFiles: vi.fn() }));
 
@@ -36,6 +36,23 @@ const READ: FilePreview = {
   payer_confidence: 0,
   payer_confident: false,
 };
+
+function pdfs(count: number): File[] {
+  return Array.from({ length: count }, (_, index) => new File([`%PDF ${index}`], `visit-${index}.pdf`, { type: "application/pdf" }));
+}
+
+function answeredLater(): () => void {
+  const answers = held();
+  vi.mocked(previewFiles).mockImplementation(async (files) => {
+    await answers.wait;
+    return files.map((file) => ({ ...READ, file_name: file.name }));
+  });
+  return answers.release;
+}
+
+function signalsSent(): (AbortSignal | undefined)[] {
+  return vi.mocked(previewFiles).mock.calls.map(([, , signal]) => signal);
+}
 
 beforeEach(() => {
   vi.mocked(previewFiles).mockReset();
@@ -72,5 +89,63 @@ describe("useUploadEntries", () => {
     act(() => result.current.refuse(id, `Visit.pdf: ${OLDER_RULES}`));
 
     expect(result.current.entries.map((entry) => [entryStatus(entry), entry.refusal])).toEqual([["refused", `Visit.pdf: ${OLDER_RULES}`]]);
+  });
+});
+
+describe("page-one reads no longer wanted", () => {
+  it("stop when the upload page goes away, and nothing more is sent", async () => {
+    const release = answeredLater();
+    const { result, unmount } = renderHook(() => useUploadEntries(REFERENCES, MAX_FILE_MB));
+    let adding: Promise<void> = Promise.resolve();
+    act(() => {
+      adding = result.current.addFiles(pdfs(60));
+    });
+    expect(previewFiles).toHaveBeenCalledTimes(2);
+
+    unmount();
+    release();
+    await adding;
+
+    expect(previewFiles).toHaveBeenCalledTimes(2);
+    expect(signalsSent().map((signal) => signal?.aborted)).toEqual([true, true]);
+  });
+
+  it("stop when Upload more starts again", async () => {
+    const release = answeredLater();
+    const { result } = renderHook(() => useUploadEntries(REFERENCES, MAX_FILE_MB));
+    let adding: Promise<void> = Promise.resolve();
+    act(() => {
+      adding = result.current.addFiles(pdfs(60));
+    });
+
+    act(() => result.current.reset());
+    await act(async () => {
+      release();
+      await adding;
+    });
+
+    expect(previewFiles).toHaveBeenCalledTimes(2);
+    expect(signalsSent().map((signal) => signal?.aborted)).toEqual([true, true]);
+    expect(result.current.entries).toEqual([]);
+  });
+
+  it("leave out the file of a row removed before its request went", async () => {
+    const release = answeredLater();
+    const files = pdfs(60);
+    const { result } = renderHook(() => useUploadEntries(REFERENCES, MAX_FILE_MB));
+    let adding: Promise<void> = Promise.resolve();
+    act(() => {
+      adding = result.current.addFiles(files);
+    });
+    const last = result.current.entries.find((entry) => entry.file === files[59]);
+
+    act(() => result.current.remove(last?.id ?? ""));
+    await act(async () => {
+      release();
+      await adding;
+    });
+
+    expect(vi.mocked(previewFiles).mock.calls.map(([sent]) => sent.length)).toEqual([20, 20, 19]);
+    expect(vi.mocked(previewFiles).mock.calls[2]?.[0].map((file) => file.name)).toEqual(files.slice(40, 59).map((file) => file.name));
   });
 });

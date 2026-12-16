@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { mayLeave } from "@/components/shared/leave-guard/leaveGuard";
 import { closeOverlay, openOverlay, useOpenOverlay } from "@/components/shared/overlays";
 import { useShortcuts } from "@/components/shared/shortcuts/useShortcuts";
 import { Button } from "@/components/ui/Button";
@@ -74,6 +75,7 @@ export function SearchPalette() {
   const open = useOpenOverlay() === "search";
   useShortcuts("global", { search: allowed ? () => openOverlay("search") : undefined });
   const openNote = (note: NoteSummary) => {
+    if (!mayLeave()) return;
     closeOverlay();
     router.push(`/notes/${encodeURIComponent(note.id)}`);
   };

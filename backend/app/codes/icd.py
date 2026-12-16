@@ -16,7 +16,7 @@ RELEASES = ("2023", "2023-04", "2024", "2025", "2026", "2027")
 FISCAL_YEAR_START_MONTH = 10
 FISCAL_YEAR_END = (9, 30)
 UPDATE_SEPARATOR = "-"
-_UNDOTTED = re.compile(r"^[A-TV-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$")
+_UNDOTTED = re.compile(r"^[A-Z][0-9][0-9A-Z][0-9A-Z]{0,4}$")
 
 
 class IcdReleaseUnavailable(LookupError):

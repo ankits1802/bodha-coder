@@ -46,7 +46,7 @@ describe("opening the secure link", () => {
     expect(sendProviderCode).not.toHaveBeenCalled();
   });
 
-  it("asks for a code, remembers the device only when ticked and names how many notes wait", async () => {
+  it("asks for a code, remembers the device when ticked after the code and names how many notes wait", async () => {
     const user = userEvent.setup();
     const onVerified = vi.fn();
     vi.mocked(openProviderLink).mockResolvedValue(link({}));
@@ -56,11 +56,13 @@ describe("opening the secure link", () => {
 
     expect(await screen.findByText("Lakeside · 2 visit notes need your answers")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send code" }));
+    await user.click(screen.getByLabelText("Digit 1", { exact: true }));
+    await user.paste("123456");
+    expect(verifyProviderCode).not.toHaveBeenCalled();
     const remember = screen.getByRole("checkbox", { name: "Remember this device for 30 days" });
     expect(remember).not.toBeChecked();
     await user.click(remember);
-    await user.click(screen.getByLabelText("Digit 1", { exact: true }));
-    await user.paste("123456");
+    await user.click(screen.getByRole("button", { name: "Verify" }));
 
     await waitFor(() => expect(onVerified).toHaveBeenCalledWith("provider-token"));
     expect(verifyProviderCode).toHaveBeenCalledWith("link-token", "123456", true);

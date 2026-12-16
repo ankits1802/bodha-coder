@@ -40,7 +40,7 @@ function BillingContent({ linked }: { linked: boolean }) {
   const [sentRound, setSentRound] = useState(0);
   const usage = useUsageTask("billing_export");
   const page = billing.state.status === "success" ? billing.state.data : null;
-  const rows = page ? page.items : null;
+  const listed = page !== null && (page.items.length > 0 || page.offset > 0);
   const clearinghouse = page?.clearinghouse ?? null;
 
   function finished(message: string): void {
@@ -79,12 +79,11 @@ function BillingContent({ linked }: { linked: boolean }) {
         }
       />
       {notice ? <InlineAlert tone="ok">{notice}</InlineAlert> : null}
-      {rows && rows.length > 0 ? null : filter}
+      {page && listed ? <BillingStats billing={page} linked={linked} /> : null}
+      {filter}
       <RemoteView panel state={billing.state} text={REMOTE_TEXT} isEmpty={(data) => data.items.length === 0 && data.offset === 0} onRetry={billing.reload}>
         {(data) => (
           <>
-            <BillingStats billing={data} linked={linked} />
-            {filter}
             <BillingTable rows={data.items} showClaims={data.clearinghouse !== null} onDetails={setDetailsRow} />
             <Pager
               offset={data.offset}

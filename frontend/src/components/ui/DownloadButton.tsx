@@ -14,9 +14,10 @@ interface DownloadButtonProps {
   size?: ButtonSize;
   variant?: ButtonVariant;
   ariaLabel?: string;
+  disabled?: boolean;
 }
 
-export function DownloadButton({ label, fileName, download, size = "md", variant, ariaLabel }: DownloadButtonProps) {
+export function DownloadButton({ label, fileName, download, size = "md", variant, ariaLabel, disabled = false }: DownloadButtonProps) {
   const action = useAction(download);
 
   async function save(): Promise<void> {
@@ -26,7 +27,7 @@ export function DownloadButton({ label, fileName, download, size = "md", variant
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Button size={size} variant={variant} onClick={() => void save()} pending={action.pending} aria-label={ariaLabel}>
+      <Button size={size} variant={variant} onClick={() => void save()} pending={action.pending} disabled={disabled} aria-label={ariaLabel}>
         {label}
       </Button>
       {action.error ? (

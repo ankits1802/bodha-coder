@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CheckMark } from "@/components/ui/CheckMark";
 import { Panel } from "@/components/ui/Panel";
 import { formatCalendarDay, formatDateTime } from "@/lib/format";
 import { RESPOND_TEXT } from "./strings";
@@ -15,9 +16,7 @@ export function SignedPanel({ title, addendumText, serviceDate, answeredAt, acti
   return (
     <Panel role="status" inset="statement" className="flex flex-col items-center gap-2.5 text-center">
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-ok text-white">
-        <svg width="26" height="26" viewBox="0 0 20 20">
-          <polyline points="4.5,10.5 8,14 15.5,6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter" />
-        </svg>
+        <CheckMark size={26} />
       </span>
       <h2 className="mt-1.5 mb-0 font-sans text-title3 font-semibold tracking-headline">{title}</h2>
       <p className="m-0 text-secondary">{addendumText ? RESPOND_TEXT.signedFor(formatCalendarDay(serviceDate, "long")) : RESPOND_TEXT.nothingAdded}</p>

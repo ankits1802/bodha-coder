@@ -21,8 +21,8 @@ export function DropOverlay({ user }: { user: User }) {
   const allowed = canReach(user, "upload");
   const dropped = useEffectEvent((files: File[]) => {
     if (!files.some(isNoteFile)) return;
-    handOffFiles(files);
-    if (pathname !== UPLOAD_PATH) router.push(UPLOAD_PATH);
+    if (handOffFiles(files) || pathname === UPLOAD_PATH) return;
+    router.push(UPLOAD_PATH);
   });
 
   useEffect(() => {

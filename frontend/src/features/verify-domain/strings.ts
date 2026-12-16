@@ -3,5 +3,6 @@ export const VERIFY_DOMAIN_TEXT = {
   title: "Confirm email domain",
   confirm: "Confirm domain",
   loading: "Loading",
+  signIn: "Sign in",
   verified: (domain: string, practice: string) => `${domain} is confirmed for ${practice}`,
 } as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuditFigures } from "@/lib/api/types";
-import { agreement, auditNoteHref, levelCorrectShare, outcomeView, patientCount, projectCodes, revertNote, shareOfRead, timeLeft, toRevert } from "../auditFacts";
+import { agreement, auditNoteHref, levelCorrectShare, outcomeView, projectCodes, revertNote, shareOfRead, timeLeft, toRevert } from "../auditFacts";
 
 const FIGURES: AuditFigures = {
   total: 9840,
@@ -43,16 +43,6 @@ describe("audit facts", () => {
     expect(toRevert(-41.8)).toBe("$41.80");
     expect(toRevert(12)).toBe("—");
     expect(toRevert(null)).toBe("—");
-  });
-
-  it("counts a patient seen often in two months once", () => {
-    const visit = { provider_id: "p1", month: "2025-10", visits: 6, notes: [] };
-    const patients = [
-      { ...visit, patient_name: "Marion Hale" },
-      { ...visit, month: "2025-11", patient_name: "HALE MARION" },
-      { ...visit, patient_name: "Jonah Pike" },
-    ];
-    expect(patientCount(patients)).toBe(2);
   });
 
   it("names each note's status from its outcome, else whether it was read", () => {

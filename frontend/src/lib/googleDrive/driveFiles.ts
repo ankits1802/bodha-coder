@@ -59,25 +59,26 @@ async function requestError(response: Response): Promise<DriveRequestError> {
   return new DriveRequestError(response.status, rateLimited, reasons.includes(EXPORT_LIMIT_REASON));
 }
 
-async function driveGet(url: URL, token: string): Promise<Response> {
+async function driveGet(url: URL, token: string, signal?: AbortSignal): Promise<Response> {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
     credentials: "omit",
     referrerPolicy: "no-referrer",
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw await requestError(response);
   return response;
 }
 
-async function authorizedGet(url: URL, tokens: TokenSource): Promise<Response> {
+async function authorizedGet(url: URL, tokens: TokenSource, signal?: AbortSignal): Promise<Response> {
   const token = await tokens.token();
   try {
-    return await driveGet(url, token);
+    return await driveGet(url, token, signal);
   } catch (error) {
     if (!(error instanceof DriveRequestError) || error.status !== UNAUTHORIZED) throw error;
     tokens.forget(token);
-    return driveGet(url, await tokens.token());
+    return driveGet(url, await tokens.token(), signal);
   }
 }
 
@@ -121,8 +122,8 @@ function listedItem(file: unknown): DriveItem[] {
   return id && name && mimeType ? [{ id, name, mimeType, sizeBytes: sizeOf(fields.size) }] : [];
 }
 
-export async function downloadItem(tokens: TokenSource, item: DriveItem): Promise<ArrayBuffer> {
-  return (await authorizedGet(itemUrl(item), tokens)).arrayBuffer();
+export async function downloadItem(tokens: TokenSource, item: DriveItem, signal?: AbortSignal): Promise<ArrayBuffer> {
+  return (await authorizedGet(itemUrl(item), tokens, signal)).arrayBuffer();
 }
 
 export async function folderPlace(tokens: TokenSource, folderId: string): Promise<DriveFolder> {

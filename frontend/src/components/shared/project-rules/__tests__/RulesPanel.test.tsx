@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { draftProjectRules, getProjectRules } from "@/lib/api/audits";
-import { RulesPanel } from "../RulesEditor";
+import { RulesPanel } from "../RulesPanel";
 import { useProjectRules } from "../useProjectRules";
 import { NO_RULES } from "./ruleFixtures";
 

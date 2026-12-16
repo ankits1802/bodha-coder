@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { FilePreview } from "@/lib/api/types";
 import { previewFiles } from "@/lib/api/uploads";
 import { isNoteFile } from "@/lib/noteFiles";
 import { reportWorking } from "@/lib/session/idle";
-import { previewInChunks, type PageOneOutcome } from "./previewChunks";
+import { previewInChunks, type PageOneOutcome, type ReadPageOne } from "./previewChunks";
 import { withCodeSetGap } from "./uploadCodeSets";
 import { startingEntry, withBatchDefaults } from "./uploadDefaults";
 import { afterPageOne, confirmed, edited, pinnedProvider, placed } from "./uploadEdits";
@@ -51,9 +50,9 @@ export interface ProjectScope {
   providerId: string;
 }
 
-function pageOneOf(project: ProjectScope | null): (files: File[]) => Promise<FilePreview[]> {
-  const projectId = project?.id;
-  return projectId ? (files) => previewFiles(files, projectId) : previewFiles;
+function pageOneOf(project: ProjectScope | null): ReadPageOne {
+  const projectId = project?.id ?? undefined;
+  return (files, signal) => previewFiles(files, projectId, signal);
 }
 
 interface EntryScope {
@@ -81,10 +80,20 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
   const [pinnedTo, setPinnedTo] = useState(project?.providerId ?? null);
   const sequence = useRef(0);
   const scope = useRef<EntryScope>({ references, project });
+  const reads = useRef<AbortController | null>(null);
+  const removed = useRef(new Set<string>());
 
   useEffect(() => {
     scope.current = { references, project };
   });
+
+  useEffect(
+    () => () => {
+      reads.current?.abort();
+      reads.current = null;
+    },
+    [],
+  );
 
   if (project && project.providerId !== pinnedTo) {
     setPinnedTo(project.providerId);
@@ -110,7 +119,9 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     const sendable = added.filter((entry) => entry.pageOne !== "refused").map((entry) => entry.file);
     setEntries((current) => withDuplicates([...current, ...added]));
     if (sendable.length === 0) return;
-    await previewInChunks(sendable, pageOneOf(project), (chunk, outcome) => pageOneRead(ids, chunk, outcome));
+    reads.current ??= new AbortController();
+    const keeps = (file: File) => !removed.current.has(ids.get(file) ?? "");
+    await previewInChunks(sendable, pageOneOf(project), (chunk, outcome) => pageOneRead(ids, chunk, outcome), { signal: reads.current.signal, keeps });
   }
 
   function edit(id: string, change: (entry: UploadEntry) => UploadEntry): void {
@@ -118,8 +129,15 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
   }
 
   function reset(): void {
+    reads.current?.abort();
+    reads.current = null;
     setEntries([]);
     setSkipped([]);
+  }
+
+  function remove(id: string): void {
+    removed.current.add(id);
+    setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id)));
   }
 
   return {
@@ -135,7 +153,7 @@ export function useUploadEntries(references: References, maxFileMb: number, proj
     choosePayerAll: (payerId) => setEntries((current) => current.map((entry) => chosenPayer(entry, payerId))),
     confirm: (id) => edit(id, confirmed),
     confirmAll: () => setEntries(confirmedAll),
-    remove: (id) => setEntries((current) => withDuplicates(current.filter((entry) => entry.id !== id))),
+    remove,
     removeSent: (ids) => setEntries((current) => current.filter((entry) => !ids.has(entry.id))),
     refuse: (id, reason) => edit(id, (entry) => refusedEntry(entry, reason)),
     reset,

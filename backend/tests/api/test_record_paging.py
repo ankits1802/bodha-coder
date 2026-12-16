@@ -80,3 +80,34 @@ async def test_hq_activity_filters_by_practice_and_action_on_the_server(harness)
     full = (await harness.client.get("/api/hq/activity", headers=hq, params=lakeside_page)).json()
     rest = (await harness.client.get("/api/hq/activity", headers=hq, params={**lakeside_page, "offset": 1})).json()
     assert (rest["total"], rest["items"]) == (full["total"], full["items"][1:])
+
+
+async def test_hq_activity_searches_every_page_on_the_server(harness):
+    await create_hq_user()
+    hq = await sign_in(harness.client, "hq@bodha.example.com")
+    lakeside = await new_practice(harness, name="Lakeside", admin_email="admin@lakeside.example.com", hq_headers=hq)
+    await new_practice(harness, name="Harbor", admin_email="admin@harbor.example.com", hq_headers=hq)
+    await harness.client.patch(f"/api/hq/practices/{lakeside}", headers=hq, json={"seats": 12})
+
+    async def activity(**params: str | int) -> dict:
+        response = await harness.client.get("/api/hq/activity", headers=hq, params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    found = await activity(search="LAKESIDE")
+    assert {item["practice_id"] for item in found["items"]} == {lakeside}
+    assert {"practice added", "practice updated"} <= {item["action"] for item in found["items"]}
+    assert found["total"] == len(found["items"])
+
+    first = await activity(search="lakeside", limit=1)
+    second = await activity(search="lakeside", limit=1, offset=1)
+    assert (first["total"], first["page_size"]) == (found["total"], 1)
+    assert first["items"] + second["items"] == found["items"][:2]
+
+    updated = await activity(search="lakeside", action="practice updated")
+    assert [(item["action"], item["practice_id"]) for item in updated["items"]] == [("practice updated", lakeside)]
+    assert (await activity(search="100%"))["total"] == 0
+    assert (await activity(search="   "))["total"] == (await activity())["total"]
+    for refused in ({"search": "x" * 101}, {"limit": 0}, {"limit": 5001}):
+        response = await harness.client.get("/api/hq/activity", headers=hq, params=refused)
+        assert response.status_code == 422, refused
