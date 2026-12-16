@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import delete, exists, func, select, true
+from sqlalchemy import delete, exists, func, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,14 +14,16 @@ from app.codes.project_rules import CUSTOM, RuleSpec, in_code_scope, rule_part_i
 from app.core.deps import Actor
 from app.models import VOIDED, Note, new_id, utcnow
 from app.models.quality import RULE_APPROVED, RULE_REMOVED, AuditProjectRule
-from app.models.rule_answers import CHECK_QUEUED, CHECK_RUNNING, AuditRuleAnswer, AuditRuleCheck
+from app.models.rule_answers import CHECK_QUEUED, CHECK_RUNNING, CHECK_SKIPPED, AuditRuleAnswer, AuditRuleCheck
 from app.services.code_sets import latest_codes_for
 
 __all__ = [
     "ACTIVE_CHECKS",
+    "CLOSED_BEFORE_CHECK",
     "NoteToCheck",
     "answers_for_notes",
     "billed_code_sets",
+    "cancel_queued_checks",
     "forget_answers",
     "notes_to_check",
     "queue_rule_checks",
@@ -35,6 +37,7 @@ __all__ = [
 
 ANSWER_CONSTRAINT = "uq_audit_rule_answers_rule_note"
 ACTIVE_CHECKS = (CHECK_QUEUED, CHECK_RUNNING)
+CLOSED_BEFORE_CHECK = "the project was closed before this note was checked"
 QUESTION = "question"
 CODES = "codes"
 ROWS_PER_INSERT = 1000
@@ -248,3 +251,11 @@ async def queue_rule_checks(db: AsyncSession, actor: Actor, project_id: str, rul
     for start in range(0, len(rows), ROWS_PER_INSERT):
         await db.execute(insert(AuditRuleCheck).values(rows[start : start + ROWS_PER_INSERT]))
     return len(rows)
+
+
+async def cancel_queued_checks(db: AsyncSession, project_id: str) -> None:
+    await db.execute(
+        update(AuditRuleCheck)
+        .where(AuditRuleCheck.project_id == project_id, AuditRuleCheck.status == CHECK_QUEUED)
+        .values(status=CHECK_SKIPPED, finished_at=utcnow(), error=CLOSED_BEFORE_CHECK)
+    )

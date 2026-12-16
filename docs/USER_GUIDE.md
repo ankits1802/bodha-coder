@@ -728,6 +728,7 @@ stay out of the Review queue, Today, the morning email and Insights' figures.
    billed codes counts only the notes billed with one of them. Bodha asks only those notes, one small question set
    per note, after the notes waiting to be read, shows **Checking 312 of 1,240**
    until it is done, and updates each note's flags as its answers come in. The cost is counted in model spend.
+   Closing the project stops the notes still waiting to be checked, and a closed project offers no check.
 3. **Create and read** creates the project once and sends the notes (the form locks while it does); the project
    page opens and fills in as Bodha reads them. If Bodha refuses a file while sending (here or in **Upload more**)
    or leaves files out as billed outside the project's codes, **Upload complete** first shows how many notes are

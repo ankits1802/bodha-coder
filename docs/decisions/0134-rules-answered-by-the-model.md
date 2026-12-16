@@ -78,6 +78,12 @@ patterns over the note text, which the owner's rule forbids.
   check's `refusals` instead; the refusal that would reach `AI_QUOTA_REFUSALS` fails it. It shares the reads' pause; another error retries after `retry_delay` up to
   `AI_MAX_ATTEMPTS`, then `failed`, and the note is offered again by the next estimate. A check left running by a
   stopped worker goes back to the queue with the stale reads (`rule_check_runs.recover_stale_checks`).
+- **Closing a project.** `audit_projects.close_project` ends the project's queued checks as `skipped`, with the reason
+  "the project was closed before this note was checked", in the transaction that closes it
+  (`rule_answers.cancel_queued_checks`; an update of run columns, which the runtime role may make). A check already
+  running is left to its worker: before and after its call it takes the project row `FOR SHARE`
+  (`audit_projects.held_open`), and once the project is closed it asks nothing, or keeps its spend and stores no
+  answer and no hit. A closed project's estimate is no notes, and the Rules page shows no button for it.
 - **Spend.** Model, tokens, `cost_microusd` and the price snapshot are written on the check row, priced as reads
   are. `services.expenditure` counts reads and rule checks together (a `model_calls` union of `analyses` and
   `audit_rule_checks`, dated by `finished_at`) in HQ spend and the 24-hour figures; `analyses` in the report counts

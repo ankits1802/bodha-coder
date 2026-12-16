@@ -24,6 +24,7 @@ from app.models.rule_answers import (
     CHECK_SKIPPED,
     AuditRuleCheck,
 )
+from app.services.audit_projects import held_open
 from app.services.code_sets import latest_codes
 from app.services.job_control import retry_delay
 from app.services.note_source import joined_text
@@ -90,18 +91,27 @@ async def run_check(db: AsyncSession, check: AuditRuleCheck, client: ModelClient
     if not await _still_claimed(db, check.id, claimed_at):
         await db.rollback()
         return
+    await _keep_outcome(db, check, ask, outcome, prices)
+    await db.commit()
+
+
+async def _keep_outcome(
+    db: AsyncSession, check: AuditRuleCheck, ask: CheckAsk, outcome: RuleCheckOutcome, prices: PriceBook
+) -> None:
+    still_open = await held_open(db, check.project_id)
     await hold_rules_lock(db, check.project_id)
     note = await db.get_one(Note, check.note_id, populate_existing=True)
     _record_outcome(check, outcome, prices)
     check.status, check.finished_at = CHECK_SKIPPED, utcnow()
-    if note.status != VOIDED and note.current_analysis_id == ask.analysis_id:
+    if still_open and note.status != VOIDED and note.current_analysis_id == ask.analysis_id:
         await store_check_answers(db, check, ask.inputs.rule_questions, outcome.checks)
         await evaluate_read_note(db, note, ask.text, ask.billed, ask.audit)
         check.status = CHECK_ANSWERED
-    await db.commit()
 
 
 async def _check_inputs(db: AsyncSession, check: AuditRuleCheck) -> CheckAsk | None:
+    if not await held_open(db, check.project_id):
+        return None
     note = await db.get_one(Note, check.note_id)
     if note.status == VOIDED or note.current_analysis_id is None:
         return None

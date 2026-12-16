@@ -12,6 +12,7 @@ from app.ai.prompts.rule_questions import rule_check_overhead
 from app.core.deps import Actor
 from app.core.model_prices import MICROUSD_PER_USD, PriceBook
 from app.models import VOIDED, Note, NoteText
+from app.models.quality import AUDIT_OPEN
 from app.models.rule_answers import CHECK_ANSWERED, AuditRuleCheck
 from app.services.audit_log import record_access
 from app.services.audit_projects import open_project, project_for
@@ -44,6 +45,8 @@ async def check_estimate(
     db: AsyncSession, actor: Actor, project_id: str, prices: PriceBook, model: str
 ) -> dict[str, int | None]:
     project = await project_for(db, actor, project_id)
+    if project.status != AUDIT_OPEN:
+        return {"notes": 0, "cents": 0}
     questions = await rule_questions(db, project.id)
     pending = await notes_to_check(db, project.id, [question.id for question in questions])
     if not pending:
