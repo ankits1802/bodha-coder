@@ -48,6 +48,12 @@ locals {
   intake_host = var.domain_name == "" || var.email_intake_subdomain == "" ? "" : "${var.email_intake_subdomain}.${var.domain_name}"
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_iam_session_context" "current" {
+  arn = data.aws_caller_identity.current.arn
+}
+
 module "network" {
   source = "../../modules/network"
   name   = local.name
@@ -65,6 +71,9 @@ module "data" {
   database_class             = "db.t4g.micro"
   database_backup_days       = 35
   database_password_version  = var.database_password_version
+  runtime_password_version   = var.runtime_password_version
+  phi_isolation              = var.phi_isolation
+  phi_principals             = concat(var.operator_arns, [data.aws_iam_session_context.current.issuer_arn])
   hq_email                   = var.hq_email
   mail_from_address          = var.mail_from_address
   mail_domain                = var.domain_name
@@ -88,7 +97,9 @@ module "app" {
   bucket_arn                = module.data.bucket_arn
   kms_key_arn               = module.data.kms_key_arn
   signing_key_arn           = module.data.signing_key_arn
-  runtime_database          = var.runtime_database
+  database_tls_verify       = var.database_tls_verify
+  edge_https                = var.edge_https
+  database_address          = module.data.database_address
   secret_arns               = module.data.secret_arns
   ses_identity_arns         = module.data.ses_identity_arns
   ses_configuration_set     = module.data.ses_configuration_set
@@ -147,6 +158,7 @@ module "deploy" {
   name                  = local.name
   github_subject_prefix = var.github_subject_prefix
   github_environment    = local.environment
+  github_ref            = "refs/heads/main"
   cluster               = module.app.cluster
   repository_arns       = module.app.repository_arns
   service_arns          = module.app.service_arns

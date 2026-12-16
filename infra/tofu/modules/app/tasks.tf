@@ -27,7 +27,9 @@ locals {
     { name = "GEMINI_BACKEND", value = var.gemini_backend },
     { name = "EMAIL_INTAKE_DOMAIN", value = var.email_intake_domain },
     { name = "EMAIL_INTAKE_BUCKET", value = var.email_intake_bucket },
-  ], var.sms_origination_number == "" ? [] : [{ name = "SNS_ORIGINATION_NUMBER", value = var.sms_origination_number }], local.legal_links, local.billing_environment, [for item in local.mail : item if item.name != "MAIL_OUTBOX_DIR"])
+  ], var.sms_origination_number == "" ? [] : [{ name = "SNS_ORIGINATION_NUMBER", value = var.sms_origination_number }], local.legal_links, local.billing_environment, [for item in local.mail : item if item.name != "MAIL_OUTBOX_DIR"], local.database_tls_environment)
+  database_ca_file         = "/app/rds-global-bundle.pem"
+  database_tls_environment = var.database_tls_verify ? [{ name = "DATABASE_CA_FILE", value = local.database_ca_file }] : []
   error_report_secrets = {
     python = contains(keys(var.secret_arns), "sentry-dsn") ? [{ name = "SENTRY_DSN", valueFrom = var.secret_arns["sentry-dsn"] }] : []
     web    = contains(keys(var.secret_arns), "web-sentry-dsn") ? [{ name = "WEB_SENTRY_DSN", valueFrom = var.secret_arns["web-sentry-dsn"] }] : []
@@ -54,22 +56,20 @@ locals {
     MICROSOFT = { id = var.microsoft_client_id, secret = "microsoft-client-secret" }
     YAHOO     = { id = var.yahoo_client_id, secret = "yahoo-client-secret" }
   }
-  identity_environment = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_ID", value = provider.id } if provider.id != ""]
-  identity_secrets     = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_SECRET", valueFrom = var.secret_arns[provider.secret] } if provider.id != ""]
-  picker_on            = var.google_picker_app_id != ""
-  picker_environment   = local.picker_on ? [{ name = "GOOGLE_PICKER_APP_ID", value = var.google_picker_app_id }] : []
-  drive_environment    = var.google_drive_redirect_uri == "" ? [] : [{ name = "GOOGLE_DRIVE_REDIRECT_URI", value = var.google_drive_redirect_uri }]
-  picker_secrets       = local.picker_on ? [{ name = "GOOGLE_PICKER_API_KEY", valueFrom = var.secret_arns["google-picker-api-key"] }] : []
-  base_secrets = concat([
-    { name = "SECRET_KEY", valueFrom = var.secret_arns["secret-key"] },
-  ], var.gemini_backend == "developer" ? [{ name = "GEMINI_API_KEY", valueFrom = var.secret_arns["gemini-api-key"] }] : [], local.billing_secrets)
+  identity_environment  = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_ID", value = provider.id } if provider.id != ""]
+  identity_secrets      = [for prefix, provider in local.identity_providers : { name = "${prefix}_CLIENT_SECRET", valueFrom = var.secret_arns[provider.secret] } if provider.id != ""]
+  picker_on             = var.google_picker_app_id != ""
+  picker_environment    = local.picker_on ? [{ name = "GOOGLE_PICKER_APP_ID", value = var.google_picker_app_id }] : []
+  drive_environment     = var.google_drive_redirect_uri == "" ? [] : [{ name = "GOOGLE_DRIVE_REDIRECT_URI", value = var.google_drive_redirect_uri }]
+  picker_secrets        = local.picker_on ? [{ name = "GOOGLE_PICKER_API_KEY", valueFrom = var.secret_arns["google-picker-api-key"] }] : []
+  secret_key            = [{ name = "SECRET_KEY", valueFrom = var.secret_arns["secret-key"] }]
+  runtime_database      = [{ name = "DATABASE_URL", valueFrom = var.secret_arns["runtime-database-url"] }]
+  base_secrets          = concat(local.secret_key, var.gemini_backend == "developer" ? [{ name = "GEMINI_API_KEY", valueFrom = var.secret_arns["gemini-api-key"] }] : [], local.billing_secrets)
   clearinghouse_secrets = [{ name = "CLEARINGHOUSE_ENCRYPTION_KEY", valueFrom = var.secret_arns["clearinghouse-encryption-key"] }]
-  shared_secrets = concat([
-    { name = "DATABASE_URL", valueFrom = var.secret_arns[var.runtime_database ? "runtime-database-url" : "database-url"] },
-  ], local.base_secrets, local.error_report_secrets.python)
-  ehr_secrets    = [{ name = "EHR_KEY_ENCRYPTION_KEY", valueFrom = var.secret_arns["ehr-key-encryption-key"] }]
-  drive_secrets  = local.picker_on ? [{ name = "DRIVE_TOKEN_ENCRYPTION_KEY", valueFrom = var.secret_arns["drive-token-encryption-key"] }] : []
-  reads_per_task = 16
+  shared_secrets        = concat(local.runtime_database, local.base_secrets, local.error_report_secrets.python)
+  ehr_secrets           = [{ name = "EHR_KEY_ENCRYPTION_KEY", valueFrom = var.secret_arns["ehr-key-encryption-key"] }]
+  drive_secrets         = local.picker_on ? [{ name = "DRIVE_TOKEN_ENCRYPTION_KEY", valueFrom = var.secret_arns["drive-token-encryption-key"] }] : []
+  reads_per_task        = 16
   reading_roles = {
     worker = { role = "all", pool = local.reads_per_task + 7 }
     reader = { role = "reader", pool = local.reads_per_task }
@@ -84,7 +84,7 @@ locals {
     { name = "DATABASE_URL", valueFrom = var.secret_arns["database-url"] },
     { name = "MIGRATION_DATABASE_URL", valueFrom = var.secret_arns["database-url"] },
     { name = "RUNTIME_DATABASE_PASSWORD", valueFrom = var.secret_arns["runtime-database-password"] },
-  ], local.base_secrets)
+  ], local.secret_key)
   tasks = {
     api = {
       image   = local.api_image
@@ -144,7 +144,7 @@ locals {
       port        = null
       stop        = 30
       environment = local.shared_environment
-      secrets = concat(local.shared_secrets, [
+      secrets = concat(local.runtime_database, local.secret_key, [
         { name = "BOOTSTRAP_HQ_EMAIL", valueFrom = "${var.secret_arns["bootstrap-hq"]}:email::" },
         { name = "BOOTSTRAP_HQ_PASSWORD", valueFrom = "${var.secret_arns["bootstrap-hq"]}:password::" },
       ])
@@ -157,7 +157,7 @@ locals {
       role        = aws_iam_role.plain.arn
       port        = 3000
       stop        = 30
-      environment = [{ name = "BACKEND_URL", value = "http://${aws_lb.this.dns_name}" }, { name = "SITE_URL", value = local.app_url }, { name = "ADMIN_URL", value = var.admin_ready ? "https://${var.admin_host}" : "" }, { name = "APP_ENVIRONMENT", value = var.environment }]
+      environment = [{ name = "BACKEND_URL", value = var.edge_https ? local.app_url : "http://${aws_lb.this.dns_name}" }, { name = "SITE_URL", value = local.app_url }, { name = "ADMIN_URL", value = var.admin_ready ? "https://${var.admin_host}" : "" }, { name = "APP_ENVIRONMENT", value = var.environment }]
       secrets     = local.error_report_secrets.web
     }
   }

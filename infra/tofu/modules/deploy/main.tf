@@ -10,6 +10,10 @@ variable "github_environment" {
   type = string
 }
 
+variable "github_ref" {
+  type = string
+}
+
 variable "cluster" {
   type = string
 }
@@ -62,6 +66,12 @@ data "aws_iam_policy_document" "trust" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values   = ["${var.github_subject_prefix}:environment:${var.github_environment}"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:ref"
+      values   = [var.github_ref]
     }
   }
 }

@@ -13,8 +13,11 @@ procedures are in [OPERATIONS.md](OPERATIONS.md); the load test is in
 
 The API image installs the dependencies pinned in `backend/pyproject.toml` from wheels only (the
 build fails rather than compile), then the app itself, in a build stage; the final stage holds the
-virtual environment, `alembic.ini`, `alembic/` and `docker-entrypoint.sh`, and no compiler or
-source tree. One image serves three roles:
+virtual environment, `alembic.ini`, `alembic/`, `docker-entrypoint.sh` and the RDS certificate authority bundle
+`/app/rds-global-bundle.pem`, and no compiler or source tree. The bundle is fetched at build from
+`https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem` and checked against the SHA-256 pinned in
+`backend/Dockerfile`; when AWS publishes a new bundle the build fails until that checksum is updated from a fresh
+download. One image serves three roles:
 
 | Command | Runs |
 |---|---|
@@ -184,18 +187,19 @@ database, load balancer, repositories and secrets ([0025](decisions/0025-staging
 
 | Part | Built today | Reference, below |
 |---|---|---|
-| Front door | CloudFront for `www.bodhaai.co` and `admin.bodhaai.co` (one ACM certificate, TLS 1.2 or later, HTTP/2 and 3), reaching an internal load balancer on port 80 through a VPC origin; `/_next/static/*` cached, every other path uncached with all viewer headers forwarded; `/api/*` to `api`, the rest to `web` | public load balancer with HTTPS and AWS WAF |
+| Front door | CloudFront for `www.bodhaai.co` and `admin.bodhaai.co` (one ACM certificate, TLS 1.2 or later, HTTP/2 and 3), reaching an internal load balancer through a VPC origin, on port 80 until `edge_https = true` and then over HTTPS on port 443 with the same certificate, which matches the viewer's `Host` header forwarded on every path ([infra/tofu/README.md](../infra/tofu/README.md#https-to-the-load-balancer)); `/_next/static/*` cached, every other path uncached; `/api/*` to `api`, the rest to `web`; a response headers policy adds `Strict-Transport-Security: max-age=31536000; includeSubDomains` to every response, `/api/*` included (the web server sends the same header itself) | public load balancer with HTTPS and AWS WAF |
 | Network | two zones; tasks in public subnets with public IPs, inbound only from the load balancer; load balancer and database in private subnets; an S3 gateway endpoint; no NAT gateway, so outbound addresses change with each task | three zones, tasks in private subnets behind a NAT gateway per zone, interface endpoints |
-| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api`, `web` and `worker` one task each on on-demand Fargate (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts the reader on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
+| Compute | cluster `bodha-staging`, services `api`, `worker`, `reader`, `web`; `api`, `web` and `worker` one task each on on-demand Fargate (`desired_counts`), `reader` 0 to `reader_max` (1) tasks on Fargate Spot, following the queue (`spot_reading = false` puts the reader on on-demand); `api` 0.25 vCPU and 1 GB, `web` 0.25 vCPU and 512 MB, `worker` and `reader` 0.5 vCPU and 2 GB with `AI_WORKERS=16` each; `reader` is the worker image and command with `WORKER_ROLE=reader`, reading only ([0111](decisions/0111-parallel-reading.md)); `worker` and `reader` deploy stop-first, `api` and `web` start the new task first; `web` reaches the API through the load balancer over HTTP until `edge_https = true`, then at the public `https://www.bodhaai.co` through CloudFront (`BACKEND_URL`); Container Insights off; only the reader scales (Reader autoscaling, below) | the sizes and autoscaling below, Service Connect |
 | Database | RDS PostgreSQL 17 `db.t4g.micro`, single zone, gp3 20 GB growing to 200 GB, backups kept 35 days, TLS forced, query values kept out of the logs, deletion protection | Multi-AZ `db.m7g.large` |
-| Database roles | `bodha_app` is the master user, owns the schema and migrates; `api` and `worker` connect as `bodha_runtime` once `runtime_database = true` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)), and as `bodha_app` until then | a separate master user; `bodha_runtime` always |
+| Database roles | `bodha_app` is the master user, owns the schema and migrates; `api`, `worker`, `reader` and `bootstrap` always connect as `bodha_runtime` ([infra/tofu/README.md](../infra/tofu/README.md#runtime-database-role)) | a separate master user; `bodha_runtime` always |
 | Task roles | `api` and `worker` share one role: the documents bucket, the inbound mail objects, the data key, the signing key, SES sending, `textract:DetectDocumentText` for scanned pages ([0096](decisions/0096-highlights-on-scanned-pdfs.md)) and, once texts are on, `sns:Publish`; `migrate`, `bootstrap` and `web` run with a role that may do nothing | one role per service, below |
+| PHI isolation | while `phi_isolation = true`, the data and signing keys, the documents bucket and every generated secret refuse their data actions (decrypt, encrypt, generate data keys, grants, sign; get, put and delete objects; read or change a secret value) to any principal of this account that is not a Bodha role, the operator or a service-linked role; AWS services acting themselves are not affected, and no policy-changing action is ever refused ([infra/tofu/README.md](../infra/tofu/README.md#phi-isolation)). The operator's edge policy may update or delete CloudFront, SES, ACM and AWS Backup resources only when they carry `Project = bodha-coder` | the same, in an account of its own |
 | Model | the Gemini Developer API (`GEMINI_BACKEND=developer`, secret `gemini-api-key`); the `gemini_backend` variable accepts only `developer` until Vertex AI credentials are wired | Vertex AI (Agreements, below) |
 | Records | documents bucket `bodha-staging-documents-<account>` with versioning and Object Lock (governance, 2557 days); monthly database snapshots in the `bodha-staging-records` vault, locked to 2557 days; a CloudTrail trail with S3 data events into its own Object Lock bucket; log groups kept 2557 days | the same, plus a copy in a separate backup account |
 | Email | SES domain identity `bodhaai.co` (Easy DKIM, MAIL FROM `mail.bodhaai.co`), sender `no-reply@bodhaai.co`; email intake on `intake.bodhaai.co` ([infra/tofu/README.md](../infra/tofu/README.md#email-intake)) | the same |
 | Texts | off (`SMS_TRANSPORT=outbox`) until `sms_origination_number` is set | SNS with a registered number |
 | Watching | a Route 53 HTTPS health check of `/api/health/ready` from three regions; alarms to one SNS topic that emails `alert_email`: API 5xx above 10 in five minutes, unhealthy targets per target group, worker metrics missing, queue stuck (queued with nothing running), database CPU above 80%, connections above 80% of `database_max_connections` and free storage under 4 GiB, site down; a CloudWatch dashboard; a monthly budget with alerts at 80% and 100% | the alarm table below |
-| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP once every CI job passed on the same commit in the public repository, through the `bodha-staging-deploy` role (GitHub OIDC, the `production` environment) | Releases, below |
+| Releases | `deploy.yml` on every push to `main` of CHARTMATE-APP once every CI job passed on the same commit in the public repository, through the `bodha-staging-deploy` role (GitHub OIDC, trusted only for the `production` environment on `refs/heads/main`) | Releases, below |
 
 ### Agreements
 
@@ -269,8 +273,11 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 - Deployments: rolling with minimum healthy 100% and maximum 200% for `api` and `web`; `worker` and
   `reader` stop the old task before starting the new one (minimum 0%, maximum 100%), which bounds the database
   connections during a release; the deployment circuit breaker with rollback on all four.
-- ECS Exec stays off for `api`, `worker` and `reader` in production; turn it on only for a recorded
-  break-glass session, with session logging to an encrypted log group.
+- ECS Exec stays off for `api`, `worker` and `reader` in production. The `bodha-staging-break-glass` task
+  definition (OpenTofu, `modules/app/break_glass.tf`) is the only one run with it, under its own role that may only
+  open exec channels and write its session log. The cluster logs every exec session in full (`OVERRIDE`) to
+  `/bodha-staging/break-glass`, encrypted with the data key and kept 2557 days; the output holds PHI, so that group is
+  treated as PHI. The deploy role can neither run that family nor pass its role.
 - The execution role pulls from ECR, writes the log groups, and reads exactly the secrets its task
   definition references (with `kms:Decrypt` on the secrets key).
 
@@ -280,6 +287,7 @@ One cluster with Container Insights on (scaling uses its `RunningTaskCount`).
 | `worker` | the same S3 and KMS actions, `ses:SendEmail`, `sns:Publish`, `textract:DetectDocumentText` (on `*`; the action takes no resource) |
 | `migrate` | nothing beyond the database |
 | `web` | nothing |
+| `break-glass` | the four `ssmmessages` channel actions ECS Exec needs, and writing its own session log group |
 
 ### Configuration
 
@@ -290,6 +298,7 @@ The `reader` task takes the worker's settings and secrets, with `WORKER_ROLE=rea
 | `DATABASE_URL` (`postgresql+asyncpg://bodha_runtime:…@<endpoint>:5432/bodha?ssl=require`, the runtime role) | yes | yes | | secret |
 | `MIGRATION_DATABASE_URL` (`postgresql+asyncpg://bodha_app:…@<endpoint>:5432/bodha?ssl=require`, the schema owner; `DATABASE_URL` is used when unset) | | | yes | secret |
 | `RUNTIME_DATABASE_PASSWORD` (the `bodha_runtime` password; read only by migration 0015, which creates or updates the role) | | | yes | secret |
+| `DATABASE_CA_FILE` (the RDS bundle in the image, `/app/rds-global-bundle.pem`; set on every API-image task while `database_tls_verify = true`) | yes | yes | yes | plain |
 | `APP_VERSION` (the image tag, recorded on every analysis) | yes | yes | | plain |
 | `RETENTION_DAYS` (optional; days a closed practice's records are kept before HQ may purge them, and the floor of the access-log purge; default and minimum 2557) | yes | yes | | plain |
 | `SECRET_KEY` | yes | yes | yes | secret |
@@ -336,8 +345,10 @@ task role needs `kms:Sign`, `kms:Verify` and `kms:GetPublicKey` on that key and 
 bucket's default SSE-KMS key applies. The default `AES256` would store objects under SSE-S3 instead,
 and `aws:kms` without a key id would use the AWS managed key rather than the bucket's key. No
 `S3_ENDPOINT_URL`, `AWS_ENDPOINT_URL` or access keys on AWS: the task role supplies credentials.
-`ssl=require` encrypts the database connection; verifying the server certificate needs the RDS CA
-bundle in the image.
+`ssl=require` in the database URLs encrypts the connection. With `DATABASE_CA_FILE` set, the engine, the
+migrations and `app.scripts.runtime_password` also check the server's certificate against that bundle and its name
+against the endpoint (verify-full), whatever the URL says; a missing file stops the task at start. Blank, the URL
+alone decides, so the secrets need no change ([0147](decisions/0147-infrastructure-fixes-of-17-december.md)).
 
 ### Model prices
 
@@ -660,6 +671,11 @@ each charge; Bodha sends no invoice of its own yet.
   `jit=0`, RDS's `postgres17` default, set explicitly: compiling a plan cost seconds per call on the bulk audit lists
   in CI's database and saves nothing on queries this size ([0133](decisions/0133-ten-thousand-notes-and-idle-cost.md)).
   A dynamic parameter, applied without a restart.
+  `log_connections=1`, `log_disconnections=1` and `shared_preload_libraries=pg_stat_statements,pgaudit` wait for the
+  next reboot (`pending-reboot`). pgaudit logs nothing by default; only `bodha_breakglass`, the role a person uses in
+  a break-glass session, is set to `pgaudit.log = 'all'` (OPERATIONS, Break-glass SQL). The `postgresql` log is
+  exported to `/aws/rds/instance/bodha-staging/postgresql`, encrypted with the data key and kept 2557 days; it holds
+  what people typed in those sessions, so it is treated as PHI.
 - Connections ([0111](decisions/0111-parallel-reading.md)): each API process holds up to 15 (the default pool,
   5 and 10 overflow). A reader holds up to `AI_WORKERS`, and the worker `AI_WORKERS` plus 7 for its jobs: two shared
   job slots of two connections, and evaluation, queue metrics and stale read recovery with one each. No read holds one while the model reads. Production's `db.t4g.micro` has about 80
@@ -731,8 +747,8 @@ generated ones are written once during apply and never appear in a plan or the s
 
 | Secret | Holds | Read by |
 |---|---|---|
-| `database-url` | `bodha_app`, the schema owner (generated) | migrate as `DATABASE_URL` and `MIGRATION_DATABASE_URL`; api, worker and bootstrap until `runtime_database = true` |
-| `runtime-database-url` | `bodha_runtime` (generated) | api, worker and bootstrap as `DATABASE_URL` once `runtime_database = true` |
+| `database-url` | `bodha_app`, the schema owner (generated) | migrate only, as `DATABASE_URL` and `MIGRATION_DATABASE_URL` |
+| `runtime-database-url` | `bodha_runtime` (generated) | api, worker, reader and bootstrap as `DATABASE_URL` |
 | `runtime-database-password` | the `bodha_runtime` password (generated) | migrate, as `RUNTIME_DATABASE_PASSWORD` |
 | `secret-key` | `SECRET_KEY` (generated) | api, worker, migrate, bootstrap |
 | `mfa-encryption-key` | `MFA_ENCRYPTION_KEY` (generated) | api |
@@ -740,10 +756,11 @@ generated ones are written once during apply and never appear in a plan or the s
 | `ehr-key-encryption-key` | `EHR_KEY_ENCRYPTION_KEY` (generated) | api, worker |
 | `drive-token-encryption-key` | `DRIVE_TOKEN_ENCRYPTION_KEY` (generated) | api, once `google_picker_app_id` is set |
 | `google-client-secret`, `microsoft-client-secret`, `yahoo-client-secret` | each sign-in service's client secret (put by hand) | api, once that service's client id is set |
-| `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, migrate, bootstrap |
-| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, migrate, bootstrap: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
-| `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and bootstrap as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
+| `gemini-api-key` | `GEMINI_API_KEY` (put by hand) | api, worker, reader |
+| `stripe-secret-key`, `stripe-webhook-secret`, `paypal-client-secret` | the processors' secrets (put by hand, [infra/tofu/README.md](../infra/tofu/README.md#billing)) | api, worker, reader: the Stripe pair once `billing.stripe` is true, the PayPal secret once `paypal_client_id` is set |
+| `sentry-dsn`, `web-sentry-dsn` | only while `sentry_dsn` or `web_sentry_dsn` is set | api, worker and reader as `SENTRY_DSN`; web as `WEB_SENTRY_DSN` |
 | `bootstrap-hq` | the first HQ account's email and generated password | the bootstrap task |
+| `break-glass-database-password` | the `bodha_breakglass` password (generated) | the break-glass task as `PGPASSWORD`; set on the role once with `\password` (OPERATIONS, Break-glass SQL, once) |
 
 The reference design adds `google-credentials` (the Vertex AI service account, read by the worker as
 `GOOGLE_CREDENTIALS_JSON`), which OpenTofu does not create yet.
@@ -764,7 +781,9 @@ Fargate tasks do not have, so it needs a credential supplier the adapter does no
 
 - Log groups `/bodha-staging/api`, `/worker`, `/reader`, `/web`, `/migrate`, `/bootstrap` and the intake function's
   `/aws/lambda/bodha-staging-ses-intake`, kept seven years (2557 days); the reference also encrypts them
-  with KMS. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
+  with KMS. `/bodha-staging/break-glass` (exec sessions) and `/aws/rds/instance/bodha-staging/postgresql` (the
+  database log, connections and pgaudit included) are already encrypted with the data key, whose policy lets
+  CloudWatch Logs use it for Bodha's log groups only. The PHI access log lives in Postgres (`access_log`), kept for each practice's retention
   period (7 to 10 years) and hash-chained.
 - CloudTrail records management events for the account except KMS reads, and data events for the documents
   bucket, to a separate locked log bucket kept seven years. KMS writes (key policy changes, grants, scheduled key
@@ -804,9 +823,9 @@ it and the browser never receives it.
 3. In `production.auto.tfvars` set `sentry_dsn` (Python) and `web_sentry_dsn` (Next.js) and apply. OpenTofu
    stores them as `bodha/staging/sentry-dsn` and `bodha/staging/web-sentry-dsn` and adds `SENTRY_DSN` to the
    api and worker task definitions and `WEB_SENTRY_DSN` to the web one.
-4. Release (or force a new deployment of `api`, `worker` and `web`). Events carry `APP_VERSION` as the
-   release. The page policy then allows `connect-src` to the DSN's ingest host only.
-5. To turn it off, set both back to `""`, apply and redeploy.
+4. Re-run `deploy.yml` for the current SHA: the new secrets are in new task definitions, which only a release puts
+   in effect. Events carry `APP_VERSION` as the release. The page policy then allows `connect-src` to the DSN's ingest host only.
+5. To turn it off, set both back to `""`, apply and re-run the deploy.
 
 ### Reader autoscaling
 
@@ -901,7 +920,8 @@ flowchart TD
    or one still running, cancelled, skipped or failed, stops the release before it takes any AWS credentials,
    and the log names each such job. A run still going on the same commit (the push run after a pull request's
    run, for one) stops it too: re-run the deploy once that run is green. Then the deploy assumes the role
-   through GitHub OIDC, with no stored AWS keys.
+   through GitHub OIDC, with no stored AWS keys; the role's trust requires the `production` environment and the
+   ref `refs/heads/main`, so a run on another branch is refused.
 3. It builds and pushes both images tagged with the commit SHA, unless ECR already holds them, so a
    re-run only releases. The web build takes `SITE_URL` from the repository variable.
 4. It assumes the role again, so the release's waits end inside one one-hour session.

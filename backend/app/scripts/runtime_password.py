@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
+from app.core.database_tls import tls_connect_args
 from app.core.role_password import RUNTIME_ROLE, scram_verifier
 
 PASSWORD_VARIABLE = "RUNTIME_DATABASE_PASSWORD"
@@ -17,7 +18,8 @@ async def set_runtime_password() -> str:
     password = os.environ.get(PASSWORD_VARIABLE, "")
     if not password:
         raise SystemExit(f"set {PASSWORD_VARIABLE}")
-    engine = create_async_engine(get_settings().migration_url)
+    settings = get_settings()
+    engine = create_async_engine(settings.migration_url, connect_args=tls_connect_args(settings))
     try:
         async with engine.begin() as connection:
             found = await connection.scalar(

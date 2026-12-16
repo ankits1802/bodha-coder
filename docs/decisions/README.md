@@ -147,6 +147,7 @@ line; their date is the commit that added them.
 | [0137](0137-intake-mail-kept-once-and-failures-bounded.md) | Email intake keeps each message once and stops trying a message that keeps failing | 2026-12-17 | current |
 | [0143](0143-migration-lock-and-foreign-key-indexes.md) | One migration run at a time, a transaction for each migration, an index for every foreign key, and 0056 questions within 300 characters | 2026-12-17 | current |
 | [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) | A release needs every CI job passed on its commit, fails when ECS rolls a service back, and carries the whole task definition | 2026-12-17 | current |
+| [0147](0147-infrastructure-fixes-of-17-december.md) | Deploy role pinned to main, PHI isolation in the shared account, HSTS, HTTPS to the load balancer, a verified database certificate, a recorded break-glass session, and staged switches for each | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
