@@ -30,6 +30,7 @@ from app.adapters.oidc import ProviderIdentity
 from app.adapters.oidc_providers import IdentityRefused, provider_label
 from app.adapters.sftp import LinkRefused, RemoteFile, SftpTarget
 from app.ai.contracts import ModelClient, ModelReply, ModelRequest, ReviewInputs, ReviewOutcome, ReviewReport
+from app.ai.file_fields import requested_file
 
 PNG_MAGIC = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 INK = bytes([0, 0, 0])
@@ -79,6 +80,36 @@ class FakeModelClient:
         if isinstance(answer, Exception):
             raise answer
         return ModelReply(text=answer, model="fake-gemini", input_tokens=100, output_tokens=50)
+
+
+@dataclass
+class FakeFileModel:
+    answers: dict[str, dict[str, Any] | str | Exception] = field(default_factory=dict)
+    asked: list[dict[str, Any]] = field(default_factory=list)
+    model: str = "fake-gemini"
+
+    async def generate(
+        self,
+        prompt: str,
+        *,
+        schema: dict[str, Any] | None,
+        pdf: bytes | None = None,
+        system: str | None = None,
+    ) -> ModelReply:
+        file = requested_file(prompt)
+        self.asked.append(file)
+        answer = self.answers.get(file["fileName"], {})
+        if isinstance(answer, Exception):
+            raise answer
+        text = answer if isinstance(answer, str) else json.dumps(answer)
+        return ModelReply(text=text, model=self.model, input_tokens=3000, output_tokens=300)
+
+    async def aclose(self) -> None:
+        return None
+
+    @property
+    def names(self) -> list[str]:
+        return [file["fileName"] for file in self.asked]
 
 
 class FakeStore:

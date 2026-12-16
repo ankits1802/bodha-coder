@@ -10,6 +10,7 @@ from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
+from app.adapters.demo_file_fields import DemoFileReader
 from app.adapters.development_signer import DevelopmentRecordSigner
 from app.adapters.fake_ocr import FakePageReader
 from app.adapters.oidc_providers import PROVIDER_NAMES
@@ -23,6 +24,7 @@ from tests.ehr_fakes import FakeEhr
 from tests.fakes import (
     FakeBillingProvider,
     FakeFileLink,
+    FakeFileModel,
     FakeImageModel,
     FakeMessenger,
     FakeMetadataSource,
@@ -70,6 +72,7 @@ async def harness(icd_catalog) -> AsyncIterator[Harness]:
     app.state.store, app.state.messenger, app.state.icd = store, messenger, icd_catalog
     app.state.signer, app.state.image_model = DevelopmentRecordSigner(), image_model
     app.state.page_reader = FakePageReader()
+    app.state.file_model = DemoFileReader()
     app.state.identity_providers = providers
     billing = {STRIPE: FakeBillingProvider(STRIPE)}
     app.state.billing_providers = billing
@@ -91,6 +94,14 @@ def ehr(harness: Harness, ehr_key: str) -> FakeEhr:
     fake = FakeEhr()
     app.state.outbound = fake.outbound()
     return fake
+
+
+@pytest.fixture
+def file_model(harness: Harness) -> Iterator[FakeFileModel]:
+    fake = FakeFileModel()
+    app.state.file_model = fake
+    yield fake
+    app.state.file_model = DemoFileReader()
 
 
 @pytest.fixture

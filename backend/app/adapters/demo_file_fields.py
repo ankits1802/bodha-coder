@@ -21,6 +21,8 @@ TYPED_DATE = "%m/%d/%Y"
 CODE_LENGTH = 5
 CODE_WORDS = 3
 EDGES = ":,.;"
+NAME_MARKS = " ',.-"
+MIN_NAME_PARTS = 3
 
 
 class DemoFileReader:
@@ -46,7 +48,7 @@ def demo_file_fields(file: dict[str, Any]) -> dict[str, Any]:
         "provider": _provider(text, file.get("providers", [])),
         "serviceDate": _service_date(text, name),
         "place": _place(text, file.get("places", [])),
-        "patient": _patient(text),
+        "patient": _patient(text) or _named_patient(name, file.get("providers", [])),
         "billedCodes": [*_stated_codes(text), *_named_codes(name)],
         "payer": _payer(text, file.get("payers", [])),
     }
@@ -90,6 +92,17 @@ def _patient(text: str) -> dict[str, str]:
     birth = _typed_day(_word_after(text, BIRTH_LABEL))
     named = " ".join(words)
     return {"name": named, "birthDate": birth.isoformat() if birth else "", "quote": f"{PATIENT_LABEL} {named}"}
+
+
+def _named_patient(name: str, providers: list[dict[str, str]]) -> dict[str, str]:
+    parts = [part.strip() for part in name.split(NAME_PARTS)]
+    if len(parts) < MIN_NAME_PARTS or _iso_day(parts[0]) is None or not _is_code(parts[2].split(".")[0]):
+        return {}
+    named = parts[1]
+    clinicians = {item.get("name", "").casefold() for item in providers}
+    if not all(char.isalpha() or char in NAME_MARKS for char in named) or named.casefold() in clinicians:
+        return {}
+    return {"name": named, "quote": named}
 
 
 def _stated_codes(text: str) -> list[dict[str, Any]]:
