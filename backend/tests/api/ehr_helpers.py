@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from app.core.db import SessionFactory
 from app.main import app
-from app.services.ehr_pull import poll_ehr_connections, pull_practice
+from app.services.ehr_pull import PASS_SECONDS, poll_ehr_connections, pull_practice
 from tests.builders import Harness, Practice, practice_with_provider
 from tests.ehr_fakes import BASE, FakeEhr, document, encounter, practitioner
 from tests.fakes import text_pdf
@@ -34,8 +34,15 @@ def settings_body(**changes: Any) -> dict[str, Any]:
     }
 
 
-async def connected(harness: Harness, *, algorithm: str = "RS384", **changes: Any) -> Practice:
-    practice = await practice_with_provider(harness)
+async def connected(
+    harness: Harness,
+    *,
+    algorithm: str = "RS384",
+    name: str = "Lakeside",
+    admin_email: str = "admin@lakeside.example.com",
+    **changes: Any,
+) -> Practice:
+    practice = await practice_with_provider(harness, name=name, admin_email=admin_email)
     key = await harness.client.post(f"{API}/key", headers=practice.admin, json={"algorithm": algorithm})
     assert key.status_code == 200, key.text
     saved = await harness.client.put(API, headers=practice.admin, json=settings_body(**changes))
@@ -56,9 +63,9 @@ def one_note(ehr: FakeEhr, **changes: Any) -> None:
     ehr.documents.append(document("d1", **changes))
 
 
-async def poll(harness: Harness, now: datetime = NOW) -> int:
+async def poll(harness: Harness, now: datetime = NOW, *, seconds: float = PASS_SECONDS) -> int:
     async with SessionFactory() as db:
-        return await poll_ehr_connections(db, harness.store, app.state.outbound, now)
+        return await poll_ehr_connections(db, harness.store, app.state.outbound, now, seconds=seconds)
 
 
 async def pull_again(harness: Harness, practice: Practice, now: datetime) -> int:

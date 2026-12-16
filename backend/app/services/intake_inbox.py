@@ -16,6 +16,7 @@ __all__ = [
     "KEPT_SUFFIX",
     "InboxGroup",
     "InboxSort",
+    "arrival_keys",
     "arrival_name",
     "inbox_relative",
     "is_arrival_name",
@@ -73,6 +74,15 @@ def sort_inbox(inbox: str, keys: Sequence[str], config: IntakeConfig, today: dat
         for (folder, day), found in sorted(grouped.items())
     )
     return InboxSort(groups, tuple(rejects))
+
+
+async def arrival_keys(store: ListingStore, inbox: str) -> list[str]:
+    level = await store.list_level(inbox)
+    keys = list(level.keys)
+    for folder in level.folders:
+        if folder[len(inbox) :].rstrip("/") not in (PROCESSED, REJECTED):
+            keys += await store.list_keys(folder)
+    return sorted(key for key in keys if inbox_relative(inbox, key) is not None)
 
 
 def inbox_relative(inbox: str, key: str) -> str | None:

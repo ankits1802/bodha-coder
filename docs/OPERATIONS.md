@@ -679,10 +679,12 @@ not deleted; its records are purged only once that period has passed.
    (`closed_at` + `RETENTION_DAYS`, at least 2557 days).
 3. After that date, and only if no legal hold, audit or investigation needs the records, Purge it in HQ
    and type its name. Bodha writes the practice's access log, with its chain columns, to
-   `archives/practices/<practice id>/access-log.csv`, deletes the practice's rows (the practice row stays
-   as `purged`, HQ activity stays), records `practice purged` with the rows removed and the archive's
-   entry count and SHA-256, and deletes the objects under `practices/<practice id>/`. Postgres refuses the
-   purge before 2557 days whatever the request says.
+   `archives/practices/<practice id>/access-log.csv`, deletes the kept copy under `ses-retained/` of every
+   email the practice received that no other practice's intake record names, deletes the practice's rows
+   (the practice row stays as `purged`, HQ activity stays), records `practice purged` with the rows
+   removed, the kept emails removed and the archive's entry count and SHA-256, and deletes the objects
+   under `practices/<practice id>/`. If deleting the kept emails fails, the purge stops before any row is
+   deleted; Purge again. Postgres refuses the purge before 2557 days whatever the request says.
 4. If the worker log shows "stored files of purged practice … were not removed", the next orphan sweep
    deletes them once they are 24 hours old.
 5. Object versions stay until their seven-year Object Lock retention and the lifecycle rule end them;

@@ -5,20 +5,32 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.messenger import Messenger
+from app.core.db import exclusive_job
 from app.core.errors import Unavailable
 from app.models import HQ_REALM, Activity, User
 from app.services.audit_log import record_activity
+from app.services.mail_ledger import mail_before_stopping, mailed_to, record_mailed
 
-__all__ = ["NOTES_DIR", "SENT", "ReleaseNotes", "parse_notes", "release_notes", "send_release_notes"]
+__all__ = [
+    "LOCK_PREFIX",
+    "MAILED",
+    "NOTES_DIR",
+    "SENT",
+    "ReleaseNotes",
+    "parse_notes",
+    "release_notes",
+    "send_release_notes",
+]
 
 logger = logging.getLogger("bodha.release_notes")
 NOTES_DIR = Path(__file__).resolve().parent.parent / "release_notes"
 NOTES_SUFFIX = ".txt"
 SENT = "release notes sent"
+MAILED = "release notes mailed"
 ACTIVE = "active"
 LOCK_PREFIX = "release-notes:"
 
@@ -28,6 +40,12 @@ class ReleaseNotes:
     release: str
     subject: str
     body: str
+
+
+@dataclass(frozen=True)
+class Recipient:
+    id: str
+    email: str
 
 
 def parse_notes(release: str, text: str) -> ReleaseNotes:
@@ -47,22 +65,25 @@ def release_notes(directory: Path = NOTES_DIR) -> list[ReleaseNotes]:
 async def send_release_notes(db: AsyncSession, messenger: Messenger, notes: Sequence[ReleaseNotes]) -> int:
     sent = 0
     for note in notes:
-        sent += await _announce(db, messenger, note)
+        async with exclusive_job(db, LOCK_PREFIX + note.release) as held:
+            sent += await _announce(db, messenger, note) if held else 0
     return sent
 
 
 async def _announce(db: AsyncSession, messenger: Messenger, note: ReleaseNotes) -> int:
-    lock = func.pg_try_advisory_xact_lock(func.hashtextextended(LOCK_PREFIX + note.release, 0))
-    if not await db.scalar(select(lock)) or await _already_sent(db, note.release):
+    if await _already_sent(db, note.release):
         await db.rollback()
         return 0
     people = await _hq_people(db)
-    sent = 0
-    for email in people:
-        sent += await _send(messenger, email, note)
-    if sent:
-        record_activity(db, None, SENT, practice_id=None, detail=f"{note.release}: {sent} of {len(people)}")
+    mailed = await mailed_to(db, MAILED, practice_id=None, detail=note.release)
     await db.commit()
+    waiting = [person for person in people if person.id not in mailed]
+    sent = 0
+    for person in waiting:
+        sent += await mail_before_stopping(_mail(db, messenger, note, person), label=f"release notes {note.release}")
+    if people and sent == len(waiting):
+        record_activity(db, None, SENT, practice_id=None, detail=f"{note.release}: {len(people)} of {len(people)}")
+        await db.commit()
     return sent
 
 
@@ -73,15 +94,17 @@ async def _already_sent(db: AsyncSession, release: str) -> bool:
     return found is not None
 
 
-async def _hq_people(db: AsyncSession) -> list[str]:
-    query = select(User.email).where(User.realm == HQ_REALM, User.status == ACTIVE).order_by(User.email)
-    return list((await db.scalars(query)).all())
+async def _hq_people(db: AsyncSession) -> list[Recipient]:
+    query = select(User.id, User.email).where(User.realm == HQ_REALM, User.status == ACTIVE).order_by(User.email)
+    return [Recipient(user_id, email) for user_id, email in (await db.execute(query)).all()]
 
 
-async def _send(messenger: Messenger, email: str, note: ReleaseNotes) -> int:
+async def _mail(db: AsyncSession, messenger: Messenger, note: ReleaseNotes, person: Recipient) -> int:
     try:
-        await messenger.email(email, subject=note.subject, body=note.body)
+        await messenger.email(person.email, subject=note.subject, body=note.body)
     except Unavailable as error:
         logger.warning("release notes %s not sent to one HQ member: %s", note.release, error.message)
         return 0
+    record_mailed(db, MAILED, practice_id=None, detail=note.release, user_id=person.id)
+    await db.commit()
     return 1

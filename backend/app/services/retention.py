@@ -8,15 +8,28 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import DateTime, Integer, String, bindparam, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.adapters.object_store import ObjectStore, access_log_archive_key, person_prefix, practice_prefix
 from app.core.calendar import day_bounds, shift_years, zone_named
 from app.core.config import get_settings
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
-from app.models import AccessLog, AddendumRequest, Analysis, Note, Practice, PracticeMembership, User, utcnow
+from app.core.plurals import counted
+from app.models import (
+    AccessLog,
+    AddendumRequest,
+    Analysis,
+    IntakeMessage,
+    Note,
+    Practice,
+    PracticeMembership,
+    User,
+    utcnow,
+)
 from app.services.access_log_reports import write_csv
 from app.services.audit_log import record_activity
+from app.services.intake_mail import retained_mail_key
 from app.services.level_followups import cancel_open_request
 from app.services.plan_limits import is_live, subscription_for
 from app.services.user_sessions import end_practice_sessions
@@ -119,12 +132,17 @@ async def purge_practice(
     if await _database_now(db) < kept_until:
         raise Conflict(f"records are kept until {kept_until.date().isoformat()}; purge after that day")
     archive = await _archive_access_log(db, store, practice.id)
+    mail = await _mail_kept_only_for(db, practice.id)
+    await store.delete(mail)
     members = set(
         await db.scalars(select(PracticeMembership.user_id).where(PracticeMembership.practice_id == practice.id))
     )
     days = get_settings().retention_days
     removed = await db.scalar(PURGE_PRACTICE, {"practice": practice.id, "days": days}) or 0
-    detail = f"{removed} rows removed; access log export of {archive.entries} entries, sha256 {archive.sha256}"
+    detail = (
+        f"{removed} rows removed; {counted(len(mail), 'kept email')} removed; "
+        f"access log export of {archive.entries} entries, sha256 {archive.sha256}"
+    )
     record_activity(db, actor, PRACTICE_PURGED, practice_id=practice.id, detail=detail)
     await db.commit()
     await _remove_practice_files(store, practice.id)
@@ -164,6 +182,15 @@ async def _archive_access_log(db: AsyncSession, store: ObjectStore, practice_id:
     key = access_log_archive_key(practice_id)
     await store.put(key, data, content_type=CSV_TYPE)
     return AccessLogArchive(key, len(rows), hashlib.sha256(data).hexdigest())
+
+
+async def _mail_kept_only_for(db: AsyncSession, practice_id: str) -> list[str]:
+    other = aliased(IntakeMessage)
+    shared = select(other.id).where(other.message_key == IntakeMessage.message_key, other.practice_id != practice_id)
+    keys = await db.scalars(
+        select(IntakeMessage.message_key).where(IntakeMessage.practice_id == practice_id, ~shared.exists()).distinct()
+    )
+    return sorted(retained_mail_key(key) for key in keys.all())
 
 
 async def _remove_people_files(store: ObjectStore, people: set[str]) -> None:

@@ -24,3 +24,8 @@ after each deploy.
 - Shipping a release with a new notes file is what sends it: the notes go out within minutes of the worker
   starting on the new image.
 - The HQ Activity page shows when each release's notes went out and to how many people.
+
+Amended by [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) (2026-12-17): each mail is recorded as it
+goes (`release notes mailed`, one per person), a person whose send failed is tried again the next hour, and
+`release notes sent` is written once every active HQ member has the notes, so a restart or a failed send no
+longer mails anyone twice or leaves anyone out.

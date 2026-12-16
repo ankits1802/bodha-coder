@@ -15,7 +15,7 @@ from app.core.deadlines import Deadline
 from app.core.errors import Invalid
 from app.models import Practice
 from app.services.file_reads import FieldReader, FileToRead, read_files
-from app.services.intake_inbox import arrival_name, inbox_relative, is_arrival_name, move_out_of_inbox, sort_inbox
+from app.services.intake_inbox import arrival_keys, arrival_name, is_arrival_name, move_out_of_inbox, sort_inbox
 from app.services.intake_settings import IntakeConfig
 from app.services.note_files import NOTE_SUFFIXES, page_texts
 from app.services.practice_directory import practice_lists
@@ -54,7 +54,7 @@ def intake_batches[Item](items: Sequence[Item]) -> list[Sequence[Item]]:
 async def named_arrivals(
     db: AsyncSession, store: ListingStore, practice: Practice, found: Arrivals, *, fields: FieldReader | None
 ) -> list[str]:
-    keys = [key for key in await store.list_keys(found.inbox) if inbox_relative(found.inbox, key) is not None]
+    keys = await arrival_keys(store, found.inbox)
     named = [key for key in keys if is_arrival_name(key)]
     fresh = [key for key in keys if not is_arrival_name(key)]
     placed = {key for group in sort_inbox(found.inbox, fresh, found.config, found.day).groups for key in group.keys}

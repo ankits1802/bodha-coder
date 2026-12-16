@@ -8,7 +8,7 @@ from typing import Protocol
 
 from app.adapters.object_store import ObjectStore, S3ObjectStore
 
-__all__ = ["ListingStore", "S3ListingStore", "StoredObject"]
+__all__ = ["Level", "ListingStore", "S3ListingStore", "StoredObject"]
 
 
 @dataclass(frozen=True)
@@ -17,12 +17,20 @@ class StoredObject:
     modified: datetime
 
 
+@dataclass(frozen=True)
+class Level:
+    keys: tuple[str, ...]
+    folders: tuple[str, ...]
+
+
 class ListingStore(ObjectStore, Protocol):
     async def list_keys(self, prefix: str) -> list[str]: ...
 
     def object_pages(self, prefix: str) -> AsyncIterator[list[StoredObject]]: ...
 
     async def list_folders(self, prefix: str) -> list[str]: ...
+
+    async def list_level(self, prefix: str) -> Level: ...
 
 
 class S3ListingStore(S3ObjectStore):
@@ -37,13 +45,18 @@ class S3ListingStore(S3ObjectStore):
             yield [StoredObject(item["Key"], item["LastModified"]) for item in page.get("Contents", [])]
 
     async def list_folders(self, prefix: str) -> list[str]:
-        _require_folder(prefix)
-        return sorted(await asyncio.to_thread(self._folders_under, prefix))
+        return list((await self.list_level(prefix)).folders)
 
-    def _folders_under(self, prefix: str) -> list[str]:
+    async def list_level(self, prefix: str) -> Level:
+        _require_folder(prefix)
+        return await asyncio.to_thread(self._level, prefix)
+
+    def _level(self, prefix: str) -> Level:
         paginator = self._client.get_paginator("list_objects_v2")
-        pages = paginator.paginate(Bucket=self._bucket, Prefix=prefix, Delimiter="/")
-        return [item["Prefix"] for page in pages for item in page.get("CommonPrefixes", [])]
+        pages = list(paginator.paginate(Bucket=self._bucket, Prefix=prefix, Delimiter="/"))
+        keys = sorted(item["Key"] for page in pages for item in page.get("Contents", []))
+        folders = sorted(item["Prefix"] for page in pages for item in page.get("CommonPrefixes", []))
+        return Level(tuple(keys), tuple(folders))
 
 
 def _require_folder(prefix: str) -> None:

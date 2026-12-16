@@ -29,9 +29,10 @@ from app.codes.icd import IcdCatalog, load_catalog
 from app.core.config import Settings, get_settings
 from app.core.db import SessionFactory, is_lock_conflict
 from app.core.error_reports import start_error_reports
+from app.core.errors import Unavailable
 from app.core.logging import configure_logging
 from app.core.model_prices import PriceBook
-from app.models import Analysis, Note
+from app.models import Analysis
 from app.models.rule_answers import AuditRuleCheck
 from app.schedule import JOB_CONNECTIONS, scheduled_jobs
 from app.services.analysis import (
@@ -54,7 +55,7 @@ from app.services.job_control import (
     requeue_interrupted,
     retry_delay,
 )
-from app.services.model_spend import add_spend
+from app.services.model_spend import add_unfinished_spend
 from app.services.rule_check_runs import CheckFailure, claim_check, fail_check, hand_back_check, run_check
 
 __all__ = [
@@ -157,7 +158,7 @@ def classify_failure(
     if isinstance(error, PoolTimeout):
         logger.warning("analysis %s found no free database connection; it is read again", analysis_id)
         return Failure(reason, None, postpone_by=POOL_BUSY_DELAY)
-    if isinstance(error, (ModelUnavailable, TimeoutError, OSError)):
+    if isinstance(error, (ModelUnavailable, Unavailable, TimeoutError, OSError)):
         return Failure(reason, retry_delay(attempts, settings.ai_max_attempts))
     if isinstance(error, DBAPIError):
         return Failure(reason, _database_retry(analysis_id, error, attempts, settings))
@@ -193,9 +194,7 @@ async def _record_failure(db: AsyncSession, claim: Claim, failure: Failure, sett
 async def _record_spent(db: AsyncSession, analysis_id: str, spent: tuple[ModelReply, ...], deps: AnalysisDeps) -> None:
     if not spent:
         return
-    analysis = await db.get_one(Analysis, analysis_id)
-    analysis.model = analysis.model or spent[-1].model
-    await add_spend(db, analysis, await db.get_one(Note, analysis.note_id), spent, deps.prices)
+    await add_unfinished_spend(db, await db.get_one(Analysis, analysis_id), spent, deps.prices)
     await db.commit()
 
 
