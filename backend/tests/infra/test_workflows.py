@@ -118,3 +118,25 @@ def test_the_release_waits_end_inside_one_role_session_and_the_job_time_limit() 
 
 def test_the_release_decides_from_what_ecs_reports_rather_than_from_a_waiter() -> None:
     assert "aws ecs wait" not in (ROOT / "infra" / "deploy" / "release.sh").read_text(encoding="utf-8")
+
+
+def test_the_deploy_requires_ci_to_have_passed_before_it_takes_any_credentials() -> None:
+    steps = _deploy()["steps"]
+    gate = [step.get("run") for step in steps].index("bash infra/deploy/release.sh gate")
+    actions = [_action(step.get("uses", "")) for step in steps]
+
+    assert gate < actions.index("aws-actions/configure-aws-credentials")
+    assert steps[gate]["env"] == {"GH_TOKEN": "${{ github.token }}", "CI_REPOSITORY": "ankits1802/bodha-coder"}
+
+
+def test_the_gate_reads_the_repository_where_ci_runs() -> None:
+    conditions = {job["if"] for job in _workflows()["ci.yml"]["jobs"].values()}
+
+    assert conditions == {"github.repository == 'ankits1802/bodha-coder'"}
+
+
+def test_jobs_in_the_production_environment_run_only_from_main() -> None:
+    production = [(where, job) for where, job in _jobs() if job.get("environment") == "production"]
+
+    assert [where for where, _ in production] == ["canary.yml canary", "deploy.yml deploy"]
+    assert [where for where, job in production if "github.ref == 'refs/heads/main'" not in job["if"]] == []

@@ -15,6 +15,19 @@ decide() {
   "${PYTHON:-python3}" "$here/release.py" "$@"
 }
 
+not_released() {
+  echo "Nothing was released." >&2
+  exit 1
+}
+
+gate() {
+  : "${TAG:?}" "${CI_REPOSITORY:?}"
+  gh api --paginate --slurp "repos/${CI_REPOSITORY}/commits/${TAG}/check-runs?filter=all&per_page=100" \
+    > "$work/check_runs.json" || not_released
+  decide ci-gate --repository "$CI_REPOSITORY" --commit "$TAG" --workflow "$here/../../.github/workflows/ci.yml" \
+    "$work/check_runs.json" || not_released
+}
+
 image_of() {
   if [ "$1" = "web" ]; then
     echo "${ECR_WEB_REPOSITORY}:${TAG}"
@@ -140,6 +153,9 @@ release() {
 }
 
 case "${1:-}" in
+  gate)
+    gate
+    ;;
   plan)
     plan "${2:?usage: release.sh plan <directory>}"
     echo "Wrote the live and planned task definitions to ${2}; nothing was registered."
@@ -148,7 +164,7 @@ case "${1:-}" in
     release
     ;;
   *)
-    echo "usage: release.sh plan <directory> | release" >&2
+    echo "usage: release.sh gate | plan <directory> | release" >&2
     exit 2
     ;;
 esac

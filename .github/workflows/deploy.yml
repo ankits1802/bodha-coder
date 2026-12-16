@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.repository == 'CHARTMATE-APP/bodha-coder' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    if: github.repository == 'CHARTMATE-APP/bodha-coder' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 90
@@ -32,6 +32,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Require CI to have passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_REPOSITORY: ankits1802/bodha-coder
+        run: bash infra/deploy/release.sh gate
       - name: Take AWS credentials for the images
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:

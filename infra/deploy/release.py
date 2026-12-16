@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,6 +20,9 @@ READ_ONLY_FIELDS = frozenset(
     }
 )
 VERSION_NAME = "APP_VERSION"
+ACTIONS_APP = "github-actions"
+JOB_LINE = re.compile(r"  ([A-Za-z0-9_-]+):\s*")
+PASSED = ("completed", "success")
 
 
 class ReleaseError(Exception):
@@ -44,6 +48,37 @@ def registration(described: dict, container: str, image: str, version: str) -> d
 def released(definition: dict, image: str, version: str) -> dict:
     environment = [item for item in definition.get("environment", []) if item.get("name") != VERSION_NAME]
     return {**definition, "image": image, "environment": [*environment, {"name": VERSION_NAME, "value": version}]}
+
+
+def workflow_jobs(text: str) -> list[str]:
+    jobs: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line[:1].strip():
+            inside = line.rstrip() == "jobs:"
+        elif inside and (job := JOB_LINE.fullmatch(line)):
+            jobs.append(job.group(1))
+    if not jobs:
+        raise ReleaseError("The CI workflow names no jobs")
+    return jobs
+
+
+def commit_runs(pages: object, commit: str) -> list[dict]:
+    listed = pages if isinstance(pages, list) else [pages]
+    runs = [run for page in listed for run in page.get("check_runs", [])]
+    return [run for run in runs if run.get("head_sha") == commit and (run.get("app") or {}).get("slug") == ACTIONS_APP]
+
+
+def ci_problems(runs: list[dict], jobs: list[str]) -> list[str]:
+    latest = {run["name"]: run for run in sorted(runs, key=lambda run: run["id"])}
+    problems = []
+    for job in jobs:
+        run = latest.get(job)
+        if run is None:
+            problems.append(f"{job}: no run")
+        elif (run.get("status"), run.get("conclusion")) != PASSED:
+            problems.append(f"{job}: {run.get('conclusion') or run.get('status')}")
+    return problems
 
 
 def failure_text(described: dict) -> str:
@@ -119,6 +154,14 @@ def expected_revisions(pairs: list[str]) -> dict[str, str]:
     return dict(pair.split("=", 1) for pair in pairs)
 
 
+def print_ci_gate(args: argparse.Namespace) -> str:
+    jobs = workflow_jobs(Path(args.workflow).read_text(encoding="utf-8"))
+    problems = ci_problems(commit_runs(read_json(args.check_runs), args.commit), jobs)
+    if problems:
+        raise ReleaseError(f"CI has not passed on {args.commit} in {args.repository}: {'; '.join(problems)}")
+    return f"CI passed on {args.commit} in {args.repository}: {', '.join(jobs)}\n"
+
+
 def print_registration(args: argparse.Namespace) -> str:
     body = registration(read_json(args.described), args.container, args.image, args.app_version)
     return json.dumps(body, indent=2) + "\n"
@@ -138,6 +181,12 @@ def print_rollout(args: argparse.Namespace) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="release.py")
     commands = parser.add_subparsers(required=True)
+    gate = commands.add_parser("ci-gate")
+    gate.add_argument("--repository", required=True)
+    gate.add_argument("--commit", required=True)
+    gate.add_argument("--workflow", required=True)
+    gate.add_argument("check_runs")
+    gate.set_defaults(run=print_ci_gate)
     body = commands.add_parser("task-definition")
     body.add_argument("--container", required=True)
     body.add_argument("--image", required=True)
