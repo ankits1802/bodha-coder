@@ -1108,7 +1108,7 @@ upload**) to be taken there with the files.
    - the provider must be one of yours;
    - the date must be a real date and not in the future;
    - the place and payor must be in your lists;
-   - a code must be a real CPT code.
+   - a code must be a CMS code for the date of service, such as a visit, lab, drug or vaccine code.
 
    A value whose words are not found in the file is marked **Check**, and so is a date of service when the file
    name starts with a different date than the pages, a date whose words do not show its year and day, a code

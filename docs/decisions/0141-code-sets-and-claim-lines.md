@@ -57,8 +57,17 @@ and Z23, could not be approved.
   - Its Why panel names the correct-coding rule, as for the reading's other verdicts on a billed code, not the
     code sets.
 - **Suggested codes.** A replacement code the reading suggests must be a CMS code for the date. Add-on and
-  practice-listed codes, practice project rules and the codes a note states at upload still use the fee schedule
-  list (`is_known_cpt`).
+  practice-listed codes and practice project rules still use the fee schedule list (`is_known_cpt`).
+- **Codes a file states.** The codes an uploaded file states on a page or in its name (`upload_matching.stated_codes`
+  and `named_codes`, [0135](0135-gemini-reads-upload-fields.md)) were kept only when on the fee schedule list. They
+  are now kept when they are CMS codes for the date of service the file reads (`is_cms_code`). J1030 in a file dated
+  29 Mar 2024 is kept, and in one dated 2 Apr 2024 is not.
+  - The file name's codes are the row's billed codes, so a lab, drug or vaccine code in the file name, such as
+    87635 or 90686, now reaches them.
+  - A page still gives only its one visit code ([0125](0125-note-codes-at-upload-and-month-first-dates.md)): a lab
+    or vaccine code written only on a page is not billed from the page.
+  - A date that does not parse is checked as undated. A date after today, which the upload refuses as the date of
+    service, still dates this check.
 - **Defense packet.** The packet names the code sets checked, and leaves `info` findings out of the suggestions
   decided.
 - **Limits.**
@@ -137,3 +146,5 @@ and Z23, could not be approved.
   added or asked about.
 - [0113](0113-bulk-audit.md): a billed procedure code is checked against the code sets of its date of service, not
   the 2026 list.
+- [0135](0135-gemini-reads-upload-fields.md): a code an uploaded file states is kept when it is a CMS code for the
+  date of service the file reads, not only when it is in the CPT catalogue.
