@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetRemote } from "@/hooks/remoteCache";
-import { getAuditNotes, getAuditProject, getAuditProjectReview, getProjectRules } from "@/lib/api/audits";
+import { getAuditNoteFolders, getAuditNotes, getAuditProject, getAuditProjectReview, getProjectRules } from "@/lib/api/audits";
 import { ApiError } from "@/lib/api/errors";
 import type { AuditProjectDetail } from "@/lib/api/types";
 import { clearSession, setSession } from "@/lib/session/store";
@@ -18,6 +18,7 @@ vi.mock("@/lib/api/audits", () => ({
   getAuditProject: vi.fn(),
   getAuditProjectReview: vi.fn(),
   getAuditNotes: vi.fn(),
+  getAuditNoteFolders: vi.fn(),
   getProjectRules: vi.fn(),
   closeAuditProject: vi.fn(),
   downloadAuditReport: vi.fn(),
@@ -43,6 +44,7 @@ describe("a project whose rules could not load", () => {
     vi.mocked(getAuditProject).mockResolvedValue(DETAIL);
     vi.mocked(getAuditProjectReview).mockImplementation(never);
     vi.mocked(getAuditNotes).mockImplementation(never);
+    vi.mocked(getAuditNoteFolders).mockImplementation(never);
   });
 
   afterEach(() => {

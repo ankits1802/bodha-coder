@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import Field, StringConstraints
 
 from app.api.bodies import Body
+from app.api.folder_params import FolderDays
 from app.api.responses.audits import (
     AuditNotePage,
     AuditProject,
@@ -16,6 +17,7 @@ from app.api.responses.audits import (
     AuditProjectReview,
     AuditProjects,
     CoderImport,
+    ProjectFolders,
     VisitLevelShares,
 )
 from app.api.responses.base import ExactRoute, attachment, file_download
@@ -34,6 +36,7 @@ from app.services import (
 )
 from app.services.audit_notes import NOTE_OUTCOMES
 from app.services.audit_projects import MAX_PROJECT_CODES
+from app.services.visit_folders import MONTH, FolderKind
 
 router = APIRouter(tags=["audits"], route_class=ExactRoute)
 Auditor = Annotated[Actor, Depends(require(*AUDITORS))]
@@ -41,7 +44,9 @@ Reviewer = Annotated[Actor, Depends(require(*AUDIT_REVIEWERS))]
 VisitLevelReader = Annotated[Actor, Depends(require(*VISIT_LEVEL_READERS))]
 ProjectName = Annotated[str, StringConstraints(min_length=1, max_length=AUDIT_NAME_LENGTH)]
 BilledCode = Annotated[str, StringConstraints(min_length=1, max_length=12)]
-OUTCOME_PATTERN = "^(" + "|".join(NOTE_OUTCOMES) + ")$"
+Outcome = Literal[NOTE_OUTCOMES]
+CodeFilter = Annotated[str | None, Query(max_length=12)]
+RuleFilter = Annotated[str | None, Query(max_length=36)]
 PERIOD_PATTERN = "^(" + "|".join(visit_level_shares.PERIOD_KINDS) + ")$"
 CODER_FILE_BYTES = coder_levels.CODER_FILE_BYTES
 FORM_ENVELOPE_BYTES = 64 * 1024
@@ -90,13 +95,29 @@ async def notes(
     db: Db,
     actor: Auditor,
     *,
-    outcome: Annotated[str, Query(pattern=OUTCOME_PATTERN)] = audit_notes.ALL_OUTCOMES,
-    code: Annotated[str | None, Query(max_length=12)] = None,
+    days: FolderDays,
+    outcome: Outcome = audit_notes.ALL_OUTCOMES,
+    code: CodeFilter = None,
     offset: Annotated[int, Query(ge=0)] = 0,
-    rule: Annotated[str | None, Query(max_length=36)] = None,
+    rule: RuleFilter = None,
 ) -> dict[str, Any]:
-    choice = audit_notes.NoteChoice(outcome, code, offset, rule)
+    choice = audit_notes.NoteChoice(outcome, code, offset, rule, days)
     return await audit_notes.project_notes(db, actor, project_id, choice)
+
+
+@router.get("/audits/{project_id}/notes/folders", response_model=ProjectFolders)
+async def note_folders(
+    project_id: str,
+    db: Db,
+    actor: Auditor,
+    *,
+    outcome: Outcome = audit_notes.ALL_OUTCOMES,
+    code: CodeFilter = None,
+    rule: RuleFilter = None,
+    by: FolderKind = MONTH,
+) -> dict[str, Any]:
+    choice = audit_notes.NoteChoice(outcome, code, 0, rule)
+    return {"folders": await audit_notes.project_folders(db, actor, project_id, choice, by)}
 
 
 @router.get("/audits/{project_id}/report", **file_download("text/csv"))

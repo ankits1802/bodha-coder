@@ -6,7 +6,9 @@ import type {
   AuditProjectReview,
   AuditProjects,
   CoderImport,
+  FolderKind,
   NewAuditProject,
+  ProjectFolders,
   ProjectRules,
   RuleDraft,
   RuleParams,
@@ -16,11 +18,15 @@ import type {
 
 export type AuditOutcome = "billed_higher" | "billed_lower" | "level_correct" | "all";
 
-export interface AuditNoteQuery {
+export interface AuditNoteFilters {
   outcome: AuditOutcome;
   code: string | null;
-  offset: number;
   rule: string | null;
+}
+
+export interface AuditNoteQuery extends AuditNoteFilters {
+  offset: number;
+  folder: string | null;
 }
 
 function projectPath(projectId: string): string {
@@ -49,7 +55,13 @@ export function closeAuditProject(projectId: string): Promise<AuditProject> {
 
 export function getAuditNotes(projectId: string, query: AuditNoteQuery): Promise<AuditNotePage> {
   return request<AuditNotePage>(`${projectPath(projectId)}/notes`, {
-    query: { outcome: query.outcome, code: query.code, offset: query.offset || undefined, rule: query.rule },
+    query: { outcome: query.outcome, code: query.code, offset: query.offset || undefined, rule: query.rule, folder: query.folder },
+  });
+}
+
+export function getAuditNoteFolders(projectId: string, filters: AuditNoteFilters, by: FolderKind): Promise<ProjectFolders> {
+  return request<ProjectFolders>(`${projectPath(projectId)}/notes/folders`, {
+    query: { outcome: filters.outcome, code: filters.code, rule: filters.rule, by: by === "week" ? by : undefined },
   });
 }
 

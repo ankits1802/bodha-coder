@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import Actor
 from app.models import VOIDED, Batch, Note
 from app.models.upload_runs import UploadRun
+from app.services.queue_sections import SectionFigures, figure_rows, section_figures
 from app.services.upload_runs import (
     EARLIER,
     EARLIER_NAME,
@@ -20,21 +21,9 @@ from app.services.upload_runs import (
     runs_by_batch,
     upload_places,
 )
-from app.services.worklists import SORT_ORDERS, QueueFilter, queue_conditions, user_names
+from app.services.worklists import QueueFilter, queue_conditions, user_names
 
-__all__ = ["BatchFigures", "note_batch", "queue_batches"]
-
-READY, FAILED = "ready", "failed"
-BEING_READ = ("queued", "reading")
-
-
-@dataclass(frozen=True)
-class BatchFigures:
-    total: int
-    ready: int
-    reading: int
-    failed: int
-    next_note_id: str | None
+__all__ = ["note_batch", "queue_batches"]
 
 
 async def queue_batches(db: AsyncSession, actor: Actor, wanted: QueueFilter) -> list[dict[str, Any]]:
@@ -69,29 +58,15 @@ async def note_batch(db: AsyncSession, note: Note, zone: ZoneInfo) -> dict[str, 
     return {"id": run.id, "name": name}
 
 
-async def _figures(db: AsyncSession, practice_id: str, wanted: QueueFilter) -> dict[str | None, BatchFigures]:
-    ready = Note.status == READY
-    place = func.row_number().over(partition_by=(UploadRun.id, ready), order_by=SORT_ORDERS[wanted.sort])
-    listed = (
-        select(UploadRun.id.label("batch"), Note.id.label("note_id"), Note.status.label("status"), place.label("place"))
+async def _figures(db: AsyncSession, practice_id: str, wanted: QueueFilter) -> dict[str | None, SectionFigures]:
+    rows = (
+        figure_rows(UploadRun.id, wanted.sort)
         .select_from(Note)
         .join(Batch, Batch.id == Note.batch_id)
         .outerjoin(UploadRun, run_of_batch())
         .where(*queue_conditions(practice_id, wanted))
-        .subquery()
     )
-    status = listed.c.status
-    rows = await db.execute(
-        select(
-            listed.c.batch,
-            func.count(),
-            func.count().filter(status == READY),
-            func.count().filter(status.in_(BEING_READ)),
-            func.count().filter(status == FAILED),
-            func.min(listed.c.note_id).filter(and_(status == READY, listed.c.place == 1)),
-        ).group_by(listed.c.batch)
-    )
-    return {batch: BatchFigures(*figures) for batch, *figures in rows.tuples()}
+    return await section_figures(db, rows)
 
 
 async def _runs(db: AsyncSession, practice_id: str, run_ids: list[str]) -> list[UploadRun]:

@@ -1,5 +1,7 @@
+import { FOLDER_TEXT } from "@/components/shared/visit-folders/strings";
 import type { BuiltinViewKey, GroupRound, QueueBatch, QueueSort, RoundApproved } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
+import type { QueueGrouping } from "./useQueueFilters";
 
 function notes(count: number): string {
   return count === 1 ? "1 note" : `${formatCount(count)} notes`;
@@ -17,15 +19,26 @@ function batchCounts(batch: Pick<QueueBatch, "total" | "ready" | "reading" | "fa
 
 export const QUEUE_TEXT = {
   title: "Review queue",
-  subtitle: (total: number, batches: number) => (batches > 1 ? `${notes(total)} in ${formatCount(batches)} batches` : notes(total)),
+  subtitle: {
+    month: (total: number, months: number) => (months > 1 ? `${notes(total)} in ${formatCount(months)} months` : notes(total)),
+    week: (total: number, weeks: number) => (weeks > 1 ? `${notes(total)} in ${formatCount(weeks)} weeks` : notes(total)),
+    upload: (total: number, batches: number) => (batches > 1 ? `${notes(total)} in ${formatCount(batches)} batches` : notes(total)),
+  } satisfies Record<QueueGrouping, (total: number, sections: number) => string>,
   reviewNext: "Review next",
+  groupBy: FOLDER_TEXT.groupBy,
+  groupings: { month: FOLDER_TEXT.kinds.month, week: FOLDER_TEXT.kinds.week, upload: "Upload" } satisfies Record<QueueGrouping, string>,
+  sections: {
+    review: {
+      month: { text: "Review this month", label: (name: string) => `Review this month, ${name}` },
+      week: { text: "Review this week", label: (name: string) => `Review this week, ${name}` },
+      upload: { text: "Review this batch", label: (name: string) => `Review this batch, ${name}` },
+    } satisfies Record<QueueGrouping, { text: string; label: (name: string) => string }>,
+  },
   batches: {
     filter: "Batch",
     every: "Every batch",
     missing: "That batch has no notes in this view",
     counts: batchCounts,
-    review: "Review this batch",
-    reviewLabel: (name: string) => `Review this batch, ${name}`,
     actions: (name: string) => `Batch actions for ${name}`,
     rename: "Rename batch",
     voidAll: (count: number) => (count === 1 ? "Void 1 note…" : `Void all ${notes(count)}…`),
