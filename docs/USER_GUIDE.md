@@ -280,7 +280,14 @@ in each colour and opens the queue on that colour's sample panel (compliance see
 
 ### Review queue
 
-- The queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
+- **Group by** picks how the queue is folded: **Visit month** (the default), **Visit week** or **Upload**. A month
+  is named "November 2026"; a week runs Monday to Sunday and is named by its days ("Nov 16 – 22, 2026", "Nov 30 – Dec
+  6, 2026", "Dec 28, 2026 – Jan 3, 2027"). Each month or week shows how many notes it holds, how many are ready,
+  still being read or could not be read, and the queue's title says how many notes are in how many months, weeks or
+  batches. The newest month or week is open and the others are folded; press one to open it, press the open one to
+  fold it. **Review this month** or **Review this week** opens the first note of it that is ready to review. The
+  **Batch** filter works under every grouping. The queue keeps your grouping the next time you open it.
+- Under **Upload** the queue is grouped by **batch**: each upload is one batch, named after the person who uploaded it and the
   day ("Casey's batch · 14 Dec", then "Casey's batch · 14 Dec · 2" for their second upload that day), and notes Bodha took in by itself make one batch a day for each way they came
   ("Email intake · 14 Dec", "Watched folder · 14 Dec", "EHR pull · 14 Dec"). Notes from before batches are under
   **Earlier notes**. Each batch's row shows how many notes it holds, how many are ready, still being read or
@@ -294,7 +301,8 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   estimated change under them.
 - A note that could not be read says **Couldn't read** and why ("timed out"); **Read again** sends it to be read
   again.
-- From a note, the link at the top of the note ("‹ Casey's batch · 14 Dec") takes you back to its batch.
+- From a note, the link at the top of the note takes you back to its place in the queue: its month ("‹ November
+  2026"), its week ("‹ Nov 23 – 29, 2026"), or under **Upload** its batch ("‹ Casey's batch · 14 Dec").
 - **Show notes** picks a list: **All**, **Ready to approve**, **Needs a coder**, **Questions to send**,
   **Waiting on provider** or **Compliance**, each with its count.
 - **Views**: your built-in view is **My work** (notes assigned to you). **Save view** keeps the current
@@ -723,7 +731,9 @@ and how many notes it holds. A project with such notes and none left to read sho
 **Report ready**. A note that could not be read still shows its billed level from the uploaded codes. **Flags** opens to the
 **Patients seen often** (six or more visits with the provider in one month, each visit a link) and, for a project
 of every visit, the provider's **99310 share** by month against the practice's. **Notes** shows the notes by
-outcome and billed code with the **CPT coded**, **Status** and **Audited level** (Bodha's level marked **not yet
+outcome and billed code, in folders by **Visit month** (the default) or **Visit week** under **Group by**; each folder
+says how many notes it holds and how many are billed higher and billed lower, the first one is open, and the filters
+apply to every folder. Each folder lists its notes with the **CPT coded**, **Status** and **Audited level** (Bodha's level marked **not yet
 audited** until someone confirms one); open a row for each table's required component (Table A, B and C),
 **Comments**, **Specific comments** and **Open in note review**. In note review an audit note says **Provider not
 contacted** and offers no **Ask for addendum**.

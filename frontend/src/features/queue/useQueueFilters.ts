@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueryParams, type QueryChanges } from "@/hooks/useQueryParams";
-import type { Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
+import type { FolderKind, Lane, LaneReason, LevelGroup, QueueQuery, QueueSort } from "@/lib/api/types";
 import { isLane, isLaneReason, isLevelGroup } from "@/lib/labels";
-import { BATCH_PARAM, PROJECT_PARAM } from "@/lib/paths";
+import { BATCH_PARAM, FOLDER_PARAM, FOLDERS_PARAM, PROJECT_PARAM } from "@/lib/paths";
 
 export type AssignedFilter = "" | "me" | "none";
-export type BatchListQuery = Omit<QueueQuery, "batch" | "offset">;
+export type BatchListQuery = Omit<QueueQuery, "batch" | "folder" | "offset">;
+export type QueueGrouping = FolderKind | "upload";
+export const QUEUE_GROUPINGS: readonly QueueGrouping[] = ["month", "week", "upload"];
 
 export interface QueueFilters {
   lane: Lane | undefined;
@@ -15,6 +17,8 @@ export interface QueueFilters {
   search: string;
   providerId: string;
   batchId: string;
+  grouping: QueueGrouping;
+  folderId: string;
   assigned: AssignedFilter;
   overdue: boolean;
   longWait: boolean;
@@ -35,6 +39,10 @@ function assignedFrom(text: string | null): AssignedFilter {
   return text === "me" || text === "none" ? text : "";
 }
 
+export function groupingFrom(text: string | null): QueueGrouping {
+  return QUEUE_GROUPINGS.find((grouping) => grouping === text) ?? "month";
+}
+
 function offsetFrom(text: string | null): number {
   const value = Number(text ?? "0");
   return Number.isInteger(value) && value > 0 ? value : 0;
@@ -51,6 +59,8 @@ export function useQueueFilters(): QueueFilters {
   const search = params.get("search") ?? "";
   const providerId = params.get("provider_id") ?? "";
   const batchId = params.get(BATCH_PARAM) ?? "";
+  const grouping = groupingFrom(params.get(FOLDERS_PARAM));
+  const folderId = grouping === "upload" ? "" : (params.get(FOLDER_PARAM) ?? "");
   const assigned = assignedFrom(params.get("assigned"));
   const overdue = ON_VALUES.includes(params.get("overdue") ?? "");
   const longWait = reason === WAITING && ON_VALUES.includes(params.get("long_wait") ?? "");
@@ -69,7 +79,7 @@ export function useQueueFilters(): QueueFilters {
     sort: sort === IMPACT ? IMPACT : undefined,
     project_id: projectId || undefined,
   };
-  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, offset: offset || undefined };
+  const query: QueueQuery = { ...listQuery, batch: batchId || undefined, folder: folderId || undefined, offset: offset || undefined };
   return {
     lane,
     reason,
@@ -77,6 +87,8 @@ export function useQueueFilters(): QueueFilters {
     search,
     providerId,
     batchId,
+    grouping,
+    folderId,
     assigned,
     overdue,
     longWait,
@@ -85,7 +97,7 @@ export function useQueueFilters(): QueueFilters {
     projectId,
     listQuery,
     query,
-    key: JSON.stringify(query),
+    key: JSON.stringify({ ...query, grouping }),
     update: params.update,
   };
 }

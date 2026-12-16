@@ -38,10 +38,13 @@ describe("batch figures and words", () => {
     expect(QUEUE_TEXT.batches.counts({ total: 1, ready: 1, reading: 0, failed: 0 })).toBe("1 note · 1 ready");
   });
 
-  it("names the queue by its notes and batches", () => {
-    expect(QUEUE_TEXT.subtitle(30, 2)).toBe("30 notes in 2 batches");
-    expect(QUEUE_TEXT.subtitle(1, 1)).toBe("1 note");
-    expect(QUEUE_TEXT.subtitle(1_250, 3)).toBe("1,250 notes in 3 batches");
+  it("names the queue by its notes and the sections it is grouped in", () => {
+    expect(QUEUE_TEXT.subtitle.upload(30, 2)).toBe("30 notes in 2 batches");
+    expect(QUEUE_TEXT.subtitle.upload(1, 1)).toBe("1 note");
+    expect(QUEUE_TEXT.subtitle.upload(1_250, 3)).toBe("1,250 notes in 3 batches");
+    expect(QUEUE_TEXT.subtitle.month(2_431, 4)).toBe("2,431 notes in 4 months");
+    expect(QUEUE_TEXT.subtitle.week(2_431, 9)).toBe("2,431 notes in 9 weeks");
+    expect(QUEUE_TEXT.subtitle.month(12, 1)).toBe("12 notes");
   });
 
   it("offers to void every live note and names the batch in the dialog", () => {

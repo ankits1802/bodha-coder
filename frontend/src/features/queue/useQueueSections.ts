@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+import { openFolder } from "@/components/shared/visit-folders/visitFolders";
+import type { RemoteStatus } from "@/components/ui/RemoteView";
+import { useRemote } from "@/hooks/useRemote";
+import type { FolderKind, QueueBatch, QueueFolderQuery, QueueFolders, QueuePage, QueueQuery } from "@/lib/api/types";
+import { getQueue, getQueueBatches, getQueueFolders } from "@/lib/api/work";
+import { BATCH_PARAM, FOLDER_PARAM } from "@/lib/paths";
+import { openBatch, type OpenBatch } from "./queueBatches";
+import { batchSection, folderSection, type QueueSection } from "./queueSections";
+import type { QueueFilters } from "./useQueueFilters";
+
+export interface QueueSections {
+  state: RemoteStatus<QueueSection[]>;
+  list: QueueSection[];
+  batches: QueueBatch[];
+  openId: string | null;
+  missing: boolean;
+  folded: boolean;
+  rows: RemoteStatus<QueuePage>;
+  page: QueuePage | null;
+  toggle: (sectionId: string) => void;
+  reloadRows: () => void;
+  reload: () => void;
+}
+
+const NOTHING_OPEN: OpenBatch = { id: null, missing: false };
+
+function folderQuery(filters: QueueFilters, kind: FolderKind): QueueFolderQuery {
+  return { ...filters.listQuery, batch: filters.batchId || undefined, by: kind === "week" ? kind : undefined };
+}
+
+function sectionsOf(filters: QueueFilters, batches: RemoteStatus<QueueBatch[]>, folders: RemoteStatus<QueueFolders>): RemoteStatus<QueueSection[]> {
+  const grouping = filters.grouping;
+  if (grouping === "upload") return batches.status === "success" ? { status: "success", data: batches.data.map(batchSection) } : batches;
+  return folders.status === "success" ? { status: "success", data: folders.data.folders.map((folder) => folderSection(folder, grouping)) } : folders;
+}
+
+function openSection(filters: QueueFilters, list: QueueSection[]): OpenBatch {
+  if (filters.grouping === "upload") return openBatch(filters.batchId, list.flatMap((section) => (section.batch ? [section.batch] : [])));
+  return { id: openFolder(filters.folderId, list), missing: false };
+}
+
+function rowsQuery(filters: QueueFilters, open: OpenBatch): QueueQuery {
+  if (filters.grouping !== "upload") return { ...filters.query, folder: open.id ?? undefined };
+  return open.missing ? filters.query : { ...filters.query, batch: open.id ?? undefined };
+}
+
+export function useQueueSections(filters: QueueFilters): QueueSections {
+  const batches = useRemote(`queue-batches:${JSON.stringify(filters.listQuery)}`, () => getQueueBatches(filters.listQuery));
+  const kind = filters.grouping === "upload" ? null : filters.grouping;
+  const asked = kind ? folderQuery(filters, kind) : null;
+  const folders = useRemote(asked ? `queue-folders:${JSON.stringify(asked)}` : null, () => getQueueFolders(asked ?? {}));
+  const [foldedId, setFoldedId] = useState<string | null>(null);
+  const state = sectionsOf(filters, batches.state, folders.state);
+  const list = state.status === "success" ? state.data : [];
+  const open = state.status === "success" ? openSection(filters, list) : NOTHING_OPEN;
+  const query = rowsQuery(filters, open);
+  const rows = useRemote(state.status === "success" ? `queue:${JSON.stringify(query)}` : null, () => getQueue(query));
+
+  function toggle(sectionId: string): void {
+    if (sectionId === open.id) {
+      setFoldedId(foldedId === sectionId ? null : sectionId);
+      return;
+    }
+    setFoldedId(null);
+    filters.update({ [kind ? FOLDER_PARAM : BATCH_PARAM]: sectionId, offset: null });
+  }
+
+  return {
+    state,
+    list,
+    batches: batches.state.status === "success" ? batches.state.data : [],
+    openId: open.id,
+    missing: open.missing,
+    folded: open.id !== null && foldedId === open.id,
+    rows: rows.state,
+    page: rows.state.status === "success" ? rows.state.data : null,
+    toggle,
+    reloadRows: rows.reload,
+    reload: () => {
+      batches.reload();
+      folders.reload();
+      rows.reload();
+    },
+  };
+}

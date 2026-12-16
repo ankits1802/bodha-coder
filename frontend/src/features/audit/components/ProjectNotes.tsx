@@ -1,24 +1,26 @@
 "use client";
 
 import { SHARED_TEXT } from "@/components/shared/strings";
+import { FOLDER_KINDS } from "@/components/shared/visit-folders/visitFolders";
 import { Pager } from "@/components/ui/Pager";
-import { RemoteView } from "@/components/ui/RemoteView";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Table, Th } from "@/components/ui/Table";
 import { RULE_TEXT } from "@/components/shared/project-rules/strings";
 import { ruleTitle } from "@/components/shared/project-rules/ruleWords";
-import type { AuditNotePage, ProjectRule } from "@/lib/api/types";
+import type { AuditNotePage, FolderKind, ProjectRule } from "@/lib/api/types";
 import { AUDIT_TEXT } from "../strings";
 import { OUTCOMES, useAuditNotes } from "../useAuditNotes";
 import { AuditNoteRow } from "./AuditNoteRow";
+import { ProjectFolderList } from "./ProjectFolderList";
 
 const words = AUDIT_TEXT.notes;
 const ANY_CODE = "any";
 const ANY_RULE = "any";
 const REMOTE_TEXT = { loading: words.loading, empty: words.empty, retry: AUDIT_TEXT.retry };
 const SEGMENTS = OUTCOMES.map((outcome) => ({ value: outcome, label: words.outcomes[outcome] }));
+const KIND_OPTIONS = FOLDER_KINDS.map((kind) => ({ value: kind, label: words.kinds[kind] }));
 
 function NotesTable({ page, projectId }: { page: AuditNotePage; projectId: string }) {
   const columns = words.columns;
@@ -56,7 +58,8 @@ interface ProjectNotesProps {
 }
 
 export function ProjectNotes({ projectId, codes, version, rules = [] }: ProjectNotesProps) {
-  const { query, notes, choose } = useAuditNotes(projectId, version);
+  const notes = useAuditNotes(projectId, version);
+  const { query, choose } = notes;
   const codeOptions = [{ value: ANY_CODE, label: words.anyCode }, ...codes.map((code) => ({ value: code, label: code }))];
   const approved = rules.filter((rule) => rule.status === "approved");
   const ruleOptions = [{ value: ANY_RULE, label: RULE_TEXT.anyRule }, ...approved.map((rule) => ({ value: rule.id, label: ruleTitle(rule) }))];
@@ -70,6 +73,7 @@ export function ProjectNotes({ projectId, codes, version, rules = [] }: ProjectN
         options={codeOptions}
         onChange={(value) => choose({ code: value === ANY_CODE ? null : value })}
       />
+      <Select<FolderKind> variant="filter" label={words.groupBy} value={notes.kind} options={KIND_OPTIONS} onChange={notes.groupBy} />
       {approved.length > 0 || query.rule ? (
         <Select
           variant="filter"
@@ -84,25 +88,23 @@ export function ProjectNotes({ projectId, codes, version, rules = [] }: ProjectN
   return (
     <section aria-labelledby="audit-notes" className="flex flex-col gap-3">
       <SectionHeader id="audit-notes" title={words.title} actions={filters} />
-      <div className="overflow-hidden rounded-panel bg-surface shadow-panel">
-        <RemoteView state={notes.state} text={REMOTE_TEXT} isEmpty={(page) => page.items.length === 0} onRetry={notes.reload}>
-          {(page) => (
-            <>
-              <NotesTable page={page} projectId={projectId} />
-              <div className="flex justify-end border-t border-separator px-4 py-3">
-                <Pager
-                  offset={page.offset}
-                  pageSize={page.page_size}
-                  shown={page.items.length}
-                  total={page.total}
-                  text={SHARED_TEXT.pager}
-                  onOffset={(offset) => choose({ offset })}
-                />
-              </div>
-            </>
-          )}
-        </RemoteView>
-      </div>
+      <ProjectFolderList notes={notes} text={REMOTE_TEXT}>
+        {(page) => (
+          <>
+            <NotesTable page={page} projectId={projectId} />
+            <div className="flex justify-end border-t border-separator px-4 py-3">
+              <Pager
+                offset={page.offset}
+                pageSize={page.page_size}
+                shown={page.items.length}
+                total={page.total}
+                text={SHARED_TEXT.pager}
+                onOffset={(offset) => choose({ offset })}
+              />
+            </div>
+          </>
+        )}
+      </ProjectFolderList>
     </section>
   );
 }

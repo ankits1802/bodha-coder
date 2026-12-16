@@ -38,6 +38,14 @@ function lane(page: Page, label: string) {
   return page.getByRole("radiogroup", { name: QUEUE_TEXT.laneFilter }).getByRole("radio", { name: new RegExp(`^${label}`) });
 }
 
+async function groupByUpload(page: Page): Promise<void> {
+  const grouping = page.getByRole("combobox", { name: QUEUE_TEXT.groupBy });
+  await expect(grouping).toContainText(QUEUE_TEXT.groupings.month);
+  await grouping.click();
+  await page.getByRole("option", { name: QUEUE_TEXT.groupings.upload, exact: true }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("folders") === "upload");
+}
+
 async function waitUntilRead(page: Page, patients: readonly string[]): Promise<void> {
   const table = page.getByRole("table", { name: QUEUE_TEXT.tableLabel });
   await untilShown(page, async () => {
@@ -75,6 +83,8 @@ test("a coder drops the day's notes, page one matches them, the queue groups the
   await expect(heading(page, QUEUE_TEXT.title)).toBeVisible();
   await waitUntilRead(page, day.patients);
   await expectAccessible(page);
+  await groupByUpload(page);
+  await waitUntilRead(page, day.patients);
   await renameTheBatch(page, day.coder.name.split(" ")[0] ?? "");
   await expectAccessible(page);
 
@@ -108,6 +118,5 @@ test("a coder drops the day's notes, page one matches them, the queue groups the
 
   await page.getByRole("link", { name: RENAMED, exact: true }).click();
   await expect(page).toHaveURL(/\/queue\?.*batch=/);
-  await expect(batchToggle(page, RENAMED)).toHaveAttribute("aria-expanded", "true");
   await expect(table.getByRole("link", { name: changed, exact: true })).toBeVisible();
 });

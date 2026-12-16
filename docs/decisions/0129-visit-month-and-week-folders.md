@@ -1,0 +1,51 @@
+# 0129 Visit month and visit week folders in the queue and in a bulk audit project
+
+Date: 2026-12-16
+
+Context: a practice reviews and audits by the month of the visit, not by the upload. A two-year bulk audit holds
+thousands of notes and the queue of a busy practice dozens of uploads, so neither reads well as one list or as one
+section per upload. This amends [0122](0122-review-queue-batches.md): the queue is no longer grouped by batch by
+default.
+
+## Choice
+
+- **A folder is a visit month or a visit week.** A month's id is `YYYY-MM`; a week runs Monday to Sunday and its id
+  is the `YYYY-MM-DD` of its Monday. Both come from `Note.service_date`. A week that crosses a month or a year is one
+  week ("Nov 30 – Dec 6, 2026", "Dec 28, 2026 – Jan 3, 2027"). Ids are read with date parsing, never a pattern.
+- **One grouped query per call.** `GET /api/notes/folders?by=month|week` (month by default) takes every filter
+  `GET /api/notes` takes, `batch` and `project_id` included, and answers `{"folders": [{id, start, end, total,
+  ready, reading, failed, next_note_id}]}` newest first, `end` inclusive. The figures are the batches' figures:
+  `queue_sections` serves both, partitioned by the section key, so batches and folders count and pick the next
+  note the same way. `GET /api/audits/{id}/notes/folders?by=` takes the outcome, code and rule filters of the
+  project's notes, keeps the project's access checks (auditors only, 404 outside the practice) and answers `total`,
+  `billed_higher`, `billed_lower` and `level_correct` per folder.
+- **The folder filter is a range.** `GET /api/notes?folder=` and `GET /api/audits/{id}/notes?folder=` limit the
+  list, its `total` and its paging to `service_date >= start AND service_date < next start`, so `ix_notes_visit
+  (practice_id, service_date, provider_id)` and `ix_notes_project (project_id, service_date)` serve it. The group key
+  truncates the date in the select only, as one SQL expression for the select, the group and the order. A malformed
+  folder, a week id that is not a Monday and a week past the calendar's end answer 422 with what was wrong.
+- **Only `total` follows the folder.** The lane, group, reason and failed counts on the queue page stay those of the
+  whole queue under its filters, as they do for a batch.
+- **Group by.** The queue's Group by offers Visit month (the default), Visit week and Upload (`?folders=week`,
+  `?folders=upload`, none for the default, remembered for the person with the lane). Upload keeps the batch
+  sections of 0122 as they were. The Batch filter stays under every grouping, so the folders can be those of one
+  upload. Changing Group by clears the open folder, the batch and the page. A bulk audit project's Notes offers
+  Visit month and Visit week.
+- **Which folder is open.** The one in the address (`?folder=`), else the newest. A folder the filters no longer
+  list opens the newest, with no alert: unlike a named batch, a month is not something someone sent to the person.
+  Only the open folder's rows are asked for and paged.
+- **The way back.** Links from the queue to a note carry a grouping other than the default (`?folders=week`).
+  Note review's back link names the note's month or week and opens it (`/queue?folder=2026-11`), or under Upload its
+  batch as before (`/queue?folders=upload&batch=`). `queueBatchPath` without a grouping is unchanged, so Today, Recent
+  uploads and Upload complete still open `/queue?batch=`: under the default grouping that is the Batch filter, and
+  the batch's notes are shown in their months.
+- **Shared pieces.** `FoldSection` (`components/ui`) draws a batch and a folder alike; `components/shared/visit-folders`
+  names folders, reads the grouping and builds the way back; `formatWeekRange` writes a week month first.
+
+## What follows
+
+- Next and previous in note review keep the lane, reason and project only; a note reached that way forgets a week or
+  Upload grouping and its back link opens the note's month. Carrying the grouping belongs with note review.
+- The per-note lookups of `audit_rows` run for every note of a project's folders call, as they do for its figures.
+  A project of tens of thousands of notes may want `audit_coder_levels (project_id, note_id)` and the code set and
+  suggestion indexes checked under load.
