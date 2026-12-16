@@ -1,0 +1,40 @@
+{
+  "tasks": [
+    {
+      "availabilityZone": "us-east-1a",
+      "clusterArn": "arn:aws:ecs:us-east-1:123456789012:cluster/bodha-staging",
+      "connectivity": "CONNECTED",
+      "containers": [
+        {
+          "containerArn": "arn:aws:ecs:us-east-1:123456789012:container/bodha-staging/0f1e2d3c4b5a69788796a5b4c3d2e1f0/5c4d3e2f-1a0b-4c9d-8e7f-6a5b4c3d2e1f",
+          "taskArn": "arn:aws:ecs:us-east-1:123456789012:task/bodha-staging/0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "name": "migrate",
+          "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/bodha-staging-api:5d0c9a3e8f7b6a5c4d3e2f1a0b9c8d7e6f5a4b3c",
+          "lastStatus": "STOPPED",
+          "exitCode": 0,
+          "networkInterfaces": [],
+          "healthStatus": "UNKNOWN",
+          "cpu": "0"
+        }
+      ],
+      "cpu": "256",
+      "createdAt": "2026-12-17T10:00:31.118000+00:00",
+      "desiredStatus": "STOPPED",
+      "enableExecuteCommand": false,
+      "group": "family:bodha-staging-migrate",
+      "lastStatus": "STOPPED",
+      "launchType": "FARGATE",
+      "memory": "512",
+      "platformVersion": "1.4.0",
+      "platformFamily": "Linux",
+      "startedAt": "2026-12-17T10:01:02.540000+00:00",
+      "stopCode": "EssentialContainerExited",
+      "stoppedAt": "2026-12-17T10:01:49.906000+00:00",
+      "stoppedReason": "Essential container in task exited",
+      "taskArn": "arn:aws:ecs:us-east-1:123456789012:task/bodha-staging/0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:123456789012:task-definition/bodha-staging-migrate:9",
+      "version": 5
+    }
+  ],
+  "failures": []
+}

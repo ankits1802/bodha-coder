@@ -5,17 +5,23 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
   hygiene:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
       - run: pip install ruff==0.17.6
@@ -26,6 +32,7 @@ jobs:
   backend:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17
@@ -50,8 +57,10 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
           cache: pip
@@ -74,12 +83,15 @@ jobs:
   frontend:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "24"
           cache: npm
@@ -95,7 +107,7 @@ jobs:
   e2e:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17
@@ -140,13 +152,15 @@ jobs:
       EHR_KEY_ENCRYPTION_KEY: Y2ktb25seS1laHIta2V5LW5vdC11c2VkLWFueXdoZXI=
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: backend/requirements.lock
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "24"
           cache: npm
@@ -197,21 +211,21 @@ jobs:
           SWEEP_SHOTS_DIR: /tmp/bodha-e2e/shots
         run: npx playwright test
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: sweep-shots
           path: /tmp/bodha-e2e/shots
           retention-days: 3
           if-no-files-found: ignore
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: demo-videos
           path: frontend/test-results/**/*.webm
           retention-days: 7
           if-no-files-found: ignore
       - if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: e2e-failures
           path: |
@@ -274,8 +288,10 @@ jobs:
       EMAIL_INTAKE_DOMAIN: intake.load.example.com
       EHR_KEY_ENCRYPTION_KEY: Y2ktb25seS1laHIta2V5LW5vdC11c2VkLWFueXdoZXI=
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
           cache: pip
@@ -315,14 +331,14 @@ jobs:
       - if: always()
         run: cat "$LOAD_OUT/timings.md" >> "$GITHUB_STEP_SUMMARY" 2> /dev/null || true
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: load-timings
           path: /tmp/bodha-load/timings
           retention-days: 30
           if-no-files-found: ignore
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: load-logs
           path: /tmp/bodha-load/logs
@@ -332,11 +348,14 @@ jobs:
   images:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-000
       S3_BUCKET: ci-bucket
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - run: docker build --pull --tag bodha-coder-api:ci backend
       - run: docker build --pull --tag bodha-coder-web:ci frontend
       - run: docker run --rm -e SECRET_KEY -e S3_BUCKET bodha-coder-api:ci python -c "import app.main, app.worker"
@@ -352,9 +371,12 @@ jobs:
   infra:
     if: github.repository == 'ankits1802/bodha-coder'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: opentofu/setup-opentofu@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
         with:
           tofu_version: 1.13.10
           tofu_wrapper: false
