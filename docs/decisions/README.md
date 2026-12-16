@@ -24,7 +24,7 @@ line; their date is the commit that added them.
 | [0014](0014-units-and-medicare-national-estimates.md) | Units on the claim and Medicare national estimates | 2026-11-27 | amended by [0054](0054-prolonged-service-99417.md), [0081](0081-medicare-2027-changes.md) |
 | [0015](0015-assignment-digests-and-provider-switch.md) | Who may assign notes, when the daily summary goes out, and how a provider moves between requests | 2026-11-27 | amended by [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
 | [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
-| [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md) |
+| [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md), [0142](0142-claims-responses-remittances-and-stripe-order.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0080](0080-coding-rule-fixes.md), [0083](0083-copied-text-across-notes.md) |
 | [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md) |
 | [0020](0020-measured-accuracy-and-earned-autonomy.md) | Measured accuracy and earned autonomy | 2026-11-27 | amended by [0049](0049-synthetic-gold-set.md), [0053](0053-blind-audits-read-the-claim-as-uploaded.md), [0055](0055-evaluations-score-claim-lines.md) |
@@ -35,7 +35,7 @@ line; their date is the commit that added them.
 | [0025](0025-staging-on-aws.md) | Staging on AWS with OpenTofu | 2026-11-27 | amended by [0048](0048-vercel-retired.md) |
 | [0026](0026-self-serve-sign-up.md) | Self-serve sign-up and more sign-in services | 2026-11-27 | amended by [0033](0033-hq-on-its-own-host.md), [0037](0037-multi-practice-membership.md), [0044](0044-organizations-and-domain-join.md), [0048](0048-vercel-retired.md) |
 | [0027](0027-own-select-and-date-picker.md) | Our own select and date picker | 2026-11-27 | current |
-| [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md) |
+| [0028](0028-subscription-billing.md) | Subscription billing with Stripe and PayPal | 2026-11-27 | amended by [0037](0037-multi-practice-membership.md), [0041](0041-streamlined-navigation-and-first-day.md), [0044](0044-organizations-and-domain-join.md), [0057](0057-organization-admins-keep-billing-access.md), [0074](0074-per-chart-billing.md), [0142](0142-claims-responses-remittances-and-stripe-order.md) |
 | [0029](0029-nonce-content-security-policy.md) | A nonce for every page's scripts | 2026-11-27 | amended by [0090](0090-original-pdf-in-note-review.md) |
 | [0030](0030-texts-only-when-set-up.md) | Texts only when they can be sent | 2026-11-27 | current |
 | [0031](0031-pricing-rendered-on-the-server.md) | Pricing rendered on the server | 2026-11-27 | current |
@@ -58,7 +58,7 @@ line; their date is the commit that added them.
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md) |
 | [0050](0050-browser-journeys-and-production-canary.md) | Browser journeys in CI and a nightly production canary | 2026-11-28 | current |
-| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | current |
+| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md) |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
 | [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md) |
@@ -143,6 +143,7 @@ line; their date is the commit that added them.
 | [0133](0133-ten-thousand-notes-and-idle-cost.md) | 10,000 notes smoke-tested in CI, a copied-text count that no longer grows with the project, and reading on Spot with a reader that follows the queue | 2026-12-16 | current |
 | [0134](0134-rules-answered-by-the-model.md) | Rules answered by the model, notes already read checked on request, and the review of systems and exam judged by the model | 2026-12-16 | current |
 | [0135](0135-gemini-reads-upload-fields.md) | Gemini reads each uploaded file's provider, date, place, patient, payor and billed code, and judges the outside-AI flag | 2026-12-16 | current |
+| [0142](0142-claims-responses-remittances-and-stripe-order.md) | Claim files, clearinghouse responses, remittances and Stripe events stay right under late events, races and bad files | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
