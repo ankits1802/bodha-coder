@@ -40,6 +40,17 @@ other as UTF-8, at most four), and three the most a base64 character takes in a 
 route's validation accepts is not refused for its size. The edge in front of the API keeps its own limits; this
 is the API's.
 
+### Provider links end with the provider
+
+A provider link, its code and its session serve only an active, not removed provider of a practice that is
+`trial` or `active`. `core.deps.provider_works_at` reads the provider and the practice by primary key on every
+`/api/respond` request and on `open`, `code` and `verify`; otherwise the link answers 404 "this link is not valid"
+and a provider token 401 "verification expired", renewal included. Making a provider inactive or removing them
+(`provider_removal.end_provider_access`, used by both) ends their sign-in, forgets their intake folders as before,
+cancels their open requests (each `cancelled provider request` in the access log, "the provider is no longer
+active") and revokes their remembered devices. Answered requests are not changed; their link opens again only if
+the provider is made active again, and then asks for a code.
+
 ## Consequences
 
 - Nobody opens the docs page on a deployed site; a developer runs the API with `APP_ENVIRONMENT=development` or
@@ -48,5 +59,6 @@ is the API's.
   applies; without one it keeps the 1 MB default.
 - `MAX_UPLOAD_MB` is read when the API starts, as before; the file routes' ceiling follows it after a restart.
 
-Code: `backend/app/main.py`, `backend/app/api/body_limits.py`.
-Tests: `backend/tests/api/test_api_docs.py`, `backend/tests/api/test_request_size_limits.py`.
+Code: `backend/app/main.py`, `backend/app/api/body_limits.py`, `backend/app/core/deps.py`,
+`backend/app/services/provider_links.py`, `provider_removal.py`, `provider_devices.py`.
+Tests: `backend/tests/api/test_api_docs.py`, `test_request_size_limits.py`, `test_providers_who_leave.py`.

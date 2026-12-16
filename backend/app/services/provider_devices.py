@@ -12,7 +12,15 @@ from app.models import Provider, ProviderDevice, utcnow
 from app.models.provider_requests import DEVICE_ADDRESS_LENGTH, DEVICE_AGENT_LENGTH
 from app.services.audit_log import record_provider_access
 
-__all__ = ["DEVICE_FORGOTTEN", "DEVICE_REMEMBERED", "DEVICE_USED", "forget_device", "remember_device", "remembered"]
+__all__ = [
+    "DEVICE_FORGOTTEN",
+    "DEVICE_REMEMBERED",
+    "DEVICE_USED",
+    "forget_device",
+    "remember_device",
+    "remembered",
+    "revoke_devices",
+]
 
 DEVICE_REMEMBERED = "remembered this device"
 DEVICE_USED = "verified by remembered device"
@@ -66,3 +74,11 @@ async def forget_device(db: AsyncSession, actor: ProviderActor, token: str | Non
         )
     record_provider_access(db, actor, provider.name, DEVICE_FORGOTTEN, note_id=None)
     await db.commit()
+
+
+async def revoke_devices(db: AsyncSession, provider: Provider) -> None:
+    await db.execute(
+        update(ProviderDevice)
+        .where(ProviderDevice.provider_id == provider.id, ProviderDevice.revoked_at.is_(None))
+        .values(revoked_at=utcnow())
+    )

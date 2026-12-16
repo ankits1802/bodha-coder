@@ -130,7 +130,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   (confirmed) ends it. When the provider's email was changed after the invite, the column also shows
   **Different sign-in email** with the address they sign in with, where their reminders go once they
   sign in. Making the provider inactive or removing them ends
-  the sign-in too. An email that already signs in to the practice, as a team member or another provider,
+  the sign-in too, cancels the questions still open for them, forgets their remembered devices, and stops
+  every link they were sent from opening. An email that already signs in to the practice, as a team member or another provider,
   is refused. Provider accounts do not use seats and are not listed under Team.
 - **Insurance payors**: the **Payor list** (**Add payor** with the payor ID, plan type and claim filing
   code). Only active payors can be chosen at upload.
@@ -1057,7 +1058,7 @@ what would support 99310. When the approved level is higher, choose **Approve 99
 is optional. Then **Send**. Until you answer, the claim waits; after three days a lower level is billed as
 approved and a higher one goes back to the coder.
 
-A reminder never replaces the earlier link: every link keeps working until its requests close. A closed link
+A reminder never replaces the earlier link: every link keeps working until its requests close, while you are an active provider of a practice that is open. A closed link
 says so at once, without a code: **Answered on**, **Cancelled by the practice on** or **Expired on** and the
 day. After answering, the same link (after the code, or straight away on a remembered device) shows what
 you signed under **Signed**. A session lasts two hours and is renewed while you work; if the page says

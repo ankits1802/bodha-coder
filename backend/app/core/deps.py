@@ -35,6 +35,7 @@ ACTIVE_MEMBERSHIP = "active"
 ACTIVITY_WRITE_INTERVAL = timedelta(minutes=1)
 NO_ROLE = ""
 SESSION_ENDED = "session ended"
+LINK_SESSION_ENDED = "verification expired"
 ROLE_REFUSED = "your role cannot do this"
 PRACTICE_CLAIM = "prc"
 ORGANIZATION_ADMIN = "admin"
@@ -317,15 +318,32 @@ async def signing_provider_account(actor: Annotated[ProviderActor, Depends(provi
     return actor
 
 
-async def current_provider(request: Request, authorization: Annotated[str | None, Header()] = None) -> ProviderActor:
+async def provider_works_at(db: AsyncSession, provider_id: str, practice_id: str) -> bool:
+    provider = await db.get(Provider, provider_id)
+    practice = await db.get(Practice, practice_id)
+    return (
+        provider is not None
+        and practice is not None
+        and provider.practice_id == practice.id
+        and provider.active
+        and provider.removed_at is None
+        and practice.status in ACTIVE_PRACTICE_STATUSES
+    )
+
+
+async def current_provider(
+    request: Request, db: Db, authorization: Annotated[str | None, Header()] = None
+) -> ProviderActor:
     try:
         claims = read_token(bearer(authorization), "provider")
     except TokenError as error:
-        raise Unauthorized("verification expired") from error
+        raise Unauthorized(LINK_SESSION_ENDED) from error
     if not all(isinstance(claims.get(name), str) for name in ("sub", "prc", "lnk")) or not isinstance(
         claims.get("ath"), int
     ):
-        raise Unauthorized("verification expired")
+        raise Unauthorized(LINK_SESSION_ENDED)
+    if not await provider_works_at(db, claims["sub"], claims["prc"]):
+        raise Unauthorized(LINK_SESSION_ENDED)
     return ProviderActor(
         claims["sub"],
         claims["prc"],

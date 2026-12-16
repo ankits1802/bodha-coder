@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.mail_headers import MailSender
 from app.adapters.messenger import Messenger
 from app.core.config import get_settings
-from app.core.deps import PROVIDER_SESSION_LIMIT, Client, ProviderActor
+from app.core.deps import PROVIDER_SESSION_LIMIT, Client, ProviderActor, provider_works_at
 from app.core.errors import Conflict, NotFound, Unauthorized
 from app.core.security import digest, issue_token, random_code, same_digest
 from app.models import (
@@ -223,7 +223,7 @@ def _code_refusal(message: ProviderMessage, code: str, now: datetime) -> str | N
 async def _link(db: AsyncSession, token: str, *, locked: bool = False) -> tuple[ProviderMessage, list[AddendumRequest]]:
     query = select(ProviderMessage).where(ProviderMessage.token_hash == digest(token))
     message = await db.scalar(query.with_for_update() if locked else query)
-    if message is None:
+    if message is None or not await provider_works_at(db, message.provider_id, message.practice_id):
         raise NotFound(INVALID_LINK)
     return message, await link_requests(db, message.id)
 
