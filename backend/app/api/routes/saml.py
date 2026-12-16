@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 
 from app.adapters.saml_metadata import sp_metadata_xml
 from app.adapters.saml_response import MAX_ENCODED_CHARS
+from app.api.body_limits import SAML_POST_BYTES
 from app.api.responses.base import ExactRoute, attachment, file_download
 from app.api.responses.sso import SsoDiscovery
 from app.api.routes.identity import SIGNED_IN_FRAGMENT, sign_in_redirect
@@ -61,7 +62,9 @@ async def saml_start(
     return response
 
 
-@router.post("/saml/{connection_id}/acs", response_class=RedirectResponse, status_code=SEE_OTHER)
+@router.post(
+    "/saml/{connection_id}/acs", response_class=RedirectResponse, status_code=SEE_OTHER, max_body_size=SAML_POST_BYTES
+)
 async def saml_acs(
     connection_id: str,
     request: Request,

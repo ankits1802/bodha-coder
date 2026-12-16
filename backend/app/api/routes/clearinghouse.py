@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 
 from app.api.bodies import ImportBody
+from app.api.body_limits import CSV_REQUEST_BYTES
 from app.api.clearinghouse_bodies import ChargeBody, ConnectionBody, HostKeyBody
 from app.api.responses.base import ExactRoute
 from app.api.responses.clearinghouse import ChargeList, ClearinghouseView, ConnectionCheck, HostKey
@@ -60,6 +61,6 @@ async def remove_charge(code: str, db: Db, actor: Admin) -> dict[str, Any]:
     return await charge_schedule.remove_charge(db, actor, code)
 
 
-@router.post(f"{CHARGES}/import", response_model=ChargeList)
+@router.post(f"{CHARGES}/import", response_model=ChargeList, max_body_size=CSV_REQUEST_BYTES)
 async def import_charges(body: ImportBody, db: Db, actor: Admin) -> dict[str, Any]:
     return await charge_schedule.import_charges(db, actor, body.csv)

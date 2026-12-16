@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 
 from app.api.bodies import SignatureDraftBody
+from app.api.body_limits import SIGNATURE_REQUEST_BYTES
 from app.api.responses.base import ExactRoute
 from app.api.responses.signatures import MySignature, SignatureView
 from app.api.wiring import SigningTools, Store
@@ -26,7 +27,7 @@ async def my_signature(db: Db, store: Store, actor: Signer) -> dict[str, Any]:
     return {"signature": await signatures.signature_card(store, found) if found else None}
 
 
-@router.post("/drafts", response_model=SignatureView)
+@router.post("/drafts", response_model=SignatureView, max_body_size=SIGNATURE_REQUEST_BYTES)
 async def new_draft(body: SignatureDraftBody, db: Db, tools: SigningTools, actor: Signer) -> dict[str, Any]:
     draft = signatures.SignatureDraft(body.source, body.typed_name, body.image, actor.ip, actor.user_agent)
     row = await signatures.capture(db, tools, _owner(actor), draft)

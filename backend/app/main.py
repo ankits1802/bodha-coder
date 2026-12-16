@@ -24,6 +24,7 @@ from app.adapters.record_signers import build_record_signer
 from app.adapters.saml_fetch import HttpsMetadataSource
 from app.adapters.sftp import ParamikoLink
 from app.adapters.text_models import build_text_model
+from app.api.body_limits import DEFAULT_REQUEST_BYTES
 from app.api.routes import (
     account,
     auth,
@@ -123,7 +124,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 docs = api_docs(get_settings().app_environment)
-app = FastAPI(title="Bodha Assure", lifespan=lifespan, docs_url=docs.page, redoc_url=None, openapi_url=docs.schema)
+app = FastAPI(
+    title="Bodha Assure",
+    lifespan=lifespan,
+    docs_url=docs.page,
+    redoc_url=None,
+    openapi_url=docs.schema,
+    max_body_size=DEFAULT_REQUEST_BYTES,
+)
 
 for module in (
     health,

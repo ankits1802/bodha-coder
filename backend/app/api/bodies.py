@@ -30,6 +30,7 @@ from app.services.signature_images import MAX_IMAGE_DATA_CHARS
 from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, QUEUE_SORTS
 
 RENAME_INPUT_LENGTH = 200
+IMPORT_CSV_CHARACTERS = 500_000
 
 
 class Body(BaseModel):
@@ -209,7 +210,7 @@ class PayerBody(Body):
 
 
 class ImportBody(Body):
-    csv: str = Field(max_length=500_000)
+    csv: str = Field(max_length=IMPORT_CSV_CHARACTERS)
 
 
 class MipsBody(Body):
