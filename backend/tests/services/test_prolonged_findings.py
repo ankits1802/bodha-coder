@@ -5,7 +5,7 @@ import pytest
 from app.ai.contracts import AddOnSuggestion, EmReview, ReviewReport
 from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
-from app.services.findings import Finding, build_findings
+from app.services.findings import Finding, build_findings, suggested_claim
 from app.services.routing import choices_for, claim
 from tests.em_reports import em_at
 
@@ -69,6 +69,20 @@ def test_a_99417_suggestion_that_breaks_a_rule_is_shown_for_review_and_never_add
 def test_the_visit_bodha_supports_decides_not_the_one_billed(icd):
     em = _em("99214", add_ons=[AddOnSuggestion(code="99417", units=2)])
     assert _findings(icd, "99215, I10", em)["addon:99417"].action == "review"
+
+
+def test_99417_with_a_visit_raised_by_time_follows_the_raise_onto_the_claim(icd):
+    em = _em("99215", add_ons=[AddOnSuggestion(code="99417", units=2)])
+    findings = _findings(icd, "99214, I10", em)
+    visit, add_on = findings["em"], findings["addon:99417"]
+    assert (visit.action, visit.code_after, visit.default_choice) == ("raise", "99215", "keep")
+    assert (add_on.action, add_on.code_after, add_on.default_choice) == ("add", "99417", "keep")
+    assert add_on.detail["with_raise"] == "99215"
+    assert _claim(icd, "99214, I10", em) == ["99214", "I10"]
+    assert _claim(icd, "99214, I10", em, {"addon:99417": "accept"}) == ["99214", "I10"]
+    assert _claim(icd, "99214, I10", em, {"em": "accept", "addon:99417": "accept"}) == ["99215", "99417 ×2", "I10"]
+    suggested = suggested_claim(ReviewReport(em=em), parse_code_list("99214, I10").codes, icd)
+    assert [code.label() for code in suggested] == ["99215", "99417 ×2", "I10"]
 
 
 def test_g2212_follows_the_medicare_thresholds(icd):

@@ -64,3 +64,5 @@ Amended by [0087](0087-wider-screens-and-quicker-setup.md): the verdicts read Le
 Amended by [0088](0088-colour-groups-sampling-and-provider-level-steps.md): the visit-level confirmation becomes the provider's two choices: accept the lower level or add an addendum (one addendum at most), approve the higher level or keep the billed one; Disagree is gone.
 
 Amended by [0104](0104-note-review-in-four-tabs.md): the visit-level card becomes the Overview's suggested code, level ladder and meters, with the element table and its notes in the Visit level row of Details.
+
+Amended by [0151](0151-verified-total-time-may-raise-one-level.md): a raise held back names a critical audit risk or more than one level above the billed code; time alone no longer holds one back.

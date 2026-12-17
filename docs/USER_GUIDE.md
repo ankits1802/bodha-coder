@@ -504,8 +504,9 @@ facility's own nursing notes are not outside records, and time counts only as a 
 service. When it cannot confirm a level from the note, it says so rather than guessing. For a visit billed
 higher than the note supports **What 99310 needs** opens with the coders' recommendation, the tables still short, and Bodha
 adds neutral questions for the provider about the missing parts. A higher level is offered only when every
-part of it is in the note, never on time alone and never more than one level above the billed code; it stays
-at the billed code until you accept it. Each table's row also lists quotes Bodha could not find and items
+part of it is in the note, or a total time for the date of service that Bodha found in the note and not in other
+patients' notes, and never more than one level above the billed code; it stays
+at the billed code until you accept it, and a time add-on such as 99417 that needs the higher level waits with it. Each table's row also lists quotes Bodha could not find and items
 that did not count, with why. When Bodha's own reading of the note gave a higher level than its checks allow, it says
 which check brought it down: the verified decision making, the verified total time or the billed-code review.
 

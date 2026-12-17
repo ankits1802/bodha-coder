@@ -12,6 +12,7 @@ from app.services.finding import (
     SEVERE_AUDIT,
     UNREAD_LEVEL_TITLE,
     VISIT_KIND,
+    WITH_RAISE,
     Finding,
     is_level_unread,
     is_pattern_risk,
@@ -177,7 +178,7 @@ def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
 
 
 def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[str, str]) -> tuple[Code, ...]:
-    accepted = [item for item in findings if choices[item.key] in ACCEPTING_CHOICES]
+    accepted = _accepted(findings, choices)
     by_before = {
         item.code_before: item
         for item in findings
@@ -238,6 +239,18 @@ def _with_modifier(codes: list[Code], item: Finding) -> list[Code]:
             codes = [*codes[:index], replace(code, modifiers=(*code.modifiers, modifier)), *codes[index + 1 :]]
         return codes
     return codes
+
+
+def _accepted(findings: list[Finding], choices: Mapping[str, str]) -> list[Finding]:
+    raised = any(
+        item.kind == VISIT_KIND and item.action == "raise" and choices[item.key] in ACCEPTING_CHOICES
+        for item in findings
+    )
+    return [
+        item
+        for item in findings
+        if choices[item.key] in ACCEPTING_CHOICES and (raised or WITH_RAISE not in item.detail)
+    ]
 
 
 def _unique(codes: list[Code]) -> list[Code]:

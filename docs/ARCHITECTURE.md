@@ -455,8 +455,10 @@ stateDiagram-v2
    the lowest of the model's code, the verified evidence (the higher of MDM and counted total time, read against
    the CPT times of the date of service: before 2024 99306 needs 45 minutes and 99308 15, `codes.visit_times`) and a
    lower billed-code review verdict, shows "Visit level could not be confirmed" when nothing counts, and
-   suggests a raise only on MDM, without a Critical audit risk and one level up, kept at the billed code
-   by default. A visit the note supports on a claim that bills a procedure and no visit code is held the
+   suggests a raise on MDM or a counted total time ([0151](decisions/0151-verified-total-time-may-raise-one-level.md)), without a Critical audit risk and one level up,
+   kept at the billed code by default; a prolonged-service add-on that needs the raised level follows the raise
+   (`code_additions.follows_raise`, `detail.with_raise`: kept by default, and `routing.claim` puts it on the claim
+   only with the raise accepted). A visit the note supports on a claim that bills a procedure and no visit code is held the
    same way (`findings.held_beside_procedure`, `detail.beside_procedure`; a visit add-on such as G2211 or a
    prolonged-service code is not a procedure, `finding.is_procedure`): the coder decides, and accepting puts the
    visit first with modifier 25 ([0141](decisions/0141-code-sets-and-claim-lines.md)). The finding's `detail.rail` says what lowered it (`mdm`, `time`, `code_review`), its

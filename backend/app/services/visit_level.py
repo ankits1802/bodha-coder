@@ -28,7 +28,6 @@ from app.services.level_tables import LevelBasis, checklist_marks, level_recomme
 
 __all__ = [
     "BLOCKED_AUDIT",
-    "BLOCKED_TIME",
     "LEAD_DIRECTIONS",
     "NO_EVIDENCE",
     "RAIL_CODE_REVIEW",
@@ -54,7 +53,6 @@ RAIL_MDM = "mdm"
 RAIL_TIME = "time"
 RAIL_CODE_REVIEW = "code_review"
 BLOCKED_AUDIT = "critical_audit_risk"
-BLOCKED_TIME = "time_only"
 TIME_BASIS = "Time"
 MDM_BASIS = "MDM"
 NOTHING_COUNTED = "nothing counted"
@@ -217,15 +215,10 @@ def _within_raise_rules(level: SupportedLevel, billed_em: str | None, *, critica
         return level
     if critical:
         return replace(level, code=billed_em, raise_blocked=BLOCKED_AUDIT, raise_target=level.code)
-    target = lower_em(level.code, level.by_mdm) if level.by_mdm else None
-    if target is None or compare_em(billed_em, target).direction != "raise":
-        return replace(level, code=billed_em, raise_blocked=BLOCKED_TIME, raise_target=level.code)
-    one_up = step_up(billed_em) or target
-    capped = lower_em(target, one_up) != target
-    final = one_up if capped else target
-    blocked = BLOCKED_TIME if target != level.code and not capped else None
-    target_shown = level.code if final != level.code else None
-    return replace(level, code=final, capped=capped, raise_blocked=blocked, raise_target=target_shown)
+    one_up = step_up(billed_em) or level.code
+    if lower_em(level.code, one_up) == level.code:
+        return level
+    return replace(level, code=one_up, capped=True, raise_target=level.code)
 
 
 def _basis(em: EmReview, level: SupportedLevel) -> str:

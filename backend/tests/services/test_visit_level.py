@@ -40,6 +40,17 @@ def _visit(em: EmReview, billed: str, **options):
     return em_finding(em, (Code(billed, "CPT"), Code("E03.9", "ICD-10")), **options)
 
 
+def _critical_audit() -> AuditChecklistOutput:
+    return AuditChecklistOutput(
+        requiredElements=[],
+        codingCompliance=[],
+        cmsCDICompliance=[],
+        riskAreas=[RiskArea(risk="No medical necessity", severity="Critical")],
+        overallComplianceScore=50,
+        auditSummary="",
+    )
+
+
 def test_a_bare_continue_order_brings_a_billed_99309_down_to_99308():
     visit = _visit(_em("99309"), "99309")
     assert (visit.action, visit.code_before, visit.code_after, visit.default_choice) == (
@@ -114,24 +125,47 @@ def test_a_raise_with_full_evidence_is_suggested_but_kept_by_default():
 
 
 def test_a_critical_audit_risk_blocks_a_raise():
-    risk = RiskArea(risk="No medical necessity", severity="Critical")
-    audit = AuditChecklistOutput(
-        requiredElements=[],
-        codingCompliance=[],
-        cmsCDICompliance=[],
-        riskAreas=[risk],
-        overallComplianceScore=50,
-        auditSummary="",
-    )
-    visit = _visit(_em("99309", CHANGED), "99308", audit=audit)
+    visit = _visit(_em("99309", CHANGED), "99308", audit=_critical_audit())
     assert (visit.action, visit.code_after) == ("keep", "99308")
     assert (visit.detail["raise_blocked"], visit.detail["raise_target"]) == ("critical_audit_risk", "99309")
 
 
-def test_a_raise_on_time_alone_is_not_suggested():
+def test_a_verified_total_time_raises_the_visit_one_level_and_the_raise_waits_for_the_coder():
     em = _em("99309", basis="Time", time_minutes=35, time_quote=TOTAL_35)
     visit = _visit(em, "99308")
-    assert (visit.action, visit.code_after, visit.detail["raise_blocked"]) == ("keep", "99308", "time_only")
+    assert (visit.action, visit.code_after, visit.default_choice) == ("raise", "99309", "keep")
+    assert (visit.detail["mdm_level"], visit.detail["raise_blocked"], visit.detail["raise_target"]) == (
+        "Low",
+        None,
+        None,
+    )
+    assert visit.reasoning == (
+        "Billed 99308; the note supports 99309 because the documented total time of 35 minutes supports 99309."
+    )
+
+
+def test_a_time_statement_copied_across_patients_raises_nothing():
+    em = _em("99309", basis="Time", time_minutes=35, time_quote=TOTAL_35)
+    visit = _visit(em, "99308", templated_time=True)
+    assert (visit.action, visit.code_after, visit.detail["raise_target"]) == ("keep", "99308", None)
+
+
+def test_a_raise_on_time_goes_one_level_above_the_billed_code_at_most():
+    em = _em("99310", basis="Time", time_minutes=50, time_quote="Total time on the date of service: 50 minutes.")
+    visit = _visit(em, "99307")
+    assert (visit.action, visit.code_after, visit.detail["raise_capped"], visit.detail["raise_target"]) == (
+        "raise",
+        "99308",
+        True,
+        "99310",
+    )
+    assert visit.detail["raise_blocked"] is None
+
+
+def test_a_critical_audit_risk_blocks_a_raise_on_time_too():
+    em = _em("99309", basis="Time", time_minutes=35, time_quote=TOTAL_35)
+    visit = _visit(em, "99308", audit=_critical_audit())
+    assert (visit.action, visit.code_after, visit.detail["raise_blocked"]) == ("keep", "99308", "critical_audit_risk")
 
 
 def test_a_raise_goes_one_level_above_the_billed_code_at_most():

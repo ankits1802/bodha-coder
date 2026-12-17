@@ -24,7 +24,7 @@ from app.services.billed_code_checks import (
     with_keep_reason,
 )
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
-from app.services.finding import VISIT_KIND, Encounter, Finding, has_verified_meat, is_procedure
+from app.services.finding import VISIT_KIND, WITH_RAISE, Encounter, Finding, has_verified_meat, is_procedure
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
 from app.services.risk_adjustment import risk_adjustment_findings
@@ -116,8 +116,12 @@ def suggested_claim(
     templated_time: bool = False,
 ) -> tuple[Code, ...]:
     findings = build_findings(report, billed, icd, encounter=encounter, templated_time=templated_time)
-    raised = {item.key: "accept" for item in findings if item.kind == VISIT_KIND and item.action == "raise"}
+    raised = {item.key: "accept" for item in findings if _raised(item)}
     return claim(billed, findings, choices_for(findings, {}) | raised)
+
+
+def _raised(item: Finding) -> bool:
+    return (item.kind == VISIT_KIND and item.action == "raise") or WITH_RAISE in item.detail
 
 
 def visit_findings(

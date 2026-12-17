@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import date
 
 from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
 from app.codes.modifiers import PRINCIPAL_PHYSICIAN_MODIFIER, modifier_meaning
 from app.codes.prolonged import PROLONGED_CODES, VisitTime, prolonged_problem, prolonged_units_due
-from app.services.finding import Encounter, Finding
+from app.services.finding import WITH_RAISE, Encounter, Finding
 
 __all__ = [
     "ADD_ON_PREFIX",
@@ -41,6 +42,7 @@ PRINCIPAL_NEEDS = (
     "Modifier AI needs a Medicare or Medicare Advantage payer, a physician billing the visit, and the note's own "
     "words naming that physician the attending, the admitting physician or the physician of record."
 )
+WITH_RAISE_REASON = "It is billed only with {code}, so it goes on the claim when the raise to {code} is accepted."
 CARE_PLANNING_REASON = (
     "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
     "advance care planning documented beyond the 99497 block."
@@ -72,7 +74,17 @@ def add_on_findings(
         code = item.code.strip().upper()
         if code and code not in taken and f"{ADD_ON_PREFIX}{code}" not in found:
             found[f"{ADD_ON_PREFIX}{code}"] = _add_on_finding(code, item, timing)
-    return list(found.values())
+    return [follows_raise(item, visit) for item in found.values()]
+
+
+def follows_raise(add_on: Finding, visit: Finding | None) -> Finding:
+    if visit is None or visit.action != "raise" or not visit.code_after:
+        return add_on
+    if add_on.action != "add" or add_on.code_after not in PROLONGED_CODES:
+        return add_on
+    reasoning = " ".join(part for part in (add_on.reasoning, WITH_RAISE_REASON.format(code=visit.code_after)) if part)
+    detail = {**add_on.detail, WITH_RAISE: visit.code_after}
+    return replace(add_on, reasoning=reasoning, detail=detail, default_choice="keep")
 
 
 def care_planning_time_finding(em: EmReview, billed: tuple[Code, ...], review: CodeReview | None) -> Finding | None:

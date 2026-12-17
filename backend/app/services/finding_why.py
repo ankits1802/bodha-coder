@@ -44,7 +44,6 @@ RAIL_WHY = {
 }
 BLOCKED_WHY = {
     "critical_audit_risk": "Not suggested while the note has a critical audit risk",
-    "time_only": "Not suggested on time alone",
 }
 CAPPED_WHY = "Not suggested more than one level above the billed code"
 
