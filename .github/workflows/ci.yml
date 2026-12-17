@@ -189,7 +189,7 @@ jobs:
         working-directory: backend
         run: |
           alembic upgrade head
-          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --workers 2 > "$E2E_LOGS/api.log" 2>&1 &
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --workers 2 --timeout-keep-alive 65 > "$E2E_LOGS/api.log" 2>&1 &
           nohup python -m app.worker > "$E2E_LOGS/worker.log" 2>&1 &
       - name: Build the web app
         working-directory: frontend
@@ -319,7 +319,7 @@ jobs:
         working-directory: backend
         run: |
           alembic upgrade head
-          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --workers 2 > "$LOAD_LOGS/api.log" 2>&1 &
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --workers 2 --timeout-keep-alive 65 > "$LOAD_LOGS/api.log" 2>&1 &
           WORKER_ROLE=all AI_WORKERS=16 DATABASE_POOL_SIZE=23 DATABASE_MAX_OVERFLOW=0 nohup python -m app.worker > "$LOAD_LOGS/worker.log" 2>&1 &
           WORKER_ROLE=reader AI_WORKERS=16 DATABASE_POOL_SIZE=16 DATABASE_MAX_OVERFLOW=0 nohup python -m app.worker > "$LOAD_LOGS/reader.log" 2>&1 &
           curl --fail --silent --retry 60 --retry-delay 1 --retry-all-errors --output /dev/null http://127.0.0.1:8000/api/health/ready
