@@ -1,0 +1,57 @@
+Bodha Assure: month folders, practice rules Gemini checks, a lasting Google Drive connection and the 17 December fixes
+Hello from Bodha Assure. This release covers the 16 December call, the reading changes released early on 16 December, and the fixes from a review of the whole app on 17 December.
+
+Review queue
+Notes are grouped into folders by the month of their date of service, newest first, with a Group by choice of Visit month, Visit week or Upload. Each folder shows its counts and Review this month (or week). Bodha remembers each person's choice. Going back from a note returns to its month, week or batch, and Next and Previous stay inside the folder you opened. A bulk audit project's notes are grouped the same way, with each folder's billed higher and billed lower counts.
+
+Practice rules
+Setup has a new Rules section for rules the whole practice uses. Every open bulk audit gets them, listed under Practice rules with a checkbox: unchecking one leaves it out of that audit only. Each audit also keeps its own rules under This audit's rules. A closed audit never changes.
+
+Rules are questions Gemini answers
+Any rule can now be checked. Whatever you type or dictate becomes one or more yes or no questions about the note, such as "Is the review of systems missing or not documented system by system?", limited to the billed codes you name. Gemini answers every approved question while it reads a note and quotes the sentence its answer rests on. Only a check that needs records outside the note, such as claims across visits, is refused, and Bodha says why. Notes read before a rule existed show Not checked; Check read notes shows how many notes and the estimated cost before anything is spent, counts only the notes a question applies to, and asks again if the figure has gone up. Closing an audit stops its checks. Rules made before this release were turned into questions.
+
+Note review
+The Overview has a Rules section before Audit readiness: each rule as Flagged, Met, Not checked or Doesn't apply, with its quote and Show in note. Flagged rules also appear under Needs a decision. The review of systems and the exam are now judged by Gemini, system by system, instead of by counting words; notes read before this release show no such judgment until they are read again. Gemini also decides whether a note was drafted in a public AI chatbot, and the flag quotes the words that show it.
+
+Upload
+Gemini reads each file's provider, date of service, place, payer and billed codes, with the words each came from. A value is filled in only when its words are on the page and it passes Bodha's checks: a provider of the practice whose NPI agrees, a real date not in the future, a real CPT code. Anything else is left to check. Every page is read before upload, scanned pages through text recognition, and handwriting and pictures are read in every note.
+
+Google Drive
+Connect Google Drive once and Bodha keeps the connection, so long downloads no longer stop halfway; the upload screen shows who is connected, with Disconnect. Folders can be picked: Bodha lists every file inside them, including inner folders. A folder Google does not open to Bodha is named, with Open folder to pick its files directly. A Google account already connected by another person is refused instead of ending their connection.
+
+Capacity and running costs
+A 10,000-note bulk audit is now tested on every release: 10,000 notes uploaded, read and listed, with every screen timed. When many notes wait, extra reading runs on lower-cost capacity that stops when nothing is waiting, and a duplicate audit log copy was removed.
+
+Screens
+Every screen uses the full width of the window. The note header folds to one line while the note or the findings scroll.
+
+Fixes from the 17 December review
+A review of the whole app on 17 December found problems in every area. This release fixes them, apart from four small items kept for the next release. What people will notice:
+
+Joining a practice
+Adding someone who already has a Bodha account now sends them an invitation, which they accept or decline on their Account page. Until they accept, the practice sees only the name it typed. Organization admins are asked for two-step verification wherever they sign in. Invitation and password emails a practice sends are limited to 100 an hour per practice and 10 a day per address. Free and disposable email domains cannot be claimed for single sign-on or joining. A Yahoo sign-in needs an email Yahoo has verified.
+
+Tabs and provider links
+Signing out or switching practice in one tab now applies to every open tab, and working in any tab keeps all of them signed in. A provider's links stop working when the provider is made inactive or removed, or the practice closes, and their open questions are cancelled. A tab still using a sign-in that another tab has replaced asks to be reloaded.
+
+Note review and queue
+Approve waits until every decision has saved, and a note shows what was saved rather than the copy first opened. A screen whose reload fails keeps what it shows, with Try again. A note still being read says so and opens once it is read. Next moves from the last note of a page to the first note of the next, and Previous on an empty page steps back to the last page with notes. Filters are kept for each practice. Text typed to find a patient stays out of page addresses. In a sampled level group, Approve N notes is the main button. A provider can no longer be asked about a note that is not ready for review.
+
+Codes and claims
+Billed codes are checked against the CMS code sets for the date of service, lab, drug and vaccine codes included. A code CMS does not list for that date, or a procedure Gemini questions with no CMS code to put in its place, can be kept with a reason. Lab, drug and vaccine codes in a file name become billed codes when CMS lists them for that date. A visit billed beside a procedure is left to the coder, and a visit the coder adds goes on the claim with modifier 25. The same code with different modifiers keeps its own claim lines. Visits before 2024 use the CPT 2023 nursing facility times and telehealth rules. A diagnosis is added only with words from the note. Claims carry each provider's last name, first name and suffix, set under More in the provider dialog; a provider whose name Bodha could not split shows Missing information on claims until both are set. An upload dated after the practice's today is refused. A visit whose total time for the date of service, found in the note and not copied from other patients' notes, supports one level more than billed is now offered as a raise for the coder to accept, and a time add-on such as 99417 that needs the higher level waits with it. If that add-on is already billed, Bodha suggests removing it unless the raise is accepted. Notes read before this release keep their result until they are read again.
+
+Clearinghouse, remittances and plans
+Each clearinghouse check reads a limited amount, and one bad file or connection no longer stops the others. Setup shows when responses were last checked. A 277CA response is read claim by claim, and a rejection at the billing provider level rejects that provider's claims. Appeal windows follow the plan type, payer reversals are applied, and an export takes each note once. A late Stripe failure no longer marks a paid practice past due. A practice that leaves its organization's combined billing is billed to the organization until the period it kept ends. Plan limits hold when two people add someone at the same moment.
+
+Reading
+Scanned pages are transcribed before the review, and quotes from them are checked against text recognition of the page. The MIPS check is asked only for the year Bodha has CMS specifications for. Rule checks are shared fairly between practices and stop when a practice closes. HQ spend now includes rule drafts and evaluation reads.
+
+Upload, bulk audit and HQ
+Leaving the upload page while notes are being sent asks first, and the page's work stops when you leave. Dropped files stay on the page they were dropped on. U codes such as U07.1 read as diagnosis codes. No cell of an exported CSV starts as a formula. HQ activity is searched on the server, and Read in 24 h counts only real reads. A bulk audit counts a patient seen often once.
+
+Behind the scenes
+Release notes and daily summaries reach each person once. Storage errors are tried again. Database changes run one at a time, and every foreign key has an index. A release now needs every check passed and stops if a service rolls back. Browsers are told to reach Bodha only over HTTPS. Two people adding providers at the same moment can no longer pass the plan's limit, and Bodha's connection to its database now checks the database's certificate.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
