@@ -178,7 +178,12 @@ def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
 
 
 def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[str, str]) -> tuple[Code, ...]:
-    accepted = _accepted(findings, choices)
+    raised = _raise_accepted(findings, choices)
+    accepted = [
+        item
+        for item in findings
+        if choices[item.key] in ACCEPTING_CHOICES and (raised or WITH_RAISE not in item.detail)
+    ]
     by_before = {
         item.code_before: item
         for item in findings
@@ -187,7 +192,7 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
     kept: list[Code] = []
     for code in billed:
         item = by_before.get(code.code)
-        kept += _apply(code, item, choices[item.key] if item else "keep")
+        kept += _apply(code, _beside_raise(item) if raised else item, choices[item.key] if item else "keep")
     em = next(
         (item for item in accepted if item.kind == VISIT_KIND and item.code_before is None and item.code_after), None
     )
@@ -241,16 +246,17 @@ def _with_modifier(codes: list[Code], item: Finding) -> list[Code]:
     return codes
 
 
-def _accepted(findings: list[Finding], choices: Mapping[str, str]) -> list[Finding]:
-    raised = any(
+def _raise_accepted(findings: list[Finding], choices: Mapping[str, str]) -> bool:
+    return any(
         item.kind == VISIT_KIND and item.action == "raise" and choices[item.key] in ACCEPTING_CHOICES
         for item in findings
     )
-    return [
-        item
-        for item in findings
-        if choices[item.key] in ACCEPTING_CHOICES and (raised or WITH_RAISE not in item.detail)
-    ]
+
+
+def _beside_raise(item: Finding | None) -> Finding | None:
+    if item is None or item.action != "remove" or WITH_RAISE not in item.detail:
+        return item
+    return replace(item, action="replace", code_after=item.code_before)
 
 
 def _unique(codes: list[Code]) -> list[Code]:

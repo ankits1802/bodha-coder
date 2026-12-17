@@ -222,10 +222,17 @@ def _within_raise_rules(level: SupportedLevel, billed_em: str | None, *, critica
 
 
 def _basis(em: EmReview, level: SupportedLevel) -> str:
-    if level.code is None or level.by_time is None or lower_em(level.code, level.by_time) != level.code:
+    if not _reaches(level.by_time, level.code):
         return MDM_BASIS
-    by_mdm_reaches = level.by_mdm is not None and lower_em(level.code, level.by_mdm) == level.code
-    return TIME_BASIS if em.basis == TIME_BASIS or not by_mdm_reaches else MDM_BASIS
+    return TIME_BASIS if em.basis == TIME_BASIS or _on_time_alone(level) else MDM_BASIS
+
+
+def _on_time_alone(level: SupportedLevel) -> bool:
+    return _reaches(level.by_time, level.code) and not _reaches(level.by_mdm, level.code)
+
+
+def _reaches(limit: str | None, code: str | None) -> bool:
+    return limit is not None and code is not None and lower_em(code, limit) == code
 
 
 def _elements(count: EvidenceCount) -> dict[str, Any] | None:
@@ -243,7 +250,7 @@ def _because(level: SupportedLevel, count: EvidenceCount, em: EmReview, verdict:
     evidence = higher_em(level.by_mdm, level.by_time)
     if level.rail is None and level.code == em.code and evidence is not None and evidence != level.code:
         return READING_CAP.format(code=level.code, evidence=evidence)
-    if level.code == level.by_time and level.by_mdm != level.code:
+    if _on_time_alone(level):
         return f"the documented total time of {count.minutes} minutes supports {level.code}."
     parts = [
         f"{ELEMENT_NAMES[element]}: {count.level_of(element)} "

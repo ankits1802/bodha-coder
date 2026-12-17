@@ -65,6 +65,7 @@ class VisitTime:
     by_time: bool
     minutes: int | None
     service_date: date | None = None
+    raised_from: str | None = None
 
 
 def prolonged_code_for(visit: str | None, *, medicare: bool) -> str | None:

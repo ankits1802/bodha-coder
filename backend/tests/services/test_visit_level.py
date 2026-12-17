@@ -162,6 +162,30 @@ def test_a_raise_on_time_goes_one_level_above_the_billed_code_at_most():
     assert visit.detail["raise_blocked"] is None
 
 
+@pytest.mark.parametrize(
+    ("read", "minutes", "billed", "raised", "target"),
+    [("99215", 45, "99213", "99214", "99215"), ("99214", 45, "99212", "99213", "99214")],
+)
+def test_a_capped_raise_on_time_gives_the_time_as_its_reason(read, minutes, billed, raised, target):
+    quote = f"Total time on the date of service: {minutes} minutes."
+    visit = _visit(EmReview(code=read, basis="Time", time_minutes=minutes, time_quote=quote), billed)
+    assert (visit.action, visit.code_after, visit.detail["basis"]) == ("raise", raised, "Time")
+    assert (visit.detail["raise_capped"], visit.detail["raise_target"]) == (True, target)
+    assert visit.reasoning == (
+        f"Billed {billed}; the note supports {raised} because the documented total time of {minutes} minutes "
+        f"supports {raised}."
+    )
+
+
+def test_a_capped_raise_the_decision_making_reaches_gives_the_decision_making_as_its_reason():
+    em = _em("99310", basis="Time", time_minutes=50, time_quote="Total time on the date of service: 50 minutes.")
+    visit = _visit(em, "99307")
+    assert visit.detail["mdm_level"] == "Low"
+    assert visit.reasoning.startswith(
+        "Billed 99307; the note supports 99308 because the verified decision making is Low (2 of 3 elements)."
+    )
+
+
 def test_a_critical_audit_risk_blocks_a_raise_on_time_too():
     em = _em("99309", basis="Time", time_minutes=35, time_quote=TOTAL_35)
     visit = _visit(em, "99308", audit=_critical_audit())

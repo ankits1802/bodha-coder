@@ -43,6 +43,7 @@ PRINCIPAL_NEEDS = (
     "words naming that physician the attending, the admitting physician or the physician of record."
 )
 WITH_RAISE_REASON = "It is billed only with {code}, so it goes on the claim when the raise to {code} is accepted."
+STAYS_WITH_RAISE = "If the raise to {code} is accepted, the claim keeps {add_on}."
 CARE_PLANNING_REASON = (
     "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
     "advance care planning documented beyond the 99497 block."
@@ -60,7 +61,8 @@ def visit_code(visit: Finding | None) -> str | None:
 def visit_time(em: EmReview, visit: Finding | None, *, service_date: date | None = None) -> VisitTime:
     if visit is not None and "time_minutes" in visit.detail:
         minutes = visit.detail.get("time_minutes")
-        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes, service_date)
+        raised_from = visit.code_before if visit.action == "raise" else None
+        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes, service_date, raised_from)
     return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes, service_date)
 
 
@@ -109,15 +111,27 @@ def care_planning_time_finding(em: EmReview, billed: tuple[Code, ...], review: C
 
 
 def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -> Finding | None:
-    problem = prolonged_problem(code.code, code.units, visit) if code.code in PROLONGED_CODES else None
-    if problem is None:
+    if code.code not in PROLONGED_CODES:
         return None
     key = f"{BILLED_PREFIX}{code.code}"
     due = prolonged_units_due(code.code, visit)
+    if due and visit.raised_from is not None:
+        reason, detail = _unless_raised(code, visit, due)
+        return Finding("code_review", key, "remove", PROLONGED_TITLE, reason, code.code, None, evidence, None, detail)
+    problem = prolonged_problem(code.code, code.units, visit)
+    if problem is None:
+        return None
     if due == 0:
         return Finding("code_review", key, "remove", PROLONGED_TITLE, problem, code.code, None, evidence)
     units = {"units": due}
     return Finding("code_review", key, "replace", PROLONGED_TITLE, problem, code.code, code.code, evidence, None, units)
+
+
+def _unless_raised(code: Code, visit: VisitTime, due: int) -> tuple[str, dict[str, object]]:
+    problem = prolonged_problem(code.code, code.units, replace(visit, code=visit.raised_from, raised_from=None))
+    stays = STAYS_WITH_RAISE.format(code=visit.code, add_on=replace(code, units=due).label())
+    reason = " ".join(part for part in (problem, stays) if part)
+    return reason, {"units": due, WITH_RAISE: visit.code}
 
 
 def modifier_findings(

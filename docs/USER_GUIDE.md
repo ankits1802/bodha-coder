@@ -506,7 +506,8 @@ higher than the note supports **What 99310 needs** opens with the coders' recomm
 adds neutral questions for the provider about the missing parts. A higher level is offered only when every
 part of it is in the note, or a total time for the date of service that Bodha found in the note and not in other
 patients' notes, and never more than one level above the billed code; it stays
-at the billed code until you accept it, and a time add-on such as 99417 that needs the higher level waits with it. Each table's row also lists quotes Bodha could not find and items
+at the billed code until you accept it, and a time add-on such as 99417 that needs the higher level waits with it. If that add-on is
+already billed, Bodha suggests removing it unless you accept the higher level. Each table's row also lists quotes Bodha could not find and items
 that did not count, with why. When Bodha's own reading of the note gave a higher level than its checks allow, it says
 which check brought it down: the verified decision making, the verified total time or the billed-code review.
 

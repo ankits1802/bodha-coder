@@ -156,7 +156,8 @@ line; their date is the commit that added them.
 | [0148](0148-storage-errors-locks-ehr-pull-and-release-notes.md) | Release notes and daily summaries reach each person once, storage errors are retried and no lock waits on storage, the EHR pull and the intake listing stay bounded, a purge deletes the emails it kept, and note links are not cached | 2026-12-17 | current |
 | [0149](0149-model-fixes-after-the-december-audit.md) | Model reads, page reading and model spend after the December audit | 2026-12-17 | current |
 | [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | current |
-| [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | current |
+| [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) |
+| [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

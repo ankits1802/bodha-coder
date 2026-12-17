@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from app.core.errors import Invalid
 from app.models import OVERRIDE_NOTE_LENGTH, OVERRIDE_REASONS
-from app.services.finding import VISIT_KIND, Finding
+from app.services.finding import VISIT_KIND, WITH_RAISE, Finding
 from app.services.routing import CHANGE_KINDS
 
 __all__ = [
@@ -76,7 +76,8 @@ def agrees_with_bodha(findings: Iterable[Finding], decisions: Mapping[str, str])
 
 
 def _agreed(finding: Finding, choice: str) -> bool:
-    if finding.kind == VISIT_KIND and finding.action in PROPOSING_VISIT_ACTIONS:
+    proposed_visit = finding.kind == VISIT_KIND and finding.action in PROPOSING_VISIT_ACTIONS
+    if proposed_visit or WITH_RAISE in finding.detail:
         return choice in (finding.default_choice, ACCEPTED)
     return choice == finding.default_choice
 

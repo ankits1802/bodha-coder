@@ -6,6 +6,7 @@ from app.ai.contracts import AddOnSuggestion, EmReview, ReviewReport
 from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings, suggested_claim
+from app.services.override_reasons import agrees_with_bodha
 from app.services.routing import choices_for, claim
 from tests.em_reports import em_at
 
@@ -83,6 +84,35 @@ def test_99417_with_a_visit_raised_by_time_follows_the_raise_onto_the_claim(icd)
     assert _claim(icd, "99214, I10", em, {"em": "accept", "addon:99417": "accept"}) == ["99215", "99417 ×2", "I10"]
     suggested = suggested_claim(ReviewReport(em=em), parse_code_list("99214, I10").codes, icd)
     assert [code.label() for code in suggested] == ["99215", "99417 ×2", "I10"]
+
+
+@pytest.mark.parametrize("billed", ["99214, 99417x2, I10", "99214, 99417, I10"])
+def test_a_billed_99417_stays_on_the_claim_only_with_the_raise_it_needs(icd, billed):
+    em = _em("99215")
+    item = _findings(icd, billed, em)["cpt:99417"]
+    assert (item.action, item.code_before, item.code_after, item.default_choice) == ("remove", "99417", None, "accept")
+    assert (item.detail["with_raise"], item.detail["units"]) == ("99215", 2)
+    assert item.reasoning == f"{NOT_WITH_99214} If the raise to 99215 is accepted, the claim keeps 99417 ×2."
+    assert _claim(icd, billed, em) == ["99214", "I10"]
+    assert _claim(icd, billed, em, {"em": "accept"}) == ["99215", "99417 ×2", "I10"]
+    assert "99417" in " ".join(_claim(icd, billed, em, {"cpt:99417": "keep"}))
+    suggested = suggested_claim(ReviewReport(em=em), parse_code_list(billed).codes, icd)
+    assert [code.label() for code in suggested] == ["99215", "99417 ×2", "I10"]
+
+
+def test_a_billed_99417_a_capped_raise_does_not_reach_is_removed_either_way(icd):
+    em = _em("99215")
+    assert "with_raise" not in _findings(icd, "99213, 99417x2, I10", em)["cpt:99417"].detail
+    assert _claim(icd, "99213, 99417x2, I10", em) == ["99213", "I10"]
+    assert _claim(icd, "99213, 99417x2, I10", em, {"em": "accept"}) == ["99214", "I10"]
+
+
+def test_accepting_an_add_on_with_its_raise_agrees_with_bodha(icd):
+    em = _em("99215", add_ons=[AddOnSuggestion(code="99417", units=2)])
+    findings = list(_findings(icd, "99214, I10", em).values())
+    decisions = {item.key: item.default_choice for item in findings}
+    assert agrees_with_bodha(findings, decisions | {"em": "accept", "addon:99417": "accept"}) is True
+    assert agrees_with_bodha(findings, decisions) is True
 
 
 def test_g2212_follows_the_medicare_thresholds(icd):

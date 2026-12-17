@@ -44,3 +44,6 @@ The owner chose this change on 17 December after the gold run.
   time supports.
 - [0078](0078-evidence-locked-visit-levels.md) and [0079](0079-visit-level-card-and-why.md) are amended: a raise
   held back says why as a critical audit risk or more than one level above the billed code.
+
+Amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) (2026-12-17): the reason of a capped raise on
+time, a prolonged code already billed beside the lower visit, and agreement when an add-on is accepted with its raise.
