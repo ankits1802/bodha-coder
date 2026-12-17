@@ -71,7 +71,9 @@ decides.
 
 `plan_limits.ensure_user_room` and `ensure_provider_room` lock the practice row (`FOR NO KEY UPDATE`, which does
 not block the foreign-key checks of rows that point at the practice) before they count, so a second add waits for
-the first to commit and counts it. Callers that take the per-email advisory lock take it first, as before.
+the first to commit and counts it. The lock reads the practice's plan, seats and organization billing again, so
+the limit compared is the one the lock holds, and the provider check takes the lock for every add, even on a plan
+without a provider limit. Callers that take the per-email advisory lock take it first, as before.
 
 ## Consequences
 

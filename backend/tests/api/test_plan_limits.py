@@ -1,10 +1,11 @@
 import asyncio
 
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.db import SessionFactory, is_lock_conflict
+from app.core.errors import Conflict
 from app.models import Practice as PracticeRow
 from app.models import Provider
 from app.services.plan_limits import ensure_provider_room, ensure_user_room
@@ -25,6 +26,12 @@ async def provider_count(practice_id: str) -> int:
         return (
             await db.scalar(select(func.count()).select_from(Provider).where(Provider.practice_id == practice_id)) or 0
         )
+
+
+async def change_practice(practice_id: str, **values: object) -> None:
+    async with SessionFactory() as db:
+        await db.execute(update(PracticeRow).where(PracticeRow.id == practice_id).values(**values))
+        await db.commit()
 
 
 async def test_a_trial_takes_two_active_providers_and_names_the_limit(harness):
@@ -108,6 +115,32 @@ async def test_a_second_user_room_check_waits_until_the_first_add_ends(harness):
         with pytest.raises(DBAPIError) as waited:
             await ensure_user_room(second, await second.get_one(PracticeRow, practice.id))
         assert is_lock_conflict(waited.value)
+
+
+async def test_the_user_room_check_compares_the_seats_it_reads_under_the_lock(harness):
+    practice = await practice_on_plan(harness, "per_chart", seats=2)
+
+    async with SessionFactory() as db:
+        loaded = await db.get_one(PracticeRow, practice.id)
+        await change_practice(practice.id, seats=1)
+        with pytest.raises(Conflict) as refused:
+            await ensure_user_room(db, loaded)
+
+    assert refused.value.message == "all seats are in use"
+
+
+async def test_the_provider_room_check_follows_the_plan_it_reads_under_the_lock(harness):
+    practice = await practice_on_plan(harness, "per_chart")
+    for _ in range(2):
+        assert (await add_provider(harness, practice)).status_code == 200
+
+    async with SessionFactory() as db:
+        loaded = await db.get_one(PracticeRow, practice.id)
+        await change_practice(practice.id, plan="trial")
+        with pytest.raises(Conflict) as refused:
+            await ensure_provider_room(db, loaded, 1)
+
+    assert refused.value.message == "the Trial plan allows up to 2 active providers"
 
 
 async def test_two_providers_added_at_once_stay_within_the_trial(harness):
