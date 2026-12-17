@@ -3,7 +3,7 @@ from sqlalchemy import select
 from app.core.db import SessionFactory
 from app.models import PracticeMembership
 from app.services import organization_people
-from tests.api.membership_helpers import access_log, me, membership_of, signed_in, switch
+from tests.api.membership_helpers import access_log, bearer, me, membership_of, signed_in, switch
 from tests.api.organization_helpers import (
     GROUP_NAME,
     ORG_ADMIN,
@@ -82,10 +82,11 @@ async def test_granting_yourself_access_is_recorded_in_the_practice_log_and_told
     assert len(entries) == 1 and REASON in entries[0]["detail"] and GROUP_NAME in entries[0]["detail"]
     told = [body for to, body in harness.messenger.sent if to == RIVERBEND_ADMIN]
     assert told and "gave themselves access to Riverbend" in told[-1] and REASON not in told[-1]
-    assert (await switch(harness, person, group.riverbend.id)).status_code == 200
+    switched = await switch(harness, person, group.riverbend.id)
+    assert switched.status_code == 200, switched.text
     again = await harness.client.post(
         organization_path(group, f"/practices/{group.riverbend.id}/access"),
-        headers=person.headers,
+        headers=bearer(switched.json()),
         json={"role": "viewer", "reason": REASON},
     )
     assert again.status_code == 409
