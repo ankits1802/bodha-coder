@@ -57,7 +57,10 @@ round panel's Approve N notes primary beside Approve all.
   refused request again. If the person stays on a page that asks before leaving, the reload does not
   happen and the refused request fails after five seconds with "Reload this tab", still unsent. Refresh
   and sign-out run one tab at a time under a Web Lock, and the in-memory cache empties when the person or
-  practice changes.
+  practice changes. A tab that holds a session and is refused a refresh asks once more a second later,
+  because a practice switch or an invitation accepted in another tab can replace the refresh cookie while
+  the first request is on its way; a second refusal sends it to sign-in, and a tab with no session yet goes
+  there at once.
 
 ### Queue
 

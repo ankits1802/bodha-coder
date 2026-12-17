@@ -26,6 +26,7 @@ export interface DownloadedFile {
 
 export const SIGN_IN_PATH = "/sign-in";
 export const RELOAD_WAIT_MS = 5_000;
+export const RENEW_AGAIN_AFTER_MS = 1_000;
 const REFRESH_PATH = "/api/auth/refresh";
 const LOGOUT_PATH = "/api/auth/logout";
 const PLAN_ENDED = "plan_ended";
@@ -103,8 +104,19 @@ async function reloadForAnotherSession(): Promise<boolean> {
   throw new ApiError(409, SESSION_CHANGED, API_MESSAGES.reloadTab);
 }
 
+function postRefresh(): Promise<Response> {
+  return oneTabAtATime(() => fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }));
+}
+
+async function renewal(): Promise<Response> {
+  const first = await postRefresh();
+  if (first.status !== 401 || getSession().user === null) return first;
+  await pause(RENEW_AGAIN_AFTER_MS);
+  return postRefresh();
+}
+
 async function performRefresh(): Promise<boolean> {
-  const response = await oneTabAtATime(() => fetch(REFRESH_PATH, { method: "POST", credentials: "same-origin", cache: "no-store" }));
+  const response = await renewal();
   if (!response.ok) return false;
   const signedIn = (await response.json()) as SignedIn;
   const held = getSession().user;

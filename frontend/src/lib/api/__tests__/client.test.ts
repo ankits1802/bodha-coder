@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/lib/api/auth";
-import { request } from "@/lib/api/client";
+import { RENEW_AGAIN_AFTER_MS, refreshSession, request } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { User } from "@/lib/api/types";
 import { replacePage } from "@/lib/openPage";
@@ -40,7 +40,9 @@ describe("API client session handling", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, "locks");
     clearSession();
     window.history.replaceState(null, "", "/");
   });
@@ -60,18 +62,59 @@ describe("API client session handling", () => {
     expect(ended).not.toHaveBeenCalled();
   });
 
-  it("ends the session and goes to sign-in, returning to the page, when the refresh is refused", async () => {
+  it("ends the session and goes to sign-in, returning to the page, when the refresh is refused twice", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     window.history.replaceState(null, "", "/today?lane=coder");
     fetchMock
       .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "session expired" }))
+      .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "sign in again" }))
       .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "sign in again" }));
 
-    await expect(request("/api/today")).rejects.toMatchObject({ status: 401 });
+    const refused = expect(request("/api/today")).rejects.toMatchObject({ status: 401 });
+    await vi.advanceTimersByTimeAsync(RENEW_AGAIN_AFTER_MS);
+    await refused;
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(ended).toHaveBeenCalledTimes(1);
     expect(ended).toHaveBeenCalledWith(`/sign-in?next=${encodeURIComponent("/today?lane=coder")}`);
     expect(getAccessToken()).toBeNull();
+  });
+
+  it("asks once more, a moment later and one tab at a time, for every request waiting on a refused refresh", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const locked: string[] = [];
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (name: string, work: () => Promise<unknown>) => {
+          locked.push(name);
+          return work();
+        },
+      },
+    });
+    const renewals = [json(401, { error: "unauthorized", message: "sign in again" }), json(200, { access_token: "new-token", user: coder })];
+    fetchMock.mockImplementation(async (input, init) => {
+      if (input === "/api/auth/refresh") return renewals.shift() ?? json(401, { error: "unauthorized", message: "sign in again" });
+      if (authorizationOf([input, init]) === "Bearer new-token") return json(200, { path: input });
+      return json(401, { error: "unauthorized", message: "session expired" });
+    });
+
+    const answered = expect(Promise.all([request("/api/today"), request("/api/compliance")])).resolves.toEqual([{ path: "/api/today" }, { path: "/api/compliance" }]);
+    await vi.advanceTimersByTimeAsync(RENEW_AGAIN_AFTER_MS);
+    await answered;
+
+    expect(fetchMock.mock.calls.filter((call) => call[0] === "/api/auth/refresh")).toHaveLength(2);
+    expect(locked).toEqual(["bodha-session", "bodha-session"]);
+    expect(ended).not.toHaveBeenCalled();
+  });
+
+  it("answers at once, without asking again, when a tab holding no session is refused a refresh", async () => {
+    clearSession();
+    fetchMock.mockResolvedValueOnce(json(401, { error: "unauthorized", message: "sign in again" }));
+
+    await expect(refreshSession()).resolves.toBe(false);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("renews the session when the practice's plan has ended, so the app can move to the plan page", async () => {
