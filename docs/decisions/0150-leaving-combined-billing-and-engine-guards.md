@@ -73,7 +73,9 @@ decides.
 not block the foreign-key checks of rows that point at the practice) before they count, so a second add waits for
 the first to commit and counts it. The lock reads the practice's plan, seats and organization billing again, so
 the limit compared is the one the lock holds, and the provider check takes the lock for every add, even on a plan
-without a provider limit. Callers that take the per-email advisory lock take it first, as before.
+without a provider limit. Callers that take the per-email advisory lock take it first, as before. Saving a provider
+locks the provider's row before the practice row, the order `provider_removal.remove_provider` uses, so making a
+provider active again and removing it at once cannot deadlock.
 
 ## Consequences
 
@@ -91,6 +93,6 @@ Code: `backend/app/services/organization_billing.py`, `plan_limits.py`, `chart_u
 `frontend/src/features/setup/ProviderMoreFields.tsx`, `frontend/src/features/upload/components/PlanPanel.tsx`,
 `FilePlacementCells.tsx`.
 Tests: `backend/tests/api/test_leaving_combined_billing.py`, `test_upload_service_dates.py`,
-`test_provider_names.py`, `test_billing_summary.py`, `test_plan_limits.py`,
+`test_provider_names.py`, `test_billing_summary.py`, `test_plan_limits.py`, `test_provider_lock_order.py`,
 `backend/tests/services/test_upload_grouping.py`, `test_claim_readiness.py`, `test_claim_837.py`,
 `test_claim_837_check.py`, `backend/tests/migrations/test_0069_organization_pays_until_and_provider_names.py`.

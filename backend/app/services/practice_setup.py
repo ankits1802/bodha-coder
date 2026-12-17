@@ -281,7 +281,7 @@ def _usual_payer(practice: Practice, chosen: Any) -> str | None:
 async def _provider_to_save(db: AsyncSession, actor: Actor, provider_id: str | None) -> Provider:
     if provider_id is None:
         return Provider(practice_id=actor.practice_id, details={}, active=False)
-    provider = await db.get(Provider, provider_id)
+    provider = await db.get(Provider, provider_id, with_for_update=True)
     if provider is None or provider.practice_id != actor.practice_id or provider.removed_at is not None:
         raise NotFound("provider not found")
     return provider
