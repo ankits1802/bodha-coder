@@ -4,11 +4,11 @@ from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date
 
-from app.ai.contracts import AddOnSuggestion, CodeReview, EmReview, ModifierSuggestion
+from app.ai.contracts import AddOnSuggestion, CodeOpportunity, CodeReview, EmReview, ModifierSuggestion
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
 from app.codes.modifiers import PRINCIPAL_PHYSICIAN_MODIFIER, modifier_meaning
 from app.codes.prolonged import PROLONGED_CODES, VisitTime, prolonged_problem, prolonged_units_due
-from app.services.finding import WITH_RAISE, Encounter, Finding
+from app.services.finding import VISIT_PROPOSALS, WITH_RAISE, Encounter, Finding
 
 __all__ = [
     "ADD_ON_PREFIX",
@@ -42,8 +42,8 @@ PRINCIPAL_NEEDS = (
     "Modifier AI needs a Medicare or Medicare Advantage payer, a physician billing the visit, and the note's own "
     "words naming that physician the attending, the admitting physician or the physician of record."
 )
-WITH_RAISE_REASON = "It is billed only with {code}, so it goes on the claim when the raise to {code} is accepted."
-STAYS_WITH_RAISE = "If the raise to {code} is accepted, the claim keeps {add_on}."
+WITH_VISIT = "It is billed only with {code}, so it stays off the claim unless {code} is accepted as the visit code."
+STAYS_WITH_VISIT = "If {code} is accepted as the visit code, the claim keeps {add_on}."
 CARE_PLANNING_REASON = (
     "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
     "advance care planning documented beyond the 99497 block."
@@ -61,8 +61,9 @@ def visit_code(visit: Finding | None) -> str | None:
 def visit_time(em: EmReview, visit: Finding | None, *, service_date: date | None = None) -> VisitTime:
     if visit is not None and "time_minutes" in visit.detail:
         minutes = visit.detail.get("time_minutes")
-        raised_from = visit.code_before if visit.action == "raise" else None
-        return VisitTime(visit_code(visit), visit.detail.get("basis") == TIME_BASIS, minutes, service_date, raised_from)
+        by_time = visit.detail.get("basis") == TIME_BASIS
+        waits = visit.action in VISIT_PROPOSALS and visit.default_choice == "keep"
+        return VisitTime(visit_code(visit), by_time, minutes, service_date, billed=visit.code_before, waits=waits)
     return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes, service_date)
 
 
@@ -76,16 +77,14 @@ def add_on_findings(
         code = item.code.strip().upper()
         if code and code not in taken and f"{ADD_ON_PREFIX}{code}" not in found:
             found[f"{ADD_ON_PREFIX}{code}"] = _add_on_finding(code, item, timing)
-    return [follows_raise(item, visit) for item in found.values()]
+    return [follows_visit(item, timing) for item in found.values()]
 
 
-def follows_raise(add_on: Finding, visit: Finding | None) -> Finding:
-    if visit is None or visit.action != "raise" or not visit.code_after:
+def follows_visit(add_on: Finding, visit: VisitTime) -> Finding:
+    if not visit.waits or add_on.action != "add" or add_on.code_after not in PROLONGED_CODES:
         return add_on
-    if add_on.action != "add" or add_on.code_after not in PROLONGED_CODES:
-        return add_on
-    reasoning = " ".join(part for part in (add_on.reasoning, WITH_RAISE_REASON.format(code=visit.code_after)) if part)
-    detail = {**add_on.detail, WITH_RAISE: visit.code_after}
+    reasoning = " ".join(part for part in (add_on.reasoning, WITH_VISIT.format(code=visit.code)) if part)
+    detail = {**add_on.detail, WITH_RAISE: visit.code}
     return replace(add_on, reasoning=reasoning, detail=detail, default_choice="keep")
 
 
@@ -114,11 +113,12 @@ def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -
     if code.code not in PROLONGED_CODES:
         return None
     key = f"{BILLED_PREFIX}{code.code}"
-    due = prolonged_units_due(code.code, visit)
-    if due and visit.raised_from is not None:
-        reason, detail = _unless_raised(code, visit, due)
+    judged = _judged_visit(code.code, visit)
+    due = prolonged_units_due(code.code, judged)
+    if due and judged.waits:
+        reason, detail = _unless_accepted(code, judged, due)
         return Finding("code_review", key, "remove", PROLONGED_TITLE, reason, code.code, None, evidence, None, detail)
-    problem = prolonged_problem(code.code, code.units, visit)
+    problem = prolonged_problem(code.code, code.units, judged)
     if problem is None:
         return None
     if due == 0:
@@ -127,9 +127,18 @@ def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -
     return Finding("code_review", key, "replace", PROLONGED_TITLE, problem, code.code, code.code, evidence, None, units)
 
 
-def _unless_raised(code: Code, visit: VisitTime, due: int) -> tuple[str, dict[str, object]]:
-    problem = prolonged_problem(code.code, code.units, replace(visit, code=visit.raised_from, raised_from=None))
-    stays = STAYS_WITH_RAISE.format(code=visit.code, add_on=replace(code, units=due).label())
+def _judged_visit(add_on: str, visit: VisitTime) -> VisitTime:
+    billed = _as_billed(visit)
+    return billed if visit.waits and prolonged_units_due(add_on, billed) else visit
+
+
+def _as_billed(visit: VisitTime) -> VisitTime:
+    return replace(visit, code=visit.billed, billed=None, waits=False)
+
+
+def _unless_accepted(code: Code, visit: VisitTime, due: int) -> tuple[str, dict[str, object]]:
+    problem = prolonged_problem(code.code, code.units, _as_billed(visit))
+    stays = STAYS_WITH_VISIT.format(code=visit.code, add_on=replace(code, units=due).label())
     reason = " ".join(part for part in (problem, stays) if part)
     return reason, {"units": due, WITH_RAISE: visit.code}
 
@@ -263,21 +272,23 @@ def _unconfirmed_modifier(
     )
 
 
-def opportunity_findings(review: CodeReview | None, taken: set[str]) -> list[Finding]:
+def opportunity_findings(
+    review: CodeReview | None, taken: set[str | None], visit: VisitTime | None = None
+) -> list[Finding]:
     if review is None:
         return []
-    return [
-        Finding(
-            "code_review",
-            f"{LISTED_PREFIX}{item.code}",
-            "add",
-            item.name.strip() or item.code,
-            item.reason,
-            None,
-            item.code,
-            tuple(item.evidence),
-            detail={"practice_list": True, "units": MIN_UNITS},
-        )
-        for item in review.opportunities
-        if item.code not in taken
-    ]
+    found = [_listed_finding(item, visit) for item in review.opportunities if item.code not in taken]
+    return [item for item in found if item is not None]
+
+
+def _listed_finding(item: CodeOpportunity, visit: VisitTime | None) -> Finding | None:
+    units = MIN_UNITS
+    if item.code in PROLONGED_CODES:
+        units = prolonged_units_due(item.code, visit) if visit is not None else 0
+    if units == 0:
+        return None
+    key, title = f"{LISTED_PREFIX}{item.code}", item.name.strip() or item.code
+    detail = {"practice_list": True, "units": units}
+    evidence = tuple(item.evidence)
+    found = Finding("code_review", key, "add", title, item.reason, None, item.code, evidence, detail=detail)
+    return follows_visit(found, visit) if visit is not None else found

@@ -12,6 +12,7 @@ from app.services.finding import (
     SEVERE_AUDIT,
     UNREAD_LEVEL_TITLE,
     VISIT_KIND,
+    VISIT_PROPOSALS,
     WITH_RAISE,
     Finding,
     is_level_unread,
@@ -178,11 +179,11 @@ def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
 
 
 def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[str, str]) -> tuple[Code, ...]:
-    raised = _raise_accepted(findings, choices)
+    changed = _visit_accepted(findings, choices)
     accepted = [
         item
         for item in findings
-        if choices[item.key] in ACCEPTING_CHOICES and (raised or WITH_RAISE not in item.detail)
+        if choices[item.key] in ACCEPTING_CHOICES and (changed or WITH_RAISE not in item.detail)
     ]
     by_before = {
         item.code_before: item
@@ -192,7 +193,7 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
     kept: list[Code] = []
     for code in billed:
         item = by_before.get(code.code)
-        kept += _apply(code, _beside_raise(item) if raised else item, choices[item.key] if item else "keep")
+        kept += _apply(code, _beside_visit(item) if changed else item, choices[item.key] if item else "keep")
     em = next(
         (item for item in accepted if item.kind == VISIT_KIND and item.code_before is None and item.code_after), None
     )
@@ -246,14 +247,14 @@ def _with_modifier(codes: list[Code], item: Finding) -> list[Code]:
     return codes
 
 
-def _raise_accepted(findings: list[Finding], choices: Mapping[str, str]) -> bool:
+def _visit_accepted(findings: list[Finding], choices: Mapping[str, str]) -> bool:
     return any(
-        item.kind == VISIT_KIND and item.action == "raise" and choices[item.key] in ACCEPTING_CHOICES
+        item.kind == VISIT_KIND and item.action in VISIT_PROPOSALS and choices[item.key] in ACCEPTING_CHOICES
         for item in findings
     )
 
 
-def _beside_raise(item: Finding | None) -> Finding | None:
+def _beside_visit(item: Finding | None) -> Finding | None:
     if item is None or item.action != "remove" or WITH_RAISE not in item.detail:
         return item
     return replace(item, action="replace", code_after=item.code_before)

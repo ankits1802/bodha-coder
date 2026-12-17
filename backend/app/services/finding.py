@@ -22,6 +22,7 @@ __all__ = [
     "UNREAD_LEVEL_TITLE",
     "VISIT_ADD_ONS",
     "VISIT_KIND",
+    "VISIT_PROPOSALS",
     "WITH_RAISE",
     "Encounter",
     "Finding",
@@ -34,6 +35,7 @@ __all__ = [
 CODE_CHANGE_ACTIONS = ("lower", "raise", "replace", "add", "remove", "review")
 SEVERE_AUDIT = ("Critical",)
 VISIT_KIND = "em"
+VISIT_PROPOSALS = ("raise", "replace", "add")
 LEVEL_UNREAD = "level_unread"
 WITH_RAISE = "with_raise"
 UNREAD_LEVEL_TITLE = "Visit level not read"

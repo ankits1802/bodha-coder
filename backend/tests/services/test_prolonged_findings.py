@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.ai.contracts import AddOnSuggestion, EmReview, ReviewReport
+from app.ai.contracts import AddOnSuggestion, CodeOpportunity, CodeReview, CodeVerdict, EmReview, ReviewReport
 from app.codes.billing_codes import parse_code_list
 from app.codes.icd import load_catalog
 from app.services.findings import Finding, build_findings, suggested_claim
@@ -92,7 +92,7 @@ def test_a_billed_99417_stays_on_the_claim_only_with_the_raise_it_needs(icd, bil
     item = _findings(icd, billed, em)["cpt:99417"]
     assert (item.action, item.code_before, item.code_after, item.default_choice) == ("remove", "99417", None, "accept")
     assert (item.detail["with_raise"], item.detail["units"]) == ("99215", 2)
-    assert item.reasoning == f"{NOT_WITH_99214} If the raise to 99215 is accepted, the claim keeps 99417 ×2."
+    assert item.reasoning == f"{NOT_WITH_99214} If 99215 is accepted as the visit code, the claim keeps 99417 ×2."
     assert _claim(icd, billed, em) == ["99214", "I10"]
     assert _claim(icd, billed, em, {"em": "accept"}) == ["99215", "99417 ×2", "I10"]
     assert "99417" in " ".join(_claim(icd, billed, em, {"cpt:99417": "keep"}))
@@ -105,6 +105,49 @@ def test_a_billed_99417_a_capped_raise_does_not_reach_is_removed_either_way(icd)
     assert "with_raise" not in _findings(icd, "99213, 99417x2, I10", em)["cpt:99417"].detail
     assert _claim(icd, "99213, 99417x2, I10", em) == ["99213", "I10"]
     assert _claim(icd, "99213, 99417x2, I10", em, {"em": "accept"}) == ["99214", "I10"]
+
+
+def test_99417_waits_with_a_better_paid_visit_of_another_family(icd):
+    em = _em("99205", minutes=80, add_ons=[AddOnSuggestion(code="99417", units=1)])
+    findings = _findings(icd, "99213, I10", em)
+    assert (findings["em"].action, findings["em"].default_choice) == ("replace", "keep")
+    assert findings["addon:99417"].detail["with_raise"] == "99205"
+    assert _claim(icd, "99213, I10", em) == ["99213", "I10"]
+    assert _claim(icd, "99213, I10", em, {"em": "accept", "addon:99417": "accept"}) == ["99205", "99417", "I10"]
+    assert _claim(icd, "99213, 99417, I10", em) == ["99213", "I10"]
+    assert _claim(icd, "99213, 99417, I10", em, {"em": "accept"}) == ["99205", "99417", "I10"]
+
+
+def test_99417_waits_with_a_visit_the_coder_decides_beside_a_procedure(icd):
+    em = _em("99215", add_ons=[AddOnSuggestion(code="99417", units=2)])
+    assert _claim(icd, "20610, I10", em) == ["20610", "I10"]
+    accepted = _claim(icd, "20610, I10", em, {"em": "accept", "addon:99417": "accept"})
+    assert accepted == ["99215-25", "20610", "99417 ×2", "I10"]
+
+
+def test_a_billed_99417_the_billed_visit_supports_is_left_alone_while_another_visit_waits(icd):
+    findings = _findings(icd, "99215, 99417x2, I10", _em("99205", minutes=80))
+    assert (findings["em"].action, findings["em"].default_choice) == ("replace", "keep")
+    assert "cpt:99417" not in findings
+
+
+def test_a_practice_listed_99417_is_offered_only_for_the_units_the_time_gives_and_waits_with_the_raise(icd):
+    listed = CodeReview(opportunities=[CodeOpportunity(code="99417", name="Prolonged", evidence=[TIME_STATEMENT])])
+    billed = parse_code_list("99214, I10").codes
+    raised = {item.key: item for item in build_findings(ReviewReport(em=_em("99215"), code_review=listed), billed, icd)}
+    item = raised["listed:99417"]
+    assert (item.default_choice, item.detail["units"], item.detail["with_raise"]) == ("keep", 2, "99215")
+    short = build_findings(ReviewReport(em=_em("99214", minutes=35), code_review=listed), billed, icd)
+    assert "listed:99417" not in {item.key for item in short}
+
+
+def test_the_code_review_s_reason_stays_on_a_billed_99417_that_waits_with_the_raise(icd):
+    reason = "Medicare pays G2212 instead."
+    verdict = CodeVerdict(code="99417", verdict="replace", suggested_code="G2212", reason=reason)
+    report = ReviewReport(em=_em("99215"), code_review=CodeReview(items=[verdict]))
+    findings = {item.key: item for item in build_findings(report, parse_code_list("99214, 99417x2, I10").codes, icd)}
+    assert findings["cpt:99417"].action == "remove"
+    assert findings["cpt:99417"].reasoning.endswith(f"the claim keeps 99417 ×2. {reason}")
 
 
 def test_accepting_an_add_on_with_its_raise_agrees_with_bodha(icd):

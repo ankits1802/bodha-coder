@@ -67,7 +67,8 @@ def build_findings(
     visit = findings[0] if report.em is not None else None
     evidence = tuple(report.em.evidence) if report.em else ()
     findings += cpt_findings(billed, verdicts, timing, evidence, service_date=_service_date(encounter))
-    findings += additions.opportunity_findings(report.code_review, {item.code_after for item in findings})
+    taken = {item.code_after for item in findings}
+    findings += additions.opportunity_findings(report.code_review, taken, timing)
     if report.diagnoses is not None:
         findings += diagnosis_findings(report.diagnoses, billed, icd)
     hcc_model = hcc_model_for(report.hcc.paymentYear) if report.hcc is not None else None
@@ -192,7 +193,7 @@ def _cpt_finding(
 ) -> Finding | None:
     prolonged = additions.prolonged_finding(code, timing, evidence) if timing is not None else None
     if prolonged is not None:
-        return prolonged
+        return _with_verdict(prolonged, verdict)
     unconfirmed = unconfirmed_code_finding(code.code, service_date)
     if unconfirmed is not None:
         return unconfirmed
@@ -212,6 +213,12 @@ def _cpt_finding(
         tuple(verdict.evidence),
     )
     return with_keep_reason(found) if action == "review" else found
+
+
+def _with_verdict(prolonged: Finding, verdict: CodeVerdict | None) -> Finding:
+    if WITH_RAISE not in prolonged.detail or verdict is None or verdict.verdict == "keep" or not verdict.reason:
+        return prolonged
+    return replace(prolonged, reasoning=f"{prolonged.reasoning} {verdict.reason}")
 
 
 def diagnosis_findings(diagnoses: list[DiagnosisFinding], billed: tuple[Code, ...], icd: IcdRelease) -> list[Finding]:
