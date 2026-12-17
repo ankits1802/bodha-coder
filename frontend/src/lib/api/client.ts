@@ -25,10 +25,12 @@ export interface DownloadedFile {
 }
 
 export const SIGN_IN_PATH = "/sign-in";
+export const RELOAD_WAIT_MS = 5_000;
 const REFRESH_PATH = "/api/auth/refresh";
 const LOGOUT_PATH = "/api/auth/logout";
 const PLAN_ENDED = "plan_ended";
 const SIGN_IN_AGAIN = "sign_in_again";
+const SESSION_CHANGED = "session_changed";
 const TYPED_TEXT_PARAMS = ["q", "search", "patient", "born", "birth_date"];
 
 export function signInReturningHere(): string {
@@ -89,9 +91,16 @@ function send(path: string, options: RequestOptions, auth: Auth): Promise<Respon
   return fetch(urlFor(path, options.query), options.keepalive ? { ...init, keepalive: true } : init);
 }
 
-function reloadForAnotherSession(): Promise<boolean> {
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function reloadForAnotherSession(): Promise<boolean> {
   reloadPage();
-  return new Promise<boolean>(() => undefined);
+  await pause(RELOAD_WAIT_MS);
+  throw new ApiError(409, SESSION_CHANGED, API_MESSAGES.reloadTab);
 }
 
 async function performRefresh(): Promise<boolean> {

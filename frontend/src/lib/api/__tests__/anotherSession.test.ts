@@ -24,10 +24,12 @@ const ANOTHER_PERSON: User = { ...CODER, id: "user-2", name: "Omar Haddad", emai
 
 describe("a session renewed for someone else", () => {
   beforeEach(() => {
+    fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     Reflect.deleteProperty(navigator, "locks");
   });
@@ -37,6 +39,7 @@ describe("a session renewed for someone else", () => {
     ["another person", ANOTHER_PERSON],
   ])("never sends a request again for %s, and reloads the tab instead", async (_, renewedFor) => {
     const { client, store, pages } = await freshTab();
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     fetchMock
       .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "session expired" }))
       .mockResolvedValueOnce(json(200, { access_token: "other-token", user: renewedFor }));
@@ -48,6 +51,28 @@ describe("a session renewed for someone else", () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/auth/refresh");
     expect(store.getAccessToken()).toBe("lakeside-token");
     expect(store.getSession().user).toEqual(CODER);
+  });
+
+  it("fails the refused request, still unsent, when the tab stays open, and renews afresh the next time", async () => {
+    const { client, store, pages } = await freshTab();
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    fetchMock
+      .mockResolvedValueOnce(json(401, { error: "unauthorized", message: "session expired" }))
+      .mockResolvedValueOnce(json(200, { access_token: "other-token", user: ANOTHER_PRACTICE }))
+      .mockResolvedValueOnce(json(200, { access_token: "lakeside-renewed", user: CODER }));
+
+    const sent = client.request("/api/team", { body: { email: "nurse@example.com", role: "coder" } });
+    const refused = expect(sent).rejects.toMatchObject({ status: 409, code: "session_changed" });
+    await vi.waitFor(() => expect(pages.reloadPage).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(client.RELOAD_WAIT_MS);
+    await refused;
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(pages.replacePage).not.toHaveBeenCalled();
+    expect(store.getAccessToken()).toBe("lakeside-token");
+    await expect(client.refreshSession()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(store.getAccessToken()).toBe("lakeside-renewed");
   });
 
   it("renews the session in one tab at a time", async () => {

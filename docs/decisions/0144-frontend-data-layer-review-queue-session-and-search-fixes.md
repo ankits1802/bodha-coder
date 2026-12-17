@@ -54,8 +54,10 @@ round panel's Approve N notes primary beside Approve all.
   and a sign-out, by hand or for inactivity, sends every tab to sign-in together.
 - **A tab never acts for another person or practice.** A tab that learns the session now holds another
   person or practice reloads, and a refresh that answers for another reloads the tab without sending the
-  refused request again. Refresh and sign-out run one tab at a time under a Web Lock, and the in-memory
-  cache empties when the person or practice changes.
+  refused request again. If the person stays on a page that asks before leaving, the reload does not
+  happen and the refused request fails after five seconds with "Reload this tab", still unsent. Refresh
+  and sign-out run one tab at a time under a Web Lock, and the in-memory cache empties when the person or
+  practice changes.
 
 ### Queue
 
