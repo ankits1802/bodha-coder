@@ -16,6 +16,7 @@ from app.services.account_lookup import account_by_email, email_in_use, hold_ema
 from app.services.audit_log import record_access, record_activity, record_practice_access
 from app.services.auth import INVITE_PURPOSE, issue_user_token
 from app.services.auth_events import AuthEventFacts, record_auth_event
+from app.services.drive_connections import end_drive_connections
 from app.services.memberships import (
     ACTIVE,
     BLOCKED,
@@ -285,6 +286,7 @@ async def remove_member(db: AsyncSession, actor: Actor, user_id: str) -> None:
     found.membership.ended_at = utcnow()
     retire_legacy_link(found.person)
     await end_practice_sessions(db, found.person, actor.practice_id, reason=MEMBER_REMOVED, client=actor.client)
+    await end_drive_connections(db, actor.practice_id, user_id=found.person.id)
     record_access(db, actor, MEMBER_REMOVED, detail=f"{found.name}, {found.membership.role}")
     await db.commit()
 

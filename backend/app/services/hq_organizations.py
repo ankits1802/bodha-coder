@@ -21,6 +21,7 @@ from app.models import (
     utcnow,
 )
 from app.services.audit_log import record_activity
+from app.services.organization_access import PRACTICE_LEFT, record_practice_left
 from app.services.organization_billing import (
     ORGANIZATION_ZONE,
     end_organization_terms,
@@ -227,10 +228,11 @@ async def detach_practice(db: AsyncSession, actor: Actor, organization_id: str, 
     practice = await _member_practice(db, organization, practice_id)
     await set_combined(db, actor, organization, practice, combined=False)
     end_organization_terms(practice)
+    await record_practice_left(db, organization, practice)
     practice.organization_id = None
     await release_organization_claims(db, actor, organization.id, practice_id=practice.id)
     detail = f"{practice.name} out of {organization.name}"
-    record_activity(db, actor, "practice left organization", practice_id=practice.id, detail=detail)
+    record_activity(db, actor, PRACTICE_LEFT, practice_id=practice.id, detail=detail)
     await db.commit()
 
 

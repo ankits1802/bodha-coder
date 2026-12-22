@@ -22,6 +22,7 @@ from app.core.roles import ADMINS, ROLE_TITLES
 from app.models import HQ_REALM, Practice, PracticeMembership, User, utcnow
 from app.models.accounts import PROVIDER_ROLE
 from app.services.audit_log import SystemActor, record_practice_access, record_system_access
+from app.services.drive_connections import end_drive_connections
 from app.services.user_sessions import end_practice_sessions
 
 __all__ = [
@@ -320,6 +321,7 @@ async def leave_practice(db: AsyncSession, user: User, practice_id: str, *, clie
     membership.ended_at = utcnow()
     retire_legacy_link(user)
     await end_practice_sessions(db, user, practice_id, reason=MEMBER_LEFT, client=client)
+    await end_drive_connections(db, practice_id, user_id=user.id)
     record_practice_access(db, practice_id, user, MEMBER_LEFT, detail=membership.role, client=client)
     await db.commit()
 

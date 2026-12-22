@@ -13,7 +13,7 @@ from app.core.errors import DriveAccountInUse, DriveConsentAgain, DriveNotConnec
 from app.core.secret_box import SecretBox
 from app.models import ACCESS_DETAIL_LENGTH, utcnow
 from app.models.drive import DISCONNECTED, DRIVE_SCOPE_LENGTH, REFUSED, REPLACED, DriveConnection
-from app.services.audit_log import record_access
+from app.services.audit_log import SystemActor, record_access, record_system_access
 
 __all__ = [
     "DRIVE_CONNECTED",
@@ -25,6 +25,7 @@ __all__ = [
     "disconnect_drive",
     "drive_box",
     "drive_status",
+    "end_drive_connections",
     "lasting_picker",
     "mint_access",
 ]
@@ -33,6 +34,7 @@ DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 DRIVE_CONNECTED = "connected Google Drive"
 DRIVE_DISCONNECTED = "disconnected Google Drive"
 DRIVE_REFUSED = "Google ended the Google Drive connection"
+DRIVE_ENDER = SystemActor("bodha-drive", "Bodha")
 TOKEN_PREFIX = "v1:"
 LOCK_PREFIX = "drive-connection:"
 NOT_SET_UP = "Google Drive connections are not set up on this server yet"
@@ -133,6 +135,16 @@ async def disconnect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuth
     record_access(db, actor, DRIVE_DISCONNECTED, detail=connection.google_email[:ACCESS_DETAIL_LENGTH])
     await db.commit()
     return _view(None)
+
+
+async def end_drive_connections(db: AsyncSession, practice_id: str, *, user_id: str | None = None) -> None:
+    query = _live_query().where(DriveConnection.practice_id == practice_id)
+    if user_id is not None:
+        query = query.where(DriveConnection.user_id == user_id)
+    for connection in (await db.scalars(query.order_by(DriveConnection.id).with_for_update())).all():
+        _end(connection, DISCONNECTED)
+        detail = connection.google_email[:ACCESS_DETAIL_LENGTH]
+        record_system_access(db, DRIVE_ENDER, practice_id, DRIVE_DISCONNECTED, detail=detail)
 
 
 def _ready(authorizer: DriveAuthorizer) -> SecretBox:

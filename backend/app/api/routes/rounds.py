@@ -11,8 +11,10 @@ from app.api.responses.base import ExactRoute
 from app.api.responses.rounds import GroupRound, RoundApproved, SampledGroup, SampleResult
 from app.api.wiring import Mail, Sealer
 from app.core.deps import Actor, Db, require
+from app.core.plurals import counted
 from app.core.roles import APPROVERS, NOTE_READERS
 from app.services import audit_projects, review_rounds, round_approval
+from app.services.audit_log import record_access
 
 router = APIRouter(prefix="/rounds", tags=["rounds"], route_class=ExactRoute)
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
@@ -38,7 +40,14 @@ async def _scope(db: AsyncSession, actor: Actor, project_id: str | None) -> str 
 @router.get("/{level_group}", response_model=GroupRound)
 async def group_round(level_group: SampledGroup, db: Db, actor: Reader, project_id: ProjectId = None) -> dict[str, Any]:
     scope = await _scope(db, actor, project_id)
-    return await review_rounds.round_view(db, actor, level_group, project_id=scope)
+    view = await review_rounds.round_view(db, actor, level_group, project_id=scope)
+    samples = view["round"]["samples"] if view["round"] else []
+    if samples:
+        where = f" in project {scope}" if scope else ""
+        detail = f"{level_group.replace('_', ' ')} round{where}, {counted(len(samples), 'row')}"
+        record_access(db, actor, "listed notes", detail=detail)
+        await db.commit()
+    return view
 
 
 @router.post("", response_model=GroupRound)

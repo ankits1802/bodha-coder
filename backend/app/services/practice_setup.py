@@ -23,7 +23,7 @@ from app.models import (
     Provider,
 )
 from app.models.tables import FIRST_NAME_LENGTH, LAST_NAME_LENGTH, NAME_SUFFIX_LENGTH
-from app.services.audit_log import record_activity
+from app.services.audit_log import record_access, record_activity
 from app.services.auto_assignment import SETUP_KEY as AUTO_ASSIGN_KEY
 from app.services.auto_assignment import (
     auto_assign_detail,
@@ -48,6 +48,7 @@ from app.services.provider_messages import lock_provider
 from app.services.provider_removal import end_provider_access
 from app.services.service_tiers import refuse_out_of_tier
 
+SECURITY_CHANGED = "security changed"
 SETUP_SECTIONS: dict[str, tuple[str, ...]] = {
     PRACTICE_DETAILS: PRACTICE_DETAIL_FIELDS,
     "payers": ("clearinghouse", "eft_era_status"),
@@ -167,16 +168,12 @@ async def save_security(
     practice.mfa_roles, practice.idle_minutes = sorted(set(mfa_roles)), idle_minutes
     practice.access_log_years = access_log_years or practice.access_log_years
     mark_first_run(practice, SECURITY_REVIEWED)
-    record_activity(
-        db,
-        actor,
-        "security changed",
-        practice_id=practice.id,
-        detail=(
-            f"two-step: {', '.join(practice.mfa_roles) or 'none'}; sign-out {idle_minutes} min; "
-            f"access log kept {practice.access_log_years} years"
-        ),
+    detail = (
+        f"two-step: {', '.join(practice.mfa_roles) or 'none'}; sign-out {idle_minutes} min; "
+        f"access log kept {practice.access_log_years} years"
     )
+    record_activity(db, actor, SECURITY_CHANGED, practice_id=practice.id, detail=detail)
+    record_access(db, actor, SECURITY_CHANGED, detail=detail)
     await db.commit()
 
 
