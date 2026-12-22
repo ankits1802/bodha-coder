@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -49,6 +50,7 @@ __all__ = [
 logger = logging.getLogger("bodha.retention")
 PRACTICE_CLOSED, PRACTICE_PURGED = "practice closed", "practice purged"
 CLOSABLE_STATUSES = ("ended", "blocked")
+ARCHIVE_ROWS = 1_000
 CSV_TYPE = "text/csv; charset=utf-8"
 PURGE_ACCESS_LOG = text("SELECT bodha_purge_access_log(:practice, :cutoff)").bindparams(
     bindparam("practice", type_=String), bindparam("cutoff", type_=DateTime(timezone=True))
@@ -90,6 +92,7 @@ async def purge_access_logs(db: AsyncSession, now: datetime) -> int:
         cutoff = min(retention_cutoff(now, zone_named(time_zone), years), floor)
         removed += await db.scalar(PURGE_ACCESS_LOG, {"practice": practice_id, "cutoff": cutoff}) or 0
         await db.scalar(PURGE_AUTH_EVENTS, {"practice": practice_id, "cutoff": cutoff})
+        await db.commit()
     await db.scalar(PURGE_AUTH_EVENTS, {"practice": None, "cutoff": floor})
     await db.commit()
     return removed
@@ -174,14 +177,34 @@ async def _database_now(db: AsyncSession) -> datetime:
     return await db.scalar(select(func.clock_timestamp()))
 
 
+class _ArchivedLog:
+    def __init__(self, db: AsyncSession, practice_id: str) -> None:
+        self._db, self._practice_id = db, practice_id
+        self._digest = hashlib.sha256()
+        self.entries = 0
+
+    @property
+    def sha256(self) -> str:
+        return self._digest.hexdigest()
+
+    async def chunks(self) -> AsyncIterator[bytes]:
+        yield self._noted(write_csv(()))
+        query = select(AccessLog).where(AccessLog.practice_id == self._practice_id).order_by(AccessLog.chain_seq)
+        found = await self._db.stream_scalars(query.execution_options(yield_per=ARCHIVE_ROWS))
+        async for rows in found.partitions():
+            self.entries += len(rows)
+            yield self._noted(write_csv(rows, titled=False))
+
+    def _noted(self, text: str) -> bytes:
+        data = text.encode("utf-8")
+        self._digest.update(data)
+        return data
+
+
 async def _archive_access_log(db: AsyncSession, store: ObjectStore, practice_id: str) -> AccessLogArchive:
-    rows = list(
-        await db.scalars(select(AccessLog).where(AccessLog.practice_id == practice_id).order_by(AccessLog.chain_seq))
-    )
-    data = write_csv(rows).encode("utf-8")
-    key = access_log_archive_key(practice_id)
-    await store.put(key, data, content_type=CSV_TYPE)
-    return AccessLogArchive(key, len(rows), hashlib.sha256(data).hexdigest())
+    log, key = _ArchivedLog(db, practice_id), access_log_archive_key(practice_id)
+    await store.put_stream(key, log.chunks(), content_type=CSV_TYPE)
+    return AccessLogArchive(key, log.entries, log.sha256)
 
 
 async def _mail_kept_only_for(db: AsyncSession, practice_id: str) -> list[str]:

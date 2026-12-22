@@ -2,7 +2,7 @@ import boto3
 import pytest
 from botocore.stub import Stubber
 
-from app.adapters.object_store import S3ObjectStore, evaluation_response_key, practice_prefix
+from app.adapters.object_store import S3ObjectStore, StoreUnavailable, evaluation_response_key, practice_prefix
 from app.core.config import get_settings
 
 BUCKET = "bodha-test"
@@ -69,3 +69,18 @@ def test_a_practice_prefix_is_its_folder_and_needs_an_id():
 
 def test_evaluation_replies_are_keyed_by_practice_run_case_and_attempt():
     assert evaluation_response_key("p-1", "r-1", "c-1", 2) == "practices/p-1/evaluations/r-1/c-1-2.json"
+
+
+async def test_a_file_the_store_did_not_delete_stops_the_delete():
+    client = _client()
+    with Stubber(client) as stub:
+        stub.add_response(
+            "delete_objects",
+            {"Errors": [{"Key": f"{PREFIX}a.pdf", "Code": "InternalError"}]},
+            {
+                "Bucket": BUCKET,
+                "Delete": {"Objects": [{"Key": f"{PREFIX}a.pdf"}, {"Key": f"{PREFIX}b.pdf"}], "Quiet": True},
+            },
+        )
+        with pytest.raises(StoreUnavailable, match="did not delete 1 file"):
+            await _store(client).delete([f"{PREFIX}a.pdf", f"{PREFIX}b.pdf"])

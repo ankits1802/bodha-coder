@@ -5,7 +5,7 @@ import json
 import re
 import struct
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -86,6 +86,9 @@ class FakeStore:
 
     async def put(self, key: str, data: bytes, *, content_type: str) -> None:
         self.objects[key] = data
+
+    async def put_stream(self, key: str, chunks: AsyncIterable[bytes], *, content_type: str) -> None:
+        self.objects[key] = b"".join([chunk async for chunk in chunks])
 
     async def get(self, key: str) -> bytes:
         return self.objects[key]

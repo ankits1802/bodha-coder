@@ -25,6 +25,7 @@ SWEEP_LOCK = "orphan file sweep"
 DOCUMENT, REPLY, PROMPT, WORDS = "document", "reply", "prompt", "words"
 REMITTANCE, EVALUATION = "remittance", "evaluation"
 INTAKE, UNKNOWN = "intake", "unknown"
+PURGED = "purged"
 NOTE_FILES = (DOCUMENT, REPLY, PROMPT, WORDS)
 KEY_SHAPES = (
     (DOCUMENT, re.compile(r"^notes/(?P<owner>[^/]+)/document(?:-r(?P<detail>[1-9]\d*))?\.(?:pdf|docx)$")),
@@ -68,15 +69,27 @@ def classify_key(practice_id: str, key: str) -> StoredFile:
 
 
 async def _sweep(db: AsyncSession, store: ListingStore, cutoff: datetime) -> Counter[str]:
-    practices = set((await db.scalars(select(Practice.id))).all())
+    practices = dict((await db.execute(select(Practice.id, Practice.status))).tuples().all())
     counts: Counter[str] = Counter()
     for folder in await store.list_folders(PRACTICES_ROOT):
         practice_id = folder[len(PRACTICES_ROOT) : -1]
-        if practice_id in practices:
+        if practices.get(practice_id) == PURGED:
+            counts += await _sweep_purged(store, practice_id, cutoff)
+        elif practice_id in practices:
             counts += await _sweep_practice(db, store, practice_id, cutoff)
         else:
             counts["unknown_folders"] += 1
         await db.rollback()
+    return counts
+
+
+async def _sweep_purged(store: ListingStore, practice_id: str, cutoff: datetime) -> Counter[str]:
+    counts: Counter[str] = Counter()
+    async for page in store.object_pages(practice_prefix(practice_id)):
+        left = [item.key for item in page if item.modified < cutoff]
+        await store.delete(left)
+        counts["deleted"] += len(left)
+        counts["recent"] += len(page) - len(left)
     return counts
 
 

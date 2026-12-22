@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterable, AsyncIterator, Iterator
+from contextlib import contextmanager, suppress
 from typing import Any, Protocol
 
 import boto3
@@ -18,6 +18,8 @@ WORD_SUFFIX = ".docx"
 
 class ObjectStore(Protocol):
     async def put(self, key: str, data: bytes, *, content_type: str) -> None: ...
+
+    async def put_stream(self, key: str, chunks: AsyncIterable[bytes], *, content_type: str) -> None: ...
 
     async def get(self, key: str) -> bytes: ...
 
@@ -115,9 +117,11 @@ def provider_signature_key(practice_id: str, signature_id: str) -> str:
 
 
 DELETE_BATCH = 1000
+PART_BYTES = 8 * 1024 * 1024
 MISSING_OBJECT_CODES = ("404", "NoSuchKey", "NotFound")
 MISSING_OR_REFUSED = frozenset({403, 404})
 STORE_UNANSWERED = "the document store did not answer"
+NOT_DELETED = "the document store did not delete {count} files"
 NOT_CACHED = "no-store, private"
 
 
@@ -137,6 +141,17 @@ def store_errors() -> Iterator[None]:
         raise StoreUnavailable(STORE_UNANSWERED) from error
 
 
+async def parts_of(chunks: AsyncIterable[bytes], size: int) -> AsyncIterator[bytes]:
+    held = bytearray()
+    async for chunk in chunks:
+        held += chunk
+        while len(held) >= size:
+            yield bytes(held[:size])
+            del held[:size]
+    if held:
+        yield bytes(held)
+
+
 class S3ObjectStore:
     def __init__(self, settings: Settings, *, client: Any = None, bucket: str | None = None) -> None:
         self._bucket = bucket or settings.s3_bucket
@@ -151,11 +166,43 @@ class S3ObjectStore:
         )
 
     async def put(self, key: str, data: bytes, *, content_type: str) -> None:
-        extra = {"ServerSideEncryption": self._encryption} if self._encryption else {}
         with store_errors():
             await asyncio.to_thread(
-                self._client.put_object, Bucket=self._bucket, Key=key, Body=data, ContentType=content_type, **extra
+                self._client.put_object,
+                Bucket=self._bucket,
+                Key=key,
+                Body=data,
+                ContentType=content_type,
+                **self._encrypted(),
             )
+
+    async def put_stream(self, key: str, chunks: AsyncIterable[bytes], *, content_type: str) -> None:
+        place = {"Bucket": self._bucket, "Key": key}
+        with store_errors():
+            started = await asyncio.to_thread(
+                self._client.create_multipart_upload, **place, ContentType=content_type, **self._encrypted()
+            )
+            upload = {**place, "UploadId": started["UploadId"]}
+            try:
+                parts = await self._sent_parts(upload, chunks)
+                await asyncio.to_thread(
+                    self._client.complete_multipart_upload, **upload, MultipartUpload={"Parts": parts}
+                )
+            except BaseException:
+                with suppress(ClientError, BotoCoreError):
+                    await asyncio.to_thread(self._client.abort_multipart_upload, **upload)
+                raise
+
+    async def _sent_parts(self, upload: dict[str, str], chunks: AsyncIterable[bytes]) -> list[dict[str, Any]]:
+        parts: list[dict[str, Any]] = []
+        async for body in parts_of(chunks, PART_BYTES):
+            number = len(parts) + 1
+            sent = await asyncio.to_thread(self._client.upload_part, **upload, PartNumber=number, Body=body)
+            parts.append({"PartNumber": number, "ETag": sent["ETag"]})
+        return parts
+
+    def _encrypted(self) -> dict[str, str]:
+        return {"ServerSideEncryption": self._encryption} if self._encryption else {}
 
     async def get(self, key: str) -> bytes:
         with store_errors():
@@ -192,9 +239,12 @@ class S3ObjectStore:
     async def delete(self, keys: list[str]) -> None:
         for start in range(0, len(keys), DELETE_BATCH):
             objects = [{"Key": key} for key in keys[start : start + DELETE_BATCH]]
-            await asyncio.to_thread(
-                self._client.delete_objects, Bucket=self._bucket, Delete={"Objects": objects, "Quiet": True}
-            )
+            with store_errors():
+                answer = await asyncio.to_thread(
+                    self._client.delete_objects, Bucket=self._bucket, Delete={"Objects": objects, "Quiet": True}
+                )
+            if refused := answer.get("Errors"):
+                raise StoreUnavailable(NOT_DELETED.format(count=len(refused)))
 
     async def delete_prefix(self, prefix: str) -> int:
         if not prefix.endswith("/") or prefix == "/":

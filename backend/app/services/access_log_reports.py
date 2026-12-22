@@ -92,10 +92,11 @@ async def access_log_csv(db: AsyncSession, actor: Actor, chosen: AccessLogFilter
     return content
 
 
-def write_csv(rows: Iterable[AccessLog]) -> str:
+def write_csv(rows: Iterable[AccessLog], *, titled: bool = True) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
-    writer.writerow(EXPORT_COLUMNS)
+    if titled:
+        writer.writerow(EXPORT_COLUMNS)
     for row in rows:
         writer.writerow([safe_cell(value) for value in csv_values(row)])
     return buffer.getvalue()
