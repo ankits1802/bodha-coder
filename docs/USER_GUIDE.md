@@ -303,8 +303,9 @@ The app calls this role **Coder**. You start on **Today**. Your sidebar holds **
 ### Today
 
 **Start reviewing** opens your next note: the first one assigned to you, else the first unassigned one.
-When there is none it opens the queue on **My work**. The figures under **Waiting for review** open each
-list, and **Up next** lists the notes due soonest. **Checks** counts the sampled notes waiting to be checked
+When there is none it opens the queue on **My work**. The lists waiting for review come
+first, then **Up Next**, the notes due soonest, and **Being Read**, then the counts by visit level and the figures. The
+screen brings itself up to date while notes are being read. **Checks** counts the sampled notes waiting to be checked
 in each colour and opens the queue on that colour's sample panel (compliance sees the same).
 
 ### Review queue
@@ -339,6 +340,10 @@ in each colour and opens the queue on that colour's sample panel (compliance see
   **Waiting on provider** or **Compliance**, each with its count.
 - **Views**: your built-in view is **My work** (notes assigned to you). **Save view** keeps the current
   filters under a name; **Saved views** deletes one.
+- Press anywhere on a row to open its note. Tick a row to select it, and hold Shift to select every row between the
+  last one ticked and this one. J and K, or the arrow keys, move between rows, X ticks one and Enter opens it.
+- On a phone the filters sit behind one **Filters** button that says how many are on. A queue your filters leave empty
+  offers **Clear filters**. While the queue loads again its rows stay in place, dimmed.
 - Filters: **Search**, **Visit level** (**Every level**, **Level correct** in green, **Billed lower** in
   orange, **Billed higher** in red, each with its count), **Provider**, **Assigned** (**Anyone**, **Mine**,
   **Unassigned**), **Batch** (**Every batch**, or the batch to open; a saved view keeps it) and **Sort**
@@ -460,34 +465,25 @@ The findings have four tabs (Overview, CDI, Audit readiness and To fix), with **
   when the practice checks HCC; its suspected conditions are decided here), **Quality measures** and
   **Supported codes**, open too. A visit outside 2026, the year of the CMS quality measures Bodha holds, is
   not checked for them, and **Quality measures** says no CMS specification is loaded for that year.
-- **To fix** lists everything the provider could fix, in the order the provider reads it: **Missing from the
-  note**, **Medical necessity** (**Met**, with nothing under it, when the visit is medically necessary),
-  **Specificity**, **Findings**, **Notes for the provider** (each condition's MEAT sentence for teaching, and
-  Bodha's **Suggested assessment and plan**, marked **Written by Bodha**) and **Questions** (MEAT for each
-  condition, as on CDI, then Bodha's own questions). A
-  section with nothing in it is left out, and each opens as you scroll to it and stays open (at once when
-  Reduce motion is on); **Needs a decision** and **Show in findings** open them all first, so the item stays
-  where it lands. Beside the heading, **Coded by provider** shows the billed visit code (red when billed
-  higher) and where it came from (**From the upload**, **Read from the note** or **Entered by a coder**), with
-  **Suggested** and the difference; when neither the upload nor the note has a visit code it says **No visit
-  code on the upload or in the note** with **Add billed code**, which opens **Billed codes** on **CDI**. When
-  the note states a visit code Bodha has not taken yet it says **The note states a visit code; read again**,
-  beside **Read again for the code in the note**. A claim that bills only a procedure shows no card. Each item is worded for the provider as a request ("Please document the provider signature if it applies to this visit.") with where it
-  comes from under it. **Specificity** and **Findings** say their request once ("Please document any further
-  detail you can confirm about these diagnoses:", "Please review and document, if they apply to this visit:")
-  and list each diagnosis's words or each finding under it, each with its own **Leave out**; the provider's
-  page lists them the same way. Under **Medical necessity** the request is followed by what Bodha found weak in
-  the note, as CDI shows it; it goes to the provider with the item unless it speaks of billing, codes or
-  audits, and then the provider gets the request alone. Everything is included until you press **Leave out** beside an item; nothing here has
-  to be decided, and what you leave out stays left out when you come back or send other questions. A question
-  compliance sent back shows **Include** and **Leave out** until you choose. Open an item to see its reason and
-  quotes. **Ask for addendum** sends what is included, and the requests already sent follow under **Sent to the
-  provider**. An item already sent says **Asked**, and Bodha never asks it again.
+- **To Fix** lists only what is missing, under **Missing From Note**: one row for each item, with what kind it is
+  (**Required**, **Medical Necessity**, **MEAT**, **Specificity** or **Finding**) and why it is listed. Something the
+  note already meets is not listed. The checkbox on a row keeps the item in the request; clear it to leave the item
+  out, and it stays out when you come back or send other questions. Open a row to see the question the provider will
+  read and the quotes behind it. **Items** and **Message** switch between the rows and the message as the provider
+  reads it. An item already sent says **Asked**, and Bodha never asks it again.
+  - The visit code card shows here only when the claim has no visit code or Bodha suggests another one. With none on
+    the upload or in the note, **Add billed code** opens **Billed codes** on **CDI**; when the note states a code
+    Bodha has not taken yet, it says so beside **Read again for the code in the note**.
+  - **Notes**, folded, holds the conditions whose documentation is not complete and Bodha's **Suggested Assessment
+    and Plan**, marked **Written by Bodha**.
+  - The requests already sent follow under **Sent to Provider**.
 
 A tab with nothing in it is not shown, and links to the old findings filters open the nearest tab.
 
 In the claim bar **Approve** with the visit code the claim will carry (or **Confirm** for compliance) is the main button and **Ask for
-addendum** beside it counts what will be sent. On a phone the claim bar is one row: **Claim** unfolds the
+addendum** beside it counts what will be sent. On a screen narrower than 1,024 pixels the note and the findings show one at a
+time: **Note** and **Findings** switch between them, a quote opens the note at its words, and a button there leads
+back to the finding. On a phone the claim bar is one row: **Claim** unfolds the
 claim's codes and the estimate, **···** holds **Flag for compliance**, and the two main buttons sit side by
 side.
 
@@ -1032,8 +1028,8 @@ notes, and no money, audit risk or reviewers' notes.
   PDF, with the parts the questions and the visit level rows quote highlighted; **Text** shows the note as
   text instead, and your device remembers the choice. On the right, **What to fix** comes first, in the order
   the practice's coder reads it (what is missing from the note, medical necessity, diagnosis detail, the
-  note's findings, then the practice's other questions), then the questions in that same order (folded
-  under **Questions · 2 to answer**; open them to answer), the addendum preview, your
+  note's findings, then the practice's other questions), then the questions in that same order (under
+  **Questions · 2 to answer**, open when you arrive), the addendum preview, your
   signature and **Sign and add to note**. Diagnosis details and points to review sit under one request each,
   the request said once with each diagnosis or point listed under it, and medical necessity says what is weak
   in the note under its request. On a phone the note comes first. A visit level request also lists, for **Problems**,
@@ -1296,7 +1292,8 @@ in the sidebar.
   claim and Bodha.
 - Press **?** on any screen to see its shortcuts. In a note, J and K move between the findings of the tab
   you are on, Y accepts a change (includes, on **To fix**), N keeps the billed code (leaves out), E opens the
-  billed codes on **CDI** to edit them, Shift+Y accepts all supported codes, A approves and Q asks the provider.
+  billed codes on **CDI** to edit them, Shift+Y accepts all supported codes, 1 to 4 open the tabs, A approves (for
+  compliance, confirms) and Q asks the provider.
 
 ### Your Account page
 

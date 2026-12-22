@@ -2,6 +2,8 @@
 
 Date: 2026-12-14
 
+Amended by [0170](0170-the-approved-designs-of-22-december.md).
+
 Context: on the call of 14 December (00:02:47 to 00:26:52) Dr A K went through note review and asked for six
 things. Coders do not go past the first page, so Audit readiness must sit open on the Overview, not behind its
 own tab. Why's three decision-making tables should be open, with what the next level needs and the rules

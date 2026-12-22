@@ -2,6 +2,8 @@
 
 Date: 2026-12-09
 
+Amended by [0170](0170-the-approved-designs-of-22-december.md).
+
 Context: the owner approved the provider boards of the 7 December design ("Provider: the note page and the
 email"). Providers saw the PDF and each question, but nothing said in one place what the note lacks. The
 nursing-facility physicians explained that a stable patient's visit billed 99310 and supported as 99309

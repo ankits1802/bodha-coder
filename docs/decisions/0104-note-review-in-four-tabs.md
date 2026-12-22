@@ -2,6 +2,8 @@
 
 Date: 2026-12-09
 
+Amended by [0170](0170-the-approved-designs-of-22-december.md).
+
 Context: the owner approved a redesign of note review (the design canvas of 7 December: the prototype and
 its Overview, CDI, Audit readiness and Questions boards). The screen it replaces put a summary card with the
 whole visit-level table above the note ([0079](0079-visit-level-card-and-why.md)), then the note beside one
