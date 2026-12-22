@@ -55,6 +55,16 @@ describe("SetPasswordScreen", () => {
     expect(enterPractice).not.toHaveBeenCalled();
   });
 
+  it("says the password is saved when the practice cannot be opened", async () => {
+    const message = "your password is saved; this practice's plan ended on 2026-11-30";
+    vi.mocked(setPassword).mockRejectedValue(new ApiError(403, "password_saved", message));
+    openLink("invite-5");
+    await choosePassword();
+    expect(await screen.findByText("Your password is saved; this practice's plan ended on 2026-11-30")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+    expect(screen.queryByRole("link", { name: "Get a new link" })).not.toBeInTheDocument();
+  });
+
   it("asks for a shorter password before sending one over 72 bytes", async () => {
     openLink("invite-4");
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "é".repeat(37) } });

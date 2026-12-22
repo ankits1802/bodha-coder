@@ -21,7 +21,7 @@ from app.core.deps import (
     PracticeAccess,
     practice_access,
 )
-from app.core.errors import Invalid, Unauthorized
+from app.core.errors import Forbidden, Invalid, Unauthorized
 from app.core.security import (
     TokenError,
     digest,
@@ -58,6 +58,13 @@ RECOVERY_CODE = "recovery code"
 PASSWORD_CHANGED = "password changed"
 BREAK_GLASS_METHOD = "a break-glass password"
 SSO_REQUIRED_DETAIL = "password: single sign-on required"
+
+
+class PasswordSaved(Forbidden):
+    code = "password_saved"
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"your password is saved; {reason[:1].lower()}{reason[1:]}")
 
 
 @dataclass(frozen=True)
@@ -304,8 +311,11 @@ async def set_password(
     db: AsyncSession, token: str, password: str, realms: tuple[str, ...], client: Client
 ) -> Tokens | MfaChallenge:
     user = await _store_password(db, token, password, realms, client)
-    route = await ensure_password_allowed(db, user.email, user) if user.realm == PRACTICE_REALM else None
-    return await _password_sign_in(db, user, route, client)
+    try:
+        route = await ensure_password_allowed(db, user.email, user) if user.realm == PRACTICE_REALM else None
+        return await _password_sign_in(db, user, route, client)
+    except (Unauthorized, Forbidden) as error:
+        raise PasswordSaved(error.message) from error
 
 
 async def _store_password(db: AsyncSession, token: str, password: str, realms: tuple[str, ...], client: Client) -> User:

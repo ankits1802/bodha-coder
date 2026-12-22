@@ -3,6 +3,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from app.core.config import get_settings
+from tests.api.membership_helpers import end_plan
 from tests.builders import (
     PASSWORD,
     back_from,
@@ -66,6 +67,22 @@ async def test_a_password_that_is_too_long_is_refused_and_the_link_still_works(h
 
     assert (long.status_code, long.json()["message"]) == (422, "use a shorter password, up to 72 characters")
     assert shorter.status_code == 200, shorter.text
+
+
+async def test_a_password_set_after_the_plan_ended_is_saved_and_says_so(harness):
+    practice = await practice_with_coder(harness)
+    await harness.client.post("/api/auth/forgot", json={"email": CODER})
+    await end_plan(practice.id)
+
+    body = {"token": harness.messenger.last_fragment(), "password": NEW_PASSWORD}
+    saved = await harness.client.post("/api/auth/password", json=body)
+    login = await harness.client.post("/api/auth/login", json={"email": CODER, "password": NEW_PASSWORD})
+
+    assert (saved.status_code, saved.json()) == (
+        403,
+        {"error": "password_saved", "message": "your password is saved; this practice's plan ended on 2025-12-31"},
+    )
+    assert login.json()["error"] == "plan_ended"
 
 
 async def test_a_sign_in_with_a_password_that_is_too_long_answers_the_same_for_every_email(harness):

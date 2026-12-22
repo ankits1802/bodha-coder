@@ -17,6 +17,14 @@ one is simply not correct. bcrypt has been 5.0.0 since the first release and nev
 stored password is affected. An email without an account, or an account without a password, costs the same check as
 any other.
 
+Setting a password saves it first and signs in after. When the sign-in is refused (the plan has ended, the practice is
+closed), the answer is 403 `password_saved` with the reason, and the page says the password is saved and links to
+sign-in instead of offering a new link.
+
+"Forgot password" for someone who must use single sign-on now sends an email that says so, with the sign-in page and
+no reset link. The answer to the request stays the same for every address. This amends
+[0061](0061-saml-single-sign-on.md), which sent nothing.
+
 ### A person with no practice left
 
 Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with

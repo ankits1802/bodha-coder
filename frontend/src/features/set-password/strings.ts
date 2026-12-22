@@ -8,6 +8,7 @@ export const SET_PASSWORD_TEXT = {
   mismatch: "The passwords do not match.",
   submit: "Set password",
   entering: "Opening Bodha Assure",
+  signIn: "Sign in",
   newLink: "Get a new link",
   loading: "Loading",
 } as const;

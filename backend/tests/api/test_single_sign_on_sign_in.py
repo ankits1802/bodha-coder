@@ -259,7 +259,9 @@ async def test_people_who_must_use_single_sign_on_get_no_password_links(harness,
     )
 
     assert invited.status_code == 200, invited.text
-    [(to, message)] = harness.messenger.sent[sent:]
+    [(asked, reset), (to, message)] = harness.messenger.sent[sent:]
+    assert asked == ANNA
+    assert "single sign-on" in reset and "/sign-in" in reset and "/set-password" not in reset
     assert to == "eli@lakeside.example.com"
     assert "single sign-on" in message and "set-password" not in message
 
