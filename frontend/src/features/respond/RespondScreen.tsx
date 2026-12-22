@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useFragmentToken } from "@/hooks/useFragmentToken";
@@ -18,10 +18,39 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-export function RespondScreen() {
-  const token = useFragmentToken();
+function LinkSession({ token }: { token: string }) {
   const [providerToken, setProviderToken] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
+  const expire = useCallback(() => setExpired(true), []);
+
+  function verified(next: string): void {
+    setProviderToken(next);
+    setExpired(false);
+  }
+
+  return (
+    <>
+      {providerToken ? (
+        <SessionView
+          link={token}
+          providerToken={providerToken}
+          hidden={expired}
+          onExpired={expire}
+          onRenewed={setProviderToken}
+          onForgotten={() => setProviderToken(null)}
+        />
+      ) : null}
+      {providerToken === null || expired ? (
+        <Frame>
+          <LinkGate token={token} expired={expired} onVerified={verified} />
+        </Frame>
+      ) : null}
+    </>
+  );
+}
+
+export function RespondScreen() {
+  const token = useFragmentToken();
 
   if (token === undefined) {
     return (
@@ -38,21 +67,5 @@ export function RespondScreen() {
     );
   }
 
-  function verified(next: string): void {
-    setProviderToken(next);
-    setExpired(false);
-  }
-
-  return (
-    <>
-      {providerToken ? (
-        <SessionView providerToken={providerToken} hidden={expired} onExpired={() => setExpired(true)} onRenewed={setProviderToken} />
-      ) : null}
-      {providerToken === null || expired ? (
-        <Frame>
-          <LinkGate token={token} expired={expired} onVerified={verified} />
-        </Frame>
-      ) : null}
-    </>
-  );
+  return <LinkSession key={token} token={token} />;
 }
