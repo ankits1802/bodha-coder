@@ -43,7 +43,7 @@ include = ["app*"]
 
 [tool.setuptools.package-data]
 "app" = ["release_notes/*.txt"]
-"app.codes" = ["data/*"]
+"app.codes" = ["data/*", "data/specialties/*.json"]
 "app.services" = ["data/*"]
 
 [tool.pytest.ini_options]

@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "specialty": "physician-assistant",
+ "codes": [
+  {"code": "99202", "label": "New office visit, straightforward", "group": "Office visits"},
+  {"code": "99203", "label": "New office visit, low", "group": "Office visits"},
+  {"code": "99204", "label": "New office visit, moderate", "group": "Office visits"},
+  {"code": "99205", "label": "New office visit, high", "group": "Office visits"},
+  {"code": "99211", "label": "Nurse-level office visit", "group": "Office visits"},
+  {"code": "99212", "label": "Established office visit, straightforward", "group": "Office visits"},
+  {"code": "99213", "label": "Established office visit, low", "group": "Office visits"},
+  {"code": "99214", "label": "Established office visit, moderate", "group": "Office visits"},
+  {"code": "99215", "label": "Established office visit, high", "group": "Office visits"},
+  {"code": "99221", "label": "Initial hospital day, low", "group": "Hospital visits"},
+  {"code": "99222", "label": "Initial hospital day, moderate", "group": "Hospital visits"},
+  {"code": "99223", "label": "Initial hospital day, high", "group": "Hospital visits"},
+  {"code": "99231", "label": "Later hospital day, low", "group": "Hospital visits"},
+  {"code": "99232", "label": "Later hospital day, moderate", "group": "Hospital visits"},
+  {"code": "99233", "label": "Later hospital day, high", "group": "Hospital visits"},
+  {"code": "99238", "label": "Discharge day, 30 minutes or less", "group": "Hospital visits"},
+  {"code": "99239", "label": "Discharge day, over 30 minutes", "group": "Hospital visits"},
+  {"code": "99304", "label": "Initial facility visit, low", "group": "Nursing facility visits"},
+  {"code": "99305", "label": "Initial facility visit, moderate", "group": "Nursing facility visits"},
+  {"code": "99306", "label": "Initial facility visit, high", "group": "Nursing facility visits"},
+  {"code": "99307", "label": "Later facility visit, straightforward", "group": "Nursing facility visits"},
+  {"code": "99308", "label": "Later facility visit, low", "group": "Nursing facility visits"},
+  {"code": "99309", "label": "Later facility visit, moderate", "group": "Nursing facility visits"},
+  {"code": "99310", "label": "Later facility visit, high", "group": "Nursing facility visits"}
+ ],
+ "rules": [
+  {"id": "split-shared-visit", "question": "If a physician and a nurse practitioner or physician assistant shared this facility visit, does the record fail to name both, or lack a dated signature by the one who did the substantive portion?", "codes": ["99221", "99222", "99223", "99231", "99232", "99233", "99238", "99239"], "needs": "Both people identified; who did more than half of the time or a substantive part of the decision making (time only for critical care); that person's signature and date.", "modifiers": ["FS"], "frequency": "Facility settings only. The regulation requires a modifier without naming it; FS is from memory.", "scope": "national", "source": "42 CFR 415.140, text in force on 18 Dec 2026", "url": "https://www.ecfr.gov/current/title-42/section-415.140", "read_on": "2026-12-22", "status": "sourced"},
+  {"id": "incident-to-new-problem", "question": "If this visit is billed under a supervising physician's number, does the note address a new patient, a new problem or a change to the plan of care?", "codes": ["99212", "99213", "99214", "99215"], "needs": "A plan already set by the physician and a follow-up within it. Otherwise the practitioner bills under their own number.", "modifiers": [], "frequency": "", "scope": "contractor", "source": "CGS Administrators (jurisdiction 15). Incident-to fact sheet, revised 22 Sep 2022", "url": "https://www.cgsmedicare.com/partb/mr/pdf/incident_to_provision_factsheet.pdf", "read_on": "2026-12-22", "status": "sourced"},
+  {"id": "student-note-verified", "question": "If a student, nurse or other team member wrote part of the note, did the billing practitioner fail to review, sign and date it?", "codes": ["99202", "99203", "99204", "99205", "99212", "99213", "99214", "99215", "99221", "99222", "99223", "99231", "99232", "99233", "99304", "99305", "99306", "99308", "99309", "99310"], "needs": "Signed and dated verification; no need to write it again.", "modifiers": [], "frequency": "", "scope": "national", "source": "42 CFR 410.75(f), text in force on 18 Dec 2026; 410.74(e) says the same for physician assistants", "url": "https://www.ecfr.gov/current/title-42/section-410.75", "read_on": "2026-12-22", "status": "sourced"},
+  {"id": "personally-performed", "question": "Does the note show the visit was done by staff the billing practitioner only supervised?", "codes": ["99202", "99203", "99204", "99205", "99212", "99213", "99214", "99215", "99221", "99222", "99223", "99231", "99232", "99233"], "needs": "The billing practitioner's own work in the note.", "modifiers": [], "frequency": "", "scope": "national", "source": "42 CFR 410.75(e), text in force on 18 Dec 2026; 410.74(d) says the same for physician assistants", "url": "https://www.ecfr.gov/current/title-42/section-410.75", "read_on": "2026-12-22", "status": "sourced"}
+ ]
+}
