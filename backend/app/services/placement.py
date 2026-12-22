@@ -6,13 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import VOIDED, AddendumRequest, Note, ProviderAttestation, Suggestion
-from app.models.notes import AUDITED
+from app.models.notes import AUDITED, SETTLED_STATUSES
 from app.models.review_rounds import CHANGED
 from app.services.audit_guard import is_audit_note
 from app.services.audit_wording import aligned_findings
 from app.services.auto_approval import approve_if_eligible
 from app.services.auto_assignment import assign_on_placement
 from app.services.billed_from_note import visit_code_from_note
+from app.services.claim_problems import needs_a_person
 from app.services.code_sets import codes_edited, latest_codes
 from app.services.compliance_clearance import carry_clearance, clearance_holds
 from app.services.estimates import impact_cents
@@ -31,7 +32,6 @@ from app.services.routing import (
 from app.services.same_visits import open_same_visits, same_visit_partners
 from app.services.standing_choices import finding_from, standing_decisions
 
-SETTLED_STATUSES = ("approved", "exported")
 KEPT_ANSWER = "keep"
 READY = "ready"
 FROZEN_STATUSES = (*SETTLED_STATUSES, VOIDED, AUDITED)
@@ -85,12 +85,12 @@ async def refresh_placement(db: AsyncSession, note: Note) -> None:
     note.lane, note.lane_reason, note.headline = placed.lane, placed.reason, placed.headline
     decisions = await current_decisions(db, note, findings)
     departed = not agrees_with_bodha(findings, decisions)
+    derived = claim(billed, findings, choices_for(findings, decisions))
     note.level_group = level_group(findings)
     note.sampleable = is_sampleable(findings, placement, billed_diagnoses=diagnoses) and not (
-        departed or await _kept_from_sampling(db, note)
+        departed or await _kept_from_sampling(db, note) or await needs_a_person(db, note, derived, findings)
     )
     await leave_if_moved(db, note, CHANGED if departed else None)
-    derived = claim(billed, findings, choices_for(findings, decisions))
     note.impact_cents = impact_cents(derived, billed, note.place_code, note.service_date)
     await approve_if_eligible(db, note, same_visit=same_visit)
 

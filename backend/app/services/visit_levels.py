@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.codes.billing_codes import Code
 from app.codes.em import em_position, is_em_code
 from app.models import Note
+from app.models.notes import SETTLED_STATUSES
 from app.services.code_sets import latest_codes_for
-from app.services.placement import SETTLED_STATUSES
 
 __all__ = ["TOP_LEVELS", "is_leveled", "visit_code", "visit_codes"]
 

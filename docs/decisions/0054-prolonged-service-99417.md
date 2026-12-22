@@ -66,3 +66,7 @@ on pages 5 and 15 to 17). A partial period is not a unit. These are the threshol
 
 - The gold set validator computes the prolonged units it expects from `prolonged.py` for both codes (G2212
   for Medicare cases, 99417 for the others) instead of its own copy of the Medicare thresholds.
+
+## Amended 2026-12-22 by [0163](0163-visit-lines-and-timed-units.md)
+
+A claim holds one prolonged code, chosen by the payer, and units are counted over its lines.

@@ -24,11 +24,11 @@ from app.models import (
     Suggestion,
     User,
 )
+from app.models.notes import SETTLED_STATUSES
 from app.services.audit_guard import outside_audits
 from app.services.code_sets import latest_codes_for
 from app.services.copied_text_report import copied_text_counts
 from app.services.finding import SEVERE_AUDIT, VISIT_KIND
-from app.services.placement import SETTLED_STATUSES
 from app.services.query_governance import ASKED_STATUSES
 
 __all__ = [

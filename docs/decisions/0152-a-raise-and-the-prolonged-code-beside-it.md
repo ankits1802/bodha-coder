@@ -48,3 +48,7 @@ practice's own code list.
 - A code review's reason for changing a billed prolonged code is added to the suggestion instead of being dropped.
 - The sentence on a waiting add-on says it stays off the claim unless the visit code is accepted. It had said the
   add-on goes on the claim with the raise, but the coder accepts each of the two.
+
+## Amended 2026-12-22 by [0163](0163-visit-lines-and-timed-units.md)
+
+Units also follow the billed visit when the coder keeps it over a change accepted by default.

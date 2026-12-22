@@ -14,7 +14,9 @@ from app.codes.prolonged import PROLONGED_CODES
 __all__ = [
     "CODE_CHANGE_ACTIONS",
     "COPIED_TEXT_SOURCE",
+    "IF_KEPT",
     "LEVEL_UNREAD",
+    "MEAT_ELEMENTS_KEY",
     "OUTSIDE_AI_SOURCE",
     "PATTERN_SOURCES",
     "REPEAT_VISIT_SOURCE",
@@ -38,6 +40,7 @@ VISIT_KIND = "em"
 VISIT_PROPOSALS = ("raise", "replace", "add")
 LEVEL_UNREAD = "level_unread"
 WITH_RAISE = "with_raise"
+IF_KEPT = "units_if_visit_kept"
 UNREAD_LEVEL_TITLE = "Visit level not read"
 COPIED_TEXT_SOURCE = "copied_text"
 REPEAT_VISIT_SOURCE = "repeat_visit"

@@ -14,6 +14,7 @@ from app.codes.em import em_ladder, is_em_code
 from app.core.deps import Actor
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import Note, Practice, Provider, Suggestion, utcnow
+from app.models.notes import SETTLED_STATUSES
 from app.models.review_rounds import (
     AGREED,
     BILLED_LOWER,
@@ -29,7 +30,6 @@ from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes_for
 from app.services.finding import VISIT_KIND
 from app.services.level_doubt import DOUBT_KEYS, doubt_cap, doubt_signs, least_certain
-from app.services.placement import SETTLED_STATUSES
 from app.services.round_members import (
     advance,
     assign_samples,

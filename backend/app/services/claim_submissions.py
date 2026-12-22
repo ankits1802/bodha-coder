@@ -19,6 +19,7 @@ from app.services.claim_837_check import check_837p
 from app.services.claim_assembly import professional_claim
 from app.services.claim_exports import mark_exported
 from app.services.claim_ready import ReadyClaims, ready_claims
+from app.services.claim_status import TEST_USAGE
 from app.services.clearinghouse_settings import current_connection, sftp_target
 from app.services.x12_writer import Interchange
 
@@ -39,7 +40,7 @@ CLAIMS_SENT = "sent claims to the clearinghouse"
 CLAIMS_NOT_SENT = "claims did not reach the clearinghouse"
 CLAIMS_DOWNLOADED = "downloaded a claim file"
 STORED_DOWNLOADED = "downloaded a claim file again"
-USAGE_CODES = {"test": "T", "production": "P"}
+USAGE_CODES = {TEST_USAGE: "T", "production": "P"}
 MAX_CONTROL = 999_999_999
 NO_CONNECTION = "set up the clearinghouse in Settings first"
 
@@ -69,7 +70,7 @@ async def send_claims(
         await db.commit()
         raise
     _deliver(db, actor, built.submission, "delivered", remote=remote)
-    await mark_exported(db, built.note_ids)
+    await _mark_sent(db, built)
     record_access(db, actor, CLAIMS_SENT, detail=_detail(built.submission))
     await db.commit()
     return {"id": built.submission.id, "claims": built.submission.claims_count, "outcome": "delivered"}
@@ -81,7 +82,7 @@ async def download_claims(
     connection = await _connection(db, actor)
     built = await _build(db, store, actor, connection, await ready_claims(db, actor, note_ids))
     _deliver(db, actor, built.submission, "downloaded", remote=None)
-    await mark_exported(db, built.note_ids)
+    await _mark_sent(db, built)
     record_access(db, actor, CLAIMS_DOWNLOADED, detail=_detail(built.submission))
     await db.commit()
     return ClaimFileOut(built.submission, built.content, claim_file_name(built.submission))
@@ -108,6 +109,11 @@ class _Built:
     submission: ClaimSubmission
     content: bytes
     note_ids: list[str]
+
+
+async def _mark_sent(db: AsyncSession, built: _Built) -> None:
+    if built.submission.usage != TEST_USAGE:
+        await mark_exported(db, built.note_ids)
 
 
 async def _connection(db: AsyncSession, actor: Actor) -> ClearinghouseConnection:

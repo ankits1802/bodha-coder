@@ -14,6 +14,7 @@ from app.services.audit_log import record_access
 from app.services.held_files import unless_held
 from app.services.note_change_history import record_note_change
 from app.services.placement import locked_visit_partners, refresh_placement, refresh_placements
+from app.services.review_actions import cancel_level_confirmations
 from app.services.round_members import leave_if_moved
 from app.services.same_visits import open_same_visits
 
@@ -38,6 +39,7 @@ REASON_LENGTH = 2000
 VOIDABLE_UNREAD = ("queued", "failed")
 READING = "reading"
 READY = "ready"
+APPROVED = "approved"
 ALREADY_VOIDED, BEING_READ, READ_BY_BODHA, OPEN_REQUEST = "voided", "reading", "read", "provider_request"
 VOIDED_NOTE = "this note is voided; an admin can restore it"
 TAKEN_FILE = "another note now holds this PDF"
@@ -96,8 +98,8 @@ async def restore_note(db: AsyncSession, actor: Actor, note_id: str, reason: str
     if restored == "queued":
         await request_analysis(db, note, reason="restored")
     await _place_restored(db, note)
-    record_note_change(db, actor, note, "status", old=VOIDED, new=restored, reason=why)
-    record_access(db, actor, RESTORED_ACTION, note_id=note.id, detail=f"back to {restored}")
+    record_note_change(db, actor, note, "status", old=VOIDED, new=note.status, reason=why)
+    record_access(db, actor, RESTORED_ACTION, note_id=note.id, detail=f"back to {note.status}")
     await db.commit()
     return note
 
@@ -161,6 +163,10 @@ async def _void(db: AsyncSession, actor: Actor, note: Note, why: str) -> None:
 
 async def _place_restored(db: AsyncSession, note: Note) -> None:
     partners = await locked_visit_partners(db, [note])
-    if note.status == READY and (note.lane is None or await open_same_visits(db, note)):
+    held = await open_same_visits(db, note)
+    if note.status == APPROVED and held:
+        note.status, note.approved_by, note.approved_at = READY, None, None
+        await cancel_level_confirmations(db, note.id)
+    if note.status == READY and (note.lane is None or held):
         await refresh_placement(db, note)
     await refresh_placements(db, partners)

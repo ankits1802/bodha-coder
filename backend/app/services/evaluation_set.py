@@ -13,11 +13,11 @@ from app.core.deps import Actor
 from app.core.errors import Conflict, NotFound
 from app.core.plurals import counted
 from app.models import EvalCase, EvalRun, Note, Provider
+from app.models.notes import SETTLED_STATUSES
 from app.services.agreement import elements_of, em_level
 from app.services.analysis import latest_codes
 from app.services.audit_log import record_activity
 from app.services.evaluation_scores import run_change
-from app.services.placement import SETTLED_STATUSES
 from app.services.review_actions import note_for
 
 __all__ = [

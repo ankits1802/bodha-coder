@@ -1,7 +1,7 @@
 from app.ai.contracts import EmReview, ProblemEvidence
 from app.codes.billing_codes import Code
 from app.codes.nursing_stays import subsequent_for_initial
-from app.services.claim_checks import visit_mdm
+from app.services.claim_problems import visit_mdm
 from app.services.visit_level import em_finding
 
 SKIN_TEAR = ProblemEvidence(

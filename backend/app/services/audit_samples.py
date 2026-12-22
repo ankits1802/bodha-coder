@@ -19,6 +19,7 @@ from app.core.errors import Invalid, NotFound
 from app.core.plurals import counted
 from app.core.roles import NOTE_READERS
 from app.models import Analysis, AuditRun, AuditSample, Note, PracticeMembership, Provider, User
+from app.models.notes import SETTLED_STATUSES
 from app.services.agreement import elements_of, summarize, visit_agreement
 from app.services.audit_log import record_access, record_activity
 from app.services.code_sets import latest_codes, original_codes
@@ -27,7 +28,6 @@ from app.services.copied_text import is_templated_time
 from app.services.findings import suggested_claim
 from app.services.inbox import Notice, notify
 from app.services.memberships import active_members, member_names
-from app.services.placement import SETTLED_STATUSES
 
 __all__ = [
     "DEFAULT_SAMPLE_SIZE",

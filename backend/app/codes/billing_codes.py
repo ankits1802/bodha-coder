@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Literal
@@ -165,12 +166,17 @@ def with_pointers(codes: Sequence[Code], pointers: Mapping[str, Sequence[str]]) 
 
 
 def claim_changes(final: Iterable[Code], billed: Iterable[Code]) -> int:
-    after = {(code.type, code.code): code for code in final}
-    before = {(code.type, code.code): code for code in billed}
-    only_one_side = len(after.keys() ^ before.keys())
-    altered = sum(
-        1
-        for key in after.keys() & before.keys()
-        if (after[key].modifiers, after[key].units) != (before[key].modifiers, before[key].units)
-    )
-    return only_one_side + altered
+    after, before = _lines_by_code(final), _lines_by_code(billed)
+    return sum(_line_changes(after.get(key, []), before.get(key, [])) for key in after.keys() | before.keys())
+
+
+def _lines_by_code(codes: Iterable[Code]) -> dict[tuple[str, str], list[tuple[tuple[str, ...], int]]]:
+    lines: dict[tuple[str, str], list[tuple[tuple[str, ...], int]]] = {}
+    for code in codes:
+        lines.setdefault((code.type, code.code), []).append((code.modifiers, code.units))
+    return lines
+
+
+def _line_changes(after: list[tuple[tuple[str, ...], int]], before: list[tuple[tuple[str, ...], int]]) -> int:
+    same = sum((Counter(after) & Counter(before)).values())
+    return max(len(after), len(before)) - same

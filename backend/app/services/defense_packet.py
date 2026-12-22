@@ -26,6 +26,7 @@ from app.models import (
     Provider,
     utcnow,
 )
+from app.models.notes import SETTLED_STATUSES
 from app.services.analysis import latest_codes
 from app.services.audit_log import record_access
 from app.services.certificates import note_certificates
@@ -44,7 +45,7 @@ from app.services.finding import VISIT_KIND, Finding
 from app.services.fix_items import FIX_CHOICE_WORDS, asked_words, fix_subject
 from app.services.memberships import member_names
 from app.services.override_reasons import reason_text
-from app.services.placement import SETTLED_STATUSES, current_findings
+from app.services.placement import current_findings
 from app.services.pointer_decisions import read_pointer_key
 from app.services.request_askers import asker_in, sender_label
 from app.services.review_actions import current_claim, note_for

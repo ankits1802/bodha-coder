@@ -8,6 +8,7 @@ from types import MappingProxyType
 from app.codes.visit_times import cpt_2023_times
 
 __all__ = [
+    "COGNITIVE_ASSESSMENT",
     "CPT_2023_FIRST_UNIT_MINUTES",
     "CPT_PROLONGED",
     "FACILITY_PROLONGED",
@@ -35,6 +36,7 @@ MEDICARE_OFFICE_PROLONGED = "G2212"
 MEDICARE_INPATIENT_PROLONGED = "G0316"
 MEDICARE_NURSING_PROLONGED = "G0317"
 MEDICARE_HOME_PROLONGED = "G0318"
+COGNITIVE_ASSESSMENT = "99483"
 PROLONGED_STEP_MINUTES = 15
 FIRST_UNIT_MINUTES: Mapping[str, Mapping[str, int]] = MappingProxyType(
     {
@@ -67,6 +69,7 @@ class VisitTime:
     service_date: date | None = None
     billed: str | None = None
     waits: bool = False
+    changes: bool = False
 
 
 def prolonged_code_for(visit: str | None, *, medicare: bool) -> str | None:

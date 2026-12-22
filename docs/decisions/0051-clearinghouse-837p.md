@@ -129,3 +129,7 @@ claims and their submission to the customer.
   addresses needs the NAT gateways' Elastic IPs.
 
 Amended by [0150](0150-leaving-combined-billing-and-engine-guards.md): the provider's last name, first name and suffix are their own settings (NM103, NM104, NM107) and the display name is never split; a claim lists `provider.name` as missing until the last and first name are set.
+
+## Amended 2026-12-22 by [0164](0164-a-test-claim-file-sends-nothing.md)
+
+A test file no longer marks its notes exported.

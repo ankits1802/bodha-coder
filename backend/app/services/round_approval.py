@@ -14,6 +14,8 @@ from app.models.review_rounds import APPROVABLE, APPROVED, BILLED_LOWER, ReviewR
 from app.services.approval import APPROVED_REASON, ROUND_STATEMENT, SHARED_ROUND_STATEMENT, Signing, approve_in_round
 from app.services.audit_log import record_activity
 from app.services.billed_from_note import visit_code_from_note
+from app.services.claim_problems import needs_a_person
+from app.services.code_sets import latest_codes
 from app.services.finding import VISIT_KIND
 from app.services.placement import current_decisions, current_findings
 from app.services.provider_channels import reachable_channel
@@ -21,13 +23,14 @@ from app.services.provider_messages import send_now_safely
 from app.services.review_actions import new_decision
 from app.services.review_rounds import ROUND_PAGE, round_for
 from app.services.round_members import live_member, locked_round, skip
-from app.services.routing import choices_for
+from app.services.routing import choices_for, claim
 from app.services.same_visits import held_note_ids
 from app.services.sealed_records import APPROVAL_EVENT
 
 __all__ = ["NOT_APPROVABLE", "ROUND_APPROVED", "RoundOutcome", "approve_round"]
 
 ACCEPT = "accept"
+BILLED = "billed"
 ROUND_APPROVED = "review round approved"
 NOT_APPROVABLE = "check every sampled note before approving the round"
 
@@ -129,9 +132,18 @@ async def _approvable(db: AsyncSession, note: Note, member: RoundNote, plan: Rou
     same = note.current_analysis_id == member.analysis_id and note.level_group == plan.level_group
     if note.status != "ready" or not note.sampleable or not same or note.id in plan.held:
         return False
-    if await visit_code_from_note(db, note.id):
+    if await visit_code_from_note(db, note.id) or await _claim_has_a_problem(db, note, plan):
         return False
     return not plan.asks_provider or reachable_channel(await db.get_one(Provider, note.provider_id)) is not None
+
+
+async def _claim_has_a_problem(db: AsyncSession, note: Note, plan: RoundPlan) -> bool:
+    findings = await current_findings(db, note)
+    choices = choices_for(findings, await current_decisions(db, note, findings))
+    if plan.raise_level:
+        choices = {**choices, VISIT_KIND: ACCEPT}
+    codes = claim(await latest_codes(db, note.id, BILLED), findings, choices)
+    return await needs_a_person(db, note, codes, findings)
 
 
 async def _finish(db: AsyncSession, actor: Actor, round_id: str, counts: tuple[int, int]) -> bool:

@@ -9,12 +9,14 @@ from app.ai.audit import AuditChecklistOutput
 from app.ai.contracts import CodeReview, CodeVerdict, DiagnosisFinding, EmReview, ReviewReport
 from app.ai.evidence import meat_states
 from app.codes.billing_codes import Code
+from app.codes.cms_codes import is_priced
 from app.codes.em import is_em_code
 from app.codes.fees import pays_more
 from app.codes.hcc import hcc_model_for
 from app.codes.icd import IcdRelease, format_icd
+from app.codes.icd_conventions import conventions_for
 from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
-from app.codes.prolonged import VisitTime
+from app.codes.prolonged import COGNITIVE_ASSESSMENT, PROLONGED_CODES, VisitTime
 from app.services import code_additions as additions
 from app.services.audit_wording import ALIGNED, aligned_audit
 from app.services.billed_code_checks import (
@@ -24,14 +26,18 @@ from app.services.billed_code_checks import (
     with_keep_reason,
 )
 from app.services.chosen_visit_types import visit_type_visit, with_visit_type_reason
+from app.services.critical_care import with_critical_care
+from app.services.diagnosis_conflicts import ask_about_conflicts
 from app.services.finding import VISIT_KIND, WITH_RAISE, Encounter, Finding, has_verified_meat, is_procedure
 from app.services.finding_why import with_why
 from app.services.level_questions import level_questions
+from app.services.prolonged_families import one_prolonged_family
 from app.services.risk_adjustment import risk_adjustment_findings
 from app.services.routing import choices_for, claim
 from app.services.section_findings import audit_findings, cdi_findings, mips_findings, section_data
 from app.services.telehealth_visits import telehealth_visit, with_setting_reason
 from app.services.visit_level import em_finding, unread_visit
+from app.services.visit_lines import judged_first, visit_line_findings, with_separate_time
 
 __all__ = [
     "Finding",
@@ -63,14 +69,20 @@ def build_findings(
 ) -> list[Finding]:
     verdicts = {item.code.upper(): item for item in (report.code_review.items if report.code_review else [])}
     place_code = encounter.place_code if encounter else None
-    findings, timing = _visit_part(report, billed, encounter, templated_time=templated_time, unread=failed_sections)
+    judged = judged_first(billed, verdicts)
+    findings, timing = _visit_part(report, judged, encounter, templated_time=templated_time, unread=failed_sections)
     visit = findings[0] if report.em is not None else None
+    plan, service_date = (encounter.payer_plan, encounter.service_date) if encounter else (None, None)
     evidence = tuple(report.em.evidence) if report.em else ()
-    findings += cpt_findings(billed, verdicts, timing, evidence, service_date=_service_date(encounter))
+    findings += visit_line_findings(judged, verdicts, visit, service_date)
+    findings += cpt_findings(billed, verdicts, timing, evidence, service_date=service_date)
     taken = {item.code_after for item in findings}
     findings += additions.opportunity_findings(report.code_review, taken, timing)
+    findings = one_prolonged_family(findings, billed, plan)
+    findings = with_critical_care(findings, billed, timing, plan)
     if report.diagnoses is not None:
-        findings += diagnosis_findings(report.diagnoses, billed, icd)
+        diagnoses = diagnosis_findings(report.diagnoses, billed, icd)
+        findings += ask_about_conflicts(diagnoses, conventions_for(icd.release))
     hcc_model = hcc_model_for(report.hcc.paymentYear) if report.hcc is not None else None
     findings += risk_adjustment_findings(report, billed, icd, hcc_model, place_code=place_code)
     findings += cdi_findings(section_data(report.cdi), billed)
@@ -139,7 +151,7 @@ def visit_findings(
     conventions = encounter.practice_coders if encounter else True
     counting = {"templated_time": templated_time, "diagnoses": diagnoses, "conventions": conventions}
     visit = em_finding(em, billed, review, audit=audit, service_date=service_date, **counting)
-    visit = held_beside_procedure(held_if_paid_more(visit, service_date), billed)
+    visit = with_separate_time(held_beside_procedure(held_if_paid_more(visit, service_date), billed), billed)
     add_ons = additions.add_on_findings(em, billed, visit, service_date=service_date)
     modifiers = additions.modifier_findings(em, billed, visit, add_ons, encounter=encounter)
     planning = additions.care_planning_time_finding(em, billed, review)
@@ -150,7 +162,7 @@ def held_if_paid_more(visit: Finding, service_date: date | None) -> Finding:
     if visit.action != "replace" or not visit.code_before or not visit.code_after:
         return visit
     if not pays_more(visit.code_after, visit.code_before, service_date=service_date):
-        return visit
+        return visit if is_priced(visit.code_after, service_date) else replace(visit, default_choice="keep")
     return replace(visit, default_choice="keep", detail={**visit.detail, "pays_more": True})
 
 
@@ -175,13 +187,27 @@ def cpt_findings(
     *,
     service_date: date | None = None,
 ) -> list[Finding]:
-    procedures: dict[str, Code] = {}
-    for code in billed:
-        if code.type == "CPT" and not is_em_code(code.code):
-            procedures.setdefault(code.code, code)
-    lines = procedures.values()
-    found = [_cpt_finding(code, verdicts.get(code.code), timing, evidence, service_date) for code in lines]
+    lines = _procedure_lines(billed)
+    beside = _beside_assessment(timing, billed)
+    found = [_cpt_finding(code, verdicts.get(code.code), beside, evidence, service_date) for code in lines]
     return [finding for finding in found if finding is not None]
+
+
+def _procedure_lines(billed: tuple[Code, ...]) -> list[Code]:
+    lines: dict[str, Code] = {}
+    for code in billed:
+        if code.type != "CPT" or is_em_code(code.code):
+            continue
+        first = lines.setdefault(code.code, code)
+        if first is not code and code.code in PROLONGED_CODES:
+            lines[code.code] = replace(first, units=first.units + code.units)
+    return list(lines.values())
+
+
+def _beside_assessment(timing: VisitTime | None, billed: tuple[Code, ...]) -> VisitTime | None:
+    if timing is None or timing.code is not None or all(code.code != COGNITIVE_ASSESSMENT for code in billed):
+        return timing
+    return VisitTime(COGNITIVE_ASSESSMENT, timing.minutes is not None, timing.minutes, timing.service_date)
 
 
 def _cpt_finding(

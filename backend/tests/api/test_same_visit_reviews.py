@@ -207,3 +207,23 @@ async def test_a_reading_that_names_no_patient_holds_nothing(harness, icd_catalo
     ids = await read_with_stored_name(harness, icd_catalog, "Reyes Marisol", [None, None])
 
     assert [(await placement(note_id))[:2] for note_id in ids] == [("approve", "matches")] * 2
+
+
+async def test_an_approved_note_restored_beside_a_note_of_the_same_visit_waits_for_a_decision(harness, icd_catalog):
+    practice, first, second = await one_visit_twice(harness, icd_catalog)
+
+    async def change(path: str, body: dict) -> None:
+        changed = await harness.client.post(f"/api/notes{path}", headers=practice.admin, json=body)
+        assert changed.status_code == 200, changed.text
+
+    await change("/void", {"note_ids": [second], "reason": "scanned twice"})
+    assert (await approve(harness, practice, first)).status_code == 200
+    await change("/void", {"note_ids": [first], "reason": "wrong copy"})
+    await change(f"/{second}/restore", {"reason": "the better copy"})
+    assert (await approve(harness, practice, second)).status_code == 200
+    await change(f"/{first}/restore", {"reason": "voided by mistake"})
+
+    restored = await note_detail(harness, practice, first)
+    assert restored["note"]["status"] == "ready"
+    assert await placement(first) == SAME_VISIT
+    assert (await note_detail(harness, practice, second))["note"]["status"] == "approved"

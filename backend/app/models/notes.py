@@ -28,6 +28,7 @@ AUDITED = "audited"
 NOTE_STATUSES = ("queued", "reading", "ready", "failed", "approved", "exported", "voided", AUDITED)
 QUEUE_STATUSES = ("queued", "reading", "ready", "failed")
 VOIDED = "voided"
+SETTLED_STATUSES = ("approved", "exported")
 LANES = ("approve", "coder", "provider", "compliance")
 ANALYSIS_STATUSES = ("queued", "running", "succeeded", "failed", "superseded")
 SUGGESTION_KINDS = (

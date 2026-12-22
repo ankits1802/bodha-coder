@@ -9,6 +9,7 @@ from app.codes.payer_rules import SEPARATE_VISIT_MODIFIER
 from app.models.review_rounds import BILLED_HIGHER, BILLED_LOWER, LEVEL_CORRECT
 from app.services.finding import (
     CODE_CHANGE_ACTIONS,
+    IF_KEPT,
     SEVERE_AUDIT,
     UNREAD_LEVEL_TITLE,
     VISIT_KIND,
@@ -191,7 +192,9 @@ def _change_headline(em: Finding | None, changes: list[Finding]) -> str:
 
 
 def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[str, str]) -> tuple[Code, ...]:
-    changed = _visit_accepted(findings, choices)
+    changed = _visit_choice(findings, choices, accepted=True)
+    kept_as_billed = _visit_choice(findings, choices, accepted=False)
+    findings = [_for_visit(item, changed=changed, kept=kept_as_billed) for item in findings]
     accepted = [
         item
         for item in findings
@@ -202,10 +205,7 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
         for item in findings
         if item.code_before and item.kind in REPLACING_KINDS and item.action != INFO_ACTION
     }
-    kept: list[Code] = []
-    for code in billed:
-        item = by_before.get(code.code)
-        kept += _apply(code, _beside_visit(item) if changed else item, choices[item.key] if item else "keep")
+    kept = _billed_lines(billed, by_before, choices)
     em = next(
         (item for item in accepted if item.kind == VISIT_KIND and item.code_before is None and item.code_after), None
     )
@@ -216,6 +216,24 @@ def claim(billed: tuple[Code, ...], findings: list[Finding], choices: Mapping[st
         if item.kind == "modifier" and item.action == "add":
             codes = _with_modifier(codes, item)
     return tuple(codes)
+
+
+def _billed_lines(billed: tuple[Code, ...], by_before: Mapping[str, Finding], choices: Mapping[str, str]) -> list[Code]:
+    kept: list[Code] = []
+    counted: set[str] = set()
+    for code in billed:
+        item = by_before.get(code.code)
+        if code.code in counted:
+            continue
+        choice = choices[item.key] if item else "keep"
+        kept += _apply(code, item, choice)
+        if item is not None and choice in ACCEPTING_CHOICES and _corrects_units(item):
+            counted.add(code.code)
+    return kept
+
+
+def _corrects_units(item: Finding) -> bool:
+    return item.action == "replace" and item.code_after == item.code_before and "units" in item.detail
 
 
 def _is_visit(code: Code) -> bool:
@@ -259,17 +277,26 @@ def _with_modifier(codes: list[Code], item: Finding) -> list[Code]:
     return codes
 
 
-def _visit_accepted(findings: list[Finding], choices: Mapping[str, str]) -> bool:
+def _visit_choice(findings: list[Finding], choices: Mapping[str, str], *, accepted: bool) -> bool:
+    actions = VISIT_PROPOSALS if accepted else ("lower", *VISIT_PROPOSALS)
     return any(
-        item.kind == VISIT_KIND and item.action in VISIT_PROPOSALS and choices[item.key] in ACCEPTING_CHOICES
+        item.kind == VISIT_KIND and item.action in actions and (choices[item.key] in ACCEPTING_CHOICES) is accepted
         for item in findings
     )
 
 
-def _beside_visit(item: Finding | None) -> Finding | None:
-    if item is None or item.action != "remove" or WITH_RAISE not in item.detail:
+def _for_visit(item: Finding, *, changed: bool, kept: bool) -> Finding:
+    if changed and item.action == "remove" and WITH_RAISE in item.detail:
+        return replace(item, action="replace", code_after=item.code_before)
+    if not kept or IF_KEPT not in item.detail:
         return item
-    return replace(item, action="replace", code_after=item.code_before)
+    units = int(item.detail[IF_KEPT])
+    if item.action == "add":
+        action = "add" if units else INFO_ACTION
+        return replace(item, action=action, detail={**item.detail, "units": units})
+    if units == 0:
+        return replace(item, action="remove", code_after=None)
+    return replace(item, action="replace", code_after=item.code_before, detail={**item.detail, "units": units})
 
 
 def _unique(codes: list[Code]) -> list[Code]:

@@ -16,6 +16,7 @@ __all__ = [
     "REJECTED",
     "SENDING",
     "SENT",
+    "TEST_USAGE",
     "ClaimState",
     "claim_states",
     "is_open",
@@ -25,6 +26,7 @@ __all__ = [
 ]
 
 SENDING, SENT, ACCEPTED, REJECTED, FAILED = "sending", "sent", "accepted", "rejected", "failed"
+TEST_USAGE = "test"
 RESENDABLE = (REJECTED, FAILED)
 STALE_SENDING = timedelta(minutes=10)
 NOT_DELIVERED = {"code": "delivery", "text": "the file was not delivered to the clearinghouse"}
@@ -50,7 +52,8 @@ async def latest_items(db: AsyncSession, note_ids: Sequence[str]) -> dict[str, C
         return {}
     rows = await db.scalars(
         select(ClaimSubmissionItem)
-        .where(ClaimSubmissionItem.note_id.in_(note_ids))
+        .join(ClaimSubmission, ClaimSubmission.id == ClaimSubmissionItem.submission_id)
+        .where(ClaimSubmissionItem.note_id.in_(note_ids), ClaimSubmission.usage != TEST_USAGE)
         .order_by(ClaimSubmissionItem.note_id, ClaimSubmissionItem.created_at.desc())
         .distinct(ClaimSubmissionItem.note_id)
     )

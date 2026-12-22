@@ -15,11 +15,11 @@ from app.codes.ncci import ncci_tables
 from app.core.deps import Actor
 from app.core.errors import Invalid
 from app.models import Note, Provider
+from app.models.notes import SETTLED_STATUSES
 from app.services.audit_log import record_access
 from app.services.billing import safe_cell
 from app.services.claim_pointers import POINTER_LETTERS, add_on_primaries, line_pointers
 from app.services.code_sets import latest_codes
-from app.services.placement import SETTLED_STATUSES
 from app.services.review_actions import current_claim, note_for
 
 __all__ = [

@@ -16,9 +16,10 @@ from app.services.audit_log import SystemActor, record_system_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.autonomy import provider_eligibility
 from app.services.billed_from_note import visit_code_from_note
+from app.services.claim_problems import needs_a_person
 from app.services.claim_snapshots import Approver, write_snapshot
 from app.services.code_sets import codes_edited, latest_codes, next_revision
-from app.services.finding import SEVERE_AUDIT, Finding, has_verified_meat, is_pattern_risk
+from app.services.finding import MEAT_ELEMENTS_KEY, SEVERE_AUDIT, Finding, has_verified_meat, is_pattern_risk
 from app.services.round_members import kept_by_round
 from app.services.routing import ACCEPTING_CHOICES, choices_for, claim, open_questions
 from app.services.same_visits import open_same_visits
@@ -138,12 +139,15 @@ async def _clean_findings(db: AsyncSession, note: Note) -> bool:
     if any(is_pattern_risk(item) for item in findings):
         return False
     choices = choices_for(findings, await placement.current_decisions(db, note, findings))
-    if any(_unverified_addition(item, choices) for item in findings):
+    if any(_needs_reading(item, choices) for item in findings) or open_questions(findings, choices):
         return False
-    return not open_questions(findings, choices)
+    codes = claim(await latest_codes(db, note.id, BILLED), findings, choices)
+    return not await needs_a_person(db, note, codes, findings)
 
 
-def _unverified_addition(item: Finding, choices: Mapping[str, str]) -> bool:
-    if item.kind != DIAGNOSIS_KIND or item.action != ADD_ACTION or choices[item.key] not in ACCEPTING_CHOICES:
+def _needs_reading(item: Finding, choices: Mapping[str, str]) -> bool:
+    if item.kind != DIAGNOSIS_KIND:
         return False
-    return not has_verified_meat(item.detail)
+    if item.action == ADD_ACTION:
+        return choices[item.key] in ACCEPTING_CHOICES
+    return MEAT_ELEMENTS_KEY in item.detail and not has_verified_meat(item.detail)

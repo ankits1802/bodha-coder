@@ -17,7 +17,7 @@ BASE = "/api/practice/clearinghouse"
 SHOWN = {
     "name": "Office Ally",
     "transport": "sftp",
-    "usage": "test",
+    "usage": "production",
     "sender_qualifier": "ZZ",
     "sender_id": "SUB123",
     "receiver_qualifier": "ZZ",

@@ -106,3 +106,7 @@ Amendment (2026-11-27):
   left out. The note is the unit of independence, so a note with many codes no longer narrows the
   interval as if each code were a separate observation. The per-note rates (E/M exact, its directions,
   the exact ICD-10 set, modifiers) keep the Wilson interval.
+
+## Amended 2026-12-22 by [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md)
+
+Automatic approval also needs a claim without open edits and no diagnosis added by Bodha.

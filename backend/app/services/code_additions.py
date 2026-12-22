@@ -8,7 +8,7 @@ from app.ai.contracts import AddOnSuggestion, CodeOpportunity, CodeReview, EmRev
 from app.codes.billing_codes import MAX_UNITS, MIN_UNITS, MODIFIER_PATTERN, Code, is_known_cpt
 from app.codes.modifiers import PRINCIPAL_PHYSICIAN_MODIFIER, modifier_meaning
 from app.codes.prolonged import PROLONGED_CODES, VisitTime, prolonged_problem, prolonged_units_due
-from app.services.finding import VISIT_PROPOSALS, WITH_RAISE, Encounter, Finding
+from app.services.finding import IF_KEPT, VISIT_PROPOSALS, WITH_RAISE, Encounter, Finding
 
 __all__ = [
     "ADD_ON_PREFIX",
@@ -44,6 +44,7 @@ PRINCIPAL_NEEDS = (
 )
 WITH_VISIT = "It is billed only with {code}, so it stays off the claim unless {code} is accepted as the visit code."
 STAYS_WITH_VISIT = "If {code} is accepted as the visit code, the claim keeps {add_on}."
+FOLLOWS_VISIT = "If the visit stays {billed}, the time gives {kept} of {add_on}, and the claim follows it."
 CARE_PLANNING_REASON = (
     "The reading counts {read} of the {billed} billed units of 99498: each unit needs a further 30 minutes of "
     "advance care planning documented beyond the 99497 block."
@@ -63,7 +64,9 @@ def visit_time(em: EmReview, visit: Finding | None, *, service_date: date | None
         minutes = visit.detail.get("time_minutes")
         by_time = visit.detail.get("basis") == TIME_BASIS
         waits = visit.action in VISIT_PROPOSALS and visit.default_choice == "keep"
-        return VisitTime(visit_code(visit), by_time, minutes, service_date, billed=visit.code_before, waits=waits)
+        changes = visit.action in LEVEL_CHANGES and not waits
+        about = {"billed": visit.code_before, "waits": waits, "changes": changes}
+        return VisitTime(visit_code(visit), by_time, minutes, service_date, **about)
     return VisitTime(visit_code(visit), em.basis == TIME_BASIS, em.time_minutes, service_date)
 
 
@@ -81,7 +84,11 @@ def add_on_findings(
 
 
 def follows_visit(add_on: Finding, visit: VisitTime) -> Finding:
-    if not visit.waits or add_on.action != "add" or add_on.code_after not in PROLONGED_CODES:
+    if add_on.action != "add" or add_on.code_after not in PROLONGED_CODES:
+        return add_on
+    if visit.changes:
+        return replace(add_on, detail={**add_on.detail, IF_KEPT: _units_if_kept(add_on.code_after, visit)})
+    if not visit.waits:
         return add_on
     reasoning = " ".join(part for part in (add_on.reasoning, WITH_VISIT.format(code=visit.code)) if part)
     detail = {**add_on.detail, WITH_RAISE: visit.code}
@@ -119,11 +126,16 @@ def prolonged_finding(code: Code, visit: VisitTime, evidence: tuple[str, ...]) -
         reason, detail = _unless_accepted(code, judged, due)
         return Finding("code_review", key, "remove", PROLONGED_TITLE, reason, code.code, None, evidence, None, detail)
     problem = prolonged_problem(code.code, code.units, judged)
-    if problem is None:
+    kept = _units_if_kept(code.code, visit) if visit.changes else due
+    if problem is None and kept == due:
         return None
+    detail = {IF_KEPT: kept} if visit.changes else {}
     if due == 0:
-        return Finding("code_review", key, "remove", PROLONGED_TITLE, problem, code.code, None, evidence)
-    units = {"units": due}
+        return Finding(
+            "code_review", key, "remove", PROLONGED_TITLE, problem or "", code.code, None, evidence, detail=detail
+        )
+    problem = problem or FOLLOWS_VISIT.format(billed=visit.billed or "no visit code", add_on=code.code, kept=kept)
+    units = {"units": due, **detail}
     return Finding("code_review", key, "replace", PROLONGED_TITLE, problem, code.code, code.code, evidence, None, units)
 
 
@@ -132,8 +144,12 @@ def _judged_visit(add_on: str, visit: VisitTime) -> VisitTime:
     return billed if visit.waits and prolonged_units_due(add_on, billed) else visit
 
 
+def _units_if_kept(add_on: str, visit: VisitTime) -> int:
+    return prolonged_units_due(add_on, _as_billed(visit))
+
+
 def _as_billed(visit: VisitTime) -> VisitTime:
-    return replace(visit, code=visit.billed, billed=None, waits=False)
+    return replace(visit, code=visit.billed, billed=None, waits=False, changes=False)
 
 
 def _unless_accepted(code: Code, visit: VisitTime, due: int) -> tuple[str, dict[str, object]]:

@@ -135,3 +135,7 @@ from one claim.
   every cell goes through `billing.safe_cell`.
 
 Amended by [0093](0093-provider-answers-round-agreement-and-remind-all.md): the `level_downcode_risk` flag reads "Payor may lower the level; document MDM".
+
+## Amended 2026-12-22 by [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md)
+
+The checks stay advice on the screen. A claim with an open edit is not approved unopened.

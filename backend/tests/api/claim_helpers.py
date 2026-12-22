@@ -40,7 +40,7 @@ MEDICARE = {"name": "Medicare Part B", "payer_id": "MCRB", "plan_type": "medicar
 SFTP = {
     "name": "Office Ally",
     "transport": "sftp",
-    "usage": "test",
+    "usage": "production",
     "sender_id": "SUB123",
     "receiver_id": "OFFALLY",
     "receiver_name": "Office Ally",

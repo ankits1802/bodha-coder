@@ -17,6 +17,7 @@ from app.services.audit_guard import is_audit_note
 from app.services.audit_log import record_access
 from app.services.audit_verdicts import AUDITED_ACTION, Verdict, record_verdict, verdict_detail
 from app.services.billed_code_checks import keeps_with_reason
+from app.services.claim_problems import needs_a_person
 from app.services.claim_snapshots import approver_of, write_snapshot
 from app.services.claim_versions import refuse_changed_claim
 from app.services.code_sets import next_revision
@@ -187,6 +188,8 @@ async def approve_many(
         await db.refresh(note)
         reread = note.current_analysis_id != seen.get(note.id, note.current_analysis_id)
         if note.lane != APPROVE_LANE or reread or note.id in held or await kept_by_round(db, note):
+            continue
+        if await needs_a_person(db, note, await current_claim(db, note), await current_findings(db, note)):
             continue
         await approve(db, messenger, signer, actor, note.id, held=held)
         approved.append(note.id)

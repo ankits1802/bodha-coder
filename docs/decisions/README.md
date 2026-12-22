@@ -26,8 +26,8 @@ line; their date is the commit that added them.
 | [0016](0016-containers-and-deployment.md) | Containers, logs and the AWS reference deployment | 2026-11-27 | amended by [0111](0111-parallel-reading.md) |
 | [0017](0017-remittance-intake-query-governance.md) | Remittance loop, automatic intake and query governance | 2026-11-27 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0046](0046-email-intake.md), [0082](0082-provider-requests-that-respect-the-provider.md), [0084](0084-morning-email-names-what-needs-help.md), [0142](0142-claims-responses-remittances-and-stripe-order.md) |
 | [0018](0018-defensibility-features.md) | Defensibility: audit defense packet, same-provider day checks and the E/M level mix | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0080](0080-coding-rule-fixes.md), [0083](0083-copied-text-across-notes.md) |
-| [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0141](0141-code-sets-and-claim-lines.md) |
-| [0020](0020-measured-accuracy-and-earned-autonomy.md) | Measured accuracy and earned autonomy | 2026-11-27 | amended by [0049](0049-synthetic-gold-set.md), [0053](0053-blind-audits-read-the-claim-as-uploaded.md), [0055](0055-evaluations-score-claim-lines.md) |
+| [0019](0019-ncci-edits-and-payer-rules.md) | NCCI edits, payer rules and claim lines | 2026-11-27 | amended by [0036](0036-review-audit-trail.md), [0052](0052-ncci-bypass-by-relationship.md), [0080](0080-coding-rule-fixes.md), [0081](0081-medicare-2027-changes.md), [0093](0093-provider-answers-round-agreement-and-remind-all.md), [0141](0141-code-sets-and-claim-lines.md), [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) |
+| [0020](0020-measured-accuracy-and-earned-autonomy.md) | Measured accuracy and earned autonomy | 2026-11-27 | amended by [0049](0049-synthetic-gold-set.md), [0053](0053-blind-audits-read-the-claim-as-uploaded.md), [0055](0055-evaluations-score-claim-lines.md), [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) |
 | [0021](0021-mips-codes-verified.md) | MIPS reporting codes verified against the CMS 2026 specifications | 2026-11-27 | current |
 | [0022](0022-typed-responses.md) | Typed API responses and generated frontend types | 2026-11-27 | current |
 | [0023](0023-demo-model-backend.md) | Demo model backend | 2026-11-27 | current |
@@ -58,10 +58,10 @@ line; their date is the commit that added them.
 | [0048](0048-vercel-retired.md) | Vercel retired | 2026-11-28 | current |
 | [0049](0049-synthetic-gold-set.md) | A synthetic gold set for measured accuracy | 2026-11-28 | amended by [0052](0052-ncci-bypass-by-relationship.md), [0054](0054-prolonged-service-99417.md), [0055](0055-evaluations-score-claim-lines.md), [0059](0059-payer-known-when-the-note-is-read.md), [0067](0067-billed-level-rails-and-cdi-against-billed-codes.md), [0080](0080-coding-rule-fixes.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md) |
 | [0050](0050-browser-journeys-and-production-canary.md) | Browser journeys in CI and a nightly production canary | 2026-11-28 | amended by [0146](0146-releases-gated-on-ci-and-checked-after-rollout.md) |
-| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md), [0150](0150-leaving-combined-billing-and-engine-guards.md) |
+| [0051](0051-clearinghouse-837p.md) | Claims to a clearinghouse as X12 837P, beside the claim lines CSV | 2026-11-28 | amended by [0142](0142-claims-responses-remittances-and-stripe-order.md), [0150](0150-leaving-combined-billing-and-engine-guards.md), [0164](0164-a-test-claim-file-sends-nothing.md) |
 | [0052](0052-ncci-bypass-by-relationship.md) | NCCI pair edits are bypassed by the modifier that fits the pair | 2026-11-28 | current |
 | [0053](0053-blind-audits-read-the-claim-as-uploaded.md) | Blind audits freeze Bodha's suggestion from the claim as uploaded | 2026-11-28 | current |
-| [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md), [0141](0141-code-sets-and-claim-lines.md) |
+| [0054](0054-prolonged-service-99417.md) | CPT 99417 for prolonged office time, beside Medicare's G2212 | 2026-11-28 | amended by [0059](0059-payer-known-when-the-note-is-read.md), [0080](0080-coding-rule-fixes.md), [0141](0141-code-sets-and-claim-lines.md), [0163](0163-visit-lines-and-timed-units.md) |
 | [0055](0055-evaluations-score-claim-lines.md) | Evaluation runs score procedure lines, add-ons, units and place of service | 2026-11-28 | current |
 | [0056](0056-hq-plan-on-renewal-and-status-follows-plan.md) | HQ sets the plan with the renewal, and a practice's status follows its plan | 2026-11-28 | current |
 | [0057](0057-organization-admins-keep-billing-access.md) | Organization admins keep billing access after their organization's plan ends | 2026-11-28 | amended by [0086](0086-organization-only-sign-in.md) |
@@ -157,8 +157,11 @@ line; their date is the commit that added them.
 | [0149](0149-model-fixes-after-the-december-audit.md) | Model reads, page reading and model spend after the December audit | 2026-12-17 | current |
 | [0150](0150-leaving-combined-billing-and-engine-guards.md) | Leaving combined billing bills the organization's period, and four engine guards | 2026-12-17 | current |
 | [0151](0151-verified-total-time-may-raise-one-level.md) | A verified total time may raise a visit one level | 2026-12-17 | amended by [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) |
-| [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | current |
+| [0152](0152-a-raise-and-the-prolonged-code-beside-it.md) | A raise and the prolonged code beside it | 2026-12-17 | amended by [0163](0163-visit-lines-and-timed-units.md) |
 | [0161](0161-choices-approvals-and-clearances-follow-the-reading.md) | Choices, approvals and clearances follow the reading they were made on | 2026-12-22 | current |
+| [0162](0162-no-claim-with-a-known-problem-is-approved-unopened.md) | No claim with a known problem is approved unopened | 2026-12-22 | current |
+| [0163](0163-visit-lines-and-timed-units.md) | Every visit line is judged, and timed units follow the visit and the payer | 2026-12-22 | current |
+| [0164](0164-a-test-claim-file-sends-nothing.md) | A test claim file leaves its claims ready to send | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status
