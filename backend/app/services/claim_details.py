@@ -13,14 +13,7 @@ from app.core.errors import Conflict, Invalid
 from app.models import SELF_RELATIONSHIP, ClaimDetail, Note
 from app.services.audit_log import record_access
 from app.services.claim_text import CITY, GROUP, MEMBER, NAME, STREET, ZIP, claim_state, claim_text
-from app.services.claim_visit import (
-    VISIT_FIELDS,
-    ClaimVisit,
-    claim_visit,
-    suggested_facility,
-    validated_visit,
-    visit_view,
-)
+from app.services.claim_visit import VISIT_FIELDS, claim_visit, validated_visit, visit_view
 from app.services.code_sets import next_revision
 from app.services.remittance_matching import same_person
 from app.services.review_actions import note_for
@@ -71,10 +64,11 @@ async def claim_details_view(db: AsyncSession, actor: Actor, note_id: str) -> di
     note = await _billable(db, actor, note_id)
     latest = (await latest_details(db, [note.id])).get(note.id)
     visit = await claim_visit(db, actor.own_practice, note)
-    suggestion = None if latest else await _suggestion(db, note, visit)
+    earlier = None if latest else await _earlier_details(db, note)
+    suggestion = None if latest else _suggestion(note, earlier)
     record_access(db, actor, DETAILS_OPENED, note_id=note.id)
     await db.commit()
-    return {"details": _view(latest) if latest else None, "suggested": suggestion, "visit": visit_view(visit)}
+    return {"details": _view(latest) if latest else None, "suggested": suggestion, "visit": visit_view(visit, earlier)}
 
 
 async def save_claim_details(db: AsyncSession, actor: Actor, note_id: str, values: DetailValues) -> dict[str, Any]:
@@ -146,19 +140,16 @@ def _validated(values: DetailValues, note: Note) -> dict[str, Any]:
     return {**clean, **fixed, "relationship": values.relationship}
 
 
-async def _suggestion(db: AsyncSession, note: Note, visit: ClaimVisit) -> dict[str, Any]:
+def _suggestion(note: Note, earlier: ClaimDetail | None) -> dict[str, Any]:
     read = {
         "patient_name": note.patient_name,
         "patient_birth_date": note.patient_birth_date.isoformat() if note.patient_birth_date else None,
         "patient_sex": SEXES.get((note.patient_sex or "").strip().lower()),
     }
-    earlier = await _earlier_details(db, note)
-    chosen = suggested_facility(visit, earlier)
-    facility = {"facility_id": chosen} if chosen else {}
     if earlier is None:
-        return {**read, **facility, "source": "note"}
+        return {**read, "source": "note"}
     known = {field: value for field, value in _values(earlier).items() if field not in VISIT_FIELDS}
-    return {**known, **facility, "patient_name": note.patient_name, "source": "earlier_claim"}
+    return {**known, "patient_name": note.patient_name, "source": "earlier_claim"}
 
 
 async def _earlier_details(db: AsyncSession, note: Note) -> ClaimDetail | None:

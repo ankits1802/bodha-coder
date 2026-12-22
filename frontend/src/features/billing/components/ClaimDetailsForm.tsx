@@ -10,11 +10,13 @@ import { useAction } from "@/hooks/useAction";
 import { saveClaimDetails } from "@/lib/api/claims";
 import { setNotePayer } from "@/lib/api/notes";
 import type { BillingRow, ClaimDetailsInput, ClaimDetailsView, PayerOption } from "@/lib/api/types";
-import { detailsDraftFrom, detailsInputFrom, readName, validateDetails, type DetailsDraft, type DetailsErrors } from "../claimDetailsModel";
+import { formatCalendarDay } from "@/lib/format";
+import { detailsDraftFrom, detailsInputFrom, readName, validateDetails, type DetailsDraft } from "../claimDetailsModel";
 import { missingLabel } from "../claimStatus";
+import { stillMissing, validateVisit, visitDraftFrom, visitInputFrom, type VisitDraft } from "../claimVisitModel";
 import { CLAIM_DETAILS_TEXT } from "../strings";
-import { CoverageFields } from "./CoverageFields";
-import { PatientFields } from "./PatientFields";
+import { PatientSection } from "./PatientSection";
+import { VisitSection } from "./VisitSection";
 
 interface ClaimDetailsFormProps {
   row: BillingRow;
@@ -29,23 +31,35 @@ async function persist(noteId: string, payer: string, details: ClaimDetailsInput
   return saveClaimDetails(noteId, details);
 }
 
+function aboutText(row: BillingRow, view: ClaimDetailsView): string | undefined {
+  const words = CLAIM_DETAILS_TEXT;
+  const name = readName(view);
+  if (name) return words.readName(name);
+  return row.patient_name ? words.about(row.patient_name, formatCalendarDay(row.service_date, "year"), row.cpt.join(", ")) : undefined;
+}
+
 export function ClaimDetailsForm({ row, view, payers, onClose, onSaved }: ClaimDetailsFormProps) {
+  const missing = row.claim?.missing ?? [];
+  const needsPayer = missing.includes("payer");
   const [draft, setDraft] = useState<DetailsDraft>(() => detailsDraftFrom(view));
-  const [errors, setErrors] = useState<DetailsErrors>({});
+  const [visit, setVisit] = useState<VisitDraft>(() => visitDraftFrom(view));
+  const [checked, setChecked] = useState(false);
+  const patientErrors = validateDetails(draft, needsPayer);
+  const visitErrors = validateVisit(visit, view.visit);
+  const isComplete = Object.keys(patientErrors).every((field) => field === "payer");
+  const [open, setOpen] = useState(view.details === null || !isComplete);
   const save = useAction(persist);
   const formId = useId();
   const words = CLAIM_DETAILS_TEXT;
-  const missing = row.claim?.missing ?? [];
-  const needsPayer = missing.includes("payer");
-  const name = readName(view);
+  const left = stillMissing(missing, visit);
   const change = (part: Partial<DetailsDraft>) => setDraft((current) => ({ ...current, ...part }));
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const found = validateDetails(draft, needsPayer);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    const outcome = await save.run(row.id, needsPayer ? draft.payer : "", detailsInputFrom(draft));
+    setChecked(true);
+    if (!isComplete) setOpen(true);
+    if (Object.keys(patientErrors).length > 0 || Object.keys(visitErrors).length > 0) return;
+    const outcome = await save.run(row.id, needsPayer ? draft.payer : "", { ...detailsInputFrom(draft), ...visitInputFrom(visit) });
     if (outcome.ok) onSaved();
   }
 
@@ -55,7 +69,7 @@ export function ClaimDetailsForm({ row, view, payers, onClose, onSaved }: ClaimD
       onClose={onClose}
       size="lg"
       title={words.title}
-      description={name ? words.readName(name) : (row.patient_name ?? undefined)}
+      description={aboutText(row, view)}
       footer={
         <>
           <Button onClick={onClose}>{words.cancel}</Button>
@@ -65,31 +79,37 @@ export function ClaimDetailsForm({ row, view, payers, onClose, onSaved }: ClaimD
         </>
       }
     >
-      <form id={formId} noValidate onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        {missing.length > 0 ? (
-          <div className="sm:col-span-2">
-            <InlineAlert tone="warn">{`${words.missingLabel}: ${missing.map(missingLabel).join(", ")}`}</InlineAlert>
-          </div>
-        ) : null}
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-5.5">
+        {left.length > 0 ? <InlineAlert tone="warn">{`${words.missingLabel}: ${left.map(missingLabel).join(", ")}`}</InlineAlert> : null}
         {needsPayer ? (
-          <Field label={words.payer} error={errors.payer} className="sm:col-span-2">
+          <Field label={words.payer} error={checked ? patientErrors.payer : undefined}>
             {(control) => (
               <Select
                 {...control}
                 value={draft.payer}
-                options={[{ value: "", label: words.noPayer }, ...payers.map((payer) => ({ value: payer.id, label: payer.name }))]}
+                options={[{ value: "", label: words.notChosen }, ...payers.map((payer) => ({ value: payer.id, label: payer.name }))]}
                 onChange={(payer) => change({ payer })}
               />
             )}
           </Field>
         ) : null}
-        <PatientFields draft={draft} errors={errors} serviceDate={row.service_date} onChange={change} />
-        <CoverageFields draft={draft} errors={errors} onChange={change} />
-        {save.error ? (
-          <div className="sm:col-span-2">
-            <InlineAlert tone="bad">{save.error}</InlineAlert>
-          </div>
-        ) : null}
+        <PatientSection
+          draft={draft}
+          errors={checked ? patientErrors : {}}
+          serviceDate={row.service_date}
+          complete={isComplete}
+          open={open}
+          onOpenChange={setOpen}
+          onChange={change}
+        />
+        <VisitSection
+          needs={view.visit}
+          draft={visit}
+          errors={checked ? visitErrors : {}}
+          serviceDate={row.service_date}
+          onChange={(part) => setVisit((current) => ({ ...current, ...part }))}
+        />
+        {save.error ? <InlineAlert tone="bad">{save.error}</InlineAlert> : null}
       </form>
     </Dialog>
   );

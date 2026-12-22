@@ -41,6 +41,7 @@ async def test_details_start_from_what_the_note_read_and_are_confirmed_by_a_pers
             "has_lab": False,
             "drugs": [],
             "facilities": [],
+            "suggested_facility": None,
             "clia_number": None,
         },
     }

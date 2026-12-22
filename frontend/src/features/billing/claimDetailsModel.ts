@@ -1,4 +1,5 @@
 import type { ClaimDetailsInput, ClaimDetailsView, PatientSex, Relationship } from "@/lib/api/types";
+import type { VisitInput } from "./claimVisitModel";
 import { CLAIM_DETAILS_TEXT } from "./strings";
 
 export const SELF: Relationship = "18";
@@ -71,7 +72,7 @@ export function validateDetails(draft: DetailsDraft, needsPayer: boolean): Detai
   return errors;
 }
 
-export function detailsInputFrom(draft: DetailsDraft): ClaimDetailsInput {
+export function detailsInputFrom(draft: DetailsDraft): Omit<ClaimDetailsInput, keyof VisitInput> {
   const isSelf = draft.relationship === SELF;
   return {
     patient_last: draft.patient_last.trim(),

@@ -35,17 +35,17 @@ async def test_a_facility_is_added_changed_and_removed_with_a_record(harness, ic
 
     facility_id = ok(await client.post(FACILITIES, headers=admin, json=CEDAR))["id"]
     listed = ok(await client.get(FACILITIES, headers=admin))
-    assert listed == {
-        "facilities": [{**CEDAR, "id": facility_id, "street_2": None, "state": "IL", "zip_code": "605401234"}],
-        "clia_number": None,
-    }
+    kept = {**CEDAR, "id": facility_id, "street_2": None, "state": "IL", "zip_code": "605401234"}
+    assert (listed["facilities"], listed["clia_number"]) == ([kept], None)
+    assert "32" in listed["place_codes"]
+    assert not {"02", "10", "11", "12"} & set(listed["place_codes"])
     ok(await client.put(f"{FACILITIES}/{facility_id}", headers=admin, json={**CEDAR, "npi": None}), 204)
     ok(await client.put("/api/practice/clia", headers=admin, json={"clia_number": "05d1234567"}), 204)
     changed = ok(await client.get(FACILITIES, headers=admin))
     assert (changed["facilities"][0]["npi"], changed["clia_number"]) == (None, "05D1234567")
     ok(await client.delete(f"{FACILITIES}/{facility_id}", headers=admin), 204)
     left = ok(await client.get(FACILITIES, headers=admin))
-    assert left == {"facilities": [], "clia_number": "05D1234567"}
+    assert (left["facilities"], left["clia_number"]) == ([], "05D1234567")
     actions = [entry.action for entry in await access_entries(practice)]
     assert {"facility added", "facility changed", "facility removed"} <= set(actions)
 
@@ -83,7 +83,7 @@ async def test_a_nursing_facility_claim_offers_its_only_facility_and_keeps_the_c
     shown = ok(await harness.client.get(path, headers=practice.admin))
     assert shown["visit"]["needs_facility"] is True
     assert shown["visit"]["needs_admission"] is False
-    assert shown["suggested"]["facility_id"] == facility_id
+    assert shown["visit"]["suggested_facility"] == facility_id
 
     chosen = {**DETAILS, "facility_id": facility_id, "admission_date": "2020-01-01"}
     saved = ok(await harness.client.put(path, headers=practice.admin, json=chosen))["details"]

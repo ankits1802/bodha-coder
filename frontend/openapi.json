@@ -2804,6 +2804,25 @@
         "title": "BilledBody",
         "type": "object"
       },
+      "BilledDrugCode": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "units"
+        ],
+        "title": "BilledDrugCode",
+        "type": "object"
+      },
       "BillingList": {
         "additionalProperties": false,
         "properties": {
@@ -4344,17 +4363,6 @@
             ],
             "title": "City"
           },
-          "facility_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Facility Id"
-          },
           "group_number": {
             "anyOf": [
               {
@@ -5072,7 +5080,7 @@
           },
           "drugs": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/BilledDrugCode"
             },
             "title": "Drugs",
             "type": "array"
@@ -5095,6 +5103,17 @@
           "needs_facility": {
             "title": "Needs Facility",
             "type": "boolean"
+          },
+          "suggested_facility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Facility"
           }
         },
         "required": [
@@ -5103,6 +5122,7 @@
           "has_lab",
           "drugs",
           "facilities",
+          "suggested_facility",
           "clia_number"
         ],
         "title": "ClaimVisitNeeds",
@@ -10026,10 +10046,18 @@
             },
             "title": "Facilities",
             "type": "array"
+          },
+          "place_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Place Codes",
+            "type": "array"
           }
         },
         "required": [
           "facilities",
+          "place_codes",
           "clia_number"
         ],
         "title": "FacilitiesView",

@@ -5571,6 +5571,10 @@ export interface components {
             codes: string;
             reason: components["schemas"]["OverrideBody"];
         };
+        BilledDrugCode: {
+            code: string;
+            units: number;
+        };
         BillingList: {
             clearinghouse: components["schemas"]["ClearinghouseSummary"] | null;
             items: components["schemas"]["BillingRow"][];
@@ -5792,7 +5796,6 @@ export interface components {
         };
         ClaimDetailsSuggestion: {
             city?: string | null;
-            facility_id?: string | null;
             group_number?: string | null;
             member_id?: string | null;
             patient_birth_date?: string | null;
@@ -5893,11 +5896,12 @@ export interface components {
         };
         ClaimVisitNeeds: {
             clia_number: string | null;
-            drugs: string[];
+            drugs: components["schemas"]["BilledDrugCode"][];
             facilities: components["schemas"]["FacilityOption"][];
             has_lab: boolean;
             needs_admission: boolean;
             needs_facility: boolean;
+            suggested_facility: string | null;
         };
         ClearinghouseConnectionView: {
             auth_kind: ("password" | "key") | null;
@@ -6629,6 +6633,7 @@ export interface components {
         FacilitiesView: {
             clia_number: string | null;
             facilities: components["schemas"]["Facility"][];
+            place_codes: string[];
         };
         Facility: {
             city: string;

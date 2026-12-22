@@ -38,10 +38,12 @@ def practice_clia(practice: Practice) -> str | None:
     return _section(practice).get(CLIA_KEY) or None
 
 
-def facilities_view(practice: Practice | None) -> dict[str, Any]:
-    if practice is None:
-        return {"facilities": [], "clia_number": None}
-    return {"facilities": facility_list(practice), "clia_number": practice_clia(practice)}
+def facilities_view(practice: Practice) -> dict[str, Any]:
+    return {
+        "facilities": facility_list(practice),
+        "place_codes": sorted(FACILITY_PLACES),
+        "clia_number": practice_clia(practice),
+    }
 
 
 async def add_facility(db: AsyncSession, actor: Actor, values: Mapping[str, Any]) -> dict[str, Any]:

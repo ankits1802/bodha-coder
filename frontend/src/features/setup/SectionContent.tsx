@@ -6,6 +6,7 @@ import { ChargesPanel } from "./ChargesPanel";
 import { ChecksPanel } from "./ChecksPanel";
 import { ClearinghouseSection } from "./ClearinghouseSection";
 import { EhrConnectionPanel } from "./ehr/EhrConnectionPanel";
+import { FacilitiesSection } from "./FacilitiesSection";
 import { MipsSection } from "./MipsSection";
 import { PayersPanel } from "./PayersPanel";
 import { PracticeRulesSection } from "./PracticeRulesSection";
@@ -37,6 +38,7 @@ function PayersSection({ setup, open, onOpened, onSaved, onSectionSaved }: Omit<
 export function SectionContent(props: SectionContentProps) {
   const { navKey, setup, open, onOpened, onSaved, onSectionSaved } = props;
   if (navKey === "mips") return <MipsSection />;
+  if (navKey === "facilities") return <FacilitiesSection />;
   if (navKey === "clearinghouse") return <ClearinghouseSection />;
   if (navKey === "ehr") return <EhrConnectionPanel />;
   if (navKey === "rules") return <PracticeRulesSection />;

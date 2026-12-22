@@ -25,9 +25,9 @@ def test_a_waived_test_needs_the_clia_number_and_another_lab_code_only_shows_it(
     assert (waived.lab, waived.clia) == (True, True)
 
 
-def test_each_drug_code_is_named_once_in_claim_order():
-    codes = [Code("J3301", "CPT", []), VISIT, Code("J1100", "CPT", []), Code("J3301", "CPT", ["JZ"])]
-    assert claim_needs("11", codes).drugs == ("J3301", "J1100")
+def test_each_drug_code_is_named_once_in_claim_order_with_all_its_units():
+    codes = [Code("J3301", "CPT", (), 4), VISIT, Code("J1100", "CPT"), Code("J3301", "CPT", ("JW",), 2)]
+    assert list(claim_needs("11", codes).drugs.items()) == [("J3301", 6), ("J1100", 1)]
 
 
 @pytest.mark.parametrize(

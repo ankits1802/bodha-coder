@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from app.codes.billing_codes import Code
@@ -35,18 +36,22 @@ class ClaimNeeds:
     admission: bool
     lab: bool
     clia: bool
-    drugs: tuple[str, ...]
+    drugs: Mapping[str, int]
 
 
 def claim_needs(place_code: str, codes: Iterable[Code]) -> ClaimNeeds:
     procedures = [code for code in codes if code.type != "ICD-10"]
+    drugs: Counter[str] = Counter()
+    for code in procedures:
+        if DRUG_CODE.fullmatch(code.code):
+            drugs[code.code] += code.units
     waived = any(WAIVED_TEST in code.modifiers for code in procedures)
     return ClaimNeeds(
         facility=place_code in FACILITY_PLACES,
         admission=place_code in ADMISSION_PLACES,
         lab=waived or any(_is_lab(code.code) for code in procedures),
         clia=waived,
-        drugs=tuple(dict.fromkeys(code.code for code in procedures if DRUG_CODE.fullmatch(code.code))),
+        drugs=dict(drugs),
     )
 
 

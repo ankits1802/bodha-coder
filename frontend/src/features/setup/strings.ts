@@ -1,6 +1,6 @@
 import type { AuthKind, ClaimFiling, ClaimTransport, ClaimUsage, ProviderSignIn, RemovalOutcome, SetupSectionKey } from "@/lib/api/types";
 
-export type SetupNavKey = SetupSectionKey | "providers" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips" | "rules";
+export type SetupNavKey = SetupSectionKey | "providers" | "facilities" | "checks" | "clearinghouse" | "intake" | "ehr" | "mips" | "rules";
 
 export const SETUP_TEXT = {
   title: "Practice Setup",
@@ -25,6 +25,7 @@ export const SETUP_TEXT = {
     patient_registration: "Patient Registration",
     software: "Software",
     checks: "Features",
+    facilities: "Facilities",
     clearinghouse: "Clearinghouse",
     intake: "Automatic Intake",
     ehr: "EHR Connection",
@@ -254,6 +255,42 @@ export const PROVIDER_TEXT = {
     empty: "Paste CSV rows or choose a file",
     imported: (count: number) => (count === 1 ? "1 provider imported" : `${count} providers imported`),
   },
+} as const;
+
+export const FACILITY_TEXT = {
+  title: "Where Visits Happen",
+  loading: "Loading facilities",
+  empty: "No facilities yet",
+  retry: "Try again",
+  add: "Add facility",
+  edit: "Edit",
+  remove: "Remove",
+  editFor: (name: string) => `Edit ${name}`,
+  removeFor: (name: string) => `Remove ${name}`,
+  addNpi: "Add NPI",
+  kind: (name: string, code: string) => (name ? `${name} (${code})` : code),
+  address: (street: string, city: string, state: string, zip: string) => `${street}, ${city}, ${state} ${zip}`,
+  confirm: { title: (name: string) => `Remove ${name}?`, action: "Remove", cancel: "Cancel" },
+  dialog: {
+    addTitle: "Add Facility",
+    editTitle: "Edit Facility",
+    fields: {
+      name: "Name",
+      npi: "NPI",
+      street: "Street address",
+      street_2: "Address line 2",
+      city: "City",
+      state: "State",
+      zip_code: "ZIP code",
+    },
+    place: "Place of service",
+    notChosen: "Not chosen",
+    optional: "optional",
+    cancel: "Cancel",
+    save: "Save",
+    errors: { required: "Fill this in", npi: "Enter the 10-digit NPI" },
+  },
+  laboratory: { title: "Laboratory", clia: "CLIA number", optional: "optional", save: "Save", saved: "CLIA number saved" },
 } as const;
 
 export const PAYER_TEXT = {

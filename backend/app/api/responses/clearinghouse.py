@@ -6,6 +6,7 @@ from app.models import ACK_OUTCOMES, AUTH_KINDS, ID_QUALIFIERS, PATIENT_SEXES, R
 
 __all__ = [
     "AckUpload",
+    "BilledDrugCode",
     "Charge",
     "ChargeList",
     "ClaimColumn",
@@ -110,15 +111,22 @@ class Facility(FacilityOption):
 
 class FacilitiesView(View):
     facilities: list[Facility]
+    place_codes: list[str]
     clia_number: str | None
+
+
+class BilledDrugCode(View):
+    code: str
+    units: int
 
 
 class ClaimVisitNeeds(View):
     needs_facility: bool
     needs_admission: bool
     has_lab: bool
-    drugs: list[str]
+    drugs: list[BilledDrugCode]
     facilities: list[FacilityOption]
+    suggested_facility: str | None
     clia_number: str | None
 
 
@@ -166,7 +174,6 @@ class ClaimDetailsSuggestion(View):
     group_number: str | None = None
     subscriber_last: str | None = None
     subscriber_first: str | None = None
-    facility_id: str | None = None
 
 
 class ClaimDetailsView(View):

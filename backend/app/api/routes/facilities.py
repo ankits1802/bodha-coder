@@ -17,7 +17,7 @@ Admin = Annotated[Actor, Depends(require(*ADMINS))]
 
 @router.get("/practice/facilities", response_model=FacilitiesView)
 async def listed(actor: Admin) -> dict[str, Any]:
-    return facilities.facilities_view(actor.practice)
+    return facilities.facilities_view(actor.own_practice)
 
 
 @router.post("/practice/facilities", response_model=Created)

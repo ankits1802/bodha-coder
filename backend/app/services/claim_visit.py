@@ -17,7 +17,7 @@ from app.services.claim_snapshots import latest_snapshots, snapshot_codes
 from app.services.claim_text import NAME, claim_text
 from app.services.facilities import facility_list, practice_clia
 
-__all__ = ["VISIT_FIELDS", "ClaimVisit", "claim_visit", "suggested_facility", "validated_visit", "visit_view"]
+__all__ = ["VISIT_FIELDS", "ClaimVisit", "claim_visit", "validated_visit", "visit_view"]
 
 VISIT_FIELDS = (
     "facility_id",
@@ -52,18 +52,19 @@ async def claim_visit(db: AsyncSession, practice: Practice, note: Note) -> Claim
     )
 
 
-def visit_view(visit: ClaimVisit) -> dict[str, Any]:
+def visit_view(visit: ClaimVisit, earlier: ClaimDetail | None = None) -> dict[str, Any]:
     return {
         "needs_facility": visit.needs.facility,
         "needs_admission": visit.needs.admission,
         "has_lab": visit.needs.lab,
-        "drugs": list(visit.needs.drugs),
+        "drugs": [{"code": code, "units": units} for code, units in visit.needs.drugs.items()],
         "facilities": [{key: item[key] for key in ("id", "name", "place_code")} for item in visit.facilities],
+        "suggested_facility": _suggested_facility(visit, earlier),
         "clia_number": visit.clia_number,
     }
 
 
-def suggested_facility(visit: ClaimVisit, earlier: ClaimDetail | None) -> str | None:
+def _suggested_facility(visit: ClaimVisit, earlier: ClaimDetail | None) -> str | None:
     if not visit.needs.facility:
         return None
     fitting = [item["id"] for item in visit.facilities if item["place_code"] == visit.place_code]
@@ -79,7 +80,7 @@ def validated_visit(values: Mapping[str, Any], visit: ClaimVisit) -> dict[str, A
         "admission_date": _admission(values["admission_date"], visit) if needs.admission else None,
         **_referring(values),
         "clia_number": _clia(values["clia_number"]) if needs.lab else None,
-        "drugs": _drugs(values["drugs"], needs.drugs) or None,
+        "drugs": _drugs(values["drugs"], tuple(needs.drugs)) or None,
     }
 
 

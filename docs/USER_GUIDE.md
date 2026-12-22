@@ -179,6 +179,8 @@ The tab opens **Practice setup**, with a progress count and a list of sections m
   rules it closed with. While open audits are judged again with a change, the list says **Updating rule results**. A
   question added to an open audit is not asked of the notes it has already read, so it shows how many of them are
   not checked. Coders and compliance see the practice's rules in each audit but cannot change them here.
+- **Facilities**: list the nursing facilities, hospitals and other places your providers visit, with
+  their address and NPI, and your laboratory's CLIA number. Claims take them from here.
 - **Clearinghouse**: connect your clearinghouse for 837P claim files. Choose **Mode** (Test or
   Production) and how **Claims go by** (**SFTP** or **Portal upload**). For SFTP, fill in the host and
   sign-in, **Read host key**, then **Test connection** and **Save**. Once saved, **Responses checked**
@@ -863,7 +865,11 @@ When an admin has connected a clearinghouse, a **Claim** column shows each visit
 information**, **Ready**, **Sending**, **Sent**, **Accepted**, **Rejected** or **Not delivered**.
 
 1. **Details** opens **Claim details**: the payor, patient name, birth date, sex and address, the
-   relationship to the subscriber, member ID and group number. **Save**.
+   relationship to the subscriber, member ID and group number. **Visit** holds the **Service facility**
+   for a visit away from the office, the **Admission date** for an inpatient, the referring provider and
+   the **CLIA number** for a laboratory code. **Drugs** holds the NDC, quantity and unit of each drug
+   code. A claim cannot go out while it lacks the facility, the admission date, the CLIA number of a
+   test billed with modifier QW, or the NDC of a drug billed to Medicaid. **Save**.
 2. **Send N claims** delivers the 837P claim file (the standard electronic claim) for every visit marked
    **Ready** when claims go by SFTP. **Download 837P** saves the same file for practices that upload to
    their clearinghouse's portal.
