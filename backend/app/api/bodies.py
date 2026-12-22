@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.api.names import PlainName
 from app.codes.billing_codes import MAX_POINTERS
 from app.codes.x12_codes import CLAIM_FILING_CODES
 from app.models import (
@@ -189,7 +190,7 @@ class ProviderDetailsBody(Body):
 
 
 class ProviderBody(Body):
-    name: str = Field(max_length=120)
+    name: PlainName = Field(max_length=120)
     last_name: str | None = Field(default=None, max_length=LAST_NAME_LENGTH)
     first_name: str | None = Field(default=None, max_length=FIRST_NAME_LENGTH)
     name_suffix: str | None = Field(default=None, max_length=NAME_SUFFIX_LENGTH)
@@ -223,7 +224,7 @@ class MipsBody(Body):
 
 
 class InviteBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)
     email: EmailStr
     role: str
 
@@ -234,7 +235,7 @@ class MemberBody(Body):
 
 
 class HqInviteBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)
     email: EmailStr
 
 
@@ -268,8 +269,8 @@ class ReviewSettingsBody(Body):
 
 
 class PracticeBody(Body):
-    name: str = Field(min_length=2, max_length=200)
-    admin_name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=2, max_length=200)
+    admin_name: PlainName = Field(min_length=1, max_length=120)
     admin_email: EmailStr
     plan: str
     seats: int = Field(ge=1, le=10_000)
@@ -277,7 +278,7 @@ class PracticeBody(Body):
 
 
 class PracticeUpdateBody(Body):
-    name: str | None = Field(default=None, min_length=2, max_length=200)
+    name: PlainName | None = Field(default=None, min_length=2, max_length=200)
     status: str | None = None
     plan: str | None = None
     seats: int | None = Field(default=None, ge=1, le=10_000)
@@ -317,8 +318,8 @@ class DemoBody(Body):
 
 
 class IdentitySignupBody(Body):
-    name: str = Field(min_length=1, max_length=120)
-    practice_name: str = Field(min_length=2, max_length=200)
+    name: PlainName = Field(min_length=1, max_length=120)
+    practice_name: PlainName = Field(min_length=2, max_length=200)
     time_zone: str = Field(min_length=1, max_length=64)
     agreed: Literal[True]
 
@@ -328,7 +329,7 @@ class SignupBody(IdentitySignupBody):
 
 
 class NewPracticeBody(Body):
-    practice_name: str = Field(min_length=2, max_length=200)
+    practice_name: PlainName = Field(min_length=2, max_length=200)
     time_zone: str = Field(min_length=1, max_length=64)
     agreed: Literal[True]
 
@@ -338,7 +339,7 @@ class SwitchPracticeBody(Body):
 
 
 class HqAdminBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)
     email: EmailStr
     reason: str = Field(min_length=3, max_length=200)
 

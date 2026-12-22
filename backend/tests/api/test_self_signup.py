@@ -170,3 +170,25 @@ async def test_the_providers_endpoint_lists_enabled_providers_and_the_sign_up_op
         "https://bodha.example.com/baa",
         False,
     )
+
+
+async def test_a_name_is_one_line_without_a_web_address(harness):
+    for changes in (
+        {"name": "Rosa\nDiaz"},
+        {"name": "Rosa\u2028Diaz"},
+        {"name": "Rosa Diaz https://elsewhere.example.net"},
+        {"practice_name": "www.elsewhere.example.net"},
+        {"practice_name": "Lakeside elsewhere.example/x"},
+    ):
+        refused = await harness.client.post("/api/signup", json=signup_body(**changes))
+        [field] = changes
+        assert (refused.status_code, refused.json()["message"]) == (
+            422,
+            f"{field}: a name must be on one line, without a web address",
+        )
+    assert harness.messenger.sent == []
+
+    taken = await harness.client.post(
+        "/api/signup", json=signup_body(name="Dr. Rosa M. O'Diaz-Luz, M.D.", practice_name="St. John's / Lakeside Inc.")
+    )
+    assert taken.status_code == 204

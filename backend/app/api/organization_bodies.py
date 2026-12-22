@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import EmailStr, Field
 
 from app.api.bodies import Body
+from app.api.names import PlainName
 from app.core.roles import STAFF_ROLES
 from app.models import DOMAIN_LENGTH, JOIN_MODES
 from app.services.email_domains import ADMIN_MAILBOXES
@@ -35,12 +36,12 @@ TOKEN_LENGTH = 2000
 
 
 class OrganizationBody(Body):
-    name: str = Field(min_length=2, max_length=200)
+    name: PlainName = Field(min_length=2, max_length=200)
     plan: Literal[PLAN_KEYS] = "trial"
 
 
 class OrganizationUpdateBody(Body):
-    name: str | None = Field(default=None, min_length=2, max_length=200)
+    name: PlainName | None = Field(default=None, min_length=2, max_length=200)
     plan: Literal[PLAN_KEYS] | None = None
 
 
@@ -53,13 +54,13 @@ class CombinedBillingBody(Body):
 
 
 class OrganizationAdminBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)
     email: EmailStr
     reason: str = Field(min_length=3, max_length=200)
 
 
 class LocationBody(Body):
-    name: str = Field(min_length=2, max_length=200)
+    name: PlainName = Field(min_length=2, max_length=200)
     time_zone: str = Field(min_length=1, max_length=64)
     agreed: Literal[True]
 
@@ -75,7 +76,7 @@ class PlacementBody(Body):
 
 
 class OrganizationPersonBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)
     email: EmailStr
     practices: list[PlacementBody] = Field(min_length=1, max_length=50)
 
@@ -111,4 +112,4 @@ class JoinChoiceBody(JoinTicketBody):
 
 
 class IdentityJoinBody(Body):
-    name: str = Field(min_length=1, max_length=120)
+    name: PlainName = Field(min_length=1, max_length=120)

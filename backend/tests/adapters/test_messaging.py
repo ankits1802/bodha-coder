@@ -150,7 +150,18 @@ async def test_sns_sends_from_the_registered_origination_number():
         stub.assert_no_pending_responses()
 
 
-def test_the_html_email_turns_the_link_line_into_a_button_and_escapes_text():
+@pytest.fixture
+def own_site(monkeypatch):
+    monkeypatch.setattr(get_settings(), "app_url", "https://app.example.com")
+
+
+def test_only_a_link_to_bodhas_own_site_becomes_a_button(own_site):
+    html = html_from_text("Join", f"Open now: https://elsewhere.example.net/x\n{INVITE}")
+    assert html.count("<a href=") == 1
+    assert "Open now: https://elsewhere.example.net/x</p>" in html
+
+
+def test_the_html_email_turns_the_link_line_into_a_button_and_escapes_text(own_site):
     html = html_from_text("<Join> Lakeside", INVITE)
     assert "<h1" in html and "&lt;Join&gt; Lakeside</h1>" in html
     assert ">Elena Varga, you have been invited to Bodha Assure.</p>" in html

@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from html import escape
 
+from app.core.config import get_settings, site_host
+
 FOOTER_MARK = "--"
 ACTION_LINE = re.compile(r"^(?P<lead>.*?)(?P<label>[^.:!?]+):\s*(?P<url>https?://\S+)\s*$")
 FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif"
@@ -42,8 +44,13 @@ def _split_footer(lines: list[str]) -> tuple[list[str], list[str]]:
 
 def _block(line: str) -> str:
     action = ACTION_LINE.match(line)
-    if action is None:
+    if action is None or site_host(action.group("url")) not in _own_hosts():
         return PARAGRAPH.format(text=escape(line))
     lead = action.group("lead").strip()
     button = BUTTON.format(url=escape(action.group("url"), quote=True), label=escape(action.group("label").strip()))
     return (PARAGRAPH.format(text=escape(lead)) if lead else "") + button
+
+
+def _own_hosts() -> set[str]:
+    settings = get_settings()
+    return {site_host(address) for address in (settings.app_url, settings.admin_url) if address}
