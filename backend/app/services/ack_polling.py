@@ -12,7 +12,7 @@ from app.adapters.sftp import FileLink, Inbox, RemoteFile
 from app.core.config import get_settings
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
-from app.core.errors import AppError
+from app.core.errors import AppError, Unavailable
 from app.core.plurals import counted
 from app.core.security import digest
 from app.models import ClaimAckFile, ClearinghouseConnection, Practice
@@ -152,6 +152,9 @@ async def _fetch(poll: _Poll, inbox: Inbox, item: RemoteFile) -> None:
     except Exception as error:
         await poll.db.rollback()
         await poll.db.refresh(poll.connection)
+        if isinstance(error, Unavailable):
+            poll.connection.read_failures = tries
+            await poll.db.commit()
         poll.unread += 1
         fields = {"practice": poll.practice_id, "reason": type(error).__name__}
         logger.warning("clearinghouse file unreadable", extra={"fields": fields})

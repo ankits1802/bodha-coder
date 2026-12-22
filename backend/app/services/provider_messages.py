@@ -13,6 +13,7 @@ from app.adapters.messenger import Messenger
 from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
+from app.core.each import each_apart
 from app.core.errors import Invalid, Unavailable
 from app.core.roles import ROLE_TITLES
 from app.core.security import digest, random_token
@@ -124,15 +125,21 @@ async def send_now_safely(db: AsyncSession, messenger: Messenger, provider: Prov
 async def send_due_messages(db: AsyncSession, messenger: Messenger, now: datetime) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
-    sent = 0
-    for practice_id, zone in await _open_practices(db):
+
+    async def send(practice: tuple[str, str]) -> int:
+        practice_id, zone = practice
         local = now.astimezone(zone_named(zone))
         if local.time() < DAILY_SEND:
-            continue
+            return 0
         day_start = datetime.combine(local.date(), time(0), local.tzinfo)
-        for provider_id in await _waiting_providers(db, practice_id, now):
-            sent += await _send_daily(db, messenger, provider_id, now, day_start)
-    return sent
+        waiting = await _waiting_providers(db, practice_id, now)
+
+        async def send_one(provider_id: str) -> int:
+            return await _send_daily(db, messenger, provider_id, now, day_start)
+
+        return await each_apart(db, waiting, send_one, job="provider messages")
+
+    return await each_apart(db, await _open_practices(db), send, job="provider messages")
 
 
 async def _send_daily(

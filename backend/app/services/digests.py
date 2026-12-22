@@ -12,6 +12,7 @@ from app.adapters.messenger import Messenger
 from app.core.calendar import zone_named
 from app.core.config import get_settings
 from app.core.deps import ACTIVE_PRACTICE_STATUSES, Actor
+from app.core.each import each_apart
 from app.core.errors import Unavailable
 from app.core.roles import ADMIN_ROLE, NOTE_READERS
 from app.models import LANES, Activity, Note, Practice, PracticeMembership, User
@@ -69,10 +70,13 @@ class DigestParts:
 async def send_due_digests(db: AsyncSession, messenger: Messenger, now: datetime) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
-    sent = 0
-    for practice in await _due_practices(db, now):
-        if not await _sent_today(db, practice):
-            sent += await _send_practice_digest(db, messenger, practice, now)
+
+    async def send(practice: DigestPractice) -> int:
+        if await _sent_today(db, practice):
+            return 0
+        return await _send_practice_digest(db, messenger, practice, now)
+
+    sent = await each_apart(db, await _due_practices(db, now), send, job="daily summaries")
     await db.commit()
     return sent
 

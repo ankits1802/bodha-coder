@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select, update
 
+from app.adapters.object_store import StoreUnavailable
 from app.adapters.sftp import RemoteFile
 from app.core.config import get_settings
 from app.core.db import SessionFactory
@@ -169,6 +170,22 @@ async def test_a_999_whose_control_number_no_claim_file_can_carry_is_kept_unlink
     async with SessionFactory() as db:
         acks = list(await db.scalars(select(ClaimAck).where(ClaimAck.practice_id == practice.id)))
     assert [(ack.outcome, ack.submission_id) for ack in acks] == [("rejected", None)]
+
+
+async def test_a_response_waits_out_a_storage_outage_however_many_polls_it_lasts(harness, icd_catalog, monkeypatch):
+    practice, note_id = await _sent(harness, icd_catalog)
+    now = datetime.now(UTC)
+    folder = ResponseFolder(files={REJECTION: (ack_999(1, accepted=False), now)})
+
+    async def unavailable(*_: object, **__: object) -> None:
+        raise StoreUnavailable("file storage did not answer")
+
+    with monkeypatch.context() as outage:
+        outage.setattr(harness.store, "put", unavailable)
+        assert [await _poll(harness, folder, now) for _ in range(5)] == [0] * 5
+
+    assert await _poll(harness, folder, now) == 1
+    assert (await billing_row(harness, practice, note_id))["claim"]["status"] == "rejected"
 
 
 async def test_a_response_that_fails_to_read_is_tried_three_times_then_set_aside_with_nothing_stored(

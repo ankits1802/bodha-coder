@@ -159,7 +159,8 @@ async def create_intake_upload(
     *,
     opened: OpenBatches | None = None,
 ) -> UploadResult:
-    result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL, opened=opened)
+    async with db.begin_nested():
+        result = await stage_intake_upload(db, store, practice, [(plan, files)], channel=FOLDER_CHANNEL, opened=opened)
     await db.commit()
     return result
 

@@ -16,7 +16,7 @@ from app.adapters.guarded_http import TooLarge
 from app.adapters.object_store import ObjectStore
 from app.adapters.smart_backend import BadAnswer
 from app.codes.service_dates import service_date_gap
-from app.core.errors import AppError, Invalid
+from app.core.errors import AppError, Invalid, Unavailable
 from app.models import EhrDocument, EhrPullRun, Practice
 from app.services.ehr_resources import (
     DOCX,
@@ -235,6 +235,8 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
                 source=FHIR_SOURCE,
                 opened=shelf.opened,
             )
+    except Unavailable:
+        raise
     except AppError as error:
         raise Refusal("upload_refused") from error
     note_id = await _held_note(shelf, sha256)

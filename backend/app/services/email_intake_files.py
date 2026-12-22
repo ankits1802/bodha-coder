@@ -16,7 +16,7 @@ from app.adapters.ocr import PageReader
 from app.codes.service_dates import service_date_gap
 from app.core.config import BACKGROUND_MODEL_SECONDS
 from app.core.deadlines import Deadline
-from app.core.errors import AppError, Invalid
+from app.core.errors import AppError, Invalid, Unavailable
 from app.models import Note, Practice
 from app.services.file_reads import ANSWERED, FieldReader, FileToRead, ReadOutcome, read_files
 from app.services.intake import ALREADY_UPLOADED
@@ -141,7 +141,10 @@ async def _stage(
     if not ready:
         return [_outcome(item, None, {}) for item in placed]
     try:
-        result = await stage_intake_upload(db, store, practice, _batches(ready))
+        async with db.begin_nested():
+            result = await stage_intake_upload(db, store, practice, _batches(ready))
+    except Unavailable:
+        raise
     except AppError as error:
         return [_outcome(item, error.message if item.plan else None, {}) for item in placed]
     notes = await _note_ids(db, practice.id, result.batch_ids)

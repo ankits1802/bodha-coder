@@ -14,7 +14,8 @@ from app.adapters.object_listing import ListingStore
 from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
-from app.core.errors import AppError
+from app.core.each import each_apart
+from app.core.errors import AppError, Unavailable
 from app.models import Practice
 from app.services.audit_log import record_activity
 from app.services.file_reads import FieldReader, stored_answer
@@ -53,10 +54,12 @@ async def poll_intake(
 ) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
-    created = 0
-    for practice in await _intake_practices(db, now):
-        created += await _locked_poll(db, store, practice, now, fields=fields)
-    return created
+
+    async def poll(practice_id: str) -> int:
+        return await _locked_poll(db, store, await db.get_one(Practice, practice_id), now, fields=fields)
+
+    waiting = [practice.id for practice in await _intake_practices(db, now)]
+    return await each_apart(db, waiting, poll, job="intake")
 
 
 async def _intake_practices(db: AsyncSession, now: datetime) -> list[Practice]:
@@ -137,6 +140,8 @@ async def _upload_group(
     plan = UploadPlan(group.provider_id, group.service_date, run.config.place_code or "", run.config.visit_type)
     try:
         result = await create_intake_upload(db, store, run.practice, plan, [file for _, file in ready], opened=opened)
+    except Unavailable:
+        raise
     except AppError as error:
         for key, file in ready:
             await _reject(store, run.stamp, key, file.as_sent, error.message)
