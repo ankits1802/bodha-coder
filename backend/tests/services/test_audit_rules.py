@@ -13,7 +13,7 @@ from app.services.audit_reports import audit_figures, project_state
 from app.services.audit_rows import AuditVisit, VisitGroup
 from app.services.audit_workbook import audited_level_text, checklist_text, report_cell, report_row, status_text
 from app.services.coder_levels import CoderRow, coder_rows, matched_levels, row_matches
-from app.services.estimates import claim_estimate, estimate_difference
+from app.services.estimates import claim_estimate, estimate_difference, impact_cents
 
 DAY = date(2026, 10, 14)
 LATER = date(2026, 10, 15)
@@ -306,3 +306,10 @@ def test_two_coder_rows_for_one_note_each_count_as_matched_and_the_later_one_is_
 
     assert row_matches(rows, [named]) == ["n1", "n1"]
     assert matched_levels(rows, [named]) == {"n1": "99213"}
+
+
+def test_a_queue_estimate_is_left_out_when_a_changed_code_has_no_fee():
+    before, after = (Code("99215", "CPT"), Code("G2212", "CPT")), (Code("99215", "CPT"), Code("99417", "CPT"))
+    assert impact_cents(after, before, "11", DAY) is None
+    lowered = impact_cents((Code("99214", "CPT"),), (Code("99215", "CPT"),), "11", DAY)
+    assert lowered == int((_medicare("99214") - _medicare("99215")) * 100)
