@@ -30,7 +30,9 @@ export function NewPracticeDialog({ organizationId, onClose, onAdded }: NewPract
   const [agreed, setAgreed] = useState(false);
   const [checked, setChecked] = useState(false);
   const add = useAction(addLocation);
-  const options = loadedOptions(useSignInOptions())?.signup ?? null;
+  const signIn = useSignInOptions();
+  const options = loadedOptions(signIn)?.signup ?? null;
+  const optionsError = signIn.state.status === "error" ? signIn.state.error : null;
   const trimmed = name.trim();
   const nameError = checked && trimmed.length < NAME_MIN ? words.nameNeeded : null;
   const agreementError = checked && !agreed ? words.agreementNeeded : null;
@@ -46,7 +48,7 @@ export function NewPracticeDialog({ organizationId, onClose, onAdded }: NewPract
       <Button variant="plain" onClick={onClose}>
         {words.cancel}
       </Button>
-      <Button variant="primary" pending={add.pending} onClick={() => void submit()}>
+      <Button variant="primary" pending={add.pending} disabled={optionsError !== null} onClick={() => void submit()}>
         {words.create}
       </Button>
     </>
@@ -64,6 +66,11 @@ export function NewPracticeDialog({ organizationId, onClose, onAdded }: NewPract
           {(control) => <Select {...control} value={timeZone} options={ZONE_OPTIONS} onChange={setTimeZone} />}
         </Field>
         {options ? <AgreementCheck options={options} checked={agreed} error={agreementError} onChange={setAgreed} /> : null}
+        {optionsError ? (
+          <InlineAlert tone="bad" action={<Button size="sm" onClick={signIn.reload}>{ORGANIZATION_TEXT.retry}</Button>}>
+            {optionsError}
+          </InlineAlert>
+        ) : null}
         {add.error ? <InlineAlert tone="bad">{add.error}</InlineAlert> : null}
       </div>
     </Dialog>
