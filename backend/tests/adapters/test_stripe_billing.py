@@ -81,6 +81,10 @@ class RecordingStripe:
         self.calls.append(("update", (subscription_id, params)))
         return self.subscription
 
+    async def cancel_subscription(self, subscription_id: str, params: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("cancel now", (subscription_id, params)))
+        return self.subscription
+
     async def find_price(self, lookup_key: str) -> dict[str, Any] | None:
         self.calls.append(("find price", lookup_key))
         found = self.prices.get(lookup_key)
@@ -382,3 +386,9 @@ async def test_the_billing_portal_opens_with_bodha_s_own_configuration_when_one_
         ("portal", {"customer": "cus_9", "return_url": "https://x/plan", "configuration": "bpc_bodha"}),
         ("portal", {"customer": "cus_9", "return_url": "https://x/plan"}),
     ]
+
+
+async def test_a_subscription_canceled_at_once_makes_no_invoice():
+    api = RecordingStripe()
+    await StripeBilling(api, webhook_secret=SECRET).cancel_now(SubscriptionRef("sub_2", "cus_1"))
+    assert api.calls == [("cancel now", ("sub_2", {"invoice_now": False, "prorate": False}))]

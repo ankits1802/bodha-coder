@@ -17,6 +17,7 @@ from app.services.organization_billing import apply_organization_subscription
 from app.services.plan_limits import is_live, subscription_for
 from app.services.plan_notices import PAYMENT_FAILED_KIND
 from app.services.plans import PER_CHART
+from app.services.second_subscription import refuse_second
 from app.services.service_tiers import OFFERED_TIERS, TIER_CHOSEN, adopt_tier
 from app.services.subscription_state import (
     HQ_DECIDED_STATUSES,
@@ -43,7 +44,8 @@ async def receive_webhook(db: AsyncSession, provider: BillingProvider, body: byt
         return
     if event.subscription_id is not None:
         state = await provider.subscription(event.subscription_id)
-        await apply_subscription(db, provider.name, state, payment=event.payment, now=utcnow())
+        if not await refuse_second(db, provider, state):
+            await apply_subscription(db, provider.name, state, payment=event.payment, now=utcnow())
     await db.commit()
 
 

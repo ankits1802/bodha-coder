@@ -6,7 +6,7 @@ import re
 import struct
 import zlib
 from collections.abc import AsyncIterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.adapters.billing_contract import (
@@ -192,6 +192,8 @@ class FakeBillingProvider:
     reads: list[ChartRead] = field(default_factory=list)
     subscriptions: dict[str, ProcessorSubscription] = field(default_factory=dict)
     unavailable: bool = False
+    silent: bool = False
+    ended_now: list[str] = field(default_factory=list)
     not_ready: set[ChartPrice] = field(default_factory=set)
 
     async def checkout_url(self, request: CheckoutRequest) -> str:
@@ -204,6 +206,12 @@ class FakeBillingProvider:
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None:
         self.cancelled.append(ref.subscription_id)
 
+    async def cancel_now(self, ref: SubscriptionRef) -> None:
+        if self.unavailable:
+            raise BillingUnavailable()
+        self.ended_now.append(ref.subscription_id)
+        self.subscriptions[ref.subscription_id] = replace(self.subscriptions[ref.subscription_id], status="canceled")
+
     async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
         if self.unavailable:
             raise BillingUnavailable()
@@ -212,7 +220,7 @@ class FakeBillingProvider:
         self.covered.append((subscription_id, price))
 
     async def report_read(self, read: ChartRead) -> None:
-        if self.unavailable:
+        if self.unavailable or self.silent:
             raise BillingUnavailable()
         self.reads.append(read)
 

@@ -18,6 +18,7 @@ __all__ = [
     "access_until",
     "change_detail",
     "grant_access",
+    "keep_open_until",
     "replaces",
     "snapshot",
     "write_state",
@@ -50,7 +51,12 @@ def grant_access(practice: Practice, row: Subscription, *, was_live: bool, grace
 def replaces(stored: Subscription | None, state: ProcessorSubscription) -> bool:
     if stored is None or stored.subscription_id == state.subscription_id:
         return True
-    return state.status in LIVE_STATUSES or stored.status not in LIVE_STATUSES
+    return stored.status not in LIVE_STATUSES
+
+
+def keep_open_until(practice: Practice, day: date) -> None:
+    if practice.status not in HQ_DECIDED_STATUSES and practice.renews_on is not None:
+        practice.renews_on = max(practice.renews_on, day)
 
 
 def write_state(
@@ -63,6 +69,7 @@ def write_state(
     now: datetime,
     same: bool,
 ) -> None:
+    ended_before = same and row.status in ENDED_STATUSES
     status = PAST_DUE if payment == PAYMENT_FAILED and state.status == ACTIVE else state.status
     if not same:
         row.current_period_end, row.past_due_since, row.customer_id = None, None, None
@@ -70,7 +77,10 @@ def write_state(
     row.customer_id = state.customer_id or row.customer_id
     row.plan, row.interval = chosen
     row.status = status
-    row.current_period_end = state.current_period_end or row.current_period_end
+    period_end = state.current_period_end or row.current_period_end
+    if status in ENDED_STATUSES and period_end is not None and not state.cancel_at_period_end:
+        period_end = row.current_period_end if ended_before else min(period_end, now)
+    row.current_period_end = period_end
     row.cancel_at_period_end = state.cancel_at_period_end
     if status == ACTIVE:
         row.past_due_since = None

@@ -201,3 +201,29 @@ async def test_a_paying_practice_cannot_be_closed_until_its_subscription_ends(ha
     closed = await harness.client.post(f"{path}/close", headers=hq, json={"confirm_name": "Lakeside"})
     assert closed.status_code == 204
     assert await count(Subscription) == 1
+
+
+async def test_a_subscription_canceled_at_once_ends_access_the_same_day(harness):
+    practice = await practice_on_plan(harness, "trial")
+    await apply_at(practice.id, FAILED_AT)
+    await apply_at(practice.id, FAILED_AT, status="canceled")
+    found, subscription = await stored(practice.id)
+    assert (found.renews_on, subscription.current_period_end) == (FAILED_AT.astimezone(CHICAGO).date(), FAILED_AT)
+    await apply_at(practice.id, FAILED_AT + timedelta(days=3), status="canceled")
+    _, subscription = await stored(practice.id)
+    assert subscription.current_period_end == FAILED_AT
+
+
+async def test_a_paying_practice_let_back_in_by_hq_has_the_period_its_subscription_paid_for(harness):
+    practice = await practice_on_plan(harness, "trial")
+    hq = await hq_headers(harness, practice)
+    path = f"/api/hq/practices/{practice.id}"
+    await send_event(harness, "evt_1", stripe_state(practice.id))
+    assert (await harness.client.patch(path, headers=hq, json={"status": "blocked"})).status_code == 204
+    later = PERIOD_END + timedelta(days=31)
+    await send_event(harness, "evt_2", stripe_state(practice.id, current_period_end=later))
+
+    assert (await harness.client.patch(path, headers=hq, json={"status": "active"})).status_code == 204
+
+    found, _ = await stored(practice.id)
+    assert (found.status, found.plan, found.renews_on) == ("active", "per_chart", later.date())

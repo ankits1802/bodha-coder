@@ -47,6 +47,7 @@ __all__ = [
     "end_organization_terms",
     "follow_all",
     "follow_organization",
+    "follow_payer",
     "refuse_organization_change",
     "set_combined",
 ]
@@ -74,6 +75,16 @@ def follow_organization(practice: Practice, organization: Organization, subscrip
         return
     practice.plan, practice.renews_on = organization.plan, organization.renews_on
     practice.status = TRIAL if organization.plan == TRIAL else ACTIVE
+
+
+async def follow_payer(db: AsyncSession, practice: Practice) -> None:
+    if practice.combined_billing and practice.organization_id is not None:
+        organization = await db.get_one(Organization, practice.organization_id)
+        follow_organization(practice, organization, await organization_subscription(db, organization.id))
+        return
+    subscription = await subscription_for(db, practice.id)
+    if subscription is not None and is_live(subscription) and practice.status not in HQ_DECIDED_STATUSES:
+        grant_access(practice, subscription, was_live=True, grace_days=get_settings().billing_grace_days)
 
 
 async def follow_all(db: AsyncSession, organization: Organization) -> None:

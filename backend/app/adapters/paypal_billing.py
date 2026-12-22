@@ -114,6 +114,9 @@ class PayPalBilling:
     async def cancel_at_period_end(self, ref: SubscriptionRef) -> None:
         return None
 
+    async def cancel_now(self, ref: SubscriptionRef) -> None:
+        await self.forget(ref.subscription_id)
+
     async def cover_price(self, subscription_id: str, price: ChartPrice) -> None:
         return None
 

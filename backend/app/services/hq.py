@@ -32,6 +32,7 @@ from app.services.costly_notes import month_spend
 from app.services.expenditure import SPEND_TIME_ZONE, spend_since
 from app.services.hq_organizations import organization_count
 from app.services.memberships import ACTIVE_MEMBER, BLOCKED, LIVE, SEAT_HOLDING
+from app.services.organization_billing import follow_payer
 from app.services.password_reset import send_reset_email
 from app.services.plan_limits import subscription_for
 from app.services.plans import PLAN_KEYS, plan_with_seats, renewal_words
@@ -44,6 +45,7 @@ from app.services.practice_accounts import (
     signup_source,
 )
 from app.services.retention import purge_after
+from app.services.subscription_state import HQ_DECIDED_STATUSES
 from app.services.subscriptions import refuse_combined_change, refuse_manual_change
 from app.services.team import EMAIL_TAKEN, send_added, send_invite
 from app.services.user_sessions import end_practice_sessions
@@ -263,11 +265,7 @@ async def _refuse_repeat(db: AsyncSession, person: User, name: str) -> None:
 
 
 async def update_practice(db: AsyncSession, actor: Actor, practice_id: str, changes: dict[str, Any]) -> Practice:
-    practice = await db.get(Practice, practice_id)
-    if practice is None:
-        raise NotFound("practice not found")
-    if practice.status in CLOSED_STATUSES:
-        raise Conflict(CLOSED_PRACTICE)
+    practice = await _practice(db, practice_id)
     before = _tracked(practice)
     status, plan, seats = changes.get("status"), changes.get("plan"), changes.get("seats")
     if (status and status not in STATUSES) or (plan and plan not in PLAN_KEYS) or (seats is not None and seats < 1):
@@ -287,6 +285,8 @@ async def update_practice(db: AsyncSession, actor: Actor, practice_id: str, chan
     practice.seats = seats if seats is not None else practice.seats
     if "renews_on" in changes:
         practice.renews_on = changes["renews_on"]
+    if before["status"] in HQ_DECIDED_STATUSES:
+        await follow_payer(db, practice)
     after = _tracked(practice)
     record_activity(
         db,
