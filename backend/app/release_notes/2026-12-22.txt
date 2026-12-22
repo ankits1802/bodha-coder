@@ -1,0 +1,36 @@
+Bodha Assure: fixes from the full review of 22 December
+Hello from Bodha Assure. This release fixes what a review of the whole app found on 22 December. It changes how some claims are checked and approved, so please read the first two sections.
+
+Codes and claims
+Every visit line on a claim is now judged, not only the first. A claim keeps one prolonged-service code: the G code for Medicare and Medicare Advantage, the CPT code for commercial plans and Medicaid, and the coder decides when the payer is not known. Critical care code 99292 starts at 75 minutes in CPT and at 104 minutes for Medicare. A documented diagnosis that cannot be billed with another on the claim is asked about instead of added. Maternity codes that CPT deletes are flagged from 1 January 2027 and never removed by Bodha.
+
+Approvals
+A claim with a known problem, such as an NCCI pair no modifier allows or units over the limit, is no longer approved without a person opening it: not automatically, not in Approve several and not in a review round. Bodha never approves automatically a note to which it adds a diagnosis. Expect fewer automatic approvals. When a note is read again, a coder's earlier choice stays only if the suggestion is still the same, and an approval is refused if the claim changed after the screen was opened. An approval is saved before the provider is emailed.
+
+Note review
+After a question that holds the note, or a compliance flag, the next note opens by itself. A comment or question not yet sent is kept while the page is open.
+
+Claim files
+A test claim file leaves its notes ready to send, so the same claims can go in the production file. A visit whose claim is with the clearinghouse cannot be voided until the claim is rejected or did not arrive. A claim file with no confirmed delivery is looked for at the clearinghouse before it is sent again.
+
+Signing in
+A recovery code can now set up a new phone. A person whose last practice removed them can sign in and add a practice. Emailed links survive a page reload. A practice's own sign-out time also applies after the browser was closed. Support can turn off two-step verification for someone who is locked out, after identifying them.
+
+New emails
+A provider's old address is told when their email or phone changes. A practice's admins are told when an organization admin's access ends. A person is told the first time Google, Microsoft or Yahoo is used to sign in to their account.
+
+Access log
+The access log now keeps which notes a list, a search or an export showed, not only how many, so searching the log for a patient finds them. Entries from before this release show the count only. The logs are checked for changes every day.
+
+Uploads, email and EHR
+Each Word, PDF and email file is opened in a separate process with limits on time and memory. A mailed file goes to a provider, place or payer only when its words name them. EHR documents refused for a missing provider or place are asked for again once the setup is saved. A trial practice can add up to 10,000 files in 24 hours. File storage not answering is tried again and no longer refuses a file. When a person leaves a practice, their Google Drive connection ends at Google too.
+
+Plans and figures
+A practice or organization has one live subscription; a second is canceled without a charge. A chart is never charged twice, and one Bodha gives up on is never charged. Insights now counts visits by level the way Today does, so its figures may change.
+
+Legal pages
+The Terms, the Privacy Policy and the Security Overview now say more exactly who sends claims, what a Google Drive connection covers, and that an automatic approval carries no person's signature.
+
+Open Bodha HQ: https://admin.bodhaai.co/hq
+--
+Sent to the Bodha HQ team once for this release.
