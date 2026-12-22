@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueueRow } from "@/lib/api/types";
@@ -51,6 +51,7 @@ function rows(count: number): QueueRow[] {
 
 describe("paging through a folder", () => {
   beforeEach(() => {
+    router.replace.mockClear();
     setSession({ access_token: "token", user: CODER });
     vi.mocked(getProviders).mockResolvedValue([]);
     vi.mocked(getQueueViews).mockResolvedValue({ builtin: [], saved: [] });
@@ -89,7 +90,7 @@ describe("paging through a folder", () => {
     render(<QueueScreen />);
 
     expect(await screen.findByRole("button", { name: "Previous" })).toBeEnabled();
-    expect(router.replace).toHaveBeenCalledWith("/queue?folder=2026-11&offset=50", { scroll: false });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/queue?folder=2026-11&offset=50", { scroll: false }));
   });
 
   it("opens a note with the page, sort and filters the queue shows", async () => {
@@ -106,6 +107,6 @@ describe("paging through a folder", () => {
     render(<QueueScreen />);
 
     expect(await screen.findByRole("button", { name: "Previous" })).toBeEnabled();
-    expect(router.replace).toHaveBeenCalledWith("/queue?folder=2026-11", { scroll: false });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/queue?folder=2026-11", { scroll: false }));
   });
 });

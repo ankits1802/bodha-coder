@@ -90,6 +90,7 @@ async def test_a_note_whose_visit_code_was_read_from_its_text_is_never_approved_
     await read_next_note(harness, icd_catalog, verified_matching_report())
     note_id = (await harness.client.get("/api/notes", headers=practice.admin)).json()["items"][0]["id"]
     await _auto_approving(harness, practice, note_id, monkeypatch)
+    monkeypatch.setattr(auto_approval, "_needs_reading", lambda item, choices: False)
 
     async with SessionFactory() as db:
         note = await db.get_one(Note, note_id)

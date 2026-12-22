@@ -27,6 +27,11 @@ async def _last_entry(practice_id: str) -> AccessLog:
         return (await db.scalars(query.limit(1))).one()
 
 
+def _checks_logged(caplog) -> list[tuple[str, int]]:
+    checks = [record for record in caplog.records if record.name == "bodha.audit"]
+    return [(record.levelname, record.fields[BROKEN_CHAINS_METRIC]) for record in checks]
+
+
 async def _practice_with_entries(harness):
     practice = await practice_with_provider(harness)
     assert (await harness.client.get("/api/access-log", headers=practice.admin)).status_code == 200
@@ -45,7 +50,7 @@ async def test_the_heads_of_every_chain_are_kept_once_a_day(harness, caplog):
     last = await _last_entry(practice.id)
     kept = json.loads(store.objects[f"{HEADS_FOLDER}2026-12-22.json"])
     assert kept["heads"][f"access_log:{practice.id}"] == {"seq": last.chain_seq, "hash": last.row_hash}
-    assert [record.fields[BROKEN_CHAINS_METRIC] for record in caplog.records] == [0]
+    assert _checks_logged(caplog) == [("INFO", 0)]
 
 
 async def test_later_entries_leave_the_kept_heads_in_place(harness):
@@ -70,8 +75,8 @@ async def test_an_entry_kept_earlier_and_now_gone_raises_the_alarm(harness, capl
     async with SessionFactory() as db:
         problems = select(func.count()).select_from(text("bodha_verify_audit_log() WHERE problem IS NOT NULL"))
         assert await db.scalar(problems) == 0
+    caplog.clear()
     with caplog.at_level("INFO", logger="bodha.audit"):
         assert await _check(store, TOMORROW) == {f"access_log:{practice.id}": REWRITTEN}
 
-    [record] = caplog.records
-    assert (record.levelname, record.fields[BROKEN_CHAINS_METRIC]) == ("ERROR", 1)
+    assert _checks_logged(caplog) == [("ERROR", 1)]

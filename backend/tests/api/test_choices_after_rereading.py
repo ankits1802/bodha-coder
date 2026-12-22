@@ -27,9 +27,9 @@ def _choice(detail: dict, key: str) -> str:
     return found["choice"]
 
 
-def _with_heart_disease():
+def _with_diabetic_kidney_disease():
     report = marisol_report()
-    codes = {"I12.9": "I11.9"}
+    codes = {"E11.65": "E11.22"}
     diagnoses = [
         item.model_copy(update={"icd10": codes.get(item.icd10, item.icd10)}) for item in report.diagnoses or []
     ]
@@ -51,14 +51,15 @@ async def test_a_choice_is_kept_when_the_note_read_again_suggests_the_same(harne
 
 async def test_a_choice_ends_when_the_note_read_again_suggests_another_change(harness, icd_catalog):
     practice, note_id = await reviewed_note(harness, icd_catalog)
-    assert (await keep_i10_with_reason(harness, practice, note_id)).status_code == 200
+    kept = {"choices": {"dx:E11.9": "keep"}, "reasons": {"dx:E11.9": DOCUMENTED}}
+    assert (await decide(harness, practice, note_id, kept)).status_code == 200
+    assert _choice(await note_detail(harness, practice, note_id), "dx:E11.9") == "keep"
 
-    after = await _read_replacement(harness, practice, icd_catalog, note_id, _with_heart_disease())
+    after = await _read_replacement(harness, practice, icd_catalog, note_id, _with_diabetic_kidney_disease())
 
-    [found] = [item for item in after["findings"] if item["key"] == "dx:I10"]
-    assert found["code_after"] != "I12.9"
-    assert found["choice"] == "accept"
-    assert "I10" not in after["claim"]
+    [found] = [item for item in after["findings"] if item["key"] == "dx:E11.9"]
+    assert (found["code_after"], found["choice"]) == ("E11.22", "accept")
+    assert "E11.9" not in after["claim"] and "E11.22" in after["claim"]
 
 
 async def test_hand_linked_diagnoses_do_not_carry_over_to_a_replaced_document(harness, icd_catalog):
