@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { GroupRow, Table, Th } from "@/components/ui/Table";
+import { usePracticeToday } from "@/hooks/usePracticeToday";
 import type { QueueRow } from "@/lib/api/types";
-import { localIsoDate } from "@/lib/dates";
+import { useSession } from "@/lib/session/useSession";
 import { groupLabel, groupRows } from "../groupRows";
 import { isSelectable, type Member } from "../queueRules";
 import { QUEUE_TEXT } from "../strings";
@@ -33,7 +33,8 @@ function SelectAll({ rows, selectedIds, member, onSelectAll }: Omit<QueueTablePr
 }
 
 export function QueueTable({ rows, grouped, selectedIds, controls, onSelectAll }: QueueTableProps) {
-  const [today] = useState(() => localIsoDate());
+  const today = usePracticeToday();
+  const { user } = useSession();
   const columns = controls.selectable ? 8 : 7;
   const words = QUEUE_TEXT.columns;
   return (
@@ -55,7 +56,7 @@ export function QueueTable({ rows, grouped, selectedIds, controls, onSelectAll }
         </tr>
       </thead>
       {grouped ? (
-        groupRows(rows).map((group) => (
+        groupRows(rows, user?.practice?.time_zone).map((group) => (
           <tbody key={group.key}>
             <GroupRow colSpan={columns}>{groupLabel(group, today)}</GroupRow>
             {group.rows.map((row) => (

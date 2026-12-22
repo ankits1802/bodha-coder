@@ -1,4 +1,4 @@
-import { isIsoDate, localDateFromIso, parseIsoDate, toIsoDate, type CalendarDate } from "./dates";
+import { isIsoDate, isoDateInZone, localDateFromIso, parseIsoDate, toIsoDate, type CalendarDate } from "./dates";
 
 const LOCALE = "en-GB";
 const MONEY_LOCALE = "en-US";
@@ -191,17 +191,22 @@ export function formatDay(moment: Date, style: DayStyle = "short"): string {
   return writtenDay(DAY_FORMATS[style], moment);
 }
 
-export function formatTime(instant: string | Date): string {
-  return timeOfDay.format(typeof instant === "string" ? new Date(instant) : instant);
+function timeFormat(timeZone: string | null | undefined): Intl.DateTimeFormat {
+  return timeZone ? new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone }) : timeOfDay;
+}
+
+export function formatTime(instant: string | Date, timeZone?: string | null): string {
+  return timeFormat(timeZone).format(typeof instant === "string" ? new Date(instant) : instant);
 }
 
 export function formatInstantDay(instant: string): string {
   return writtenDay(shortDay, new Date(instant));
 }
 
-export function formatDateTime(instant: string): string {
+export function formatDateTime(instant: string, timeZone?: string | null): string {
   const moment = new Date(instant);
-  return `${writtenDay(shortDay, moment)}, ${timeOfDay.format(moment)}`;
+  const day = timeZone ? formatCalendarDay(isoDateInZone(moment, timeZone)) : writtenDay(shortDay, moment);
+  return `${day}, ${formatTime(moment, timeZone)}`;
 }
 
 export interface DueIn {

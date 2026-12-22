@@ -1,5 +1,5 @@
 import type { QueueRow } from "@/lib/api/types";
-import { addDays, localIsoDate } from "@/lib/dates";
+import { addDays, practiceDay } from "@/lib/dates";
 import { formatCalendarDay } from "@/lib/format";
 import { QUEUE_TEXT } from "./strings";
 
@@ -10,10 +10,10 @@ export interface RowGroup {
   rows: QueueRow[];
 }
 
-export function groupRows(rows: QueueRow[]): RowGroup[] {
+export function groupRows(rows: QueueRow[], timeZone: string | null | undefined): RowGroup[] {
   const groups: RowGroup[] = [];
   for (const row of rows) {
-    const dueDay = localIsoDate(new Date(row.due_at));
+    const dueDay = practiceDay(new Date(row.due_at), timeZone);
     const key = `${dueDay}|${row.service_date}`;
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.rows.push(row);
