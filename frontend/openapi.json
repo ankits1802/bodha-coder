@@ -8284,7 +8284,8 @@
             "enum": [
               "accepted",
               "duplicate",
-              "refused"
+              "refused",
+              "held"
             ],
             "title": "Outcome",
             "type": "string"
@@ -10292,6 +10293,10 @@
             "title": "File Name",
             "type": "string"
           },
+          "needs_split": {
+            "title": "Needs Split",
+            "type": "boolean"
+          },
           "note_code": {
             "anyOf": [
               {
@@ -10409,6 +10414,7 @@
           "overall",
           "to_check",
           "place_read",
+          "needs_split",
           "payer_id",
           "payer_confidence",
           "payer_confident"
@@ -12939,7 +12945,8 @@
           "outcome": {
             "enum": [
               "accepted",
-              "refused"
+              "refused",
+              "held"
             ],
             "title": "Outcome",
             "type": "string"
@@ -13018,7 +13025,8 @@
             "enum": [
               "accepted",
               "refused",
-              "test"
+              "test",
+              "held"
             ],
             "title": "Outcome",
             "type": "string"

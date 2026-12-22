@@ -10,11 +10,19 @@ FILE_FIELDS_SYSTEM = (
 )
 
 FILE_FIELDS_TASK = """
-Read ONE clinical note file a medical practice is about to upload, and fill the fields of its upload row. Under
-FILE is one JSON object: fileName, the text of each page in pages (the first page first), and the practice's own
-lists: providers (id, name, npi), places (code, name) and payers (id, name, planType).
+Read one file a medical practice is about to upload, and fill the fields of its upload row. The file usually holds
+ONE clinical note; when it holds several, fill the fields from the first note only. Under FILE is one JSON object:
+fileName, the text of each page in pages (the first page first), and the practice's own lists:
+providers (id, name, npi), places (code, name) and payers (id, name, planType).
 
-Rules for every field:
+notes: how many visits' notes the file holds.
+  - one: every page belongs to the record of one visit. A long note is still one note, and so is a note with its
+    lab or test results, orders, forms, an addendum, a second signature, or earlier visits quoted in its history.
+  - several: the file holds the notes of two or more visits one after another: of different patients, of different
+    days, or written by different clinicians each for their own visit.
+  - unsure: the pages do not let you tell.
+
+Rules for every other field:
 - Take a value only from what the file states, on its pages or in fileName. Never guess, infer or work a value out
   from anything else. When the file does not state a field clearly, leave its value empty ("").
 - quote is the exact words the value was read from, copied character for character from one page's text or from

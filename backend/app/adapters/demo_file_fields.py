@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Any
 
 from app.adapters.demo_model import DEMO_MODEL, demo_tokens
+from app.adapters.demo_note_boundaries import demo_notes_held
 from app.ai.contracts import ModelReply
 from app.ai.errors import ModelRequestRejected
 from app.ai.file_fields import requested_file
@@ -49,6 +50,7 @@ def demo_file_fields(file: dict[str, Any]) -> dict[str, Any]:
     text, name = " ".join(" ".join(pages).split()), str(file.get("fileName", ""))
     lines = [line for page in pages for line in page.splitlines()]
     return {
+        "notes": demo_notes_held(pages),
         "provider": _provider(text, file.get("providers", [])),
         "serviceDate": _service_date(text, name),
         "place": _place(text, file.get("places", [])),

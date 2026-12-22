@@ -23,6 +23,7 @@ from app.services.finding import MEAT_ELEMENTS_KEY, SEVERE_AUDIT, Finding, has_v
 from app.services.round_members import kept_by_round
 from app.services.routing import ACCEPTING_CHOICES, choices_for, claim, open_questions
 from app.services.same_visits import open_same_visits
+from app.services.several_notes import holds_several
 
 __all__ = [
     "AUTO_ACTOR_ID",
@@ -79,6 +80,8 @@ async def _eligible_but_for_the_visit(db: AsyncSession, note: Note) -> bool:
     if await kept_by_round(db, note) or await codes_edited(db, note.id, BILLED):
         return False
     if await visit_code_from_note(db, note.id) or await _level_unread(db, note):
+        return False
+    if await holds_several(db, note.practice_id, note.file_sha256):
         return False
     return (await provider_eligibility(db, provider)).eligible
 

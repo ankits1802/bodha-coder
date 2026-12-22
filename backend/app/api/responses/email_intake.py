@@ -1,7 +1,7 @@
 from typing import Literal
 
 from app.models import MESSAGE_OUTCOMES, REFUSAL_REASONS, SENDER_KINDS
-from app.services.email_intake_files import ACCEPTED, REFUSED
+from app.services.email_intake_files import ACCEPTED, HELD, REFUSED
 
 from .view import View
 
@@ -44,7 +44,7 @@ class IntakeTestView(View):
 
 
 class IntakeMessageFile(View):
-    outcome: Literal[ACCEPTED, REFUSED]
+    outcome: Literal[ACCEPTED, REFUSED, HELD]
     reason: str | None
     note_id: str | None
 

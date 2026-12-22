@@ -30,7 +30,7 @@ PULL_REASONS = (
     "bad_response",
     "foreign_link",
 )
-DOCUMENT_OUTCOMES = ("accepted", "duplicate", "refused")
+DOCUMENT_OUTCOMES = ("accepted", "duplicate", "refused", "held")
 DOCUMENT_REASONS = (
     "not_final",
     "no_attachment",

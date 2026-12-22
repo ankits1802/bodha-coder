@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.db import exclusive_job
 from app.core.security import same_digest
 from app.models import SENDER_LENGTH, IntakeAddress, IntakeMessage, IntakeSender, IntakeTest, Practice, utcnow
-from app.services.email_intake_files import ACCEPTED, FileOutcome, deliver_attachments
+from app.services.email_intake_files import ACCEPTED, HELD, REFUSED, FileOutcome, deliver_attachments
 from app.services.email_intake_retries import (
     MessageReads,
     ReadTries,
@@ -258,13 +258,10 @@ async def _deliver_files(db: AsyncSession, stores: Sources, delivery: Delivery, 
     if delivered.read_later:
         record_read_later(db, message, delivery.now, delivered.read_later)
         return True
-    accepted = any(file.outcome == ACCEPTED for file in delivered.files)
-    record = _message(
-        delivery.envelope,
-        "accepted" if accepted else "refused",
-        None if accepted else "files_refused",
-        delivery=delivery,
-    )
+    found = {file.outcome for file in delivered.files}
+    outcome = next((kind for kind in (ACCEPTED, HELD) if kind in found), "refused")
+    reason = "files_refused" if outcome == "refused" else None
+    record = _message(delivery.envelope, outcome, reason, delivery=delivery)
     db.add(_with_files(record, delivered.files))
     return False
 
@@ -308,5 +305,5 @@ def _message(
 def _with_files(record: IntakeMessage, files: Sequence[FileOutcome]) -> IntakeMessage:
     record.files = [file.as_json() for file in files]
     record.accepted_files = sum(file.outcome == ACCEPTED for file in files)
-    record.refused_files = len(files) - record.accepted_files
+    record.refused_files = sum(file.outcome == REFUSED for file in files)
     return record

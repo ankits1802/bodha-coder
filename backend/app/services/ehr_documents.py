@@ -18,6 +18,7 @@ from app.adapters.smart_backend import BadAnswer
 from app.codes.service_dates import service_date_gap
 from app.core.errors import AppError, Invalid, Unavailable
 from app.models import EhrDocument, EhrPullRun, Practice
+from app.models.upload_runs import EHR_CHANNEL
 from app.services.ehr_resources import (
     DOCX,
     HTML,
@@ -38,17 +39,29 @@ from app.services.ehr_resources import (
     reference_id,
     service_day,
 )
+from app.services.file_reads import FieldReader, SentFile
 from app.services.held_files import holder_of
 from app.services.intake_inbox import arrival_name
 from app.services.note_files import NoteFile, read_note_file
+from app.services.several_notes import reads_as_several
+from app.services.source_files import Arrival, hold_arrival
 from app.services.upload_matching import ProviderRef
-from app.services.uploads import FHIR_SOURCE, OpenBatches, UploadFile, UploadPlan, file_problem, stage_intake_upload
+from app.services.uploads import (
+    FHIR_ACTOR,
+    FHIR_SOURCE,
+    OpenBatches,
+    UploadFile,
+    UploadPlan,
+    file_problem,
+    stage_intake_upload,
+)
 
-__all__ = ["ACCEPTED", "DUPLICATE", "REFUSED", "Directory", "Refusal", "Shelf", "take_document"]
+__all__ = ["ACCEPTED", "DUPLICATE", "HELD", "REFUSED", "Directory", "Refusal", "Shelf", "take_document"]
 
 ACCEPTED = "accepted"
 DUPLICATE = "duplicate"
 REFUSED = "refused"
+HELD = "held"
 NOTE_NAME = "visit note.pdf"
 DEFAULT_CHARSET = "utf-8"
 MAX_PRACTITIONERS = 5
@@ -83,6 +96,7 @@ class Shelf:
     practice: Practice
     run: EhrPullRun
     directory: Directory
+    fields: FieldReader | None = None
     opened: OpenBatches = field(default_factory=dict)
     encounters: dict[str, Encounter | None] = field(default_factory=dict)
     practitioners: dict[str, Practitioner | None] = field(default_factory=dict)
@@ -220,11 +234,13 @@ async def _download(shelf: Shelf, attachment: Attachment) -> tuple[bytes, str]:
     return data, served if served in READABLE_TYPES else attachment.media_type
 
 
-async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
+async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str | None]:
     sha256 = hashlib.sha256(placed.file.data).hexdigest()
     held = await _held_note(shelf, sha256)
     if held is not None:
         return DUPLICATE, held
+    if await _held_to_split(shelf, placed.file, sha256):
+        return HELD, None
     try:
         async with shelf.db.begin_nested():
             result = await stage_intake_upload(
@@ -243,6 +259,19 @@ async def _stage(shelf: Shelf, placed: Placed) -> tuple[str, str]:
     if note_id is None:
         raise RuntimeError("an accepted EHR document has no note")
     return (ACCEPTED if result.accepted else DUPLICATE), note_id
+
+
+async def _held_to_split(shelf: Shelf, file: UploadFile, sha256: str) -> bool:
+    sent = SentFile(NOTE_NAME, sha256, file.data)
+    if not await reads_as_several(shelf.db, shelf.fields, shelf.practice, sent):
+        return False
+    word = file.original is not None
+    arrival = Arrival(shelf.practice, EHR_CHANNEL, file.name, file.data, FHIR_ACTOR, word=word)
+    try:
+        await hold_arrival(shelf.db, shelf.store, arrival)
+    except Invalid as error:
+        raise Refusal("file_refused") from error
+    return True
 
 
 async def _held_note(shelf: Shelf, sha256: str) -> str | None:

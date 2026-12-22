@@ -138,7 +138,7 @@ def _shared_jobs(deps: AnalysisDeps, settings: Settings) -> list[tuple[float, st
             "email intake",
             lambda: poll_email_intake_once(listing, inbound, reader, deps.fields),
         ),
-        (EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp())),
+        (EHR_INTERVAL_SECONDS, "EHR pull", lambda: poll_ehr_once(listing, OutboundHttp(), deps.fields)),
         (SWEEP_INTERVAL_SECONDS, "orphan file sweep", lambda: sweep_files_once(listing)),
         (AUDIT_CHECK_INTERVAL_SECONDS, "audit chain check", lambda: check_audit_chains_once(listing)),
         (PASSAGE_PRUNE_INTERVAL_SECONDS, "passage prune", prune_passages_once),
@@ -210,9 +210,9 @@ async def poll_email_intake_once(
         await poll_email_intake(db, store, utcnow(), inbound=inbound, reader=reader, fields=fields)
 
 
-async def poll_ehr_once(store: S3ListingStore, outbound: OutboundHttp) -> None:
+async def poll_ehr_once(store: S3ListingStore, outbound: OutboundHttp, fields: FieldReader | None) -> None:
     async with SessionFactory() as db:
-        await poll_ehr_connections(db, store, outbound, utcnow())
+        await poll_ehr_connections(db, store, outbound, utcnow(), fields=fields)
 
 
 async def sweep_files_once(store: S3ListingStore) -> None:

@@ -16,6 +16,10 @@ READ_STATUSES = ("queued", "running", "answered", "failed")
 REASONS = ("bodha", "person", "changed", "undone", "whole")
 PART_KINDS = ("note", "left_out")
 OUTCOMES = ("note", "already_uploaded", "same_visit", "not_this_provider", "outside_codes", "removed")
+WIDENED = {
+    "ehr_documents": (("accepted", "duplicate", "refused"), ("accepted", "duplicate", "refused", "held")),
+    "intake_messages": (("accepted", "refused", "test"), ("accepted", "refused", "test", "held")),
+}
 READ_UPDATES = (
     "status",
     "requested_at",
@@ -40,7 +44,10 @@ PURGE_ANCHOR = "    'DELETE FROM file_reads WHERE practice_id = $1',\n"
 PURGE_STEPS = "".join(
     f"    'DELETE FROM {table} WHERE practice_id = $1',\n" for table in (NOTES, PARTS, SPLITS, READS, FILES)
 )
-KEPT_DATA = f"SELECT count(*) FROM {FILES}"
+KEPT_DATA = (
+    f"SELECT (SELECT count(*) FROM {FILES}) + (SELECT count(*) FROM ehr_documents WHERE outcome = 'held') "
+    "+ (SELECT count(*) FROM intake_messages WHERE outcome = 'held')"
+)
 DOWNGRADE_REFUSED = "files that hold several notes are stored; 0080 is not downgraded"
 
 
@@ -260,8 +267,17 @@ def _grant() -> None:
     _run(f"GRANT UPDATE ({', '.join(READ_UPDATES)}) ON {READS} TO {RUNTIME_ROLE}")
 
 
+def _set_outcomes(table: str, values: tuple[str, ...]) -> None:
+    listed = ", ".join(f"'{value}'" for value in values)
+    name = f"ck_{table}_outcome_allowed"
+    _run(f"ALTER TABLE {table} DROP CONSTRAINT {name}")
+    _run(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK (outcome IN ({listed}))")
+
+
 def upgrade() -> None:
     _run(LOCK_TIMEOUT)
+    for table, (_, widened) in WIDENED.items():
+        _set_outcomes(table, widened)
     _create_files()
     _create_reads()
     _create_splits()
@@ -278,5 +294,7 @@ def downgrade() -> None:
         raise RuntimeError(DOWNGRADE_REFUSED)
     _run(LOCK_TIMEOUT)
     _run(purge_without_sources(_purge_definition()))
+    for table, (before, _) in WIDENED.items():
+        _set_outcomes(table, before)
     for table in (NOTES, PARTS, SPLITS, READS, FILES):
         op.drop_table(table)

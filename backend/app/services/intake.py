@@ -15,17 +15,20 @@ from app.core.calendar import zone_named
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.core.each import each_apart
-from app.core.errors import AppError, Unavailable
+from app.core.errors import AppError, Invalid, Unavailable
 from app.models import Practice
+from app.models.upload_runs import FOLDER_CHANNEL
 from app.services.audit_log import record_activity
 from app.services.file_reads import FieldReader, stored_answer
 from app.services.intake_arrivals import Arrivals, intake_batches, named_arrivals, readable_upload
 from app.services.intake_inbox import KEPT_SUFFIX, InboxGroup, move_out_of_inbox, sort_inbox
 from app.services.intake_settings import PROCESSED, REJECTED, IntakeConfig, inbox_prefix, intake_config
 from app.services.payer_matching import PayerRef, confident_payer, payer_of, payer_refs
+from app.services.several_notes import holds_several
+from app.services.source_files import Arrival, hold_arrival
 from app.services.trial_limits import trial_has_room
 from app.services.upload_matching import named_codes_text
-from app.services.uploads import OpenBatches, UploadFile, UploadPlan, create_intake_upload, file_digest
+from app.services.uploads import INTAKE_ACTOR, OpenBatches, UploadFile, UploadPlan, create_intake_upload, file_digest
 
 __all__ = ["ALREADY_UPLOADED", "accepts_intake", "poll_intake"]
 
@@ -118,6 +121,9 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
         for key in keys:
             sent = UploadFile(PurePosixPath(key).name, await store.get(key), None, None)
             file, problem = await readable_upload(sent)
+            if problem is None and await holds_several(db, run.practice.id, file_digest(file)):
+                counts += await _hold(db, store, run, key, file)
+                continue
             if problem is None:
                 ready.append((key, await _with_read_fields(db, run, file)))
                 continue
@@ -126,6 +132,20 @@ async def _ingest(db: AsyncSession, store: ListingStore, run: IntakeRun, group: 
         if ready:
             counts += await _upload_group(db, store, run, group, ready, opened=opened)
     return counts
+
+
+async def _hold(db: AsyncSession, store: ListingStore, run: IntakeRun, key: str, file: UploadFile) -> Counter[str]:
+    word = file.original is not None
+    arrival = Arrival(run.practice, FOLDER_CHANNEL, file.name, file.data, INTAKE_ACTOR, word=word)
+    try:
+        await hold_arrival(db, store, arrival)
+    except Invalid as error:
+        await db.rollback()
+        await _reject(store, run.stamp, key, file.as_sent, error.message)
+        return Counter(rejected=1)
+    await db.commit()
+    await _keep(store, run.stamp, key, file.as_sent)
+    return Counter(held=1)
 
 
 async def _upload_group(

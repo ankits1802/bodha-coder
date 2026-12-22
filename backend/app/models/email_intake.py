@@ -11,7 +11,7 @@ LOCAL_PART_LENGTH = 32
 SENDER_LENGTH = 254
 MESSAGE_KEY_LENGTH = 128
 SENDER_KINDS = ("address", "domain")
-MESSAGE_OUTCOMES = ("accepted", "refused", "test")
+MESSAGE_OUTCOMES = ("accepted", "refused", "test", "held")
 REFUSAL_REASONS = (
     "unknown_address",
     "retired_address",

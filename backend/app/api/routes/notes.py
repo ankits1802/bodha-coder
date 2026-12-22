@@ -53,7 +53,7 @@ from app.api.responses.note_actions import (
     VoidedNotes,
 )
 from app.api.responses.notes import NoteDetail
-from app.api.wiring import Icd, Mail, Sealer, Store
+from app.api.wiring import Fields, Icd, Mail, Sealer, Store
 from app.core.deps import Actor, Db, require
 from app.core.roles import (
     ADMINS,
@@ -136,9 +136,11 @@ async def replace_pdf(
     db: Db,
     store: Store,
     actor: Annotated[Actor, Depends(require(*NOTE_KEEPERS))],
+    *,
+    fields: Fields,
 ) -> dict[str, str]:
     document = NewDocument(file.filename or "document.pdf", await file.read())
-    note = await replace_document(db, store, actor, note_id, document)
+    note = await replace_document(db, store, actor, note_id, document, fields=fields)
     return {"status": note.status}
 
 

@@ -51,7 +51,7 @@ class QuotedValue(BaseModel):
 class PageAnswer(BaseModel):
     page: int
     kind: PageKind
-    note: int = Field(default=LEFT_OUT, ge=LEFT_OUT)
+    note: int = Field(ge=LEFT_OUT)
     secondNote: bool = False
     patient: QuotedValue = Field(default_factory=QuotedValue)
     birthDate: QuotedValue = Field(default_factory=QuotedValue)

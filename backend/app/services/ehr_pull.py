@@ -22,11 +22,12 @@ from app.core.config import get_settings
 from app.core.db import exclusive_job
 from app.core.deps import ACTIVE_PRACTICE_STATUSES
 from app.models import PULL_REASONS, EhrConnection, EhrDocument, EhrKey, EhrPullRun, Practice, utcnow
-from app.services.ehr_documents import ACCEPTED, DUPLICATE, Directory, Shelf, take_document
+from app.services.ehr_documents import ACCEPTED, DUPLICATE, HELD, Directory, Shelf, take_document
 from app.services.ehr_keys import EhrKeyUnavailable, current_key, ehr_ready, smart_client
 from app.services.ehr_offers import offer_again
 from app.services.ehr_resources import DocumentReference, documents_in, fhir_day, fhir_id, is_wanted
 from app.services.ehr_settings import latest_connection
+from app.services.file_reads import FieldReader
 from app.services.intake import accepts_intake
 from app.services.intake_settings import intake_config
 from app.services.practice_directory import active_places, active_providers
@@ -79,7 +80,7 @@ class Tally:
     stopped: bool = False
 
     def count(self, outcome: str) -> None:
-        if outcome == ACCEPTED:
+        if outcome in (ACCEPTED, HELD):
             self.accepted += 1
         elif outcome == DUPLICATE:
             self.duplicates += 1
@@ -109,6 +110,7 @@ class Pull:
     run: EhrPullRun
     connection: EhrConnection
     key: EhrKey
+    fields: FieldReader | None = None
 
 
 @dataclass
@@ -119,7 +121,13 @@ class Window:
 
 
 async def poll_ehr_connections(
-    db: AsyncSession, store: ObjectStore, http: OutboundHttp, now: datetime, *, seconds: float = PASS_SECONDS
+    db: AsyncSession,
+    store: ObjectStore,
+    http: OutboundHttp,
+    now: datetime,
+    *,
+    seconds: float = PASS_SECONDS,
+    fields: FieldReader | None = None,
 ) -> int:
     if now.tzinfo is None:
         raise ValueError("now needs a time zone")
@@ -132,7 +140,7 @@ async def poll_ehr_connections(
             logger.info("EHR pull pass ended after %d of %d practices; the rest go first next time", done, len(due))
             break
         try:
-            accepted += await _locked_pull(db, store, http, practice_id, now)
+            accepted += await _locked_pull(db, store, http, practice_id, now, fields=fields)
         except Exception:
             await db.rollback()
             logger.exception("EHR pull for practice %s failed", practice_id)
@@ -140,7 +148,13 @@ async def poll_ehr_connections(
 
 
 async def pull_practice(
-    db: AsyncSession, store: ObjectStore, http: OutboundHttp, practice_id: str, now: datetime
+    db: AsyncSession,
+    store: ObjectStore,
+    http: OutboundHttp,
+    practice_id: str,
+    now: datetime,
+    *,
+    fields: FieldReader | None = None,
 ) -> int:
     practice = await db.get_one(Practice, practice_id)
     connection = await latest_connection(db, practice_id)
@@ -155,7 +169,7 @@ async def pull_practice(
     run_id, tally = run.id, Tally(time.monotonic() + RUN_SECONDS)
     try:
         async with asyncio.timeout(RUN_STOP_SECONDS) as limit:
-            ending = await _pull(Pull(db, store, http, practice, run, connection, key), tally, now)
+            ending = await _pull(Pull(db, store, http, practice, run, connection, key, fields), tally, now)
     except OutboundError as error:
         await db.rollback()
         ending = Ending("failed", error.reason if error.reason in PULL_REASONS else FALLBACK_REASON)
@@ -185,10 +199,16 @@ def search_params(connection: EhrConnection, start: datetime, end: datetime) -> 
 
 
 async def _locked_pull(
-    db: AsyncSession, store: ObjectStore, http: OutboundHttp, practice_id: str, now: datetime
+    db: AsyncSession,
+    store: ObjectStore,
+    http: OutboundHttp,
+    practice_id: str,
+    now: datetime,
+    *,
+    fields: FieldReader | None = None,
 ) -> int:
     async with exclusive_job(db, f"{EHR_PULL_LOCK}:{practice_id}") as held:
-        return await pull_practice(db, store, http, practice_id, now) if held else 0
+        return await pull_practice(db, store, http, practice_id, now, fields=fields) if held else 0
 
 
 async def _pull(pull: Pull, tally: Tally, now: datetime) -> Ending:
@@ -196,7 +216,7 @@ async def _pull(pull: Pull, tally: Tally, now: datetime) -> Ending:
     client = smart_client(pull.connection, pull.key)
     async with pull.http.connect() as guarded:
         fhir = FhirClient(guarded, pull.connection.base_url, client)
-        shelf = Shelf(pull.db, pull.store, fhir, pull.practice, pull.run, directory)
+        shelf = Shelf(pull.db, pull.store, fhir, pull.practice, pull.run, directory, pull.fields)
         window = Window(pull.connection, loinc_codes_for(pull.connection.note_types))
         cursor = await _walk(shelf, window, now, tally)
         await offer_again(

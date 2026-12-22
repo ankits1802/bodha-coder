@@ -18,6 +18,7 @@ from app.core.config import BACKGROUND_MODEL_SECONDS
 from app.core.deadlines import Deadline
 from app.core.errors import AppError, Invalid, Unavailable
 from app.models import Note, Practice
+from app.models.upload_runs import EMAIL_CHANNEL
 from app.services.file_reads import ANSWERED, FieldReader, FileToRead, ReadOutcome, read_files
 from app.services.intake import ALREADY_UPLOADED
 from app.services.intake_inbox import arrival_name
@@ -27,8 +28,11 @@ from app.services.payer_matching import PayerRef, confident_payer, payer_of, pay
 from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.quoted_names import only_named
 from app.services.scanned_text import PageScanner, page_scanner, with_scanned_text
+from app.services.several_notes import names_several
+from app.services.source_files import SETTLED_STATES, Arrival, hold_arrival
 from app.services.upload_matching import CHECK_BELOW, FileMatch, ProviderRef, match_file, named_codes_text
 from app.services.uploads import (
+    INTAKE_ACTOR,
     PlannedBatch,
     UploadFile,
     UploadPlan,
@@ -40,6 +44,7 @@ from app.services.uploads import (
 
 __all__ = [
     "ACCEPTED",
+    "HELD",
     "NO_PLACE",
     "NO_PROVIDER",
     "NO_SERVICE_DATE",
@@ -52,6 +57,7 @@ __all__ = [
 ]
 
 ACCEPTED = "accepted"
+HELD = "held"
 REFUSED = "refused"
 NO_PROVIDER = "the file does not name an active provider clearly enough"
 NO_SERVICE_DATE = "the file does not show the date of service clearly enough"
@@ -97,6 +103,7 @@ class PlacedFile:
     file: UploadFile
     plan: UploadPlan | None
     reason: str | None
+    several: bool = False
 
 
 @dataclass(frozen=True)
@@ -132,7 +139,22 @@ async def deliver_attachments(
         return Delivered([], unread)
     outcomes = iter(read)
     placed = [_placed(item, next(outcomes) if item.reason is None else None, directory) for item in received]
-    return Delivered(await _stage(db, store, practice, placed))
+    held = [await _held(db, store, practice, item) for item in placed if item.several]
+    outcomes_by_file = iter(await _stage(db, store, practice, [item for item in placed if not item.several]))
+    return Delivered([held.pop(0) if item.several else next(outcomes_by_file) for item in placed])
+
+
+async def _held(db: AsyncSession, store: ObjectStore, practice: Practice, item: PlacedFile) -> FileOutcome:
+    file, sent = item.file, item.file.as_sent
+    digest = hashlib.sha256(sent).hexdigest()
+    arrival = Arrival(practice, EMAIL_CHANNEL, file.name, file.data, INTAKE_ACTOR, word=file.original is not None)
+    try:
+        source = await hold_arrival(db, store, arrival)
+    except Invalid as error:
+        return FileOutcome(digest, len(sent), REFUSED, error.message)
+    if source.state in SETTLED_STATES:
+        return FileOutcome(digest, len(sent), REFUSED, ALREADY_UPLOADED)
+    return FileOutcome(digest, len(sent), HELD)
 
 
 async def _stage(
@@ -194,6 +216,8 @@ def _placed(item: ReceivedFile, read: ReadOutcome | None, directory: Directory) 
     if read is None or read.state != ANSWERED:
         return PlacedFile(item.file, None, UNREAD_REASON)
     answer = only_named(read.answer, directory.providers, directory.places, directory.payers)
+    if names_several(answer, item.pages):
+        return PlacedFile(item.file, None, None, several=True)
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     plan, reason = plan_for(match, directory.config)
     payer = confident_payer(payer_of(answer, directory.payers))

@@ -17,13 +17,16 @@ from app.services.analysis import next_revision, request_analysis
 from app.services.audit_log import record_access
 from app.services.billed_from_note import withdraw_note_fill
 from app.services.compliance_clearance import end_clearance
+from app.services.file_reads import FieldReader, SentFile
 from app.services.held_files import holder_of, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, NoteFile, read_note_file
 from app.services.note_source import layer_text_to_store
+from app.services.several_notes import reads_as_several
 
 __all__ = ["HELD_ELSEWHERE", "NewDocument", "replace_document"]
 
 FIXED_DOCUMENT_STATUSES = ("exported", "reading", VOIDED)
+SEVERAL_FOR_ONE = "holds several notes; add it on Upload notes to split it"
 HELD_ELSEWHERE = "this PDF is already uploaded as another note"
 
 
@@ -34,14 +37,23 @@ class NewDocument:
 
 
 async def replace_document(
-    db: AsyncSession, store: ObjectStore, actor: Actor, note_id: str, document: NewDocument
+    db: AsyncSession,
+    store: ObjectStore,
+    actor: Actor,
+    note_id: str,
+    document: NewDocument,
+    *,
+    fields: FieldReader | None = None,
 ) -> Note:
-    note = await _locked_note(db, actor, note_id)
-    await _check_replaceable(db, note)
+    await _check_replaceable(db, await _locked_note(db, actor, note_id))
     until = Deadline.after(REQUEST_READING_SECONDS)
     received = await read_note_file(document.name, document.data, until=until)
-    text = await _document_text(document.name, received.pdf, until)
     sha256 = hashlib.sha256(received.pdf).hexdigest()
+    if await reads_as_several(db, fields, actor.own_practice, SentFile(document.name, sha256, received.pdf)):
+        raise Invalid(f"{document.name} {SEVERAL_FOR_ONE}")
+    note = await _locked_note(db, actor, note_id)
+    await _check_replaceable(db, note)
+    text = await _document_text(document.name, received.pdf, until)
     await _check_new_file(db, note, sha256)
     revision = await next_revision(db, NoteText, note.id)
     key = note_document_revision_key(note.practice_id, note.id, revision)
@@ -67,7 +79,10 @@ async def replace_document(
 
 async def _locked_note(db: AsyncSession, actor: Actor, note_id: str) -> Note:
     note = await db.scalar(
-        select(Note).where(Note.id == note_id, Note.practice_id == actor.practice_id).with_for_update()
+        select(Note)
+        .where(Note.id == note_id, Note.practice_id == actor.practice_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if note is None:
         raise NotFound("note not found")

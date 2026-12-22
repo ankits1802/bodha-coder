@@ -22,6 +22,8 @@ __all__ = [
     "IN_NAME",
     "NOT_FOUND",
     "ON_PAGE",
+    "SEVERAL_NOTES",
+    "UNSURE_NOTES",
     "CodeAnswer",
     "DateAnswer",
     "FieldLists",
@@ -45,7 +47,10 @@ __all__ = [
     "requested_file",
 ]
 
-FILE_FIELDS_VERSION = "2026.12.16"
+FILE_FIELDS_VERSION = "2026.12.22"
+NotesHeld = Literal["", "one", "several", "unsure"]
+SEVERAL_NOTES: NotesHeld = "several"
+UNSURE_NOTES: NotesHeld = "unsure"
 FILE_TEXT_LIMIT = 30_000
 LAST_PAGE_SHARE = 4
 Found = Literal["", "page", "name"]
@@ -96,6 +101,7 @@ class PayerAnswer(Quoted):
 
 
 class FileFieldsAnswer(BaseModel):
+    notes: NotesHeld = ""
     provider: ProviderAnswer = Field(default_factory=ProviderAnswer)
     serviceDate: DateAnswer = Field(default_factory=DateAnswer)
     place: PlaceAnswer = Field(default_factory=PlaceAnswer)

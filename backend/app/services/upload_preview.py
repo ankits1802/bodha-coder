@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
@@ -27,6 +27,7 @@ from app.services.payer_matching import PayerRef, confident_payer, payer_of, pay
 from app.services.practice_directory import active_places, active_providers, field_lists
 from app.services.same_visits import SameVisit, Visit, same_day_notes
 from app.services.scanned_text import page_scanner, with_scanned_text
+from app.services.several_notes import needs_split, settled_digests
 from app.services.trial_limits import ensure_trial_room
 from app.services.upload_matching import (
     FileMatch,
@@ -54,11 +55,18 @@ class PreviewFile:
 
 
 @dataclass(frozen=True)
+class FileRead:
+    answer: FileFieldsAnswer | None
+    texts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class PageOne:
     file: PreviewFile
     answer: FileFieldsAnswer | None
     match: FileMatch
     visit: Visit
+    needs_split: bool
 
 
 @dataclass(frozen=True)
@@ -97,8 +105,9 @@ async def preview_files(
     held = await held_digests(db, actor.practice_id, [file.sha256 for file in files], project_id=project_id)
     await db.commit()
     texts = [await readable_page_texts(file.name, file.data, until=until) for file in files]
-    answers = await _read(db, files, texts, directory, readers, practice_id=actor.practice_id)
-    pages = [_placement(file, answer, directory) for file, answer in zip(files, answers, strict=True)]
+    read = await _read(db, files, texts, directory, readers, practice_id=actor.practice_id)
+    settled = await settled_digests(db, actor.practice_id, [file.sha256 for file in files])
+    pages = [_placement(file, item, directory, settled) for file, item in zip(files, read, strict=True)]
     seen = await same_day_notes(db, actor.practice_id, [page.visit for page in pages])
     shown = _named_visits if actor.role in NOTE_READERS else _visit_flag
     previews = [
@@ -119,7 +128,7 @@ async def _read(
     readers: Readers,
     *,
     practice_id: str,
-) -> list[FileFieldsAnswer | None]:
+) -> list[FileRead]:
     scanning = readers.deadline.sooner_by(get_settings().file_read_timeout_seconds)
     scanner = page_scanner(readers.pages, deadline=scanning)
     pages = await asyncio.gather(
@@ -128,14 +137,16 @@ async def _read(
     sent = [FileToRead(file.name, file.sha256, read) for file, read in zip(files, pages, strict=True)]
     lists = field_lists(directory.providers, directory.places, directory.payers)
     read = await read_files(db, readers.fields, practice_id, sent, lists, deadline=readers.deadline)
-    return [outcome.answer for outcome in read]
+    return [FileRead(outcome.answer, texts) for outcome, texts in zip(read, pages, strict=True)]
 
 
-def _placement(file: PreviewFile, answer: FileFieldsAnswer | None, directory: Directory) -> PageOne:
+def _placement(file: PreviewFile, read: FileRead, directory: Directory, settled: Collection[str]) -> PageOne:
+    answer = read.answer
     match = match_file(answer, directory.providers, directory.places, today=directory.today)
     seen = seen_patient(answer, on=directory.today)
     visit = Visit(match.provider.value, match.service_date.value, seen.name, seen.birth_date, directory.project_id)
-    return PageOne(file, answer, match, visit)
+    several = file.sha256 not in settled and needs_split(answer, read.texts)
+    return PageOne(file, answer, match, visit, several)
 
 
 def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | None]]) -> dict[str, Any]:
@@ -161,6 +172,7 @@ def _view(page: PageOne, *, duplicate: bool, same_visits: list[dict[str, str | N
         "overall": match.confidence,
         "to_check": match.to_check,
         "place_read": match.place_read,
+        "needs_split": page.needs_split,
     }
 
 

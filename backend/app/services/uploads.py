@@ -20,11 +20,12 @@ from app.models.upload_runs import EHR_CHANNEL, EMAIL_CHANNEL, FOLDER_CHANNEL
 from app.services.analysis import request_analysis
 from app.services.audit_log import SystemActor, record_access, record_system_access
 from app.services.audit_projects import hold_project_open
-from app.services.file_reads import FileReading, SentFile, read_unread, stored_answer
+from app.services.file_reads import FileReading, SentFile, stored_answer
 from app.services.held_files import held_digests, unless_held
 from app.services.note_files import DOCX_TYPE, PDF_TYPE, REQUEST_READING_SECONDS, check_pdf, read_note_file
 from app.services.payers import INACTIVE_PAYER, is_active_payer, usual_payer
 from app.services.same_visits import Visit, visit_held
+from app.services.several_notes import read_single_notes
 from app.services.trial_limits import ensure_trial_room
 from app.services.upload_dates import due_at, service_date_problem
 from app.services.upload_matching import SeenPatient, named_codes_text, seen_patient
@@ -133,7 +134,7 @@ async def create_upload(
     until = Deadline.after(REQUEST_READING_SECONDS)
     received = [(plan, [await received_file(file, until=until) for file in files]) for plan, files in batches]
     sent = [SentFile(file.name, file_digest(file), file.data) for _, files in received for file in files]
-    await read_unread(db, reading.fields, actor.own_practice, sent, deadline=reading.deadline, until=until)
+    await read_single_notes(db, reading, actor.own_practice, sent, until=until)
     await hold_project_open(db, project_id)
     run_id = await upload_run(db, owner, run)
     uploader = Uploader(actor.practice_id, actor.zone, actor.user.id, UPLOAD_SOURCE, run_id, project_id=project_id)

@@ -50,6 +50,7 @@ class FilePreview(View):
     overall: float
     to_check: list[PlacementField]
     place_read: bool
+    needs_split: bool
     payer_id: str | None
     payer_confidence: float
     payer_confident: bool
