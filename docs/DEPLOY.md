@@ -588,7 +588,7 @@ notes uploaded while the worker is stopped wait in the queue and are read when i
      --suspended-state DynamicScalingInSuspended=false,DynamicScalingOutSuspended=false,ScheduledScalingSuspended=false
    ```
 
-   Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`,
+   Every five minutes the worker logs `chart reads reported` with the counts `sent`, `failed`, `skipped`, `given_up`,
    `waiting` and `unsent`. In CloudWatch Logs Insights on `/bodha-staging/worker`:
 
    ```
