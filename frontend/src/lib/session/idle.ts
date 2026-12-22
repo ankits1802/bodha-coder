@@ -3,6 +3,7 @@ import { otherTabs, type TabLink } from "./tabs";
 export const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"] as const;
 export const WORKING_EVENT = "bodha:working";
 export const SHARE_EVERY_MS = 10_000;
+export const HEAR_TABS_MS = 1_000;
 
 const LISTENED = [...ACTIVITY_EVENTS, WORKING_EVENT] as const;
 
@@ -26,6 +27,7 @@ export function startIdleTimer({ minutes, onIdle, target = window, now = Date.no
   let sharedAt = Number.NEGATIVE_INFINITY;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let hearing = false;
   let stopHearing: () => void = () => undefined;
 
   const stop = (): void => {
@@ -41,36 +43,48 @@ export function startIdleTimer({ minutes, onIdle, target = window, now = Date.no
     onIdle();
   };
 
-  const schedule = (): void => {
+  const overdue = (): boolean => now() - lastActivity >= limit;
+
+  const hearTabsThenFire = (): void => {
+    if (stopped || hearing) return;
+    hearing = true;
     clearTimeout(timer);
-    timer = setTimeout(fire, Math.max(0, lastActivity + limit - now()));
+    timer = setTimeout(fire, HEAR_TABS_MS);
   };
 
-  const seen = (at: number): void => {
+  const schedule = (): void => {
+    hearing = false;
+    clearTimeout(timer);
+    timer = setTimeout(hearTabsThenFire, Math.max(0, lastActivity + limit - now()));
+  };
+
+  const seenElsewhere = (at: number): void => {
     if (stopped) return;
-    if (now() - lastActivity >= limit) {
-      fire();
-      return;
-    }
     lastActivity = Math.max(lastActivity, at);
-    schedule();
+    if (overdue()) hearTabsThenFire();
+    else schedule();
   };
 
   const share = (at: number): void => {
-    if (stopped || at - sharedAt < SHARE_EVERY_MS) return;
+    if (at - sharedAt < SHARE_EVERY_MS) return;
     sharedAt = at;
     tabs.tell({ kind: "active", at });
   };
 
   function onActivity(): void {
-    const at = now();
-    seen(at);
-    share(at);
+    if (stopped) return;
+    if (overdue()) {
+      hearTabsThenFire();
+      return;
+    }
+    lastActivity = now();
+    schedule();
+    share(lastActivity);
   }
 
   for (const name of LISTENED) target.addEventListener(name, onActivity, { passive: true });
   stopHearing = tabs.hear((news) => {
-    if (news.kind === "active") seen(news.at + SHARE_EVERY_MS);
+    if (news.kind === "active") seenElsewhere(news.at + SHARE_EVERY_MS);
   });
   share(lastActivity);
   schedule();

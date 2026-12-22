@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { reportWorking, startIdleTimer } from "@/lib/session/idle";
+import { HEAR_TABS_MS, reportWorking, startIdleTimer } from "@/lib/session/idle";
 import type { TabLink, TabNews } from "@/lib/session/tabs";
 
 const MINUTE = 60_000;
@@ -35,7 +35,7 @@ describe("idle sign-out timer", () => {
     const onIdle = vi.fn();
     const stop = startIdleTimer({ minutes: 15, onIdle });
 
-    vi.advanceTimersByTime(15 * MINUTE - 1);
+    vi.advanceTimersByTime(15 * MINUTE + HEAR_TABS_MS - 1);
     expect(onIdle).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(onIdle).toHaveBeenCalledTimes(1);
@@ -50,7 +50,7 @@ describe("idle sign-out timer", () => {
     press();
     vi.advanceTimersByTime(10 * MINUTE);
     expect(onIdle).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(5 * MINUTE);
+    vi.advanceTimersByTime(5 * MINUTE + HEAR_TABS_MS);
     expect(onIdle).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -64,7 +64,7 @@ describe("idle sign-out timer", () => {
       reportWorking();
     }
     expect(onIdle).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(15 * MINUTE);
+    vi.advanceTimersByTime(15 * MINUTE + HEAR_TABS_MS);
     expect(onIdle).toHaveBeenCalledTimes(1);
     stop();
   });
@@ -76,6 +76,8 @@ describe("idle sign-out timer", () => {
 
     clock += 6 * MINUTE;
     press();
+    press();
+    vi.advanceTimersByTime(HEAR_TABS_MS);
 
     expect(onIdle).toHaveBeenCalledTimes(1);
     stop();
@@ -85,7 +87,7 @@ describe("idle sign-out timer", () => {
     const onIdle = vi.fn();
     startIdleTimer({ minutes: 5, onIdle });
 
-    vi.advanceTimersByTime(5 * MINUTE);
+    vi.advanceTimersByTime(5 * MINUTE + HEAR_TABS_MS);
     press();
     vi.advanceTimersByTime(30 * MINUTE);
 
@@ -107,7 +109,7 @@ describe("idle sign-out timer", () => {
       press(working);
     }
     expect(restingIdle).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(15 * MINUTE - 1);
+    vi.advanceTimersByTime(15 * MINUTE + HEAR_TABS_MS - 1);
     expect(workingIdle).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(workingIdle).toHaveBeenCalledTimes(1);
@@ -115,16 +117,69 @@ describe("idle sign-out timer", () => {
     for (const stop of stops) stop();
   });
 
-  it("does not let another tab's late activity extend a session that has already expired", () => {
+  it("does not let late activity in one expired tab keep another signed in", () => {
     const [lateTab, idleTab] = twoTabs();
+    const late = new EventTarget();
     let clock = 1_000_000;
-    const idle = vi.fn();
-    const stop = startIdleTimer({ minutes: 5, onIdle: idle, target: new EventTarget(), now: () => clock, tabs: idleTab });
+    const now = () => clock;
+    const lateIdle = vi.fn();
+    const otherIdle = vi.fn();
+    const stops = [
+      startIdleTimer({ minutes: 5, onIdle: lateIdle, target: late, now, tabs: lateTab }),
+      startIdleTimer({ minutes: 5, onIdle: otherIdle, target: new EventTarget(), now, tabs: idleTab }),
+    ];
 
     clock += 6 * MINUTE;
-    lateTab.tell({ kind: "active", at: clock });
+    press(late);
+    vi.advanceTimersByTime(5 * MINUTE + HEAR_TABS_MS);
 
-    expect(idle).toHaveBeenCalledTimes(1);
+    expect(lateIdle).toHaveBeenCalledTimes(1);
+    expect(otherIdle).toHaveBeenCalledTimes(1);
+    for (const stop of stops) stop();
+  });
+
+  it("keeps a tab that slept signed in when its first news is that the person is working elsewhere", () => {
+    const [workingTab, sleptTab] = twoTabs();
+    let clock = 1_000_000;
+    const onIdle = vi.fn();
+    const stop = startIdleTimer({ minutes: 15, onIdle, target: new EventTarget(), now: () => clock, tabs: sleptTab });
+
+    clock += 20 * MINUTE;
+    workingTab.tell({ kind: "active", at: clock - 2_000 });
+    vi.advanceTimersByTime(HEAR_TABS_MS);
+
+    expect(onIdle).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("hears the waiting news before an overdue timer signs out, oldest news first", () => {
+    const [workingTab, sleptTab] = twoTabs();
+    let clock = 1_000_000;
+    const onIdle = vi.fn();
+    const stop = startIdleTimer({ minutes: 15, onIdle, target: new EventTarget(), now: () => clock, tabs: sleptTab });
+
+    clock += 40 * MINUTE;
+    vi.advanceTimersByTime(15 * MINUTE);
+    workingTab.tell({ kind: "active", at: clock - 20 * MINUTE });
+    expect(onIdle).not.toHaveBeenCalled();
+    workingTab.tell({ kind: "active", at: clock - 2_000 });
+    vi.advanceTimersByTime(HEAR_TABS_MS);
+
+    expect(onIdle).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("signs out a tab that slept when the only news waiting is older than the limit", () => {
+    const [otherTab, sleptTab] = twoTabs();
+    let clock = 1_000_000;
+    const onIdle = vi.fn();
+    const stop = startIdleTimer({ minutes: 15, onIdle, target: new EventTarget(), now: () => clock, tabs: sleptTab });
+
+    clock += 40 * MINUTE;
+    otherTab.tell({ kind: "active", at: clock - 20 * MINUTE });
+    vi.advanceTimersByTime(HEAR_TABS_MS);
+
+    expect(onIdle).toHaveBeenCalledTimes(1);
     stop();
   });
 
