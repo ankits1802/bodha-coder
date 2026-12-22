@@ -39,6 +39,7 @@ class Transcription:
     inputs: ReviewInputs
     text: str | None = None
     calls: tuple[Call, ...] = ()
+    pages_not_read: tuple[int, ...] = ()
 
 
 async def transcribed(client: ModelClient, inputs: ReviewInputs) -> Transcription:
@@ -51,11 +52,12 @@ async def transcribed(client: ModelClient, inputs: ReviewInputs) -> Transcriptio
     groups = [pages[start : start + PAGES_PER_TRANSCRIPTION] for start in range(0, len(pages), PAGES_PER_TRANSCRIPTION)]
     answers = await _all_or_none([_transcribe(client, inputs, group, slots) for group in groups or [()]])
     calls = tuple(call for _, asked in answers for call in asked)
+    missed = tuple(page for group, (text, _) in zip(groups, answers, strict=False) if text is None for page in group)
     transcript = "\n".join(text for text, _ in answers if text)
     if not transcript:
-        return Transcription(replace(inputs, pdf_layer=None), None, calls)
+        return Transcription(replace(inputs, pdf_layer=None), None, calls, missed)
     kept = with_transcribed_pages(inputs.pdf_layer, transcript) if inputs.pdf_layer is not None else transcript
-    return Transcription(replace(inputs, note_text=kept, pdf_layer=None), kept, calls)
+    return Transcription(replace(inputs, note_text=kept, pdf_layer=None), kept, calls, missed)
 
 
 async def _all_or_none[T](reads: Sequence[Coroutine[Any, Any, T]]) -> list[T]:

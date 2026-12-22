@@ -320,6 +320,8 @@ async def _store_outcome(
     analysis.status, analysis.finished_at = SUCCEEDED, utcnow()
     analysis.report = outcome.report.model_dump(mode="json")
     analysis.context = {**analysis.context, "failed_sections": sorted(outcome.failed_sections)}
+    if outcome.pages_not_read:
+        analysis.context = {**analysis.context, "pages_not_read": list(outcome.pages_not_read)}
     note.current_analysis_id = analysis.id
 
 

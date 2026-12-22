@@ -58,6 +58,7 @@ async def review_note(client: ModelClient, inputs: ReviewInputs) -> ReviewOutcom
         replies=tuple(reply for _, reply in calls),
         failed_sections=_failed_sections(parts, valid),
         requests=tuple(request for request, _ in calls),
+        pages_not_read=transcription.pages_not_read,
     )
 
 
