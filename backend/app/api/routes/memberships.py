@@ -8,10 +8,11 @@ from fastapi import APIRouter, Depends, Response
 from app.api.bodies import NewPracticeBody, SwitchPracticeBody
 from app.api.responses.auth import InvitationList, MfaChallenge, SignedIn
 from app.api.responses.base import ExactRoute
-from app.api.wiring import RefreshCookie, sign_in_body
+from app.api.wiring import DriveAuth, RefreshCookie, sign_in_body
 from app.core.deps import Actor, Db, session_actor
 from app.core.realms import CurrentSite
 from app.services import memberships, practice_switch, signup
+from app.services.drive_connections import end_drive_of
 
 router = APIRouter(prefix="/auth", tags=["account"], route_class=ExactRoute)
 Me = Annotated[Actor, Depends(session_actor)]
@@ -63,5 +64,7 @@ async def decline(practice_id: str, db: Db, actor: Me) -> None:
 
 
 @router.post("/practices/{practice_id}/leave", status_code=204)
-async def leave(practice_id: str, db: Db, actor: Me) -> None:
+async def leave(practice_id: str, db: Db, actor: Me, authorizer: DriveAuth) -> None:
+    user_id = actor.user.id
     await memberships.leave_practice(db, actor.user, practice_id, client=actor.client)
+    await end_drive_of(db, authorizer, practice_id, user_id)

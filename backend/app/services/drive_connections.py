@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from sqlalchemy import Select, Update, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.google_drive_auth import DriveAccount, DriveAuthorizer, DriveGrant, DriveGrantRevoked
+from app.adapters.google_drive_auth import (
+    DriveAccount,
+    DriveAuthorizer,
+    DriveAuthUnavailable,
+    DriveGrant,
+    DriveGrantRevoked,
+)
 from app.core.config import GooglePicker, get_settings
 from app.core.db import hold_transaction_lock
 from app.core.deps import Actor
@@ -13,7 +20,7 @@ from app.core.errors import DriveAccountInUse, DriveConsentAgain, DriveNotConnec
 from app.core.secret_box import SecretBox
 from app.models import ACCESS_DETAIL_LENGTH, utcnow
 from app.models.drive import DISCONNECTED, DRIVE_SCOPE_LENGTH, REFUSED, REPLACED, DriveConnection
-from app.services.audit_log import record_access
+from app.services.audit_log import SystemActor, record_access, record_system_access
 
 __all__ = [
     "DRIVE_CONNECTED",
@@ -25,10 +32,13 @@ __all__ = [
     "disconnect_drive",
     "drive_box",
     "drive_status",
+    "end_drive_of",
     "lasting_picker",
     "mint_access",
 ]
 
+logger = logging.getLogger("bodha.drive")
+DRIVE_ACTOR = SystemActor("bodha-drive", "Bodha")
 DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 DRIVE_CONNECTED = "connected Google Drive"
 DRIVE_DISCONNECTED = "disconnected Google Drive"
@@ -80,10 +90,7 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
             raise DriveAccountInUse(ACCOUNT_IN_USE)
         await authorizer.revoke(grant.access_token)
         raise DriveConsentAgain(CONSENT_AGAIN)
-    current = await _live(db, actor)
-    if current is not None:
-        _end(current, REPLACED)
-        await db.flush()
+    unused = await _replaced(db, box, await _live(db, actor), account)
     connection = DriveConnection(
         practice_id=actor.practice_id,
         user_id=actor.user.id,
@@ -96,6 +103,8 @@ async def connect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuthori
     db.add(connection)
     record_access(db, actor, DRIVE_CONNECTED, detail=account.email[:ACCESS_DETAIL_LENGTH])
     await db.commit()
+    if unused is not None:
+        await _revoke_quietly(authorizer, unused)
     return _view(connection)
 
 
@@ -135,6 +144,42 @@ async def disconnect_drive(db: AsyncSession, actor: Actor, authorizer: DriveAuth
     return _view(None)
 
 
+async def end_drive_of(db: AsyncSession, authorizer: DriveAuthorizer, practice_id: str, user_id: str) -> None:
+    await hold_transaction_lock(db, LOCK_PREFIX + user_id)
+    connection = await _live_of(db, practice_id, user_id)
+    if connection is None or connection.sealed_refresh_token is None:
+        await db.rollback()
+        return
+    token = _opened(drive_box(), connection.sealed_refresh_token)
+    shared = await _subject_live(db, connection.google_subject, besides=connection.id)
+    _end(connection, DISCONNECTED)
+    detail = connection.google_email[:ACCESS_DETAIL_LENGTH]
+    record_system_access(db, DRIVE_ACTOR, practice_id, DRIVE_DISCONNECTED, detail=detail)
+    await db.commit()
+    if token is not None and not shared:
+        await _revoke_quietly(authorizer, token)
+
+
+async def _replaced(
+    db: AsyncSession, box: SecretBox, current: DriveConnection | None, account: DriveAccount
+) -> str | None:
+    if current is None or current.sealed_refresh_token is None:
+        return None
+    token = _opened(box, current.sealed_refresh_token)
+    kept = current.google_subject == account.subject
+    kept = kept or await _subject_live(db, current.google_subject, besides=current.id)
+    _end(current, REPLACED)
+    await db.flush()
+    return None if kept else token
+
+
+async def _revoke_quietly(authorizer: DriveAuthorizer, token: str) -> None:
+    try:
+        await authorizer.revoke(token)
+    except DriveAuthUnavailable as error:
+        logger.warning("a Google Drive grant no longer used was not ended at Google (%s)", type(error).__name__)
+
+
 def _ready(authorizer: DriveAuthorizer) -> SecretBox:
     box = drive_box()
     if not authorizer.enabled or not box.ready:
@@ -160,10 +205,13 @@ def _live_query() -> Select[tuple[DriveConnection]]:
 
 
 async def _live(db: AsyncSession, actor: Actor) -> DriveConnection | None:
-    query = _live_query().where(
-        DriveConnection.practice_id == actor.practice_id, DriveConnection.user_id == actor.user.id
+    return await _live_of(db, actor.practice_id, actor.user.id)
+
+
+async def _live_of(db: AsyncSession, practice_id: str, user_id: str) -> DriveConnection | None:
+    return await db.scalar(
+        _live_query().where(DriveConnection.practice_id == practice_id, DriveConnection.user_id == user_id)
     )
-    return await db.scalar(query)
 
 
 async def _sealed_token(

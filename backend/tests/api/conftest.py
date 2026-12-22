@@ -21,6 +21,7 @@ from app.main import app
 from app.models import Base
 from tests.api.email_intake_helpers import DOMAIN
 from tests.builders import ADMIN_SITE, Harness, maintenance
+from tests.drive_fakes import FakeDriveAuth
 from tests.ehr_fakes import FakeEhr
 from tests.fake_file_link import FakeFileLink
 from tests.fakes import (
@@ -79,6 +80,7 @@ async def harness(icd_catalog) -> AsyncIterator[Harness]:
     app.state.billing_providers = billing
     dns, link, metadata = FakeTxtResolver(), FakeFileLink(), FakeMetadataSource()
     app.state.txt_resolver, app.state.file_link, app.state.metadata_source = dns, link, metadata
+    app.state.drive_auth = FakeDriveAuth()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://app.test") as client:
         yield Harness(client, store, messenger, providers, billing, image_model, dns, link, metadata)
 

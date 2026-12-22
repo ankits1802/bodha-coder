@@ -7,10 +7,11 @@ from fastapi import APIRouter, Depends
 from app.api.bodies import InviteBody, MemberBody
 from app.api.responses.base import Created, ExactRoute
 from app.api.responses.team import TeamList
-from app.api.wiring import Mail
+from app.api.wiring import DriveAuth, Mail
 from app.core.deps import Actor, Db, require
 from app.core.roles import ADMINS
 from app.services import team
+from app.services.drive_connections import end_drive_of
 
 router = APIRouter(prefix="/team", tags=["team"], route_class=ExactRoute)
 Admin = Annotated[Actor, Depends(require(*ADMINS))]
@@ -54,8 +55,10 @@ async def update(user_id: str, body: MemberBody, db: Db, actor: Admin) -> None:
 
 
 @router.delete("/{user_id}", status_code=204)
-async def remove(user_id: str, db: Db, actor: Admin) -> None:
+async def remove(user_id: str, db: Db, actor: Admin, authorizer: DriveAuth) -> None:
+    practice_id = actor.practice_id
     await team.remove_member(db, actor, user_id)
+    await end_drive_of(db, authorizer, practice_id, user_id)
 
 
 @router.post("/{user_id}/reset-mfa", status_code=204)

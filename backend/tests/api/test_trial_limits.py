@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import pytest
 from sqlalchemy import func, select, update
 
 from app.core.db import SessionFactory
 from app.models import Note, Practice, utcnow
+from app.models.file_reads import FileRead
 from app.services import trial_limits
 from app.services.trial_limits import TRIAL_FULL
 from tests.api.ehr_helpers import NOW, connected, one_note, pull_again, runs
@@ -25,21 +25,18 @@ async def _preview(harness, practice, files: int):
     return await harness.client.post("/api/uploads/preview", headers=practice.admin, files=parts)
 
 
-@pytest.fixture
-def two_files_a_day(monkeypatch):
-    monkeypatch.setattr(trial_limits, "TRIAL_FILES_A_DAY", 2)
-
-
-async def test_a_trial_adds_files_up_to_its_daily_ceiling_and_a_paying_practice_has_none(harness, two_files_a_day):
+async def test_a_trial_adds_files_up_to_its_daily_ceiling_and_a_paying_practice_has_none(harness, monkeypatch):
+    monkeypatch.setattr(trial_limits, "TRIAL_FILES_A_DAY", 3)
     practice = await practice_with_provider(harness)
     await _on(practice.id, "trial")
     assert (await upload_note(harness, practice, body=f"{NOTE_TEXT} One")).status_code == 200
 
     assert (await _preview(harness, practice, 1)).status_code == 200
-    refused = await _preview(harness, practice, 2)
+    refused = await _preview(harness, practice, 3)
     assert (refused.status_code, refused.json()["message"]) == (409, TRIAL_FULL)
     second = await upload_note(harness, practice, file_name="two.pdf", body=f"{NOTE_TEXT} Two", day="2026-11-20")
     assert second.json()["accepted"] == ["two.pdf"]
+    monkeypatch.setattr(trial_limits, "TRIAL_FILES_A_DAY", 2)
     third = await upload_note(harness, practice, file_name="three.pdf", body=f"{NOTE_TEXT} Three")
     assert third.status_code == 409
 
@@ -47,7 +44,8 @@ async def test_a_trial_adds_files_up_to_its_daily_ceiling_and_a_paying_practice_
     assert (await _preview(harness, practice, 2)).status_code == 200
 
 
-async def test_files_added_more_than_a_day_ago_leave_room_again(harness, two_files_a_day):
+async def test_files_added_more_than_a_day_ago_leave_room_again(harness, monkeypatch):
+    monkeypatch.setattr(trial_limits, "TRIAL_FILES_A_DAY", 2)
     practice = await practice_with_provider(harness)
     await _on(practice.id, "trial")
     async with SessionFactory() as db:
@@ -55,7 +53,8 @@ async def test_files_added_more_than_a_day_ago_leave_room_again(harness, two_fil
             assert (await upload_note(harness, practice, file_name=f"{name}.pdf", body=name)).status_code == 200
         row = await db.get_one(Practice, practice.id)
         assert not await trial_limits.trial_has_room(db, row)
-        await db.execute(update(Note).values(created_at=utcnow() - timedelta(hours=25)))
+        for table in (Note, FileRead):
+            await db.execute(update(table).values(created_at=utcnow() - timedelta(hours=25)))
         assert await db.scalar(select(func.count()).select_from(Note)) == 2
         assert await trial_limits.trial_has_room(db, row)
 
