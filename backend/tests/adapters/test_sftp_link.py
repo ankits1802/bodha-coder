@@ -1,3 +1,4 @@
+import io
 import stat
 import threading
 from collections.abc import Iterator
@@ -110,6 +111,15 @@ class _Client:
     def open(self, path: str, mode: str) -> _Handle:
         return _Handle(self.server["files"][path], self.transport.closed)
 
+    def putfo(self, source: io.BytesIO, path: str, *, file_size: int, confirm: bool) -> None:
+        self.server["files"][path] = source.read()
+
+    def stat(self, path: str) -> SimpleNamespace:
+        size = self.server["stored_size"]
+        if size is None:
+            raise FileNotFoundError(path)
+        return SimpleNamespace(st_size=size)
+
     def listdir_iter(self, folder: str) -> Iterator[SimpleNamespace]:
         for name in self.server["names"]:
             yield SimpleNamespace(filename=name, st_size=7, st_mtime=0, st_mode=stat.S_IFREG)
@@ -157,3 +167,16 @@ async def test_a_response_folder_listing_more_files_than_the_cap_is_refused(serv
     with pytest.raises(LinkRefused, match=f"more than {MAX_LISTED} files"):
         async with ParamikoLink(timeout_seconds=5).inbox(TARGET, "/inbound") as inbox:
             await inbox.listing()
+
+
+async def test_a_claim_file_that_arrives_short_is_refused(server):
+    server["stored_size"] = 3
+    with pytest.raises(LinkRefused, match="arrived incomplete"):
+        await ParamikoLink(timeout_seconds=5).upload(TARGET, "/outbound", "claims.txt", b"ISA*00*")
+
+
+@pytest.mark.parametrize("stored_size", [7, None])
+async def test_a_whole_file_or_one_already_taken_away_counts_as_delivered(server, stored_size):
+    server["stored_size"] = stored_size
+    await ParamikoLink(timeout_seconds=5).upload(TARGET, "/outbound", "claims.txt", b"ISA*00*")
+    assert server["files"]["/outbound/claims.txt"] == b"ISA*00*"

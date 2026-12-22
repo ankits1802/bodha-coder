@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from app.models import ClaimAck, ClaimDelivery, ClaimSubmission, ClaimSubmissionItem
-from app.services.claim_status import state_of
+from app.services.claim_status import may_send, state_of
 
 NOW = datetime(2026, 12, 17, 15, 0, tzinfo=UTC)
 SUBMISSION = ClaimSubmission(id="submission-1", created_at=NOW - timedelta(hours=1))
@@ -41,3 +41,13 @@ def test_a_failed_delivery_the_clearinghouse_answered_for_follows_the_answer():
     assert state_of(ITEM, SUBMISSION, TIMED_OUT, [_ack("file", "pending", 30)], NOW).status == "sent"
     rejected = state_of(ITEM, SUBMISSION, TIMED_OUT, [_ack("file", "rejected", 30)], NOW)
     assert (rejected.status, rejected.resendable) == ("rejected", True)
+
+
+def test_a_file_with_no_delivery_row_is_not_confirmed_and_goes_again_only_when_chosen_by_name():
+    unknown = state_of(ITEM, SUBMISSION, None, [], NOW)
+    assert [reason["text"] for reason in unknown.reasons] == [
+        "delivery not confirmed; check with the clearinghouse before sending this claim again"
+    ]
+    assert (may_send(unknown, named=False), may_send(unknown, named=True)) == (False, True)
+    refused = state_of(ITEM, SUBMISSION, TIMED_OUT, [], NOW)
+    assert (may_send(refused, named=False), may_send(None, named=False)) == (True, True)

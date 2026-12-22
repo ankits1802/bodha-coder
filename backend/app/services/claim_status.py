@@ -21,12 +21,17 @@ __all__ = [
     "is_open",
     "latest_deliveries",
     "latest_items",
+    "may_send",
     "state_of",
 ]
 
 SENDING, SENT, ACCEPTED, REJECTED, FAILED = "sending", "sent", "accepted", "rejected", "failed"
 RESENDABLE = (REJECTED, FAILED)
 STALE_SENDING = timedelta(minutes=10)
+NOT_CONFIRMED = {
+    "code": "delivery",
+    "text": "delivery not confirmed; check with the clearinghouse before sending this claim again",
+}
 NOT_DELIVERED = {"code": "delivery", "text": "the file was not delivered to the clearinghouse"}
 
 
@@ -40,6 +45,10 @@ class ClaimState:
     @property
     def resendable(self) -> bool:
         return self.status in RESENDABLE
+
+    @property
+    def unconfirmed(self) -> bool:
+        return NOT_CONFIRMED in self.reasons
 
     def as_json(self) -> dict[str, Any]:
         return {"status": self.status, "at": self.at.isoformat(), "reasons": list(self.reasons)}
@@ -87,6 +96,10 @@ def is_open(state: ClaimState | None) -> bool:
     return state is None or state.resendable
 
 
+def may_send(state: ClaimState | None, *, named: bool) -> bool:
+    return is_open(state) and (named or state is None or not state.unconfirmed)
+
+
 def state_of(
     item: ClaimSubmissionItem,
     submission: ClaimSubmission,
@@ -113,7 +126,7 @@ def _undelivered(submission: ClaimSubmission, delivery: ClaimDelivery | None, no
         return ClaimState(FAILED, delivery.created_at, submission.id, (reason,))
     stale = submission.created_at < now - STALE_SENDING
     return ClaimState(
-        FAILED if stale else SENDING, submission.created_at, submission.id, (NOT_DELIVERED,) if stale else ()
+        FAILED if stale else SENDING, submission.created_at, submission.id, (NOT_CONFIRMED,) if stale else ()
     )
 
 

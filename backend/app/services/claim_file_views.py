@@ -10,8 +10,8 @@ from app.core.deps import Actor
 from app.core.plurals import listed_range
 from app.models import ClaimAck, ClaimDelivery, ClaimSubmission
 from app.services.audit_log import record_access
+from app.services.claim_delivery import claim_file_name
 from app.services.claim_status import SENDING, latest_deliveries
-from app.services.claim_submissions import claim_file_name
 from app.services.worklists import count_of
 
 __all__ = ["SUBMISSION_PAGE", "submission_page"]
