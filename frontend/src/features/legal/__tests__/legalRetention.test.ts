@@ -50,4 +50,8 @@ describe("retention statements", () => {
     expect(security).toContain("Application logs are kept in Amazon CloudWatch for 7 years");
     expect(security).toContain("AWS CloudTrail");
   });
+
+  it("states the sign-out times the service keeps", () => {
+    expect([SERVICE_FACTS.sessionDays, SERVICE_FACTS.sessionIdleDays, SERVICE_FACTS.shortestIdleMinutes]).toEqual([30, 7, 15]);
+  });
 });

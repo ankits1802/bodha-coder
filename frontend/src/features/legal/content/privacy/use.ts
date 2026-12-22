@@ -40,7 +40,7 @@ export const PRIVACY_USE = [
       caption: "Cookies and browser storage we use",
       columns: ["Name", "Purpose", "How long"],
       rows: [
-        ["bodha_refresh", "Keeps you signed in on this device. Sent only to the sign-in service of the Service.", `Up to ${SERVICE_FACTS.refreshDays} days; ends after ${SERVICE_FACTS.sessionIdleMinutes} minutes without use or when you sign out`],
+        ["bodha_refresh", "Keeps you signed in on this device. Sent only to the sign-in service of the Service.", `Up to ${SERVICE_FACTS.sessionDays} days; ends when you sign out, or after ${SERVICE_FACTS.sessionIdleDays} days without use or the shorter time your practice chooses`],
         ["bodha_oidc", "Protects sign-in with Google, Microsoft or Yahoo against forgery.", `${SERVICE_FACTS.oidcCookieMinutes} minutes`],
         ["bodha_signup", "Holds the identity a sign-in service returned while you finish creating a practice.", `${SERVICE_FACTS.signupCookieMinutes} minutes`],
         ["Browser local storage", "Remembers interface preferences, such as a collapsed sidebar and your last queue filters. Holds identifiers and choices only, never search text or patient details.", "Until you clear it"],

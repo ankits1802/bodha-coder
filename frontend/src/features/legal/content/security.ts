@@ -40,8 +40,8 @@ export const SECURITY: LegalDocumentData = {
       bullets(
         "Each practice’s data is kept separate: every request is checked against the practice of the person making it, and every action against the roles allowed to take it.",
         "Two-step verification with an authenticator app is on by default for administrators and compliance staff, and practices can require it for any role.",
-        `People are signed out automatically after ${facts.signOutMinutes} minutes of inactivity, as the practice chooses.`,
-        `Access tokens last ${facts.accessTokenMinutes} minutes and are held only in memory. Session tokens are stored hashed, replaced on every use and expire after ${facts.sessionIdleMinutes} minutes without use.`,
+        `People are signed out automatically after ${facts.sessionIdleDays} days of inactivity, or sooner if the practice chooses: as little as ${facts.shortestIdleMinutes} minutes.`,
+        `Access tokens last ${facts.accessTokenMinutes} minutes and are held only in memory. Session tokens are stored hashed, replaced on every renewal, and end after ${facts.sessionIdleDays} days without use and after ${facts.sessionDays} days in any case.`,
         "Blocking a person, changing their role or resetting their password ends their sessions at once. Anyone can review their signed-in devices and sign them out.",
         "Sign-in, password reset, sign-up and one-time code attempts are rate limited.",
         "Sign-in with Google, Microsoft or Yahoo uses OpenID Connect with PKCE, and accepts only verified email addresses.",

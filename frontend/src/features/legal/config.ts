@@ -49,9 +49,9 @@ export const SERVICE_FACTS = {
   logYears: 7,
   documentLinkSeconds: 60,
   accessTokenMinutes: 15,
-  refreshDays: 7,
-  sessionIdleMinutes: 30,
-  signOutMinutes: "5 to 30",
+  sessionDays: 30,
+  sessionIdleDays: 7,
+  shortestIdleMinutes: 15,
   oidcCookieMinutes: 10,
   signupCookieMinutes: 30,
 } as const;
