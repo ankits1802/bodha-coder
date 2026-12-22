@@ -171,6 +171,7 @@ from app.models.single_sign_on import (
     SsoConnection,
     SsoVersion,
 )
+from app.models.source_files import SourceFile, SourceNote, SourcePart, SourceRead, SourceSplit
 from app.models.tables import (
     ACCESS_LOG_MAX_YEARS,
     ACCESS_LOG_MIN_YEARS,
@@ -369,6 +370,11 @@ __all__ = [
     "SignatureAdoption",
     "SigningEvent",
     "SsoAssertion",
+    "SourceFile",
+    "SourceNote",
+    "SourcePart",
+    "SourceRead",
+    "SourceSplit",
     "SsoConnection",
     "SsoVersion",
     "Subscription",
