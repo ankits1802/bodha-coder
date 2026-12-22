@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.billing_contract import (
@@ -21,10 +21,12 @@ from app.adapters.billing_contract import (
 )
 from app.adapters.paypal_billing import CAPTURE_EVENTS, PAYPAL, TOKEN_DELETED
 from app.core.calendar import month_of, zone_named
+from app.core.config import get_settings
 from app.core.db import exclusive_job
 from app.models import (
     PAYPAL_DETAIL_LENGTH,
     ChartUsage,
+    Organization,
     PayPalCharge,
     PayPalChargeAttempt,
     PayPalChargeItem,
@@ -36,6 +38,7 @@ from app.services.organization_billing import ORGANIZATION_ZONE, combined_practi
 from app.services.paypal_vault import next_period_end
 from app.services.plan_limits import LIVE_STATUSES
 from app.services.subscription_events import apply_subscription, first_delivery
+from app.services.subscription_state import keep_open_until
 
 __all__ = [
     "CHARGE_LOCK",
@@ -93,13 +96,38 @@ async def _settle(db: AsyncSession, provider: VaultBilling, row: Subscription, n
         return 1
     if FAILING in outcomes and row.status != "past_due":
         await _apply(db, row, practices, period_end=row.current_period_end, status="active", payment=PAYMENT_FAILED)
+    elif row.status != "past_due":
+        await _hold_open(db, row)
     return 0
+
+
+async def _hold_open(db: AsyncSession, row: Subscription) -> None:
+    if row.current_period_end is None:
+        return
+    until = row.current_period_end + timedelta(days=get_settings().billing_grace_days)
+    if row.organization_id is None:
+        practice = await db.get_one(Practice, row.practice_id, with_for_update=True)
+        keep_open_until(practice, until.astimezone(zone_named(practice.time_zone)).date())
+        return
+    organization = await db.get_one(Organization, row.organization_id, with_for_update=True)
+    day = until.astimezone(ORGANIZATION_ZONE).date()
+    if organization.renews_on is not None:
+        organization.renews_on = max(organization.renews_on, day)
+    for practice in await combined_practices(db, row.organization_id, lock=True):
+        keep_open_until(practice, until.astimezone(zone_named(practice.time_zone)).date())
 
 
 async def _paying(db: AsyncSession, row: Subscription) -> list[Practice]:
     if row.organization_id is not None:
-        return await combined_practices(db, row.organization_id)
+        combined = await combined_practices(db, row.organization_id)
+        return [*combined, *await _left_with_charts(db, row, {practice.id for practice in combined})]
     return [await db.get_one(Practice, row.practice_id)]
+
+
+async def _left_with_charts(db: AsyncSession, row: Subscription, combined: set[str]) -> list[Practice]:
+    unbilled = select(ChartUsage.practice_id).where(*_unbilled(row))
+    query = select(Practice).where(Practice.id.in_(unbilled), Practice.id.not_in(combined))
+    return list((await db.scalars(query.order_by(Practice.id))).all())
 
 
 async def _charge_practice(
@@ -136,7 +164,7 @@ async def _open_charge(db: AsyncSession, row: Subscription, practice: Practice) 
     )
     if found is not None:
         return found
-    usages = await _unbilled(db, practice.id, period_end)
+    usages = await _unbilled_charts(db, row, practice.id)
     if not usages:
         return None
     charge = PayPalCharge(
@@ -153,17 +181,20 @@ async def _open_charge(db: AsyncSession, row: Subscription, practice: Practice) 
     return charge
 
 
-async def _unbilled(db: AsyncSession, practice_id: str, period_end: datetime | None) -> list[ChartUsage]:
-    if period_end is None:
-        return []
-    billed = select(PayPalChargeItem.usage_id)
-    query = select(ChartUsage).where(
-        ChartUsage.practice_id == practice_id,
+def _unbilled(row: Subscription) -> tuple[ColumnElement[bool], ...]:
+    return (
+        ChartUsage.organization_id == row.organization_id
+        if row.organization_id is not None
+        else ChartUsage.organization_id.is_(None),
         ChartUsage.processor == PAYPAL,
-        ChartUsage.read_at < period_end,
+        ChartUsage.read_at < row.current_period_end,
         ChartUsage.rate_cents > 0,
-        ChartUsage.id.not_in(billed),
+        ChartUsage.id.not_in(select(PayPalChargeItem.usage_id)),
     )
+
+
+async def _unbilled_charts(db: AsyncSession, row: Subscription, practice_id: str) -> list[ChartUsage]:
+    query = select(ChartUsage).where(ChartUsage.practice_id == practice_id, *_unbilled(row))
     return list((await db.scalars(query.order_by(ChartUsage.read_at, ChartUsage.id))).all())
 
 

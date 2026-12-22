@@ -8,9 +8,12 @@ from sqlalchemy import func, select, update
 from app.adapters.billing_contract import CHARGE_DECLINED
 from app.adapters.paypal_billing import PAYPAL
 from app.core.db import SessionFactory, exclusive_job
-from app.models import ChartUsage, PayPalCharge, PayPalChargeItem, Subscription, utcnow
+from app.models import ChartUsage, PayPalCharge, PayPalChargeItem, Practice, Subscription, utcnow
 from app.services.chart_usage import report_chart_reads
 from app.services.paypal_charges import CHARGE_LOCK, charge_due_periods
+from app.services.subscription_events import apply_subscription
+from tests.api.billing_helpers import stripe_state
+from tests.api.organization_helpers import combine, organization_of_two
 from tests.builders import kept_on_coding, maintenance, practice_with_provider, read_next_note, upload_note
 from tests.fakes import NOTE_TEXT, FakeVaultBilling
 from tests.timing import promptly
@@ -175,8 +178,14 @@ async def test_a_declined_charge_is_retried_a_day_later_and_makes_the_subscripti
     ended = await _end_period_now()
     now = utcnow()
 
+    async with SessionFactory() as db:
+        await db.execute(update(Practice).where(Practice.id == practice.id).values(renews_on=ended.date()))
+        await db.commit()
+    open_until = (ended + timedelta(days=7)).astimezone(PRACTICE_ZONE).date()
     for days in (0, 0, 2, 4):
         assert await _charge(harness, now + timedelta(days=days)) == 0
+        async with SessionFactory() as db:
+            assert (await db.get_one(Practice, practice.id)).renews_on >= open_until
     assert len(fake.charges) == 3
     assert [charge.request_id[-2:] for charge in fake.charges] == ["-1", "-2", "-3"]
     assert (await _subscription(practice.id)).status == "past_due"
@@ -246,3 +255,26 @@ async def test_a_paypal_webhook_needs_a_valid_signature_and_a_removed_account_en
         "/api/billing-webhooks/paypal", content=json.dumps(event), headers={"x-test-signature": "valid"}
     )
     assert (removed.status_code, (await _subscription(practice.id)).status) == (204, "canceled")
+
+
+async def test_an_organization_pays_for_the_charts_a_practice_read_under_it_after_the_practice_leaves(
+    harness, icd_catalog
+):
+    fake = _paypal(harness)
+    group = await organization_of_two(harness)
+    await combine(harness, group, group.riverbend.id)
+    state = stripe_state(None, organization_id=group.id, subscription_id=TOKEN)
+    async with SessionFactory() as db:
+        await apply_subscription(db, PAYPAL, state, payment=None, now=utcnow())
+        await db.commit()
+    await _read(harness, group.riverbend, icd_catalog)
+    await combine(harness, group, group.riverbend.id, combined=False)
+    ended = await _end_period_now()
+
+    async with SessionFactory() as db:
+        own = stripe_state(group.riverbend.id, subscription_id="token-own", current_period_end=ended)
+        await apply_subscription(db, PAYPAL, own, payment=None, now=ended - timedelta(days=1))
+        await db.commit()
+    assert await _charge(harness, ended + timedelta(seconds=1)) == 2
+
+    assert [(charge.payment_token, charge.amount_cents) for charge in fake.charges] == [(TOKEN, 50)]
