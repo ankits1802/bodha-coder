@@ -1097,6 +1097,15 @@ period it kept is not billed to its organization unless HQ sets that day. Such a
 organization whose subscription is live, is not combined, renews today or later and has no live subscription of
 its own.
 
+## Migrations 0072 and 0073: message destinations and session tokens
+
+0072 adds `provider_messages.sent_to` and `retired_at`
+([0157](decisions/0157-provider-contact-changes-and-who-sees-what.md)); 0073 adds `sessions.previous_hash`, with an
+index, and `rotated_at` ([0156](decisions/0156-sign-in-that-does-not-strand-people.md)). All four are nullable, nothing
+is filled in and no grant changes, so the release before them keeps working. Sessions begun before the release go on;
+the token a session held before its first renewal on the new release is the first one the 60 seconds apply to. Each
+downgrade drops its columns.
+
 ## Load the synthetic gold set and report its accuracy
 
 The gold set (`tools/gold_set/`, [0049](decisions/0049-synthetic-gold-set.md)) goes into one practice
