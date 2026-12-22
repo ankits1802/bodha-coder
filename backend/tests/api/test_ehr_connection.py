@@ -238,3 +238,15 @@ async def test_only_admins_manage_the_connection_and_anyone_reads_the_public_key
         )
         assert response.status_code == 403, (method, path)
     assert (await _jwks(harness, jwks_url)).status_code == 200
+
+
+async def test_a_practice_saves_its_connection_twenty_times_an_hour_at_most(harness, ehr):
+    practice = await connected(harness)
+    for _ in range(19):
+        assert (await harness.client.put(API, headers=practice.admin, json=settings_body())).status_code == 200
+    asked = len(ehr.requests)
+
+    refused = await harness.client.put(API, headers=practice.admin, json=settings_body())
+
+    assert refused.status_code == 429
+    assert len(ehr.requests) == asked

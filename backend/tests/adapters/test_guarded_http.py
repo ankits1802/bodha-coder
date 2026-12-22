@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import gzip
+
 import httpx
 import pytest
 
@@ -10,18 +13,21 @@ from app.adapters.guarded_http import (
     RemoteRateLimited,
     TimedOut,
     TooLarge,
+    Unreachable,
     UnsafeAddress,
     is_public_address,
     retry_after_seconds,
 )
 from tests.ehr_fakes import Sleeps, public_resolver, resolving_to
+from tests.timing import promptly
+from tests.wire import WireTransport
 
 URL = "https://ehr.example.com/fhir/r4/metadata"
 NO_SPACING = HttpLimits(spacing_seconds=0.0)
 
 
 def _outbound(handler, *, resolver=public_resolver, sleeps: Sleeps | None = None, limits=NO_SPACING) -> OutboundHttp:
-    return OutboundHttp(httpx.MockTransport(handler), resolver, sleeps or Sleeps(), limits)
+    return OutboundHttp(WireTransport(handler), resolver, sleeps or Sleeps(), limits)
 
 
 async def _get(outbound: OutboundHttp, url: str = URL, *, max_bytes: int = 1000):
@@ -164,3 +170,54 @@ def test_retry_after_reads_seconds_and_http_dates():
     assert retry_after_seconds("Wed, 21 Oct 2015 07:28:00 GMT") == 0.0
     assert retry_after_seconds("soon") is None
     assert retry_after_seconds(None) is None
+
+
+def _packed(body: bytes, encoding: str, *, layers: int = 1):
+    for _ in range(layers):
+        body = gzip.compress(body)
+
+    async def pieces():
+        yield body
+
+    return lambda request: httpx.Response(200, headers={"content-encoding": encoding}, content=pieces())
+
+
+async def test_an_answer_is_asked_for_unpacked():
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.headers["accept-encoding"])
+        return httpx.Response(200, content=b"{}")
+
+    await _get(_outbound(handler))
+    assert asked == ["identity"]
+
+
+async def test_a_packed_answer_is_read_up_to_the_limit_of_its_unpacked_size():
+    assert (await _get(_outbound(_packed(b"x" * 1000, "gzip")))).body == b"x" * 1000
+    with pytest.raises(TooLarge):
+        await _get(_outbound(_packed(b"x" * 1001, "gzip")))
+
+
+@pytest.mark.parametrize(("encoding", "layers"), [("gzip, gzip", 2), ("br", 0), ("gzip", 0)])
+async def test_an_answer_packed_any_other_way_is_not_read(encoding, layers):
+    with pytest.raises(Unreachable, match="packed in a way"):
+        await _get(_outbound(_packed(b"{}", encoding, layers=layers)))
+
+
+async def test_a_server_that_sends_its_answer_too_slowly_is_given_up_on_once():
+    asked: list[str] = []
+
+    async def trickle():
+        while True:
+            yield b"x"
+            await asyncio.sleep(0.02)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return httpx.Response(200, content=trickle())
+
+    outbound = _outbound(handler, limits=HttpLimits(spacing_seconds=0.0, exchange_seconds=0.2))
+    with pytest.raises(TimedOut):
+        await promptly(_get(outbound, max_bytes=1_000_000))
+    assert asked == ["/fhir/r4/metadata"]

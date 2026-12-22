@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlencode
 import httpx
 
 from app.adapters.guarded_http import HttpLimits, OutboundHttp
+from tests.wire import WireTransport
 
 HOST = "ehr.example.com"
 BASE_PATH = "/fhir/r4"
@@ -58,7 +59,7 @@ class FakeEhr:
     sleeps: Sleeps = field(default_factory=Sleeps)
 
     def outbound(self, resolver=public_resolver) -> OutboundHttp:
-        return OutboundHttp(httpx.MockTransport(self.handle), resolver, self.sleeps, FAST)
+        return OutboundHttp(WireTransport(self.handle), resolver, self.sleeps, FAST)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)

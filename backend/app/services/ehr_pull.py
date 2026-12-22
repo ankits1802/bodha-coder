@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections.abc import Callable, Sequence
@@ -11,7 +12,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.fhir_client import FhirClient, next_link
-from app.adapters.guarded_http import OutboundError, OutboundHttp
+from app.adapters.guarded_http import OutboundError, OutboundHttp, TimedOut
 from app.adapters.object_store import ObjectStore
 from app.codes.clinical_notes import LOINC_SYSTEM, loinc_codes_for
 from app.codes.npi import is_valid_npi
@@ -53,6 +54,7 @@ PAGE_SIZE = 50
 MAX_PAGES = 200
 MAX_DOCUMENTS = 200
 RUN_SECONDS = 600
+RUN_STOP_SECONDS = RUN_SECONDS + 120
 PASS_SECONDS = 120
 NEVER_PULLED = datetime.min.replace(tzinfo=UTC)
 CURSOR_CANDIDATES = 50
@@ -145,7 +147,8 @@ async def pull_practice(
     await db.commit()
     run_id, tally = run.id, Tally(time.monotonic() + RUN_SECONDS)
     try:
-        ending = await _pull(Pull(db, store, http, practice, run, connection, key), tally, now)
+        async with asyncio.timeout(RUN_STOP_SECONDS) as limit:
+            ending = await _pull(Pull(db, store, http, practice, run, connection, key), tally, now)
     except OutboundError as error:
         await db.rollback()
         ending = Ending("failed", error.reason if error.reason in PULL_REASONS else FALLBACK_REASON)
@@ -154,8 +157,10 @@ async def pull_practice(
         ending = Ending("failed", KEY_REASON)
     except Exception:
         await db.rollback()
-        await _finish(db, run_id, Ending("failed", FALLBACK_REASON), tally)
-        raise
+        await _finish(db, run_id, Ending("failed", TimedOut.reason if limit.expired() else FALLBACK_REASON), tally)
+        if not limit.expired():
+            raise
+        return tally.accepted
     await _finish(db, run_id, ending, tally)
     return tally.accepted
 

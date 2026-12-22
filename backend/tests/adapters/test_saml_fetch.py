@@ -1,9 +1,15 @@
+import asyncio
+import gzip
+
 import httpx
 import pytest
 
+from app.adapters import saml_fetch
 from app.adapters.saml_fetch import HttpsMetadataSource, metadata_address
 from app.adapters.saml_xml import MAX_XML_BYTES
-from app.core.errors import Invalid
+from app.core.errors import Invalid, Unavailable
+from tests.timing import promptly
+from tests.wire import WireTransport
 
 ADDRESS = "https://idp.lakeside.example.com/metadata.xml"
 PUBLIC = ["93.184.215.14"]
@@ -17,7 +23,7 @@ def resolving(addresses: list[str]):
 
 
 def source(handler, addresses: list[str] = PUBLIC) -> HttpsMetadataSource:
-    return HttpsMetadataSource(resolve=resolving(addresses), transport=httpx.MockTransport(handler))
+    return HttpsMetadataSource(resolve=resolving(addresses), transport=WireTransport(handler))
 
 
 @pytest.mark.parametrize(
@@ -77,3 +83,28 @@ async def test_a_public_document_is_returned_and_an_oversized_one_refused():
     with pytest.raises(Invalid) as caught:
         await source(handler).fetch("https://idp.lakeside.example.com/huge.xml")
     assert caught.value.message == "the metadata is too large"
+
+
+async def test_a_packed_document_is_limited_by_its_unpacked_size():
+    async def packed():
+        yield gzip.compress(b"x" * (MAX_XML_BYTES + 1))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["accept-encoding"] == "identity"
+        return httpx.Response(200, headers={"content-encoding": "gzip"}, content=packed())
+
+    with pytest.raises(Invalid) as caught:
+        await source(handler).fetch(ADDRESS)
+    assert caught.value.message == "the metadata is too large"
+
+
+async def test_a_document_sent_too_slowly_is_given_up_on(monkeypatch):
+    monkeypatch.setattr(saml_fetch, "EXCHANGE_SECONDS", 0.2)
+
+    async def trickle():
+        while True:
+            yield b"x"
+            await asyncio.sleep(0.02)
+
+    with pytest.raises(Unavailable):
+        await promptly(source(lambda request: httpx.Response(200, content=trickle())).fetch(ADDRESS))

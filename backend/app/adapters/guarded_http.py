@@ -13,6 +13,8 @@ from urllib.parse import SplitResult, urljoin, urlsplit
 
 import httpx
 
+from app.adapters.limited_body import PLAIN_BODY, BodyTooLarge, UnknownEncoding, limited_body
+
 __all__ = [
     "OUTBOUND_REASONS",
     "Answer",
@@ -83,6 +85,7 @@ OUTBOUND_REASONS = tuple(
 class HttpLimits:
     connect_seconds: float = 5.0
     read_seconds: float = 20.0
+    exchange_seconds: float = 120.0
     attempts: int = 3
     backoff_seconds: float = 1.0
     longest_wait_seconds: float = 30.0
@@ -139,7 +142,8 @@ class GuardedHttp:
         for attempt in range(1, self.limits.attempts + 1):
             final = attempt == self.limits.attempts
             try:
-                answer = await self._follow(url, headers, max_bytes)
+                async with self._time_limit():
+                    answer = await self._follow(url, headers, max_bytes)
             except httpx.TimeoutException as error:
                 if final:
                     raise TimedOut("the server did not answer in time") from error
@@ -162,11 +166,20 @@ class GuardedHttp:
         self, url: str, form: Mapping[str, str], *, headers: Mapping[str, str], max_bytes: int
     ) -> Answer:
         try:
-            return await self._exchange("POST", url, headers, max_bytes, form)
+            async with self._time_limit():
+                return await self._exchange("POST", url, headers, max_bytes, form)
         except httpx.TimeoutException as error:
             raise TimedOut("the server did not answer in time") from error
         except httpx.TransportError as error:
             raise Unreachable("the server could not be reached") from error
+
+    @asynccontextmanager
+    async def _time_limit(self) -> AsyncIterator[None]:
+        try:
+            async with asyncio.timeout(self.limits.exchange_seconds):
+                yield
+        except TimeoutError as error:
+            raise TimedOut("the server took too long to answer") from error
 
     async def _follow(self, url: str, headers: Mapping[str, str], max_bytes: int) -> Answer:
         target = url
@@ -185,10 +198,10 @@ class GuardedHttp:
     ) -> Answer:
         await self._check(url)
         await self._pace()
-        async with self.client.stream(method, url, headers=dict(headers), data=form) as response:
+        async with self.client.stream(method, url, headers={**headers, **PLAIN_BODY}, data=form) as response:
             if response.status_code in REDIRECT_STATUSES:
                 return Answer(response.status_code, response.headers, b"", url)
-            body = await _limited_body(response, max_bytes)
+            body = await _body(response, max_bytes)
             return Answer(response.status_code, response.headers, body, url)
 
     async def _check(self, url: str) -> None:
@@ -262,18 +275,13 @@ def retry_after_seconds(value: str | None) -> float | None:
     return max(0.0, (moment - datetime.now(UTC)).total_seconds())
 
 
-async def _limited_body(response: httpx.Response, max_bytes: int) -> bytes:
-    declared = response.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > max_bytes:
-        raise TooLarge(f"the answer is larger than {max_bytes} bytes")
-    chunks: list[bytes] = []
-    size = 0
-    async for chunk in response.aiter_bytes():
-        size += len(chunk)
-        if size > max_bytes:
-            raise TooLarge(f"the answer is larger than {max_bytes} bytes")
-        chunks.append(chunk)
-    return b"".join(chunks)
+async def _body(response: httpx.Response, max_bytes: int) -> bytes:
+    try:
+        return await limited_body(response, max_bytes)
+    except BodyTooLarge as error:
+        raise TooLarge(f"the answer is larger than {max_bytes} bytes") from error
+    except UnknownEncoding as error:
+        raise Unreachable("the server's answer is packed in a way Bodha does not read") from error
 
 
 def _is_address(host: str) -> bool:
