@@ -47,6 +47,19 @@ now has `python -m app.scripts.clear_two_step`, run after identifying the person
 stops the recovery codes, ends the sessions and is recorded as Bodha support in the access log of each practice the
 person has joined and in HQ activity.
 
+### A renewal the browser never received
+
+A page that closes or loses its connection while the session is renewed leaves the browser with the refresh token that
+was just replaced, and the next page then asked the person to sign in. The token just replaced now works for 60 more
+seconds (`services/refresh_tokens.py`, `sessions.previous_hash` and `rotated_at`, migration 0073), for a renewal and for
+a practice switch. Each token's successor is derived from it with the server's key, so sending the old one again gives
+the same new token instead of another, and requests that cross each other all end with the one current token. The 60
+seconds run from the first replacement and are not extended by using the old token.
+
+The session itself decides everything else: it answers for the practice it is in now, and a signed-out, revoked, expired
+or idle session refuses both tokens. Signing out, listing devices and signing out other devices know the session by
+either token. A token replaced twice does not work.
+
 ### A person with no practice left
 
 Someone who left, was removed from, or saw the closing of their last practice still has an account. Signing in with

@@ -22,10 +22,11 @@ async def test_admins_must_pass_two_step_verification(harness):
     assert "access_token" not in response.json()
 
 
-async def test_a_refresh_token_works_once(harness):
+async def test_a_refresh_token_replaced_twice_no_longer_works(harness):
     await practice_with_provider(harness)
     used = harness.client.cookies.get("bodha_refresh", domain="app.test", path="/api/auth")
-    assert (await harness.client.post("/api/auth/refresh")).status_code == 200
+    for _ in range(2):
+        assert (await harness.client.post("/api/auth/refresh")).status_code == 200
     harness.client.cookies.clear()
     harness.client.cookies.set("bodha_refresh", used, domain="app.test", path="/api/auth")
     replay = await harness.client.post("/api/auth/refresh")

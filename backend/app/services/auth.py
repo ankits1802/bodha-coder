@@ -33,6 +33,7 @@ from app.services.audit_log import AGENT_LENGTH
 from app.services.auth_events import SIGN_IN_FAILED, SIGNED_IN, AuthEventFacts, record_auth_event
 from app.services.memberships import accept_linked_invitation, landing_access, name_on_first_use
 from app.services.rate_limits import LOGIN_PER_EMAIL, LOGIN_PER_IP, hit
+from app.services.refresh_tokens import known_session, rotate, usable_session
 from app.services.sso_policy import SsoRequired, SsoRoute, ensure_password_allowed
 from app.services.two_step import two_step_required
 from app.services.user_sessions import end_all_sessions
@@ -183,9 +184,9 @@ def access_token_for(user: User, standing: PracticeAccess, *, signed_in_at: date
 
 
 async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...]) -> Tokens:
-    session = await db.scalar(select(Session).where(Session.refresh_hash == digest(refresh)))
     now = utcnow()
-    if session is None or session.revoked_at is not None or session.expires_at < now:
+    session = await usable_session(db, refresh, now)
+    if session is None:
         raise Unauthorized(SIGN_IN_AGAIN)
     if now - session.last_used_at > timedelta(minutes=get_settings().session_idle_minutes):
         session.revoked_at = now
@@ -197,8 +198,8 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
     standing = await standing_for(db, user, session.practice_id)
     if not (user.mfa_enabled or session.idp_two_step) and await two_step_required(db, user, standing):
         raise Unauthorized(SIGN_IN_AGAIN)
-    rotated = random_token()
-    session.refresh_hash, session.last_used_at, session.practice_id = digest(rotated), now, standing.practice_id
+    rotated = rotate(session, refresh, now)
+    session.practice_id = standing.practice_id
     await db.commit()
     access = access_token_for(user, standing, signed_in_at=session.created_at, session_id=session.id)
     return Tokens(access, rotated, user, standing)
@@ -207,7 +208,7 @@ async def refresh_session(db: AsyncSession, refresh: str, realms: tuple[str, ...
 async def logout(db: AsyncSession, refresh: str | None, *, client: Client) -> None:
     if not refresh:
         return
-    session = await db.scalar(select(Session).where(Session.refresh_hash == digest(refresh)))
+    session = await known_session(db, refresh)
     if session is None or session.revoked_at is not None:
         return
     session.revoked_at = utcnow()

@@ -58,6 +58,12 @@ def random_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def next_refresh_token(refresh: str) -> str:
+    key = get_settings().secret_key.encode()
+    derived = hmac.new(key, f"refresh:{refresh}".encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(derived).rstrip(b"=").decode()
+
+
 def random_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
