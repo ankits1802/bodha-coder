@@ -68,7 +68,7 @@ describe("project folders", () => {
 
     expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf", "2025-01/c.pdf"]);
     expect(sendable(entries, null)).toHaveLength(3);
-    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 1 });
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, several: 0, sameVisit: 0, noCodeSet: 0, outside: 1 });
     expect(summaries.map(folderState)).toEqual([{ kind: "outside", count: 1 }]);
   });
 
@@ -93,7 +93,7 @@ describe("project folders", () => {
     const summaries = folderSummaries([old, entry("2022-03/b.pdf")], null);
 
     expect(toCheck([old], null)).toEqual([old]);
-    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, several: 0, sameVisit: 0, noCodeSet: 1, outside: 0 });
     expect(summaries.map(folderState)).toEqual([{ kind: "noCodeSet", count: 1 }]);
   });
 
@@ -103,9 +103,21 @@ describe("project folders", () => {
 
     const summaries = folderSummaries([large, locked, entry("2025-01/c.pdf")], ["99310"]);
 
-    expect(leftOutTotals(summaries)).toEqual({ refused: 2, uploaded: 0, sameVisit: 0, noCodeSet: 0, outside: 0 });
+    expect(leftOutTotals(summaries)).toEqual({ refused: 2, uploaded: 0, several: 0, sameVisit: 0, noCodeSet: 0, outside: 0 });
     expect(summaries.map(folderState)).toEqual([{ kind: "refused", count: 2 }]);
     expect(toCheck([large, locked], ["99310"])).toEqual([large, locked]);
+  });
+
+  it("holds back a file that may hold several notes and lists it to split, whatever codes it states", () => {
+    const several = entry("2025-01/clinic.pdf", { needsSplit: true, billed: "99309" });
+    const entries = [several, entry("2025-01/a.pdf")];
+
+    const summaries = folderSummaries(entries, ["99310"]);
+
+    expect(sendable(entries, ["99310"]).map((item) => item.id)).toEqual(["2025-01/a.pdf"]);
+    expect(leftOutTotals(summaries)).toEqual({ refused: 0, uploaded: 0, several: 1, sameVisit: 0, noCodeSet: 0, outside: 0 });
+    expect(summaries.map(folderState)).toEqual([{ kind: "several", count: 1 }]);
+    expect(toCheck(entries, ["99310"])).toEqual([several]);
   });
 
   it("keeps a row with a mistyped code in the upload so it can be fixed rather than left out", () => {
