@@ -198,7 +198,9 @@ async def sample_results(db: AsyncSession, actor: Actor, run_id: str) -> dict[st
     names = await practice_names(db, actor.practice_id)
     notes = {note.id: note for note in await db.scalars(select(Note).where(Note.id.in_([i.note_id for i in items])))}
     done = [item for item in items if item.status == "done"]
-    record_access(db, actor, "opened audit results", detail=counted(len(items), "note"))
+    record_access(
+        db, actor, "opened audit results", detail=counted(len(items), "note"), seen=[item.note_id for item in items]
+    )
     await db.commit()
     return {
         "sample": sample_overview(run, items, names),

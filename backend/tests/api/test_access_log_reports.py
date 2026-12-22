@@ -24,6 +24,7 @@ HEADER = [
     "chain_seq",
     "prev_hash",
     "row_hash",
+    "note_ids",
 ]
 
 
@@ -35,6 +36,12 @@ async def _rows(harness, headers, **params) -> set[tuple[str, str | None]]:
     page = await harness.client.post("/api/access-log/search", headers=headers, json=params)
     assert page.status_code == 200, page.text
     return {(row["action"], row["note_id"]) for row in page.json()["items"]}
+
+
+async def _count(harness, headers, note_id: str) -> int:
+    body = {"note_id": note_id, "action": "listed notes"}
+    page = await harness.client.post("/api/access-log/search", headers=headers, json=body)
+    return page.json()["total"]
 
 
 async def _opened_note(harness, icd_catalog):
@@ -52,7 +59,7 @@ async def test_the_access_log_filters_by_note_patient_person_action_and_days(har
 
     by_note = await _rows(harness, practice.admin, note_id=note_id)
 
-    assert ("opened note", note_id) in by_note and {found for _, found in by_note} == {note_id}
+    assert ("opened note", note_id) in by_note and by_note == {("opened note", note_id), ("listed notes", None)}
     assert await _rows(harness, practice.admin, patient="marisol") == by_note
     assert await _rows(harness, practice.admin, birth_date=BIRTH.isoformat()) == by_note
     assert await _rows(harness, practice.admin, birth_date="1960-01-01") == set()
@@ -68,6 +75,44 @@ async def test_the_access_log_filters_by_note_patient_person_action_and_days(har
         "/api/access-log", headers=practice.admin, params={"start": week["end"], "end": week["start"]}
     )
     assert backwards.status_code == 422
+
+
+async def test_a_patient_s_entries_include_the_lists_and_searches_that_showed_them(harness, icd_catalog):
+    practice, note_id = await _opened_note(harness, icd_catalog)
+    listed = await harness.client.get("/api/notes", headers=practice.admin)
+    assert note_id in {row["id"] for row in listed.json()["items"]}
+    found = await harness.client.post("/api/search", headers=practice.admin, json={"q": "marisol"})
+    assert [row["id"] for row in found.json()["items"]] == [note_id]
+    nobody = await harness.client.post("/api/search", headers=practice.admin, json={"q": "nobody here"})
+    assert nobody.json()["items"] == []
+
+    for chosen in ({"patient": "marisol"}, {"birth_date": BIRTH.isoformat()}, {"note_id": note_id}):
+        assert await _rows(harness, practice.admin, **chosen) >= {
+            ("opened note", note_id),
+            ("listed notes", None),
+            ("searched", None),
+        }
+    page = await harness.client.post(
+        "/api/access-log/search", headers=practice.admin, json={"patient": "marisol", "action": "searched"}
+    )
+    assert [row["detail"] for row in page.json()["items"]] == ["1 result"]
+
+
+async def test_today_is_logged_only_when_it_names_notes(harness, icd_catalog):
+    practice, note_id = await _opened_note(harness, icd_catalog)
+    async with SessionFactory() as db:
+        await db.execute(update(Note).where(Note.id == note_id).values(lane="coder"))
+        await db.commit()
+
+    before = await _count(harness, practice.admin, note_id)
+
+    counts = await harness.client.get("/api/today", headers=practice.admin, params={"notes": "false"})
+    assert counts.status_code == 200 and counts.json()["next_up"] == []
+    assert await _count(harness, practice.admin, note_id) == before
+
+    named = await harness.client.get("/api/today", headers=practice.admin)
+    assert [row["id"] for row in named.json()["next_up"]] == [note_id]
+    assert await _count(harness, practice.admin, note_id) == before + 1
 
 
 async def test_the_access_log_takes_a_patient_or_birth_date_only_in_the_body_of_a_post(harness, icd_catalog):

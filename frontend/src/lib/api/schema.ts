@@ -27480,7 +27480,9 @@ export interface operations {
     };
     today_api_today_get: {
         parameters: {
-            query?: never;
+            query?: {
+                notes?: boolean;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -27506,6 +27508,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

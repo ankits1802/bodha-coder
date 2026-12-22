@@ -8,7 +8,7 @@ from sqlalchemy import func, select, update
 from app.codes import em
 from app.core.db import SessionFactory, violated_constraint
 from app.core.deps import ProviderActor
-from app.core.errors import Conflict
+from app.core.errors import Conflict, Unavailable
 from app.models import AddendumRequest, ApprovedClaim, Note, NoteText, ProviderAttestation, utcnow
 from app.models.review_audit import ONE_LEVEL_ANSWER
 from app.services.attestations import ALREADY_ANSWERED, LEVEL_ATTESTATION, Statement, record_attestation
@@ -25,6 +25,7 @@ from tests.api.review_helpers import (
     provider_session,
     provider_signature,
     review_settings,
+    send_next_morning_reminders,
     text_only_provider,
     texts_off,
     turn_on_level_confirmation,
@@ -121,6 +122,28 @@ async def test_a_lower_level_is_held_until_the_provider_accepts_it(harness, icd_
     assert statement.approved_claim_id == snapshot
     assert (await note_detail(harness, practice, note_id))["note"]["status"] == "approved"
     assert (await harness.client.post("/api/billing/export", headers=practice.admin, json={})).status_code == 200
+
+
+async def test_a_note_is_approved_when_the_request_cannot_be_emailed_and_the_daily_message_asks_later(
+    harness, icd_catalog, monkeypatch
+):
+    practice, note_id = await reviewed_note(harness, icd_catalog)
+    assert (await turn_on_level_confirmation(harness, practice)).status_code == 200
+    await keep_i10_with_reason(harness, practice, note_id)
+    before = len(harness.messenger.sent)
+
+    async def down(*_, **__):
+        raise Unavailable("the mail service did not answer")
+
+    with monkeypatch.context() as outage:
+        outage.setattr(harness.messenger, "email", down)
+        outage.setattr(harness.messenger, "sms", down)
+        approved = await approve(harness, practice, note_id)
+    assert approved.status_code == 200 and approved.json() == {"status": "approved"}
+    assert len(harness.messenger.sent) == before
+
+    assert await send_next_morning_reminders(harness) == 1
+    assert len(harness.messenger.sent) == before + 1
 
 
 async def test_an_addendum_reopens_the_note_and_asks_the_gap_questions(harness, icd_catalog):

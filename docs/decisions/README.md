@@ -43,9 +43,9 @@ line; their date is the commit that added them.
 | [0033](0033-hq-on-its-own-host.md) | HQ on its own host, with its own accounts | 2026-11-28 | amended by [0063](0063-longer-sign-in.md) |
 | [0034](0034-sample-review-and-pricing-teaser.md) | Sample review and pricing teaser on the landing page | 2026-11-28 | current |
 | [0035](0035-model-spend-per-provider.md) | Model spend per practice and per provider | 2026-11-28 | amended by [0042](0042-inbox-upload-matching-queue-views-hq-page.md), [0114](0114-note-size-assignment-and-cost-alert.md) |
-| [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md) |
+| [0036](0036-review-audit-trail.md) | Review audit trail | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
 | [0037](0037-multi-practice-membership.md) | One person, several practices | 2026-11-28 | amended by [0038](0038-seven-year-retention-and-tamper-evidence.md), [0089](0089-provider-accounts.md), [0140](0140-security-audit-fixes.md), [0156](0156-sign-in-that-does-not-strand-people.md) |
-| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md), [0165](0165-the-audit-chains-are-checked-every-day.md) |
+| [0038](0038-seven-year-retention-and-tamper-evidence.md) | Seven-year retention and tamper evidence | 2026-11-28 | amended by [0046](0046-email-intake.md), [0107](0107-batch-void-sample-presets-and-window-rows.md), [0144](0144-frontend-data-layer-review-queue-session-and-search-fixes.md), [0165](0165-the-audit-chains-are-checked-every-day.md), [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) |
 | [0039](0039-first-sign-in-tour.md) | A tour on first sign-in | 2026-11-28 | amended by [0041](0041-streamlined-navigation-and-first-day.md) |
 | [0040](0040-e-signatures-and-sealed-records.md) | Electronic signatures and sealed records | 2026-11-28 | current |
 | [0041](0041-streamlined-navigation-and-first-day.md) | Fewer sidebar entries and a guided first day | 2026-11-28 | amended by [0064](0064-everyone-uploads.md), [0113](0113-bulk-audit.md) |
@@ -169,6 +169,7 @@ line; their date is the commit that added them.
 | [0165](0165-the-audit-chains-are-checked-every-day.md) | The audit chains are checked every day against heads kept outside the database | 2026-12-22 | current |
 | [0166](0166-only-the-push-run-releases-and-the-build-is-pinned.md) | Only the CI run of the push to main releases, and the build is pinned | 2026-12-22 | current |
 | [0167](0167-ended-maternity-codes-are-flagged.md) | Maternity codes that CPT ended are flagged from 2027 | 2026-12-22 | current |
+| [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md) | The access log keeps which notes a list, a search or an export showed | 2026-12-22 | current |
 
 A new record takes the next number, a `# NNNN Title` heading and a `Date:` line, and gets its row here.
 When it changes an earlier record, say which one in the new record and update the earlier one's status

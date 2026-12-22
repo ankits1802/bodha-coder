@@ -23,7 +23,7 @@ def _link(prev: str, values: list) -> str:
 
 
 def _access_values(row: AccessLog) -> list:
-    return [
+    values = [
         row.id,
         row.practice_id,
         row.chain_seq,
@@ -37,6 +37,7 @@ def _access_values(row: AccessLog) -> list:
         row.ip,
         row.user_agent,
     ]
+    return values if row.note_ids is None else [*values, row.note_ids]
 
 
 async def _entries(practice_id: str) -> list[AccessLog]:
@@ -72,6 +73,23 @@ async def test_each_access_log_entry_is_stamped_by_the_database_and_linked_to_th
     for entry in entries:
         assert (entry.prev_hash, entry.row_hash) == (prev, _link(prev, _access_values(entry)))
         prev = entry.row_hash
+
+
+async def test_the_notes_an_entry_showed_are_part_of_its_link(harness):
+    practice = await practice_with_provider(harness)
+    async with SessionFactory() as db:
+        shown = {"practice_id": practice.id, "actor_kind": "system", "actor_id": "bodha", "actor_name": "Bodha"}
+        db.add(AccessLog(**shown, action="listed notes", note_ids=["note-1", "note-2"]))
+        await db.commit()
+    entry = (await _entries(practice.id))[-1]
+    assert entry.row_hash == _link(entry.prev_hash, [*_access_values(entry)[:-1], ["note-1", "note-2"]])
+
+    async with SessionFactory() as db:
+        await maintenance(db)
+        await db.execute(update(AccessLog).where(AccessLog.id == entry.id).values(note_ids=["note-1"]))
+        await db.commit()
+    changed = (await _entries(practice.id))[-1]
+    assert changed.row_hash != _link(changed.prev_hash, _access_values(changed))
 
 
 async def _practice_with_two_entries(harness):

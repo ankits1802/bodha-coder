@@ -1,7 +1,18 @@
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, FetchedValue, ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    FetchedValue,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, LedgerMixin, one_of
@@ -22,6 +33,12 @@ class AccessLog(ChainMixin, LedgerMixin, Base):
     __table_args__ = (
         Index("ix_access_log_practice_time", "practice_id", "created_at"),
         Index("ix_access_log_practice_note", "practice_id", "note_id"),
+        Index(
+            "ix_access_log_notes_seen",
+            "note_ids",
+            postgresql_using="gin",
+            postgresql_where=text("note_ids IS NOT NULL"),
+        ),
         UniqueConstraint("practice_id", "chain_seq"),
         one_of("actor_kind", ("user", "provider", "system")),
     )
@@ -34,6 +51,7 @@ class AccessLog(ChainMixin, LedgerMixin, Base):
     detail: Mapped[str | None] = mapped_column(String(ACCESS_DETAIL_LENGTH))
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+    note_ids: Mapped[list[str] | None] = mapped_column(ARRAY(String(36)))
 
 
 class Activity(ChainMixin, LedgerMixin, Base):

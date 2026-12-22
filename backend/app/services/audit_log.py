@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,7 +20,13 @@ class SystemActor:
 
 
 def record_access(
-    db: AsyncSession, actor: Actor, action: str, *, note_id: str | None = None, detail: str | None = None
+    db: AsyncSession,
+    actor: Actor,
+    action: str,
+    *,
+    note_id: str | None = None,
+    detail: str | None = None,
+    seen: Iterable[str] = (),
 ) -> None:
     db.add(
         AccessLog(
@@ -32,6 +39,7 @@ def record_access(
             detail=detail,
             ip=actor.ip,
             user_agent=(actor.user_agent or "")[:AGENT_LENGTH] or None,
+            note_ids=list(dict.fromkeys(seen)) or None,
         )
     )
 

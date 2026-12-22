@@ -170,3 +170,7 @@ Amendment (2026-12-17): `analyses.input_tokens`, `output_tokens`, `cost_microusd
 ## Amended 2026-12-22 by [0165](0165-the-audit-chains-are-checked-every-day.md)
 
 The chains are also checked every day, against heads kept in the documents bucket.
+
+## Amended 2026-12-22 by [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md)
+
+An entry for a list, a search or an export also keeps the ids of the notes it showed.

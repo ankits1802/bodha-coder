@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import ColumnElement, Select, String, func, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import day_bounds, today_in
@@ -48,6 +49,7 @@ EXPORT_COLUMNS = (
     "chain_seq",
     "prev_hash",
     "row_hash",
+    "note_ids",
 )
 
 
@@ -138,10 +140,15 @@ def _query(actor: Actor, chosen: AccessLogFilter) -> Select[Any]:
     if chosen.action:
         query = query.where(AccessLog.action == chosen.action)
     if chosen.note_id:
-        query = query.where(AccessLog.note_id == chosen.note_id)
+        query = query.where(or_(AccessLog.note_id == chosen.note_id, AccessLog.note_ids.contains([chosen.note_id])))
     if chosen.patient or chosen.birth_date:
-        query = query.where(AccessLog.note_id.in_(_patient_notes(actor.practice_id, chosen)))
+        query = query.where(_shows_any(_patient_notes(actor.practice_id, chosen)))
     return query
+
+
+def _shows_any(notes: Select[Any]) -> ColumnElement[bool]:
+    listed = func.array(notes.scalar_subquery(), type_=ARRAY(String(36)))
+    return or_(AccessLog.note_id.in_(notes), AccessLog.note_ids.overlap(listed))
 
 
 def _patient_notes(practice_id: str, chosen: AccessLogFilter) -> Select[Any]:
@@ -195,4 +202,5 @@ def csv_values(row: AccessLog) -> list[object]:
         row.chain_seq,
         row.prev_hash,
         row.row_hash,
+        " ".join(row.note_ids or ()),
     ]

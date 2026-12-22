@@ -83,7 +83,9 @@ async def copied_text_month(db: AsyncSession, actor: Actor, month: str) -> dict[
     providers.sort(key=_provider_order)
     drafted_count = sum(len(notes) for notes in drafted.values())
     detail = f"{len(patterns)} patterns and {drafted_count} outside AI notes in {month}"
-    record_access(db, actor, "listed copied text", detail=detail)
+    record_access(
+        db, actor, "listed copied text", detail=detail, seen=[note.id for notes in drafted.values() for note in notes]
+    )
     await db.commit()
     return {"month": month, "window_days": window_days, "providers": providers}
 
@@ -107,7 +109,7 @@ async def copied_pattern(db: AsyncSession, actor: Actor, cluster_id: int, provid
     )
     notes = {row.id: _note_view(row) for row in rows if row.provider_id == provider_id}
     detail = f"copied text {cluster.id}, {len(notes)} notes"
-    record_access(db, actor, "opened copied text", note_id=source.id, detail=detail)
+    record_access(db, actor, "opened copied text", note_id=source.id, detail=detail, seen=notes)
     await db.commit()
     return {
         "cluster_id": cluster.id,

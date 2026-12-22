@@ -47,7 +47,7 @@ async def settle_unconfirmed(
             continue
         record_delivery(db, actor, submission, "delivered", remote=remote)
         await mark_exported(db, notes)
-        record_access(db, actor, CLAIMS_SENT, detail=submission_detail(submission))
+        record_access(db, actor, CLAIMS_SENT, detail=submission_detail(submission), seen=notes)
     await db.commit()
 
 

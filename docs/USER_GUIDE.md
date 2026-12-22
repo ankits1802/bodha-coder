@@ -832,7 +832,7 @@ by one provider in a month.
   (**From** and **To**; the last 90 days at first). You can read evaluation
   runs and each provider's auto-approval eligibility; running an evaluation and switching auto-approval
   are for admins.
-- **Insights**, **Access log** lists who opened, changed or exported each note. Filter by person, dates,
+- **Insights**, **Access log** lists who opened, changed or exported each note, and which lists and searches showed it. Filter by person, dates,
   action, note, patient name or date of birth, and **Export** the result. The patient name and date of birth
   stay on the page only: they are not part of the page's address, so a copied link or the browser's history
   never holds them.

@@ -62,7 +62,13 @@ async def project_notes(db: AsyncSession, actor: Actor, project_id: str, choice:
     project = await project_for(db, actor, project_id)
     page, total = await _page(db, _chosen(project, choice).subquery(), choice.offset)
     whys = await visit_whys(db, [visit.analysis_id for visit in page if visit.analysis_id])
-    record_access(db, actor, LISTED, detail=f"project {project.id}: {counted(len(page), 'note')}")
+    record_access(
+        db,
+        actor,
+        LISTED,
+        detail=f"project {project.id}: {counted(len(page), 'note')}",
+        seen=[visit.note_id for visit in page],
+    )
     await db.commit()
     return {
         "items": [_row(visit, whys.get(visit.analysis_id or "")) for visit in page],

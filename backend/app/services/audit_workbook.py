@@ -94,7 +94,8 @@ async def report_csv(db: AsyncSession, actor: Actor, project_id: str) -> str:
         chunk = visits[start : start + WHY_CHUNK]
         whys = await visit_whys(db, [visit.analysis_id for visit in chunk if visit.analysis_id])
         writer.writerows([[report_cell(value) for value in report_row(visit, whys)] for visit in chunk])
-    record_access(db, actor, EXPORTED, detail=f"project {project.id}: {counted(len(visits), 'note')}")
+    detail = f"project {project.id}: {counted(len(visits), 'note')}"
+    record_access(db, actor, EXPORTED, detail=detail, seen=[visit.note_id for visit in visits])
     await db.commit()
     return buffer.getvalue()
 

@@ -5,7 +5,7 @@ import { showToast } from "@/components/shared/toast/toastStore";
 import { urlFor } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { reopenNote } from "@/lib/api/notes";
-import { getToday } from "@/lib/api/work";
+import { getTodayCounts } from "@/lib/api/work";
 import { COMPLIANCE_PATH, PROJECT_PARAM, QUEUE_PATH, notePath } from "@/lib/paths";
 import { SEARCHED_PARAM } from "@/lib/queueSearch";
 import { useSession } from "@/lib/session/useSession";
@@ -49,7 +49,7 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
 
   async function nextLaneHref(): Promise<string> {
     if (scope.project) return urlFor(QUEUE_PATH, { [PROJECT_PARAM]: scope.project });
-    const totals = await getToday().catch(() => null);
+    const totals = await getTodayCounts().catch(() => null);
     const view = totals ? nextLaneView(totals, scope, user?.role) : null;
     return view ? urlFor(QUEUE_PATH, { lane: view.lane, reason: view.reason }) : backHref;
   }

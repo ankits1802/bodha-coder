@@ -35,7 +35,9 @@ async def billing_list(
     wanted = billing.billing_filter(show, actor.zone)
     rows = await billing.billing_rows(db, actor.practice_id, wanted, offset=offset, limit=billing.PAGE_SIZE)
     claims = await claim_ready.claim_columns(db, actor.own_practice, [row["id"] for row in rows])
-    record_access(db, actor, "listed billing", detail=listed_range(len(rows), offset, "row"))
+    record_access(
+        db, actor, "listed billing", detail=listed_range(len(rows), offset, "row"), seen=[row["id"] for row in rows]
+    )
     await db.commit()
     return {
         "items": [{**row, "claim": claims.get(row["id"])} for row in rows],

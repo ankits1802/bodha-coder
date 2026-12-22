@@ -30,7 +30,7 @@ async def search_notes(db: AsyncSession, actor: Actor, text: str) -> list[dict[s
         .limit(SEARCH_LIMIT)
     )
     rows = (await db.execute(query)).all()
-    record_access(db, actor, SEARCHED, detail=counted(len(rows), "result"))
+    record_access(db, actor, SEARCHED, detail=counted(len(rows), "result"), seen=[note.id for note, _ in rows])
     await db.commit()
     return [summary(note, provider_name) for note, provider_name in rows]
 

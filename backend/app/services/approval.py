@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Set
+from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -36,7 +36,7 @@ from app.services.override_reasons import (
     missing_reasons,
 )
 from app.services.placement import current_decisions, current_findings
-from app.services.provider_messages import send_now
+from app.services.provider_messages import send_now_safely
 from app.services.review_actions import current_claim, new_decision, note_for, open_note
 from app.services.round_members import SampleCheck, kept_by_round, on_approved
 from app.services.same_visits import held_note_ids, open_same_visits
@@ -114,13 +114,27 @@ async def approve(
     claim_seen: str | None = None,
 ) -> Note:
     signing = Signing(reason, event, SIGNED_STATEMENTS[reason], claim_seen=claim_seen)
+    approval = await _approve_one(db, signer, actor, note_id, signing, held=held)
+    if approval.request is not None:
+        await _ask_providers(db, messenger, {approval.request.provider_id})
+        await db.refresh(approval.note)
+    return approval.note
+
+
+async def _ask_providers(db: AsyncSession, messenger: Messenger, provider_ids: Iterable[str]) -> None:
+    for provider_id in sorted(provider_ids):
+        provider = await db.get_one(Provider, provider_id, populate_existing=True)
+        await send_now_safely(db, messenger, provider, utcnow())
+
+
+async def _approve_one(
+    db: AsyncSession, signer: RecordSigner, actor: Actor, note_id: str, signing: Signing, *, held: Set[str] | None
+) -> Approval:
     approval = await _signed_approval(db, signer, actor, note_id, signing, held=held)
     agreed = agrees_with_bodha(approval.findings, await current_decisions(db, approval.note, approval.findings))
     await on_approved(db, approval.note, SampleCheck(AGREED if agreed else CHANGED, actor.user.id))
-    if approval.request is not None:
-        await send_now(db, messenger, await db.get_one(Provider, approval.request.provider_id), utcnow())
     await db.commit()
-    return approval.note
+    return approval
 
 
 async def approve_in_round(
@@ -183,7 +197,9 @@ async def approve_many(
     if any(note.returned_at is not None for note in notes):
         raise Conflict(RETURNED_ALONE)
     held = await held_note_ids(db, notes)
+    signing = Signing(APPROVED_REASON, APPROVAL_EVENT, SIGNED_STATEMENTS[APPROVED_REASON])
     approved: list[str] = []
+    asked: set[str] = set()
     for note in notes:
         await db.refresh(note)
         reread = note.current_analysis_id != seen.get(note.id, note.current_analysis_id)
@@ -191,8 +207,11 @@ async def approve_many(
             continue
         if await needs_a_person(db, note, await current_claim(db, note), await current_findings(db, note)):
             continue
-        await approve(db, messenger, signer, actor, note.id, held=held)
+        approval = await _approve_one(db, signer, actor, note.id, signing, held=held)
         approved.append(note.id)
+        if approval.request is not None:
+            asked.add(approval.request.provider_id)
+    await _ask_providers(db, messenger, asked)
     return approved
 
 

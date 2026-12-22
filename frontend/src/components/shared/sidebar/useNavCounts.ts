@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getToday } from "@/lib/api/work";
+import { getTodayCounts } from "@/lib/api/work";
 import type { CountKey } from "./navItems";
 
 export type NavCounts = Partial<Record<CountKey, number>>;
@@ -12,7 +12,7 @@ export function useNavCounts(enabled: boolean, pathname: string): NavCounts {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    getToday().then(
+    getTodayCounts().then(
       (today) => {
         if (live) setCounts({ queue: today.waiting, compliance: today.lanes.compliance.total });
       },

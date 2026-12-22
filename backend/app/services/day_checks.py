@@ -117,7 +117,8 @@ async def provider_day(
 async def note_day(db: AsyncSession, actor: Actor, note_id: str) -> dict[str, Any]:
     note = await note_for(db, actor, note_id)
     day = await provider_day(db, actor.practice_id, note.provider_id, note.service_date, project_id=note.project_id)
-    record_access(db, actor, "opened provider day", note_id=note.id, detail=counted(len(day["notes"]), "note"))
+    seen = [other["id"] for other in day["notes"]]
+    record_access(db, actor, "opened provider day", note_id=note.id, detail=counted(len(seen), "note"), seen=seen)
     await db.commit()
     return {"note_id": note.id, **day}
 
@@ -138,7 +139,9 @@ async def flagged_days(db: AsyncSession, actor: Actor, start: date | None, end: 
         if summary["flags"]:
             provider = {"id": provider_id, "name": known.name if known else ""}
             days.append({"provider": provider, "service_date": service_date.isoformat(), **summary})
-    record_access(db, actor, "listed provider days", detail=f"{len(days)} flagged days from {start} to {end}")
+    detail = f"{len(days)} flagged days from {start} to {end}"
+    seen = [note["id"] for day in days for note in day["notes"]]
+    record_access(db, actor, "listed provider days", detail=detail, seen=seen)
     await db.commit()
     days.sort(key=lambda day: (day["service_date"], day["provider"]["name"]), reverse=True)
     return {"from": start.isoformat(), "to": end.isoformat(), "days": days}

@@ -45,7 +45,7 @@ async def group_round(level_group: SampledGroup, db: Db, actor: Reader, project_
     if samples:
         where = f" in project {scope}" if scope else ""
         detail = f"{level_group.replace('_', ' ')} round{where}, {counted(len(samples), 'row')}"
-        record_access(db, actor, "listed notes", detail=detail)
+        record_access(db, actor, "listed notes", detail=detail, seen=[sample["note_id"] for sample in samples])
         await db.commit()
     return view
 

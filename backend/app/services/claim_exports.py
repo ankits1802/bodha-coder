@@ -81,7 +81,8 @@ async def export_csv(
     if not again:
         await mark_exported(db, [row["id"] for row in rows])
     action = "downloaded an export again" if again else "exported claims"
-    record_access(db, actor, action, detail=_detail(len(rows), exported.export))
+    detail = _detail(len(rows), exported.export)
+    record_access(db, actor, action, detail=detail, seen=[row["id"] for row in rows])
     await db.commit()
     return exported
 
@@ -106,7 +107,9 @@ async def export_claim_lines(
     file_format = "claim_lines_json" if as_json else "claim_lines_csv"
     exported = await _record(db, store, actor, file_format, notes=notes, content=content.encode(), again=False)
     await mark_exported(db, [note.id for note, _ in rows])
-    record_access(db, actor, "built claim lines", detail=_detail(len(rows), exported.export))
+    record_access(
+        db, actor, "built claim lines", detail=_detail(len(rows), exported.export), seen=[note.id for note, _ in rows]
+    )
     await db.commit()
     return exported
 
@@ -127,7 +130,9 @@ async def stored_export(db: AsyncSession, store: ObjectStore, actor: Actor, expo
     content = await store.get(row.file_key)
     if hashlib.sha256(content).hexdigest() != row.file_sha256:
         raise Conflict(f"the stored file of export {row.id} does not match its recorded SHA-256")
-    record_access(db, actor, "downloaded stored export", detail=f"export {row.id[:8]} · {row.notes_count} visits")
+    notes = await db.scalars(select(ClaimExportItem.note_id).where(ClaimExportItem.export_id == row.id))
+    detail = f"export {row.id[:8]} · {row.notes_count} visits"
+    record_access(db, actor, "downloaded stored export", detail=detail, seen=notes.all())
     await db.commit()
     return ExportedFile(row, content, FILES[row.format][1])
 

@@ -19,6 +19,10 @@ export function getToday(): Promise<TodaySummary> {
   return request<TodaySummary>("/api/today");
 }
 
+export function getTodayCounts(): Promise<TodaySummary> {
+  return request<TodaySummary>("/api/today", { query: { notes: false } });
+}
+
 export function getTodayFigures(): Promise<TodayFigures> {
   return request<TodayFigures>("/api/today/figures");
 }

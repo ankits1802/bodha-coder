@@ -113,7 +113,8 @@ async def inbox_page(db: AsyncSession, actor: Actor, *, offset: int) -> dict[str
         .limit(INBOX_PAGE)
     )
     items = [_item_view(item, patient, day) for item, patient, day in rows.tuples()]
-    record_access(db, actor, LISTED_INBOX, detail=listed_range(len(items), offset, "item"))
+    seen = [item["note_id"] for item in items if item["note_id"]]
+    record_access(db, actor, LISTED_INBOX, detail=listed_range(len(items), offset, "item"), seen=seen)
     await db.commit()
     total = await db.scalar(select(func.count()).select_from(InboxItem).where(*_mine(actor))) or 0
     return {

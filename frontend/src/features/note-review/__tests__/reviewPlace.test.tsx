@@ -11,7 +11,7 @@ import { useReviewNavigation } from "../useReviewNavigation";
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getToday: vi.fn() }));
+vi.mock("@/lib/api/work", () => ({ getQueue: vi.fn(), getTodayCounts: vi.fn() }));
 vi.mock("../useNoteData", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../useNoteData")>()),
   leaveReviewOrder: vi.fn(),

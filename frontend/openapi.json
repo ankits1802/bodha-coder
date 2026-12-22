@@ -57570,6 +57570,16 @@
         "operationId": "today_api_today_get",
         "parameters": [
           {
+            "in": "query",
+            "name": "notes",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Notes",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -57616,6 +57626,16 @@
               }
             },
             "description": "This role cannot do this, or the note is in the reader's blind audit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid"
           },
           "default": {
             "content": {

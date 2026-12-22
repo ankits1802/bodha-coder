@@ -85,3 +85,7 @@ overwritten or deleted.
 Notes are voided and practices closed rather than deleted; the database refuses UPDATE and DELETE on
 these records under the guards of [0038](0038-seven-year-retention-and-tamper-evidence.md), which
 replace the update-only trigger, and only a purge 2557 days after a practice closes removes them.
+
+## Amended 2026-12-22 by [0168](0168-the-access-log-keeps-which-notes-a-list-showed.md)
+
+An entry for a list, a search or an export also keeps the ids of the notes it showed.

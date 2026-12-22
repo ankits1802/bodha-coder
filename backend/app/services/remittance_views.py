@@ -148,7 +148,10 @@ async def remittance_detail(
     ).all()
     days = await stored_appeal_days(db, actor)
     counts, _ = await _line_summaries(db, actor.practice_id, [remittance], days)
-    record_access(db, actor, "viewed remittance", detail=f"remittance {remittance.id}, {counted(len(lines), 'line')}")
+    detail = f"remittance {remittance.id}, {counted(len(lines), 'line')}"
+    record_access(
+        db, actor, "viewed remittance", detail=detail, seen=[line.note_id for line, _ in lines if line.note_id]
+    )
     await db.commit()
     return {
         "remittance": {**_remittance_view(remittance, uploader or ""), "counts": counts.get(remittance.id, {})},

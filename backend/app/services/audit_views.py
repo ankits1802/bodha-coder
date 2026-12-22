@@ -61,7 +61,9 @@ async def project_detail(db: AsyncSession, actor: Actor, project_id: str) -> dic
         "outside_codes": await outside_codes_count(db, project.id),
         "flags": await project_flags(db, project, provider_name),
     }
-    record_access(db, actor, OPENED, detail=_detail(project, len(view["flags"]["seen_often"])))
+    often = view["flags"]["seen_often"]
+    seen = [note["id"] for item in often for note in item["notes"]]
+    record_access(db, actor, OPENED, detail=_detail(project, len(often)), seen=seen)
     await db.commit()
     return view
 

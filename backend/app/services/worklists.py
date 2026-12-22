@@ -32,6 +32,7 @@ from app.services.visit_folders import DayRange, in_days
 PAGE_SIZE = 50
 DUE_SOON = timedelta(hours=24)
 LONG_WAIT = timedelta(hours=48)
+NEXT_UP_NOTES = 3
 RECENT_BATCH_DAYS = 3
 UNASSIGNED = "none"
 ASSIGNED_PATTERN = r"^(me|none|[0-9a-f-]{36})$"
@@ -240,7 +241,6 @@ def summary(note: Note, provider_name: str) -> dict[str, Any]:
 
 async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str, Any]:
     lanes = await lane_counts(db, practice_id)
-    next_up = await queue_rows(db, queue_query(practice_id, QueueFilter(lane="coder")), offset=0, limit=3)
     since, _ = day_bounds(today_in(zone) - timedelta(days=RECENT_BATCH_DAYS), zone)
     recent = await recent_batches(db, practice_id, since=since)
     waiting = sum(item["total"] for item in lanes.values())
@@ -251,9 +251,12 @@ async def today(db: AsyncSession, practice_id: str, zone: ZoneInfo) -> dict[str,
         "lanes": lanes,
         "provider_reasons": await provider_reason_counts(db, practice_id),
         "groups": await group_counts(db, practice_id),
-        "next_up": next_up,
         **recent,
     }
+
+
+async def next_up(db: AsyncSession, practice_id: str) -> list[dict[str, Any]]:
+    return await queue_rows(db, queue_query(practice_id, QueueFilter(lane="coder")), offset=0, limit=NEXT_UP_NOTES)
 
 
 async def user_names(db: AsyncSession, user_ids: set[str]) -> dict[str, str]:

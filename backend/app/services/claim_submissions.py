@@ -75,12 +75,12 @@ async def send_claims(
     except (LinkRefused, Invalid) as error:
         record_delivery(db, actor, built.submission, "failed", remote=remote, error=error.message[:300])
         why = f"{submission_detail(built.submission)} · {error.message}"
-        record_access(db, actor, CLAIMS_NOT_SENT, detail=why[:300])
+        record_access(db, actor, CLAIMS_NOT_SENT, detail=why[:300], seen=built.note_ids)
         await db.commit()
         raise
     record_delivery(db, actor, built.submission, "delivered", remote=remote)
     await _mark_sent(db, built)
-    record_access(db, actor, CLAIMS_SENT, detail=submission_detail(built.submission))
+    record_access(db, actor, CLAIMS_SENT, detail=submission_detail(built.submission), seen=built.note_ids)
     await db.commit()
     return {"id": built.submission.id, "claims": built.submission.claims_count, "outcome": "delivered"}
 
@@ -92,7 +92,7 @@ async def download_claims(
     built = await _build(db, store, actor, connection, await ready_claims(db, actor, note_ids))
     record_delivery(db, actor, built.submission, "downloaded", remote=None)
     await _mark_sent(db, built)
-    record_access(db, actor, CLAIMS_DOWNLOADED, detail=submission_detail(built.submission))
+    record_access(db, actor, CLAIMS_DOWNLOADED, detail=submission_detail(built.submission), seen=built.note_ids)
     await db.commit()
     return ClaimFileOut(built.submission, built.content, claim_file_name(built.submission))
 
@@ -104,7 +104,8 @@ async def stored_claim_file(db: AsyncSession, store: ObjectStore, actor: Actor, 
     content = await store.get(row.file_key)
     if hashlib.sha256(content).hexdigest() != row.file_sha256:
         raise Conflict(f"the stored claim file {row.id} does not match its recorded SHA-256")
-    record_access(db, actor, STORED_DOWNLOADED, detail=submission_detail(row))
+    notes = await db.scalars(select(ClaimSubmissionItem.note_id).where(ClaimSubmissionItem.submission_id == row.id))
+    record_access(db, actor, STORED_DOWNLOADED, detail=submission_detail(row), seen=notes.all())
     await db.commit()
     return ClaimFileOut(row, content, claim_file_name(row))
 

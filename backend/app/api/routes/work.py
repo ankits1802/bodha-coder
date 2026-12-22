@@ -51,6 +51,7 @@ from app.services.worklists import ASSIGNED_PATTERN, DUE_SORT, LANE_NAMES, Queue
 
 router = APIRouter(tags=["work"], route_class=ExactRoute)
 ALL_LANES = "All lanes"
+NEXT_UP = "Next up on Today"
 Reader = Annotated[Actor, Depends(require(*NOTE_READERS))]
 BatchId = Annotated[str | None, Query(max_length=36)]
 SEARCHED_FIELDS = {"lane", "reason", "search", "provider_id", "group", "overdue", "long_wait", "sort", "project_id"}
@@ -62,11 +63,15 @@ def _listing_words(lane: str | None, project_id: str | None, count: int) -> str:
 
 
 @router.get("/today", response_model=TodaySummary)
-async def today(db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))]) -> dict[str, Any]:
+async def today(
+    db: Db, actor: Annotated[Actor, Depends(require(*STAFF_ROLES))], *, notes: bool = True
+) -> dict[str, Any]:
     summary = await worklists.today(db, actor.practice_id, actor.zone)
-    if actor.role == "viewer":
-        summary["next_up"] = []
-    return summary
+    next_up = await worklists.next_up(db, actor.practice_id) if notes and actor.role != "viewer" else []
+    if next_up:
+        record_access(db, actor, "listed notes", detail=NEXT_UP, seen=[row["id"] for row in next_up])
+        await db.commit()
+    return {**summary, "next_up": next_up}
 
 
 @router.get("/today/figures", response_model=TodayFigures)
@@ -115,7 +120,13 @@ async def _queue_page(db: Db, actor: Actor, wanted: QueueFilter, offset: int) ->
     project = await audit_projects.project_to_review(db, actor, wanted.project_id) if wanted.project_id else None
     query = worklists.queue_query(actor.practice_id, wanted)
     rows = await worklists.queue_rows(db, query, offset=offset)
-    record_access(db, actor, "listed notes", detail=_listing_words(wanted.lane, wanted.project_id, len(rows)))
+    record_access(
+        db,
+        actor,
+        "listed notes",
+        detail=_listing_words(wanted.lane, wanted.project_id, len(rows)),
+        seen=[row["id"] for row in rows],
+    )
     await db.commit()
     total = await worklists.count_of(db, query)
     counts = await worklists.queue_counts(db, actor.practice_id, project_id=wanted.project_id)
@@ -203,7 +214,9 @@ async def compliance(db: Db, actor: Annotated[Actor, Depends(require(*COMPLIANCE
     names = await worklists.user_names(db, {row["flagged_by"] for row in rows if row["flagged_by"]})
     for row in rows:
         row["flagged_by_name"] = names.get(row["flagged_by"] or "")
-    record_access(db, actor, "listed compliance notes", detail=counted(len(rows), "row"))
+    record_access(
+        db, actor, "listed compliance notes", detail=counted(len(rows), "row"), seen=[row["id"] for row in rows]
+    )
     await db.commit()
     return {"items": rows, "patterns": await worklists.compliance_patterns(db, actor.practice_id)}
 
@@ -214,6 +227,7 @@ async def flagged_notes(
 ) -> dict[str, Any]:
     chosen = month or month_of(today_in(actor.zone))
     found = await provider_month.flagged_notes(db, actor.practice_id, provider_id, chosen)
-    record_access(db, actor, "listed flagged notes", detail=f"{counted(len(found['items']), 'row')} in {chosen}")
+    detail = f"{counted(len(found['items']), 'row')} in {chosen}"
+    record_access(db, actor, "listed flagged notes", detail=detail, seen=[item["id"] for item in found["items"]])
     await db.commit()
     return found
