@@ -81,6 +81,7 @@ function NoteReview({ noteId, scope }: { noteId: string; scope: ReviewScope }) {
                 onGo={nav.go}
                 onReplace={note.replace}
                 onReload={note.reload}
+                onMovedOn={nav.moveOn}
                 onComplianceDone={(message) => {
                   usage.complete();
                   nav.complianceDone(message);

@@ -55,6 +55,7 @@ export function CredentialsForm({ pending, error, onSubmit, onSingleSignOn }: Cr
             id="sign-in-email"
             type="email"
             autoComplete="username"
+            autoFocus
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className={INPUT}

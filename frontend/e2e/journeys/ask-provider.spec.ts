@@ -67,7 +67,10 @@ test("the coder asks the provider, who signs an addendum on a phone that the not
   await expectAccessible(page);
   await send.click();
   await expect(ask).toBeHidden();
-  await expect(page).toHaveURL(/[?&]tab=fix/);
+  await expect(page.getByText(REVIEW_TEXT.sentToast(day.provider.name))).toBeVisible();
+  await expect(page).not.toHaveURL(new RegExp(`/notes/${day.note.id}`));
+
+  await page.goto(`/notes/${day.note.id}?lane=provider&reason=questions&tab=fix`);
   await expect(page.getByText(REVIEW_TEXT.questions.requestStatus.sent)).toBeVisible();
   for (const group of [REVIEW_TEXT.fix.groups.finding, REVIEW_TEXT.fix.groups.specificity]) {
     await expect(page.getByRole("region", { name: group, exact: true }).getByText(REVIEW_TEXT.fix.asked, { exact: true })).toBeVisible();

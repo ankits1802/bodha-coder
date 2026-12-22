@@ -18,6 +18,7 @@ interface ReviewDialogsProps {
   fixes: FixItem[];
   onClose: () => void;
   onChanged: () => void;
+  onMovedOn: (message: string) => void;
   onComplianceDone: (message: string) => void;
   gate: SignatureGate;
   saved: () => Promise<boolean>;
@@ -28,15 +29,18 @@ const FLAG_TEXT = { ...REVIEW_TEXT.flagDialog, invalid: REVIEW_TEXT.flagDialog.t
 const KEEP_TEXT = { ...REVIEW_TEXT.keepDialog, invalid: REVIEW_TEXT.keepDialog.required };
 const FLAG_MAX = 2000;
 
-export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onComplianceDone, gate, saved, claimVersion }: ReviewDialogsProps) {
+export function ReviewDialogs({ open, detail, questions, fixes, onClose, onChanged, onMovedOn, onComplianceDone, gate, saved, claimVersion }: ReviewDialogsProps) {
   const noteId = detail.note.id;
   if (open === "ask") {
-    const inCompliance = detail.note.lane === "compliance";
-    const onSent = inCompliance ? () => onComplianceDone(REVIEW_TEXT.complianceDone.ask) : onChanged;
+    const onSent = (held: boolean) => {
+      if (detail.note.lane === "compliance") onComplianceDone(REVIEW_TEXT.complianceDone.ask);
+      else if (held) onMovedOn(REVIEW_TEXT.sentToast(detail.note.provider.name));
+      else onChanged();
+    };
     return <AskProviderDialog detail={detail} questions={questions} fixes={fixes} onClose={onClose} onSent={onSent} />;
   }
   if (open === "flag") {
-    return <ReasonDialog text={FLAG_TEXT} minLength={3} maxLength={FLAG_MAX} onClose={onClose} onDone={onChanged} submit={(reason) => flagNote(noteId, reason)} />;
+    return <ReasonDialog text={FLAG_TEXT} minLength={3} maxLength={FLAG_MAX} onClose={onClose} onDone={() => onMovedOn(REVIEW_TEXT.flaggedToast)} submit={(reason) => flagNote(noteId, reason)} />;
   }
   if (open === "keep") {
     const keep = gate.gated((reason: string) => decideCompliance(noteId, "keep", reason, claimVersion()));

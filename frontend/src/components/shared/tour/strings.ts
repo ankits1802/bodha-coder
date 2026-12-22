@@ -41,7 +41,7 @@ export const TOUR_TEXT = {
   extras: {
     decide: { title: "Accept or keep", line: "Press Y to accept a change, N to keep the billed code." },
     evidence: { title: "Evidence", line: "Each change quotes the sentence in the note behind it." },
-    ask: { title: "Questions", line: "Ask the provider from the Questions tab when detail is missing." },
+    ask: { title: "To fix", line: "Ask the provider from To fix when detail is missing." },
     accessLog: { title: "Access log", line: "Who opened, changed or exported each note." },
   } satisfies Record<TourExtra, { title: string; line: string }>,
   replay: {

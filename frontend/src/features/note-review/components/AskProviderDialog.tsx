@@ -22,7 +22,7 @@ interface AskProviderDialogProps {
   questions: Finding[];
   fixes: FixItem[];
   onClose: () => void;
-  onSent: () => void;
+  onSent: (held: boolean) => void;
 }
 
 const MAX_QUOTE = 500;
@@ -59,7 +59,7 @@ export function AskProviderDialog({ detail, questions, fixes, onClose, onSent }:
     if (!isAskValid(body)) return;
     if (!(await send.run(body)).ok) return;
     ask.clear();
-    onSent();
+    onSent(hold);
   }
 
   const footer = (

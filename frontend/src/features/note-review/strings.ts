@@ -31,6 +31,8 @@ export const REVIEW_TEXT = {
   position: (index: number, total: number) => `Note ${index} of ${total}`,
   approvedToast: (patient: string) => `Approved ${patient}`,
   auditedToast: (patient: string) => `Audited ${patient}`,
+  sentToast: (provider: string) => `Sent to ${provider}`,
+  flaggedToast: "Flagged for compliance",
   undo: "Undo",
   patientUnknown: "Patient not read yet",
   showHeader: "Show note details",

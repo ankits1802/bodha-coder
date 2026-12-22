@@ -28,7 +28,7 @@ export interface ReviewNavigation {
   neighbours: Neighbours;
   backHref: string;
   go: (step: Step) => void;
-  moveOn: () => void;
+  moveOn: (message: string) => void;
   approved: (patient: string | null, audited?: boolean) => void;
   complianceDone: (message: string) => void;
   voided: () => void;
@@ -69,13 +69,22 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     );
   }
 
-  function approved(patient: string | null, audited = false): void {
-    const toast = audited ? REVIEW_TEXT.auditedToast : REVIEW_TEXT.approvedToast;
-    showToast(toast(patient ?? REVIEW_TEXT.patientUnknown), { label: REVIEW_TEXT.undo, run: undo });
+  function leaveForNext(): void {
     void nextNote().then((next) => {
       leaveReviewOrder(noteId, scope);
       goOn(next);
     });
+  }
+
+  function approved(patient: string | null, audited = false): void {
+    const toast = audited ? REVIEW_TEXT.auditedToast : REVIEW_TEXT.approvedToast;
+    showToast(toast(patient ?? REVIEW_TEXT.patientUnknown), { label: REVIEW_TEXT.undo, run: undo });
+    leaveForNext();
+  }
+
+  function moveOn(message: string): void {
+    showToast(message);
+    leaveForNext();
   }
 
   function complianceDone(message: string): void {
@@ -89,5 +98,5 @@ export function useReviewNavigation(noteId: string, scope: ReviewScope): ReviewN
     router.push(backHref);
   }
 
-  return { neighbours, backHref, go, moveOn: () => void nextNote().then(goOn), approved, complianceDone, voided };
+  return { neighbours, backHref, go, moveOn, approved, complianceDone, voided };
 }

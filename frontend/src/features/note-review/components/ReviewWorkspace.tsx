@@ -36,6 +36,7 @@ interface ReviewWorkspaceProps {
   onGo: (step: Step) => void;
   onReplace: (detail: NoteDetail) => void;
   onReload: () => void;
+  onMovedOn: (message: string) => void;
   onComplianceDone: (message: string) => void;
   onDecided: (count: number) => void;
 }
@@ -132,6 +133,7 @@ export function ReviewWorkspace(props: ReviewWorkspaceProps) {
                 closeDialog();
                 onReload();
               }}
+              onMovedOn={props.onMovedOn}
               onComplianceDone={onComplianceDone}
               gate={actions.signatureGate}
               saved={decisions.saved}

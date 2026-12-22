@@ -544,7 +544,8 @@ which check brought it down: the verified decision making, the verified total ti
 **Claim checks** lists what a payor will not pay as billed: NCCI pairs and units, the payor's own rules, an initial nursing facility visit already billed in the same stay (with the subsequent code to bill unless the resident was readmitted), two visits for one patient on one day, an initial nursing facility visit with another visit the same day, a visit code that does not fit the place of service, transitional care billed with its own visit, a manifestation diagnosis listed first and Excludes1 pairs. A resident seen by video is coded in the nursing facility family, not as an office visit. Prolonged time is checked for every visit code that has one: 99417 and 99418 for most payors, G2212, G0316, G0317 and G0318 for Medicare.
 
 When the note needs something only the provider can say, see [Asking the provider](#asking-the-provider).
-When it looks risky, **Flag for compliance** with a reason sends it to the Compliance list.
+When it looks risky, **Flag for compliance** with a reason sends it to the Compliance list, and
+the next note opens.
 
 An approved note shows **Approved** with **Reopen** until it is exported. A note Bodha could not read
 shows **Read again**. A note read without its visit level shows **Bodha could not read the visit level.** with
@@ -603,7 +604,7 @@ opens it.
 3. **Send by** **Text message** or **Email**; both carry a **Secure link**. Text message is offered only
    when the practice can send texts.
 4. **While waiting**: **Hold the claim until answered** or **Allow approval before an answer**, then
-   **Send**.
+   **Send**. A held note is done for now, so the next one opens; one you may still approve stays open.
 
 The note moves to **Waiting on provider**. A request that holds the claim is emailed at once; the others
 wait for the provider's morning email at 09:00 in the practice's time zone, which lists every note waiting
